@@ -1582,7 +1582,9 @@ changed.
 2. Go to **developer.amazon.com → Developer Console → Apps & Services → My Apps → Hightop Challenge TV**.
 3. Open the rejected version (status *Rejected* or *Needs attention*). If the console offers **Edit** or **Create a new
    version**, pick the one that keeps the current app file.
-4. **App File(s):** leave the existing file. If the console insists on a new file, stop and tell the agent; it will
+4. **App File(s):** the new version needs a new file (Amazon offered no Edit on the rejected one). Upload
+   `~/Downloads/hightop-challenge-tv-1.0.0-vc2.apk` (built 2026-11-27 from unchanged app code: 1.0.0, version code 2,
+   upload-key signature checked; a copy is in the releases folder). Earlier note, kept for history: leave the existing file. If the console insists on a new file, stop and tell the agent; it will
    build one with a higher version code (`npm run fire-tv:release`).
 5. **Description:** paste the new long description and feature bullets from `docs/fire-tv-store/listing.md`. Save.
 6. **Notes for the reviewer (Testing instructions):** paste the new reviewer notes from the same file. Save.

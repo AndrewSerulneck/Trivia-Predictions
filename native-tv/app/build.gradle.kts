@@ -49,7 +49,7 @@ android {
         targetSdk = 35
         // Phase 6 raises versionCode on every upload. versionName goes into the user-agent token
         // `HightopChallengeTV/<versionName>`, which lib/tvApp.ts parses as digits and dots only: keep it "x.y.z".
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
 
         buildConfigField("String", "START_URL", quoted(siteStartUrl))
