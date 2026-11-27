@@ -133,5 +133,10 @@ app file, `npm run fire-tv:release` builds and uploads one (it stops if a releas
 
 PR #68. Pushed twice (the second push fixed the CI failure above); one PR from `fix/amazon-connect-signin-only`; CI watched once; merged under the auto-merge rule.
 The production check (Playwright, phone viewport, read-only, signed out:
-`https://hightopchallenge.com/owner/display/connect?c=ABCDEF`) is reported to Andrew in chat and recorded here by the
-next PR that touches this plan.
+`https://hightopchallenge.com/owner/display/connect?c=ABCDEF`): **PASSED 4/4, 2026-11-27**, after PR #68 merged as
+`1d304a2c` and the `hightop-challenge` production deploy succeeded. Signed out → `/owner/login?next=…`, whose only
+controls are the password eye, Sign In and "Forgot your password?" (with `next`); no "Create an account", billing text
+or Home. The plain `https://hightopchallenge.com/owner/login` still serves "Create an account". (The
+`Vercel – trivia-predictions` status on the merge commit reads "Deployment was blocked": that's the old paused
+project, expected.) This paragraph was committed locally after the merge and rides in the next PR that touches this
+plan.
