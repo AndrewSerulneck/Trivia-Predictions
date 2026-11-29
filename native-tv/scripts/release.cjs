@@ -5,6 +5,7 @@
  *   npm run fire-tv:release              # full release (patch bump, e.g. 1.0.0 → 1.0.1)
  *   npm run fire-tv:release -- --minor   # 1.0.3 → 1.1.0
  *   npm run fire-tv:release -- --dry-run # build + verify + API read; no edit, no upload, bump reverted, APK not kept
+ *   npm run fire-tv:release -- --notes "Text"  # Amazon's required "What's new" (default: RELEASE_NOTES below)
  *
  * Needs AMAZON_APPSTORE_CLIENT_ID / AMAZON_APPSTORE_CLIENT_SECRET in .env.local (App Submission API security
  * profile, set up 2026-11-23) and the upload key in ~/Library/Application Support/Hightop Challenge/signing/.
@@ -24,6 +25,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 
 const APP_ID = "amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156";
 const API = `https://developer.amazon.com/api/appstore/v1/applications/${APP_ID}`;
@@ -41,6 +43,12 @@ const JAVA_HOME = "/opt/homebrew/opt/openjdk@21";
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const bumpMinor = args.includes("--minor");
+
+// Amazon refuses an update without "Recent changes" (error_release_notes_incomplete, CR1.7).
+const LISTING_LANGUAGE = "en-US";
+const RELEASE_NOTES = "Bug fixes and reliability improvements.";
+const notesAt = args.indexOf("--notes");
+const releaseNotes = notesAt === -1 ? RELEASE_NOTES : (args[notesAt + 1] ?? "").trim();
 
 const log = (msg) => console.log(`[fire-tv-release] ${msg}`);
 const warn = (msg) => console.error(`[fire-tv-release] ${msg}`);
@@ -218,7 +226,32 @@ const cleanup = () => {
   return state.cleanup;
 };
 
+// Sets only recentChanges. PUT replaces the whole listing, so Amazon's own copy is sent back, then read again: any
+// other field that changed stops the release before it is submitted.
+// `keywords` is a set in Amazon's schema: its order means nothing.
+const comparable = (key, value) => (key === "keywords" && Array.isArray(value) ? [...value].sort() : value);
+
+const setReleaseNotes = async () => {
+  const listingPath = `/edits/${state.editId}/listings/${LISTING_LANGUAGE}`;
+  const before = await api(state.token, "GET", listingPath);
+  if (!before.etag || typeof before.json?.title !== "string" || typeof before.json?.fullDescription !== "string") {
+    fail(`GET listing returned an unexpected answer (${shapeOf(before.json)}${before.etag ? "" : ", no ETag"}).`);
+  }
+  const wanted = { ...before.json, recentChanges: releaseNotes };
+  await api(state.token, "PUT", listingPath, {
+    body: JSON.stringify(wanted),
+    headers: { "content-type": "application/json", "if-match": before.etag },
+  });
+  const { json: after } = await api(state.token, "GET", listingPath);
+  const changed = [...new Set([...Object.keys(wanted), ...Object.keys(after ?? {})])].filter(
+    (key) => !isDeepStrictEqual(comparable(key, after?.[key]), comparable(key, wanted[key])),
+  );
+  if (changed.length) fail(`Setting the release notes also changed the listing (${changed.join(", ")}). Nothing was submitted.`);
+  log("Release notes set; the rest of the listing is unchanged.");
+};
+
 const release = async () => {
+  if (!releaseNotes || releaseNotes.startsWith("--")) fail('--notes needs text, e.g. --notes "Faster start-up."');
   takeLock();
   state.original = fs.readFileSync(GRADLE_FILE, "utf8");
   const current = readVersion(state.original);
@@ -296,6 +329,8 @@ const release = async () => {
     headers: { "content-type": "application/vnd.android.package-archive", "if-match": state.apkEtag },
   });
   log("APK uploaded (device targeting and listing kept from the live release).");
+
+  await setReleaseNotes();
 
   const validation = await api(state.token, "POST", `/edits/${state.editId}/validate`);
   const problems = validation.json && !Array.isArray(validation.json) ? validation.json.errors : undefined;

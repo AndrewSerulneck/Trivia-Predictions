@@ -93,5 +93,48 @@ Plan: `docs/venue-display-hype-and-intro-stinger-plan.md` (§8 Standing rules). 
 - [ ] After a full game night plus a few hours idle, effects still play and the screen isn't slower than at the
   start (if it is, note how long it had been running).
 
+## G. Hightop Challenge TV app on a Fire Stick (plan Phases 5 and 12)
+
+Needs a Fire Stick that runs **Fire OS** (a Vega OS stick can't run this app), app version **1.0.1**, a phone signed in to
+a partner account, that venue's 4-character display code, about 3 hours, and a day with live games for G5.
+
+**G1. Install and open**
+- [ ] Settings → My Fire TV → About says Fire OS, not Vega OS. Note the stick model and Fire OS version.
+- [ ] Appstore search finds Hightop Challenge TV; icon and screenshots look right; it installs.
+- [ ] Settings → Applications → Manage Installed Applications → Hightop Challenge TV shows 1.0.1.
+- [ ] It opens on "Connect this TV", nothing cut off at the screen edges, no keyboard covering the QR.
+
+**G2. Connect and remote**
+- [ ] Signed-out phone scans the QR: sign-in form and "Forgot your password?" only. No "Create an account", no prices.
+- [ ] Signed-in phone scans the QR → Connect → the TV shows the display within a few seconds.
+- [ ] Menu (☰) → Change venue → Connect screen. Type the display code with the remote → connects.
+- [ ] A wrong display code shows an error and can be retyped.
+- [ ] Leave the Connect screen 10+ minutes: the code expires; OK gets a new one that works (and doesn't open the keyboard).
+- [ ] Try demo plays the screens; one Back press returns to Connect.
+- [ ] Menu → Reload reloads. Back on the display leaves the app.
+
+**G3. Stays on and remembers**
+- [ ] 2 hours untouched: no screensaver, no sleep, animations still smooth.
+- [ ] Home, reopen: straight to the display, no Connect screen.
+- [ ] Stick unplugged and back, then TV off and on: reopening goes straight to the display.
+- [ ] Away 5+ minutes (Home), reopen: the display reloads and is current.
+
+**G4. Recovery (what 1.0.1 fixed)**
+- [ ] Wi-Fi off about 1 minute while the display shows: "Can't connect." within about 15 s. Wi-Fi back: display returns by
+  itself within about 30 s.
+- [ ] With "Can't connect." showing for a minute: Retry is outlined, and one OK press tries again.
+- [ ] Open the app with Wi-Fi off: "Can't connect."; Wi-Fi on: it loads by itself.
+- [ ] Wi-Fi off under 10 s: the display is never covered.
+- [ ] "Can't connect." → Home → Wi-Fi on → reopen: loads at once.
+- [ ] Press the voice button, then dismiss Alexa: the display carries on.
+
+**G5. Screens (game day)**
+- [ ] Slides rotate (Next Live Trivia, Pick 'Em, All-Time, Prizes, Get the app; empty ones are skipped), readable across
+  the room, scores right, the crowd's games on the Pick 'Em board.
+- [ ] Ticker scrolls smoothly on the slides and never on a Live Trivia screen.
+- [ ] "Get the app" QR scans from the farthest seat and opens the store or app page; never on a question, reveal or Connect.
+- [ ] One hour before Live Trivia: pre-game screen, and it stays. The game takes over right away.
+- [ ] A Live Trivia game start to finish: questions, timer, reveal, standings, sound, no lag behind players' phones.
+
 ## Reporting
 For each failure, note: device + browser version, phase, viewing distance, and a photo. File findings back against `docs/tv-display-brand-and-animation-plan.md`. Legibility/overscan issues usually mean a spacing/scale tweak in the relevant `components/venue-screen/Tv*.tsx`; color banding is usually a panel setting, not a code bug.

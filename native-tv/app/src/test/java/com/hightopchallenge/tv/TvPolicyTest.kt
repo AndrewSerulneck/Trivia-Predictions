@@ -84,12 +84,37 @@ class TvPolicyTest {
     }
 
     @Test
-    fun framesAllowWebContentOnly() {
-        assertTrue(policy.allowsFrame("https://www.youtube.com/embed/x"))
+    fun blocksEncodedSpellingsOfPartnerAndAdminPages() {
+        for (path in listOf("/%6Fwner/display", "/%256Fwner", "//owner", "/owner;x=1/display", "/./owner", "/x/../owner", "/x/%2e%2e/admin", "/%2Fadmin", "/%5Cowner")) {
+            assertFalse(path, policy.allowsPage("https://hightopchallenge.com$path"))
+        }
+        assertTrue(policy.allowsPage("https://hightopchallenge.com/venue/a%20b+c/screen"))
+        assertTrue(policy.allowsPage("https://hightopchallenge.com/tv-app/"))
+    }
+
+    @Test
+    fun framesAllowOurOwnPagesOnly() {
+        assertTrue(policy.allowsFrame("https://hightopchallenge.com/venue/v1/screen"))
+        assertFalse(policy.allowsFrame("https://hightopchallenge.com/owner"))
+        assertFalse(policy.allowsFrame("https://www.youtube.com/embed/x"))
+        assertFalse(policy.allowsFrame("https://example.com"))
+        assertFalse(policy.allowsFrame("data:text/html,x"))
+        assertFalse(policy.allowsFrame("blob:https://hightopchallenge.com/1"))
+        assertFalse(policy.allowsFrame("about:srcdoc"))
         assertTrue(policy.allowsFrame("about:blank"))
         assertFalse(policy.allowsFrame("http://example.com/"))
         assertFalse(policy.allowsFrame("intent://x#Intent;end"))
         assertFalse(policy.allowsFrame("file:///x"))
+    }
+
+    @Test
+    fun tellsFrameDocumentsFromOtherRequests() {
+        assertTrue(isFrameDocumentRequest(mapOf("Accept" to "text/html,application/xhtml+xml,*/*;q=0.8")))
+        assertTrue(isFrameDocumentRequest(mapOf("Upgrade-Insecure-Requests" to "1")))
+        assertTrue(isFrameDocumentRequest(mapOf("Sec-Fetch-Dest" to "iframe")))
+        assertFalse(isFrameDocumentRequest(mapOf("Accept" to "*/*", "Sec-Fetch-Dest" to "script")))
+        assertFalse(isFrameDocumentRequest(mapOf("Accept" to "image/avif,image/webp,*/*;q=0.8")))
+        assertFalse(isFrameDocumentRequest(emptyMap()))
     }
 
     // ---- remote Back ----

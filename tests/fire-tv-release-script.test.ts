@@ -38,6 +38,8 @@ type Mock = {
   routes?: Record<string, { status?: number; body?: unknown; etag?: string; hang?: boolean }>;
   gradleFails?: boolean;
   cert?: string;
+  listing?: Record<string, unknown>;
+  listingAfterPut?: Record<string, unknown>;
 };
 type LogEntry = {
   kind: string;
@@ -46,6 +48,8 @@ type LogEntry = {
   amazonKeys?: string[];
   hasJavaHome?: boolean;
   versionCode?: number;
+  ifMatch?: string | null;
+  body?: Record<string, unknown>;
 };
 
 const setup = (mock: Mock = {}, savedApks: string[] = []) => {
@@ -120,6 +124,9 @@ describe("fire-tv:release — happy path", () => {
       "GET /edits/E1/apks",
       "GET /edits/E1/apks/A1",
       "PUT /edits/E1/apks/A1/replace",
+      "GET /edits/E1/listings/en-US",
+      "PUT /edits/E1/listings/en-US",
+      "GET /edits/E1/listings/en-US",
       "POST /edits/E1/validate",
       "GET /edits/E1",
       "POST /edits/E1/commit",
@@ -140,6 +147,49 @@ describe("fire-tv:release — happy path", () => {
     expect(r.status).toBe(0);
     expect(r.gradle).toContain("versionCode = 8");
     expect(r.calls.find((c) => c.kind === "gradle")?.versionCode).toBe(8);
+  });
+});
+
+describe("fire-tv:release — Amazon's required release notes (CR1.7)", () => {
+  const listingPut = (r: Result) => r.calls.find((c) => c.method === "PUT" && c.route === "/edits/E1/listings/en-US");
+
+  it("sends Amazon's own listing back with only the release notes set", () => {
+    const put = listingPut(setup().run());
+    expect(put?.ifMatch).toBe("listing-etag");
+    expect(put?.body).toEqual({
+      language: "en-US",
+      title: "Hightop Challenge TV",
+      fullDescription: "Long",
+      featureBullets: ["A", "B"],
+      recentChanges: "Bug fixes and reliability improvements.",
+    });
+  });
+
+  it("--notes replaces the default text; without text it stops before Amazon is called", () => {
+    expect(listingPut(setup().run(["--notes", "Faster start-up."]))?.body?.recentChanges).toBe("Faster start-up.");
+    const r = setup().run(["--notes"]);
+    expectUntouched(r);
+    expect(r.fetches).toEqual([]);
+  });
+
+  it("stops, and deletes the edit, if any other listing field changed", () => {
+    const r = setup({ listingAfterPut: { featureBullets: ["A"] } }).run();
+    expectUntouched(r);
+    expect(r.output).toContain("featureBullets");
+    expect(r.fetches).toContain("DELETE /edits/E1");
+    expect(r.fetches).not.toContain("POST /edits/E1/commit");
+  });
+
+  it("ignores the order of keywords (a set on Amazon's side)", () => {
+    const listing = { title: "T", fullDescription: "L", keywords: ["b", "a"], recentChanges: "Bug fixes and reliability improvements." };
+    const r = setup({ listing, listingAfterPut: { keywords: ["a", "b"] } }).run();
+    expect(r.status).toBe(0);
+  });
+
+  it("stops on a listing it doesn't recognize, without writing it", () => {
+    const r = setup({ routes: { "GET /edits/E1/listings/en-US": { body: {}, etag: "x" } } }).run();
+    expectUntouched(r);
+    expect(listingPut(r)).toBeUndefined();
   });
 });
 
