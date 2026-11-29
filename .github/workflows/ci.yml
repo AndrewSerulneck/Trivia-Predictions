@@ -19,9 +19,14 @@ on:
       - "!*.md"
       - "docs/native-app-store-plan.md"
 
+# Tests (in shards), lint and build run side by side; "validate" passes only when all of them do.
 jobs:
-  validate:
+  test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,13 +41,56 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: npm test
+        run: npm test -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
 
       - name: Lint
         run: npm run lint
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
 
       - name: Build
         # Node's default ~2 GB heap runs out during the build's TypeScript step on the runner.
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: npm run build
+
+  validate:
+    # always(): without it a failed job would leave this one skipped, and a skipped check reads as passing.
+    if: ${{ always() }}
+    needs: [test, lint, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success success" ]
