@@ -33,6 +33,7 @@ Recorded 2026-11-23. Not used by the app (no DRM, no in-app purchases); keep for
 | App ID | `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156` |
 | Release ID (first release, rejected 2026-11-27) | `amzn1.devportal.apprelease.8d69b4bca5344d92aae2f7cb2e0ffc5f` |
 | Release ID (AZ2 resubmission, 1.0.0 vc2, 2026-11-27) | `amzn1.devportal.apprelease.a0354c359ea34bba89c8676ca0150f58` |
+| Release ID (1.0.1 vc4, submitted 2026-11-28) | `amzn1.devportal.apprelease.07e94ab9e2fa46f29a4979c5183c6bc8` |
 
 ## Short description
 
