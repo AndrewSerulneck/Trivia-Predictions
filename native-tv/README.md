@@ -11,14 +11,15 @@ Separate from the phone app (`native/`, Capacitor, players only). Package `com.h
 | Feature | Where |
 |---|---|
 | UA token ` HightopChallengeTV/<versionName>` (never the phone app's token) | `TvPolicy.kt` `tvUserAgent`, read only by `lib/tvApp.ts` |
-| Only https pages on `hightopchallenge.com`, `www.` and `play.` load; `/owner` and `/admin` never do; nothing is handed to another app | `TvPolicy.kt` `TvUrlPolicy` |
+| Only https pages on `hightopchallenge.com`, `www.` and `play.` load; `/owner` and `/admin` never do, however the path is spelled; iframes load our own pages only (the bridge is in every frame); nothing is handed to another app | `TvPolicy.kt` `TvUrlPolicy` |
 | Screen never sleeps: `FLAG_KEEP_SCREEN_ON` (the web keep-awake hook stands down in the app) | `MainActivity.onCreate`, `lib/useKeepScreenAwake.ts` |
-| "Can't connect." with Retry; retries at 2, 4, 8, 16, then every 30 s, and at once when the network returns; a Wi-Fi drop longer than 10 s shows it | `MainActivity` `showOffline` / `watchNetwork` |
+| "Can't connect." with Retry; retries at 2, 4, 8, 16, then every 30 s, and at once when the network returns; a Wi-Fi drop longer than 10 s shows it; a 5xx, certificate or network error keeps it until the next load succeeds | `MainActivity` `showOffline` / `watchNetwork`, `TvRecovery.kt` `MainFrameLoad` |
+| A crashed page renderer restarts the activity, at most 3 times in 5 minutes, then "Can't connect." until the limit allows (Retry restarts at once) | `TvRecovery.kt` `RestartLimiter` |
 | Back: leaves Try demo (`/tv-app/...` sub-pages); on Connect or the display, exits | `backActionFor` |
 | Menu (☰): Change venue (clears the stored venue, loads `/tv-app?change=1`) and Reload | `MainActivity.showMenu` |
 | Remembered venue in app storage: `window.HightopTV.getVenueId()` / `setVenueId(id)` / `clearVenueId()` | `TvBridge.kt` |
 | Back after 5+ minutes away (Home, sleep, HDMI off): the page reloads | `isStaleAfterBackground` |
-| In the background, page timers pause: a TV on the Home screen makes no requests | `MainActivity.onPause` |
+| In the background, page timers and retries pause: a TV on the Home screen makes no requests; opening it again retries at once | `MainActivity.onPause` / `onResume` |
 
 ## Build
 

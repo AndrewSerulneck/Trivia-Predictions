@@ -1,6 +1,7 @@
 package com.hightopchallenge.tv
 
 import java.net.URI
+import java.net.URLDecoder
 
 // Pure rules for the TV shell (docs/fire-tv-app-plan.md Phase 4). No Android classes here, so every rule is covered
 // by plain JVM unit tests (app/src/test).
@@ -20,6 +21,32 @@ fun tvUserAgent(defaultUserAgent: String, versionName: String): String {
 /** Paths a TV must never open: a TV sits in a public room and never holds a partner or admin session (plan D9). */
 private val BLOCKED_PATH_PREFIXES = listOf("/owner", "/admin")
 
+/**
+ * The path as a lenient server might read it, for the block list only: decoded (also twice-encoded), lower case, no
+ * `;params`, no repeated slashes, no dot segments.
+ */
+internal fun normalizedPath(rawPath: String): String {
+    var path = rawPath
+    for (round in 1..3) {
+        val decoded = try {
+            URLDecoder.decode(path.replace("+", "%2B"), "UTF-8")
+        } catch (_: IllegalArgumentException) {
+            break
+        }
+        if (decoded == path) break
+        path = decoded
+    }
+    val segments = ArrayList<String>()
+    for (raw in path.replace('\\', '/').split('/')) {
+        when (val segment = raw.substringBefore(';')) {
+            "", "." -> Unit
+            ".." -> segments.removeLastOrNull()
+            else -> segments.add(segment.lowercase())
+        }
+    }
+    return "/" + segments.joinToString("/")
+}
+
 private fun matchesPrefix(path: String, prefix: String) = path == prefix || path.startsWith("$prefix/")
 
 /**
@@ -37,19 +64,19 @@ class TvUrlPolicy(siteHosts: Collection<String>, devOrigin: String = "") {
     fun allowsPage(url: String): Boolean {
         val uri = parse(url) ?: return false
         if (uri.rawUserInfo != null) return false
-        val path = uri.rawPath.orEmpty().ifEmpty { "/" }
-        if (BLOCKED_PATH_PREFIXES.any { matchesPrefix(path.lowercase(), it) }) return false
+        val path = normalizedPath(uri.rawPath.orEmpty())
+        if (BLOCKED_PATH_PREFIXES.any { matchesPrefix(path, it) }) return false
         if (dev != null && Origin.of(uri) == dev) return true
         val scheme = uri.scheme?.lowercase() ?: return false
         val host = uri.host?.lowercase() ?: return false
         return scheme == "https" && host in hosts && (uri.port == -1 || uri.port == 443)
     }
 
-    /** An iframe navigation: web content only, never file:, content:, intent: or app links. */
+    /** An iframe: our own pages only, because the bridge (`window.HightopTV`) is injected into every frame. */
     fun allowsFrame(url: String): Boolean {
-        val scheme = parse(url)?.scheme?.lowercase() ?: return false
-        return scheme == "https" || scheme == "about" || scheme == "data" || scheme == "blob" ||
-            (dev != null && parse(url)?.let { Origin.of(it) } == dev)
+        val uri = parse(url) ?: return false
+        if (uri.scheme.equals("about", ignoreCase = true)) return uri.schemeSpecificPart == "blank"
+        return allowsPage(url)
     }
 
     private data class Origin(val scheme: String, val host: String, val port: Int) {
@@ -74,6 +101,19 @@ class TvUrlPolicy(siteHosts: Collection<String>, devOrigin: String = "") {
         } catch (_: Exception) {
             null
         }
+    }
+}
+
+/**
+ * Whether a subframe/subresource request is for an iframe's document. WebView asks `shouldOverrideUrlLoading` about
+ * iframes only for non-http URLs, so http(s) iframes are recognized by what Chromium sends with a navigation.
+ */
+fun isFrameDocumentRequest(headers: Map<String, String>): Boolean = headers.any { (name, value) ->
+    when (name.lowercase()) {
+        "upgrade-insecure-requests" -> value.trim() == "1"
+        "sec-fetch-dest" -> value.trim().lowercase() in setOf("iframe", "frame", "fencedframe")
+        "accept" -> value.trim().lowercase().startsWith("text/html")
+        else -> false
     }
 }
 

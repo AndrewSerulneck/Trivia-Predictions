@@ -31,6 +31,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import java.io.ByteArrayInputStream
 
 /**
  * Hightop Challenge TV (docs/fire-tv-app-plan.md Phase 4): one full-screen WebView on /tv-app. Every screen is a page
@@ -53,13 +54,18 @@ class MainActivity : Activity() {
 
     /** The page to load on the next retry: the one that failed, or the one on screen when the network dropped. */
     private var pendingUrl: String = BuildConfig.START_URL
-    private var loadingUrl: String? = null
-    private var mainFrameFailed = false
+    private val mainFrame = MainFrameLoad()
     private var retryAttempt = 0
+
+    /** In the background nothing retries and nothing is scheduled; onResume picks up where things stand. */
+    private var paused = false
+
+    /** The renderer is gone and [webView] destroyed: never touch it again; only a restart of the activity helps. */
+    private var webViewGone = false
     private var pausedAtMs = 0L
 
     private val retryRunnable = Runnable { retryNow() }
-    private val networkLostRunnable = Runnable { if (!hasNetwork()) showOffline(webView.url) }
+    private val networkLostRunnable = Runnable { if (!hasNetwork()) connectionLost() }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,7 +76,11 @@ class MainActivity : Activity() {
         webView = findViewById(R.id.web)
         offline = findViewById(R.id.offline)
         retryButton = findViewById(R.id.retry)
-        retryButton.setOnClickListener { retryAttempt = 0; retryNow() }
+        retryButton.setOnClickListener {
+            retryAttempt = 0
+            rendererRestarts.reset()
+            retryNow()
+        }
         prefs = getSharedPreferences(TvBridge.PREFS_NAME, MODE_PRIVATE)
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
@@ -95,7 +105,7 @@ class MainActivity : Activity() {
         webView.webChromeClient = ShellChromeClient()
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            load(BuildConfig.START_URL)
+            load(savedInstanceState?.getString(STATE_RESTART_URL) ?: BuildConfig.START_URL)
         }
         webView.requestFocus()
         watchNetwork()
@@ -105,12 +115,38 @@ class MainActivity : Activity() {
 
     private fun load(url: String) {
         pendingUrl = url
+        handler.removeCallbacks(retryRunnable)
+        mainFrame.begin(url)
         webView.loadUrl(url)
     }
 
+    private fun reload() {
+        mainFrame.begin(webView.url)
+        webView.reload()
+    }
+
     private fun retryNow() {
+        if (webViewGone) restartAfterCrash() else load(pendingUrl)
+    }
+
+    /** A new activity with a new WebView, at once or (after 3 crashes in 5 minutes) when the limit allows. */
+    private fun restartAfterCrash() {
         handler.removeCallbacks(retryRunnable)
-        load(pendingUrl)
+        if (paused) return
+        val waitMs = rendererRestarts.requestRestart(SystemClock.elapsedRealtime())
+        if (waitMs == 0L) {
+            recreate()
+        } else {
+            Log.w(TAG, "Renderer keeps crashing; next restart in ${waitMs / 1000} s")
+            handler.postDelayed(retryRunnable, waitMs)
+            showOverlay()
+        }
+    }
+
+    private fun connectionLost() {
+        if (webViewGone || hasNetwork()) return
+        mainFrame.onFailed()
+        showOffline(webView.url)
     }
 
     private fun isOfflineShown() = offline.visibility == View.VISIBLE
@@ -118,12 +154,16 @@ class MainActivity : Activity() {
     private fun showOffline(failedUrl: String?) {
         if (!failedUrl.isNullOrBlank() && !failedUrl.startsWith("about:")) pendingUrl = failedUrl
         handler.removeCallbacks(retryRunnable)
-        handler.postDelayed(retryRunnable, retryDelayMs(retryAttempt))
-        retryAttempt += 1
-        if (!isOfflineShown()) {
-            offline.visibility = View.VISIBLE
-            retryButton.requestFocus()
+        if (!paused) {
+            handler.postDelayed(retryRunnable, retryDelayMs(retryAttempt))
+            retryAttempt += 1
         }
+        showOverlay()
+    }
+
+    private fun showOverlay() {
+        offline.visibility = View.VISIBLE
+        retryButton.requestFocus()
     }
 
     private fun hideOffline() {
@@ -148,7 +188,7 @@ class MainActivity : Activity() {
             override fun onAvailable(network: Network) {
                 handler.post {
                     handler.removeCallbacks(networkLostRunnable)
-                    if (isOfflineShown()) {
+                    if (!paused && !webViewGone && isOfflineShown()) {
                         retryAttempt = 0
                         retryNow()
                     }
@@ -158,7 +198,7 @@ class MainActivity : Activity() {
             override fun onLost(network: Network) {
                 handler.post {
                     handler.removeCallbacks(networkLostRunnable)
-                    handler.postDelayed(networkLostRunnable, NETWORK_LOSS_GRACE_MS)
+                    if (!paused) handler.postDelayed(networkLostRunnable, NETWORK_LOSS_GRACE_MS)
                 }
             }
         }
@@ -175,23 +215,32 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             val allowed = if (request.isForMainFrame) policy.allowsPage(url) else policy.allowsFrame(url)
             if (!allowed) Log.w(TAG, "Blocked navigation: $url")
+            if (allowed && request.isForMainFrame) mainFrame.follow(url)
             return !allowed
         }
 
+        // Runs on a background thread. Keeps other sites out of iframes; every other request loads as usual.
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame || !isFrameDocumentRequest(request.requestHeaders.orEmpty())) return null
+            val url = request.url.toString()
+            if (policy.allowsFrame(url)) return null
+            Log.w(TAG, "Blocked frame: $url")
+            return WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        }
+
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-            loadingUrl = url
-            mainFrameFailed = false
+            mainFrame.onStarted(url)
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return
-            mainFrameFailed = true
+            mainFrame.onFailed()
             showOffline(request.url.toString())
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
             if (!request.isForMainFrame || !isServerOutage(response.statusCode)) return
-            mainFrameFailed = true
+            mainFrame.onFailed()
             showOffline(request.url.toString())
         }
 
@@ -199,14 +248,14 @@ class MainActivity : Activity() {
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             // Never proceed past a certificate error.
             handler.cancel()
-            if (error.url != null && error.url == loadingUrl) {
-                mainFrameFailed = true
+            if (mainFrame.ownsSslError(error.url)) {
+                mainFrame.onFailed()
                 showOffline(error.url)
             }
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
-            if (!mainFrameFailed) hideOffline()
+            if (mainFrame.finishedOk()) hideOffline() else if (isOfflineShown()) retryButton.requestFocus()
         }
 
         // A crashed or killed page renderer would otherwise take the app down with it; start over instead.
@@ -216,7 +265,10 @@ class MainActivity : Activity() {
             Log.w(TAG, "Renderer gone (crash=${detail.didCrash()}); restarting")
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
-            recreate()
+            webViewGone = true
+            pendingUrl = BuildConfig.START_URL
+            handler.removeCallbacks(networkLostRunnable)
+            restartAfterCrash()
             return true
         }
     }
@@ -241,17 +293,24 @@ class MainActivity : Activity() {
                 return true
             }
         }
+        // A retry loading behind the overlay takes the focus; the remote must still press Retry.
+        if (isOfflineShown() && !retryButton.hasFocus()) retryButton.requestFocus()
         return super.dispatchKeyEvent(event)
     }
 
     private fun handleBack() {
-        if (isOfflineShown()) {
+        if (isOfflineShown() || webViewGone) {
             finish()
             return
         }
         if (BuildConfig.DEBUG) Log.d(TAG, "Back on ${webView.url} (canGoBack=${webView.canGoBack()})")
         when (backActionFor(webView.url)) {
-            BackAction.GO_BACK -> if (webView.canGoBack()) webView.goBack() else load(BuildConfig.START_URL)
+            BackAction.GO_BACK -> if (webView.canGoBack()) {
+                mainFrame.follow(null)
+                webView.goBack()
+            } else {
+                load(BuildConfig.START_URL)
+            }
             BackAction.EXIT -> finish()
         }
     }
@@ -278,35 +337,55 @@ class MainActivity : Activity() {
         // The app's copy first; `?change=1` makes the page forget its localStorage copy too.
         prefs.edit().remove(TvBridge.KEY_VENUE_ID).apply()
         retryAttempt = 0
-        load(changeVenueUrl(BuildConfig.START_URL))
+        pendingUrl = changeVenueUrl(BuildConfig.START_URL)
+        rendererRestarts.reset()
+        retryNow()
     }
 
     private fun reloadPage() {
         retryAttempt = 0
-        if (isOfflineShown() || webView.url.isNullOrBlank()) retryNow() else webView.reload()
+        rendererRestarts.reset()
+        if (webViewGone || isOfflineShown() || webView.url.isNullOrBlank()) retryNow() else reload()
     }
 
     // ---- lifecycle ----
 
     override fun onResume() {
         super.onResume()
+        paused = false
+        if (webViewGone) {
+            // Posted: recreate() from inside onResume would run while this activity is still resuming.
+            handler.post(retryRunnable)
+            return
+        }
         webView.onResume()
         webView.resumeTimers()
-        if (isStaleAfterBackground(pausedAtMs, SystemClock.elapsedRealtime()) && !isOfflineShown()) webView.reload()
+        if (isOfflineShown()) {
+            retryAttempt = 0
+            retryNow()
+        } else {
+            if (isStaleAfterBackground(pausedAtMs, SystemClock.elapsedRealtime())) reload()
+            if (!hasNetwork()) handler.postDelayed(networkLostRunnable, NETWORK_LOSS_GRACE_MS)
+        }
         pausedAtMs = 0L
     }
 
     override fun onPause() {
         // Stops the page's polling while the app is in the background: a TV on the Home screen costs nothing.
-        webView.onPause()
-        webView.pauseTimers()
+        paused = true
+        handler.removeCallbacks(retryRunnable)
+        handler.removeCallbacks(networkLostRunnable)
+        if (!webViewGone) {
+            webView.onPause()
+            webView.pauseTimers()
+        }
         pausedAtMs = SystemClock.elapsedRealtime()
         super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        if (webViewGone) outState.putString(STATE_RESTART_URL, pendingUrl) else webView.saveState(outState)
     }
 
     override fun onDestroy() {
@@ -329,5 +408,9 @@ class MainActivity : Activity() {
     private companion object {
         const val TAG = "HightopTV"
         const val CANVAS = "#020617"
+        const val STATE_RESTART_URL = "restart_url"
+
+        /** Outlives the activity: a restart makes a new one. */
+        val rendererRestarts = RestartLimiter()
     }
 }
