@@ -1,0 +1,32 @@
+{
+  "name": "hightop-challenge-tv-vega",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "bundle:check": "react-native bundle --platform kepler --dev false --entry-file index.js --bundle-output .tmp/index.bundle",
+    "build": "react-native build-vega"
+  },
+  "dependencies": {
+    "@amazon-devices/keplerscript-netmgr-lib": "2.0.20",
+    "@amazon-devices/react-native-async-storage__async-storage": "2.1.9000000002",
+    "@amazon-devices/react-native-kepler": "4.0.2",
+    "@amazon-devices/react-native-w3cmedia": "2.3.5",
+    "@amazon-devices/webview": "4.0.5",
+    "react": "19.2.0",
+    "react-native": "0.83.0"
+  },
+  "devDependencies": {
+    "@amazon-devices/kepler-cli-platform": "0.22.14",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native/babel-preset": "0.83.0",
+    "@react-native/metro-config": "0.83.0",
+    "@types/react": "^19.2.0",
+    "typescript": "^5.9.0"
+  },
+  "kepler": {
+    "projectType": "application",
+    "appName": "hightopchallengetv",
+    "targets": ["tv"]
+  }
+}

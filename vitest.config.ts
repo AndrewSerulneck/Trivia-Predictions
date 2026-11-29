@@ -1,7 +1,19 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
+// native-tv-vega/ (the Vega OS app) has its own packages, which the repo doesn't install. Its tests fake them with
+// vi.mock; this only gives each name an empty module to stand on.
+const vegaPackage = /^(react-native|@amazon-devices\/[\w-]+)$/;
+
 export default defineConfig({
+  plugins: [
+    {
+      name: "vega-native-packages",
+      enforce: "pre",
+      resolveId: (id) => (vegaPackage.test(id) ? `\0vega:${id}` : null),
+      load: (id) => (id.startsWith("\0vega:") ? "export {};" : null),
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "."),
