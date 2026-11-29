@@ -94,3 +94,6 @@ export const forgetTvVenueId = (): void => {
     // Nothing remembered to clear.
   }
 };
+
+/** The TV app's Amazon Appstore page (ASIN B0HSPFY1VD). */
+export const FIRE_TV_APPSTORE_URL = "https://www.amazon.com/dp/B0HSPFY1VD";

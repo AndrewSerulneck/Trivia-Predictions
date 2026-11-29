@@ -11,6 +11,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { displayCodePath, displayShortUrl, displayShortUrlLabel } from "@/lib/displayCode";
 import { gameUrl } from "@/lib/domainSplit";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { FIRE_TV_APPSTORE_URL } from "@/lib/tvApp";
 
 // The venue screen is built for a TV/desktop 16:9 viewport, not a narrow mobile
 // one — loading it at the preview box's native (~350px) width makes it reflow
@@ -149,7 +150,16 @@ const OwnerDisplayPage = () => {
                 <li>Step 2: Screen mirror your device with a TV or projector.</li>
               </ol>
 
-              <div className="mt-4">
+              <a
+                href={FIRE_TV_APPSTORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-ht-cyan-300 underline underline-offset-2"
+              >
+                Get the Fire TV app
+              </a>
+
+              <div className="mt-1">
                 <button
                   type="button"
                   onClick={() => setShowFireStick((v) => !v)}
@@ -160,16 +170,24 @@ const OwnerDisplayPage = () => {
                   <span className="text-ht-muted">{showFireStick ? "−" : "+"}</span>
                 </button>
                 {showFireStick ? (
-                  <ol className="mt-3 list-decimal space-y-1.5 pl-8 pr-3 text-sm font-semibold text-ht-secondary">
-                    <li>
-                      Open <span className="text-ht-primary">Silk Browser</span> (free in the Fire TV app store).
-                    </li>
-                    <li>
-                      Select the address bar. Scan the QR code beside the keyboard with your phone and paste the
-                      display URL, or type it.
-                    </li>
-                    <li>Bookmark it for next time.</li>
-                  </ol>
+                  <div className="mt-3 space-y-3 px-3 text-sm font-semibold text-ht-secondary">
+                    <p className="text-ht-primary">Hightop Challenge TV app</p>
+                    <ol className="list-decimal space-y-1.5 pl-5">
+                      <li>Install the app on your Fire Stick.</li>
+                      <li>Open it. Scan the QR code, or type your display code.</li>
+                    </ol>
+                    <p className="text-ht-primary">No app? Use the display URL</p>
+                    <ol className="list-decimal space-y-1.5 pl-5">
+                      <li>
+                        Open <span className="text-ht-primary">Silk Browser</span> (free in the Fire TV app store).
+                      </li>
+                      <li>
+                        Select the address bar. Scan the QR code beside the keyboard with your phone and paste the
+                        display URL, or type it.
+                      </li>
+                      <li>Bookmark it for next time.</li>
+                    </ol>
+                  </div>
                 ) : null}
               </div>
             </div>
