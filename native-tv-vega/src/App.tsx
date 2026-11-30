@@ -4,7 +4,7 @@ import { useKeplerAppStateManager, useKeplerBackHandler, useTVEventHandler } fro
 import { WebView } from "@amazon-devices/webview";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { bridgeScript, createNonce, parseShellMessage } from "./bridge";
+import { bridgeScript, createNonce, navigateScript, parseShellMessage } from "./bridge";
 import { APP_VERSION, SITE_HOSTS, START_URL } from "./config";
 import { useKeepAwake } from "./keepAwake";
 import { MainFrameLoad } from "./mainFrameLoad";
@@ -13,6 +13,7 @@ import {
   allowsRequest,
   backActionFor,
   changeVenueUrl,
+  ERR_ABORTED,
   isServerOutage,
   isStaleAfterBackground,
   isStorableVenueId,
@@ -31,9 +32,15 @@ const STORAGE_TIMEOUT_MS = 2_000;
 /** A press can arrive twice (the focused button and the key event). */
 const PRESS_GUARD_MS = 600;
 
-type WebViewHandle = React.ElementRef<typeof WebView> & { reload: () => void };
-/** A new `id` is a new WebView: setting the same URL again would load nothing. */
-type Page = { url: string; id: number; script: string };
+type WebViewHandle = React.ElementRef<typeof WebView> & { injectJavaScript: (script: string) => void };
+/** The first load goes through `source`, later ones (a new `id`) through `location.replace`. */
+type Page = { url: string; id: number };
+
+/**
+ * One WebView for the app's life, never a second one: while the first one's renderer is still stopping, Vega can't start
+ * another and Chromium ends the app ("RendererService died, killing browser process").
+ */
+const SOURCE = { uri: START_URL };
 
 const stopTimer = (timer: ReturnType<typeof setTimeout> | undefined): void => {
   if (timer !== undefined) clearTimeout(timer);
@@ -62,6 +69,7 @@ export const App = () => {
   const nonce = useRef(createNonce()).current;
 
   const [page, setPage] = useState<Page | null>(null);
+  const [venueId, setVenueId] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState(true);
@@ -69,7 +77,6 @@ export const App = () => {
   // Read by callbacks that outlive a render.
   const shell = useRef({
     load: new MainFrameLoad(),
-    venueId: null as string | null,
     pendingUrl: START_URL,
     currentUrl: START_URL,
     historyDepth: 1,
@@ -102,10 +109,13 @@ export const App = () => {
     shell.currentUrl = url;
     shell.historyDepth = 1;
     shell.load.begin(url);
-    // Fixed for this WebView's life: changing the prop under a running page is undefined behaviour.
-    const script = bridgeScript(shell.venueId, nonce);
-    setPage((previous) => ({ url, script, id: (previous?.id ?? 0) + 1 }));
-  }, [nonce, shell]);
+    setPage((previous) => ({ url, id: (previous?.id ?? 0) + 1 }));
+  }, [shell]);
+
+  // After the render, so the new page gets the new bridge script. Works on Chromium's own error page too.
+  useEffect(() => {
+    if (page && page.id > 1) webRef.current?.injectJavaScript(navigateScript(page.url));
+  }, [page]);
 
   const showOffline = useCallback((failedUrl: string) => {
     shell.load.onFailed();
@@ -149,7 +159,7 @@ export const App = () => {
   const changeVenue = useCallback(() => {
     showMenu(false);
     // The app's copy first; `?change=1` makes the page forget its localStorage copy too.
-    shell.venueId = null;
+    setVenueId(null);
     writeVenueId(null);
     shell.attempt = 0;
     load(changeVenueUrl(START_URL));
@@ -166,7 +176,7 @@ export const App = () => {
     let mounted = true;
     void readVenueId().then((stored) => {
       if (!mounted) return;
-      shell.venueId = stored;
+      setVenueId(stored);
       load(START_URL);
     });
     return () => {
@@ -251,10 +261,9 @@ export const App = () => {
     <View style={styles.root}>
       {page ? (
         <WebView
-          key={page.id}
           ref={webRef}
           style={styles.web}
-          source={{ uri: page.url }}
+          source={SOURCE}
           userAgent={tvUserAgent(APP_VERSION)}
           hasTVPreferredFocus={!offline && !menuOpen}
           javaScriptEnabled
@@ -266,7 +275,7 @@ export const App = () => {
           allowsDefaultMediaControl={false}
           thirdPartyCookiesEnabled={false}
           mixedContentMode="never"
-          injectedJavaScriptBeforeContentLoaded={page.script}
+          injectedJavaScriptBeforeContentLoaded={bridgeScript(venueId, nonce)}
           onShouldStartLoadWithRequest={(request) => {
             const allowed = allowsRequest(request.url, SITE_HOSTS);
             if (!allowed) console.warn("[HightopTV] Blocked navigation", request.url);
@@ -283,7 +292,8 @@ export const App = () => {
             if (shell.load.finishedOk()) hideOffline();
           }}
           onError={(event) => {
-            if (shell.load.ownsError(event.nativeEvent.url)) showOffline(event.nativeEvent.url);
+            const { code, url } = event.nativeEvent;
+            if (code !== ERR_ABORTED && shell.load.ownsError(url)) showOffline(url);
           }}
           onHttpError={(event) => {
             const { isMainFrame, statusCode, url } = event.nativeEvent;
@@ -299,10 +309,10 @@ export const App = () => {
           onMessage={(event) => {
             const message = parseShellMessage(event.nativeEvent.data, nonce);
             if (message?.type === "set-venue") {
-              shell.venueId = message.venueId;
+              setVenueId(message.venueId);
               writeVenueId(message.venueId);
             } else if (message?.type === "clear-venue") {
-              shell.venueId = null;
+              setVenueId(null);
               writeVenueId(null);
             } else if (message?.type === "location" && allowsPage(message.url, SITE_HOSTS)) {
               shell.currentUrl = message.url;

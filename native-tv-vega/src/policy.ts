@@ -8,7 +8,7 @@ export const TV_BRIDGE_NAME = "HightopTV";
  * The WebView's `userAgent` prop replaces the whole string and its default can't be read first, so the base is fixed.
  * Never the phone app's token: proxy.ts would swap the display out.
  */
-const BASE_USER_AGENT = "Mozilla/5.0 (Linux; Kepler; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+const BASE_USER_AGENT = "Mozilla/5.0 (Linux; Kepler; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
 
 export const tvUserAgent = (version: string): string => `${BASE_USER_AGENT} ${TV_UA_TOKEN}${version}`;
 
@@ -56,7 +56,7 @@ export const allowsPage = (url: string, siteHosts: readonly string[]): boolean =
   return !BLOCKED_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 };
 
-/** Vega doesn't say whether a request is for the page or an iframe, so one rule covers both. */
+/** Vega asks only for the top page (links, redirects, scripts), not for iframes or the first load. */
 export const allowsRequest = (url: string, siteHosts: readonly string[]): boolean =>
   url === "about:blank" || allowsPage(url, siteHosts);
 
@@ -82,6 +82,9 @@ export const isStaleAfterBackground = (pausedAtMs: number, nowMs: number): boole
 
 /** Wi-Fi blips shorter than this don't cover the display with "Can't connect.". */
 export const NETWORK_LOSS_GRACE_MS = 10_000;
+
+/** Chromium's net::ERR_ABORTED: a newer load replaced this one. */
+export const ERR_ABORTED = -3;
 
 /** A status that means "the site is down", not "this page doesn't exist". */
 export const isServerOutage = (statusCode: number): boolean => statusCode >= 500;

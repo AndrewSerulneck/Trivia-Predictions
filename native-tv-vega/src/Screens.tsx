@@ -1,16 +1,22 @@
 import { TVFocusGuideView } from "@amazon-devices/react-native-kepler";
-import React, { useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import logo from "../assets/image/htc_logo.png";
 
 // "Can't connect." and the Menu, matching the Fire OS app (native-tv/app/src/main/res, lib/venueScreenBrand.ts).
 
 export const CANVAS = "#020617";
 
+const useStyles = () => {
+  const { width } = useWindowDimensions();
+  return useMemo(() => createStyles(width / DESIGN_WIDTH), [width]);
+};
+
 type ButtonProps = { label: string; onPress: () => void; preferred?: boolean };
 
 const TvButton = ({ label, onPress, preferred = false }: ButtonProps) => {
   const [focused, setFocused] = useState(false);
+  const styles = useStyles();
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -27,43 +33,49 @@ const TvButton = ({ label, onPress, preferred = false }: ButtonProps) => {
 };
 
 const TrappedOverlay = ({ children }: { children: React.ReactNode }) => (
-  <TVFocusGuideView autoFocus trapFocusUp trapFocusDown trapFocusLeft trapFocusRight style={styles.overlay}>
+  <TVFocusGuideView autoFocus trapFocusUp trapFocusDown trapFocusLeft trapFocusRight style={useStyles().overlay}>
     {children}
   </TVFocusGuideView>
 );
 
-export const OfflineScreen = ({ onRetry }: { onRetry: () => void }) => (
-  <TrappedOverlay>
-    <Image source={logo} style={styles.logo} />
-    <Text style={styles.title}>Can't connect.</Text>
-    <TvButton label="Retry" onPress={onRetry} preferred />
-  </TrappedOverlay>
-);
+export const OfflineScreen = ({ onRetry }: { onRetry: () => void }) => {
+  const styles = useStyles();
+  return (
+    <TrappedOverlay>
+      <Image source={logo} style={styles.logo} />
+      <Text style={styles.title}>Can't connect.</Text>
+      <TvButton label="Retry" onPress={onRetry} preferred />
+    </TrappedOverlay>
+  );
+};
 
 export const MenuScreen = ({ onChangeVenue, onReload }: { onChangeVenue: () => void; onReload: () => void }) => (
   <TrappedOverlay>
-    <View style={styles.menu}>
+    <View style={useStyles().menu}>
       <TvButton label="Change venue" onPress={onChangeVenue} preferred />
       <TvButton label="Reload" onPress={onReload} />
     </View>
   </TrappedOverlay>
 );
 
-const styles = StyleSheet.create({
+/** Sizes are drawn for a 1920-wide screen; the layout width depends on the device's density (960 on the Virtual Device). */
+const DESIGN_WIDTH = 1920;
+
+const createStyles = (unit: number) => StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: CANVAS },
-  logo: { width: 280, height: 280, resizeMode: "contain" },
-  title: { color: "#f8fafc", fontSize: 80, fontWeight: "700", marginTop: 56, marginBottom: 72 },
-  menu: { gap: 32 },
+  logo: { width: 280 * unit, height: 280 * unit, resizeMode: "contain" },
+  title: { color: "#f8fafc", fontSize: 80 * unit, fontWeight: "700", marginTop: 56 * unit, marginBottom: 72 * unit },
+  menu: { gap: 32 * unit },
   button: {
     alignItems: "center",
     backgroundColor: "#0f172a",
     borderColor: "#334155",
     borderRadius: 999,
-    borderWidth: 8,
-    minWidth: 400,
-    paddingHorizontal: 80,
-    paddingVertical: 28,
+    borderWidth: 8 * unit,
+    minWidth: 400 * unit,
+    paddingHorizontal: 80 * unit,
+    paddingVertical: 28 * unit,
   },
   buttonFocused: { borderColor: "#06b6d4" },
-  buttonText: { color: "#f8fafc", fontSize: 48, fontWeight: "700" },
+  buttonText: { color: "#f8fafc", fontSize: 48 * unit, fontWeight: "700" },
 });

@@ -26,6 +26,7 @@ const native = vi.hoisted(() => ({
   web: null as unknown,
   mounts: 0,
   mountSpy: vi.fn(),
+  inject: vi.fn(),
   onRender: vi.fn(),
   goBack: vi.fn(),
   exitApp: vi.fn(),
@@ -36,7 +37,7 @@ const native = vi.hoisted(() => ({
   stored: null as string | null,
   setItem: vi.fn(async (_key: string, _value: string) => undefined),
   removeItem: vi.fn(async (_key: string) => undefined),
-  players: [] as Array<{ play: () => void; pause: () => void; deinitialize: () => void; loop: boolean; src: string }>,
+  players: [] as Array<{ play: () => void; pause: () => void; deinitialize: () => void; loop: boolean; src: string; currentTime: number }>,
 }));
 
 const box = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
@@ -47,6 +48,7 @@ vi.mock("react-native", () => ({
   Image: Object.assign(() => null, { resolveAssetSource: () => ({ uri: "file:///pkg/assets/silence.mp3" }) }),
   TouchableOpacity: ({ children, onPress }: { children?: ReactNode; onPress: () => void }) =>
     createElement("button", { onClick: onPress }, children),
+  useWindowDimensions: () => ({ width: 960, height: 540 }),
   StyleSheet: { create: (styles: unknown) => styles, absoluteFillObject: {} },
 }));
 
@@ -71,7 +73,7 @@ vi.mock("@amazon-devices/webview", async () => {
   const React = await import("react");
   const WebView = forwardRef((props: Record<string, unknown>, ref) => {
     native.onRender(props);
-    useImperativeHandle(ref, () => ({ goBack: native.goBack }));
+    useImperativeHandle(ref, () => ({ goBack: native.goBack, injectJavaScript: native.inject }));
     React.useEffect(() => void native.mountSpy(), []);
     return null;
   });
@@ -91,6 +93,7 @@ vi.mock("@amazon-devices/react-native-w3cmedia", () => ({
   AudioPlayer: class {
     loop = false;
     src = "";
+    currentTime = 0;
     initialize = async () => undefined;
     play = vi.fn(async () => undefined);
     pause = vi.fn();
@@ -102,6 +105,12 @@ vi.mock("@amazon-devices/react-native-w3cmedia", () => ({
 }));
 
 const web = () => native.web as WebProps;
+/** Every load the shell asked for: the first through `source`, the rest injected. */
+const loads = (): string[] => [
+  web().source.uri,
+  ...native.inject.mock.calls.map(([js]) => JSON.parse(/^location\.replace\((.+)\);true;$/.exec(String(js))?.[1] ?? '"?"') as string),
+];
+const lastLoad = () => loads().at(-1);
 const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const event = (fields: Record<string, unknown>) => ({ nativeEvent: fields });
 const finish = (url: string) =>
@@ -137,7 +146,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
-  for (const mock of [native.goBack, native.exitApp, native.setItem, native.removeItem]) mock.mockClear();
+  for (const mock of [native.goBack, native.inject, native.exitApp, native.setItem, native.removeItem]) mock.mockClear();
 });
 
 describe("Vega shell", () => {
@@ -174,11 +183,11 @@ describe("Vega shell", () => {
     expect(offlineShown()).toBe(true);
     expect(web().hasTVPreferredFocus).toBe(false);
     for (const delay of [2_000, 4_000, 8_000]) {
-      const before = native.mounts;
+      const before = loads().length;
       await advance(delay - 1);
-      expect(native.mounts).toBe(before);
+      expect(loads().length).toBe(before);
       await advance(1);
-      expect(native.mounts).toBe(before + 1);
+      expect(loads().length).toBe(before + 1);
       fail();
     }
     await advance(16_000);
@@ -215,7 +224,7 @@ describe("Vega shell", () => {
     await advance(10_000);
     expect(offlineShown()).toBe(true);
     act(() => native.net({ isConnected: true }));
-    expect(web().source.uri).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY);
     finish(DISPLAY);
     expect(offlineShown()).toBe(false);
   });
@@ -223,45 +232,45 @@ describe("Vega shell", () => {
   it("OK retries even when the page has the focus, once per press", async () => {
     await open();
     act(() => web().onError(event({ url: START, code: -2 })));
-    const before = native.mounts;
+    const before = loads().length;
     press("select");
     fireEvent.click(screen.getByText("Retry"));
-    expect(native.mounts).toBe(before + 1);
+    expect(loads().length).toBe(before + 1);
   });
 
   it("makes no request in the background and picks up on return", async () => {
     await open();
     act(() => web().onError(event({ url: START, code: -2 })));
     act(() => native.state("background"));
-    const before = native.mounts;
+    const before = loads().length;
     await advance(10 * 60_000);
-    expect(native.mounts).toBe(before);
+    expect(loads().length).toBe(before);
     act(() => native.state("active"));
-    expect(native.mounts).toBe(before + 1);
+    expect(loads().length).toBe(before + 1);
   });
 
   it("an error that arrives in the background schedules nothing", async () => {
     await open();
     act(() => native.state("background"));
     act(() => web().onError(event({ url: START, code: -2 })));
-    const before = native.mounts;
+    const before = loads().length;
     await advance(10 * 60_000);
-    expect(native.mounts).toBe(before);
+    expect(loads().length).toBe(before);
     act(() => native.state("active"));
-    expect(native.mounts).toBe(before + 1);
+    expect(loads().length).toBe(before + 1);
   });
 
   it("reloads the page it was on after 5 minutes away, not after a short trip", async () => {
     await open();
     finish(DISPLAY);
-    for (const [ms, loads] of [[60_000, 0], [300_000, 1]] as const) {
-      const before = native.mounts;
+    for (const [ms, added] of [[60_000, 0], [300_000, 1]] as const) {
+      const before = loads().length;
       act(() => native.state("background"));
       await advance(ms);
       act(() => native.state("active"));
-      expect(native.mounts).toBe(before + loads);
+      expect(loads().length).toBe(before + added);
     }
-    expect(web().source.uri).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY);
   });
 
   it("Back exits from Connect, the display and Can't connect., and leaves Try demo", async () => {
@@ -274,7 +283,7 @@ describe("Vega shell", () => {
     // A demo page with no history (reloaded) goes to the start page instead of nowhere.
     say({ type: "location", url: `${START}/demo`, depth: 1 });
     act(() => void native.back());
-    expect(web().source.uri).toBe(START);
+    expect(lastLoad()).toBe(START);
     finish(DISPLAY);
     expect(native.back()).toBe(true);
     expect(native.exitApp).toHaveBeenCalledOnce();
@@ -290,17 +299,47 @@ describe("Vega shell", () => {
     expect(native.exitApp).not.toHaveBeenCalled();
     press("menu");
     fireEvent.click(screen.getByText("Reload"));
-    expect(web().source.uri).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY);
     press("menu");
     fireEvent.click(screen.getByText("Change venue"));
-    expect(web().source.uri).toBe(`${START}?change=1`);
+    expect(lastLoad()).toBe(`${START}?change=1`);
     expect(native.removeItem).toHaveBeenCalledWith("venue_id");
     expect(web().injectedJavaScriptBeforeContentLoaded).toContain("var venueId = null;");
   });
 
+  it("keeps one WebView for life: a second one makes Vega's renderer service kill the app", async () => {
+    await open("venue_1");
+    for (let round = 0; round < 3; round += 1) {
+      act(() => web().onError(event({ url: START, code: -2 })));
+      await advance(30_000);
+    }
+    act(() => native.net({ isConnected: false }));
+    act(() => native.net({ isConnected: true }));
+    press("menu");
+    fireEvent.click(screen.getByText("Reload"));
+    press("menu");
+    fireEvent.click(screen.getByText("Change venue"));
+    expect(native.mounts).toBe(1);
+    expect(web().source.uri).toBe(START);
+    expect(loads().length).toBeGreaterThan(4);
+    // The next page must get the venue as it is now.
+    expect(web().injectedJavaScriptBeforeContentLoaded).toContain("var venueId = null;");
+    say({ type: "set-venue", venueId: "venue_2" });
+    expect(web().injectedJavaScriptBeforeContentLoaded).toContain('var venueId = "venue_2";');
+  });
+
+  it("a load replaced by a newer one (ERR_ABORTED) isn't a failure", async () => {
+    await open();
+    act(() => web().onError(event({ url: START, code: -3 })));
+    expect(offlineShown()).toBe(false);
+  });
+
   it("plays the silent keep-awake loop only while on screen", async () => {
     await open();
-    await advance(5_000);
+    // Late, so it never takes the audio focus from the intro stinger.
+    await advance(29_999);
+    expect(native.players).toHaveLength(0);
+    await advance(1);
     expect(native.players).toHaveLength(1);
     const [first] = native.players;
     expect(first).toMatchObject({ loop: true, src: "/pkg/assets/silence.mp3" });
@@ -308,16 +347,31 @@ describe("Vega shell", () => {
     act(() => native.state("background"));
     expect(first.pause).toHaveBeenCalledOnce();
     expect(first.deinitialize).toHaveBeenCalledOnce();
-    await advance(60_000);
+    await advance(10 * 60_000);
     expect(native.players).toHaveLength(1);
     act(() => native.state("active"));
-    await advance(5_000);
+    await advance(30_000);
     expect(native.players).toHaveLength(2);
+  });
+
+  it("restarts the loop when the page's sound stopped it, not while it plays", async () => {
+    await open();
+    await advance(30_000);
+    for (let check = 1; check <= 4; check += 1) {
+      native.players[0].currentTime = check * 30;
+      await advance(30_000);
+    }
+    expect(native.players).toHaveLength(1);
+    // The intro took the audio focus for good: the time stands still.
+    await advance(30_000);
+    expect(native.players).toHaveLength(2);
+    expect(native.players[0].deinitialize).toHaveBeenCalledOnce();
+    expect(native.players[1].play).toHaveBeenCalledOnce();
   });
 
   it("never starts the loop when the app left the screen first", async () => {
     await open();
-    await advance(4_000);
+    await advance(29_000);
     act(() => native.state("background"));
     await advance(60_000);
     expect(native.players).toHaveLength(0);
@@ -333,7 +387,7 @@ describe("Vega shell", () => {
     await open();
     expect(native.web).toBeNull();
     await advance(2_000);
-    expect(web().source.uri).toBe(START);
+    expect(lastLoad()).toBe(START);
     fake.default.getItem = original;
   });
 });

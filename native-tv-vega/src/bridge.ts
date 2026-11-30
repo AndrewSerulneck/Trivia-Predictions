@@ -40,6 +40,9 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
 })();
 true;`;
 
+/** Loads `url`, even when it's the page already open. The result is checked like any link (onShouldStartLoad...). */
+export const navigateScript = (url: string): string => `location.replace(${JSON.stringify(url)});true;`;
+
 export const parseShellMessage = (data: unknown, nonce: string): ShellMessage | null => {
   if (typeof data !== "string" || data.length > 4_000) return null;
   try {

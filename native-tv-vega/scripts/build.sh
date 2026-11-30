@@ -17,5 +17,10 @@ rsync -a --delete --exclude node_modules --exclude build --exclude .tmp --exclud
 cd "$WORK"
 npm ci
 npm run typecheck
-npm run build -- --build-type "$TYPE" --build-version "$VERSION" --build-number "$BUILD"
+npm run build -- --build-type "$TYPE" --build-version "$VERSION" --build-number "$BUILD" 2>&1 | tee build.log
+# A package the SDK can't match is left out of the manifest with only a warning, and the app crashes on launch.
+if grep -q "Skipping module lineage" build.log; then
+  echo "A package isn't linked: use the SDK's own version range, build suffix included (native-tv-vega/README.md)."
+  exit 1
+fi
 find "$WORK/build" -name '*.vpkg'

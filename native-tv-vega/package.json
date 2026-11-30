@@ -9,8 +9,8 @@
   },
   "dependencies": {
     "@amazon-devices/keplerscript-netmgr-lib": "2.0.20",
-    "@amazon-devices/react-native-async-storage__async-storage": "2.1.9000000002",
-    "@amazon-devices/react-native-kepler": "4.0.2",
+    "@amazon-devices/react-native-async-storage__async-storage": "~2.1.9000000001+1.23.1",
+    "@amazon-devices/react-native-kepler": "~4.0.0+rn0.83.0",
     "@amazon-devices/react-native-w3cmedia": "2.3.5",
     "@amazon-devices/webview": "4.0.5",
     "react": "19.2.0",

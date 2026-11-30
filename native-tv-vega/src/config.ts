@@ -13,7 +13,7 @@ export const SITE_HOSTS: readonly string[] = ["hightopchallenge.com", "www.hight
 
 /**
  * Vega has no keep-screen-on API, and Amazon says the screensaver is not for apps to override. A playing audio session
- * is the only thing known to hold it off (src/keepAwake.ts). Unsupported by Amazon: Andrew decides in Phase 14 whether
- * a store build may ship with this on.
+ * is the only thing known to hold it off (src/keepAwake.ts). Unsupported by Amazon. Plan D42: a store build may
+ * ship with this on, once it has held the screen for a whole game night.
  */
 export const SILENT_AUDIO_KEEP_AWAKE = true;

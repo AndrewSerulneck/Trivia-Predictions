@@ -70,12 +70,25 @@ describe("the Vega app matches the Fire OS app and the website", () => {
     expect(resolved.filter((url) => !url.startsWith("https://registry.npmjs.org/"))).toEqual([]);
   });
 
+  it("links every native package: the SDK skips a range without its own build suffix and the app crashes on launch", () => {
+    const { dependencies } = JSON.parse(read(`${root}/package.json`)) as { dependencies: Record<string, string> };
+    expect(dependencies["@amazon-devices/react-native-async-storage__async-storage"]).toBe("~2.1.9000000001+1.23.1");
+    expect(dependencies["@amazon-devices/react-native-kepler"]).toBe("~4.0.0+rn0.83.0");
+    expect(read(`${root}/scripts/build.sh`)).toContain('grep -q "Skipping module lineage"');
+  });
+
   it("keeps the screen on only through the one switchable workaround", () => {
     const keepAwake = read(`${root}/src/keepAwake.ts`);
     expect(keepAwake).toContain("if (!SILENT_AUDIO_KEEP_AWAKE || !active) return;");
     expect(listFiles(root).filter((file) => /\.tsx?$/.test(file) && read(file).includes("w3cmedia"))).toEqual([
       path.join(root, "src", "keepAwake.ts"),
     ]);
+  });
+
+  it("sizes Can't connect. and Menu from the screen's width: Vega's layout width depends on the device", () => {
+    const screens = read(`${root}/src/Screens.tsx`);
+    expect(screens).toContain("createStyles(width / DESIGN_WIDTH)");
+    expect(screens).not.toMatch(/(fontSize|minWidth|marginTop|marginBottom|paddingHorizontal|paddingVertical): \d+,/);
   });
 
   it("locks the WebView down", () => {

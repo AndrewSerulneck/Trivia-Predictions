@@ -8,8 +8,12 @@ import { SILENT_AUDIO_KEEP_AWAKE } from "./config";
 // Vega has no keep-screen-on API; only a playing media session counts as "in use". An UNSUPPORTED workaround: Amazon
 // staff say so (docs/fire-tv-app-plan_PHASE_13_HANDOFF.md §5). One switch turns it off: config.ts.
 
-/** The player starts late so it never competes with the first page load. */
-const START_DELAY_MS = 5_000;
+/**
+ * The WebView takes the audio focus for the intro stinger and keeps it after the sound ends, which stops this player for
+ * good. So every check that finds the time standing still starts a new player, which takes the focus back. Late enough
+ * never to cut the intro, early enough for a 5-minute screensaver.
+ */
+const CHECK_MS = 30_000;
 
 const silenceUri = (): string =>
   // The player wants a plain path; a file:// URL fails.
@@ -17,22 +21,35 @@ const silenceUri = (): string =>
 
 const warn = (error: unknown) => console.warn("[HightopTV] keep-awake", error);
 
+const release = (player: AudioPlayer): void => {
+  try {
+    player.pause();
+  } catch (error) {
+    warn(error);
+  }
+  player.deinitialize().catch(warn);
+};
+
 export const useKeepAwake = (active: boolean): void => {
   useEffect(() => {
     if (!SILENT_AUDIO_KEEP_AWAKE || !active) return;
-    let released = false;
+    let run = 0;
     let player: AudioPlayer | null = null;
+    let lastTime = -1;
 
-    const release = (target: AudioPlayer) => {
-      target.pause();
-      target.deinitialize().catch(warn);
+    const stop = () => {
+      run += 1;
+      if (player) release(player);
+      player = null;
+      lastTime = -1;
     };
 
     const start = async () => {
+      const mine = run;
       const created = new AudioPlayer();
       await created.initialize();
       // The app left the screen while the player was starting: no sound session may outlive it.
-      if (released) {
+      if (mine !== run) {
         release(created);
         return;
       }
@@ -42,14 +59,19 @@ export const useKeepAwake = (active: boolean): void => {
       await created.play();
     };
 
-    const timer = setTimeout(() => {
+    const timer = setInterval(() => {
+      const time = player?.currentTime ?? lastTime;
+      if (time !== lastTime) {
+        lastTime = time;
+        return;
+      }
+      stop();
       start().catch(warn);
-    }, START_DELAY_MS);
+    }, CHECK_MS);
 
     return () => {
-      released = true;
-      clearTimeout(timer);
-      if (player) release(player);
+      clearInterval(timer);
+      stop();
     };
   }, [active]);
 };
