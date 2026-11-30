@@ -1,13 +1,13 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2–10 and 5.1 built.** The game teaches itself (six cards, a rules sheet, first-time
-hints) and can be played start to finish, with animation, sound (off until tapped), haptics and venue points. All five
-migrations (Phases 4, 5 and 10) are applied and checked on production. The answer judge **passes its grading gate** on
-OpenAI's Fast tier (5.1), with little to spare on one mark. The game is behind a switch that is off; nothing links to it
-and there are no boards yet. Committed locally on `feat/crowd-sourced` (Phase 10 merged in), not pushed. Handoffs:
-`docs/crowd-sourced-plan_PHASE_9_HANDOFF.md` (latest) and `docs/crowd-sourced-plan_PHASE_10_HANDOFF.md`.
-**Next:** Phase 11. **Andrew:** survey answers any time before launch; have one new player learn from the cards (§10);
-questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0, 2–11 and 5.1 built.** The game can be played start to finish and is wired into the site:
+Venue Home button, play analytics, admin panel, `/info`, FAQ, rules, support and privacy text. All of that follows one
+switch, which is off, so nobody sees anything. All six migrations (Phases 4, 5, 10 and 11) are applied and checked on
+production. The answer judge **passes its grading gate** (5.1), with little to spare on one mark. There are no questions
+loaded yet. Committed locally on `feat/crowd-sourced`, not pushed. Handoffs:
+`docs/crowd-sourced-plan_PHASE_11_HANDOFF.md` (latest), then 9 and 10.
+**Next:** CR1, the code review of Phases 2–11. **Andrew:** survey answers any time before launch; have one new player
+learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -95,6 +95,11 @@ with no host and no schedule.
 | D60 | Added, not in the plan: the Today/Week/Month/Year leaderboards count these points. They add up each game's own table, so the points would have been missing there. Nothing is read while the game is off | Phase 10 |
 | D61 | Activity: one "You won Crowd Sourced. +20 pts." notification per paid player, marked as already pushed (no phone alert: they're looking at the screen). Nothing for an unpaid game | Phase 10 |
 | D62 | Share: winners only, and only when a round was played. The picture shows the team's score, in the game's wine colours, without a themed frame | Phase 10 |
+| D63 | The Venue Home button comes right after Category Blitz and shows only with the public flag on. Rehearsal shows no button: testers open `/crowd-sourced` or scan a lobby's QR. Nothing is preloaded for it and Venue Home asks for nothing more | Phase 11 |
+| D64 | All new public wording (rules, support, privacy, delete-account, FAQ, `/info`) follows the flag; D40's OpenAI line stays ungated. Rules: venue points only, doesn't count toward any prize, answers matched by software including AI | Phase 11 |
+| D65 | Admin panel: switches, today's AI spend, counts, and the last 200 verdicts that still decide something. A verdict can be changed; it applies from the next time that answer is judged, and nothing already played changes. Crude answers can't be changed. Not on the mobile admin | Phase 11 |
+| D66 | The `/info` picture is tutorial card 1 with its practice question (marked Practice), so no survey result is made up for an ad. Swap it for a real round after launch if wanted | Phase 11 |
+| D67 | Not added, because nothing would use them: an `AppBar` / `GameChrome` entry (the game has its own bar), a leaderboard filter (as Squares), a won/lost outcome in play analytics (no game sends one) | Phase 11 |
 
 ## 3. Phases
 
@@ -326,6 +331,11 @@ their phone.
 ledger rows, 10 points updates, 10 notifications) and one read per phone at the end: 10 more requests on about 549. A
 ledger row is about 150 bytes: 100 ten-player games a day add under 5 MB a month. Leaderboard: one indexed read per
 "all games" view with a time limit, only while the game is on. Career page: one indexed read per load.
+
+**Added by Phase 11:** each phone that opens the game records one play session: one or two small requests, about three
+database calls and one row of about 200 bytes. At 100 ten-player games a day: about 0.1 M calls and 6 MB a month. Venue
+Home: 0 more requests with the flag off or on. Admin panel: five reads each time it is opened, never on a timer. The
+`/info` picture is 94 KB and loads only with the flag on.
 
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
@@ -564,7 +574,9 @@ As built: D55–D62 and the Phase 10 handoff.
 6. **Tests:** SQL concurrency (two finishers at once), caps across midnight in the venue's time zone, the same-opponent
    rule, retry pays once, deleted player, player write lockdown contract.
 
-### Phase 11 — Wiring
+### Phase 11 — Wiring (done 2026-11-30)
+As built: D63–D67 and the Phase 11 handoff. A switched-off address shows "page could not be found" with status 200, as every
+game's does (the root loading screen has already been sent); its APIs answer 404.
 Left by Phase 9 (D54): the key, card, title lines, subtitle, tile theme and card colours exist. Still to do: list the
 key in `VENUE_HOME_GAME_KEYS` and `VENUE_HUB_GAME_ORDER` behind the flag, add `/crowd-sourced` to
 `inferVenueGameKeyFromPath`, and record play sessions: add `crowd-sourced` to `GameAnalyticsType` and
@@ -587,7 +599,7 @@ answers leaking, forged channel messages, double pay, seat and presence races, j
 2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list),
    and decide scoring (D27) and question style (D26).
 3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game in 30 rehearsal games, name cleared, store
-   rating answers updated (D19: up to 18+) **before** the flag goes on. Check what each store needs to apply a rating
+   rating answers updated (D19: up to 18+), `LEGAL_LAST_UPDATED` (`lib/legalInfo.ts`) bumped in the launch PR, **before** the flag goes on. Check what each store needs to apply a rating
    change, including whether it needs a new build, at the start of this phase.
 4. Launch: Andrew says go → env flag → redeploy → verify live. No app release: the apps load the website (if store
    metadata must change, use `docs/native-app-release-runbook.md`). Rollback: flag off.
@@ -625,6 +637,23 @@ Write `docs/cross-bar-play-plan.md` when Andrew says go. Covers Crowd Sourced, L
 and later games. Category Blitz already has a shared room (`lib/categoryBlitzRoom.ts`, flag off). Questions it must
 answer: matchmaking versus shared rooms, time zones, which venue's points and prizes count, moderation between
 strangers, presence, display and cost.
+
+## Standing rules
+
+- **One switch.** `NEXT_PUBLIC_CROWD_SOURCED_ENABLED` is read only in `lib/crowdSourced/flags.ts`. Anything a player, partner
+  or visitor could see or request because of this game follows it (`tests/crowd-sourced-wiring-contract.test.ts`).
+- **Hidden answers** reach a phone only through `lib/crowdSourced/view.ts`. The one other way out of the server is
+  `/api/admin/crowd-sourced`, admin only.
+- **Points** move only in `pay_crowd_sourced_points`. Never feed a prize (D7, D8).
+- **The database** is reached only from `lib/crowdSourced/server/` (`lib/leaderboard.ts` reads the ledger by the name exported there); its clock is the only clock. Channels are private and
+  listen-only for phones.
+- **No cron, no polling worker, no timer** on the server. Phones ask to advance.
+- **Every rule number** lives in `rules.ts`, every points number in `points.ts` (and, pinned equal, in the migration).
+- **Originality:** §4, everywhere the game appears (`tests/crowd-sourced-originality-contract.test.ts`). Agents never
+  write survey answers (D9); the practice question is never a real one (D52).
+- **AI judge:** OpenAI only, through the daily cap in the database. A prompt or model change reruns the gate (5.1).
+- **Analytics names:** `GameAnalyticsType` must stay inside the `game_sessions` check: migration first, then the code.
+- **Wording:** "round", never "board"; "in 100", never "people" for a share (D12).
 
 ## 12. Planning notes for the next agent
 

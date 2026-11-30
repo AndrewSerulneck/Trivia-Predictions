@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { LEGAL_LINKS, SUPPORT_EMAIL } from "@/lib/legalInfo";
 
 export const metadata: Metadata = {
@@ -38,6 +39,14 @@ export default function SupportPage() {
               <strong>My prize isn&apos;t showing.</strong> Open Redeem Prizes from the menu. If you won and don&apos;t
               see it, email us the prize and date.
             </>,
+            ...(isCrowdSourcedEnabled()
+              ? [
+                  <>
+                    <strong>A Crowd Sourced answer was judged wrong, or someone typed something offensive.</strong> Email
+                    us the venue, the time and what was typed.
+                  </>,
+                ]
+              : []),
             <>
               <strong>Venue partners.</strong> The Partner Dashboard is on our website, not in the app: sign in
               in your web browser at hightopchallenge.com. Billing and subscription changes live there under

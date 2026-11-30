@@ -1,5 +1,6 @@
 "use client";
 
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { getUserId, getVenueId } from "@/lib/storage";
 import type {
   CameraPermissionState,
@@ -12,7 +13,8 @@ import type {
 } from "@/lib/socialShare/contracts";
 
 export type AnalyticsConsent = "granted" | "denied";
-// Must stay inside game_sessions_type_valid (latest: 20261019045030_seasonal_points_credits.sql).
+// Must stay inside game_sessions_type_valid (latest: 20261130233000_game_sessions_crowd_sourced.sql): one name it doesn't
+// list fails the whole batch. tests/crowd-sourced-wiring-contract.test.ts compares the two.
 export type GameAnalyticsType =
   | "trivia"
   | "bingo"
@@ -22,7 +24,8 @@ export type GameAnalyticsType =
   | "live-trivia"
   | "category-blitz"
   | "squares"
-  | "bracket";
+  | "bracket"
+  | "crowd-sourced";
 export type GameOutcome = "won" | "lost" | "abandoned";
 export type StoryShareAnalyticsEventName =
   | "story_share_opened"
@@ -565,6 +568,8 @@ export function gameTypeForPath(pathname: string | null): GameAnalyticsType | nu
   if (pathname.startsWith("/category-blitz")) return "category-blitz";
   if (pathname.startsWith("/squares")) return "squares";
   if (pathname.startsWith("/bracket")) return "bracket";
+  // Off, the address is a "not found" page: not a game.
+  if (pathname.startsWith("/crowd-sourced")) return isCrowdSourcedEnabled() ? "crowd-sourced" : null;
   return null;
 }
 

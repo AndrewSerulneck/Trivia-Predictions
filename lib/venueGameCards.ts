@@ -289,13 +289,12 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
       },
     ],
   },
-  // Not on Venue Home yet: docs/crowd-sourced-plan.md Phase 11.
   {
     key: "crowd-sourced",
     title: "Crowd Sourced",
     path: "/crowd-sourced",
     cardClassName: "bg-fuchsia-950 text-white",
-    visibleOnVenueHome: false,
+    visibleOnVenueHome: true,
     rules: CROWD_SOURCED_CARD_RULES,
     steps: CROWD_SOURCED_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
@@ -309,10 +308,11 @@ export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> =
   {} as Record<VenueGameKey, VenueGameCardConfig>
 );
 
-// The seasonal cards (squares, bracket) show only inside their window with their flag on:
-// venueHomeCardState in lib/seasonalGames.ts.
+// The seasonal cards (squares, bracket) show only inside their window with their flag on, and Crowd Sourced only with
+// its flag on: venueHomeCardState in lib/seasonalGames.ts.
 export const VENUE_HOME_GAME_KEYS: VenueGameKey[] = [
   "category-blitz",
+  "crowd-sourced",
   "speed-trivia",
   "live_trivia",
   "bingo",
@@ -334,5 +334,6 @@ export function inferVenueGameKeyFromPath(pathname: string): VenueGameKey | null
   if (pathname.startsWith("/category-blitz")) return "category-blitz";
   if (pathname.startsWith("/squares")) return "squares";
   if (pathname.startsWith("/bracket")) return "bracket";
+  if (pathname.startsWith("/crowd-sourced")) return "crowd-sourced";
   return null;
 }

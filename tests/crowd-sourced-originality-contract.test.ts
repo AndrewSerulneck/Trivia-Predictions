@@ -15,6 +15,7 @@ const files = (dir: string): string[] =>
 
 const OURS = [
   "lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced",
+  "app/api/admin/crowd-sourced", "components/admin/sections/CrowdSourcedSection.tsx",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
 ];

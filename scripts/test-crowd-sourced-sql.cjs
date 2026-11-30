@@ -14,6 +14,8 @@ const GAMES = "supabase/migrations/20261130132017_crowd_sourced_games.sql";
 const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql";
 const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
 const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
+const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
+const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
@@ -567,6 +569,20 @@ async function run() {
         await assert.rejects(db.query(`insert into realtime.messages(topic, extension) values ($1, 'broadcast')`, [topic]), /row-level security/, `${role} can't send`);
         await db.exec(`reset role`);
       }
+    }
+
+    // ── Play sessions: one more game name, and every one that was allowed still is ───────────────────────────────
+    const constraint = (file) => /alter table public\.game_sessions[\s\S]*game_type in \([^)]*\)\);/.exec(read(file))[0];
+    await db.exec(`create table game_sessions(game_type text not null)`);
+    await db.exec(constraint(SESSIONS_BEFORE));
+    const allowed = [...constraint(SESSIONS_BEFORE).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.equal(allowed.length, 10);
+    for (const game of allowed) await db.query(`insert into game_sessions values ($1)`, [game]);
+    await assert.rejects(db.query(`insert into game_sessions values ('crowd-sourced')`), /game_sessions_type_valid/);
+    await db.exec(read(SESSIONS));
+    for (const game of [...allowed, "crowd-sourced"]) await db.query(`insert into game_sessions values ($1)`, [game]);
+    for (const game of ["crowd_sourced", "Crowd Sourced", ""]) {
+      await assert.rejects(db.query(`insert into game_sessions values ($1)`, [game]), /game_sessions_type_valid/);
     }
 
     console.log("crowd sourced SQL: all checks passed");

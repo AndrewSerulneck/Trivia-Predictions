@@ -84,10 +84,7 @@ function getOnboardingInitialStep(_gameKey: VenueGameKey): number {
   return 0;
 }
 
-/** Null: no play session is recorded for this game yet. */
-function analyticsGameType(gameKey: VenueGameKey): GameAnalyticsType | null {
-  // The database rejects a type it doesn't list; docs/crowd-sourced-plan.md Phase 11 adds this one.
-  if (gameKey === "crowd-sourced") return null;
+function analyticsGameType(gameKey: VenueGameKey): GameAnalyticsType {
   if (gameKey === "live_trivia") return "live-trivia";
   if (gameKey === "bingo") return "bingo";
   if (gameKey === "fantasy") return "fantasy";
@@ -96,6 +93,7 @@ function analyticsGameType(gameKey: VenueGameKey): GameAnalyticsType | null {
   if (gameKey === "category-blitz") return "category-blitz";
   if (gameKey === "squares") return "squares";
   if (gameKey === "bracket") return "bracket";
+  if (gameKey === "crowd-sourced") return "crowd-sourced";
   return "speed-trivia";
 }
 
@@ -269,9 +267,8 @@ export function GameLandingExperience({
   }, [gameKey]);
 
   useEffect(() => {
-    const type = analyticsGameType(gameKey);
-    if (!isPlaying || !type) return;
-    startGameSession(type);
+    if (!isPlaying) return;
+    startGameSession(analyticsGameType(gameKey));
     return () => {
       endCurrentGameSession("abandoned");
     };

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_POINTS } from "@/lib/crowdSourced/points";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
 import { isBracketsEnabled, isSquaresEnabled, SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS } from "@/lib/seasonalPoints";
@@ -15,8 +17,8 @@ export const metadata: Metadata = {
 };
 
 export default function RulesPage() {
-  // The seasonal games' rules appear only once a game's flag is on (build-time NEXT_PUBLIC_* flags,
-  // lib/seasonalGames.ts). Bump LEGAL_LAST_UPDATED when a flag is turned on.
+  // The seasonal games' and Crowd Sourced's rules appear only once a game's flag is on (build-time NEXT_PUBLIC_* flags,
+  // lib/seasonalGames.ts, lib/crowdSourced/flags.ts). Bump LEGAL_LAST_UPDATED when a flag is turned on.
   const squares = isSquaresEnabled();
   const brackets = isBracketsEnabled();
   return (
@@ -93,6 +95,18 @@ export default function RulesPage() {
               "Picks lock when the first game of the Round of 64 tips off (second chance: the first Sweet 16 game). Locked picks cannot be changed.",
               `Each correct pick scores ${BRACKET_ROUND_POINTS.join(", ")} points, by round. Ties are broken by the closest guess at the championship game's total points, then by the bracket submitted first.`,
               "Where a venue offers prizes for places, they go to the highest-scoring brackets at that venue.",
+            ]}
+          />
+        </LegalSection>
+      ) : null}
+
+      {isCrowdSourcedEnabled() ? (
+        <LegalSection heading="Crowd Sourced">
+          <LegalList
+            items={[
+              "Played for venue points only. It does not count toward any prize.",
+              `Playing to the end earns ${CROWD_SOURCED_POINTS.finish} points, or ${CROWD_SOURCED_POINTS.win} for each player on the winning team. If teams tie, both win. At most ${CROWD_SOURCED_POINTS.paidGamesPerDay} games a day earn points, and only the first game a day against the same players.`,
+              "Answers are matched to the survey's results by software, including AI.",
             ]}
           />
         </LegalSection>

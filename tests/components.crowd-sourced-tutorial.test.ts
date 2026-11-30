@@ -352,13 +352,13 @@ describe("the page: cards the first time, then the game", () => {
       }
     }
     expect(inGame()).toBeNull();
+    expect(startGameSession).not.toHaveBeenCalled();
     vi.useFakeTimers();
     fireEvent.click(button("Pick your team") as HTMLElement);
     await pass(400);
     expect(inGame()).toBeTruthy();
     expect(fetch).not.toHaveBeenCalled();
-    // The database doesn't list this game yet (Phase 11), so no play session is sent for it to reject.
-    expect(startGameSession).not.toHaveBeenCalled();
+    expect(vi.mocked(startGameSession).mock.calls).toEqual([["crowd-sourced"]]);
   });
 
   it("Skip goes straight in, and the cards never come back for that player", async () => {

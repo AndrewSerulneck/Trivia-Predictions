@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
 
 export const metadata: Metadata = {
@@ -30,6 +31,9 @@ export default function PrivacyPage() {
               <strong>Venue membership and game activity.</strong> Which venues you have joined, your points,
               leaderboard standing, answers, picks, bingo cards, fantasy lineups, prize progress and prizes won. Your
               username and points are visible to other players at the same venue on leaderboards.
+              {isCrowdSourcedEnabled()
+                ? " What you type in Crowd Sourced is shown to other players in that game. We delete it once a day has passed and another game is started at that venue."
+                : null}
             </>,
             <>
               <strong>Location.</strong> To confirm you are at a venue, the game asks your phone for its precise

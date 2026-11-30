@@ -38,10 +38,11 @@ describe("the database", () => {
     for (const ref of [...refs, ...ledger]) expect(ref).toContain("on delete cascade");
   });
 
-  it("is reached only by the store, the points and the board import", () => {
+  it("is reached only by the store, the points, the board import and the admin panel", () => {
     // "crowd_sourced_judge" is the cost ledger's name for the judge, not a table or function.
     expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual([
-      "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/store.ts",
+      "lib/crowdSourced/server/admin.ts", "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/points.ts",
+      "lib/crowdSourced/server/store.ts",
     ]);
   });
 });

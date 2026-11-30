@@ -175,6 +175,12 @@ their own concrete authorization.
   - Since one letter applies to all 12 categories in a set, each set stores an `allowedLetters` array; the round only draws from it (`pickLetterForSet`). It is model-derived, cached in `data/category-blitz/letter-cache.json` (so only new categories are billed — this is what makes scaling to thousands cheap). Never hand-write it.
   - Generation/analysis model: Claude Opus 4.8 (rejects the deprecated `temperature` param). Scripts run via `node --env-file=.env.local` and accept `ANTHROPIC_USERNAME_MODERATOR_API_KEY` locally.
 
+### Crowd Sourced (built, switched off — `docs/crowd-sourced-plan.md`)
+- Two teams of 1–5 at one bar guess the most popular answers to survey questions. Phones only, any time, no host or schedule; about 15 minutes. Andrew collects the survey answers; agents never write them.
+- Pure engine in `lib/crowdSourced/`; the server is the only authority (compare-and-swap commits, private Realtime channels, no cron). Answers are matched by our own rules, then stored verdicts, then OpenAI under a daily cap.
+- Pays venue points only (`pay_crowd_sourced_points`); never feeds a prize. Admin panel: `/admin/crowd-sourced`.
+- Everything public follows `NEXT_PUBLIC_CROWD_SOURCED_ENABLED` (off). Rules: the plan's "Standing rules".
+
 ### Sports Bingo
 
 **Reliability plan complete and developer-accepted (2026-09-19).** Andrew confirmed authenticated
