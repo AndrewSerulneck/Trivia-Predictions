@@ -186,3 +186,20 @@ export const secretBoards = async (id: string): Promise<{ id: string; answers: {
   const [{ content }] = await query<{ content: { boards: never[]; closingBoards: never[] } }>(`select content from crowd_sourced_games where id = $1`, [id]);
   return [...content.boards, ...content.closingBoards];
 };
+
+/** The phone's `fetch`, answered by the route files themselves. */
+export const routeFetch = (async (input: string, init?: RequestInit) => {
+  const request = new Request(`http://test${input}`, { method: init?.method, headers: init?.headers, body: init?.body });
+  const [first, second, third] = new URL(request.url).pathname.replace("/api/crowd-sourced/", "").split("/");
+  const method = init?.method === "POST" ? "POST" : "GET";
+  const route = async (): Promise<[Record<string, unknown>, Record<string, string>]> => {
+    if (first === "lobbies" && !second) return [await import("@/app/api/crowd-sourced/lobbies/route"), {}];
+    if (first === "lobbies") return [await import("@/app/api/crowd-sourced/lobbies/[code]/join/route"), { code: second }];
+    if (!third) return [await import("@/app/api/crowd-sourced/games/[id]/route"), { id: second }];
+    if (third === "action") return [await import("@/app/api/crowd-sourced/games/[id]/action/route"), { id: second }];
+    if (third === "suggest") return [await import("@/app/api/crowd-sourced/games/[id]/suggest/route"), { id: second }];
+    return [await import("@/app/api/crowd-sourced/games/[id]/advance/route"), { id: second }];
+  };
+  const [handlers, params] = await route();
+  return (handlers[method] as Route)(request, { params: Promise.resolve(params) });
+}) as unknown as typeof fetch;

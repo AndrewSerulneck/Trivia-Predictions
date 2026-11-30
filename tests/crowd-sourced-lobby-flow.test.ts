@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  advanceClock, closeWorld, openWorld, seatPlayers, uid, world,
+  advanceClock, closeWorld, openWorld, routeFetch, seatPlayers, uid, world,
 } from "./helpers/crowdSourcedServer";
 import { createCrowdSourcedApi, type ApiResult } from "@/lib/crowdSourced/client";
 import { gameChannel, type GameBroadcast, type GamePayload } from "@/lib/crowdSourced/live";
@@ -12,25 +12,7 @@ import { lobbyMessage, lobbySides, matchup, pickSides, startButton } from "@/lib
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabaseAdmin", async () => ({ supabaseAdmin: (await import("./helpers/crowdSourcedServer")).fakeAdmin }));
 
-type Route = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
-
-/** The phone's `fetch`, answered by the route files themselves. */
-const send = (async (input: string, init?: RequestInit) => {
-  const request = new Request(`http://test${input}`, { method: init?.method, headers: init?.headers, body: init?.body });
-  const [first, second, third] = new URL(request.url).pathname.replace("/api/crowd-sourced/", "").split("/");
-  const method = init?.method === "POST" ? "POST" : "GET";
-  const route = async (): Promise<[Record<string, unknown>, Record<string, string>]> => {
-    if (first === "lobbies" && !second) return [await import("@/app/api/crowd-sourced/lobbies/route"), {}];
-    if (first === "lobbies") return [await import("@/app/api/crowd-sourced/lobbies/[code]/join/route"), { code: second }];
-    if (!third) return [await import("@/app/api/crowd-sourced/games/[id]/route"), { id: second }];
-    if (third === "action") return [await import("@/app/api/crowd-sourced/games/[id]/action/route"), { id: second }];
-    return [await import("@/app/api/crowd-sourced/games/[id]/advance/route"), { id: second }];
-  };
-  const [handlers, params] = await route();
-  return (handlers[method] as Route)(request, { params: Promise.resolve(params) });
-}) as unknown as typeof fetch;
-
-const phone = (n: number) => createCrowdSourcedApi(uid(n), send);
+const phone = (n: number) => createCrowdSourcedApi(uid(n), routeFetch);
 
 const body = <T>(result: ApiResult<T>): T => {
   if (!result.ok) throw new Error(`refused: ${result.code}`);

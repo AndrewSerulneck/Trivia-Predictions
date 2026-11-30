@@ -1,0 +1,74 @@
+"use client";
+
+import { GameFrame } from "@/components/crowd-sourced/GameFrame";
+import { DuoPhase } from "@/components/crowd-sourced/phases/DuoPhase";
+import { FinishPhase } from "@/components/crowd-sourced/phases/FinishPhase";
+import { HalftimePhase } from "@/components/crowd-sourced/phases/HalftimePhase";
+import { MessagePhase } from "@/components/crowd-sourced/phases/MessagePhase";
+import { SecretPhase } from "@/components/crowd-sourced/phases/SecretPhase";
+import { TurnPhase } from "@/components/crowd-sourced/phases/TurnPhase";
+import type { PhaseProps } from "@/components/crowd-sourced/phases/types";
+import { Notice } from "@/components/crowd-sourced/Screen";
+import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
+import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
+import type { Phase } from "@/lib/crowdSourced/types";
+import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
+
+const PHASES: Partial<Record<Phase, (props: PhaseProps) => React.JSX.Element>> = {
+  board_intro: MessagePhase,
+  tip_off: SecretPhase,
+  tip_off_reveal: DuoPhase,
+  turn: TurnPhase,
+  swing: TurnPhase,
+  judging: MessagePhase,
+  turn_result: MessagePhase,
+  swing_result: MessagePhase,
+  board_reveal: MessagePhase,
+  closing_intro: MessagePhase,
+  closing: SecretPhase,
+  closing_reveal: DuoPhase,
+};
+
+/** A game that has started: picks the screen for the phase, and nothing else. */
+export const CrowdSourcedGame = ({
+  game,
+  offsetMs,
+  offline,
+  message,
+  moments,
+  onBack,
+  onSubmit,
+  onSuggest,
+  onRematch,
+  onLobby,
+}: {
+  game: GameNow;
+  offsetMs: number;
+  offline: boolean;
+  message: string | null;
+  /** What just happened, to play once. Phase 8 animates it. */
+  moments: readonly string[];
+  onBack: () => void;
+  onSubmit: (text: string) => Promise<Sent>;
+  onSuggest: (text: string) => Promise<Sent>;
+  onRematch: () => Promise<string | null>;
+  onLobby: () => void;
+}) => {
+  const compact = useGameFrame();
+  const { phase } = game.view;
+  const words = wordsFor(game);
+  const Asking = PHASES[phase];
+  return (
+    <div data-moments={moments.join(" ") || undefined}>
+      <p aria-live="polite" className="sr-only">
+        {announcement(game)}
+      </p>
+      <GameFrame game={game} words={words} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
+        {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
+        {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
+        {phase === "complete" ? <FinishPhase game={game} onRematch={onRematch} onLobby={onLobby} /> : null}
+        <Notice>{message}</Notice>
+      </GameFrame>
+    </div>
+  );
+};

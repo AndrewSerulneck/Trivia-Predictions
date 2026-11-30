@@ -26,19 +26,16 @@
 ## For the next agent
 
 ### 1. Next
-- **Phase 7, game screens (Opus 5.5 / high)** is being built by **another session** in
-  `.claude/worktrees/crowd-sourced-screens`, branch `feat/crowd-sourced-screens`, cut from `b37fbd51`. It had
-  uncommitted work on 2026-11-30. Don't start it again. It merges with `feat/crowd-sourced` at its end; that merge has
-  `f46f6018` and Phase 5.1's commit to take in. 5.1 touched no file that was modified there on 2026-11-30
-  (it changed `lib/crowdSourced/aiJudge.ts`, `lib/crowdSourced/content/contentLine.ts`, `lib/openai/responses.*`, the
-  gate script, two tests and one test helper, the plan, `.claude/settings.json`). Expect a conflict in the plan if that
-  session edited its status line.
-- Then Phase 8 (Opus 5.5 / high), which needs 7. Phases 9–11 also need 7.
+- **Phase 8, crowd animation, transitions, sound, haptics (Opus 5.5 / high). Needs nothing.** Read the Phase 7 handoff
+  and plan §11 Phase 8. Phases 9–11 follow.
 - Out of scope for later phases: loosening a gate mark without Andrew, tuning the prompt to the gate's pairs.
 
 ### 2. Starting state
 - `.claude/worktrees/crowd-sourced`, branch `feat/crowd-sourced`. Not pushed, no PR (Batch A pushes once, after CR1).
-  `origin/main` has PR #72 (basketball labels), which this branch lacks.
+  Phase 7 (`9856b6e2`, built by another session) was merged in right after 5.1's commit; the only conflict was the
+  plan's status line and decision numbers (Phase 7 keeps D41–D44, 5.1 is D45–D47).
+  `.claude/worktrees/crowd-sourced-screens` and `-judge` are spare.
+- `origin/main` has PR #72 (basketball labels), which this branch lacks.
 - No migration, data change, env var, flag or deploy in 5.1. The three Crowd Sourced migrations were applied earlier
   (see the Phase 5 handoff). The grading gate uses no database.
 - **Uncommitted in the main checkout** (branch `feat/fire-tv-vega`, not part of this phase's commit):
@@ -47,7 +44,7 @@
   `data/crowd-sourced/`. The current plan is this branch's.
 
 ### 3. Decisions
-Plan §2, D41–D43. Andrew on 2026-11-30: yes to spending up to $1 on grading; **use the Fast tier** (asked with the cost:
+Plan §2, D45–D47. Andrew on 2026-11-30: yes to spending up to $1 on grading; **use the Fast tier** (asked with the cost:
 about $6 → $12 a month at 100 games a day, $59 a month more at 1,000; the alternatives were tuning the Decisions API or
 staying on standard); yes to removing the permission prompt for database changes.
 
@@ -82,8 +79,8 @@ staying on standard); yes to removing the permission prompt for database changes
 ### 6. Run and verify
 - Gate, from this worktree: `node --env-file=../../../.env.local --import tsx scripts/crowd-sourced-judge-gate.cjs --run`
   (without `--run` it is free and sends nothing).
-- Verified 2026-11-30: `npm run test` 631 files, 8,440 passed, 13 skipped; `npm run lint`; `npx tsc --noEmit`; gate
-  runs 10 and 11 on the committed code.
+- Verified 2026-11-30: gate runs 10 and 11 on 5.1's code (Phase 7 doesn't touch the judge); after merging Phase 7,
+  `npm run test`, `npm run lint` and `npx tsc --noEmit` (counts in §8).
 - **Not verified:** a production build; a verdict stored or a cost row written on production (the game isn't deployed);
   real phones. No browser check: 5.1 has no screen. The 300 test labels are the agent's judgment (D33).
 
@@ -91,5 +88,5 @@ staying on standard); yes to removing the permission prompt for database changes
 None new. Plan §10: game nights, counsel; later, scoring and questions.
 
 ### 8. First steps
-Nothing remains in 5.1. When Phase 7 is finished, merge the two branches, run `npm run test`, `npm run lint`,
-`npx tsc --noEmit`, and update the plan's status line.
+Nothing remains in 5.1. Checks after merging Phase 7 (2026-11-30): `npm run test` 634 files, 8,518 passed, 13 skipped;
+`npm run lint` and `npx tsc --noEmit` clean. Start Phase 8 from the Phase 7 handoff.

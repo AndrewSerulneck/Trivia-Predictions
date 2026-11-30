@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0 and 2–6 and 5.1 built.** All three migrations (Phases 4 and 5) are applied and checked
-on production. The answer judge **passes its grading gate** on OpenAI's Fast tier (5.1), with little to spare on one
-mark. The game is behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not
-pushed. Handoff: `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
-**Next:** Phase 7 (being built in `.claude/worktrees/crowd-sourced-screens`). **Andrew:** survey answers any time before
-launch; questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0, 2–7 and 5.1 built.** The game can be played start to finish (still pictures, no
+sound). All three migrations (Phases 4 and 5) are applied and checked on production. The answer judge **passes its
+grading gate** on OpenAI's Fast tier (5.1), with little to spare on one mark. The game is behind a switch that is off;
+nothing links to it and there are no boards yet. Committed locally, not pushed. Handoffs:
+`docs/crowd-sourced-plan_PHASE_7_HANDOFF.md` and `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
+**Next:** Phase 8. **Andrew:** survey answers any time before launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -20,7 +20,7 @@ with no host and no schedule.
 - **Length:** about 15 minutes: five rounds, then three Closing Time questions.
 - **Survey data:** you collect it and send it in. The 100 starter questions are in `docs/crowd-sourced-questions.md`;
   the sheet to fill is `data/crowd-sourced/starter-questions.csv`. No minimum number of people.
-- **Grading:** about 40 AI checks per game, at roughly **$0.004 per game** (OpenAI's Fast tier, D41). Most answers match
+- **Grading:** about 40 AI checks per game, at roughly **$0.004 per game** (OpenAI's Fast tier, D45). Most answers match
   without AI.
 - **Points:** almost every game is played for venue points only. The ability to offer a Prize is built, but switched
   off until you want it (Phases 13–14).
@@ -71,9 +71,13 @@ with no host and no schedule.
 | D38 | The gate's "false accepts ≤ 1.5%" is the share of pairs where nothing should count (at most 1 of them), the stricter reading. A match on the wrong answer is one too | Phase 5 |
 | D39 | D33's grading is fair as a start; tweak it later if needed | Andrew, 2026-11-30 |
 | D40 | Privacy page: the Category Blitz claim about Anthropic is removed (no code sends answers there). One short OpenAI line stays, because typed answers go to an outside company | Andrew asked 2026-11-30 whether it needs saying; the wording is Phase 5's |
-| D41 | The judge asks OpenAI for its **Fast tier**: twice the price (about $0.004 a game instead of $0.002), because on the standard tier some answers got no reply in time. Pass marks unchanged | Andrew, 2026-11-30 |
-| D42 | The judge asks at temperature 0, so the same text is graded more alike. It doesn't make verdicts certain; the first stored verdict still wins | Phase 5.1 |
-| D43 | The word list also reads digits as letters (0, 1, 3, 4, 5, 7) in a word with two letters or more: "d1ck" is blocked; "7 11" and "3d" aren't | Phase 5.1 |
+| D41 | Game screens, settled in Phase 7: a Back button beside the scores (asks before leaving); "You" beside this player's own score; ideas in one row, newest first; with the keyboard up only scores, clock, question, ideas and box stay; a long answer is cut with "…" on a small stage; nothing is sent when the clock hits zero with words typed; no text box opens the keyboard by itself | Phase 7 |
+| D42 | Rematch: the first to tap opens a lobby, the others join it on their own side; two taps at once end in the older lobby. No database link between the two games | Phase 7 |
+| D43 | The finish screen leaves out the mockup's "Your points" and "Best answer" until Phase 10 has them | Phase 7 |
+| D44 | A phone works out its own `me` from the public view (tested equal to the server's); an answer or idea is resent up to three times with the same id; a moment first heard more than 2.5 s late isn't played; hidden answers come out least popular first, and each shown answer carries its `order` | Phase 7 |
+| D45 | The judge asks OpenAI for its **Fast tier**: twice the price (about $0.004 a game instead of $0.002), because on the standard tier some answers got no reply in time. Pass marks unchanged | Andrew, 2026-11-30 |
+| D46 | The judge asks at temperature 0, so the same text is graded more alike. It doesn't make verdicts certain; the first stored verdict still wins | Phase 5.1 |
+| D47 | The word list also reads digits as letters (0, 1, 3, 4, 5, 7) in a word with two letters or more: "d1ck" is blocked; "7 11" and "3d" aren't | Phase 5.1 |
 
 ## 3. Phases
 
@@ -291,9 +295,13 @@ read, and one that reaches the AI two more small writes: at most about 130 extra
 games a day. A stored verdict is a few hundred bytes; at 40 new ones a game that is under 40 MB a month, less as answers
 repeat. Money set aside per AI call is under $0.0008, about eight times the expected bill.
 
+**Measured in Phase 7** (ten real phone clients against the engine, in memory, fast scripted players): 247 requests in 5.8
+minutes: 49 deadlines, 118 heartbeats, 70 answers, 10 reads. That is 4.3 a phone a minute, in line with Phase 4's 3.6 for
+a slower game. A phone reads once when its channel opens and again only after a gap. Rematch costs 2–3 requests.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
-Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D41); past that, raise it or accept local
+Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D45); past that, raise it or accept local
 matching until midnight UTC.
 **Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
 
@@ -324,7 +332,7 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
   any second slip fails a run. 1 of 4 Fast-tier runs before temperature 0 did; 0 of 2 after.
 
 Answered: points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40), Fast
-tier and up to $1 of grading runs (D41; about $0.20 spent).
+tier and up to $1 of grading runs (D45; about $0.20 spent).
 
 ## 11. Phase details
 
@@ -413,7 +421,7 @@ As built: D33–D38 and the Phase 5 handoff.
    The paid run costs under $0.10; ask Andrew first.
 
 ### Phase 5.1 — The judge passes its gate (done 2026-11-30)
-As built: D41–D43 and the Phase 5.1 handoff. All runs on 2026-11-30, 300 pairs, `gpt-6-luna`, 5 at once unless noted.
+As built: D45–D47 and the Phase 5.1 handoff. All runs on 2026-11-30, 300 pairs, `gpt-6-luna`, 5 at once unless noted.
 Pass marks: agreement ≥ 97%, false accepts ≤ 1.5%, 0 injections accepted, p95 ≤ 2000 ms. A call with no reply counts
 against agreement.
 
@@ -434,13 +442,13 @@ against agreement.
 1. **Speed.** The wait is OpenAI's own processing time (`openai-processing-ms`), also with one call at a time, so it was
    neither the network nor our concurrency. The Fast tier (`service_tier: "priority"`) fixed it. A call OpenAI serves as
    standard is billed and counted as standard.
-2. **Masked crude words** are blocked before any AI call (D43).
-3. **Consistency.** Run 9 failed on a second wrongly counted answer ("boo"); temperature 0 was added after it (D42), and
+2. **Masked crude words** are blocked before any AI call (D47).
+3. **Consistency.** Run 9 failed on a second wrongly counted answer ("boo"); temperature 0 was added after it (D46), and
    runs 10 and 11 are the confirming pair. The prompt and pass marks are unchanged.
 4. **Still graded wrong** in runs 10 and 11: `za`, `BO`, `my ID card`, `my homie` (misses) and `they bring their ex`
    (counted). Not tuned: real boards get aliases from the content pipeline, and a stored verdict can be corrected.
 5. **Decisions API** (`POST /v1/decisions`) answered in about 0.2 s and bills input only, but graded much worse with a
-   first wording. Rejected (D41). Don't retry it by tuning on the gate's pairs; make a separate practice set first.
+   first wording. Rejected (D45). Don't retry it by tuning on the gate's pairs; make a separate practice set first.
 
 ### Phase 6 — Lobby and teams (done 2026-11-30)
 As built: D31, D32 and the Phase 6 handoff.
@@ -453,7 +461,8 @@ As built: D31, D32 and the Phase 6 handoff.
 5. Back uses the four navigation primitives; leaving a lobby asks once.
 6. **Tests:** states, two-phone flow, refresh keeps the seat, host leaves, code from another venue refused, 289 px.
 
-### Phase 7 — Game screens
+### Phase 7 — Game screens (done 2026-11-30)
+As built: D41–D44 and the Phase 7 handoff.
 1. `components/crowd-sourced/`: `CrowdSourcedGame` (phase switch only), one component per phase, `useCrowdSourcedGame`
    (socket, version, deadlines, resync, staggered advance). Keep files small; don't repeat the 3,000-line
    `CategoryBlitzGame.tsx`.

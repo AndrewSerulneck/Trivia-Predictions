@@ -24,6 +24,12 @@ export type LobbyAction = { type: "return" | "leave" | "start" } | { type: "swit
 
 export type CrowdSourcedApi = ReturnType<typeof createCrowdSourcedApi>;
 
+/** Names one answer or idea, so sending it twice counts once. `randomUUID` is missing outside https. */
+export const newId = (): string =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 export const createCrowdSourcedApi = (userId: string, send: typeof fetch = (input, init) => fetch(input, init)) => {
@@ -66,6 +72,10 @@ export const createCrowdSourcedApi = (userId: string, send: typeof fetch = (inpu
     join: (code: string, team: TeamId) => request<GamePayload>(`lobbies/${encodeURIComponent(code)}/join`, { team }),
     view: (gameId: string) => request<GamePayload>(game(gameId)),
     act: (gameId: string, action: LobbyAction) => request<GamePayload>(`${game(gameId)}/action`, { ...action }),
+    submit: (gameId: string, answer: { phaseKey: string; submissionId: string; text: string }) =>
+      request<GamePayload>(`${game(gameId)}/action`, { type: "submit", ...answer }),
+    suggest: (gameId: string, idea: { id: string; turnKey: string; text: string }) =>
+      request<GamePayload>(`${game(gameId)}/suggest`, idea),
     /** With no phaseKey: a heartbeat. */
     advance: (gameId: string, phaseKey?: string) =>
       request<GamePayload | TickPayload>(`${game(gameId)}/advance`, phaseKey ? { phaseKey } : {}),

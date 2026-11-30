@@ -12,6 +12,7 @@ import { useVenuePresence } from "@/components/venue/VenuePresenceBoundary";
 import type { ApiFailure, CrowdSourcedApi } from "@/lib/crowdSourced/client";
 import { cleanCode, type GamePayload } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_PATH, lobbyMessage, pickSides } from "@/lib/crowdSourced/lobby";
+import { rematch } from "@/lib/crowdSourced/rematch";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import { haptic } from "@/lib/haptics";
 import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
@@ -125,6 +126,16 @@ export const CrowdSourcedScreens = ({ api, initialCode }: { api: CrowdSourcedApi
     [go, refresh],
   );
 
+  const playAgain = useCallback(
+    async (team: TeamId, names: ReadonlySet<string>): Promise<string | null> => {
+      const result = await rematch(api, team, names);
+      if (!result.ok) return explain(result);
+      go({ name: "game", game: result.body });
+      return null;
+    },
+    [api, explain, go],
+  );
+
   switch (where.name) {
     case "loading":
       return (
@@ -170,6 +181,7 @@ export const CrowdSourcedScreens = ({ api, initialCode }: { api: CrowdSourcedApi
           notice={notice}
           onGone={gameOver}
           onPresenceFailure={capturePresenceFailure}
+          onRematch={playAgain}
         />
       );
   }

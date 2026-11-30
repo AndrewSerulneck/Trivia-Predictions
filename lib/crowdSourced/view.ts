@@ -16,7 +16,7 @@ export interface ViewAnswer {
   /** 1 = most popular. */
   rank: number;
   /** Null while hidden. */
-  shown: { label: string; points: number; by: TeamId | null } | null;
+  shown: { label: string; points: number; by: TeamId | null; /** When it joined the stage: 0 = first. */ order: number } | null;
 }
 
 export interface ViewJudged {
@@ -96,13 +96,17 @@ const labelOf = (board: Board, answerId: string): string => board.answers.find((
 
 const answersView = (board: Board, shown: ReadonlyMap<string, TeamId | null>): ViewAnswer[] => {
   const points = boardPoints(board);
+  const order = [...shown.keys()];
   return boardAnswers(board).map((answer, i) => ({
     rank: i + 1,
     shown: shown.has(answer.id)
-      ? { label: answer.label, points: points[answer.id], by: shown.get(answer.id) ?? null }
+      ? { label: answer.label, points: points[answer.id], by: shown.get(answer.id) ?? null, order: order.indexOf(answer.id) }
       : null,
   }));
 };
+
+/** The order hidden answers come out in when a question is over. */
+const leastFirst = (board: Board): Board["answers"] => [...boardAnswers(board)].reverse();
 
 const judgedView = (board: Board, judged: JudgedSubmission): ViewJudged => ({
   seatId: judged.seatId,
@@ -128,7 +132,7 @@ const boardView = (state: GameState): PublicView["board"] => {
   if (!b || !content) return null;
   const shown = new Map<string, TeamId | null>(b.revealed.map((r) => [r.answerId, r.team]));
   if (state.phase === "board_reveal" || state.phase === "halftime") {
-    for (const answer of boardAnswers(content)) if (!shown.has(answer.id)) shown.set(answer.id, null);
+    for (const answer of leastFirst(content)) if (!shown.has(answer.id)) shown.set(answer.id, null);
   }
   const turn = b.swing ?? b.turn;
   return {
@@ -160,7 +164,7 @@ const closingView = (state: GameState): PublicView["closing"] => {
   if (!c) return null;
   const content = currentClosingBoard(state);
   const shown = new Map<string, TeamId | null>();
-  if (c.result) for (const answer of boardAnswers(content)) shown.set(answer.id, null);
+  if (c.result) for (const answer of leastFirst(content)) shown.set(answer.id, null);
   const best = (team: TeamId): { seatId: string; label: string; points: number } | null => {
     const top = c.result?.best[team];
     const by = top ? c.submissions.find((x) => x.id === top.submissionId) : undefined;

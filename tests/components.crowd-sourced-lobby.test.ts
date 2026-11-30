@@ -310,7 +310,7 @@ describe("in the lobby", () => {
     const { api } = await inLobby(["me", "regulars"], ["s2", "walk_ins"]);
     await tap("Start");
     expect(api.act).toHaveBeenCalledWith("g1", { type: "start" });
-    expect(heading()).toBe("Game on");
+    expect(heading()).toBe("Question b0?");
   });
 
   it("uneven teams take one more tap, asked again if the teams change", async () => {
@@ -350,7 +350,7 @@ describe("in the lobby", () => {
     const boards = Array.from({ length: 8 }, (_, i) => makeBoard(`b${i}`, [40, 25, 15, 8]));
     world.state = run(world.state as GameState, { type: "start", seatId: "s2", boards: boards.slice(0, 5), closingBoards: boards.slice(5) });
     await hear(world.state);
-    expect(heading()).toBe("Game on");
+    expect(heading()).toBe("Question b0?");
     expect(api.view).toHaveBeenCalledTimes(2);
   });
 
