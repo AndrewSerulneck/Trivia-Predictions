@@ -28,10 +28,11 @@ Out of scope: animation and sound (8), tutorial and rules (9), points (10), Venu
 (never, D9), questions and scoring (D26, D27). The gate must pass before Phase 12.
 
 ### 2. Starting state
-- Phase 5 was built in `.claude/worktrees/crowd-sourced-judge` on `feat/crowd-sourced-judge`, on top of Phase 6's
-  `61ceec5b`, so it merges into `feat/crowd-sourced` as a fast-forward. Check `git log feat/crowd-sourced` to see whether
-  that is done. Not pushed; no PR (Batch A pushes once, after CR1). `origin/main` has PR #72 (basketball labels), which
-  this branch lacks.
+- Work from `.claude/worktrees/crowd-sourced`, branch `feat/crowd-sourced`: Phase 5 (`b2c245a3` and this note) is
+  merged into it by fast-forward on top of Phase 6's `61ceec5b`, so the Phase 6 handoff's merge step is done. Phase 5
+  was built in the second worktree `.claude/worktrees/crowd-sourced-judge` (branch `feat/crowd-sourced-judge`), which is
+  no longer needed. Not pushed; no PR (Batch A pushes once, after CR1). `origin/main` has PR #72 (basketball labels),
+  which this branch lacks.
 - **Applied to production 2026-11-30, with Andrew's OK:** `20261130132017_crowd_sourced_games.sql` and
   `20261130132019_crowd_sourced_realtime.sql` (`supabase db push`; those two were the only pending ones).
   `scripts/test-crowd-sourced-channels.cjs`: all 10 checks passed. A read-only check: the browser (`anon`) key gets
@@ -108,4 +109,4 @@ The migration, then the gate (plan §10 question 3). With his OK, from a linked 
    tokens; a switch must raise `maxOutputTokens` in `AI_JUDGE` to match.
 
 ### 8. First steps
-Phase 7: confirm the merge, run the three commands, then follow the Phase 6 handoff §8.
+Phase 7: run the three commands, then follow the Phase 6 handoff §8 (its merge is already done).
