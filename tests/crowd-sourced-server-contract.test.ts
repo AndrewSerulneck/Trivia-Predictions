@@ -5,6 +5,7 @@ import { gzipSync } from "node:zlib";
 import { transformWithEsbuild } from "vite";
 import { describe, expect, it } from "vitest";
 import { HEARTBEAT_MS, gameChannel, teamChannel } from "@/lib/crowdSourced/live";
+import { CROWD_SOURCED_POINTS } from "@/lib/crowdSourced/points";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 
 // docs/crowd-sourced-plan.md §7. How the game behaves is in tests/api.crowd-sourced.test.ts; this pins how it is wired.
@@ -17,6 +18,7 @@ const containing = (text: string | RegExp): string[] =>
 
 const GAMES = read("supabase/migrations/20261130132017_crowd_sourced_games.sql");
 const REALTIME = read("supabase/migrations/20261130132019_crowd_sourced_realtime.sql");
+const POINTS = read("supabase/migrations/20261130210400_crowd_sourced_points.sql");
 const ROUTES = files("app/api/crowd-sourced");
 
 describe("the database", () => {
@@ -31,12 +33,16 @@ describe("the database", () => {
   it("loses a person by cascade, so account deletion needs no change", () => {
     const refs = GAMES.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
     expect(refs).toHaveLength(3);
-    for (const ref of refs) expect(ref).toContain("on delete cascade");
+    const ledger = POINTS.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
+    expect(ledger).toHaveLength(2);
+    for (const ref of [...refs, ...ledger]) expect(ref).toContain("on delete cascade");
   });
 
-  it("is reached only by the store and the board import", () => {
+  it("is reached only by the store, the points and the board import", () => {
     // "crowd_sourced_judge" is the cost ledger's name for the judge, not a table or function.
-    expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual(["lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/store.ts"]);
+    expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual([
+      "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/store.ts",
+    ]);
   });
 });
 
@@ -72,6 +78,40 @@ describe("the channels", () => {
 
   it("a heartbeat can be lost without a player going away", () => {
     expect(HEARTBEAT_MS * 2).toBeLessThan(RULES.awayAfterMs);
+  });
+});
+
+describe("the points", () => {
+  it("are the plan's (D18), in the code and in the database", () => {
+    expect(CROWD_SOURCED_POINTS).toEqual({ win: 20, finish: 5, paidGamesPerDay: 3 });
+    expect(POINTS).toContain(`v_win constant integer := ${CROWD_SOURCED_POINTS.win};`);
+    expect(POINTS).toContain(`v_finish constant integer := ${CROWD_SOURCED_POINTS.finish};`);
+    expect(POINTS).toContain(`v_paid_games_per_day constant integer := ${CROWD_SOURCED_POINTS.paidGamesPerDay};`);
+  });
+
+  it("move only inside the one function, in the same transaction as the row that says so", () => {
+    const sql = POINTS.replace(/--.*$/gm, "");
+    expect(sql.match(/update users/g)).toHaveLength(1);
+    expect(sql).toMatch(/insert into crowd_sourced_points_ledger[\s\S]*update users u set points/);
+    expect(containing("pay_crowd_sourced_points\"")).toEqual(["lib/crowdSourced/server/points.ts"]);
+    expect(containing("payGame(").filter((f) => f !== "lib/crowdSourced/server/points.ts")).toEqual(["lib/crowdSourced/server/service.ts"]);
+    const game = code.filter((f) => /crowd-?sourced/i.test(f));
+    for (const f of game) expect(read(f), f).not.toMatch(/from\("users"\)|creditSeasonalPoints|pay_pickem_points/);
+  });
+
+  it("never feed a prize (D7, D8)", () => {
+    for (const f of code.filter((x) => /crowd-?sourced/i.test(x))) expect(read(f), f).not.toMatch(/challengeCampaigns|rewardDefinitions|applyChallengeCampaignPoints/);
+    expect(POINTS).not.toMatch(/challenge_/);
+  });
+
+  it("are asked for in one place on a phone, a bounded number of times", () => {
+    expect(containing("AWARD_TRIES_MS")).toEqual(["components/crowd-sourced/useAward.ts"]);
+    expect(read("components/crowd-sourced/useAward.ts")).not.toMatch(/setInterval/);
+  });
+
+  it("switched off, no other page reads them", () => {
+    expect(read("lib/leaderboard.ts")).toMatch(/game === "all" && isCrowdSourcedReachable\(\)/);
+    expect(read("lib/crowdSourced/server/points.ts")).toMatch(/readCareer[\s\S]{0,120}if \(!isCrowdSourcedReachable\(\)\) return null;/);
   });
 });
 
@@ -158,7 +198,7 @@ describe("hidden answers", () => {
     const phone = code.filter((f) => f.startsWith("components/") || (f.startsWith("app/") && !f.startsWith("app/api/")));
     expect(phone.filter((f) => SERVER_ONLY.test(read(f)))).toEqual([]);
     // The rules of the game a phone shares with the server, and what it works out from the public view.
-    for (const name of ["client", "clock", "lobby", "moments", "rematch", "seat", "words"]) {
+    for (const name of ["client", "clock", "lobby", "moments", "points", "rematch", "seat", "words"]) {
       expect(read(`lib/crowdSourced/${name}.ts`), name).not.toMatch(SERVER_ONLY);
     }
     const live = read("lib/crowdSourced/live.ts");

@@ -176,6 +176,23 @@ export const STORY_SHARE_GAMES = {
     pointsUnit: "pts",
     fileSlug: "bracket",
   },
+  "crowd-sourced": {
+    label: "Crowd Sourced",
+    championTitle: "Crowd Favorite",
+    runTitle: "Crowd Sourced",
+    badgeLabel: "Crowd Sourced",
+    championBadgeLabel: "Crowd Favorite",
+    ctaLabel: "Play at Hightop",
+    colors: { primary: "#BEF264", secondary: "#F472B6", textSecondary: "#FCE7F3", champion: CHAMPION_GOLD },
+    gradient: ["#4A0D2B", "#7A1B4A", "#3B0A45"],
+    previewClassName: "tp-story-theme-blitz",
+    faceSafeZoneHint: DEFAULT_FACE_ZONE,
+    frames: null,
+    // The team's score. A team has no rank, and nobody gets a percentage right.
+    resultFields: ["points"],
+    pointsUnit: "pts",
+    fileSlug: "crowd-sourced",
+  },
   prize: {
     label: "Prize",
     championTitle: "Prize Won",

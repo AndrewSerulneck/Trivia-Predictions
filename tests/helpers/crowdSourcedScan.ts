@@ -21,6 +21,12 @@ export const hiddenWords = (
     // openWorld's boards give every answer the id "<board>-a<rank>".
     if (all || b?.revealed.some((r) => r.answerId === `${board.id}-a${i + 1}`)) allowed.add(a.label);
   });
+  // The finish names one answer from an earlier question, and only one somebody found.
+  if (state.phase === "complete" && state.bestAnswer) {
+    const { boardId, answerId } = state.bestAnswer;
+    const from = boards.find((x) => x.id === boardId);
+    from?.answers.forEach((a, i) => { if (answerId === `${boardId}-a${i + 1}`) allowed.add(a.label); });
+  }
   const results = [b?.turnResult, b?.swingResult];
   for (const r of results) if (r?.text) allowed.add(r.text);
   for (const j of [...(b?.tipOffResult?.judged ?? []), ...(state.closing?.result?.judged ?? [])]) if (!j.unsafe) allowed.add(j.text);

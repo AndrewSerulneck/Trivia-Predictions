@@ -15,6 +15,7 @@ import { Hint } from "@/components/crowd-sourced/tutorial/Hint";
 import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
 import type { CrowdSourcedHint } from "@/lib/crowdSourced/howToPlay";
+import type { Award } from "@/lib/crowdSourced/points";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
@@ -39,6 +40,7 @@ const HINTS: Partial<Record<Phase, CrowdSourcedHint>> = { tip_off: "tip_off", sw
 /** A game that has started: picks the screen for the phase, and nothing else. */
 export const CrowdSourcedGame = ({
   game,
+  award,
   offsetMs,
   offline,
   message,
@@ -50,6 +52,8 @@ export const CrowdSourcedGame = ({
   onLobby,
 }: {
   game: GameNow;
+  /** What this player earned, once it's known. */
+  award?: Award | null;
   offsetMs: number;
   offline: boolean;
   message: string | null;
@@ -76,7 +80,7 @@ export const CrowdSourcedGame = ({
         {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
-        {phase === "complete" ? <FinishPhase game={game} onRematch={onRematch} onLobby={onLobby} /> : null}
+        {phase === "complete" ? <FinishPhase game={game} award={award} onRematch={onRematch} onLobby={onLobby} /> : null}
         <Notice>{message}</Notice>
       </GameFrame>
       {takeover ? <Takeover game={game} offsetMs={offsetMs} onDone={takeover.onDone} /> : null}

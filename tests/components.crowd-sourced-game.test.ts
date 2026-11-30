@@ -3,6 +3,8 @@ import { createElement } from "react";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameRoom } from "@/components/crowd-sourced/GameRoom";
+import { saveUserId, saveUsername, saveVenueId } from "@/lib/storage";
+import { AWARD_TRIES_MS } from "@/components/crowd-sourced/useAward";
 import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { Phase } from "@/lib/crowdSourced/types";
@@ -337,7 +339,8 @@ describe("the long haul", () => {
     expect(text(s.r1)).toContain("You’ve got the crowd");
     expect(text(s.w1)).toContain("The crowd went with them");
     expect(spoken(s.w1)).toContain("Regulars win");
-    // Nothing more is asked of the server, and nobody is still listening.
+    // What each player earned is asked once. After that nothing is, and nobody is still listening.
+    await wait(1_000);
     const before = t.phones.map((p) => p.calls.length);
     await wait(2 * HEARTBEAT_MS);
     expect(t.phones.map((p) => p.calls.length)).toEqual(before);
@@ -349,6 +352,131 @@ describe("the long haul", () => {
     expect(s.w1.onGone).toHaveBeenCalledWith(null);
     fireEvent.click(button(s.w2, "Back to lobby"));
     expect(s.w2.onGone).toHaveBeenCalledWith(null);
+  });
+
+  it("the finish: your points, the best answer, and Share for whoever won", { timeout: 60_000 }, async () => {
+    saveUserId("u1");
+    saveUsername("ace");
+    saveVenueId("v1");
+    const heard = vi.fn();
+    window.addEventListener("tp:points-updated", heard);
+    const s = await play({ sizes: [1, 1] });
+    await until("tip_off");
+    await answer(s.r1, "HIDDEN b1 2");
+    await answer(s.w1, "wrong");
+    await until("turn");
+    // A round is played out, then the other team goes.
+    await until("board_reveal", 3_000);
+    s.w1.phone.online = false;
+    const views = s.r1.phone.calls.filter((c) => c === "view").length;
+    await wait(1_000);
+    s.r1.phone.slowAnswersMs = 500;
+    await runTo("complete");
+    const rows = () => [...s.r1.el.querySelectorAll("p")].map((p) => p.textContent ?? "").filter((x) => /^(Your points|Best answer)/.test(x));
+    // The line is there before the answer is, so nothing on the screen moves when it comes.
+    expect(rows()[0]).toBe("Your points");
+    await wait(800);
+    expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”,\u00a0You"]);
+    expect(s.r1.phone.calls.filter((c) => c === "view").length).toBe(views + 1);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(button(s.r1, "Share my win")).toBeTruthy();
+    s.w1.phone.online = true;
+    await wait(15_000);
+    expect(text(s.w1)).toContain("Your team left");
+    expect(within(s.w1.el).queryByRole("button", { name: "Share my win" })).toBeNull();
+    window.removeEventListener("tp:points-updated", heard);
+  });
+
+  it.each([
+    [{ points: 0, reason: "daily_limit" }, "Your pointsDaily limit reached"],
+    [{ points: 0, reason: "same_opponents" }, "Your pointsPlayed them today"],
+    [{ points: 0, reason: "no_round" }, undefined],
+    [null, undefined],
+  ] as const)("an award of %o", { timeout: 60_000 }, async (award, words) => {
+    const heard = vi.fn();
+    window.addEventListener("tp:points-updated", heard);
+    const s = await play({ sizes: [1, 1] });
+    t.award = award;
+    await until("tip_off");
+    s.w1.phone.online = false;
+    await runTo("complete");
+    await wait(300);
+    expect([...s.r1.el.querySelectorAll("p")].map((p) => p.textContent).find((x) => x?.startsWith("Your points"))).toBe(words);
+    expect(text(s.r1)).not.toContain("Best answer");
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener("tp:points-updated", heard);
+  });
+
+  it("points that can't be paid yet are asked for three times, then the line goes", { timeout: 60_000 }, async () => {
+    const s = await play({ sizes: [1, 1] });
+    t.award = undefined;
+    await until("tip_off");
+    s.w1.phone.online = false;
+    await runTo("complete");
+    const asked = () => calls(s.r1.phone, "view");
+    const before = asked();
+    await wait(60_000);
+    expect(asked() - before).toBe(AWARD_TRIES_MS.length - 1);
+    expect(text(s.r1)).not.toContain("Your points");
+  });
+
+  it("points that come on the second try are shown", { timeout: 60_000 }, async () => {
+    const s = await play({ sizes: [1, 1] });
+    t.award = undefined;
+    await until("tip_off");
+    s.w1.phone.online = false;
+    await runTo("complete");
+    await wait(500);
+    t.award = { points: 5, reason: "finish" };
+    await wait(3_000);
+    expect(text(s.r1)).toContain("Your points+5 points");
+  });
+
+  it("a phone that closes stops asking, and says nothing afterwards", { timeout: 60_000 }, async () => {
+    const heard = vi.fn();
+    window.addEventListener("tp:points-updated", heard);
+    const s = await play({ sizes: [1, 1] });
+    await until("tip_off");
+    s.w1.phone.online = false;
+    t.award = undefined;
+    await runTo("complete");
+    await wait(300);
+    const asked = calls(s.r1.phone, "view");
+    s.r1.close();
+    await wait(20_000);
+    expect(calls(s.r1.phone, "view")).toBe(asked);
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener("tp:points-updated", heard);
+  });
+
+  it("a phone that closes while the answer is on its way says nothing", { timeout: 60_000 }, async () => {
+    const heard = vi.fn();
+    window.addEventListener("tp:points-updated", heard);
+    const s = await play({ sizes: [1, 1] });
+    await until("turn");
+    s.w1.phone.online = false;
+    await until("turn_result");
+    s.r1.phone.slowAnswersMs = 5_000;
+    await runTo("complete");
+    await wait(300);
+    s.r1.close();
+    await wait(20_000);
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener("tp:points-updated", heard);
+  });
+
+  it("an abandoned game owes nothing and asks nothing", { timeout: 60_000 }, async () => {
+    const s = await play({ sizes: [1, 1] });
+    await until("tip_off");
+    const before = t.phones.map((p) => calls(p, "view"));
+    // Both phones are put away, then somebody else's request closes the game.
+    await hide(true);
+    await wait(RULES.forfeitAfterMs + 30_000);
+    t.close();
+    await wait(12_000);
+    expect(t.state.phase).toBe("abandoned");
+    expect(s.r1.onGone).toHaveBeenCalledWith("gone");
+    expect(t.phones.map((p) => calls(p, "view"))).toEqual(before);
   });
 
   it("a team that leaves forfeits, and both sides are told which it was", { timeout: 60_000 }, async () => {

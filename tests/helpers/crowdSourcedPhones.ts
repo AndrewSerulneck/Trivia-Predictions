@@ -1,6 +1,7 @@
 import { createGame, isOver, phaseKey, reduce } from "@/lib/crowdSourced/engine";
 import type { ApiFailure, ApiResult, CrowdSourcedApi, LobbyAction } from "@/lib/crowdSourced/client";
 import { GAME_EVENT, TEAM_EVENT, type GameBroadcast, type GamePayload, type SuggestionBroadcast, type TickPayload } from "@/lib/crowdSourced/live";
+import type { Award } from "@/lib/crowdSourced/points";
 import { addSuggestion, EMPTY_SUGGESTIONS, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
 import type { Board, GameEvent, GameState, TeamId, Verdict } from "@/lib/crowdSourced/types";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
@@ -73,6 +74,10 @@ export interface Table {
   payload: (seatId: string) => GamePayload;
   answers: () => string[];
   commits: number;
+  /** What a read of the finished game answers; undefined while it can't be paid. */
+  award: Award | null | undefined;
+  /** The server looks at who is still there. */
+  close: () => void;
 }
 
 export interface TableOptions {
@@ -168,7 +173,7 @@ export const openTable = ({ sizes, skewMs = 0, latencyMs = 30, judgeMs = 400, pe
         lobbies: NOT_USED,
         create: NOT_USED,
         join: NOT_USED,
-        view: () => call("view", () => ({ ok: true, body: payload(seatId) })),
+        view: () => call("view", () => ({ ok: true, body: { ...payload(seatId), ...(state.phase === "complete" && t.award !== undefined ? { award: t.award } : {}) } })),
         act: (_id, action: LobbyAction) =>
           call(action.type, () =>
             settled(
@@ -218,7 +223,8 @@ export const openTable = ({ sizes, skewMs = 0, latencyMs = 30, judgeMs = 400, pe
       const b = state.closing ? state.closingBoards[state.closing.index] : state.board && state.boards[state.board.index];
       return b ? b.answers.filter((a) => !state.board?.revealed.some((r) => r.answerId === a.id)).map((a) => a.label) : [];
     },
-    commits: 0,
+    commits: 0, award: { points: 20, reason: "win" },
+    close: () => void send({ type: "presence" }),
   };
   table = t;
   sizes.forEach((size, side) => {

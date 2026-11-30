@@ -18,6 +18,7 @@ import {
   commitGame, createGameRow, findGame, loadGame, readLobbies, readStartData, saveSuggestions, touchGame,
   type CommitOutcome, type Load, type LoadedGame, type Lobbies, type SeatChange,
 } from "@/lib/crowdSourced/server/store";
+import { payGame } from "@/lib/crowdSourced/server/points";
 import { EMPTY_SUGGESTIONS, addSuggestion, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
 import type { Board, GameEvent, GameState, Judging, RejectReason, TeamId } from "@/lib/crowdSourced/types";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
@@ -121,7 +122,9 @@ const summaryOf = (state: GameState): Record<string, unknown> | null =>
         winners: state.result?.winners ?? [],
         scores: state.scores,
         boardsFinished: state.boardsFinished,
-        seats: state.seats.map((s) => ({ id: s.id, team: s.team, left: s.left })),
+        bestRound: state.bestRound,
+        // `away` too: most people who leave just put the phone down.
+        seats: state.seats.map((s) => ({ id: s.id, team: s.team, left: s.left, away: s.away })),
       }
     : null;
 
@@ -217,7 +220,8 @@ const apply = async (input: ApplyInput): Promise<Applied> => {
     const told = change.seat ? await reread(input.gameId, game) : game;
     const judging = result.effects.find((e) => e.type === "judge");
     if (judging?.type !== "judge") {
-      await tellEveryone(told, next);
+      // The points never hold up the ending, and can't fail it.
+      await Promise.all([tellEveryone(told, next), next.phase === "complete" ? payGame(input.gameId, null) : null]);
       return { ok: true, game: told, state: next, changed: true };
     }
     // The answer is locked in. Judge it while the phones hear that it's being judged.
@@ -371,7 +375,10 @@ const takeSeat = async (userId: string, gameId: string, team: TeamId): Promise<R
 export const viewGame = async (userId: string, gameId: string): Promise<Result<GamePayload>> => {
   const read = await openAs(gameId, userId);
   if (!read.ok) return read;
-  return { ok: true, body: payloadOf(gameId, read.game, read.state, read.game.seatId, { changed: false }) };
+  const body = payloadOf(gameId, read.game, read.state, read.game.seatId, { changed: false });
+  // Pays whatever wasn't paid at the end, then says what this player got.
+  const award = read.state.phase === "complete" ? await payGame(gameId, userId) : undefined;
+  return { ok: true, body: award === undefined ? body : { ...body, award } };
 };
 
 export type Action =

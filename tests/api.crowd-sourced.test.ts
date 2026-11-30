@@ -641,6 +641,122 @@ describe("heartbeats", () => {
   });
 });
 
+describe("the points", () => {
+  const points = async (n: number): Promise<number> => (await query<{ points: number }>(`select points from users where id = $1`, [uid(n)]))[0].points;
+  const ledger = async (id: string): Promise<string[]> =>
+    (await query<{ user_id: string; points: number; reason: string }>(`select user_id, points, reason from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [id]))
+      .map((r) => `${Number(r.user_id.slice(-3))}: ${r.points} ${r.reason}`);
+  /** To the end, with player `winner` finding the best answer of the first Closing Time question. */
+  const playOut = async (table: Table, winner: number): Promise<void> => {
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "closing");
+    const board = (await secretBoards(table.id))[5];
+    await api.act(winner, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: "win", text: board.answers[0].label });
+    await runUntil(table, (v) => v.phase === "complete");
+  };
+  const missing = (name: string) => (name === "pay_crowd_sourced_points" ? { data: null, error: { code: "PGRST202", message: "no function" } } : null);
+
+  it("are paid when the game ends, told to each player alone, and never twice", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    world.sent = [];
+    await playOut(table, 2);
+    expect(await ledger(table.id)).toEqual(["1: 5 finish", "2: 20 win", "3: 5 finish"]);
+    expect([await points(1), await points(2), await points(3)]).toEqual([5, 20, 5]);
+    expect((await api.view(2, table.id)).body.award).toEqual({ points: 20, reason: "win" });
+    expect((await api.view(1, table.id)).body.award).toEqual({ points: 5, reason: "finish" });
+    expect(JSON.stringify(world.sent)).not.toMatch(/award|"finish"/);
+    await Promise.all([1, 2, 3, 2, 1].map((n) => api.view(n, table.id)));
+    expect([await points(1), await points(2), await points(3)]).toEqual([5, 20, 5]);
+    expect(await query(`select 1 from notifications`)).toHaveLength(3);
+  });
+
+  it("say nothing while the game is on", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    expect((await api.view(1, table.id)).body).not.toHaveProperty("award");
+    expect(world.calls).not.toContain("pay_crowd_sourced_points");
+  });
+
+  it.each([
+    ["the migration isn't there", missing],
+    ["the database refuses", (name: string) => (name === "pay_crowd_sourced_points" ? { data: null, error: { code: "40P01", message: "deadlock" } } : null)],
+    ["the call blows up", (name: string) => { if (name === "pay_crowd_sourced_points") throw new Error("network"); return null; }],
+  ])("wait when %s: the game ends as usual, and the next read pays", async (_, override) => {
+    const table = await seatPlayers([1], [2]);
+    world.rpcOverride = override;
+    world.sent = [];
+    await playOut(table, 2);
+    expect(world.sent.at(-1)?.payload.view).toMatchObject({ phase: "complete" });
+    expect((await api.view(2, table.id))).toMatchObject({ status: 200, body: { view: { phase: "complete" } } });
+    expect((await api.view(2, table.id)).body).not.toHaveProperty("award");
+    expect(await points(2)).toBe(0);
+    world.rpcOverride = null;
+    expect((await api.view(1, table.id)).body.award).toEqual({ points: 5, reason: "finish" });
+    expect([await points(1), await points(2)]).toEqual([5, 20]);
+  });
+
+  it("give a leaver nothing, and pay a forfeit only after a whole round", async () => {
+    const early = await seatPlayers([1, 3], [2]);
+    await startGame(early);
+    await api.act(2, early.id, { type: "leave" });
+    for (let i = 0; i < 4; i += 1) {
+      await passTime(early, 20_000);
+      await api.advance(1, early.id, (await api.view(1, early.id)).body.view.phaseKey);
+    }
+    expect((await api.view(1, early.id)).body).toMatchObject({ view: { result: { reason: "forfeit" }, boardsFinished: 0 }, award: { points: 0, reason: "no_round" } });
+    expect(await ledger(early.id)).toEqual(["1: 0 no_round", "2: 0 left", "3: 0 no_round"]);
+
+    const table = await seatPlayers([4, 6], [5]);
+    await startGame(table);
+    await runUntil(table, (v) => v.boardsFinished === 1);
+    await api.act(6, table.id, { type: "leave" });
+    await api.act(5, table.id, { type: "leave" });
+    for (let i = 0; i < 4; i += 1) {
+      await passTime(table, 20_000);
+      await api.advance(4, table.id, (await api.view(4, table.id)).body.view.phaseKey);
+    }
+    expect(await ledger(table.id)).toEqual(["4: 20 win", "5: 0 left", "6: 0 left"]);
+    expect((await api.view(6, table.id)).body.award).toEqual({ points: 0, reason: "left" });
+  });
+
+  it("give nothing to a phone that was put down before the end", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "closing" && v.closing?.number === 3);
+    await query(`update crowd_sourced_seats set last_seen_at = last_seen_at - interval '50 seconds' where game_id = $1 and user_id = $2`, [table.id, uid(3)]);
+    let now = view;
+    for (let i = 0; i < 12 && now.phase !== "complete"; i += 1) {
+      await advanceClock(20_000);
+      await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where game_id = $1 and user_id <> $2`, [table.id, uid(3)]);
+      now = (await api.advance(1, table.id, now.phaseKey)).body.view ?? now;
+    }
+    expect(now.phase).toBe("complete");
+    expect((await ledger(table.id)).map((x) => x.replace(/\d+ (win|finish)/, "paid"))).toEqual(["1: paid", "2: paid", "3: 0 left"]);
+  });
+
+  it("record each team's best round, for the career page", async () => {
+    const { table, up, answers, phaseKey } = await atFirstTurn();
+    await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] });
+    await runUntil(table, (v) => v.phase === "complete");
+    const team = table.players.find((p) => p.n === up)?.team;
+    const rows = await query<{ user_id: string; best_round: number }>(`select user_id, best_round from crowd_sourced_points_ledger where game_id = $1`, [table.id]);
+    for (const p of table.players) expect(rows.find((r) => r.user_id === uid(p.n))?.best_round, String(p.n)).toBe(p.team === team ? 40 : 0);
+    const { readCareer } = await import("@/lib/crowdSourced/server/points");
+    expect(await readCareer(uid(up))).toMatchObject({ games: 1, bestRound: 40 });
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    world.calls = [];
+    expect(await readCareer(uid(up))).toBeNull();
+    expect(world.calls).toEqual([]);
+  });
+
+  it("pay each player at the bar they sat in, whatever bar the game is at", async () => {
+    const table = await seatPlayers([1], [2]);
+    await query(`update crowd_sourced_seats set venue_id = 'v2' where game_id = $1 and user_id = $2`, [table.id, uid(2)]);
+    await playOut(table, 2);
+    expect(await query(`select venue_id from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [table.id])).toEqual([{ venue_id: "v1" }, { venue_id: "v2" }]);
+  });
+});
+
 describe("a deleted account", () => {
   it("leaves the game playing without the person", async () => {
     const table = await seatPlayers([1, 3], [2]);

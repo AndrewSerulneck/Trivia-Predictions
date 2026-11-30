@@ -13,7 +13,7 @@
     "test:nfl-week-scope-sql": "node scripts/test-nfl-week-scope-sql.cjs",
     "test:ranked-places-sql": "node scripts/test-ranked-places-sql.cjs",
     "test:owner-history-sql": "node scripts/test-owner-history-sql.cjs",
-    "test:account-deletion-sql": "PLAYER_DELETE_PGLITE_MODULE=../tmp/bingo-phase4-pg/node_modules/@electric-sql/pglite node scripts/test-player-account-deletion.cjs",
+    "test:account-deletion-sql": "node scripts/test-player-account-deletion.cjs",
     "test:seasonal-points-sql": "node scripts/test-seasonal-points-sql.cjs",
     "test:push-sql": "node scripts/test-push-sql.cjs",
     "test:pickem-points-sql": "node scripts/test-pickem-points-sql.cjs",

@@ -13,6 +13,7 @@ const path = require("node:path");
 const GAMES = "supabase/migrations/20261130132017_crowd_sourced_games.sql";
 const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql";
 const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
+const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
@@ -20,10 +21,14 @@ const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8")
 // uses. `test_clock` is a clock a test can move: the migrations are applied with clock_timestamp() pointing at it.
 const SCHEMA = `
   create role anon; create role authenticated; create role service_role bypassrls;
-  create table venues(id text primary key, hidden boolean not null default false);
+  create table venues(id text primary key, hidden boolean not null default false,
+    timezone text not null default 'America/New_York');
   create table accounts(id uuid primary key);
   create table users(id uuid primary key, venue_id text not null references venues(id) on delete cascade, username text not null,
-    account_id uuid references accounts(id) on delete cascade);
+    account_id uuid references accounts(id) on delete cascade, points integer not null default 0);
+  create table notifications(id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade,
+    message text not null, type text not null, read boolean not null default false, created_at timestamptz not null default now(),
+    link_url text, pushed_at timestamptz);
   create table test_clock(ahead interval not null);
   insert into test_clock values ('0');
   create function test_now() returns timestamptz language sql volatile as 'select clock_timestamp() + ahead from public.test_clock';
@@ -45,6 +50,7 @@ const setup = async (db) => {
   await db.exec(read(GAMES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(REALTIME));
   await db.exec(read(VERDICTS).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(POINTS).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -326,6 +332,195 @@ async function run() {
     await assert.rejects(settle(next, 0, null, verdict("t5", "match")), /match_has_answer/);
     await assert.rejects(settle(next, 0, null, verdict("t5", "maybe")), /kind_valid/);
 
+    // ── Points ───────────────────────────────────────────────────────────────────────────────────────────────────
+    {
+      // A bar of its own, and one in a zone ten hours behind. Players 101–119 sit in the first, 121–129 in the second.
+      await db.exec(`reset role; insert into venues values ('p1', false, 'America/New_York'), ('p2', false, 'Pacific/Honolulu'), ('p3', false, 'Not/AZone')`);
+      for (let n = 101; n < 140; n += 1) {
+        await db.query(`insert into users values ($1, $2, $3, null)`, [id(n), n < 120 ? "p1" : n < 130 ? "p2" : "p3", `player${n}`]);
+      }
+      await db.exec(`grant select on users, notifications to service_role; set role service_role`);
+      let made = 0;
+      /** A game that has ended: who sat where, who won, when. `gone`/`away`: players who weren't there at the end. */
+      const ended = async (regulars, walkIns, over = {}) => {
+        made += 1;
+        const game = id(5000 + made);
+        const { winners = ["regulars"], reason = "played", boards = 5, gone = [], away = [], at = "2030-06-10T20:00:00Z", phase = "complete", scope = "p1" } = over;
+        const seats = [...regulars.map((n) => [n, "regulars"]), ...walkIns.map((n) => [n, "walk_ins"])];
+        const summary = {
+          phase, reason, winners, scores: { regulars: 50, walk_ins: 40 }, boardsFinished: boards, bestRound: { regulars: 88, walk_ins: 61 },
+          seats: seats.map(([n, team]) => ({ id: `s${n}`, team, left: gone.includes(n), away: away.includes(n) })),
+        };
+        await db.query(
+          `insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, summary, ended_at)
+           values ($1, $2, 'BCDF', 'k', '{}', 9, $3, 'x', $4, $5)`, [game, scope, phase, summary, at]);
+        for (const [n, team] of seats) {
+          await db.query(`insert into crowd_sourced_seats (game_id, seat_id, user_id, venue_id, team, live)
+            select $1, $2, u.id, u.venue_id, $3, false from users u where u.id = $4`, [game, `s${n}`, team, id(n)]);
+        }
+        return game;
+      };
+      const pay = (game, n = null) => call(db, "pay_crowd_sourced_points", { p_game_id: game, p_user_id: n === null ? null : id(n) });
+      const paid = async (game) =>
+        Object.fromEntries((await rows(`select user_id, points, reason, won from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [game]))
+          .map((r) => [Number(r.user_id.slice(-3)), `${r.points} ${r.reason}${r.won ? " won" : ""}`]));
+      const points = async (n) => (await one(`select points from users where id = $1`, [id(n)])).points;
+      const payAll = async (...args) => { const game = await ended(...args); await pay(game); return paid(game); };
+
+      // Once, whoever asks and however often.
+      let g = await ended([101, 102], [103]);
+      assert.deepEqual(await pay(g, 101), { points: 20, reason: "win" });
+      assert.deepEqual(await pay(g, 103), { points: 5, reason: "finish" }, "everyone was paid by the first call");
+      assert.equal(await pay(g), null);
+      assert.equal(await pay(g, 104), null, "someone who wasn't in it");
+      assert.deepEqual([await points(101), await points(102), await points(103), await points(104)], [20, 20, 5, 0]);
+      assert.deepEqual(await one(`select venue_id, day::text as day, best_round from crowd_sourced_points_ledger where game_id = $1 and user_id = $2`, [g, id(103)]),
+        { venue_id: "p1", day: "2030-06-10", best_round: 61 });
+      // Paid in full or not at all: if one person can't be paid, nobody is, and the next call pays everyone.
+      g = await ended([105], [106], { at: "2030-05-01T20:00:00Z" });
+      await db.exec(`reset role; create function boom() returns trigger language plpgsql as $f$ begin raise exception 'down'; end $f$;
+        create trigger boom before insert on notifications for each row when (new.user_id = '${id(106)}') execute function boom(); set role service_role`);
+      await assert.rejects(pay(g), /down/);
+      assert.deepEqual([await paid(g), await points(105)], [{}, 0]);
+      await db.exec(`reset role; drop trigger boom on notifications; set role service_role`);
+      await pay(g);
+      assert.deepEqual(await paid(g), { 105: "20 win won", 106: "5 finish" });
+
+      // The activity list, already marked as pushed.
+      assert.deepEqual(
+        await rows(`select message, type, link_url, read, pushed_at is not null as pushed from notifications where user_id in ($1, $2) order by message`, [id(105), id(106)]),
+        [
+          { message: "You finished Crowd Sourced. +5 pts.", type: "success", link_url: "/crowd-sourced", read: false, pushed: true },
+          { message: "You won Crowd Sourced. +20 pts.", type: "success", link_url: "/crowd-sourced", read: false, pushed: true },
+        ]);
+
+      // Nothing is owed by a game that isn't finished, or that nobody finished.
+      for (const phase of ["abandoned", "turn"]) assert.deepEqual(await payAll([107], [108], { phase }), {}, phase);
+      assert.equal(await pay(id(5999), 101), null);
+      g = await ended([107], [108]);
+      await db.query(`update crowd_sourced_games set ended_at = null, state = '{}' where id = $1`, [g]);
+      assert.equal(await pay(g, 107), null, "or that hasn't ended");
+      await db.query(`delete from crowd_sourced_games where id = $1`, [g]);
+
+      // Ties, leavers, forfeits.
+      const may = (day) => ({ at: `2030-05-${day}T20:00:00Z` });
+      assert.deepEqual(await payAll([101], [102], { ...may("02"), winners: ["regulars", "walk_ins"] }), { 101: "20 win won", 102: "20 win won" });
+      assert.deepEqual(await payAll([101, 103], [102, 104], { ...may("03"), gone: [103], away: [102] }),
+        { 101: "20 win won", 102: "0 left", 103: "0 left", 104: "5 finish" }, "gone, whether or not they tapped Leave");
+      assert.deepEqual(await payAll([101], [102], { ...may("04"), reason: "forfeit", boards: 0, away: [102] }), { 101: "0 no_round", 102: "0 left" });
+      assert.deepEqual(await payAll([101], [102], { ...may("05"), reason: "forfeit", boards: 1, away: [102] }), { 101: "20 win won", 102: "0 left" });
+      g = await ended([101], [102], may("06"));
+      await db.query(`update crowd_sourced_games set summary = jsonb_set(summary, '{seats}', '[]') where id = $1`, [g]);
+      await pay(g);
+      assert.deepEqual(await paid(g), { 101: "0 left", 102: "0 left" }, "a seat the game doesn't know earned nothing");
+
+      // Three paid games a day.
+      const day = "2030-07-01";
+      const foes = [102, 103, 104, 105, 106];
+      const results = [];
+      for (const [i, foe] of foes.entries()) results.push((await payAll([101], [foe], { at: `${day}T1${i}:00:00Z` }))[101]);
+      assert.deepEqual(results, ["20 win won", "20 win won", "20 win won", "0 daily_limit won", "0 daily_limit won"]);
+      assert.equal((await payAll([101], [102], { at: "2030-07-02T15:00:00Z" }))[101], "20 win won", "a new day");
+      // Games that paid nothing don't use one up.
+      for (let i = 0; i < 4; i += 1) await payAll([107], [108 + i], { at: `2030-07-03T1${i}:00:00Z`, gone: [107] });
+      assert.equal((await payAll([107], [108], { at: "2030-07-03T15:00:00Z" }))[107], "20 win won");
+
+      // Midnight, on the clock of the bar they sat in: 04:00 UTC in New York, 10:00 in Honolulu.
+      const nights = async (me, others, times, scope) => {
+        const out = [];
+        for (const [i, at] of times.entries()) out.push((await payAll([me], [others[i]], { at, scope }))[me].split(" ")[1]);
+        return out;
+      };
+      const around = (before, after) => [`2030-08-01T${before}:00Z`, `2030-08-01T${before}:10Z`, `2030-08-01T${before}:20Z`, `2030-08-01T${before}:30Z`, `2030-08-01T${after}:00Z`];
+      assert.deepEqual(await nights(101, foes, around("03:59", "04:00"), "p1"), ["win", "win", "win", "daily_limit", "win"]);
+      const west = [122, 123, 124, 125, 126];
+      assert.deepEqual(await nights(121, west, around("09:59", "10:00"), "p2"), ["win", "win", "win", "daily_limit", "win"]);
+      assert.deepEqual(await nights(127, west, ["2030-12-02T09:59:00Z", "2030-12-02T10:00:00Z"], "p2"), ["win", "win"]);
+      assert.deepEqual(await nights(131, [132, 133], ["2030-08-01T03:00:00Z", "2030-08-01T05:00:00Z"], "p3"), ["win", "win"], "a zone nobody knows counts as New York");
+      assert.deepEqual((await rows(`select distinct day::text as day from crowd_sourced_points_ledger where user_id = $1 order by 1`, [id(131)])).map((r) => r.day), ["2030-07-31", "2030-08-01"]);
+      // A game paid late is paid for the day it was played.
+      const late = [];
+      for (const [i, foe] of foes.slice(0, 4).entries()) late.push(await ended([109], [foe], { at: `2030-08-05T1${i}:00:00Z` }));
+      await advanceClock(db, 40 * 24 * 3_600_000);
+      for (const game of late) await pay(game);
+      assert.deepEqual(await Promise.all(late.map(async (game) => (await paid(game))[109])), ["20 win won", "20 win won", "20 win won", "0 daily_limit won"]);
+
+      // Only the first game each day against the same people.
+      const on = (d, h = 15) => ({ at: `2030-09-${d}T${h}:00:00Z` });
+      await payAll([101], [102], on("01", 12));
+      assert.deepEqual(await payAll([101], [102], on("01", 13)), { 101: "0 same_opponents won", 102: "0 same_opponents" });
+      assert.deepEqual(await payAll([102], [101], { ...on("01", 14), winners: ["walk_ins"] }), { 101: "0 same_opponents won", 102: "0 same_opponents" }, "from either side");
+      assert.equal((await payAll([101, 103], [102], on("01", 16)))[101], "0 same_opponents won", "a new teammate isn't a new opponent");
+      assert.deepEqual(await payAll([101], [102, 104], on("01", 17)), { 101: "20 win won", 102: "0 same_opponents", 104: "5 finish" }, "one new face is enough, for those it's new to");
+      assert.equal((await payAll([101], [104], on("01", 18)))[101], "0 same_opponents won", "met as part of a team is met");
+      await payAll([101, 103], [102], on("05", 12));
+      assert.equal((await payAll([101], [103], on("05", 13)))[101], "20 win won", "someone they were only on a team with is a new opponent");
+      assert.equal((await payAll([101], [102], on("02")))[101], "20 win won", "tomorrow is fresh");
+      await payAll([101], [102], { ...on("03", 12), reason: "forfeit", boards: 0, away: [102] });
+      assert.equal((await payAll([101], [102], on("03", 13)))[101], "20 win won", "a game that paid them nothing doesn't count");
+      g = await ended([101], [102], on("04", 12));
+      const second = await ended([101], [102], on("04", 13));
+      await pay(second);
+      await pay(g);
+      assert.deepEqual([(await paid(second))[101], (await paid(g))[101]], ["20 win won", "0 same_opponents won"], "paid out of order: still one of the two");
+
+      // One account at two bars is one player.
+      await db.exec(`reset role; insert into accounts values ('${id(801)}'), ('${id(802)}');
+        update users set account_id = '${id(801)}' where id in ('${id(110)}', '${id(128)}');
+        update users set account_id = '${id(802)}' where id in ('${id(111)}', '${id(129)}'); set role service_role`);
+      for (const [i, foe] of [101, 102].entries()) await payAll([110], [foe], on("10", 12 + i));
+      assert.deepEqual(await payAll([128], [122], { ...on("10", 15), scope: "p2" }), { 122: "5 finish", 128: "20 win won" });
+      assert.equal((await payAll([128], [123], { ...on("10", 16), scope: "p2" }))[128], "0 daily_limit won", "the limit follows the account");
+      assert.equal((await payAll([110], [103], on("10", 17)))[110], "0 daily_limit won");
+      await payAll([110], [111], on("11", 12));
+      assert.deepEqual(await payAll([128], [129], { ...on("11", 15), scope: "p2" }), { 128: "0 same_opponents won", 129: "0 same_opponents" }, "and so do the opponents");
+      assert.equal(await points(128), 20, "each bar's own row is the one paid");
+
+      // Two games finishing at once, two phones reporting one game: PGlite is one connection, so what's checked is that
+      // each is serialized by the locks and that neither order pays twice.
+      const body = (await one(`select pg_get_functiondef('public.pay_crowd_sourced_points'::regproc) as def`)).def;
+      assert.match(body, /for update;[\s\S]*pg_advisory_xact_lock[\s\S]*order by 1[\s\S]*from users u[\s\S]*order by u\.id\s+for update;[\s\S]*insert into crowd_sourced_points_ledger/);
+      g = await ended([112], [113], on("12"));
+      await Promise.all([pay(g), pay(g, 112), pay(g, 113), pay(g)]);
+      assert.deepEqual([await points(112), await points(113)], [20, 5]);
+      assert.equal((await one(`select count(*)::int n from notifications where user_id = $1`, [id(112)])).n, 1);
+
+      // Career: this player's games and nobody else's.
+      assert.equal(await points(112), 20);
+      assert.equal((await payAll([112], [113], on("14")))[112], "20 win won");
+      assert.equal(await points(112), 40, "on top of what they had");
+      await payAll([112], [113], on("14", 16));
+      assert.equal((await one(`select count(*)::int n from notifications where user_id = $1`, [id(112)])).n, 2, "nothing is said about nothing");
+      const career = (n) => call(db, "crowd_sourced_career", { p_user_id: id(n) });
+      assert.deepEqual(await career(112), { games: 3, wins: 3, best_round: 88, points: 40 });
+      assert.deepEqual(await career(113), { games: 3, wins: 0, best_round: 61, points: 10 });
+      assert.equal((await career(102)).best_round, 88, "the best of every game, on either side");
+      // Where they sat, not where the game was opened (nothing lets them differ yet; X1 would).
+      g = await ended([117], [127], on("15"));
+      await pay(g);
+      assert.deepEqual((await rows(`select venue_id from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [g])).map((r) => r.venue_id), ["p1", "p2"]);
+      assert.deepEqual(await career(114), { games: 0, wins: 0, best_round: 0, points: 0 });
+
+      // A deleted player: the others are still paid, and nothing of theirs stays. With nobody left to have met, it pays.
+      g = await ended([114, 115], [116], on("13"));
+      await db.exec(`reset role`);
+      await db.query(`delete from users where id = $1`, [id(115)]);
+      await db.query(`delete from users where id = $1`, [id(116)]);
+      await db.exec(`set role service_role`);
+      await pay(g);
+      assert.deepEqual(await paid(g), { 114: "20 win won" });
+      await db.exec(`reset role`);
+      await db.query(`delete from users where id = $1`, [id(112)]);
+      assert.equal((await one(`select count(*)::int n from crowd_sourced_points_ledger where user_id = $1`, [id(112)])).n, 0);
+      const ids = (await rows(`select * from crowd_sourced_points_ledger where user_id = $1`, [id(113)])).map((r) => JSON.stringify(r)).join();
+      assert.ok(!ids.includes(id(112)), "a row names only its own player");
+      await assert.rejects(db.query(`insert into crowd_sourced_points_ledger values ('${g}', '${id(101)}', 'p1', '2030-01-01', 20, 'left', false, 0, now())`), /paid_when_earned/);
+      await assert.rejects(db.query(`insert into crowd_sourced_points_ledger values ('${g}', '${id(101)}', 'p1', '2030-01-01', 0, 'win', true, 0, now())`), /paid_when_earned/);
+      await db.query(`delete from venues where id = 'p1'`);
+      assert.equal((await one(`select count(*)::int n from crowd_sourced_points_ledger where venue_id = 'p1'`)).n, 0);
+      await db.exec(`set role service_role`);
+    }
+
     // ── A deleted player leaves the game playable and holds nothing ──────────────────────────────────────────────
     await db.exec(`reset role`);
     const before = await one(`select state from crowd_sourced_games where id = $1`, [id(906)]);
@@ -337,7 +532,7 @@ async function run() {
     assert.equal((await one(`select count(*)::int n from crowd_sourced_games where host_venue_id = 'v1'`)).n, 0, "deleting a venue works");
 
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
-    const tables = ["boards", "games", "seats", "verdicts", "ai_days"].map((name) => `crowd_sourced_${name}`);
+    const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger"].map((name) => `crowd_sourced_${name}`);
     for (const table of tables) {
       const rls = await one(`select relrowsecurity, relforcerowsecurity from pg_class where relname = $1`, [table]);
       assert.deepEqual(rls, { relrowsecurity: true, relforcerowsecurity: true }, `${table} RLS`);
@@ -348,8 +543,8 @@ async function run() {
       }
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
-    const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname like 'crowd_sourced%'`);
-    assert.equal(functions.length, 14);
+    const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
+    assert.equal(functions.length, 16);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

@@ -60,6 +60,7 @@ export const devGame = (over: Partial<PublicView>): GameNow => {
     hostSeatId: "r1",
     seats: Object.keys(PEOPLE).map((id) => ({ id, team: (id.startsWith("r") ? "regulars" : "walk_ins") as TeamId, here: true, left: false, skipped: false })),
     scores: { regulars: 41, walk_ins: 53 }, boardsFinished: 1, board: null, closing: null, result: null,
+    best: phase === "complete" ? { seatId: "r3", label: "Check my phone", points: 41 } : null,
     ...over,
   };
   return {

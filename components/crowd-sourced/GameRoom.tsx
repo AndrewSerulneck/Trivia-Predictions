@@ -21,7 +21,7 @@ interface GameRoomProps extends CrowdSourcedGameInput {
 
 /** A game this player sits in: its lobby, then the game. */
 export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
-  const { game, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
+  const { game, award, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState(notice);
   /** The uneven matchup the host has tapped Start on once. */
@@ -59,6 +59,7 @@ export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
       <>
         <CrowdSourcedGame
           game={game}
+          award={award}
           offsetMs={offsetMs}
           offline={offline && !over}
           message={leaving ? null : message}

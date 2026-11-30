@@ -1,3 +1,5 @@
+import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_LEDGER } from "@/lib/crowdSourced/server/points";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getLocalDateKey, getTimeZoneParts, getVenueTimezone, zonedStartOfDayToUtc } from "@/lib/timezone";
 import type { LeaderboardEntry } from "@/types";
@@ -291,6 +293,20 @@ async function getSourceLeaderboardForVenue(
       }).catch(() => null)
     : null;
 
+  // Crowd Sourced (docs/crowd-sourced-plan.md Phase 10): "all" only, like the seasonal games. Off = nothing is read.
+  const crowdSourcedPromise = game === "all" && isCrowdSourcedReachable()
+    ? withTimedLeaderboardQuery(async (signal) => {
+        const query = adminClient
+          .from(CROWD_SOURCED_LEDGER)
+          .select("user_id, points")
+          .abortSignal(signal)
+          .eq("venue_id", venueId)
+          .gt("points", 0)
+          .limit(MAX_POINT_ROWS_PER_SOURCE);
+        return await applyTimeRange(query, "ended_at");
+      }).catch(() => null)
+    : null;
+
   const [
     speedTriviaResult,
     liveTriviaResult,
@@ -300,6 +316,7 @@ async function getSourceLeaderboardForVenue(
     fantasyResult,
     predictionsResult,
     seasonalResult,
+    crowdSourcedResult,
   ] = await Promise.all([
     speedTriviaPromise,
     liveTriviaPromise,
@@ -309,6 +326,7 @@ async function getSourceLeaderboardForVenue(
     fantasyPromise,
     predictionsPromise,
     seasonalPromise,
+    crowdSourcedPromise,
   ]);
 
   if (speedTriviaResult?.data) {
@@ -348,6 +366,11 @@ async function getSourceLeaderboardForVenue(
   }
   if (seasonalResult?.data) {
     for (const row of seasonalResult.data as Array<{ user_id: string; points: number }>) {
+      addPoints(pointsByUserId, row.user_id, row.points);
+    }
+  }
+  if (crowdSourcedResult?.data) {
+    for (const row of crowdSourcedResult.data as Array<{ user_id: string; points: number }>) {
       addPoints(pointsByUserId, row.user_id, row.points);
     }
   }

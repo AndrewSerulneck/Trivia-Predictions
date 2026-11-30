@@ -114,6 +114,24 @@ describe("leaderboard filtering", () => {
     expect(parseLeaderboardGameFilter(null)).toBe("all");
   });
 
+  it("counts Crowd Sourced points in the time-limited boards, and reads nothing while the game is off", async () => {
+    mocks.setResponse("trivia_answers", [{ user_id: "u-alpha" }]);
+    mocks.setResponse("crowd_sourced_points_ledger", [
+      { user_id: "u-beta", points: 20 },
+      { user_id: "u-beta", points: 5 },
+    ]);
+    const week = async (game: "all" | "speed-trivia") =>
+      (await getLeaderboardSnapshotForVenue({ venueId: "venue-1", timeframe: "week", game })).entries.map((e) => [e.username, e.points]);
+    expect(await week("all")).toEqual([["Alpha", 2]]);
+    expect(mocks.fromCalls).not.toContain("crowd_sourced_points_ledger");
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "true");
+    expect(await week("all")).toEqual([["Beta", 25], ["Alpha", 2]]);
+    mocks.fromCalls.length = 0;
+    expect(await week("speed-trivia")).toEqual([["Alpha", 2]]);
+    expect(mocks.fromCalls).not.toContain("crowd_sourced_points_ledger");
+    vi.unstubAllEnvs();
+  });
+
   it("aggregates all-time scores from only the selected non-NFL game", async () => {
     mocks.setResponse("trivia_answers", [
       { user_id: "u-alpha" },

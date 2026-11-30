@@ -49,10 +49,15 @@ export interface SimReport {
   problems: string[];
 }
 
+interface Found { seatId: string; label: string; points: number }
+
 /** Every string the views may show right now, worked out separately from view.ts. */
-const leakProblems = (state: GameState, log: SuggestionLog, seatIds: string[]): string[] => {
+const leakProblems = (state: GameState, log: SuggestionLog, seatIds: string[], best: Found | null): string[] => {
   const problems: string[] = [];
   const allowed = new Set<string>();
+  // The finish names the best answer somebody found, whichever question it was from, and no other.
+  if (state.phase === "complete" && best) allowed.add(best.label);
+  if (JSON.stringify(publicView(state).best) !== JSON.stringify(state.phase === "complete" ? best : null)) problems.push(`wrong best answer in ${state.phase}`);
   const b = state.board;
   if (b) {
     const content = state.boards[b.index];
@@ -98,6 +103,23 @@ export const playGame = (options: SimOptions): SimReport => {
   const gone = new Set<string>();
   const verdictFor = new Map<string, Verdict>();
   const paid = new Map<number, string>();
+  let best: Found | null = null;
+  const bestRound = { regulars: 0, walk_ins: 0 };
+  const heard = new Set<string>();
+
+  /** The best answer found, worked out from what came out rather than from the engine's own note of it. */
+  const listen = (next: GameState): void => {
+    const b = next.board;
+    const c = next.closing;
+    const content = b ? next.boards[b.index] : c ? next.closingBoards[c.index] : null;
+    const came = b ? b.revealed : (c?.result?.judged ?? []);
+    for (const { answerId, seatId } of came) {
+      if (!content || !answerId || heard.has(`${content.id} ${answerId} ${seatId}`)) continue;
+      heard.add(`${content.id} ${answerId} ${seatId}`);
+      const points = boardPoints(content)[answerId];
+      if (!best || points > best.points) best = { seatId, label: content.answers.find((a) => a.id === answerId)?.label ?? "", points };
+    }
+  };
 
   const seen = (): Record<string, number> =>
     Object.fromEntries(state.seats.filter((s) => !s.left && !gone.has(s.id)).map((s) => [s.id, now]));
@@ -126,14 +148,16 @@ export const playGame = (options: SimOptions): SimReport => {
       if (paid.has(key)) problems.push(`board ${key + 1} paid twice`);
       if (gained !== pot || next.board.paid.points !== pot) problems.push(`board ${key + 1} paid ${gained}, pot was ${pot}`);
       paid.set(key, next.board.paid.team);
+      bestRound[next.board.paid.team] = Math.max(bestRound[next.board.paid.team], pot);
     } else if (gained !== 0 && next.phase !== "closing_reveal") {
       problems.push(`score moved in ${next.phase}`);
     }
     if (next.phase === "closing_intro" && !beforeClosing) beforeClosing = { ...next.scores };
     state = next;
+    listen(next);
     options.onState?.(state, log, now);
     const ids = options.checkAllViews ? state.seats.map((s) => s.id) : [];
-    if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids));
+    if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids, best));
     if (options.chaos && random() < 0.02) state = JSON.parse(JSON.stringify(state)) as GameState;
     return effects;
   };
@@ -248,6 +272,7 @@ export const playGame = (options: SimOptions): SimReport => {
     if (state.result?.reason === "played" && paid.size !== RULES.boardsPerGame) problems.push(`${paid.size} boards paid`);
     if (state.boardsFinished !== paid.size) problems.push("boardsFinished is wrong");
   }
-  problems.push(...leakProblems(state, log, state.seats.map((s) => s.id)));
+  if (JSON.stringify(state.bestRound) !== JSON.stringify(bestRound)) problems.push("bestRound is wrong");
+  problems.push(...leakProblems(state, log, state.seats.map((s) => s.id), best));
   return { final: state, minutes: (now - startedAt) / 60_000, beforeClosing, events, problems };
 };
