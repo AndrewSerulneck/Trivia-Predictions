@@ -1,0 +1,640 @@
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RULES_UNDER_TEST, hiddenWords } from "./helpers/crowdSourcedScan";
+import {
+  advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, seatPlayers, secretBoards, startGame, uid, world,
+  type Reply, type Table,
+} from "./helpers/crowdSourcedServer";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabaseAdmin", async () => ({ supabaseAdmin: (await import("./helpers/crowdSourcedServer")).fakeAdmin }));
+const judge = vi.hoisted(() => ({ crash: false }));
+vi.mock("@/lib/crowdSourced/judge", async (original) => {
+  const real = await original<typeof import("@/lib/crowdSourced/judge")>();
+  return { ...real, judgeSubmissions: async (...args: Parameters<typeof real.judgeSubmissions>) => {
+    if (judge.crash) throw new Error("the judge is down");
+    return real.judgeSubmissions(...args);
+  } };
+});
+
+const SECRET = "test-secret";
+const cookie = (n: number): Record<string, string> => {
+  const payload = Buffer.from(JSON.stringify({ uid: uid(n) })).toString("base64url");
+  return { cookie: `tp_sess=${payload}.${createHmac("sha256", SECRET).update(payload).digest("base64url")}` };
+};
+const version = async (id: string): Promise<number> => (await query<{ version: number }>(`select version from crowd_sourced_games where id = $1`, [id]))[0].version;
+const seatCount = async (id: string): Promise<number> => (await query(`select 1 from crowd_sourced_seats where game_id = $1`, [id])).length;
+
+beforeEach(async () => {
+  vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "true");
+  vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "");
+  vi.stubEnv("SESSION_SECRET", "");
+  vi.stubEnv("VENUE_PRESENCE_ENFORCEMENT", "");
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  judge.crash = false;
+  await openWorld();
+});
+afterEach(async () => {
+  await closeWorld();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const everyRoute = (id: string, code: string, n: number): (() => Promise<Reply>)[] => [
+  () => api.list(n), () => api.create(n), () => api.join(n, code), () => api.view(n, id),
+  () => api.act(n, id, { type: "start" }), () => api.act(n, id, { type: "leave" }), () => api.act(n, id, { type: "return" }),
+  () => api.act(n, id, { type: "submit", phaseKey: "turn:1", submissionId: "x", text: "y" }),
+  () => api.suggest(n, id, { id: "x", turnKey: "t1", text: "y" }), () => api.advance(n, id), () => api.advance(n, id, "lobby:0"),
+];
+
+describe("the switch", () => {
+  it("off: every route is a 404 and reads nothing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    for (const call of everyRoute(uid(900), "BCDF", 1)) expect((await call()).status).toBe(404);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("rehearsal: only at a hidden bar", async () => {
+    const { body } = await api.create(1);
+    const hidden = await api.create(30);
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "true");
+    expect((await api.view(30, hidden.body.gameId)).status).toBe(200);
+    expect((await api.create(31)).status).toBe(200);
+    for (const n of [1, 2]) {
+      for (const call of everyRoute(body.gameId, body.code, n)) expect((await call()).status).toBe(404);
+    }
+  });
+});
+
+describe("who may do what", () => {
+  it("refuses someone else's id, a missing session, and a made-up one", async () => {
+    vi.stubEnv("SESSION_SECRET", SECRET);
+    const ours = await api.create(1, "regulars", cookie(1));
+    expect(ours.status).toBe(200);
+    expect((await api.create(2, "regulars", cookie(1))).status).toBe(403);
+    expect((await api.view(1, ours.body.gameId, cookie(2))).status).toBe(403);
+    for (const call of everyRoute(ours.body.gameId, ours.body.code, 1)) expect((await call()).status).toBe(403);
+    expect((await api.create(1, "regulars", { cookie: `${cookie(1).cookie}x` })).status).toBe(403);
+    expect(await version(ours.body.gameId)).toBe(2);
+  });
+
+  it("answers 401 without an id, and 403 for an id nobody has", async () => {
+    const { POST } = await import("@/app/api/crowd-sourced/lobbies/route");
+    expect((await POST(api.raw.post({ team: "regulars" }))).status).toBe(401);
+    expect((await POST(api.raw.post({ userId: "1 or 1=1", team: "regulars" }))).status).toBe(401);
+    for (const call of [() => api.list(77), () => api.create(77), () => api.join(77, "BCDF")]) {
+      expect(await call()).toMatchObject({ status: 403, body: { code: "no_profile" } });
+    }
+  });
+
+  it("gives a player who isn't in the game nothing about it", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const before = await version(table.id);
+    for (const call of everyRoute(table.id, "ZZZZ", 3).slice(3)) {
+      const reply = await call();
+      expect(reply.status).toBe(403);
+      expect(reply.text).toBe('{"ok":false,"code":"not_in_game"}');
+    }
+    expect(await version(table.id)).toBe(before);
+  });
+
+  it("keeps another bar out: the code isn't found, and neither lobby is listed", async () => {
+    const { body } = await api.create(1);
+    expect(await api.join(20, body.code)).toMatchObject({ status: 404, body: { code: "no_game" } });
+    expect((await api.list(20)).body.lobbies).toEqual([]);
+    expect((await api.list(3)).body.lobbies).toEqual([{ code: body.code, host: "Player 1", regulars: 1, walkIns: 0 }]);
+    expect(await seatCount(body.gameId)).toBe(1);
+  });
+
+  it("wants players at the bar for every move, but lets anyone leave", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    vi.stubEnv("VENUE_PRESENCE_ENFORCEMENT", "true");
+    const before = await version(table.id);
+    const moves: (() => Promise<Reply>)[] = [
+      () => api.create(4), () => api.join(4, table.code), () => api.act(1, table.id, { type: "start" }),
+      () => api.act(1, table.id, { type: "switch_team", team: "walk_ins" }), () => api.act(1, table.id, { type: "return" }),
+      () => api.act(1, table.id, { type: "submit", phaseKey: "x", submissionId: "x", text: "y" }),
+      () => api.suggest(1, table.id, { id: "x", turnKey: "t1", text: "y" }),
+    ];
+    for (const move of moves) {
+      const reply = await move();
+      expect(reply).toMatchObject({ status: 403, body: { code: "VENUE_PRESENCE_REQUIRED" } });
+      expect(reply.headers.get("cache-control")).toBe("private, no-store");
+    }
+    world.presence = { status: "active", expires_at: "2000-01-01T00:00:00Z" };
+    expect((await moves[2]()).body.code).toBe("VENUE_PRESENCE_EXPIRED");
+    expect(await version(table.id)).toBe(before);
+    world.presence = null;
+    expect((await api.act(3, table.id, { type: "leave" })).status).toBe(200);
+    world.presence = { status: "active", expires_at: "2999-01-01T00:00:00Z" };
+    expect((await api.act(1, table.id, { type: "start" })).status).toBe(200);
+  });
+
+  it("limits opening, joining and flooding a game", async () => {
+    const table = await seatPlayers([1], [2]);
+    world.limited = true;
+    expect(await api.create(3)).toMatchObject({ status: 429, body: { code: "limited" } });
+    expect(await api.join(3, table.code)).toMatchObject({ status: 429, body: { code: "limited" } });
+    await query(`update crowd_sourced_seats set rate_calls = 120 where seat_id = $1`, [table.players[1].seatId]);
+    for (const call of everyRoute(table.id, table.code, 2).slice(3)) expect((await call()).status).toBe(429);
+    expect((await api.view(1, table.id)).status).toBe(200);
+    await advanceClock(61_000);
+    expect((await api.view(2, table.id)).status).toBe(200);
+  });
+
+  it("fails closed when the limiter or the database is missing", async () => {
+    const missing = { data: null, error: { code: "PGRST202", message: "no function" } };
+    world.rpcOverride = (name) => (name === "claim_signup_attempt" ? missing : null);
+    expect((await api.create(1)).status).toBe(503);
+    world.rpcOverride = (name) => (name.startsWith("crowd_sourced") ? missing : null);
+    for (const call of everyRoute(uid(900), "BCDF", 1)) {
+      const reply = await call();
+      expect(reply).toMatchObject({ status: 503, body: { ok: false, code: "unavailable" } });
+      expect(reply.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
+  it("refuses nonsense", async () => {
+    const table = await seatPlayers([1], [2]);
+    const bad: (() => Promise<Reply>)[] = [
+      () => api.create(3, "reds"), () => api.join(3, table.code, null), () => api.view(1, "1"), () => api.advance(1, "x"),
+      () => api.act(1, table.id, { type: "win" }), () => api.act(1, table.id, { type: "switch_team", team: "reds" }),
+      () => api.act(1, table.id, { type: "submit", phaseKey: "x", submissionId: "x" }),
+      () => api.act(1, table.id, { type: "submit", phaseKey: "x".repeat(65), submissionId: "x", text: "y" }),
+      () => api.act(1, table.id, { type: "submit", phaseKey: "x", submissionId: "x", text: "y".repeat(5000) }),
+      () => api.suggest(1, table.id, { id: "x", turnKey: "t" }),
+    ];
+    for (const call of bad) expect([400, 401]).toContain((await call()).status);
+    for (const code of ["", "BCD", "BCDFG", "ABCD", "B'DF", "%%%%"]) expect((await api.join(3, code)).status).toBe(404);
+    expect((await api.join(3, ` ${table.code.toLowerCase()} `)).status).toBe(200);
+  });
+});
+
+describe("the lobby", () => {
+  it("opens, fills, switches and empties, telling everyone each time", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    expect(table.code).toMatch(/^[BCDFGHJKLMNPQRSTVWXZ]{4}$/);
+    const last = world.sent.at(-1);
+    expect(last).toMatchObject({ event: "state", isPrivate: true, payload: { view: { phase: "lobby" } } });
+    expect(Object.values(last?.payload.people as object).map((p) => (p as { name: string }).name).sort()).toEqual(["Player 1", "Player 2", "Player 3"]);
+    expect(await api.act(3, table.id, { type: "switch_team", team: "walk_ins" })).toMatchObject({ status: 200, body: { changed: true, me: { team: "walk_ins" } } });
+    expect((await api.act(3, table.id, { type: "leave" })).body.me).toBeNull();
+    expect(await seatCount(table.id)).toBe(2);
+    // The host passes on, and the last one out closes it.
+    await api.act(1, table.id, { type: "leave" });
+    expect((await api.view(2, table.id)).body.me?.isHost).toBe(true);
+    expect((await api.act(2, table.id, { type: "leave" })).body.view.phase).toBe("abandoned");
+    expect((await api.list(1)).body.lobbies).toEqual([]);
+  });
+
+  it("gives a player one seat however often they ask", async () => {
+    const { body } = await api.create(1);
+    const first = await api.join(2, body.code);
+    const again = await api.join(2, body.code, "regulars");
+    expect(again).toMatchObject({ status: 200, body: { changed: false, me: { seatId: first.body.me?.seatId, team: "walk_ins" } } });
+    const results = await Promise.all([api.join(3, body.code), api.join(3, body.code), api.join(3, body.code)]);
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    expect(new Set(results.map((r) => r.body.me?.seatId)).size).toBe(1);
+    expect(await seatCount(body.gameId)).toBe(3);
+  });
+
+  it("keeps a player to one game, and says which", async () => {
+    const { body } = await api.create(1);
+    const other = await api.create(2);
+    for (const reply of [await api.create(1), await api.join(1, other.body.code)]) {
+      expect(reply).toMatchObject({ status: 409, body: { code: "in_another_game", other: { gameId: body.gameId, code: body.code } } });
+    }
+    expect((await api.list(1)).body.mine).toEqual({ gameId: body.gameId, code: body.code, phase: "lobby" });
+    await api.act(1, body.gameId, { type: "leave" });
+    expect((await api.join(1, other.body.code)).status).toBe(200);
+  });
+
+  it("fills a team at five and refuses a sixth", async () => {
+    const table = await seatPlayers([1, 3, 4, 5, 6], [2]);
+    expect(await api.join(7, table.code, "regulars")).toMatchObject({ status: 409, body: { code: "full" } });
+    expect((await api.join(7, table.code, "regulars")).text).not.toContain("view");
+    expect((await api.join(7, table.code, "walk_ins")).status).toBe(200);
+    expect((await api.act(7, table.id, { type: "switch_team", team: "regulars" })).body.code).toBe("full");
+  });
+
+  it("starts only for the host, with both sides present and enough boards", async () => {
+    const table = await seatPlayers([1], [2]);
+    expect(await api.act(2, table.id, { type: "start" })).toMatchObject({ status: 403, body: { code: "not_host" } });
+    expect(world.calls).not.toContain("crowd_sourced_start_data");
+    await query(`update crowd_sourced_boards set active = false where id in ('b1', 'b2', 'b3', 'b4', 'b5')`);
+    expect(await api.act(1, table.id, { type: "start" })).toMatchObject({ status: 409, body: { code: "no_boards" } });
+    await query(`update crowd_sourced_boards set active = true`);
+    expect(await api.act(1, table.id, { type: "start" })).toMatchObject({ status: 200, body: { view: { phase: "board_intro" } } });
+    expect((await api.act(1, table.id, { type: "start" })).body.code).toBe("started");
+    const alone = await api.create(3);
+    expect((await api.act(3, alone.body.gameId, { type: "start" })).body.code).toBe("team_empty");
+  });
+
+  it("notices a host who has gone from the others' heartbeats", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    for (let i = 0; i < 3; i += 1) {
+      await advanceClock(20_000);
+      for (const n of [3, 2]) await api.advance(n, table.id);
+    }
+    const { body } = await api.view(3, table.id);
+    expect(body.me?.isHost).toBe(true);
+    expect(body.view.seats.find((s) => s.id === table.players[0].seatId)?.here).toBe(false);
+  });
+
+  it("refuses latecomers but takes a player back to their own seat", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    await startGame(table);
+    expect(await api.join(4, table.code)).toMatchObject({ status: 409, body: { code: "started" } });
+    await api.act(3, table.id, { type: "leave" });
+    expect((await api.view(3, table.id)).body.me?.canSubmit).toBe(false);
+    const other = await api.create(3);
+    expect(await api.act(3, table.id, { type: "return" })).toMatchObject({ status: 409, body: { code: "in_another_game" } });
+    await api.act(3, other.body.gameId, { type: "leave" });
+    const back = await api.join(3, table.code, "walk_ins");
+    expect(back).toMatchObject({ status: 200, body: { me: { seatId: table.players[1].seatId, team: "regulars" } } });
+  });
+
+  it("closes what nobody is in, when someone next opens or joins", async () => {
+    const running = await seatPlayers([1], [2]);
+    await startGame(running);
+    const quiet = await api.create(3);
+    await advanceClock(60_000);
+    await api.create(4);
+    const phase = async (id: string): Promise<string> => (await query<{ phase: string }>(`select phase from crowd_sourced_games where id = $1`, [id]))[0].phase;
+    expect(await phase(running.id)).toBe("abandoned");
+    expect(await phase(quiet.body.gameId)).toBe("lobby");
+    await advanceClock(600_000);
+    await api.create(5);
+    expect(await phase(quiet.body.gameId)).toBe("abandoned");
+    // Someone whose old game was left to die isn't held to it.
+    expect((await api.create(1)).status).toBe(200);
+  });
+});
+
+describe("the channels", () => {
+  it("are private, unguessable, and a team's is given only to that team, only after the start", async () => {
+    const table = await seatPlayers([1], [2]);
+    const lobby = (await api.view(1, table.id)).body.channels;
+    expect(lobby.game).toMatch(/^crowd-sourced:game:[A-Za-z0-9_-]{24}$/);
+    expect(lobby.team).toBeNull();
+    expect(JSON.stringify([await api.view(1, table.id), world.sent.map((s) => s.payload)])).not.toContain("crowd-sourced:team:");
+    await startGame(table);
+    const [mine, theirs] = [(await api.view(1, table.id)).body.channels, (await api.view(2, table.id)).body.channels];
+    expect(mine.game).toBe(theirs.game);
+    expect(mine.team).toMatch(/^crowd-sourced:team:[A-Za-z0-9_-]{24}$/);
+    expect(mine.team).not.toBe(theirs.team);
+    expect(world.sent.every((s) => s.isPrivate)).toBe(true);
+  });
+
+  it("carry exactly what the public view holds, at the version it was committed", async () => {
+    const table = await seatPlayers([1], [2]);
+    world.sent = [];
+    const view = await startGame(table);
+    expect(world.sent).toHaveLength(1);
+    expect(Object.keys(world.sent[0].payload).sort()).toEqual(["people", "serverNowMs", "view"]);
+    expect(world.sent[0].payload.view).toEqual(view);
+    expect(view.version).toBe(await version(table.id));
+  });
+
+  it("a failed send never fails the move", async () => {
+    const table = await seatPlayers([1], [2]);
+    const { fakeAdmin } = await import("./helpers/crowdSourcedServer");
+    vi.spyOn(fakeAdmin, "channel").mockImplementation(() => ({ httpSend: async () => Promise.reject(new Error("down")) }));
+    expect((await api.act(1, table.id, { type: "start" })).status).toBe(200);
+    expect((await api.view(2, table.id)).body.view.phase).toBe("board_intro");
+  });
+});
+
+/** The game at its first turn: who is up, a teammate, and the other side. */
+const atFirstTurn = async (): Promise<{ table: Table; up: number; mate: number; rival: number; phaseKey: string; turnKey: string; answers: string[] }> => {
+  const table = await seatPlayers([1, 3], [2, 4]);
+  await startGame(table);
+  const view = await runUntil(table, (v) => v.phase === "turn");
+  // The openers let the clock run out to get here; start the turn with a clean slate.
+  await query(`update crowd_sourced_games set state = jsonb_set(state, '{seats}', (select jsonb_agg(jsonb_set(s, '{timeouts}', '0')) from jsonb_array_elements(state -> 'seats') s)) where id = $1`, [table.id]);
+  const active = table.players.find((p) => p.seatId === view.board?.activeSeatId);
+  const find = (same: boolean): number => table.players.find((p) => p !== active && (p.team === active?.team) === same)?.n ?? 0;
+  const [first] = await secretBoards(table.id);
+  return { table, up: active?.n ?? 0, mate: find(true), rival: find(false), phaseKey: view.phaseKey, turnKey: view.turnKey ?? "", answers: first.answers.map((a) => a.label) };
+};
+
+describe("a question counts as seen", () => {
+  it("only once players reach it", async () => {
+    const { table } = await atFirstTurn();
+    const boards = await secretBoards(table.id);
+    const [{ board_ids: ids }] = await query<{ board_ids: string[] }>(`select board_ids from crowd_sourced_games where id = $1`, [table.id]);
+    expect(ids).toEqual([boards[0].id]);
+  });
+});
+
+describe("a turn", () => {
+  it("locks, judges and settles in one request, and tells everyone both times", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    world.sent = [];
+    const reply = await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[1].toLowerCase() });
+    expect(reply).toMatchObject({ status: 200, body: { changed: true, view: { phase: "turn_result", board: { pot: 25, turnResult: { outcome: "hit", label: answers[1] } } } } });
+    expect(world.sent.map((s) => (s.payload.view as { phase: string }).phase)).toEqual(["judging", "turn_result"]);
+    expect(JSON.stringify(world.sent[0].payload)).not.toContain(answers[1]);
+    const miss = await runUntil(table, (v) => v.phase === "turn");
+    const next = table.players.find((p) => p.seatId === miss.board?.activeSeatId)?.n ?? 0;
+    expect((await api.act(next, table.id, { type: "submit", phaseKey: miss.phaseKey, submissionId: "a2", text: "not up there" })).body.view.board).toMatchObject({ misses: 1 });
+  });
+
+  it("refuses the wrong player, a stale phase and an empty answer, and sends the truth back", async () => {
+    const { table, up, mate, rival, phaseKey } = await atFirstTurn();
+    const submit = (n: number, key: string, text: string): Promise<Reply> => api.act(n, table.id, { type: "submit", phaseKey: key, submissionId: "a1", text });
+    for (const n of [mate, rival]) expect(await submit(n, phaseKey, "x")).toMatchObject({ status: 403, body: { code: "not_your_turn", game: { view: { phaseKey } } } });
+    expect(await submit(up, "turn:1", "x")).toMatchObject({ status: 409, body: { code: "stale" } });
+    expect(await submit(up, phaseKey, "  ")).toMatchObject({ status: 400, body: { code: "empty" } });
+  });
+
+  it("counts an answer 750 ms late, not later, and nobody can end the turn before that", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    const { deadlineAt } = (await api.view(up, table.id)).body.view;
+    const now = (await api.view(up, table.id)).body.serverNowMs;
+    await passTime(table, (deadlineAt ?? 0) - now + 300);
+    expect(await api.advance(table.players[0].n, table.id, phaseKey)).toMatchObject({ status: 200, body: { changed: false, reason: "not_due" } });
+    expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).body.view.phase).toBe("turn_result");
+  });
+
+  it("is too late after that", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    await passTime(table, RULES_UNDER_TEST.ms.turn + 800);
+    expect(await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).toMatchObject({ status: 409, body: { code: "too_late" } });
+  });
+
+  it("judges an answer by when it arrived, even if another phone's commit made it wait", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    const { view, serverNowMs } = (await api.view(up, table.id)).body;
+    await passTime(table, (view.deadlineAt ?? 0) - serverNowMs + 400);
+    // Between our read and our commit, another change lands and time runs out.
+    world.beforeCommit = async () => {
+      await query(`update crowd_sourced_games set version = version + 1, state = jsonb_set(state, '{version}', to_jsonb(version + 1)) where id = $1`, [table.id]);
+      await advanceClock(600);
+    };
+    expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).body.view.phase).toBe("turn_result");
+  });
+
+  it("survives two phones advancing at once: one moves it, the other is told", async () => {
+    const { table, phaseKey } = await atFirstTurn();
+    await passTime(table, RULES_UNDER_TEST.ms.turn + 800);
+    const before = await version(table.id);
+    const replies = await Promise.all(table.players.map((p) => api.advance(p.n, table.id, phaseKey)));
+    expect(replies.every((r) => r.status === 200)).toBe(true);
+    expect(replies.filter((r) => r.body.changed)).toHaveLength(1);
+    expect(await version(table.id)).toBe(before + 1);
+  });
+
+  it("retries when someone else's change lands first, and gives up politely if it never ends", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    world.rpcOverride = (name) => (name === "crowd_sourced_commit" ? { data: "conflict", error: null } : null);
+    expect(await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).toMatchObject({ status: 503, body: { code: "busy" } });
+    let first = true;
+    world.rpcOverride = (name) => (name === "crowd_sourced_commit" && first ? ((first = false), { data: "conflict", error: null }) : null);
+    expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).body.view.phase).toBe("turn_result");
+  });
+
+  it("recovers from a judge that crashed: any phone settles it, from local matching", async () => {
+    const { table, up, rival, phaseKey, answers } = await atFirstTurn();
+    judge.crash = true;
+    const stuck = await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] });
+    expect(stuck).toMatchObject({ status: 200, body: { changed: true, view: { phase: "judging" } } });
+    expect((await api.advance(rival, table.id, stuck.body.view.phaseKey)).body).toMatchObject({ changed: false });
+    await passTime(table, RULES_UNDER_TEST.ms.judging);
+    expect((await api.advance(rival, table.id, stuck.body.view.phaseKey)).body.view).toMatchObject({ phase: "turn_result", board: { turnResult: { outcome: "hit" } } });
+  });
+
+  it("never shows unsafe text to anyone else", async () => {
+    const { table, up, rival, phaseKey } = await atFirstTurn();
+    world.sent = [];
+    await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: "penis" });
+    const seen = [JSON.stringify(world.sent), (await api.view(rival, table.id)).text];
+    for (const text of seen) expect(text).not.toContain("penis");
+    expect((await api.view(rival, table.id)).body.view.board?.turnResult).toMatchObject({ outcome: "miss", text: null });
+  });
+});
+
+describe("everybody at once", () => {
+  it("a rush for nine seats fills nine and refuses the rest", { timeout: 20_000 }, async () => {
+    const { body } = await api.create(1);
+    const rush = Array.from({ length: 14 }, (_, i) => i + 2);
+    const replies = await Promise.all(rush.map((n) => api.join(n, body.code, n % 2 ? "regulars" : "walk_ins")));
+    expect(replies.filter((r) => r.status === 200)).toHaveLength(9);
+    expect(replies.filter((r) => r.status === 409 && r.body.code === "full")).toHaveLength(5);
+    expect(await seatCount(body.gameId)).toBe(10);
+  });
+
+  it("ten answers in the same instant all count", { timeout: 20_000 }, async () => {
+    const table = await seatPlayers([1, 3, 5, 7, 9], [2, 4, 6, 8, 10]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "closing");
+    world.calls = [];
+    const calls = await query<{ rate_calls: number }>(`select rate_calls from crowd_sourced_seats where game_id = $1 order by joined_at`, [table.id]);
+    const replies = await Promise.all(table.players.map((p) =>
+      api.act(p.n, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: `a${p.n}`, text: `answer ${p.n}` })));
+    expect(replies.map((r) => r.status)).toEqual(Array(10).fill(200));
+    const after = (await api.view(1, table.id)).body.view;
+    expect(after).toMatchObject({ phase: "closing_reveal" });
+    expect(after.closing?.answered).toHaveLength(10);
+    // Losing a race to a teammate is our problem, so it isn't counted as ten requests of theirs.
+    expect(world.calls.filter((c) => c === "crowd_sourced_commit").length).toBeGreaterThan(11);
+    const now = await query<{ rate_calls: number }>(`select rate_calls from crowd_sourced_seats where game_id = $1 order by joined_at`, [table.id]);
+    expect(now.slice(1).map((r, i) => r.rate_calls - calls[i + 1].rate_calls)).toEqual(Array(9).fill(1));
+  });
+});
+
+describe("suggestions", () => {
+  it("reach the team and nobody else", async () => {
+    const { table, up, mate, rival, turnKey } = await atFirstTurn();
+    world.sent = [];
+    const team = (await api.view(up, table.id)).body.channels.team;
+    const gameVersion = await version(table.id);
+    expect(await api.suggest(mate, table.id, { id: "g1", turnKey, text: "TYPED idea" })).toMatchObject({ status: 200, body: { changed: true, me: { suggestionsLeft: 2 } } });
+    const mine = table.players.find((p) => p.n === mate);
+    expect(world.sent).toEqual([{ topic: team, event: "suggestion", isPrivate: true, payload: { turnKey, suggestion: { id: "g1", seatId: mine?.seatId, text: "TYPED idea" } } }]);
+    expect((await api.view(up, table.id)).body.me?.suggestions).toMatchObject([{ id: "g1", text: "TYPED idea" }]);
+    expect((await api.view(rival, table.id)).text).not.toContain("TYPED idea");
+    expect((await api.view(rival, table.id)).body.channels.team).not.toBe(team);
+    expect(await version(table.id)).toBe(gameVersion);
+  });
+
+  it("refuse the other side, the player who is up, an old turn, a fourth, and blocked words", async () => {
+    const { table, up, mate, rival, turnKey } = await atFirstTurn();
+    const send = (n: number, id: string, text = "x", key = turnKey): Promise<Reply> => api.suggest(n, table.id, { id, turnKey: key, text });
+    expect((await send(rival, "g1")).status).toBe(403);
+    expect((await send(up, "g1")).status).toBe(403);
+    expect((await send(mate, "g1", "x", "t0")).body.code).toBe("stale");
+    world.sent = [];
+    expect((await send(mate, "g1", "penis")).body.code).toBe("blocked");
+    expect((await send(mate, "g1")).status).toBe(200);
+    expect(await send(mate, "g1")).toMatchObject({ status: 200, body: { changed: false, reason: "already_answered" } });
+    await send(mate, "g2");
+    await send(mate, "g3");
+    expect((await send(mate, "g4")).body.code).toBe("full");
+    expect(world.sent).toHaveLength(3);
+    expect(JSON.stringify(world.sent)).not.toContain("penis");
+  });
+
+  it("all land when teammates send at the same moment", async () => {
+    const table = await seatPlayers([1, 3, 5, 7, 9], [2, 4, 6, 8, 10]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "turn");
+    const active = table.players.find((p) => p.seatId === view.board?.activeSeatId);
+    const mates = table.players.filter((p) => p.team === active?.team && p !== active);
+    const replies = await Promise.all(mates.map((p) => api.suggest(p.n, table.id, { id: `g${p.n}`, turnKey: view.turnKey, text: `idea ${p.n}` })));
+    expect(replies.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    expect((await api.view(active?.n ?? 0, table.id)).body.me?.suggestions).toHaveLength(4);
+  });
+
+  it("bring back a player skipped for timing out", async () => {
+    const { table, mate, turnKey } = await atFirstTurn();
+    const seatId = table.players.find((p) => p.n === mate)?.seatId;
+    await query(`update crowd_sourced_games set state = jsonb_set(state, '{seats}', (select jsonb_agg(case when s ->> 'id' = $2 then jsonb_set(s, '{timeouts}', '2') else s end) from jsonb_array_elements(state -> 'seats') s)) where id = $1`, [table.id, seatId]);
+    const skipped = async (): Promise<boolean | undefined> => (await api.view(mate, table.id)).body.view.seats.find((s) => s.id === seatId)?.skipped;
+    expect(await skipped()).toBe(true);
+    await api.suggest(mate, table.id, { id: "g1", turnKey, text: "x" });
+    expect(await skipped()).toBe(false);
+  });
+});
+
+describe("heartbeats", () => {
+  it("are one small write in a running game, and say which version is current", async () => {
+    const { table, up, phaseKey } = await atFirstTurn();
+    world.calls = [];
+    const reply = await api.advance(up, table.id);
+    expect(world.calls).toEqual(["crowd_sourced_touch"]);
+    expect(reply.body).toEqual({ ok: true, changed: false, version: await version(table.id), phaseKey, serverNowMs: expect.any(Number) });
+    for (const key of ["turn:1", phaseKey]) await api.advance(up, table.id, key);
+    // Out of time, but asking about a phase that's already over.
+    await passTime(table, RULES_UNDER_TEST.ms.turn + 800);
+    await api.advance(up, table.id, "turn:1");
+    expect(world.calls).toEqual(["crowd_sourced_touch", "crowd_sourced_touch", "crowd_sourced_touch", "crowd_sourced_touch"]);
+  });
+
+  it("keep a quiet player in; without them the turn passes to a teammate on the same clock", async () => {
+    const { table, up, mate, rival } = await atFirstTurn();
+    await advanceClock(25_000);
+    for (const n of [up, mate, rival]) await api.advance(n, table.id);
+    const before = (await api.view(mate, table.id)).body.view;
+    expect(before.seats.filter((s) => s.here)).toHaveLength(4);
+    await query(`update crowd_sourced_seats set last_seen_at = last_seen_at - interval '60 seconds' where seat_id = $1`, [table.players.find((p) => p.n === up)?.seatId]);
+    await query(`update crowd_sourced_games set state = jsonb_set(state, '{seats}', (select jsonb_agg(jsonb_set(s, '{lastSeenAt}', '0')) from jsonb_array_elements(state -> 'seats') s)) where id = $1`, [table.id]);
+    // Any event notices: here the other side stepping out.
+    await api.act(rival, table.id, { type: "leave" });
+    const { view } = (await api.view(mate, table.id)).body;
+    expect(view.board?.activeSeatId).toBe(table.players.find((p) => p.n === mate)?.seatId);
+    expect(view.deadlineAt).toBe(before.deadlineAt);
+  });
+
+  it("end a game whose other team has gone", async () => {
+    const table = await seatPlayers([1], [2]);
+    let view = await startGame(table);
+    for (let i = 0; i < 12 && view.phase !== "complete"; i += 1) {
+      await advanceClock(21_000);
+      const reply = await api.advance(1, table.id, view.phaseKey);
+      view = reply.body.view ?? (await api.view(1, table.id)).body.view;
+    }
+    expect(view.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+    expect((await api.list(1)).body.mine).toBeNull();
+  });
+});
+
+describe("a deleted account", () => {
+  it("leaves the game playing without the person", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    await startGame(table);
+    await world.db?.exec("reset role");
+    await query(`delete from users where id = $1`, [uid(3)]);
+    await world.db?.exec("set role service_role");
+    const { body, text } = await api.view(1, table.id);
+    expect(text).not.toContain("Player 3");
+    expect(body.view.seats).toHaveLength(3);
+    expect((await api.view(3, table.id)).status).toBe(403);
+    expect((await runUntil(table, (v) => v.phase === "turn_result")).phase).toBe("turn_result");
+    expect(JSON.stringify(await query(`select state from crowd_sourced_games where id = $1`, [table.id]))).not.toContain(uid(3));
+  });
+});
+
+describe("a whole game through the API", () => {
+  it("ten phones, start to finish: nothing leaks, everything adds up", { timeout: 120_000 }, async () => {
+    const table = await seatPlayers([1, 3, 5, 7, 9], [2, 4, 6, 8, 10]);
+    await startGame(table);
+    const boards = await secretBoards(table.id);
+    const leaks: string[] = [];
+    let messages = 0;
+    let texts = 0;
+    world.sent = [];
+
+    /** Everything that could reach a phone, checked against what that phone may know. */
+    const scan = async (): Promise<void> => {
+      const [{ state }] = await query<{ state: Parameters<typeof hiddenWords>[0] }>(`select state from crowd_sourced_games where id = $1`, [table.id]);
+      for (const p of table.players) {
+        const reply = await api.view(p.n, table.id);
+        leaks.push(...hiddenWords(state, boards, reply.text, p.seatId).map((w) => `player ${p.n} saw ${w}`));
+        for (const secret of ["SECRETSOURCE", '"seed"', uid(p.n), "aliases", table.players.find((x) => x.team !== p.team)?.n === undefined ? "?" : "channel_key"]) {
+          if (reply.text.includes(secret)) leaks.push(`player ${p.n} saw ${secret}`);
+        }
+      }
+      for (const message of world.sent.filter((s) => s.event === "state")) {
+        const view = message.payload.view as { version: number };
+        if (view.version === (state as { version: number }).version) leaks.push(...hiddenWords(state, boards, JSON.stringify(message.payload), null).map((w) => `broadcast showed ${w}`));
+      }
+      messages += world.sent.length;
+      world.sent = [];
+    };
+
+    let { view } = (await api.view(1, table.id)).body;
+    for (let guard = 0; guard < 600 && view.phase !== "complete"; guard += 1) {
+      const asked = table.players.filter((p) =>
+        view.phase === "closing" || view.board?.activeSeatId === p.seatId || (view.phase === "tip_off" && Object.values(view.board?.openers ?? {}).includes(p.seatId)));
+      if (["tip_off", "turn", "swing", "closing"].includes(view.phase) && guard % 7 !== 0) {
+        const board = view.closing ? boards[5 + view.closing.number - 1] : boards[(view.board?.number ?? 1) - 1];
+        const shown = new Set((view.board?.answers ?? []).map((a) => a.shown?.label));
+        for (const [i, p] of asked.entries()) {
+          const hidden = board.answers.filter((a) => !shown.has(a.label));
+          const right = (texts + i) % 3 !== 0 && hidden.length > 0;
+          const text = right ? hidden[(texts + i) % hidden.length].label : `TYPED ${(texts += 1)}`;
+          texts += 1;
+          const reply = await api.act(p.n, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: `a${texts}`, text });
+          expect(reply.status).toBe(200);
+          if (guard % 3 === 0) await scan();
+        }
+        view = (await api.view(1, table.id)).body.view;
+        await passTime(table, 500);
+        continue;
+      }
+      if (view.turnKey) for (const p of table.players) await api.suggest(p.n, table.id, { id: `g${p.n}`, turnKey: view.turnKey, text: `TYPED idea ${p.team} ${p.n}` });
+      await scan();
+      view = await runUntil(table, (v) => v.phaseKey !== view.phaseKey);
+    }
+
+    expect(leaks).toEqual([]);
+    expect(view.phase).toBe("complete");
+    expect(view.result?.reason).toBe("played");
+    expect(messages).toBeGreaterThan(60);
+    const [game] = await query<{ summary: Record<string, unknown>; board_ids: string[]; ended_at: string; version: number }>(`select * from crowd_sourced_games where id = $1`, [table.id]);
+    expect(game.ended_at).toBeTruthy();
+    // The ninth is the tiebreaker: seen only if it was played.
+    const played = view.closing?.tiebreaker ? 9 : 8;
+    expect(game.board_ids).toEqual(boards.slice(0, played).map((b) => b.id));
+    expect(game.summary).toMatchObject({ phase: "complete", reason: "played", winners: view.result?.winners, scores: view.scores, boardsFinished: 5 });
+    expect(JSON.stringify(game.summary)).not.toMatch(/TYPED|HIDDEN/);
+    expect((await api.list(1)).body.mine).toBeNull();
+    expect((await api.act(1, table.id, { type: "leave" })).body.code).toBe("over");
+
+    // The same people next time: what they've just seen comes up only once everything else has.
+    const again = await seatPlayers([1], [2]);
+    await startGame(again);
+    const fresh = (await secretBoards(again.id)).slice(0, 8).map((b) => b.id).filter((id) => !game.board_ids.includes(id));
+    expect(fresh.length).toBe(12 - game.board_ids.length);
+  });
+});
+
+describe("routes", () => {
+  it("never cache", async () => {
+    const table = await seatPlayers([1], [2]);
+    for (const call of everyRoute(table.id, table.code, 1)) expect((await call()).headers.get("cache-control")).toBe("private, no-store");
+  });
+});

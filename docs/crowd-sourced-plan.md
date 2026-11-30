@@ -1,9 +1,10 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2 and 3 done.** The rules engine (`lib/crowdSourced/`) and the sheet-to-boards pipeline
-(`scripts/crowd-sourced-build-boards.cjs`) exist; nothing in the app uses them and there are no boards yet. Committed
-locally on `feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_2_HANDOFF.md`.
-**Next:** Phase 4. **Andrew:** survey answers (any time before launch); questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0, 2, 3 and 4 done; Phase 4's migrations are not applied.** The server half exists (database,
+API, live sync) behind a switch that is off; no page uses it and there are no boards yet. Committed locally on
+`feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_4_HANDOFF.md`.
+**Next:** Phase 5 or 6 (both need only 4). **Andrew:** OK the two migrations (handoff §7); survey answers any time before
+launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -57,6 +58,8 @@ with no host and no schedule.
 | D26 | Questions and their style stay as they are for now; worked on later. Nothing was added from the 40 candidates or dropped | Andrew, 2026-11-30 |
 | D27 | Scoring stays (×1 ×1 ×2 ×2 ×3, Closing Time ×2). Judge it in testing and adjust if the game isn't liked | Andrew, 2026-11-30 |
 | D28 | Pipeline details settled in Phase 2: running the build with `--write` is the review step; board answer ids are `a1`–`a7` by rank, so they give nothing away; the word list leaves off only unmistakable words and marks doubtful ones `CHECK THIS`; raw answers fill only empty rows | Phase 2 |
+| D29 | Live sync: one **private** Realtime channel per game and one per team, listen-only by policy, named by 18 random bytes. Tested on the live project first: a public channel lets any visitor send, so the fallback design isn't needed | Phase 4 |
+| D30 | Details settled in Phase 4: the database's clock is the only clock; a quiet phone sends a heartbeat every 20 s (the 45 s rule needs one); `advance` and leaving skip the at-the-bar check because they carry no choice that could help an absent player; typed text is erased a day after a game ends; "seen" follows the account across bars and counts only questions players reached; a join code is looked up only at the player's own bar; a lobby is listed while someone was there in the last 45 s | Phase 4 |
 
 ## 3. Phases
 
@@ -223,11 +226,10 @@ people stay in `total_people`, so no percentage is inflated.
   traffic and costs nothing; opening or joining a lobby closes stale ones at that venue. `vercel.json` is untouched.
 - **Hidden answers never leave the server** until revealed: not in API responses, broadcasts, page data or the client
   bundle. `lib/crowdSourced/view.ts` is the only builder of what a given player may see.
-- **Live sync:** Supabase Realtime Broadcast carries the public view, so phones don't refetch after each move. Use a
-  **private** channel where browsers may receive but only `service_role` may send (RLS on `realtime.messages`). If that
-  isn't available to our anon-key players, broadcasts carry only `version` and phones refetch; never trust a payload a
-  player could forge. Suggestions, private to a team, use a separate per-team channel with an unguessable name issued
-  to members by the API, or are fetched. Phase 4 decides and records which. Await every send (`lib/liveGameBroadcast.ts`).
+- **Live sync (D29):** the game channel carries the public view after every commit, so phones don't refetch after each
+  move; the team channel carries suggestions and its name is issued only to that team, only after Start. Both are
+  private: browsers may receive, only `service_role` may send (RLS on `realtime.messages`). Names and event names are in
+  `lib/crowdSourced/live.ts`. Every send is awaited (`broadcastPrivate` in `lib/liveGameBroadcast.ts`).
 - **Fallback:** poll every 10 s only while disconnected and the page is visible; resync on focus and version gaps.
 - **Room, not venue.** A game has `scope` (`venue` only for now) and `host_venue_id`; every seat stores that player's
   own `venue_id` and venue-scoped `user_id`, and points go to each player's own venue row. X1 can then add cross-bar
@@ -260,6 +262,13 @@ Estimated for a 10-player game. Rates for `gpt-6-luna` ($0.10 in / $0.50 out per
 | 30 games/day | ~$2.35 | ~2.7 M |
 | 100 games/day | ~$8 | ~8.9 M |
 | 1,000 games/day | ~$78 | ~89 M (check the plan's included amount before this point) |
+
+**Measured in Phase 4** (real server over HTTP, local database, scripted players, so pace is a guess): a 10-player game of
+15.2 minutes made 549 requests (422 of them `advance`, mostly heartbeats), 272 game commits, about 870 small writes,
+245 game messages of 2.0 KB and 43 suggestions (~2,600 messages delivered). A 1v1 game made 225 requests. Heartbeats
+weren't in the estimate above: they add about 250 requests and as many one-row writes to a 10-player game. At 100
+ten-player games a day that is roughly 1.65 M requests and 25–30 GB of Supabase egress a month (about half of it
+messages). Cheaper if needed: 30 s heartbeats (one lost request then shows a player as away).
 
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn.
@@ -336,7 +345,8 @@ As built: D25 and the Phase 3 handoff.
 5. Report from the simulation: median length, comeback rate, blowout rate. If Closing Time decides more than 50% or fewer
    than 10% of games, propose new multipliers to Andrew; don't change them silently.
 
-### Phase 4 — Database, live sync, API
+### Phase 4 — Database, live sync, API (done 2026-11-30; migrations not applied)
+As built: D29, D30 and the Phase 4 handoff.
 1. Migration: boards, games, seats, RPC `crowd_sourced_commit` and lobby RPCs. A `--import` option on the Phase 2
    script upserts `boards.json` through `lib/supabaseAdmin.ts`; a board dropped from the file is deactivated, not deleted.
    Printed diff first; running it on production needs Andrew's OK. SECURITY DEFINER functions: revoke from
@@ -356,6 +366,8 @@ As built: D25 and the Phase 3 handoff.
    `tests/lib.venue-fk-cascade-guard.test.ts` if it lists tables.
 
 ### Phase 5 — Answer judge
+`lib/crowdSourced/judge.ts` exists with the local part (word list, exact label or alias); steps 3 and the blocklist in
+step 4 are built and tested in Phase 4. What's left is stored verdicts, typo match, the AI call, budget and the gate.
 1. `lib/crowdSourced/judge.ts`, in order: normalize → exact label or alias → already revealed → stored verdict →
    conservative typo match → AI → no. Reuse the normalizing and fuzzy helpers in `lib/liveShowdownGrading.ts` by
    extracting what's pure; don't change Live Trivia's behavior.

@@ -1,0 +1,62 @@
+// Live-sync names and numbers shared by the server and the phones (docs/crowd-sourced-plan.md §7). No hidden answers here.
+import type { RejectReason, TeamId } from "@/lib/crowdSourced/types";
+import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
+
+/** Must match the policy in 20261130132019_crowd_sourced_realtime.sql. Join both with `{ config: { private: true } }`. */
+export const gameChannel = (key: string): string => `crowd-sourced:game:${key}`;
+export const teamChannel = (key: string): string => `crowd-sourced:team:${key}`;
+
+export const GAME_EVENT = "state";
+export const TEAM_EVENT = "suggestion";
+
+/** A phone that has sent nothing for this long sends `advance` with no phaseKey, so it isn't taken for gone (45 s). */
+export const HEARTBEAT_MS = 20_000;
+
+/** Phones ask to advance in seat order, this far apart, so one request usually does it. */
+export const ADVANCE_STAGGER_MS = 400;
+
+/** Who is in which seat. Never an id that means anything outside this game. */
+export type People = Record<string, { name: string }>;
+
+/** What a game channel carries after every change. Ignore one whose `view.version` isn't higher than the last. */
+export interface GameBroadcast {
+  view: PublicView;
+  people: People;
+  serverNowMs: number;
+}
+
+export interface SuggestionBroadcast {
+  turnKey: string;
+  suggestion: { id: string; seatId: string; text: string };
+}
+
+/** Every successful answer about one game. */
+export interface GamePayload extends GameBroadcast {
+  ok: true;
+  gameId: string;
+  code: string;
+  me: SeatView | null;
+  /** The game's channel, and once the game has started this player's team's. Teams can change until then. */
+  channels: { game: string; team: string | null };
+  /** False when the request changed nothing; `reason` says why. */
+  changed: boolean;
+  reason?: RejectReason | "blocked";
+}
+
+/** `advance` when there was nothing to do. A higher `version` than the phone has means it missed a message: resync. */
+export interface TickPayload {
+  ok: true;
+  changed: false;
+  version: number;
+  phaseKey: string;
+  serverNowMs: number;
+}
+
+export interface LobbiesPayload {
+  ok: true;
+  lobbies: { code: string; host: string | null; regulars: number; walkIns: number }[];
+  mine: { gameId: string; code: string; phase: string } | null;
+  serverNowMs: number;
+}
+
+export const isTeamId = (value: unknown): value is TeamId => value === "regulars" || value === "walk_ins";

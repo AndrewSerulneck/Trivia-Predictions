@@ -1,0 +1,35 @@
+import { isTeamId } from "@/lib/crowdSourced/live";
+import { badRequest, handle, readBody, shortText, UUID } from "@/lib/crowdSourced/server/http";
+import { act, type Action } from "@/lib/crowdSourced/server/service";
+
+export const dynamic = "force-dynamic";
+
+const readAction = (body: Record<string, unknown>): Action | null => {
+  switch (body.type) {
+    case "return":
+    case "leave":
+    case "start":
+      return { type: body.type };
+    case "switch_team":
+      return isTeamId(body.team) ? { type: "switch_team", team: body.team } : null;
+    case "submit": {
+      const phaseKey = shortText(body.phaseKey);
+      const submissionId = shortText(body.submissionId);
+      // The engine trims the answer to its limit; this only refuses an absurd one.
+      return phaseKey && submissionId && typeof body.text === "string"
+        ? { type: "submit", phaseKey, submissionId, text: body.text }
+        : null;
+    }
+    default:
+      return null;
+  }
+};
+
+/** POST { userId, type, … }: return, leave, start, switch_team { team }, submit { phaseKey, submissionId, text }. */
+export const POST = async (request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> => {
+  const [body, { id }] = await Promise.all([readBody(request), params]);
+  return handle(request, body.userId, async (userId) => {
+    const action = readAction(body);
+    return UUID.test(id) && action ? act(userId, id, action) : badRequest();
+  });
+};

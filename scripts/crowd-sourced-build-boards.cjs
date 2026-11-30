@@ -21,6 +21,10 @@
  *   npm run crowd-sourced:suggest -- [--raw=…] [--question=cs-106]             the cost first
  *   npm run crowd-sourced:suggest -- [--raw=…] [--question=cs-106] --write     ask, and save
  *
+ * boards.json → the database the game plays from (production; ask Andrew before --write):
+ *   npm run crowd-sourced:import                        show what would change
+ *   npm run crowd-sourced:import -- --write             change it. A board not in the file is switched off, not deleted
+ *
  * Other flags: --max-dollars=0.25  --dir=<data folder>
  */
 const fs = require("node:fs");
@@ -34,7 +38,7 @@ const { SUGGEST_MODEL, runSuggestions, suggestPlan } = require("@/lib/crowdSourc
 
 const parseArgs = (argv) => {
   const args = {
-    write: false, status: false, suggest: false, raw: [], question: "", source: "", collectedOn: "",
+    write: false, status: false, suggest: false, import: false, raw: [], question: "", source: "", collectedOn: "",
     dir: path.join(__dirname, "..", "data", "crowd-sourced"), maxDollars: 0.25,
   };
   const values = { "--question": "question", "--source": "source", "--collected-on": "collectedOn", "--dir": "dir" };
@@ -44,6 +48,7 @@ const parseArgs = (argv) => {
     if (raw === "--write") args.write = true;
     else if (raw === "--status") args.status = true;
     else if (raw === "--suggest") args.suggest = true;
+    else if (raw === "--import") args.import = true;
     else if (flag === "--raw" && value) args.raw.push(value);
     else if (flag === "--max-dollars" && Number(value) > 0) args.maxDollars = Number(value);
     else if (values[flag] && value) args[values[flag]] = value;
@@ -51,6 +56,7 @@ const parseArgs = (argv) => {
     else throw new Error(`Unknown option: ${raw}`);
   }
   if (args.status && (args.write || args.suggest || args.raw.length)) throw new Error("--status takes no other action.");
+  if (args.import && (args.status || args.suggest || args.raw.length || args.question)) throw new Error("--import takes no other action.");
   return args;
 };
 
@@ -104,8 +110,24 @@ const suggest = async (args, sheet, groupings, raw, file) => {
   if (result.failures.length || result.stopped) process.exitCode = 1;
 };
 
+const importToDatabase = async (args) => {
+  const file = path.join(args.dir, "boards.json");
+  const boards = JSON.parse(readIf(file, "[]"));
+  // No file yet must never read as "every board was dropped".
+  if (!Array.isArray(boards) || !boards.length) return console.log(`No boards in ${file}. Nothing to do.`);
+  const { boardProblems, importBoards, importDiff } = require("@/lib/crowdSourced/server/boards");
+  const problems = boardProblems(boards);
+  if (problems.length) throw new Error(`Nothing was imported.\n  ${problems.join("\n  ")}`);
+  const changes = await importDiff(boards);
+  for (const [name, ids] of Object.entries(changes)) console.log(`${name === "removed" ? "switched off" : name}: ${ids.length ? ids.join(", ") : "none"}`);
+  if (!args.write) return console.log("Dry run. Add --write to change the database.");
+  const done = await importBoards(boards);
+  console.log(`Saved ${done.saved} board(s), switched off ${done.switched_off}.`);
+};
+
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
+  if (args.import) return importToDatabase(args);
   const sheetPath = path.join(args.dir, "starter-questions.csv");
   const groupingsPath = path.join(args.dir, "groupings.json");
   const boardsPath = path.join(args.dir, "boards.json");

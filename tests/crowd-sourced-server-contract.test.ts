@@ -1,0 +1,101 @@
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { HEARTBEAT_MS, gameChannel, teamChannel } from "@/lib/crowdSourced/live";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+
+// docs/crowd-sourced-plan.md §7. How the game behaves is in tests/api.crowd-sourced.test.ts; this pins how it is wired.
+const read = (file: string): string => readFileSync(file, "utf8");
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const code = ["app", "components", "lib"].flatMap(files).filter((f) => /\.(tsx?|cjs|mjs)$/.test(f));
+const containing = (text: string | RegExp): string[] =>
+  code.filter((f) => (typeof text === "string" ? read(f).includes(text) : text.test(read(f)))).sort();
+
+const GAMES = read("supabase/migrations/20261130132017_crowd_sourced_games.sql");
+const REALTIME = read("supabase/migrations/20261130132019_crowd_sourced_realtime.sql");
+const ROUTES = files("app/api/crowd-sourced");
+
+describe("the database", () => {
+  it("passes its own checks", { timeout: 60_000 }, () => {
+    expect(execFileSync("node", ["scripts/test-crowd-sourced-sql.cjs"], { encoding: "utf8" })).toContain("all checks passed");
+  });
+
+  it("caps a team where the rules do", () => {
+    expect(GAMES).toContain(`v_team_max constant integer := ${RULES.teamMax};`);
+  });
+
+  it("loses a person by cascade, so account deletion needs no change", () => {
+    const refs = GAMES.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
+    expect(refs).toHaveLength(3);
+    for (const ref of refs) expect(ref).toContain("on delete cascade");
+  });
+
+  it("is reached only by the store and the board import", () => {
+    expect(containing(/["'`]crowd_sourced_\w+["'`]/)).toEqual(["lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/store.ts"]);
+  });
+});
+
+describe("the channels", () => {
+  it("are opened for listening only", () => {
+    const sql = REALTIME.replace(/--.*$/gm, "");
+    expect(sql.match(/create policy/g)).toHaveLength(1);
+    expect(sql).toMatch(/for select\s+to anon, authenticated/);
+    expect(sql).not.toMatch(/for (all|insert|update|delete)|with check|grant /);
+  });
+
+  it("have the names the policy expects", () => {
+    const pattern = new RegExp(/~ '([^']+)'/.exec(REALTIME)?.[1] ?? "never");
+    const key = Buffer.alloc(18, 255).toString("base64url");
+    expect(gameChannel(key)).toMatch(pattern);
+    expect(teamChannel(key)).toMatch(pattern);
+    for (const name of [gameChannel("%"), teamChannel("_".repeat(23)), `x${gameChannel(key)}`, `${gameChannel(key)}x`]) expect(name).not.toMatch(pattern);
+  });
+
+  it("are sent to only by the service, only privately", () => {
+    expect(containing("broadcastPrivate(")).toEqual(["lib/crowdSourced/server/service.ts"]);
+    const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
+    for (const file of ours) expect(read(file), file).not.toMatch(/broadcastOnChannel|\.channel\(/);
+  });
+
+  it("a heartbeat can be lost without a player going away", () => {
+    expect(HEARTBEAT_MS * 2).toBeLessThan(RULES.awayAfterMs);
+  });
+});
+
+describe("the routes", () => {
+  it("all go through one door: switched off, signed in, never cached", () => {
+    expect(ROUTES).toHaveLength(6);
+    for (const file of ROUTES) {
+      const text = read(file);
+      expect(text, file).toContain('export const dynamic = "force-dynamic"');
+      const handlers = text.match(/export const (GET|POST|PUT|PATCH|DELETE)\b/g) ?? [];
+      expect(text.match(/\bhandle\(request, /g), file).toHaveLength(handlers.length);
+      expect(text, file).not.toMatch(/supabaseAdmin|server\/store|NextResponse|new Response/);
+    }
+  });
+
+  it("read each switch in one place", () => {
+    expect(containing("NEXT_PUBLIC_CROWD_SOURCED_ENABLED")).toEqual(["lib/crowdSourced/flags.ts"]);
+    expect(containing("CROWD_SOURCED_REHEARSAL_ENABLED")).toEqual(["lib/crowdSourced/flags.ts"]);
+  });
+});
+
+describe("hidden answers", () => {
+  const SERVER_ONLY = /from "@\/lib\/crowdSourced\/(server\/|engine|judge|scoring|selectBoards|suggestions|content\/)/;
+
+  it("nothing a phone loads imports the server's half", () => {
+    const phone = code.filter((f) => f.startsWith("components/") || (f.startsWith("app/") && !f.startsWith("app/api/")));
+    expect(phone.filter((f) => SERVER_ONLY.test(read(f)))).toEqual([]);
+    const live = read("lib/crowdSourced/live.ts");
+    expect(live).not.toMatch(SERVER_ONLY);
+    for (const [line] of live.matchAll(/^import .*$/gm)) expect(line).toMatch(/^import type /);
+  });
+
+  it("what a player sees is built only by view.ts", () => {
+    expect(containing(/\b(publicView|seatView)\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
+    // The stored state goes to the engine, the store and the views, and into no answer or message.
+    expect(read("lib/crowdSourced/server/service.ts")).not.toMatch(/body: \{[^}]*\bstate\b|\.\.\.state\b(?!\.)|\.\.\.game\b(?!, suggestions)/);
+  });
+});

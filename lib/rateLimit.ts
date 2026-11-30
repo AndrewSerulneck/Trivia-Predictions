@@ -166,6 +166,13 @@ export const SIGNUP_RATE_LIMITS = {
   tvDisplayCode: { windowSeconds: 3600, max: 30 },
   /** POST /api/owner/tv-app/connect — a signed-in partner connecting a TV. Per owner; a few TVs per visit. */
   tvConnectOwner: { windowSeconds: 3600, max: 30 },
+  /**
+   * Crowd Sourced (docs/crowd-sourced-plan.md Phase 4): opening a lobby and entering a join code. Per player, no IP (a
+   * bar shares one). The join cap also makes walking the 160,000 codes pointless. Everything inside a game is counted
+   * on the player's seat instead (SEAT_RATE in lib/crowdSourced/server/store.ts).
+   */
+  crowdSourcedCreateUser: { windowSeconds: 3600, max: 30 },
+  crowdSourcedJoinUser: { windowSeconds: 60, max: 12 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitBucket = keyof typeof SIGNUP_RATE_LIMITS;
