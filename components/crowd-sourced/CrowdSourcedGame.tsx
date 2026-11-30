@@ -13,6 +13,7 @@ import type { PhaseProps } from "@/components/crowd-sourced/phases/types";
 import { Notice } from "@/components/crowd-sourced/Screen";
 import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
+import type { Award } from "@/lib/crowdSourced/points";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
@@ -34,6 +35,7 @@ const PHASES: Partial<Record<Phase, (props: PhaseProps) => React.JSX.Element>> =
 /** A game that has started: picks the screen for the phase, and nothing else. */
 export const CrowdSourcedGame = ({
   game,
+  award,
   offsetMs,
   offline,
   message,
@@ -45,6 +47,8 @@ export const CrowdSourcedGame = ({
   onLobby,
 }: {
   game: GameNow;
+  /** What this player earned, once it's known. */
+  award?: Award | null;
   offsetMs: number;
   offline: boolean;
   message: string | null;
@@ -69,7 +73,7 @@ export const CrowdSourcedGame = ({
       <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
-        {phase === "complete" ? <FinishPhase game={game} onRematch={onRematch} onLobby={onLobby} /> : null}
+        {phase === "complete" ? <FinishPhase game={game} award={award} onRematch={onRematch} onLobby={onLobby} /> : null}
         <Notice>{message}</Notice>
       </GameFrame>
       {takeover ? <Takeover game={game} offsetMs={offsetMs} onDone={takeover.onDone} /> : null}

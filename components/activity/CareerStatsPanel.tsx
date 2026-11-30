@@ -45,6 +45,8 @@ type CareerStatsSummary = {
     vsGlobalAverage: number;
     totalClaimedPoints: number;
   };
+  /** Absent while the game is switched off. */
+  crowdSourced?: { games: number; wins: number; bestRound: number; points: number };
 };
 
 type CareerStatsPayload = {
@@ -194,7 +196,7 @@ export function CareerStatsPanel() {
             stats.fantasy.bestScore > 0 ? "Top Points · Single Game" : "Correct Answers"
           )}
           {statCell(
-            stats.bingo.totalClaimedPoints + stats.pickem.totalClaimedPoints + stats.fantasy.totalClaimedPoints,
+            stats.bingo.totalClaimedPoints + stats.pickem.totalClaimedPoints + stats.fantasy.totalClaimedPoints + (stats.crowdSourced?.points ?? 0),
             "All-Time Points"
           )}
           {statCell(
@@ -274,6 +276,17 @@ export function CareerStatsPanel() {
         {metricRow("vs Global avg", formatSigned(stats.fantasy.vsGlobalAverage))}
         {metricRow("Claimed points", stats.fantasy.totalClaimedPoints)}
       </div>
+
+      {/* Crowd Sourced */}
+      {stats.crowdSourced ? (
+        <div className="rounded-2xl border border-lime-400/20 bg-[#111827] p-4">
+          {sectionHeader("Crowd Sourced")}
+          {metricRow("Games", stats.crowdSourced.games)}
+          {metricRow("Won", stats.crowdSourced.wins)}
+          {metricRow("Best round", stats.crowdSourced.bestRound)}
+          {metricRow("Points", stats.crowdSourced.points)}
+        </div>
+      ) : null}
 
       <p className="px-1 text-caption text-slate-600">
         Updated {new Date(stats.generatedAt).toLocaleString()}

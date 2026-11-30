@@ -1,11 +1,12 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2–8 and 5.1 built.** The game can be played start to finish, with animation, sound
-(off until tapped) and haptics. All three migrations (Phases 4 and 5) are applied and checked on production. The answer judge **passes its
+**Status (2026-11-30): Phases 0, 2–8, 5.1 and 10 built.** The game can be played start to finish, with animation, sound
+(off until tapped), haptics and venue points. All five migrations (Phases 4, 5 and 10) are applied and checked on production. The answer judge **passes its
 grading gate** on OpenAI's Fast tier (5.1), with little to spare on one mark. The game is behind a switch that is off;
 nothing links to it and there are no boards yet. Committed locally, not pushed. Handoffs:
-`docs/crowd-sourced-plan_PHASE_8_HANDOFF.md` (latest) and `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
-**Next:** Phase 9 (10 can also start now). **Andrew:** survey answers any time before launch; questions, style and scoring come later (D26, D27).
+`docs/crowd-sourced-plan_PHASE_10_HANDOFF.md` (latest; branch `feat/crowd-sourced-points`, to be merged into
+`feat/crowd-sourced`) and `docs/crowd-sourced-plan_PHASE_8_HANDOFF.md` (for Phase 9).
+**Next:** Phase 9, then 11. **Andrew:** survey answers any time before launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -80,6 +81,14 @@ with no host and no schedule.
 | D47 | The word list also reads digits as letters (0, 1, 3, 4, 5, 7) in a word with two letters or more: "d1ck" is blocked; "7 11" and "3d" aren't | Phase 5.1 |
 | D48 | Animation, settled in Phase 8: the stage leans during the third miss's result, not when the Swing opens, so nothing moves over an input; the Tip-Off's winner isn't shown until both answers are out; at halftime the crowd wanders; at the finish it goes over to the winners' side in their colour (half each on a tie); a play heard late runs faster so it still ends in time; a tap ends it | Phase 8 |
 | D49 | Sound starts off each time the page opens (a rematch keeps the choice), with one toggle beside the round line. Buzzes: whoever is up, and your own side's hits and misses | Phase 8 |
+| D55 | Who was there at the end: anyone gone **or away** (no heartbeat for 45 s) counts as having left and gets nothing, because most people leave by putting the phone down | Phase 10; Andrew can change it |
+| D56 | "The same opponents": a game pays unless you were already paid that day for playing **everyone** on the other side. One new face there is enough. Only games that paid you count, also toward the three a day | Phase 10; Andrew can change it |
+| D57 | A player is an account: the limit and the opponents follow it across bars, and the day is the date at the bar where they sat when the game **ended**, so a late payment changes nothing | Phase 10 |
+| D58 | Every seat of a finished game gets a ledger row, paid or not (`left`, `no_round`, `daily_limit`, `same_opponents`). Career stats and leaderboards read only that table. A player who left counts a game, not a win | Phase 10 |
+| D59 | What a player earned is private: not on the channel, read once by each phone at the end (three tries at most). "Best answer" is the most popular answer anyone found, by its share of the crowd, first finder wins | Phase 10 |
+| D60 | Added, not in the plan: the Today/Week/Month/Year leaderboards count these points. They add up each game's own table, so the points would have been missing there. Nothing is read while the game is off | Phase 10 |
+| D61 | Activity: one "You won Crowd Sourced. +20 pts." notification per paid player, marked as already pushed (no phone alert: they're looking at the screen). Nothing for an unpaid game | Phase 10 |
+| D62 | Share: winners only, and only when a round was played. The picture shows the team's score, in the game's wine colours, without a themed frame | Phase 10 |
 
 ## 3. Phases
 
@@ -304,6 +313,11 @@ a slower game. A phone reads once when its channel opens and again only after a 
 **Phase 8 adds no recurring cost:** no request, message, database call, image or sound file. 11.6 KB gzipped of code, on
 this page only.
 
+**Added by Phase 10:** per 10-player game, one database call that pays everyone (1.3 ms measured on PostgreSQL 17; 10
+ledger rows, 10 points updates, 10 notifications) and one read per phone at the end: 10 more requests on about 549. A
+ledger row is about 150 bytes: 100 ten-player games a day add under 5 MB a month. Leaderboard: one indexed read per
+"all games" view with a time limit, only while the game is on. Career page: one indexed read per load.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
 Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D45); past that, raise it or accept local
@@ -524,7 +538,8 @@ As built: D48, D49 and the Phase 8 handoff. Not measured on a real Android phone
 4. **Tests:** numbers match `rules.ts`, layout at 350 px and 289 px, originality contract. Ask one person who has never
    seen this kind of game to play from the tutorial alone; record what confused them.
 
-### Phase 10 — Points, stats, deletion
+### Phase 10 — Points, stats, deletion (done 2026-11-30)
+As built: D55–D62 and the Phase 10 handoff.
 1. Values are D18 and live in `lib/crowdSourced/points.ts`.
 2. Migration: ledger keyed (`game_id`, `user_id`) and one RPC `pay_crowd_sourced_points` that checks caps and stamps in
    one transaction under an advisory lock. Never a plain update; follow `lib/pickemPoints.ts`. Missing RPC → nothing is

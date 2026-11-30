@@ -652,6 +652,52 @@ describe("timeouts, leaving and forfeits", () => {
   });
 });
 
+describe("the best answer and each team's best round", () => {
+  it("the first to find the most popular answer keeps it, in a round or in Closing Time", () => {
+    const g = started().tipOff(3, 2);
+    expect(g.state.bestAnswer).toEqual({ boardId: "b1", answerId: "b1-a2", seatId: "w1", points: 25 });
+    g.next().turn(1);
+    expect(g.state.bestAnswer).toMatchObject({ answerId: "b1-a1", seatId: "w2", points: 40 });
+    // As good, later: not better. And Closing Time's doubling doesn't make it better.
+    g.next();
+    while (!g.is("closing_intro")) g.next();
+    closingRound(g, { r1: 1, r2: null, w1: 2, w2: null });
+    expect(g.state.bestAnswer).toMatchObject({ boardId: "b1", seatId: "w2" });
+    const late = closingRound(toClosing(started()), { r2: 3, w2: 2, r1: 1, w1: 1 });
+    expect(late.state.bestAnswer).toEqual({ boardId: "b6", answerId: "b6-a1", seatId: "r1", points: 40 });
+  });
+
+  it("is shown only when the game is over, and nothing is shown when nobody found anything", () => {
+    const g = started(1, 1).toTurn().turn(1);
+    expect(g.pub.best).toBeNull();
+    g.send({ type: "leave", seatId: "w1" }).wait(RULES.forfeitAfterMs).send({ type: "presence" });
+    expect(g.pub.best).toEqual({ seatId: "r1", label: "HIDDEN b1 1", points: 40 });
+    const none = started(1, 1).send({ type: "leave", seatId: "w1" });
+    none.wait(RULES.forfeitAfterMs).send({ type: "presence" });
+    expect(none.phase).toBe("complete");
+    expect(none.pub.best).toBeNull();
+  });
+
+  it("a round that pays never changes the state it came from", () => {
+    const g = started().toSwing();
+    const before = g.state;
+    g.turn(1);
+    expect(g.state.bestRound.walk_ins).toBe(55);
+    expect(before.bestRound).toEqual({ regulars: 0, walk_ins: 0 });
+  });
+
+  it("a round counts what it paid, multiplied, for the team it paid", () => {
+    const g = started();
+    expect(g.state.bestRound).toEqual({ regulars: 0, walk_ins: 0 });
+    g.toSwing().turn(1);
+    expect(g.state.bestRound).toEqual({ regulars: 0, walk_ins: 55 });
+    const all = toClosing(started());
+    expect(all.state.bestRound).toEqual({ regulars: 45, walk_ins: 0 });
+    closingRound(all, { r1: 1, r2: null, w1: null, w2: null });
+    expect(all.state.bestRound).toEqual({ regulars: 45, walk_ins: 0 });
+  });
+});
+
 describe("clock and stale events", () => {
   it("accepts an answer up to 750 ms late, and nobody can end the turn before then", () => {
     const g = started().toTurn().wait(RULES.ms.turn + RULES.submitGraceMs - 1);

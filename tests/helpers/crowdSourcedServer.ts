@@ -86,7 +86,7 @@ export const openWorld = async (): Promise<void> => {
   const boards = Array.from({ length: 12 }, (_, i) => ({ ...makeBoard(`b${i + 1}`, PLAYABLE, { style: i % 2 ? "spicy" : "standard" }), sources: "SECRETSOURCE" }));
   await sql.call(db, "crowd_sourced_import_boards", { p_boards: boards });
   await db.exec(`grant usage on schema public to service_role; grant select, update on test_clock to service_role;
-    grant select on venues, users to service_role; set role service_role;`);
+    grant select on venues, users, notifications to service_role; set role service_role;`);
 };
 
 export const closeWorld = async (): Promise<void> => { await world.db?.close(); world.db = null; };

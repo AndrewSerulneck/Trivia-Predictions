@@ -78,6 +78,8 @@ export interface PublicView {
     result: { judged: ViewJudged[]; best: Record<TeamId, { seatId: string; label: string; points: number } | null> } | null;
   } | null;
   result: GameResult | null;
+  /** The most popular answer anyone found. Only once the game is over. */
+  best: { seatId: string; label: string; points: number } | null;
 }
 
 export interface SeatView {
@@ -187,6 +189,12 @@ const closingView = (state: GameState): PublicView["closing"] => {
   };
 };
 
+const bestView = (state: GameState): PublicView["best"] => {
+  const found = state.phase === "complete" ? state.bestAnswer : null;
+  const board = found && [...state.boards, ...state.closingBoards].find((b) => b.id === found.boardId);
+  return found && board ? { seatId: found.seatId, label: labelOf(board, found.answerId), points: found.points } : null;
+};
+
 export const publicView = (state: GameState): PublicView => ({
   version: state.version,
   phase: state.phase,
@@ -208,6 +216,7 @@ export const publicView = (state: GameState): PublicView => ({
   board: boardView(state),
   closing: closingView(state),
   result: state.result ? { reason: state.result.reason, winners: [...state.result.winners] } : null,
+  best: bestView(state),
 });
 
 const myText = (state: GameState, seatId: string): string | null => {

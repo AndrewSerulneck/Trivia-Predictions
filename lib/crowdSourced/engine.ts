@@ -68,6 +68,8 @@ export const createGame = (input: { seed: number; nowMs: number }): GameState =>
   judging: null,
   lastHolder: null,
   boardsFinished: 0,
+  bestAnswer: null,
+  bestRound: { regulars: 0, walk_ins: 0 },
   result: null,
 });
 
@@ -97,6 +99,7 @@ const draftOf = (state: GameState, nowMs: number): Draft => ({
     ...state,
     seats: state.seats.map((seat) => ({ ...seat })),
     scores: { ...state.scores },
+    bestRound: { ...state.bestRound },
     board: state.board ? copyBoard(state.board) : null,
     closing: state.closing ? { ...state.closing, submissions: [...state.closing.submissions] } : null,
   },
@@ -273,10 +276,16 @@ const startSwing = (d: Draft): void => {
   enter(d, "swing", RULES.ms.swing, `board:${b.index + 1}:swing`);
 };
 
+const noteFound = (d: Draft, board: Board, answerId: string, seatId: string): void => {
+  const points = boardPoints(board)[answerId];
+  if (points > (d.state.bestAnswer?.points ?? 0)) d.state.bestAnswer = { boardId: board.id, answerId, seatId, points };
+};
+
 const reveal = (d: Draft, answerId: string, seat: Pick<Seat, "id" | "team">): void => {
   const b = need(d.state.board);
   b.revealed.push({ answerId, team: seat.team, seatId: seat.id });
   b.pot = potPoints(currentBoard(d.state), b.revealed.map((r) => r.answerId));
+  noteFound(d, currentBoard(d.state), answerId, seat.id);
   d.effects.push({ type: "moment", key: `board:${b.index + 1}:answer:${b.revealed.length}` });
 };
 
@@ -287,6 +296,7 @@ const payPot = (d: Draft, team: TeamId): void => {
   const points = b.pot * b.multiplier;
   b.paid = { team, points };
   d.state.scores[team] += points;
+  d.state.bestRound[team] = Math.max(d.state.bestRound[team], points);
   d.state.boardsFinished += 1;
 };
 
@@ -401,6 +411,7 @@ const finishClosing = (d: Draft, judged: JudgedSubmission[]): void => {
   };
   for (const answer of judged) {
     if (!answer.answerId) continue;
+    noteFound(d, currentClosingBoard(s), answer.answerId, answer.seatId);
     const worth = points[answer.answerId] * RULES.closingMultiplier;
     const top = best[answer.team];
     if (!top || worth > top.points) best[answer.team] = { submissionId: answer.id, answerId: answer.answerId, points: worth };

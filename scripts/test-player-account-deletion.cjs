@@ -6,8 +6,7 @@
 // touches, but with production's exact FK targets and ON DELETE rules (verified 2026-10-08 against
 // the migrations and the live PostgREST schema). The real migration file is then applied on top.
 //
-// PLAYER_DELETE_PGLITE_MODULE=../tmp/bingo-phase4-pg/node_modules/@electric-sql/pglite \
-//   node scripts/test-player-account-deletion.cjs
+// npm run test:account-deletion-sql (PGlite is a devDependency; PLAYER_DELETE_PGLITE_MODULE overrides it)
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { PGlite } = require(process.env.PLAYER_DELETE_PGLITE_MODULE || "@electric-sql/pglite");
@@ -56,6 +55,10 @@ const SCHEMA = `
     user_id uuid not null references users(id) on delete cascade, auth_id uuid);
   create table llm_usage_logs(id uuid primary key default gen_random_uuid(), feature text, metadata jsonb);
   create table pickem_picks(id uuid primary key default gen_random_uuid(), user_id uuid not null references users(id) on delete cascade);
+  create table crowd_sourced_seats(game_id uuid not null, seat_id text not null,
+    user_id uuid not null references users(id) on delete cascade, primary key (game_id, seat_id));
+  create table crowd_sourced_points_ledger(game_id uuid not null,
+    user_id uuid not null references users(id) on delete cascade, primary key (game_id, user_id));
   create table user_passkeys(id uuid primary key default gen_random_uuid(),
     account_id uuid references accounts(id) on delete cascade, user_id uuid references users(id) on delete set null);
   create table webauthn_challenges(id uuid primary key default gen_random_uuid(),
@@ -69,6 +72,7 @@ const L = { user: id(21), auth: id(22) }; // a legacy profile with no account
 const S = { user: id(31), auth: id(32) }; // a profile whose auth id is ALSO a partner's
 const CAMPAIGN = id(41);
 const SESSION = id(42);
+const GAME = id(43);
 const CYCLE = "2026-10-05T00:00:00Z";
 
 async function seed(db) {
@@ -91,6 +95,8 @@ async function seed(db) {
     await q(`insert into ad_interactions(user_id) values ($1)`, [u]);
     await q(`insert into venue_presence_events(user_id) values ($1)`, [u]);
     await q(`insert into pickem_picks(user_id) values ($1)`, [u]);
+    await q(`insert into crowd_sourced_seats values ($1, $2, $3)`, [GAME, `s${u}`, u]);
+    await q(`insert into crowd_sourced_points_ledger values ($1, $2)`, [GAME, u]);
     await q(`insert into category_blitz_submissions(user_id, auth_id) values ($1, (select auth_id from users where id=$1))`, [u]);
     await q(`insert into username_change_attempts(user_id, requester_auth_id) values ($1, (select auth_id from users where id=$1))`, [u]);
   }
@@ -117,7 +123,7 @@ async function snapshot(db) {
     "accounts", "users", "challenge_cycle_winners", "challenge_campaign_redemptions", "pos_reward_applications",
     "ad_interactions", "user_sessions", "game_sessions", "story_share_events", "venue_presence_events",
     "username_change_attempts", "username_change_audit", "category_blitz_submissions", "llm_usage_logs",
-    "pickem_picks", "user_passkeys", "webauthn_challenges",
+    "pickem_picks", "crowd_sourced_seats", "crowd_sourced_points_ledger", "user_passkeys", "webauthn_challenges",
   ];
   const out = {};
   for (const t of tables) out[t] = await count(db, t);
@@ -182,6 +188,8 @@ async function run() {
     assert.equal(after.user_sessions, 1);
     assert.equal(after.game_sessions, 1);
     assert.equal(after.pickem_picks, 1);
+    assert.equal(after.crowd_sourced_seats, 1);
+    assert.equal(after.crowd_sourced_points_ledger, 1);
     assert.equal(after.category_blitz_submissions, 1);
     assert.equal(after.username_change_audit, 0);
     assert.equal(after.user_passkeys, 2, "bystander's + legacy profile's passkeys remain");

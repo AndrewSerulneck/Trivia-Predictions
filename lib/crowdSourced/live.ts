@@ -1,4 +1,5 @@
 // Live-sync names and numbers shared by the server and the phones (docs/crowd-sourced-plan.md §7). No hidden answers here.
+import type { Award } from "@/lib/crowdSourced/points";
 import type { RejectReason, TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
 
@@ -50,6 +51,8 @@ export interface GamePayload extends GameBroadcast {
   /** False when the request changed nothing; `reason` says why. */
   changed: boolean;
   reason?: RejectReason | "blocked";
+  /** This player's venue points, on a read of a finished game. Null: nothing owed. Missing: not known yet, ask again. */
+  award?: Award | null;
 }
 
 /** `advance` when there was nothing to do. A higher `version` than the phone has means it missed a message: resync. */

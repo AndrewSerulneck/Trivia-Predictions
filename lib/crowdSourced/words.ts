@@ -213,6 +213,16 @@ export const finishWords = (game: GameNow): Finish => {
   return { title: `${teamName(winner)} win`, sub: result?.reason === "forfeit" ? left : played, tone: winner };
 };
 
+/** This player was there at the end, on a side that won, and a round was played: what the points call a win. */
+export const wonBy = ({ view, me }: GameNow): boolean =>
+  Boolean(me && view.boardsFinished > 0 && view.result?.winners.includes(me.team) && view.seats.some((s) => s.id === me.seatId && s.here));
+
+/** “Check my phone”, Dre. Null when nobody found anything. */
+export const bestAnswerWords = (game: GameNow): { answer: string; who: string } | null => {
+  const { best } = game.view;
+  return best ? { answer: quote(best.label), who: nameOf(game, best.seatId) } : null;
+};
+
 const boardWords = (game: GameNow, board: BoardView): Words => {
   const { phase } = game.view;
   const round = joined(`Round ${board.number} of ${board.of}`, timesWords(board.multiplier));

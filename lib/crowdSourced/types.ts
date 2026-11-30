@@ -141,6 +141,14 @@ export interface GameResult {
   winners: TeamId[];
 }
 
+/** Found by somebody, in a round or in Closing Time. `points` is its share of the crowd, never multiplied. */
+export interface BestAnswer {
+  boardId: string;
+  answerId: string;
+  seatId: string;
+  points: number;
+}
+
 export interface GameState {
   schema: 1;
   version: number;
@@ -162,6 +170,10 @@ export interface GameState {
   judging: Judging | null;
   lastHolder: TeamId | null;
   boardsFinished: number;
+  /** The most popular answer anyone has found so far; the first to find it keeps it. */
+  bestAnswer: BestAnswer | null;
+  /** The most points each team has taken in one round. */
+  bestRound: Record<TeamId, number>;
   result: GameResult | null;
 }
 

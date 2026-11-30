@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAward } from "@/components/crowd-sourced/useAward";
 import { useDeadline } from "@/components/crowd-sourced/useDeadline";
 import { usePrivateChannel } from "@/components/crowd-sourced/usePrivateChannel";
 import { newId, type ApiFailure, type ApiResult, type CrowdSourcedApi, type LobbyAction } from "@/lib/crowdSourced/client";
@@ -16,7 +17,7 @@ import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
  * One game, kept current (docs/crowd-sourced-plan.md §7). Changes arrive on the game's private channel and teammates'
  * ideas on the team's. This phone asks the server to move on when a clock runs out, sends a heartbeat when it has been
  * quiet, reads again on returning to the page, and polls only while the channel is down. A hidden page sends nothing, so
- * a locked phone is rightly seen as away. Nothing is sent once the game is over.
+ * a locked phone is rightly seen as away. Once the game is over it asks only what this player earned.
  */
 
 /** Only while the channel is down and the page is on screen. */
@@ -243,6 +244,8 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
 
   const finished = isOverPhase(game.view.phase);
 
+  const award = useAward(api, gameId, game.view.phase === "complete");
+
   usePrivateChannel(
     finished ? null : game.channels.game,
     GAME_EVENT,
@@ -373,5 +376,5 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
   const me = useMemo(() => (seatId ? seatNow(game.view, seatId, heard, sent) : null), [game.view, heard, seatId, sent]);
   const shown = useMemo(() => ({ ...game, me }), [game, me]);
 
-  return { game: shown, offline, busy, offsetMs, moments: moments.now, act, submit, suggest };
+  return { game: shown, award, offline, busy, offsetMs, moments: moments.now, act, submit, suggest };
 };
