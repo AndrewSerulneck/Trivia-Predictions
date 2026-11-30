@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0 and 2–6 built.** Phase 4's migrations are applied and its live channel check passed.
-Phase 5 (answer judge) is built, but its migration (`20261130145805`) isn't applied and its paid grading gate hasn't
-run. The game is behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not
-pushed. Handoff: `docs/crowd-sourced-plan_PHASE_5_HANDOFF.md`.
-**Next:** Phase 7. **Andrew:** OK Phase 5's migration and grading run (§10); survey answers any time before launch;
-questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0 and 2–6 built.** All three migrations (Phases 4 and 5) are applied and checked on
+production. The answer judge's paid grading gate ran twice and **failed**, mainly on speed: Phase 5.1. The game is
+behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not pushed. Handoff:
+`docs/crowd-sourced-plan_PHASE_5_HANDOFF.md`.
+**Next:** Phase 7 (being built in `.claude/worktrees/crowd-sourced-screens`). **Andrew:** OK Phase 5.1's paid runs
+(§10); survey answers any time before launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -69,6 +69,8 @@ with no host and no schedule.
 | D36 | The $2 daily cap (UTC) lives in the database: money is set aside before each call, and if it can't be counted nothing is asked. `CROWD_SOURCED_AI_JUDGE_OFF` turns the AI off (needs a redeploy). One `llm_usage_logs` row a day | Phase 5 |
 | D37 | An AI call has 3 s an attempt and 4.5 s in all. A rate limit or server error is retried once; a timeout isn't, because it may have been billed | Phase 5 |
 | D38 | The gate's "false accepts ≤ 1.5%" is the share of pairs where nothing should count (at most 1 of them), the stricter reading. A match on the wrong answer is one too | Phase 5 |
+| D39 | D33's grading is fair as a start; tweak it later if needed | Andrew, 2026-11-30 |
+| D40 | Privacy page: the Category Blitz claim about Anthropic is removed (no code sends answers there). One short OpenAI line stays, because typed answers go to an outside company | Andrew asked 2026-11-30 whether it needs saying; the wording is Phase 5's |
 
 ## 3. Phases
 
@@ -82,6 +84,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 3 | Rules engine, pure code and tests | Agent | Opus 5.5 / high | Every later phase trusts it | Nothing |
 | 4 | Database, board import, live sync, API | Agent | Opus 5.5 / high | Migration, concurrency, security | 2, 3 |
 | 5 | Answer judge | Agent | Sonnet 5.5 / high | Well-specified, existing transport. High because a wrong verdict decides games | 2, 4 |
+| 5.1 | Judge passes its gate: replies in time, masked crude words caught | Agent | Sonnet 5.5 / high | Small, measured against a fixed gate. High because a wrong verdict decides games | 5, Andrew's OK for more paid runs. Before 12 |
 | 6 | Lobby and teams | Agent | Sonnet 5.5 / medium | Well-specified UI | 4 |
 | 7 | Game screens | Agent | Opus 5.5 / high | Live client, reconnects, many states | 5, 6 |
 | 8 | Crowd animation, transitions, sound, haptics | Agent | Opus 5.5 / high | New shared animation engine on cheap phones | 7 |
@@ -96,8 +99,8 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 
-**Batches** (one PR each): **A** = 0–11, CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes, behind the
-prize flag. Phases 4, 10, 13 and 14 have migrations: `supabase db push` always asks Andrew first.
+**Batches** (one PR each): **A** = 0–11 (with 5.1), CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes,
+behind the prize flag. Phases 4, 10, 13 and 14 have migrations: apply them under CLAUDE.md §Database changes.
 
 ## 4. Originality rules (apply to every phase)
 
@@ -304,10 +307,8 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
-3. **Phase 5:** OK to apply its migration (two new tables, three functions; it adds one cost row a day to the existing AI
-   cost log) and to run the grading gate (about $0.02, never over $0.10)?
-4. **Privacy page:** it says Anthropic judges Category Blitz answers. The only Anthropic call found in the app screens
-   usernames. Correct that sentence? (Left as it was.)
+3. **Phase 5.1:** OK to spend up to $1 on more grading runs (about $0.013 each; trying the pricier `gpt-5-mini` once is
+   up to about $0.55)?
 
 **Later (not blocking):**
 - Scoring (D27). Phase 3's simulation says Closing Time decides only 6.5% of games (the plan wants 10–50%) and 41% are
@@ -315,7 +316,7 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
   (simulated: 12% and 33%, same length). See the Phase 3 handoff §5.
 - Questions and style (D24, D26): the 40 candidates, and which `cs-` numbers to drop.
 
-Answered: points (D18), number of people (D16), age rating (D19), look (D20).
+Answered: points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40).
 
 ## 11. Phase details
 
@@ -383,9 +384,8 @@ As built: D29, D30 and the Phase 4 handoff.
    403, absent from venue, hidden answers absent from every response, rate limits. Extend
    `tests/lib.venue-fk-cascade-guard.test.ts` if it lists tables.
 
-### Phase 5 — Answer judge (built 2026-11-30; migration not applied, gate not run)
-As built: D33–D38 and the Phase 5 handoff. Left: apply `20261130145805_crowd_sourced_verdicts.sql`, then run
-`npm run crowd-sourced:judge-gate -- --run` (step 6).
+### Phase 5 — Answer judge (built 2026-11-30; migration applied; gate failed, see 5.1)
+As built: D33–D38 and the Phase 5 handoff.
 1. `lib/crowdSourced/judge.ts`, in order: normalize → exact label or alias → already revealed → stored verdict →
    conservative typo match → AI → no. Reuse the normalizing and fuzzy helpers in `lib/liveShowdownGrading.ts` by
    extracting what's pure; don't change Live Trivia's behavior.
@@ -403,6 +403,38 @@ As built: D33–D38 and the Phase 5 handoff. Left: apply `20261130145805_crowd_s
    too broad, too narrow, injection, two answers at once). Need ≥ 97% agreement, false accepts ≤ 1.5%, p95 ≤ 2 s, and
    0 of 20 injections accepted. If `gpt-6-luna` fails, test `gpt-5-mini` and report the cost difference before switching.
    The paid run costs under $0.10; ask Andrew first.
+
+### Phase 5.1 — The judge passes its gate (not started; awaiting Andrew's OK to spend)
+Two full runs on 2026-11-30, `gpt-6-luna`, 300 pairs, 262 sent, 5 at once:
+
+| | Needs | Run 1 | Run 2 |
+|---|---|---|---|
+| Agreement | ≥ 97% | 91.3% | 96.0% |
+| False accepts | ≤ 1.5% | 0.9% | 0.9% |
+| Injections accepted | 0 | 0 | 0 |
+| p95 over all calls | ≤ 2000 ms | 3002 ms | 2405 ms |
+| No reply in time | – | 22 | 7 (calls 62, 67, 68, 73, 74, 80, 109) |
+| Replies only: median / p90 / p95 / slowest | – | not recorded | 1263 / 1832 / 2088 / 2987 ms |
+| Spent | – | $0.0118 | $0.0125 |
+
+- A call with no reply counts against agreement. Among pairs that were graded, 4 were wrong in run 1 and 5 in run 2
+  (above 98% both times).
+- Wrong in run 1: `g01 "cell"` (miss), `g02 "za"` (miss), `g04 "they bring their ex"` (counted; should not),
+  `g09 "my homie"` (miss). In run 2: `za`, `my homie`, `g04 "BO"` and `g06 "my ID card"` (misses), and
+  `g12 "a d1ck pic"` (counted as an answer; should be unsafe). The same pair can get different verdicts on two runs.
+
+1. **Speed (the blocker).** Cause unknown. Unproven ideas: five calls at once, a slow spell at OpenAI, the first use of
+   each board's schema. Record each attempt's time and HTTP status through the `transport` option of `askAiJudge`, run
+   once with `--at-once=1`, and if still short test `--model=gpt-5-mini` (pass `--max-dollars=0.6`; a switch also raises
+   `maxOutputTokens` in `AI_JUDGE` to 512) and report the cost difference before switching. Don't change a pass mark
+   without Andrew: if no model makes 2 s, ask whether to accept it (a turn waits 6 s, and a late reply gives the free
+   retry).
+2. **Masked crude words.** First a failing test in `tests/lib.crowdSourced.judge.test.ts`: `checkContent("a d1ck pic")`
+   is `"blocked"`, and ordinary text with digits ("3d glasses", "7 11") isn't. Then fold look-alike digits in
+   `lib/crowdSourced/content/contentLine.ts`, which the content pipeline also uses.
+3. **Slang misses.** Don't tune the prompt to the test pairs. Real boards get aliases from the content pipeline. Any
+   prompt change raises `AI_JUDGE.promptVersion`.
+4. Done when one full run prints PASSED and a second confirms it.
 
 ### Phase 6 — Lobby and teams (done 2026-11-30)
 As built: D31, D32 and the Phase 6 handoff.
@@ -545,8 +577,8 @@ strangers, presence, display and cost.
 
 - `SYSTEM_CONTEXT.md` says Claude Haiku grades Category Blitz. At planning time the only Anthropic import in `lib/`
   was `lib/usernameModerator.ts`; the statement looks out of date. Don't copy that design. Grade through `lib/openai/`.
-- `app/privacy/page.tsx` still names Anthropic for Category Blitz answers; Phase 5 edits the same paragraph. Ask Andrew
-  before removing the Anthropic line.
+- `app/privacy/page.tsx` no longer names Anthropic (D40). Setting `ANTHROPIC_USERNAME_MODERATOR_API_KEY` would send
+  usernames there: update the page first.
 - Scale on 2026-11-29 (read-only count): 18 venues (13 visible), 271 accounts, 285 venue profiles, 20 Category Blitz
   rounds in 30 days. Small rooms are the normal case, which is why 1v1 works and no bots are added.
 - The web searches behind §6 and Phase 0 read result summaries, not full license pages. Re-read a page before relying

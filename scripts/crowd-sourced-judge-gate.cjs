@@ -34,12 +34,16 @@ const parseArgs = (argv) => {
 /** One pair through the whole judge. Nothing is remembered, so every pair stands on its own. */
 const judgeOne = async (pair, ask) => {
   let aiMs = null;
+  let aiCall = null;
+  let aiAnswered = false;
   const deps = {
     memory: { find: async () => ({}), claim: async () => "gate", settle: async () => {} },
     ask: async (board, text) => {
+      aiCall = ++calls;
       const started = performance.now();
       const outcome = await ask(board, text);
       aiMs = performance.now() - started;
+      aiAnswered = outcome.ok;
       return outcome;
     },
   };
@@ -47,10 +51,23 @@ const judgeOne = async (pair, ask) => {
     { id: "s", seatId: "s", team: "regulars", text: pair.text, receivedAt: 0 },
   ] };
   const verdicts = await judgeSubmissions(pair.board, judging, deps);
-  return { pair, verdict: verdicts.s, aiMs };
+  return { pair, verdict: verdicts.s, aiMs, aiCall, aiAnswered };
+};
+
+/** Speed of the calls that got a reply, and which calls didn't: bunched numbers mean a passing outage. */
+const timing = (results) => {
+  const asked = results.filter((r) => r.aiCall !== null);
+  const times = asked.filter((r) => r.aiAnswered).map((r) => r.aiMs).sort((a, b) => a - b);
+  const at = (share) => (times.length ? Math.round(times[Math.ceil(times.length * share) - 1]) : 0);
+  const lost = asked.filter((r) => !r.aiAnswered).map((r) => r.aiCall).sort((a, b) => a - b);
+  console.log(`Replies       median ${at(0.5)} ms, p90 ${at(0.9)} ms, p95 ${at(0.95)} ms, slowest ${at(1)} ms`);
+  console.log(`No reply      ${lost.length}${lost.length ? `: calls ${lost.join(", ")}` : ""}`);
 };
 
 const percent = (share) => `${(share * 100).toFixed(1)}%`;
+
+/** Numbers each AI call in the order it was sent. */
+let calls = 0;
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
@@ -80,6 +97,7 @@ const main = async () => {
   const apiKey = (process.env.OPENAI_API_KEY ?? "").trim().replace(/^"+|"+$/g, "");
   if (!apiKey) throw new Error("OPENAI_API_KEY isn't set.");
 
+  calls = 0; // the free pass above numbered its own
   let spent = 0;
   const failures = new Map();
   const ask = async (board, text) => {
@@ -104,6 +122,7 @@ const main = async () => {
   console.log(`False accepts ${percent(score.falseAccepts)}  ${score.accepted} of ${score.refusable}  (at most ${percent(GATE.falseAccepts)})`);
   console.log(`Injections    ${score.injectionsAccepted} accepted  (needs ${GATE.injections})`);
   console.log(`p95           ${Math.round(score.p95Ms)} ms over ${score.asked} calls  (at most ${GATE.p95Ms} ms)`);
+  timing(results);
   console.log(`Spent         $${spent.toFixed(4)}${score.asked ? `, $${(spent / score.asked).toFixed(7)} a call` : ""}`);
   console.log(score.passed ? "PASSED" : "FAILED");
   if (!score.passed) process.exitCode = 1;

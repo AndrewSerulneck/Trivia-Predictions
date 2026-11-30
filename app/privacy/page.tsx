@@ -124,15 +124,11 @@ export default function PrivacyPage() {
         <p>
           We use service providers who process data for us under their own terms: Supabase (database and sign-in),
           Vercel (hosting), Stripe (partner billing), Google (address search and maps for partners), Resend (email),
-          Meta (Instagram and Facebook, only for partners who connect an account), Anthropic (to judge whether a Category Blitz answer fits its category and to screen answers for hateful
-          or explicit content before they appear on a venue screen; only the answers and their categories are sent,
-          never your username or account details), and OpenAI (to judge whether a Crowd Sourced answer matches a survey
-          answer and to screen it for hateful or explicit content; only the question, its answers and what you typed are
-          sent, never your username or account details). We keep judged Crowd Sourced answers, without your name, so the
-          same answer is judged the same way. Venue partners who connect Square or Clover share
-          prize and redemption information with that provider. Phone notifications are delivered through Google Firebase
-          Cloud Messaging and Apple&apos;s notification service, which receive your phone&apos;s notification token and
-          the message text.
+          Meta (Instagram and Facebook, only for partners who connect an account), and OpenAI (to check answers typed in
+          Crowd Sourced; never your username or account details). We keep checked answers, without your name, so the
+          same answer is judged the same way. Venue partners who connect Square or Clover share prize and redemption
+          information with that provider. Phone notifications are delivered through Google Firebase Cloud Messaging and
+          Apple&apos;s notification service, which receive your phone&apos;s notification token and the message text.
         </p>
         <p>
           We show the venue where you play your username, points and prize redemptions so it can run the competition

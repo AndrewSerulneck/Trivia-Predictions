@@ -94,6 +94,17 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
   submitted (version / build) and record it in the feature's plan and handoff.
 - Keys live in `~/Library/Application Support/Hightop Challenge/signing/` and `.env.local`; never print them.
 
+## Database changes — automatic (Andrew, 2026-11-30)
+When something Andrew asked for needs a database change (migration or data change), make it, including applying it to
+production (`supabase db push`). Don't ask first, **provided it has no adverse consequences for this project**.
+- **Before:** `supabase migration list` and `supabase db push --dry-run` show only this task's migrations (never apply
+  another branch's or agent's pending work); local tests pass; the change works with the code that is live now.
+- **Ask first** if it could destroy or overwrite data in a way he didn't ask for or that can't be undone, break the
+  live site or a released app, loosen security (auth, RLS, grants), raise recurring cost materially, or if you can't
+  tell what it will do. Never `supabase db reset`.
+- **After:** check it on production without writing data, record it (and any undo) in the handoff, and tell him.
+- Paid API runs and deploys are not database changes; their own rules still apply.
+
 ## Do Not Touch (Hard Boundaries)
 - **`.env.local` is APPEND-ONLY; values are never read, printed or exposed** (~75 live secrets). Add with
   `echo 'KEY=value' >> .env.local` (always `>>`). See names only: `cut -d= -f1 .env.local | sort`. Never
@@ -102,7 +113,7 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
   `.claude/settings.json` — if a hook denies something, fix the request, don't work around it.
 - **Vercel env:** `vercel env ls` / `add` allowed; `rm` and `pull` denied. A `NEXT_PUBLIC_*` var needs a redeploy.
 - **Supabase:** project `pkmxupsayzshvpirkaav` is linked and is PRODUCTION (dev shares it). `supabase migration new`
-  is fine; `supabase db push` always asks first, never unprompted. Existing migration files are read-only history —
+  is fine; `supabase db push` follows §Database changes. Existing migration files are read-only history —
   every SQL fix is a NEW migration.
 - `lib/supabaseAdmin.ts` (security boundary) and `vercel.json` (crons): don't modify without instruction.
 - **New `public` table/view/sequence → grant `service_role` in the same migration** (plus `anon`/`authenticated`
