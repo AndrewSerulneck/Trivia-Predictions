@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2–7 and 5.1 built.** The game can be played start to finish (still pictures, no
-sound). All three migrations (Phases 4 and 5) are applied and checked on production. The answer judge **passes its
+**Status (2026-11-30): Phases 0, 2–8 and 5.1 built.** The game can be played start to finish, with animation, sound
+(off until tapped) and haptics. All three migrations (Phases 4 and 5) are applied and checked on production. The answer judge **passes its
 grading gate** on OpenAI's Fast tier (5.1), with little to spare on one mark. The game is behind a switch that is off;
 nothing links to it and there are no boards yet. Committed locally, not pushed. Handoffs:
-`docs/crowd-sourced-plan_PHASE_7_HANDOFF.md` and `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
-**Next:** Phase 8. **Andrew:** survey answers any time before launch; questions, style and scoring come later (D26, D27).
+`docs/crowd-sourced-plan_PHASE_8_HANDOFF.md` (latest) and `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
+**Next:** Phase 9 (10 can also start now). **Andrew:** survey answers any time before launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -78,6 +78,8 @@ with no host and no schedule.
 | D45 | The judge asks OpenAI for its **Fast tier**: twice the price (about $0.004 a game instead of $0.002), because on the standard tier some answers got no reply in time. Pass marks unchanged | Andrew, 2026-11-30 |
 | D46 | The judge asks at temperature 0, so the same text is graded more alike. It doesn't make verdicts certain; the first stored verdict still wins | Phase 5.1 |
 | D47 | The word list also reads digits as letters (0, 1, 3, 4, 5, 7) in a word with two letters or more: "d1ck" is blocked; "7 11" and "3d" aren't | Phase 5.1 |
+| D48 | Animation, settled in Phase 8: the stage leans during the third miss's result, not when the Swing opens, so nothing moves over an input; the Tip-Off's winner isn't shown until both answers are out; at halftime the crowd wanders; at the finish it goes over to the winners' side in their colour (half each on a tie); a play heard late runs faster so it still ends in time; a tap ends it | Phase 8 |
+| D49 | Sound starts off each time the page opens (a rematch keeps the choice), with one toggle beside the round line. Buzzes: whoever is up, and your own side's hits and misses | Phase 8 |
 
 ## 3. Phases
 
@@ -299,6 +301,9 @@ repeat. Money set aside per AI call is under $0.0008, about eight times the expe
 minutes: 49 deadlines, 118 heartbeats, 70 answers, 10 reads. That is 4.3 a phone a minute, in line with Phase 4's 3.6 for
 a slower game. A phone reads once when its channel opens and again only after a gap. Rematch costs 2–3 requests.
 
+**Phase 8 adds no recurring cost:** no request, message, database call, image or sound file. 11.6 KB gzipped of code, on
+this page only.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
 Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D45); past that, raise it or accept local
@@ -477,7 +482,8 @@ As built: D41–D44 and the Phase 7 handoff.
 7. **Tests:** each phase per role; a scripted 10-client game against the real engine; kill and return mid-turn; two
    tabs of one player; clock skew ±30 s. Run `/verify` before the commit.
 
-### Phase 8 — Crowd animation, transitions, sound
+### Phase 8 — Crowd animation, transitions, sound (done 2026-11-30)
+As built: D48, D49 and the Phase 8 handoff. Not measured on a real Android phone (Phase 12).
 1. One canvas engine `components/crowd-sourced/fx/`: 100 little people, deterministic from the board seed, states
    idle / run to group / shrug / cheer / tilt / scatter. Study `components/venue-screen/fx/` (clock, quality, sprites);
    share code only if it stays clean, because that engine is for TVs. Vector-drawn, no image files.

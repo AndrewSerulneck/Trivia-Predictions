@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { transformWithEsbuild } from "vite";
 import { describe, expect, it } from "vitest";
 import { HEARTBEAT_MS, gameChannel, teamChannel } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -111,6 +113,41 @@ describe("the game screens", () => {
 
   it("stay in small files", () => {
     for (const file of code.filter((f) => f.startsWith("components/crowd-sourced/"))) expect(read(file).split("\n").length, file).toBeLessThan(400);
+  });
+});
+
+describe("the crowd's animation", () => {
+  const FX = "components/crowd-sourced/fx/";
+  const fx = code.filter((f) => f.startsWith(FX));
+  const shipped = fx.filter((f) => !/\/(DevMoments\.tsx|devGames\.ts)$/.test(f));
+
+  it("is loaded only by this game", () => {
+    expect(shipped.length).toBeGreaterThan(9);
+    const users = code.filter((f) => read(f).includes("components/crowd-sourced/fx/"));
+    expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual([]);
+    // From the TV's effects it takes the frame timer and nothing else.
+    for (const f of fx) expect([...read(f).matchAll(/from "(@\/components\/venue-screen[^"]*)"/g)].map((m) => m[1]).filter((x) => !x.endsWith("/fxQuality")), f).toEqual([]);
+  });
+
+  it("is small: under 60 KB gzipped, with no picture or sound file", { timeout: 30_000 }, async () => {
+    const parts = await Promise.all(shipped.map(async (f) => (await transformWithEsbuild(read(f), f, { minify: true, jsx: "automatic" })).code));
+    expect(gzipSync(parts.join("\n")).length).toBeLessThan(60 * 1024);
+    for (const f of fx) expect(read(f), f).not.toMatch(/\.(png|jpe?g|webp|svg|gif|mp3|wav|ogg|m4a)\b|new Image\(|new Audio\(|decodeAudioData/);
+  });
+
+  it("only follows the game: it asks for nothing, and no deadline knows of it", () => {
+    for (const f of shipped) expect(read(f), f).not.toMatch(/fetch\(|useDeadline|usePrivateChannel|crowdSourced\/client|\.(submit|suggest|advance)\(/);
+    for (const name of ["useDeadline", "useCrowdSourcedGame", "usePrivateChannel"]) expect(read(`components/crowd-sourced/${name}.ts`), name).not.toMatch(/crowd-sourced\/fx|useStageFx/);
+  });
+
+  it("is seeded, never random", () => {
+    for (const f of fx) expect(read(f), f).not.toMatch(/Math\.random|crypto/);
+  });
+
+  it("the dev panel is left out of a production build", () => {
+    expect(containing(/fx\/DevMoments"/)).toEqual(["components/crowd-sourced/CrowdSourced.tsx"]);
+    expect(read("components/crowd-sourced/CrowdSourced.tsx")).toMatch(/process\.env\.NODE_ENV === "development"\s*\?\s*dynamic\(\(\) => import\("@\/components\/crowd-sourced\/fx\/DevMoments"\)/);
+    expect(read("app/crowd-sourced/page.tsx")).toContain('process.env.NODE_ENV === "development" && moments !== undefined');
   });
 });
 

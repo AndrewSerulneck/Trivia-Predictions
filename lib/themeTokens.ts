@@ -285,8 +285,7 @@ export const GAME_THEME = {
     offline:   "rounded-2xl bg-amber-400 text-[#1C1300]",
     stageFill: "bg-[#22081A]",
     stageText: "text-[#FFF8E7]",
-    personLit: "fill-[#FFF1C9]",
-    personNew: "fill-lime-300",
+    takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
   },
   /** Predictions — "The Oracle": slate-950→deep navy→sky */
   predictions: {

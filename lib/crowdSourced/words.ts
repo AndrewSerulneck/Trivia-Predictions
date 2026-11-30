@@ -291,11 +291,11 @@ export const teamsUp = (view: PublicView): TeamId[] => {
   return [teamOf(view, board.activeSeatId) ?? board.holder];
 };
 
-/** Which way the stage leans: toward the team with the Swing. */
+/** Which way the stage leans: toward the team with the Swing, from the third miss on. */
 export const leaning = (view: PublicView): TeamId | null => {
   const { board, phase } = view;
   if (!board?.holder) return null;
-  const swinging = phase === "swing" || phase === "swing_result" || (phase === "judging" && askedBy(view) === "swing");
+  const swinging = (phase === "turn_result" && missesLeft(board) === 0 && !board.paid) || phase === "swing" || phase === "swing_result" || (phase === "judging" && askedBy(view) === "swing");
   return swinging ? otherSide(board.holder) : null;
 };
 

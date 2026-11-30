@@ -147,8 +147,9 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 - **Design: minimal and simple** — fewest words, colors and elements; one focal point, one accent
   (`design-system/hightop-challenge-design-system/project/README.md`).
 - **Styling:** Tailwind only; no custom CSS, CSS modules or inline `style={{}}`. Tokens in `lib/themeTokens.ts`.
-  Exceptions: `components/venue-screen/*` (dynamic/animated values; tokens `lib/venueScreenBrand.ts`) and
-  `components/category-blitz/LetterDieRoll.tsx` (per-frame ref writes).
+  Exceptions: `components/venue-screen/*` (dynamic/animated values; tokens `lib/venueScreenBrand.ts`),
+  `components/category-blitz/LetterDieRoll.tsx` (per-frame ref writes) and `components/crowd-sourced/fx/*` (canvas
+  drawing, Web Animations and number writes through refs; still no inline styles).
 - **No text under 12px anywhere** (`lib/textSizeFloor.ts`, `tests/text-size-floor-contract.test.ts`). Use the scale
   (`text-caption` 12px, `text-footnote` 13px). Inside a venue game use those, not `text-xs`/`text-sm` (inflated there).
 - Nunito is the only website font; one loader, `components/ui/HightopLoader.tsx`.

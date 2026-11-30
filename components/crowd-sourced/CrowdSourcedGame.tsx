@@ -1,5 +1,7 @@
 "use client";
 
+import { Takeover } from "@/components/crowd-sourced/fx/Takeover";
+import { useStageFx } from "@/components/crowd-sourced/fx/useStageFx";
 import { GameFrame } from "@/components/crowd-sourced/GameFrame";
 import { DuoPhase } from "@/components/crowd-sourced/phases/DuoPhase";
 import { FinishPhase } from "@/components/crowd-sourced/phases/FinishPhase";
@@ -46,7 +48,7 @@ export const CrowdSourcedGame = ({
   offsetMs: number;
   offline: boolean;
   message: string | null;
-  /** What just happened, to play once. Phase 8 animates it. */
+  /** What just happened, to play once. */
   moments: readonly string[];
   onBack: () => void;
   onSubmit: (text: string) => Promise<Sent>;
@@ -55,20 +57,22 @@ export const CrowdSourcedGame = ({
   onLobby: () => void;
 }) => {
   const compact = useGameFrame();
+  const { root, stage, takeover, skip } = useStageFx(game, moments, offsetMs);
   const { phase } = game.view;
   const words = wordsFor(game);
   const Asking = PHASES[phase];
   return (
-    <div data-moments={moments.join(" ") || undefined}>
+    <div ref={root} data-moments={moments.join(" ") || undefined} onPointerDownCapture={skip}>
       <p aria-live="polite" className="sr-only">
         {announcement(game)}
       </p>
-      <GameFrame game={game} words={words} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
+      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
         {phase === "complete" ? <FinishPhase game={game} onRematch={onRematch} onLobby={onLobby} /> : null}
         <Notice>{message}</Notice>
       </GameFrame>
+      {takeover ? <Takeover game={game} offsetMs={offsetMs} onDone={takeover.onDone} /> : null}
     </div>
   );
 };

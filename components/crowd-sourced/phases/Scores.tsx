@@ -8,7 +8,7 @@ const THEME = GAME_THEME.crowdSourced;
 
 /** Both scores, big: halftime and the finish. */
 export const Scores = ({ game: { view, me } }: { game: GameNow }) => (
-  <div className="grid shrink-0 grid-cols-2 gap-2.5 text-center">
+  <div data-fx="totals" className="grid shrink-0 grid-cols-2 gap-2.5 text-center">
     {TEAM_IDS.map((team) => (
       <div key={team} className={`px-2 py-2.5 ${THEME.panel}`}>
         <p className={`flex items-center justify-center gap-1.5 text-[15px] font-extrabold ${THEME.teams[team].text}`}>

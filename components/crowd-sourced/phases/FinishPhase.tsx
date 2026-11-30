@@ -32,7 +32,7 @@ export const FinishPhase = ({
   };
   return (
     <>
-      <div className="flex shrink-0 flex-col items-center gap-0.5 text-center">
+      <div data-fx="title" className="flex shrink-0 flex-col items-center gap-0.5 text-center">
         <h1 className={`text-[34px] font-black leading-[1.1] min-[380px]:text-[40px] ${THEME.tone[tone]}`}>{title}</h1>
         <p className={`text-[16px] font-bold min-[380px]:text-[18px] ${THEME.sub}`}>{sub}</p>
       </div>
