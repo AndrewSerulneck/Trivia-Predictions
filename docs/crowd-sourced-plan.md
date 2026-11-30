@@ -1,8 +1,9 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0 and 3 done.** Phase 3 is the rules engine: pure code in `lib/crowdSourced/`, nothing uses
-it yet. Committed locally on `feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_3_HANDOFF.md`.
-**Next:** Phase 2, then 4. **Andrew:** §10 questions 3 (scoring) and 4 (questions).
+**Status (2026-11-30): Phases 0, 2 and 3 done.** The rules engine (`lib/crowdSourced/`) and the sheet-to-boards pipeline
+(`scripts/crowd-sourced-build-boards.cjs`) exist; nothing in the app uses them and there are no boards yet. Committed
+locally on `feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_2_HANDOFF.md`.
+**Next:** Phase 4. **Andrew:** survey answers (any time before launch); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -53,6 +54,9 @@ with no host and no schedule.
 | D23 | Andrew rejected the first tutorial cards (not useful or understandable). Replaced by six cards that each **show** one rule with a worked example; the first is tappable (Phase 9). Players see "round", never "board" | Andrew, 2026-11-30; design is planning's |
 | D24 | Andrew asked to start with old Family Feud survey questions. Not done: the show's questions and answers are its content (§4, §6, D10, D13). Instead: 40 original candidates, plainer and quicker, in `docs/crowd-sourced-question-candidates.md`. Andrew picks; kept ones become `cs-201` and up | Andrew asked 2026-11-30; answer is planning's |
 | D25 | Details §5 left open, settled in Phase 3: suggestions live outside the game state; when the player who is up leaves, a teammate takes over on the same clock with the same retries; an answer already on the stage can be retried in the Swing too; judging time is never charged to the player; the "AI unavailable" retry covers turns and the Swing only (a retry in Tip-Off or Closing Time would show others' answers); an answer somebody gave is worth at least 1 point and a board never totals more than 100; popularity compares people, not rounded points; the first-board coin is seeded; a ninth question is drawn only as the tiebreaker | Phase 3 |
+| D26 | Questions and their style stay as they are for now; worked on later. Nothing was added from the 40 candidates or dropped | Andrew, 2026-11-30 |
+| D27 | Scoring stays (×1 ×1 ×2 ×2 ×3, Closing Time ×2). Judge it in testing and adjust if the game isn't liked | Andrew, 2026-11-30 |
+| D28 | Pipeline details settled in Phase 2: running the build with `--write` is the review step; board answer ids are `a1`–`a7` by rank, so they give nothing away; the word list leaves off only unmistakable words and marks doubtful ones `CHECK THIS`; raw answers fill only empty rows | Phase 2 |
 
 ## 3. Phases
 
@@ -181,6 +185,16 @@ For each question fill in:
 Raw, ungrouped answers are fine too: Andrew can send them in any form and an agent groups and counts them (Phase 2),
 never adding an answer. Don't rename or renumber `id`. New questions go at the bottom with the next number.
 
+**From answers to boards** (the script's header lists every flag). Nothing is written without `--write`:
+1. Raw answers only: put the files in `data/crowd-sourced/raw/` (never committed). `npm run crowd-sourced:build --
+   --raw=<file> --source="…" --collected-on=<date> --write` makes `starter-questions.proposed.csv`; copy its rows into
+   the sheet.
+2. Optional: `npm run crowd-sourced:suggest -- [--raw=<file>] --write` (paid, cents; needs `.env.local`) adds merges
+   marked `proposed` to `groupings.json`. A person changes each to `approved` or `rejected`. For raw files, do this
+   before step 1.
+3. `npm run crowd-sourced:build`: read every board. List any answer to leave off under `rejected` in `groupings.json`.
+4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
+
 ### What makes a board playable
 
 - At least **4 answers**, so there's something to play. The 7 most popular go on the board. **No minimum number of
@@ -267,10 +281,12 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
-3. **Scoring (before Phase 9 writes the tutorial):** Phase 3's simulation says Closing Time decides only 6.5% of games
-   (the plan wants 10–50%) and 41% are blowouts (one team doubles the other). Proposal: boards ×1 ×1 ×1 ×2 ×2 and
-   Closing Time ×3. Simulated: decides 12%, blowouts 33%, same length. Nothing was changed. See the Phase 3 handoff §5.
-4. **Questions (D24):** which of the 40 candidates to keep, and which `cs-` numbers to drop.
+
+**Later (not blocking):**
+- Scoring (D27). Phase 3's simulation says Closing Time decides only 6.5% of games (the plan wants 10–50%) and 41% are
+  blowouts (one team doubles the other). Proposal if testing agrees: boards ×1 ×1 ×1 ×2 ×2 and Closing Time ×3
+  (simulated: 12% and 33%, same length). See the Phase 3 handoff §5.
+- Questions and style (D24, D26): the 40 candidates, and which `cs-` numbers to drop.
 
 Answered: points (D18), number of people (D16), age rating (D19), look (D20).
 
@@ -289,7 +305,8 @@ Andrew); source in `docs/crowd-sourced-mockups/project/`. Phases 6–9 build fro
 ### Phase 1 — Removed
 Andrew collects the answers (D9). Don't build a questionnaire page, response table or in-game survey question.
 
-### Phase 2 — Content pipeline
+### Phase 2 — Content pipeline (done 2026-11-30)
+As built: D28, §6 "From answers to boards" and the Phase 2 handoff. The rules are in `lib/crowdSourced/content/`.
 1. `scripts/crowd-sourced-build-boards.cjs`: read the CSV's current contents, normalize, group
    matching answers, apply §6, write `data/crowd-sourced/boards.json` (**canonical for play**; deterministic order).
    Dry run by default. Never writes the CSV.
@@ -449,7 +466,8 @@ answers leaking, forged channel messages, double pay, seat and presence races, j
 ### Phase 12 — Playtest and launch
 1. Agent: rehearse on a hidden venue with 2, 4 and 10 real phones (iPhone and Android, web and app). Write
    `docs/crowd-sourced-device-checklist.md`. Measure §8 against reality.
-2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list).
+2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list),
+   and decide scoring (D27) and question style (D26).
 3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game in 30 rehearsal games, name cleared, store
    rating answers updated (D19: up to 18+) **before** the flag goes on. Check what each store needs to apply a rating
    change, including whether it needs a new build, at the start of this phase.

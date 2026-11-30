@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseCsv } from "@/lib/crowdSourced/content/csv";
 import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 
 // docs/crowd-sourced-plan.md §4: mechanics are free to use, another show's expression isn't. Every phase that adds a
@@ -12,7 +13,10 @@ const files = (dir: string): string[] =>
       : readdirSync(dir).flatMap((name) => files(path.join(dir, name)))
     : [];
 
-const OURS = ["lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced", "data/crowd-sourced"];
+const OURS = [
+  "lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced",
+  "scripts/crowd-sourced-build-boards.cjs",
+];
 const BANNED = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,
   /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i, /\bname something\b/i,
@@ -24,6 +28,18 @@ describe("Crowd Sourced is our own game", () => {
   it("uses none of another show's words", () => {
     expect(ours.length).toBeGreaterThan(5);
     for (const file of ours) for (const banned of BANNED) expect(readFileSync(file, "utf8"), file).not.toMatch(banned);
+  });
+
+  // In the data only the questions and topics are our wording. What people answered is theirs, whatever words it uses.
+  it("asks its questions in its own words", () => {
+    const [header, ...rows] = parseCsv(readFileSync("data/crowd-sourced/starter-questions.csv", "utf8"));
+    const sheet = rows.flatMap((r) => [r[header.indexOf("topic")], r[header.indexOf("question")]]);
+    const published = existsSync("data/crowd-sourced/boards.json")
+      ? (JSON.parse(readFileSync("data/crowd-sourced/boards.json", "utf8")) as { topic: string; question: string }[])
+      : [];
+    const ourWords = [...sheet, ...published.flatMap((b) => [b.topic, b.question])];
+    expect(ourWords.length).toBeGreaterThanOrEqual(200);
+    for (const text of ourWords) for (const banned of BANNED) expect(text).not.toMatch(banned);
   });
 });
 

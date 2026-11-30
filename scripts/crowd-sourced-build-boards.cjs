@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/**
+ * Crowd Sourced: the survey sheet → playable boards (docs/crowd-sourced-plan.md Phase 2). The rules are in
+ * lib/crowdSourced/content/; this file only reads and writes.
+ *
+ * Reads  data/crowd-sourced/starter-questions.csv   (never written)
+ *        data/crowd-sourced/groupings.json          (approved merges and left-off answers)
+ * Writes data/crowd-sourced/boards.json             (canonical for play)
+ *
+ * Nothing is written without --write.
+ *
+ *   npm run crowd-sourced:build                         show every board that would be published
+ *   npm run crowd-sourced:build -- --write              publish them to boards.json
+ *   npm run crowd-sourced:status                        counts only
+ *
+ * Ungrouped answers → starter-questions.proposed.csv, to copy into the sheet:
+ *   npm run crowd-sourced:build -- --raw=answers.csv [--source="Reddit form"] [--collected-on=2026-12-10] [--write]
+ *   npm run crowd-sourced:build -- --raw=answers.txt --question=cs-106 [--write]
+ *
+ * AI merge suggestions → groupings.json as "proposed" (paid, well under $0.10 for 100 questions):
+ *   npm run crowd-sourced:suggest -- [--raw=…] [--question=cs-106]             the cost first
+ *   npm run crowd-sourced:suggest -- [--raw=…] [--question=cs-106] --write     ask, and save
+ *
+ * Other flags: --max-dollars=0.25  --dir=<data folder>
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const { readSheet, buildBoards, serializeBoards, boardChanges, statusText } = require("@/lib/crowdSourced/content/boards");
+const { formatCsv } = require("@/lib/crowdSourced/content/csv");
+const { groupAnswers, parseGroupings } = require("@/lib/crowdSourced/content/groupings");
+const { normalizeAnswer } = require("@/lib/crowdSourced/content/normalize");
+const { mergeRaw, proposeSheet, readRawList, readRawTable } = require("@/lib/crowdSourced/content/raw");
+const { SUGGEST_MODEL, runSuggestions, suggestPlan } = require("@/lib/crowdSourced/content/suggest");
+
+const parseArgs = (argv) => {
+  const args = {
+    write: false, status: false, suggest: false, raw: [], question: "", source: "", collectedOn: "",
+    dir: path.join(__dirname, "..", "data", "crowd-sourced"), maxDollars: 0.25,
+  };
+  const values = { "--question": "question", "--source": "source", "--collected-on": "collectedOn", "--dir": "dir" };
+  for (const raw of argv) {
+    const [flag, ...rest] = raw.split("=");
+    const value = rest.join("=");
+    if (raw === "--write") args.write = true;
+    else if (raw === "--status") args.status = true;
+    else if (raw === "--suggest") args.suggest = true;
+    else if (flag === "--raw" && value) args.raw.push(value);
+    else if (flag === "--max-dollars" && Number(value) > 0) args.maxDollars = Number(value);
+    else if (values[flag] && value) args[values[flag]] = value;
+    // A mistyped --write must not pass as a dry run.
+    else throw new Error(`Unknown option: ${raw}`);
+  }
+  if (args.status && (args.write || args.suggest || args.raw.length)) throw new Error("--status takes no other action.");
+  return args;
+};
+
+const readIf = (file, fallback) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : fallback);
+
+const printBoards = ({ reports }, only) => {
+  for (const report of reports.filter((r) => r.state !== "waiting" && (!only || r.id === only))) {
+    console.log(`\n${report.id} [${report.state}] ${report.question}`);
+    for (const a of report.answers) {
+      const note = a.leftOff ? `left off (${a.leftOff})` : a.onBoard ? (a.check ? "CHECK THIS" : "") : "not in the top answers";
+      const also = a.aliases.length ? ` = ${a.aliases.join(", ")}` : "";
+      console.log(`  ${String(a.people).padStart(4)}  ${a.label}${also}${note ? `   <- ${note}` : ""}`);
+    }
+    if (report.pending) console.log(`  ${report.pending} suggested merge(s) waiting in groupings.json`);
+  }
+};
+
+const readRaw = (args, sheet) => {
+  const read = mergeRaw(args.raw.map((file) => {
+    const text = fs.readFileSync(file, "utf8");
+    return args.question ? readRawList(text, args.question) : readRawTable(text, sheet);
+  }));
+  if (!Object.keys(read.answers).length) {
+    throw new Error("No column matches a question id or its wording. For a plain list, add --question=cs-…");
+  }
+  return read;
+};
+
+const suggest = async (args, sheet, groupings, raw, file) => {
+  const items = sheet.rows
+    .filter((row) => !args.question || row.id === args.question)
+    .map((row) => {
+      const counted = raw
+        ? (raw.answers[row.id] ?? []).filter((a) => normalizeAnswer(a)).map((spelling) => ({ spelling, people: 1 }))
+        : row.answers;
+      const open = groupAnswers(counted, groupings[row.id]).filter((a) => a.leftOff === null);
+      return { id: row.id, question: row.question, answers: open.map((a) => a.label) };
+    });
+  const plan = suggestPlan(items);
+  console.log(`${SUGGEST_MODEL}: ${plan.calls.length} question(s), at most $${plan.maxDollars.toFixed(4)}.`);
+  if (!args.write || !plan.calls.length) {
+    if (plan.calls.length) console.log("Nothing sent. Add --write to ask and save.");
+    return;
+  }
+  const result = await runSuggestions(items, groupings, { apiKey: process.env.OPENAI_API_KEY, budgetDollars: args.maxDollars });
+  if (result.proposed) fs.writeFileSync(file, `${JSON.stringify(result.groupings, null, 2)}\n`);
+  console.log(`${result.proposed} merge(s) proposed. Spent about $${result.dollars.toFixed(4)}.`);
+  for (const failure of result.failures) console.log(`  failed ${failure}`);
+  if (result.stopped) console.log(`Stopped early: ${result.stopped}.`);
+  if (result.proposed) console.log(`Change "proposed" to "approved" or "rejected" in ${file}.`);
+  if (result.failures.length || result.stopped) process.exitCode = 1;
+};
+
+const main = async () => {
+  const args = parseArgs(process.argv.slice(2));
+  const sheetPath = path.join(args.dir, "starter-questions.csv");
+  const groupingsPath = path.join(args.dir, "groupings.json");
+  const boardsPath = path.join(args.dir, "boards.json");
+  const proposedPath = path.join(args.dir, "starter-questions.proposed.csv");
+
+  const sheet = readSheet(fs.readFileSync(sheetPath, "utf8"));
+  const groupings = parseGroupings(readIf(groupingsPath, ""));
+  if (sheet.problems.length) {
+    console.log(`Fix these rows in the sheet. Nothing was written.\n  ${sheet.problems.join("\n  ")}`);
+    process.exitCode = 1;
+    if (!args.status) return;
+  }
+  if (args.question && !sheet.rows.some((r) => r.id === args.question)) throw new Error(`No question ${args.question}.`);
+
+  const raw = args.raw.length ? readRaw(args, sheet) : null;
+  if (raw?.ignored.length) console.log(`Columns ignored: ${raw.ignored.join(", ")}`);
+  if (args.suggest) return suggest(args, sheet, groupings, raw, groupingsPath);
+
+  if (raw) {
+    const proposal = proposeSheet(sheet, raw.answers, groupings, { source: args.source, collectedOn: args.collectedOn });
+    for (const note of proposal.notes) console.log(note);
+    const proposed = readSheet(formatCsv(proposal.cells));
+    printBoards(buildBoards(proposed.rows.filter((r) => proposal.filled.includes(r.id)), groupings));
+    console.log(`\n${proposal.filled.length} row(s) filled.`);
+    if (!args.write) console.log("Dry run. Add --write to save the proposed sheet.");
+    else if (proposal.filled.length) {
+      fs.writeFileSync(proposedPath, formatCsv(proposal.cells));
+      console.log(`Saved ${proposedPath}. Check it, then copy its rows into the sheet.`);
+    }
+    return;
+  }
+
+  const build = buildBoards(sheet.rows, groupings);
+  if (args.status) {
+    console.log(statusText(build));
+  } else {
+    printBoards(build, args.question);
+    console.log(`\n${statusText(build)}`);
+  }
+  for (const warning of build.warnings) console.log(warning);
+  if (args.status) return;
+
+  const changes = boardChanges(JSON.parse(readIf(boardsPath, "[]")), build.boards);
+  for (const [name, ids] of Object.entries(changes)) if (ids.length) console.log(`${name}: ${ids.join(", ")}`);
+  if (!args.write) console.log("Dry run. Read every board above, then add --write to publish boards.json.");
+  else {
+    fs.writeFileSync(boardsPath, serializeBoards(build.boards));
+    console.log(`Saved ${build.boards.length} board(s) to ${boardsPath}.`);
+  }
+};
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});
