@@ -1,0 +1,250 @@
+import { createGame, isOver, phaseKey, reduce, teamSeats, turnKey } from "@/lib/crowdSourced/engine";
+import { seededRandom } from "@/lib/crowdSourced/random";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { boardAnswers, boardPoints } from "@/lib/crowdSourced/scoring";
+import { addSuggestion, EMPTY_SUGGESTIONS, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
+import { publicView, seatView } from "@/lib/crowdSourced/view";
+import type { Board, Effect, GameEvent, GameState, TeamId, Verdict } from "@/lib/crowdSourced/types";
+
+// Made-up content. Every hidden word starts with "HIDDEN" and every typed word with "TYPED", so a leak is a text search.
+export const makeBoard = (id: string, people: number[], extra: Partial<Board> = {}): Board => ({
+  id,
+  question: `Question ${id}?`,
+  style: "standard",
+  topic: `topic ${id}`,
+  people: 100,
+  answers: people.map((n, i) => ({ id: `${id}-a${i + 1}`, label: `HIDDEN ${id} ${i + 1}`, aliases: [`HIDDENALIAS ${id} ${i + 1}`], people: n })),
+  ...extra,
+});
+
+export const makeGameBoards = (seed: number): { boards: Board[]; closingBoards: Board[] } => {
+  const random = seededRandom(seed);
+  const all = Array.from({ length: RULES.boardsPerGame + RULES.closingQuestions + 1 }, (_, n) => {
+    const count = 4 + Math.floor(random() * 4);
+    const asked = 20 + Math.floor(random() * 180);
+    const weights = Array.from({ length: count }, (_x, i) => (1 / (i + 1.5)) * (0.7 + random() * 0.6));
+    const sum = weights.reduce((a, b) => a + b, 0) * (1.05 + random() * 0.25);
+    return makeBoard(`b${n + 1}`, weights.map((w) => Math.max(1, Math.floor((w / sum) * asked))), { people: asked });
+  });
+  return { boards: all.slice(0, RULES.boardsPerGame), closingBoards: all.slice(RULES.boardsPerGame) };
+};
+
+export interface SimOptions {
+  seed: number;
+  sizes: [number, number];
+  skill?: [number, number];
+  /** Leaving, dropping, crashed judges, unsafe text, stale and repeated events. */
+  chaos?: boolean;
+  /** Check every seat's view after every event (slow). Otherwise the public view and one seat. */
+  checkAllViews?: boolean;
+}
+
+export interface SimReport {
+  final: GameState;
+  minutes: number;
+  beforeClosing: Record<TeamId, number> | null;
+  events: number;
+  problems: string[];
+}
+
+/** Every string the views may show right now, worked out separately from view.ts. */
+const leakProblems = (state: GameState, log: SuggestionLog, seatIds: string[]): string[] => {
+  const problems: string[] = [];
+  const allowed = new Set<string>();
+  const b = state.board;
+  if (b) {
+    const content = state.boards[b.index];
+    const open = state.phase === "board_reveal" || state.phase === "halftime";
+    for (const a of boardAnswers(content)) if (open || b.revealed.some((r) => r.answerId === a.id)) allowed.add(a.label);
+  }
+  const closingOpen = state.closing && (state.phase === "closing_reveal" || state.phase === "complete") && state.closing.result;
+  if (state.closing && closingOpen) for (const a of state.closingBoards[state.closing.index].answers) allowed.add(a.label);
+  const typedOk = new Set<string>();
+  for (const j of b?.tipOffResult?.judged ?? []) if (!j.unsafe) typedOk.add(j.text);
+  if (closingOpen) for (const j of state.closing?.result?.judged ?? []) if (!j.unsafe) typedOk.add(j.text);
+  for (const r of [b?.turnResult, b?.swingResult]) if (r?.text) typedOk.add(r.text);
+
+  const scan = (json: string, mine: ReadonlySet<string>, who: string): void => {
+    for (const match of json.match(/HIDDEN[^"]*/g) ?? []) if (!allowed.has(match)) problems.push(`${who} saw ${match} in ${state.phase}`);
+    for (const match of json.match(/TYPED[^"]*/g) ?? []) if (!typedOk.has(match) && !mine.has(match)) problems.push(`${who} saw ${match} in ${state.phase}`);
+    if (/b\d+-a\d/.test(json)) problems.push(`${who} saw an answer id in ${state.phase}`);
+    if (json.includes('"seed"')) problems.push(`${who} saw the seed`);
+  };
+  scan(JSON.stringify(publicView(state)), new Set(), "everyone");
+  for (const id of seatIds) {
+    const seat = state.seats.find((s) => s.id === id);
+    const mine = new Set<string>();
+    const key = turnKey(state);
+    for (const s of log.items) if (key && log.turnKey === key && s.team === seat?.team) mine.add(s.text);
+    const own = [...(state.judging?.submissions ?? []), ...(b?.tipOff ?? []), ...(state.closing?.submissions ?? [])];
+    for (const x of own) if (x.seatId === id) mine.add(x.text);
+    scan(JSON.stringify(seatView(state, id, log)), mine, id);
+  }
+  return problems;
+};
+
+export const playGame = (options: SimOptions): SimReport => {
+  const random = seededRandom(options.seed);
+  const skill = options.skill ?? [0.5, 0.5];
+  let now = 1_000_000;
+  let state = createGame({ seed: options.seed, nowMs: now });
+  let log = EMPTY_SUGGESTIONS;
+  let events = 0;
+  let texts = 0;
+  let beforeClosing: Record<TeamId, number> | null = null;
+  const problems: string[] = [];
+  const gone = new Set<string>();
+  const verdictFor = new Map<string, Verdict>();
+  const paid = new Map<number, string>();
+
+  const seen = (): Record<string, number> =>
+    Object.fromEntries(state.seats.filter((s) => !s.left && !gone.has(s.id)).map((s) => [s.id, now]));
+
+  const send = (event: GameEvent): Effect[] => {
+    const previous = state;
+    const { state: next, effects, reason } = reduce(state, { ...event, seen: seen() }, now);
+    events += 1;
+    if (reason) {
+      if (next !== previous) problems.push(`a rejected ${event.type} changed the state`);
+      if (effects.length) problems.push(`a rejected ${event.type} had effects`);
+      return [];
+    }
+    if (next.version !== previous.version + 1) problems.push(`version went ${previous.version} to ${next.version}`);
+    if (next.step < previous.step) problems.push("step went down");
+    for (const team of ["regulars", "walk_ins"] as const) {
+      if (!Number.isInteger(next.scores[team])) problems.push("score is not an integer");
+      if (next.scores[team] < previous.scores[team]) problems.push("score went down");
+    }
+    // The pot moves once per board, all of it, and only when `paid` is stamped.
+    const gained = next.scores.regulars + next.scores.walk_ins - previous.scores.regulars - previous.scores.walk_ins;
+    if (next.board?.paid && !(previous.board?.index === next.board.index && previous.board.paid)) {
+      const key = next.board.index;
+      const points = boardPoints(next.boards[key]);
+      const pot = next.board.revealed.reduce((sum, r) => sum + points[r.answerId], 0) * RULES.boardMultipliers[key];
+      if (paid.has(key)) problems.push(`board ${key + 1} paid twice`);
+      if (gained !== pot || next.board.paid.points !== pot) problems.push(`board ${key + 1} paid ${gained}, pot was ${pot}`);
+      paid.set(key, next.board.paid.team);
+    } else if (gained !== 0 && next.phase !== "closing_reveal") {
+      problems.push(`score moved in ${next.phase}`);
+    }
+    if (next.phase === "closing_intro" && !beforeClosing) beforeClosing = { ...next.scores };
+    state = next;
+    const ids = options.checkAllViews ? state.seats.map((s) => s.id) : [];
+    if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids));
+    if (options.chaos && random() < 0.02) state = JSON.parse(JSON.stringify(state)) as GameState;
+    return effects;
+  };
+
+  const skillOf = (team: TeamId): number => skill[team === "regulars" ? 0 : 1];
+
+  const prepareVerdict = (id: string, team: TeamId): void => {
+    const ask = state.phase;
+    const board = state.board ? state.boards[state.board.index] : state.closingBoards[state.closing?.index ?? 0];
+    const answers = boardAnswers(board);
+    const revealed = new Set(state.board?.revealed.map((r) => r.answerId) ?? []);
+    const left = answers.filter((a) => !revealed.has(a.id));
+    const roll = random();
+    // Guessed pace, the same shape as docs/crowd-sourced-mockups/tools/sim2.cjs: easier while more is hidden.
+    const hitChance = Math.min(0.95, (0.44 + 0.56 * skillOf(team)) * Math.pow(left.length / answers.length, 0.55) * (ask === "turn" || ask === "swing" ? 1 : 0.85));
+    if (options.chaos && roll > 0.985) verdictFor.set(id, { kind: "unsafe" });
+    else if (options.chaos && roll > 0.97) verdictFor.set(id, { kind: "none", degraded: true });
+    else if (options.chaos && roll > 0.96) verdictFor.set(id, { kind: "match", answerId: "not-on-this-board" });
+    else if (revealed.size > 0 && roll > 0.93) verdictFor.set(id, { kind: "match", answerId: [...revealed][0] });
+    else if (roll < hitChance && left.length > 0) {
+      const weights = left.map((a) => a.people);
+      let pick = random() * weights.reduce((a, b) => a + b, 0);
+      const at = weights.findIndex((w) => (pick -= w) <= 0);
+      verdictFor.set(id, { kind: "match", answerId: left[Math.max(0, at)].id });
+    } else verdictFor.set(id, { kind: "none" });
+  };
+
+  const answer = (seatId: string): Effect[] => {
+    const seat = state.seats.find((s) => s.id === seatId);
+    const id = `s${(texts += 1)}`;
+    if (seat) prepareVerdict(id, seat.team);
+    return send({ type: "submit", seatId, phaseKey: phaseKey(state), submissionId: id, text: `TYPED ${texts}` });
+  };
+
+  const runEffects = (effects: Effect[]): void => {
+    for (const effect of effects) {
+      if (effect.type !== "judge") continue;
+      if (options.chaos && random() < 0.02) continue; // the judge crashed; a phone's deadline recovers it
+      now += 300 + Math.floor(random() * 1500);
+      const verdicts = Object.fromEntries(effect.judging.submissions.map((s) => [s.id, verdictFor.get(s.id) ?? { kind: "none" as const }]));
+      send({ type: "verdict", judgingId: effect.judging.id, verdicts });
+      if (options.chaos && random() < 0.1) send({ type: "verdict", judgingId: effect.judging.id, verdicts });
+    }
+  };
+
+  const chaosStep = (): void => {
+    if (!options.chaos || state.seats.length === 0) return;
+    const roll = random();
+    const seat = state.seats[Math.floor(random() * state.seats.length)];
+    if (roll < 0.01) send({ type: "leave", seatId: seat.id });
+    else if (roll < 0.03) gone.add(seat.id);
+    else if (roll < 0.06) {
+      gone.delete(seat.id);
+      send({ type: "join", seatId: seat.id, team: seat.team });
+    } else if (roll < 0.08) send({ type: "submit", seatId: seat.id, phaseKey: phaseKey(state), submissionId: `odd${texts}`, text: "TYPED odd" });
+    else if (roll < 0.09) send({ type: "deadline", phaseKey: `${state.phase}:${state.step - 1}` });
+    else if (roll < 0.1) send({ type: "join", seatId: "stranger", team: "regulars" });
+    else if (roll < 0.12) send({ type: "presence", acted: seat.id });
+  };
+
+  options.sizes.forEach((size, t) => {
+    for (let i = 0; i < size; i += 1) {
+      send({ type: "join", seatId: `${t ? "w" : "r"}${i + 1}`, team: t ? "walk_ins" : "regulars" });
+    }
+  });
+  const startedAt = now;
+  send({ type: "start", seatId: "r1", ...makeGameBoards(options.seed) });
+
+  const think = (limitMs: number): number => {
+    const n = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+    return options.chaos && random() < 0.04 ? limitMs + 1 : Math.max(2000, Math.min(limitMs + 1, 13_000 + 6000 * n));
+  };
+
+  for (let guard = 0; guard < 3000 && !isOver(state); guard += 1) {
+    chaosStep();
+    if (isOver(state)) break;
+    const key = phaseKey(state);
+    const limit = Math.max(0, (state.deadlineAt ?? now) - now);
+    let waiting: string[] = [];
+    if (state.phase === "tip_off" && state.board) waiting = [state.board.openers.regulars, state.board.openers.walk_ins];
+    else if (state.phase === "turn" && state.board?.turn) waiting = [state.board.turn.seatId];
+    else if (state.phase === "swing" && state.board?.swing) waiting = [state.board.swing.seatId];
+    else if (state.phase === "closing") waiting = state.seats.filter((s) => !s.left).map((s) => s.id);
+    waiting = waiting.filter((id) => !gone.has(id) && !state.seats.find((s) => s.id === id)?.left);
+
+    const turn = turnKey(state);
+    const up = state.seats.find((s) => s.id === waiting[0]);
+    if (turn && up && random() < 0.5) {
+      for (const mate of teamSeats(state, up.team)) {
+        log = addSuggestion(state, log, { id: `g${(texts += 1)}`, seatId: mate.id, turnKey: turn, text: `TYPED idea ${texts}` }, now).log;
+      }
+    }
+
+    const from = now;
+    const arrivals = waiting.map((id) => ({ id, at: from + think(limit) })).sort((a, b) => a.at - b.at);
+    for (const { id, at } of arrivals) {
+      if (phaseKey(state) !== key || at > from + limit) break;
+      now = Math.max(now, Math.round(at));
+      runEffects(answer(id));
+    }
+    if (phaseKey(state) !== key || isOver(state)) continue;
+    now = Math.max(now, (state.deadlineAt ?? now) + RULES.submitGraceMs);
+    const effects = send({ type: "deadline", phaseKey: key });
+    if (phaseKey(state) === key && !isOver(state)) problems.push(`stuck in ${key}`);
+    runEffects(effects);
+    if (problems.length > 20) break;
+  }
+
+  if (!isOver(state)) problems.push(`never ended (${state.phase})`);
+  if (state.phase === "complete") {
+    if (!state.result) problems.push("complete without a result");
+    if (state.result?.reason === "played" && paid.size !== RULES.boardsPerGame) problems.push(`${paid.size} boards paid`);
+    if (state.boardsFinished !== paid.size) problems.push("boardsFinished is wrong");
+  }
+  problems.push(...leakProblems(state, log, state.seats.map((s) => s.id)));
+  return { final: state, minutes: (now - startedAt) / 60_000, beforeClosing, events, problems };
+};

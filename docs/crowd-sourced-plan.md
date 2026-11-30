@@ -1,8 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phase 0 done. Plan amended with Andrew's answers of 2026-11-29 and 2026-11-30.** Look approved;
-tutorial cards and questions redone after Andrew's feedback (D22, D23). No game code yet. Committed locally on
-`feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_0_HANDOFF.md`. **Next:** Phase 2.
+**Status (2026-11-30): Phases 0 and 3 done.** Phase 3 is the rules engine: pure code in `lib/crowdSourced/`, nothing uses
+it yet. Committed locally on `feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_3_HANDOFF.md`.
+**Next:** Phase 2, then 4. **Andrew:** §10 questions 3 (scoring) and 4 (questions).
 
 ## 1. Summary for Andrew
 
@@ -51,6 +51,8 @@ with no host and no schedule.
 | D21 | Name: no exact live game mark or app found; kept. Backups: Popular Crowd, Bar Poll, Ask Around. Not legal advice | Phase 0 research |
 | D22 | Andrew rejected the first questions. New list `cs-101`–`cs-200` follows the rules in §6 "What makes a good question". `cs-001`–`cs-100` are retired and never reused | Andrew, 2026-11-30; rules are planning's |
 | D23 | Andrew rejected the first tutorial cards (not useful or understandable). Replaced by six cards that each **show** one rule with a worked example; the first is tappable (Phase 9). Players see "round", never "board" | Andrew, 2026-11-30; design is planning's |
+| D24 | Andrew asked to start with old Family Feud survey questions. Not done: the show's questions and answers are its content (§4, §6, D10, D13). Instead: 40 original candidates, plainer and quicker, in `docs/crowd-sourced-question-candidates.md`. Andrew picks; kept ones become `cs-201` and up | Andrew asked 2026-11-30; answer is planning's |
+| D25 | Details §5 left open, settled in Phase 3: suggestions live outside the game state; when the player who is up leaves, a teammate takes over on the same clock with the same retries; an answer already on the stage can be retried in the Swing too; judging time is never charged to the player; the "AI unavailable" retry covers turns and the Swing only (a retry in Tip-Off or Closing Time would show others' answers); an answer somebody gave is worth at least 1 point and a board never totals more than 100; popularity compares people, not rounded points; the first-board coin is seeded; a ninth question is drawn only as the tiebreaker | Phase 3 |
 
 ## 3. Phases
 
@@ -265,6 +267,10 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
+3. **Scoring (before Phase 9 writes the tutorial):** Phase 3's simulation says Closing Time decides only 6.5% of games
+   (the plan wants 10–50%) and 41% are blowouts (one team doubles the other). Proposal: boards ×1 ×1 ×1 ×2 ×2 and
+   Closing Time ×3. Simulated: decides 12%, blowouts 33%, same length. Nothing was changed. See the Phase 3 handoff §5.
+4. **Questions (D24):** which of the 40 candidates to keep, and which `cs-` numbers to drop.
 
 Answered: points (D18), number of people (D16), age rating (D19), look (D20).
 
@@ -298,7 +304,8 @@ Andrew collects the answers (D9). Don't build a questionnaire page, response tab
 6. **Tests:** sums conserved, the 4-answer rule, a 3-person board is allowed, rejected answers still in `people`, deterministic, CSV untouched, content
    word list. `boards.json` and the CSV are never imported by client code (contract test).
 
-### Phase 3 — Rules engine
+### Phase 3 — Rules engine (done 2026-11-30)
+As built: D25 and the Phase 3 handoff.
 1. `lib/crowdSourced/rules.ts` (numbers), `types.ts`, `engine.ts`, `scoring.ts`, `view.ts`, `selectBoards.ts`.
    Randomness is passed in as a seed.
 2. Phases: `lobby → board_intro → tip_off → tip_off_reveal → turn → judging → turn_result → swing → swing_result →

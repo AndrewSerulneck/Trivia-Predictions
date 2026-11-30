@@ -1,0 +1,776 @@
+import { describe, expect, it } from "vitest";
+import { createGame, phaseKey, reduce, turnKey } from "@/lib/crowdSourced/engine";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { addSuggestion, EMPTY_SUGGESTIONS, suggestionsFor } from "@/lib/crowdSourced/suggestions";
+import { publicView, seatView } from "@/lib/crowdSourced/view";
+import type { Board, Effect, GameEvent, GameState, Phase, Verdict } from "@/lib/crowdSourced/types";
+import { makeBoard } from "@/tests/helpers/crowdSourcedSim";
+
+const T0 = 1_000_000;
+const PEOPLE = [40, 25, 15, 10]; // points 40, 25, 15, 10
+const BOARDS = ["b1", "b2", "b3", "b4", "b5"].map((id) => makeBoard(id, PEOPLE));
+const CLOSING = ["b6", "b7", "b8", "b9"].map((id) => makeBoard(id, PEOPLE));
+
+/** Drives the engine like the server would. Everyone is present unless listed in `gone`. */
+class Game {
+  now = T0;
+  state: GameState;
+  reason: string | undefined;
+  effects: Effect[] = [];
+  gone = new Set<string>();
+  n = 0;
+
+  constructor(r = 2, w = 2, seed = 1) {
+    this.state = createGame({ seed, nowMs: T0 });
+    for (let i = 1; i <= Math.max(r, w); i += 1) {
+      if (i <= r) this.send({ type: "join", seatId: `r${i}`, team: "regulars" });
+      if (i <= w) this.send({ type: "join", seatId: `w${i}`, team: "walk_ins" });
+    }
+  }
+  send(event: GameEvent): this {
+    const seen = Object.fromEntries(this.state.seats.filter((s) => !s.left && !this.gone.has(s.id)).map((s) => [s.id, this.now]));
+    const out = reduce(this.state, { seen, ...event }, this.now);
+    this.state = out.state;
+    this.reason = out.reason;
+    this.effects = out.effects;
+    return this;
+  }
+  start(boards: Board[] = BOARDS, closingBoards: Board[] = CLOSING): this {
+    return this.send({ type: "start", seatId: this.state.hostSeatId ?? "", boards, closingBoards });
+  }
+  wait(ms: number): this {
+    this.now += ms;
+    return this;
+  }
+  /** Lets the clock run out. */
+  next(): this {
+    this.now = Math.max(this.now, (this.state.deadlineAt ?? this.now) + RULES.submitGraceMs);
+    return this.send({ type: "deadline", phaseKey: phaseKey(this.state) });
+  }
+  submit(seatId: string, text = "guess", key = phaseKey(this.state)): this {
+    this.n += 1;
+    return this.send({ type: "submit", seatId, phaseKey: key, submissionId: `s${this.n}`, text });
+  }
+  /** One verdict per pending answer, in order. A number is an answer's rank on the board. */
+  judge(...verdicts: (number | null | Verdict)[]): this {
+    const j = this.state.judging;
+    if (!j) throw new Error(`not judging: ${this.state.phase}`);
+    const map: Record<string, Verdict> = {};
+    j.submissions.forEach((s, i) => {
+      const v = verdicts[i] ?? null;
+      map[s.id] = typeof v === "number" ? { kind: "match", answerId: `${j.boardId}-a${v}` } : (v ?? { kind: "none" });
+    });
+    return this.send({ type: "verdict", judgingId: j.id, verdicts: map });
+  }
+  turn(v: number | null | Verdict): this {
+    const b = this.state.board;
+    const seat = (b?.swing ?? b?.turn)?.seatId ?? "";
+    return this.submit(seat).judge(v);
+  }
+  toTipOff(): this {
+    while (this.state.phase !== "tip_off") this.next();
+    return this;
+  }
+  /** First openers answer; the Regulars win with the 3rd answer unless told otherwise. */
+  tipOff(regulars: number | null = 3, walkIns: number | null = null): this {
+    this.toTipOff();
+    const o = this.board.openers;
+    return this.submit(o.regulars).submit(o.walk_ins).judge(regulars, walkIns);
+  }
+  toTurn(): this {
+    return this.tipOff().next();
+  }
+  miss(): this {
+    return this.turn(null).next();
+  }
+  toSwing(): this {
+    return this.toTurn().miss().miss().miss();
+  }
+  get board() {
+    if (!this.state.board) throw new Error("no board");
+    return this.state.board;
+  }
+  get phase(): Phase {
+    return this.state.phase;
+  }
+  /** Unlike comparing `phase`, doesn't make TypeScript think the phase can't change again. */
+  is(phase: Phase): boolean {
+    return this.state.phase === phase;
+  }
+  get up(): string | undefined {
+    return (this.board.swing ?? this.board.turn)?.seatId;
+  }
+  get pub() {
+    return publicView(this.state);
+  }
+}
+const started = (r = 2, w = 2, seed = 1): Game => new Game(r, w, seed).start();
+/** Plays all five boards with nobody scoring after the Tip-Off, so the Regulars win every 15-point pot. */
+const toClosing = (g: Game): Game => {
+  for (let i = 0; i < RULES.boardsPerGame; i += 1) {
+    g.toSwing().turn(null);
+    while (g.phase !== "board_reveal") g.next();
+    g.next();
+    if (g.is("halftime")) g.next();
+  }
+  return g;
+};
+const closingRound = (g: Game, verdicts: Record<string, number | null>): Game => {
+  g.next();
+  const ids = Object.keys(verdicts);
+  for (const id of ids) g.submit(id);
+  return g.judge(...ids.map((id) => verdicts[id]));
+};
+
+describe("lobby", () => {
+  it.each([1, 2, 3, 4, 5].flatMap((r) => [1, 2, 3, 4, 5].map((w) => [r, w])))("starts %i against %i", (r, w) => {
+    const g = started(r, w);
+    expect(g.phase).toBe("board_intro");
+    expect(g.state.deadlineAt).toBe(T0 + RULES.ms.boardIntro);
+  });
+
+  it("needs a player on each team", () => {
+    expect(new Game(2, 0).start().reason).toBe("team_empty");
+    expect(new Game(0, 1).start().reason).toBe("team_empty");
+  });
+
+  it("doesn't count an away player toward the start", () => {
+    const g = new Game(1, 1);
+    g.gone.add("w1");
+    g.wait(RULES.awayAfterMs + 1);
+    expect(g.start().reason).toBe("team_empty");
+  });
+
+  it("seats five a team, lets people switch sides, and refuses both when full", () => {
+    const g = new Game(5, 4);
+    expect(g.send({ type: "join", seatId: "x", team: "regulars" }).reason).toBe("full");
+    expect(g.send({ type: "switch_team", seatId: "w1", team: "regulars" }).reason).toBe("full");
+    expect(g.send({ type: "switch_team", seatId: "r1", team: "walk_ins" }).reason).toBeUndefined();
+    expect(g.state.seats.filter((s) => s.team === "walk_ins").map((s) => s.id)).toEqual(["w1", "w2", "w3", "w4", "r1"]);
+    expect(g.send({ type: "switch_team", seatId: "r1", team: "walk_ins" }).reason).toBe("no_change");
+  });
+
+  it("only the host starts, and the host passes on when they leave or go away", () => {
+    const g = new Game(2, 2);
+    expect(g.state.hostSeatId).toBe("r1");
+    expect(g.send({ type: "start", seatId: "w1", boards: BOARDS, closingBoards: CLOSING }).reason).toBe("not_host");
+    g.send({ type: "leave", seatId: "r1" });
+    expect(g.state.hostSeatId).toBe("w1");
+    g.gone.add("w1");
+    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    expect(g.state.hostSeatId).toBe("r2");
+  });
+
+  it("closes when the last player leaves, and when everyone has been gone a while", () => {
+    const g = new Game(1, 0).send({ type: "leave", seatId: "r1" });
+    expect(g.phase).toBe("abandoned");
+    const h = new Game(1, 1);
+    h.gone.add("r1").add("w1");
+    expect(h.wait(RULES.staleLobbyAfterMs - 1).send({ type: "presence" }).phase).toBe("lobby");
+    expect(h.wait(1).send({ type: "presence" }).phase).toBe("abandoned");
+  });
+
+  it("is closed to new players once the first board starts, and nobody can switch", () => {
+    const g = started();
+    expect(g.send({ type: "join", seatId: "new", team: "regulars" }).reason).toBe("started");
+    expect(g.send({ type: "switch_team", seatId: "r1", team: "walk_ins" }).reason).toBe("started");
+    expect(g.start().reason).toBe("started");
+  });
+
+  it.each<[string, Board[], Board[]]>([
+    ["too few boards", BOARDS.slice(1), CLOSING],
+    ["too few closing questions", BOARDS, CLOSING.slice(0, 2)],
+    ["a repeated board", BOARDS, [...CLOSING.slice(0, 3), BOARDS[0]]],
+    ["a three-answer board", [makeBoard("x", [5, 4, 3]), ...BOARDS.slice(1)], CLOSING],
+    ["more people on the board than were asked", [makeBoard("x", [50, 40, 30, 20]), ...BOARDS.slice(1)], CLOSING],
+  ])("refuses to start with %s", (_, boards, closing) => {
+    expect(new Game().start(boards, closing).reason).toBe("bad_boards");
+  });
+});
+
+describe("Tip-Off", () => {
+  it("runs intro 4 s, then 20 s for one opener a team", () => {
+    const g = started().next();
+    expect(g.phase).toBe("tip_off");
+    expect(g.state.deadlineAt).toBe(g.now + 20_000);
+    expect(g.board.openers).toEqual({ regulars: "r1", walk_ins: "w1" });
+    expect(g.submit("r2").reason).toBe("not_your_turn");
+    expect(g.submit("r1").phase).toBe("tip_off");
+    expect(g.submit("r1").reason).toBe("already_answered");
+    expect(g.pub.board?.answered).toEqual(["regulars"]);
+    expect(g.submit("w1").phase).toBe("judging");
+  });
+
+  it("the more popular answer wins, and both join the stage and the pot", () => {
+    const g = started().tipOff(2, 1);
+    expect(g.phase).toBe("tip_off_reveal");
+    expect(g.board.tipOffResult?.winner).toBe("walk_ins");
+    expect(g.board.pot).toBe(65);
+    expect(g.next().board.holder).toBe("walk_ins");
+  });
+
+  it("level answers go to whichever reached the server first", () => {
+    const g = started().toTipOff();
+    g.submit("w1").wait(1).submit("r1").judge(2, 2);
+    expect(g.board.tipOffResult?.winner).toBe("walk_ins");
+    expect(g.board.revealed).toHaveLength(1);
+    expect(g.board.pot).toBe(25);
+  });
+
+  it("goes by people, not rounded points", () => {
+    const close = makeBoard("b1", [404, 403, 100, 50], { people: 1000 });
+    const g = new Game().start([close, ...BOARDS.slice(1)]).toTipOff();
+    g.submit("r1").submit("w1").judge(2, 1);
+    expect(g.board.tipOffResult?.winner).toBe("walk_ins");
+  });
+
+  it("one timeout and one hit: the hit wins", () => {
+    const g = started().toTipOff().submit("w1").next();
+    expect(g.phase).toBe("judging");
+    expect(g.judge(4).board.tipOffResult?.winner).toBe("walk_ins");
+  });
+
+  it("both miss: the next pair goes", () => {
+    const g = started(3, 3).tipOff(null, null).next();
+    expect(g.phase).toBe("tip_off");
+    expect(g.board.pair).toBe(1);
+    expect(g.board.openers).toEqual({ regulars: "r2", walk_ins: "w2" });
+  });
+
+  it("two pairs miss at the start: a seeded coin decides, the same way every time", () => {
+    const holder = (seed: number) => started(2, 2, seed).tipOff(null, null).next().tipOff(null, null).next().board.holder;
+    expect(holder(1)).toBe(holder(1));
+    expect(new Set(Array.from({ length: 20 }, (_, i) => holder(i)))).toEqual(new Set(["regulars", "walk_ins"]));
+  });
+
+  it("two pairs miss later: the trailing team gets the board", () => {
+    const g = started().toSwing().turn(null);
+    expect(g.state.scores).toEqual({ regulars: 15, walk_ins: 0 });
+    g.next().next().tipOff(null, null).next().tipOff(null, null).next();
+    expect(g.board.holder).toBe("walk_ins");
+  });
+
+  it("two pairs miss while level later: the team that didn't hold the last board", () => {
+    const g = started().tipOff(null, null).next().tipOff(null, null).next();
+    const first = g.board.holder;
+    g.miss().miss().miss().turn(null).next().next().tipOff(null, null).next().tipOff(null, null).next();
+    expect(g.state.scores).toEqual({ regulars: 0, walk_ins: 0 });
+    expect(g.board.holder).not.toBe(first);
+  });
+
+  it("both time out: no judging, straight to the reveal", () => {
+    expect(started().toTipOff().next().phase).toBe("tip_off_reveal");
+  });
+
+  it("each member of a full team opens once over five boards", () => {
+    const g = started(5, 5);
+    const openers: string[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      g.toTipOff();
+      openers.push(g.board.openers.regulars);
+      g.toSwing().turn(null).next().next();
+    }
+    expect(openers).toEqual(["r1", "r2", "r3", "r4", "r5"]);
+  });
+});
+
+describe("turns", () => {
+  it("go in order after the opener, 30 s each, and wrap", () => {
+    const g = started(3, 1).toTurn();
+    expect(g.state.deadlineAt).toBe(g.now + 30_000);
+    const order = [g.up];
+    g.turn(1).next();
+    order.push(g.up);
+    g.turn(2).next();
+    order.push(g.up);
+    expect(order).toEqual(["r2", "r3", "r1"]);
+  });
+
+  it("a one-player team takes every turn", () => {
+    const g = started(1, 1).toTurn();
+    expect(g.up).toBe("r1");
+    expect(g.turn(1).next().up).toBe("r1");
+  });
+
+  it("only the active player's answer counts", () => {
+    const g = started().toTurn();
+    expect(g.up).toBe("r2");
+    expect(g.submit("r1").reason).toBe("not_your_turn");
+    expect(g.submit("w1").reason).toBe("not_your_turn");
+  });
+
+  it("a hit joins the stage and adds to the pot; scores don't move yet", () => {
+    const g = started().toTurn().turn(1);
+    expect(g.board.pot).toBe(55);
+    expect(g.state.scores).toEqual({ regulars: 0, walk_ins: 0 });
+    expect(g.effects).toContainEqual({ type: "moment", key: "board:1:answer:2" });
+  });
+
+  it("running out of time is a miss", () => {
+    const g = started().toTurn().next();
+    expect(g.phase).toBe("turn_result");
+    expect(g.board.turnResult?.outcome).toBe("timeout");
+    expect(g.board.misses).toBe(1);
+  });
+
+  it("three misses bring the Swing; two don't", () => {
+    const g = started().toTurn().miss().miss();
+    expect(g.phase).toBe("turn");
+    expect(g.miss().phase).toBe("swing");
+  });
+
+  it("an answer already on the stage is free, on the same clock, twice; the third time is a miss", () => {
+    const g = started().toTurn().wait(10_000);
+    const turn = g.board.turn?.id;
+    for (let i = 0; i < RULES.duplicateRetries; i += 1) {
+      g.submit("r2").wait(2_000).judge(3);
+      expect(g.phase).toBe("turn");
+      expect(g.board.misses).toBe(0);
+      expect(g.board.turn).toMatchObject({ id: turn, seatId: "r2", retry: "duplicate" });
+      expect((g.state.deadlineAt ?? 0) - g.now).toBe(20_000); // judging time isn't charged
+    }
+    expect(g.turn(3).board.turnResult?.outcome).toBe("miss");
+    expect(g.board.misses).toBe(1);
+  });
+
+  it("clearing the board wins the pot at once, even with two misses", () => {
+    const g = started().toTurn().miss().miss().turn(1).next().turn(2).next().turn(4);
+    expect(g.board.turnResult?.cleared).toBe(true);
+    expect(g.state.scores).toEqual({ regulars: 90, walk_ins: 0 });
+    expect(g.next().phase).toBe("board_reveal");
+  });
+
+  it("an id from another board, or a made-up one, is a miss", () => {
+    const g = started().toTurn().turn({ kind: "match", answerId: "b2-a1" });
+    expect(g.board.turnResult?.outcome).toBe("miss");
+  });
+
+  it("unsafe text is a miss nobody sees", () => {
+    const g = started().toTurn().submit("r2", "TYPED awful").judge({ kind: "unsafe" });
+    expect(g.board.turnResult).toMatchObject({ outcome: "miss", text: null });
+    expect(JSON.stringify(g.pub)).not.toContain("awful");
+  });
+
+  it("text isn't shown to anyone until it's judged", () => {
+    const g = started().toTurn().submit("r2", "TYPED pending");
+    expect(JSON.stringify(g.pub)).not.toContain("pending");
+    expect(JSON.stringify(seatView(g.state, "r1", EMPTY_SUGGESTIONS))).not.toContain("pending");
+    expect(seatView(g.state, "r2", EMPTY_SUGGESTIONS)?.myAnswer).toBe("TYPED pending");
+  });
+
+  it("a 'no' without the AI gives one retry with at least ten seconds, once", () => {
+    const g = started().toTurn().wait(28_000).turn({ kind: "none", degraded: true });
+    expect(g.phase).toBe("turn");
+    expect(g.board.turn?.retry).toBe("unavailable");
+    expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.freeRetryMinMs);
+    expect(g.turn({ kind: "none", degraded: true }).board.misses).toBe(1);
+  });
+});
+
+describe("Swing", () => {
+  it("goes to the other team's next opener for 30 s", () => {
+    const g = started(3, 3).toSwing();
+    expect(g.up).toBe("w2");
+    expect(g.state.deadlineAt).toBe(g.now + 30_000);
+    expect(g.submit("w1").reason).toBe("not_your_turn");
+    expect(g.submit("r1").reason).toBe("not_your_turn");
+  });
+
+  it("a hit takes the whole pot, that answer included", () => {
+    const g = started().toSwing().turn(1);
+    expect(g.phase).toBe("swing_result");
+    expect(g.state.scores).toEqual({ regulars: 0, walk_ins: 55 });
+  });
+
+  it.each<[string, (g: Game) => Game]>([
+    ["a miss", (g) => g.turn(null)],
+    ["a timeout", (g) => g.next()],
+  ])("%s leaves the pot with the team holding the board", (_, act) => {
+    const g = act(started().toSwing());
+    expect(g.state.scores).toEqual({ regulars: 15, walk_ins: 0 });
+    expect(g.board.misses).toBe(3);
+  });
+
+  it("an answer already on the stage can be retried", () => {
+    const g = started().toSwing().turn(3);
+    expect(g.phase).toBe("swing");
+    expect(g.turn(1).state.scores.walk_ins).toBe(55);
+  });
+});
+
+describe("boards and halftime", () => {
+  it("reveals the rest, then moves on", () => {
+    const g = started().toSwing().turn(null).next();
+    expect(g.phase).toBe("board_reveal");
+    expect(g.pub.board?.answers.map((a) => a.shown?.points)).toEqual([40, 25, 15, 10]);
+    expect(g.pub.board?.answers.map((a) => a.shown?.by)).toEqual([null, null, "regulars", null]);
+    expect(g.next().board.index).toBe(1);
+  });
+
+  it("boards are worth ×1 ×1 ×2 ×2 ×3 with halftime after the third", () => {
+    const g = started();
+    const scores: number[] = [];
+    const halftimes: number[] = [];
+    for (let i = 0; i < 5; i += 1) {
+      g.toSwing().turn(null);
+      scores.push(g.state.scores.regulars);
+      g.next().next();
+      if (g.phase === "halftime") {
+        halftimes.push(i + 1);
+        expect(g.state.deadlineAt).toBe(g.now + 20_000);
+        g.next();
+      }
+    }
+    expect(scores).toEqual([15, 30, 60, 90, 135]);
+    expect(halftimes).toEqual([3]);
+    expect(g.phase).toBe("closing_intro");
+  });
+
+  it("hides ranks' contents, aliases, ids and the seed, but says how many there are", () => {
+    const json = JSON.stringify(started().next().pub);
+    expect(json).not.toMatch(/HIDDEN|b1-a1|seed|"b1"/);
+    expect(started().pub.board).toMatchObject({ people: 100, answers: [1, 2, 3, 4].map((rank) => ({ rank, shown: null })) });
+  });
+});
+
+describe("Closing Time", () => {
+  it("asks everyone, 20 s, and ends early once everyone present has answered", () => {
+    const g = toClosing(started()).next();
+    expect(g.phase).toBe("closing");
+    expect(g.state.deadlineAt).toBe(g.now + 20_000);
+    g.submit("r1").submit("r2").submit("w1");
+    expect(g.phase).toBe("closing");
+    expect(g.submit("r1").reason).toBe("already_answered");
+    expect(g.submit("w2").phase).toBe("judging");
+  });
+
+  it("scores only a team's single best answer, doubled", () => {
+    const g = closingRound(toClosing(started()), { r1: 4, r2: 2, w1: 1, w2: 1 });
+    expect(g.state.scores).toEqual({ regulars: 135 + 50, walk_ins: 80 });
+    expect(g.pub.closing?.result?.best.regulars).toMatchObject({ seatId: "r2", points: 50 });
+  });
+
+  it("keeps the best answer whatever order they arrive in", () => {
+    const g = closingRound(toClosing(started()), { r1: 1, r2: 4, w1: 2, w2: null });
+    expect(g.state.scores).toEqual({ regulars: 135 + 80, walk_ins: 50 });
+  });
+
+  it("shows a player only their own answer until the reveal", () => {
+    const g = toClosing(started()).next();
+    g.submit("r1", "TYPED mine");
+    expect(JSON.stringify(g.pub)).not.toContain("TYPED");
+    expect(JSON.stringify(seatView(g.state, "r2", EMPTY_SUGGESTIONS))).not.toContain("TYPED");
+    expect(seatView(g.state, "r1", EMPTY_SUGGESTIONS)).toMatchObject({ myAnswer: "TYPED mine", canSubmit: false });
+  });
+
+  it("nobody answers: no points, and it still moves on", () => {
+    const g = toClosing(started()).next().next();
+    expect(g.phase).toBe("closing_reveal");
+    expect(g.state.scores).toEqual({ regulars: 135, walk_ins: 0 });
+  });
+
+  it("three questions, then the winner", () => {
+    const g = toClosing(started());
+    for (let i = 0; i < 3; i += 1) closingRound(g, { r1: null, r2: null, w1: 4, w2: null }).next();
+    expect(g.phase).toBe("complete");
+    expect(g.state.result).toEqual({ reason: "played", winners: ["regulars"] });
+  });
+
+  const level = (closing: Board[]): Game => {
+    // 135 to 0, made up in three questions: 80 + 50 + 20 against 10 + 5 can't land level, so give the gap exactly.
+    const g = toClosing(new Game().start(BOARDS, closing));
+    g.state = { ...g.state, scores: { regulars: 80, walk_ins: 0 } };
+    closingRound(g, { r1: null, r2: null, w1: 1, w2: null }).next();
+    closingRound(g, { r1: 1, r2: null, w1: 1, w2: null }).next();
+    return closingRound(g, { r1: 1, r2: null, w1: null, w2: 1 }).next();
+  };
+
+  it("a tie brings one more question", () => {
+    const g = level(CLOSING);
+    expect(g.phase).toBe("closing_intro");
+    expect(g.pub.closing).toMatchObject({ tiebreaker: true, number: 4, of: 4 });
+    closingRound(g, { r1: 2, r2: null, w1: 1, w2: null }).next();
+    expect(g.state.result?.winners).toEqual(["walk_ins"]);
+  });
+
+  it("still tied: both teams win", () => {
+    const g = level(CLOSING);
+    closingRound(g, { r1: 2, r2: null, w1: 2, w2: null }).next();
+    expect(g.phase).toBe("complete");
+    expect(g.state.result?.winners).toEqual(["regulars", "walk_ins"]);
+  });
+
+  it("with no ninth board, a tie ends the game and both win", () => {
+    expect(level(CLOSING.slice(0, 3)).state.result?.winners).toEqual(["regulars", "walk_ins"]);
+  });
+});
+
+describe("timeouts, leaving and forfeits", () => {
+  it("two timeouts in a row skip a player until they act", () => {
+    const g = started(2, 1).toTurn();
+    expect(g.up).toBe("r2");
+    g.next().next(); // r2 times out; r1 is up
+    g.turn(1).next();
+    expect(g.up).toBe("r2");
+    g.next().next(); // again
+    g.turn(2).next();
+    expect(g.up).toBe("r1"); // r2 skipped
+    expect(g.pub.seats.find((s) => s.id === "r2")?.skipped).toBe(true);
+    g.send({ type: "presence", acted: "r2" });
+    expect(g.turn(4).phase).toBe("turn_result");
+    expect(g.state.seats.find((s) => s.id === "r2")?.timeouts).toBe(0);
+  });
+
+  it("an answer in between resets the count", () => {
+    const g = started(1, 1).toTurn().next().next().turn(1).next().next();
+    expect(g.state.seats.find((s) => s.id === "r1")?.timeouts).toBe(1);
+  });
+
+  it("if everyone on a team is being skipped, someone is still up", () => {
+    const g = started(1, 1).toTurn().next().next().next().next();
+    expect(g.phase).toBe("turn");
+    expect(g.up).toBe("r1");
+  });
+
+  it("no heartbeat for 45 s makes a player away, and skipped", () => {
+    const g = started(3, 1);
+    g.gone.add("r2");
+    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(false);
+    expect(g.toTurn().up).toBe("r3");
+  });
+
+  it("a heartbeat from the future doesn't keep anyone in", () => {
+    const g = started(3, 1).send({ type: "presence", acted: "r1", seen: { r2: T0 + 999_999_999 } });
+    g.send({ type: "leave", seatId: "r3", seen: { r2: T0 + 999_999_999 } });
+    g.gone.add("r2");
+    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(false);
+  });
+
+  it("exactly 45 s is not away yet", () => {
+    const g = started(3, 1);
+    g.gone.add("r2");
+    expect(g.wait(RULES.awayAfterMs).send({ type: "presence" }).reason).toBe("no_change");
+  });
+
+  it("when the active player leaves, a teammate takes over on the same clock and the leaver's answer is refused", () => {
+    const g = started().toTurn();
+    const { deadlineAt } = g.state;
+    const key = phaseKey(g.state);
+    g.wait(10_000).send({ type: "leave", seatId: "r2" });
+    expect(g.up).toBe("r1");
+    expect(g.state.deadlineAt).toBe(deadlineAt);
+    expect(g.submit("r2", "late", key).reason).toBe("not_in_game");
+    expect(g.submit("r1").phase).toBe("judging");
+  });
+
+  it("leaving doesn't refresh the retries", () => {
+    const g = started().toTurn().turn(3).turn(3).send({ type: "leave", seatId: "r2" });
+    expect(g.board.turn).toMatchObject({ seatId: "r1", duplicates: 2 });
+    expect(g.turn(3).board.misses).toBe(1);
+  });
+
+  it("an opener who leaves is replaced; an answer already given stands", () => {
+    const g = started().toTipOff().submit("r1").send({ type: "leave", seatId: "r1" }).send({ type: "leave", seatId: "w1" });
+    expect(g.board.openers).toEqual({ regulars: "r1", walk_ins: "w2" });
+    expect(g.submit("w2").judge(1, null).board.tipOffResult?.winner).toBe("regulars");
+  });
+
+  it("a player who left comes back to the same seat and team", () => {
+    const g = started().send({ type: "leave", seatId: "r2" });
+    g.send({ type: "join", seatId: "r2", team: "walk_ins" });
+    expect(g.reason).toBeUndefined();
+    expect(g.state.seats.find((s) => s.id === "r2")).toMatchObject({ team: "regulars", left: false });
+  });
+
+  it("Closing Time stops waiting for someone who leaves", () => {
+    const g = toClosing(started()).next().submit("r1").submit("r2").submit("w1").send({ type: "leave", seatId: "w2" });
+    expect(g.phase).toBe("judging");
+  });
+
+  it("a team with nobody present for 45 s forfeits", () => {
+    const g = started(1, 2).send({ type: "leave", seatId: "r1" });
+    expect(g.wait(RULES.forfeitAfterMs - 1).send({ type: "presence" }).phase).not.toBe("complete");
+    g.wait(1).send({ type: "presence" });
+    expect(g.phase).toBe("complete");
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["walk_ins"] });
+    expect(g.state.boardsFinished).toBe(0);
+  });
+
+  it("coming back in time stops the forfeit", () => {
+    const g = started(1, 1).send({ type: "leave", seatId: "r1" });
+    g.wait(RULES.forfeitAfterMs - 1).send({ type: "join", seatId: "r1", team: "regulars" });
+    expect(g.wait(5_000).send({ type: "presence" }).phase).not.toBe("complete");
+  });
+
+  it("one teammate still here keeps the team in", () => {
+    const g = started(2, 1).send({ type: "leave", seatId: "r1" });
+    expect(g.wait(RULES.forfeitAfterMs * 3).send({ type: "presence" }).phase).not.toBe("complete");
+  });
+
+  it("a forfeit mid-board pays no pot and reveals nothing", () => {
+    const g = started(1, 1).toTurn().turn(1).send({ type: "leave", seatId: "w1" }).wait(RULES.forfeitAfterMs).send({ type: "presence" });
+    expect(g.phase).toBe("complete");
+    expect(g.state.scores).toEqual({ regulars: 0, walk_ins: 0 });
+    expect(JSON.stringify(g.pub)).not.toContain("HIDDEN b1 2");
+  });
+
+  it("everyone gone abandons the game with no winner", () => {
+    const g = started(1, 1);
+    g.gone.add("r1").add("w1");
+    g.wait(RULES.forfeitAfterMs * 4).send({ type: "presence" });
+    expect(g.phase).toBe("abandoned");
+    expect(g.state.result).toBeNull();
+  });
+});
+
+describe("clock and stale events", () => {
+  it("accepts an answer up to 750 ms late, and nobody can end the turn before then", () => {
+    const g = started().toTurn().wait(RULES.ms.turn + RULES.submitGraceMs - 1);
+    expect(g.send({ type: "deadline", phaseKey: phaseKey(g.state) }).reason).toBe("not_due");
+    g.wait(1);
+    expect(reduce(g.state, { type: "submit", seatId: "r2", phaseKey: phaseKey(g.state), submissionId: "z", text: "x" }, g.now + 1).reason).toBe("too_late");
+    expect(g.submit("r2").phase).toBe("judging");
+  });
+
+  it("two phones advancing at once move the game once", () => {
+    const g = started();
+    const key = phaseKey(g.state);
+    g.next();
+    expect(g.phase).toBe("tip_off");
+    expect(g.send({ type: "deadline", phaseKey: key }).reason).toBe("stale");
+    expect(g.phase).toBe("tip_off");
+  });
+
+  it("an answer for an earlier turn is refused", () => {
+    const g = started(1, 1).toTurn();
+    const key = phaseKey(g.state);
+    g.next().next();
+    expect(g.up).toBe("r1");
+    expect(g.submit("r1", "late", key).reason).toBe("stale");
+  });
+
+  it("a second verdict, a verdict for another question or half a verdict changes nothing", () => {
+    const g = started().toTipOff().submit("r1").submit("w1");
+    const id = g.state.judging?.id ?? "";
+    expect(g.send({ type: "verdict", judgingId: id, verdicts: { s1: { kind: "none" } } }).reason).toBe("bad_event");
+    expect(g.send({ type: "verdict", judgingId: "j0", verdicts: {} }).reason).toBe("stale");
+    g.judge(1, null);
+    expect(g.send({ type: "verdict", judgingId: id, verdicts: {} }).reason).toBe("stale");
+  });
+
+  it("a crashed judge is recovered after 6 s with local matches", () => {
+    const g = started().toTurn().submit("r2");
+    const id = g.state.judging?.submissions[0].id ?? "";
+    const due = (g.state.deadlineAt ?? 0);
+    expect(due - g.now).toBe(6_000);
+    g.now = due;
+    g.send({ type: "deadline", phaseKey: phaseKey(g.state), fallback: { [id]: { kind: "match", answerId: "b1-a1" } } });
+    expect(g.board.turnResult?.outcome).toBe("hit");
+  });
+
+  it("a crashed judge with no local match is our failure: the player gets the retry", () => {
+    const g = started().toTurn().submit("r2").next();
+    expect(g.phase).toBe("turn");
+    expect(g.board.turn?.retry).toBe("unavailable");
+  });
+
+  it("cleans and caps text, and refuses an empty answer", () => {
+    const g = started().toTurn();
+    expect(g.submit("r2", " \n​ ").reason).toBe("empty");
+    g.submit("r2", `  two \n words ${"x".repeat(100)}`);
+    const text = g.state.judging?.submissions[0].text ?? "";
+    expect(text.startsWith("two words x")).toBe(true);
+    expect([...text].length).toBe(RULES.answerMaxChars);
+  });
+
+  it("never throws and never changes on a malformed event, in any phase", () => {
+    const g = started().toTurn();
+    const bad: unknown[] = [
+      null, 3, "x", {}, [], { type: "nope" }, { type: "join" }, { type: "join", seatId: 4, team: "regulars" },
+      { type: "join", seatId: "z", team: "toString" }, { type: "leave" }, { type: "switch_team", seatId: "r1" },
+      { type: "start", seatId: "r1" }, { type: "submit" }, { type: "submit", seatId: "r2" }, { type: "verdict" },
+      { type: "submit", seatId: "r2", phaseKey: phaseKey(g.state), submissionId: "q", text: 5 },
+      { type: "submit", seatId: "__proto__", phaseKey: phaseKey(g.state), submissionId: "q", text: "x" },
+      { type: "verdict", judgingId: "j1", verdicts: null }, { type: "deadline" }, { type: "presence", acted: "nobody" },
+      { type: "presence", seen: "x" }, { type: "presence", seen: { r1: "x", __proto__: 1 } },
+    ];
+    const lobby = new Game().state;
+    const judging = started().toTurn().submit("r2").state;
+    for (const state of [lobby, g.state, judging]) {
+      const before = JSON.stringify(state);
+      for (const event of bad) {
+        const out = reduce(state, event as GameEvent, g.now);
+        expect(out.reason, JSON.stringify(event)).toBeTruthy();
+        expect(out.state).toBe(state);
+        expect(out.effects).toEqual([]);
+      }
+      expect(JSON.stringify(state)).toBe(before);
+    }
+    const odd = { type: "start", seatId: "r1", boards: [null, 1, {}, [], "x"], closingBoards: [{ answers: [null] }, 1, 2] };
+    expect(reduce(lobby, odd as unknown as GameEvent, T0).reason).toBe("bad_boards");
+    expect(reduce(g.state, { type: "presence" }, Number.NaN).reason).toBe("bad_event");
+  });
+
+  it("never changes the state it was given", () => {
+    const g = started().toTurn();
+    const frozen = JSON.parse(JSON.stringify(g.state)) as GameState;
+    const before = g.state;
+    g.turn(1);
+    expect(before).toEqual(frozen);
+  });
+
+  it("ignores everything once it's over", () => {
+    const g = started(1, 1).send({ type: "leave", seatId: "r1" }).wait(RULES.forfeitAfterMs).send({ type: "presence" });
+    expect(g.send({ type: "join", seatId: "r1", team: "regulars" }).reason).toBe("over");
+  });
+});
+
+describe("suggestions", () => {
+  const add = (g: Game, seatId: string, log = EMPTY_SUGGESTIONS, text = "idea", key = turnKey(g.state) ?? "") =>
+    addSuggestion(g.state, log, { id: `${seatId}${log.items.length}`, seatId, turnKey: key, text }, g.now);
+
+  it("come from teammates of whoever is up, three each, and only they see them", () => {
+    const g = started(3, 2).toTurn();
+    let { log } = add(g, "r1");
+    for (let i = 1; i < RULES.suggestionsPerTurn; i += 1) ({ log } = add(g, "r1", log));
+    expect(add(g, "r1", log).reason).toBe("full");
+    expect(add(g, "r3", log).reason).toBeUndefined();
+    expect(add(g, "r2", log).reason).toBe("not_your_turn"); // the player who is up
+    expect(add(g, "w1", log).reason).toBe("not_your_turn");
+    expect(suggestionsFor(g.state, log, "r2")).toHaveLength(3);
+    expect(suggestionsFor(g.state, log, "w1")).toEqual([]);
+    expect(seatView(g.state, "r1", log)).toMatchObject({ suggestionsLeft: 0, canSubmit: false });
+    expect(seatView(g.state, "w1", log)).toMatchObject({ suggestionsLeft: 0, suggestions: [] });
+  });
+
+  it("every teammate can suggest in the Swing", () => {
+    const g = started(1, 3).toSwing();
+    expect(g.up).toBe("w2");
+    expect(add(g, "w1").reason).toBeUndefined();
+    expect(add(g, "w3").reason).toBeUndefined();
+    expect(add(g, "r1").reason).toBe("not_your_turn");
+  });
+
+  it("survive a retry and are dropped on the next turn", () => {
+    const g = started(3, 1).toTurn();
+    const { log } = add(g, "r1");
+    g.turn(3);
+    expect(suggestionsFor(g.state, log, "r2")).toHaveLength(1);
+    const old = turnKey(g.state) ?? "";
+    g.turn(1).next();
+    expect(suggestionsFor(g.state, log, "r2")).toEqual([]);
+    expect(add(g, "r1", log, "idea", old).reason).toBe("stale");
+    expect(add(g, "r1", log).log.items).toHaveLength(1);
+  });
+
+  it("aren't taken outside a turn, after the clock, or when empty", () => {
+    const g = started(2, 1);
+    expect(add(g, "r1").reason).toBe("wrong_phase");
+    g.toTurn();
+    expect(add(g, "r1", EMPTY_SUGGESTIONS, "  ").reason).toBe("empty");
+    g.wait(RULES.ms.turn + 1);
+    expect(add(g, "r1").reason).toBe("too_late");
+  });
+});
