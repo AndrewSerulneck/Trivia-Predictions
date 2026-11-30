@@ -16,18 +16,28 @@ const LEAN: Record<TeamId, string> = { regulars: "-rotate-[4deg] scale-[0.94]", 
 
 /** Only a stage on a tall phone has room for groups. The same line as in the classes below. */
 const ROOMY = "(min-height: 701px)";
+/** A tutorial card's stage is as tall as the card leaves it: this much has room for groups. */
+const CARD_ROOMY_PX = 120;
+
+/** Where the answers stand, by what the stage is in. */
+const GROUPS = {
+  game: "inset-x-1 bottom-[58px] top-5 min-[340px]:bottom-[72px] [@media(min-height:701px)]:bottom-[88px] [@media(min-height:701px)]:top-7",
+  // Just above the waiting crowd, whose height goes with the card's width; lower on a stage too short for that.
+  card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3",
+} as const;
 
 /** The stage with nobody's game on it: the crowd stands about. */
 const WAITING = { id: "none", seed: 100, crowd: "home", groups: [], lean: null } as const;
 
-const measure = (box: HTMLElement, list: HTMLElement | null): StageSize => ({
+const measure = (box: HTMLElement, list: HTMLElement | null, fit: keyof typeof GROUPS): StageSize => ({
   w: box.offsetWidth || 1,
   h: box.offsetHeight || 1,
   boxes: [...(list?.children ?? [])].map((el) => {
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = el as HTMLElement;
     return { x: (list?.offsetLeft ?? 0) + offsetLeft, y: (list?.offsetTop ?? 0) + offsetTop, w: offsetWidth, h: offsetHeight };
   }),
-  roomy: typeof window.matchMedia !== "function" || window.matchMedia(ROOMY).matches,
+  roomy:
+    fit === "card" ? box.offsetHeight >= CARD_ROOMY_PX : typeof window.matchMedia !== "function" || window.matchMedia(ROOMY).matches,
 });
 
 /**
@@ -44,6 +54,7 @@ export const CrowdStage = ({
   lean = null,
   leanLater = false,
   dark = false,
+  fit = "game",
   children,
 }: {
   className?: string;
@@ -58,6 +69,8 @@ export const CrowdStage = ({
   leanLater?: boolean;
   /** The lights are down. */
   dark?: boolean;
+  /** `card`: on a tutorial card, sized by its box rather than the phone. */
+  fit?: keyof typeof GROUPS;
   children?: ReactNode;
 }) => {
   const box = useRef<HTMLDivElement>(null);
@@ -70,14 +83,14 @@ export const CrowdStage = ({
     const [stageBox, paper] = [box.current, canvas.current];
     if (!stageBox || !paper) return;
     if (alone) engine.show(WAITING, null);
-    const detach = engine.attach(paper, () => measure(stageBox, list.current));
+    const detach = engine.attach(paper, () => measure(stageBox, list.current, fit));
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => engine.resize()) : null;
     observer?.observe(stageBox);
     return () => {
       observer?.disconnect();
       detach();
     };
-  }, [alone, engine]);
+  }, [alone, engine, fit]);
   // The same question in another shape: the phone was turned, or its answers now take more room.
   useEffect(() => engine.resize(), [engine, slots]);
 
@@ -142,7 +155,7 @@ export const CrowdStage = ({
           <ul
             ref={list}
             aria-hidden="true"
-            className="absolute inset-x-1 bottom-[58px] top-5 grid auto-rows-fr grid-cols-2 gap-x-1 min-[340px]:bottom-[72px] [@media(min-height:701px)]:bottom-[88px] [@media(min-height:701px)]:top-7"
+            className={`absolute grid auto-rows-fr grid-cols-2 gap-x-1 ${GROUPS[fit]}`}
           >
             {Array.from({ length: slots }, (_, i) => {
               const group = groups[i];

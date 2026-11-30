@@ -112,6 +112,7 @@ export const GAME_TITLE_LINES_BY_KEY: Record<VenueGameKey, string[]> = {
   "nfl-pickem": ["NFL", "Pick 'Em"],
   squares: SQUARES_TITLE_LINES,
   bracket: BRACKET_TITLE_LINES,
+  "crowd-sourced": ["Crowd", "Sourced"],
 };
 
 // Plain sentences, not pre-split lines — the tile lets these wrap naturally so
@@ -126,6 +127,7 @@ export const VENUE_HUB_TILE_SUBTITLE_BY_KEY: Record<VenueGameKey, string> = {
   "nfl-pickem": "Pick the most winners each week.",
   squares: "Claim your squares for the big game. Match the score to win.",
   bracket: "Fill out your bracket and take on the whole bar.",
+  "crowd-sourced": "Two teams. Guess what most people said.",
 };
 
 // A seasonal tile's subtitle while it is a teaser (lib/seasonalGames.ts: before its game opens).

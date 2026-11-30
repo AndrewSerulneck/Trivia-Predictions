@@ -7,9 +7,11 @@ export type VenueGameKey =
   | "category-blitz"
   | "nfl-pickem"
   | "squares"
-  | "bracket";
+  | "bracket"
+  | "crowd-sourced";
 
 import { CATEGORY_BLITZ_RULES, CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
+import { CROWD_SOURCED_CARD_RULES, CROWD_SOURCED_CARDS } from "@/lib/crowdSourced/howToPlay";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS, SQUARES_MOMENT_POINTS } from "@/lib/seasonalPoints";
 
@@ -286,6 +288,16 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
         ],
       },
     ],
+  },
+  // Not on Venue Home yet: docs/crowd-sourced-plan.md Phase 11.
+  {
+    key: "crowd-sourced",
+    title: "Crowd Sourced",
+    path: "/crowd-sourced",
+    cardClassName: "bg-fuchsia-950 text-white",
+    visibleOnVenueHome: false,
+    rules: CROWD_SOURCED_CARD_RULES,
+    steps: CROWD_SOURCED_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
 ];
 

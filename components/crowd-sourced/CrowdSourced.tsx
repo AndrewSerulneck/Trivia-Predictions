@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { CrowdSourcedScreens } from "@/components/crowd-sourced/CrowdSourcedScreens";
 import { Screen } from "@/components/crowd-sourced/Screen";
-import { VenuePresenceBoundary } from "@/components/venue/VenuePresenceBoundary";
+import { CrowdSourcedCardArt } from "@/components/crowd-sourced/tutorial/CardArt";
+import { GameLandingExperience } from "@/components/venue/GameLandingExperience";
 import { createCrowdSourcedApi } from "@/lib/crowdSourced/client";
 import { getUserId, getVenueId } from "@/lib/storage";
 
@@ -14,9 +15,11 @@ const DevMoments =
     ? dynamic(() => import("@/components/crowd-sourced/fx/DevMoments").then((m) => m.DevMoments), { ssr: false })
     : null;
 
+const cardArt = (stepIndex: number) => <CrowdSourcedCardArt stepIndex={stepIndex} />;
+
 /**
- * Crowd Sourced's page: the same venue presence gate as every venue game. Phase 9 moves it inside
- * GameLandingExperience, with the tutorial cards and the game key that wrapper needs (plan D31).
+ * Crowd Sourced's page: the tutorial cards the first time (docs/crowd-sourced-plan.md D50, D51), then the game, inside
+ * the same wrapper and venue presence gate as other venue games.
  */
 export const CrowdSourced = ({ initialCode, devMoments = false }: { initialCode: string | null; devMoments?: boolean }) => {
   /** Undefined until this phone's storage has been read. */
@@ -29,17 +32,33 @@ export const CrowdSourced = ({ initialCode, devMoments = false }: { initialCode:
   const api = useMemo(() => (userId ? createCrowdSourcedApi(userId) : null), [userId]);
 
   if (devMoments && DevMoments) return <DevMoments />;
+  if (userId === undefined) return <div className="min-h-[100dvh] bg-slate-950" />;
+  if (!api) {
+    return (
+      <div data-venue-game-surface className="min-h-[100dvh] bg-slate-950">
+        <Screen>
+          <h1 className="py-10 text-center text-[22px] font-black">Open this from your venue</h1>
+        </Screen>
+      </div>
+    );
+  }
   return (
-    <div data-venue-game-surface className="min-h-[100dvh] bg-slate-950">
-      <VenuePresenceBoundary>
-        {api ? (
-          <CrowdSourcedScreens api={api} initialCode={initialCode} />
-        ) : userId === null ? (
-          <Screen>
-            <h1 className="py-10 text-center text-[22px] font-black">Open this from your venue</h1>
-          </Screen>
-        ) : null}
-      </VenuePresenceBoundary>
-    </div>
+    <GameLandingExperience
+      gameKey="crowd-sourced"
+      playLabel="Pick your team"
+      skipLabel="Skip"
+      renderCardArt={cardArt}
+      autoResume={false}
+      showPlayingBackButton={false}
+      showShellUserStatus={false}
+      showShellAlerts={false}
+      playingHidesShellNav
+      playingContainerClassName="p-0"
+    >
+      {/* Edge to edge, past the wrapper's padding; and its larger inherited text, since these screens set their own sizes. */}
+      <div className="fixed inset-0 overflow-hidden bg-slate-950 text-[1rem]">
+        <CrowdSourcedScreens api={api} initialCode={initialCode} />
+      </div>
+    </GameLandingExperience>
   );
 };

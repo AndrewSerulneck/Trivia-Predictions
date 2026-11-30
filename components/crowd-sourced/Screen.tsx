@@ -1,21 +1,32 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
 
-/** Every Crowd Sourced screen before the game: Back, the name, then the screen. Back goes to the venue unless told otherwise. */
-export const Screen = ({ onBack, children }: { onBack?: () => void; children: ReactNode }) => (
-  <div
-    className={`mx-auto flex h-[100dvh] w-full max-w-md flex-col gap-3 overflow-y-auto px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-[max(env(safe-area-inset-top),12px)] text-slate-50 min-[380px]:px-4 ${THEME.pageBg}`}
-  >
-    <header className="flex min-h-[44px] shrink-0 items-center gap-3">
-      <ExitBackButton onExit={onBack} venueHomeFallback />
-      <span className="min-w-0 flex-1 truncate text-[18px] font-black">Crowd Sourced</span>
-    </header>
-    {children}
-  </div>
-);
+/**
+ * Every Crowd Sourced screen before the game: Back, the name, "How to play", then the screen. Back goes to the venue
+ * unless told otherwise.
+ */
+export const Screen = ({ onBack, children }: { onBack?: () => void; children: ReactNode }) => {
+  const rules = useHowToPlay();
+  return (
+    <div
+      className={`mx-auto flex h-[100dvh] w-full max-w-md flex-col gap-3 overflow-y-auto px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-[max(env(safe-area-inset-top),12px)] text-slate-50 min-[380px]:px-4 ${THEME.pageBg}`}
+    >
+      <header className="flex min-h-[44px] shrink-0 items-center gap-1.5 min-[340px]:gap-3">
+        <ExitBackButton onExit={onBack} venueHomeFallback />
+        <span className="min-w-0 flex-1 truncate text-[14px] font-black min-[340px]:text-[18px]">Crowd Sourced</span>
+        <HowToPlayButton onClick={rules.show} />
+      </header>
+      {children}
+      {rules.sheet}
+    </div>
+  );
+};
 
 /** What went wrong, or that the connection is gone. Always in the page, so a screen reader hears the change. */
 export const Notice = ({ children }: { children: ReactNode }) => (

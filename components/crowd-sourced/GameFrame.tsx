@@ -6,6 +6,7 @@ import { SoundToggle } from "@/components/crowd-sourced/fx/SoundToggle";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
 import type { CrowdStageEngine } from "@/components/crowd-sourced/fx/stage";
 import { ScoreBar } from "@/components/crowd-sourced/ScoreBar";
+import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { leaning, lightsOn, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
@@ -41,6 +42,7 @@ export const GameFrame = ({
   const asked = view.closing ?? view.board;
   const paid = view.board?.paid;
   const countdown = view.phase === "closing_intro" ? view.deadlineAt : null;
+  const rules = useHowToPlay(game.me?.canSubmit ? view.phaseKey : null);
   return (
     <div
       className={`fixed inset-x-0 top-[var(--cs-top,0px)] h-[var(--cs-height,100dvh)] overflow-x-hidden overflow-y-auto overscroll-contain text-slate-50 ${THEME.pageBg}`}
@@ -51,14 +53,24 @@ export const GameFrame = ({
       >
         <header className="flex shrink-0 items-center gap-1">
           <ExitBackButton onExit={onBack} className="-ml-2" />
-          {words ? <ScoreBar game={game} offsetMs={offsetMs} /> : <SoundToggle className="-mr-2 ml-auto" />}
+          {words ? (
+            <ScoreBar game={game} offsetMs={offsetMs} />
+          ) : (
+            <div className="-mr-2 ml-auto flex">
+              <HowToPlayButton icon onClick={rules.show} />
+              <SoundToggle />
+            </div>
+          )}
         </header>
         {words ? (
           <div data-fx="question" className="relative flex shrink-0 flex-col gap-0.5">
             {compact ? null : (
               <>
-                <p className={`pr-10 text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
-                <SoundToggle className="absolute -right-2 -top-[13px]" />
+                <p className={`pr-[84px] text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
+                <div className="absolute -right-2 -top-[13px] flex">
+                  <HowToPlayButton icon onClick={rules.show} />
+                  <SoundToggle />
+                </div>
               </>
             )}
             <h1 className="text-pretty text-[18px] font-black leading-[1.16] min-[380px]:text-[24px]">{words.question}</h1>
@@ -106,6 +118,7 @@ export const GameFrame = ({
           {offline ? (compact ? "Reconnecting" : "Reconnecting. Your seat is safe.") : null}
         </p>
       </div>
+      {rules.sheet}
     </div>
   );
 };

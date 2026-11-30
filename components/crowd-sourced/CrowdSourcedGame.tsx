@@ -11,8 +11,10 @@ import { SecretPhase } from "@/components/crowd-sourced/phases/SecretPhase";
 import { TurnPhase } from "@/components/crowd-sourced/phases/TurnPhase";
 import type { PhaseProps } from "@/components/crowd-sourced/phases/types";
 import { Notice } from "@/components/crowd-sourced/Screen";
+import { Hint } from "@/components/crowd-sourced/tutorial/Hint";
 import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
+import type { CrowdSourcedHint } from "@/lib/crowdSourced/howToPlay";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
@@ -30,6 +32,9 @@ const PHASES: Partial<Record<Phase, (props: PhaseProps) => React.JSX.Element>> =
   closing: SecretPhase,
   closing_reveal: DuoPhase,
 };
+
+/** The phases a first-time player is told one thing about. */
+const HINTS: Partial<Record<Phase, CrowdSourcedHint>> = { tip_off: "tip_off", swing: "swing", closing: "closing" };
 
 /** A game that has started: picks the screen for the phase, and nothing else. */
 export const CrowdSourcedGame = ({
@@ -61,12 +66,14 @@ export const CrowdSourcedGame = ({
   const { phase } = game.view;
   const words = wordsFor(game);
   const Asking = PHASES[phase];
+  const hint = HINTS[phase];
   return (
     <div ref={root} data-moments={moments.join(" ") || undefined} onPointerDownCapture={skip}>
       <p aria-live="polite" className="sr-only">
         {announcement(game)}
       </p>
       <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
+        {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
         {phase === "complete" ? <FinishPhase game={game} onRematch={onRematch} onLobby={onLobby} /> : null}

@@ -66,6 +66,7 @@ const FALLBACK_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
   "nfl-pickem": "#020617", // /nfl-pickem — playingBackgroundClassName bg-[#020617]
   squares: "#052e16", // /squares — playingBackgroundClassName bg-[#052e16]
   bracket: "#431407", // /bracket — playingBackgroundClassName bg-[#431407]
+  "crowd-sourced": "#020617", // /crowd-sourced — GAME_THEME.crowdSourced.pageBg
 };
 
 function wait(ms: number): Promise<void> {
