@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AI_JUDGE, aiHoldMicros, askAiJudge, judgePrompt, judgeSchema, readJudgement, type AiOutcome,
 } from "@/lib/crowdSourced/aiJudge";
+import { checkContent } from "@/lib/crowdSourced/content/contentLine";
 import {
   boardHash, judgeSubmissions, localVerdict, localVerdicts, type JudgeDeps, type Settlement,
 } from "@/lib/crowdSourced/judge";
 import { gateAnswer, gatePairs, scoreGate, type GateFixture, type GateResult } from "@/lib/crowdSourced/judgeGate";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { Board, Judging, Verdict } from "@/lib/crowdSourced/types";
+import * as openai from "@/lib/openai/responses.cjs";
 import fixture from "./fixtures/crowd-sourced/judge-pairs.json";
 import { openaiResponse } from "./helpers/openaiReply";
 
@@ -66,6 +68,20 @@ describe("what needs nobody", () => {
       s5: { kind: "none" },
     });
     expect(find).not.toHaveBeenCalled();
+    expect(asked).toEqual([]);
+  });
+});
+
+describe("a crude word spelled with digits", () => {
+  it.each(["a d1ck pic", "s1ut", "b00bs", "p0rn", "5lut", "f4g", "t1ts"])("blocks %s", (text) =>
+    expect(checkContent(text)).toBe("blocked"));
+
+  it.each(["3d glasses", "7 11", "7-11", "mp3 player", "4th drink", "b52 shots", "20 dollars", "t17"])("leaves %s alone", (text) =>
+    expect(checkContent(text)).not.toBe("blocked"));
+
+  it("never reaches the AI", async () => {
+    const { deps, asked } = rig();
+    expect(await judgeSubmissions(BOARD, judging("a d1ck pic"), deps)).toEqual({ s1: { kind: "unsafe" } });
     expect(asked).toEqual([]);
   });
 });
@@ -231,20 +247,27 @@ describe("the call", () => {
     }) as typeof fetch;
     return { bodies, outcome: askAiJudge(BOARD, "billfold", { apiKey: "k", transport }) };
   };
-  const good = () => openaiResponse('{"answerId":"a3","unsafe":false}', { input: 400, output: 20 });
+  const good = (tier = "fast") => () => openaiResponse('{"answerId":"a3","unsafe":false}', { input: 400, output: 20, tier });
   const failed = (status: number) => () => new Response("{}", { status, headers: { "retry-after": "0.001" } });
 
-  it("uses the cheap model, keeps nothing at OpenAI, and reports what it cost", async () => {
-    const { bodies, outcome } = ask(good);
-    expect(await outcome).toEqual({ ok: true, verdict: { kind: "match", answerId: "a3" }, usage: { inputTokens: 400, outputTokens: 20, micros: 50 } });
-    expect(bodies[0]).toMatchObject({ model: "gpt-6-luna", store: false, max_output_tokens: 64, reasoning: { effort: "none" }, text: { format: { strict: true } } });
-    // Set aside before the call, so it must cover what the call can bill.
-    expect(aiHoldMicros(BOARD, "billfold")).toBeGreaterThan(50);
+  it("uses the cheap model on the Fast tier, keeps nothing at OpenAI, and reports what it cost", async () => {
+    const { bodies, outcome } = ask(good());
+    expect(await outcome).toEqual({ ok: true, verdict: { kind: "match", answerId: "a3" }, usage: { inputTokens: 400, outputTokens: 20, micros: 100 } });
+    // Standard tier left calls unanswered past the time limit (Phase 5.1).
+    expect(bodies[0]).toMatchObject({ model: "gpt-6-luna", service_tier: "priority", temperature: 0, store: false, max_output_tokens: 64, reasoning: { effort: "none" }, text: { format: { strict: true } } });
+    // Set aside before the call, so it must cover what the call can bill at the Fast price.
+    const claim = openai.claimFor({ model: "gpt-6-luna", prompt: judgePrompt(BOARD, "billfold"), maxOutputTokens: AI_JUDGE.maxOutputTokens, fast: true });
+    expect(aiHoldMicros(BOARD, "billfold")).toBe(Math.ceil(claim.dollars * 1e6));
+    expect(aiHoldMicros(BOARD, "billfold")).toBeGreaterThan(100);
     expect(aiHoldMicros(BOARD, "billfold")).toBeLessThan(1000);
   });
 
+  it("counts the standard price when OpenAI serves a call at the standard tier", async () => {
+    expect(await ask(good("default")).outcome).toMatchObject({ usage: { micros: 50 } });
+  });
+
   it("retries a server error once", async () => {
-    const once = ask(failed(500), good);
+    const once = ask(failed(500), good());
     expect((await once.outcome).ok).toBe(true);
     expect(once.bodies).toHaveLength(2);
     const twice = ask(failed(503));

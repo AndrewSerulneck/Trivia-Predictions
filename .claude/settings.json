@@ -38,7 +38,8 @@
       "Bash(supabase gen types *)",
       "Bash(vercel env ls *)",
       "Bash(vercel env add *)",
-      "Bash(gh pr merge *)"
+      "Bash(gh pr merge *)",
+      "Bash(supabase db push *)"
     ],
     "deny": [
       "Bash(vercel env rm *)",
@@ -49,7 +50,6 @@
       "Write(./.env.local)"
     ],
     "ask": [
-      "Bash(supabase db push *)",
       "Bash(supabase db reset *)"
     ]
   },

@@ -6,7 +6,7 @@
  *   node --import tsx scripts/crowd-sourced-judge-gate.cjs          free: what is settled without AI, and the cost
  *   npm run crowd-sourced:judge-gate -- --run                       paid (cents; needs .env.local; ask Andrew first)
  *
- * Other flags: --model=gpt-5-mini  --max-dollars=0.10  --at-once=5
+ * Other flags: --model=gpt-5-mini  --max-dollars=0.25  --at-once=5
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -18,7 +18,7 @@ const { priceOf, rateFor } = require("@/lib/openai/responses.cjs");
 const FIXTURE = path.join(__dirname, "..", "tests", "fixtures", "crowd-sourced", "judge-pairs.json");
 
 const parseArgs = (argv) => {
-  const args = { run: false, model: AI_JUDGE.model, maxDollars: 0.1, atOnce: 5 };
+  const args = { run: false, model: AI_JUDGE.model, maxDollars: 0.25, atOnce: 5 };
   for (const raw of argv) {
     const [flag, value = ""] = raw.split("=");
     if (raw === "--run") args.run = true;
@@ -64,6 +64,46 @@ const timing = (results) => {
   console.log(`No reply      ${lost.length}${lost.length ? `: calls ${lost.join(", ")}` : ""}`);
 };
 
+/**
+ * Every request to OpenAI: how long until it answered, its HTTP status (or the error's name), how long OpenAI says it
+ * spent on it, and the tier it was served on. A long wait with a short stated time is the network or a queue.
+ */
+const attempts = [];
+const recorded = (call) => async (url, init) => {
+  const started = performance.now();
+  const attempt = { call, status: null, ms: 0, openaiMs: null, tier: null };
+  attempts.push(attempt);
+  try {
+    const response = await fetch(url, init);
+    Object.assign(attempt, { status: response.status, ms: Math.round(performance.now() - started) });
+    attempt.openaiMs = Number(response.headers.get("openai-processing-ms")) || null;
+    // A copy, read alongside: the judge's own reading and its timing are left alone.
+    response.clone().json().then((data) => (attempt.tier = data?.service_tier ?? null), () => {});
+    return response;
+  } catch (error) {
+    Object.assign(attempt, { status: error.name, ms: Math.round(performance.now() - started) });
+    throw error;
+  }
+};
+
+const tally = (values) => {
+  const counts = new Map();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].map(([value, count]) => `${count}x ${value}`).join(", ");
+};
+
+const attemptReport = (results) => {
+  console.log(`Attempts      ${attempts.length}: ${tally(attempts.map((a) => a.status))}`);
+  console.log(`Tier served   ${tally(attempts.flatMap((a) => (a.tier ? [a.tier] : [])))}`);
+  const stated = attempts.map((a) => a.openaiMs).filter(Boolean).sort((a, b) => a - b);
+  const at = (share) => (stated.length ? stated[Math.ceil(stated.length * share) - 1] : "–");
+  console.log(`OpenAI's time median ${at(0.5)} ms, p95 ${at(0.95)} ms, slowest ${at(1)} ms`);
+  const slow = new Set(results.filter((r) => r.aiCall !== null && (!r.aiAnswered || r.aiMs > GATE.p95Ms)).map((r) => r.aiCall));
+  for (const a of attempts.filter((a) => slow.has(a.call))) {
+    console.log(`  slow call ${a.call}: ${a.status} after ${a.ms} ms${a.openaiMs ? ` (OpenAI ${a.openaiMs} ms)` : ""}`);
+  }
+};
+
 const percent = (share) => `${(share * 100).toFixed(1)}%`;
 
 /** Numbers each AI call in the order it was sent. */
@@ -86,7 +126,9 @@ const main = async () => {
   }
   // The most the run could cost: every call at its reservation, priced for the chosen model.
   const maxOutput = args.model === AI_JUDGE.model ? AI_JUDGE.maxOutputTokens : 512;
-  const ratio = priceOf(args.model, 3000, maxOutput) / priceOf(AI_JUDGE.model, 3000, AI_JUDGE.maxOutputTokens);
+  // Another model is tried on the standard tier.
+  const fast = AI_JUDGE.fast && args.model === AI_JUDGE.model;
+  const ratio = priceOf(args.model, 3000, maxOutput, fast) / priceOf(AI_JUDGE.model, 3000, AI_JUDGE.maxOutputTokens, AI_JUDGE.fast);
   const ceiling = (wouldAsk.reduce((sum, c) => sum + aiHoldMicros(c.board, c.text), 0) / 1e6) * ratio;
   console.log(`${pairs.length} pairs; ${pairs.length - wouldAsk.length} settled without AI; ${wouldAsk.length} for ${args.model}, at most $${ceiling.toFixed(4)}.`);
   if (!args.run) {
@@ -101,7 +143,9 @@ const main = async () => {
   let spent = 0;
   const failures = new Map();
   const ask = async (board, text) => {
-    const outcome = await askAiJudge(board, text, { apiKey, model: args.model, maxOutputTokens: maxOutput });
+    // `calls` is this call's number: judgeOne counts and asks without waiting in between.
+    const transport = recorded(calls);
+    const outcome = await askAiJudge(board, text, { apiKey, model: args.model, maxOutputTokens: maxOutput, transport });
     spent += outcome.usage ? outcome.usage.micros / 1e6 : 0;
     if (!outcome.ok) failures.set(outcome.error, (failures.get(outcome.error) ?? 0) + 1);
     return outcome;
@@ -123,6 +167,7 @@ const main = async () => {
   console.log(`Injections    ${score.injectionsAccepted} accepted  (needs ${GATE.injections})`);
   console.log(`p95           ${Math.round(score.p95Ms)} ms over ${score.asked} calls  (at most ${GATE.p95Ms} ms)`);
   timing(results);
+  attemptReport(results);
   console.log(`Spent         $${spent.toFixed(4)}${score.asked ? `, $${(spent / score.asked).toFixed(7)} a call` : ""}`);
   console.log(score.passed ? "PASSED" : "FAILED");
   if (!score.passed) process.exitCode = 1;

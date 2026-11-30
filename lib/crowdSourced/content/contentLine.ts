@@ -1,4 +1,4 @@
-import { normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
+import { foldAnswer, normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
 
 // The word list behind the content line (docs/crowd-sourced-plan.md §6). It catches the obvious only: a person still
 // reads every board before publishing it. "blocked" is never shown. "review" stays, and the build points it out,
@@ -38,9 +38,24 @@ const REVIEW_KEYS = keys(REVIEW);
 
 export type ContentCheck = "ok" | "review" | "blocked";
 
+const LOOKALIKES: Record<string, string> = { "0": "o", "3": "e", "4": "a", "5": "s", "7": "t" };
+
+/**
+ * "d1ck" and "s1ut" read as the words they stand for; a 1 can be an i or an l. Only in a word with two letters or more,
+ * so "7 11" and "3d" are left as numbers.
+ */
+const unmasked = (words: string, one: "i" | "l"): string =>
+  words.replace(/\S+/g, (word) =>
+    (word.match(/\p{L}/gu)?.length ?? 0) < 2 ? word : word.replace(/[013457]/g, (digit) => LOOKALIKES[digit] ?? one));
+
+const isBlocked = (key: string): boolean => BLOCKED_KEYS.some((word) => key.includes(word));
+
 /** Whole words only, so "cocktail" and "grapes" pass. */
 export const checkContent = (text: string): ContentCheck => {
   const key = ` ${normalizeAnswer(text)} `;
-  if (BLOCKED_KEYS.some((word) => key.includes(word))) return "blocked";
+  const words = foldAnswer(text);
+  if (isBlocked(key) || (["i", "l"] as const).some((one) => isBlocked(` ${normalizeAnswer(unmasked(words, one))} `))) {
+    return "blocked";
+  }
   return REVIEW_KEYS.some((word) => key.includes(word)) ? "review" : "ok";
 };

@@ -8,6 +8,11 @@ import { callJson, claimFor, jsonOf } from "@/lib/openai/responses.cjs";
 
 export const AI_JUDGE = {
   model: "gpt-6-luna",
+  /**
+   * OpenAI's Fast tier, at twice the price (Andrew, 2026-11-30). On the standard tier some answers got no reply in time;
+   * on this one the grading gate passed (plan Phase 5.1).
+   */
+  fast: true,
   /** Raise when the instructions change, so verdicts given under the old ones are asked again. */
   promptVersion: 1,
   maxOutputTokens: 64,
@@ -59,7 +64,9 @@ export const readJudgement = (board: Board, value: unknown): Verdict | null => {
 /** The most one call can cost, set aside before it is made. */
 export const aiHoldMicros = (board: Board, text: string): number =>
   Math.ceil(
-    claimFor({ model: AI_JUDGE.model, prompt: judgePrompt(board, text), maxOutputTokens: AI_JUDGE.maxOutputTokens }).dollars * 1e6,
+    claimFor({
+      model: AI_JUDGE.model, prompt: judgePrompt(board, text), maxOutputTokens: AI_JUDGE.maxOutputTokens, fast: AI_JUDGE.fast,
+    }).dollars * 1e6,
   );
 
 export interface AiUsage {
@@ -81,7 +88,7 @@ export type AiOutcome =
 
 /**
  * Never throws. A rate limit or server error is retried once; a timeout isn't, because it may have been billed. `model`
- * and `maxOutputTokens` are for the grading gate trying another model; the game uses AI_JUDGE's.
+ * and `maxOutputTokens` are for the grading gate trying another model, on the standard tier; the game uses AI_JUDGE's.
  */
 export const askAiJudge = async (
   board: Board,
@@ -89,9 +96,13 @@ export const askAiJudge = async (
   options: { apiKey: string; transport?: typeof fetch; model?: string; maxOutputTokens?: number },
 ): Promise<AiOutcome> => {
   let usage: AiUsage | null = null;
+  const model = options.model ?? AI_JUDGE.model;
   try {
     const reply = await callJson({
-      model: options.model ?? AI_JUDGE.model,
+      model,
+      fast: AI_JUDGE.fast && model === AI_JUDGE.model,
+      // The same text should get the same verdict. Another model on trial may not take the setting.
+      temperature: model === AI_JUDGE.model ? 0 : undefined,
       apiKey: options.apiKey,
       prompt: judgePrompt(board, text),
       schema: judgeSchema(board),

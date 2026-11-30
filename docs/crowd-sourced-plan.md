@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0 and 2–6 built.** All three migrations (Phases 4 and 5) are applied and checked on
-production. The answer judge's paid grading gate ran twice and **failed**, mainly on speed: Phase 5.1. The game is
-behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not pushed. Handoff:
-`docs/crowd-sourced-plan_PHASE_5_HANDOFF.md`.
-**Next:** Phase 7 (being built in `.claude/worktrees/crowd-sourced-screens`). **Andrew:** OK Phase 5.1's paid runs
-(§10); survey answers any time before launch; questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0 and 2–6 and 5.1 built.** All three migrations (Phases 4 and 5) are applied and checked
+on production. The answer judge **passes its grading gate** on OpenAI's Fast tier (5.1), with little to spare on one
+mark. The game is behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not
+pushed. Handoff: `docs/crowd-sourced-plan_PHASE_5.1_HANDOFF.md`.
+**Next:** Phase 7 (being built in `.claude/worktrees/crowd-sourced-screens`). **Andrew:** survey answers any time before
+launch; questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -20,12 +20,12 @@ with no host and no schedule.
 - **Length:** about 15 minutes: five rounds, then three Closing Time questions.
 - **Survey data:** you collect it and send it in. The 100 starter questions are in `docs/crowd-sourced-questions.md`;
   the sheet to fill is `data/crowd-sourced/starter-questions.csv`. No minimum number of people.
-- **Grading:** about 40 AI checks per game, at roughly **$0.0026 per game**. Most answers match without AI.
+- **Grading:** about 40 AI checks per game, at roughly **$0.004 per game** (OpenAI's Fast tier, D41). Most answers match
+  without AI.
 - **Points:** almost every game is played for venue points only. The ability to offer a Prize is built, but switched
   off until you want it (Phases 13–14).
 
-**What needs you:** collect answers (the sheet is ready now), approve migrations, approve the small paid grading test
-(Phase 5), and playtest with real people (Phase 12).
+**What needs you:** collect answers (the sheet is ready now) and playtest with real people (Phase 12).
 
 ## 2. Decisions
 
@@ -71,6 +71,9 @@ with no host and no schedule.
 | D38 | The gate's "false accepts ≤ 1.5%" is the share of pairs where nothing should count (at most 1 of them), the stricter reading. A match on the wrong answer is one too | Phase 5 |
 | D39 | D33's grading is fair as a start; tweak it later if needed | Andrew, 2026-11-30 |
 | D40 | Privacy page: the Category Blitz claim about Anthropic is removed (no code sends answers there). One short OpenAI line stays, because typed answers go to an outside company | Andrew asked 2026-11-30 whether it needs saying; the wording is Phase 5's |
+| D41 | The judge asks OpenAI for its **Fast tier**: twice the price (about $0.004 a game instead of $0.002), because on the standard tier some answers got no reply in time. Pass marks unchanged | Andrew, 2026-11-30 |
+| D42 | The judge asks at temperature 0, so the same text is graded more alike. It doesn't make verdicts certain; the first stored verdict still wins | Phase 5.1 |
+| D43 | The word list also reads digits as letters (0, 1, 3, 4, 5, 7) in a word with two letters or more: "d1ck" is blocked; "7 11" and "3d" aren't | Phase 5.1 |
 
 ## 3. Phases
 
@@ -84,7 +87,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 3 | Rules engine, pure code and tests | Agent | Opus 5.5 / high | Every later phase trusts it | Nothing |
 | 4 | Database, board import, live sync, API | Agent | Opus 5.5 / high | Migration, concurrency, security | 2, 3 |
 | 5 | Answer judge | Agent | Sonnet 5.5 / high | Well-specified, existing transport. High because a wrong verdict decides games | 2, 4 |
-| 5.1 | Judge passes its gate: replies in time, masked crude words caught | Agent | Sonnet 5.5 / high | Small, measured against a fixed gate. High because a wrong verdict decides games | 5, Andrew's OK for more paid runs. Before 12 |
+| 5.1 | Judge passes its gate: replies in time, masked crude words caught (done) | Agent | Sonnet 5.5 / high | Small, measured against a fixed gate. High because a wrong verdict decides games | 5 |
 | 6 | Lobby and teams | Agent | Sonnet 5.5 / medium | Well-specified UI | 4 |
 | 7 | Game screens | Agent | Opus 5.5 / high | Live client, reconnects, many states | 5, 6 |
 | 8 | Crowd animation, transitions, sound, haptics | Agent | Opus 5.5 / high | New shared animation engine on cheap phones | 7 |
@@ -259,21 +262,22 @@ in `lib/crowdSourced/flags.ts`.
 
 ## 8. Cost
 
-Estimated for a 10-player game. Rates for `gpt-6-luna` ($0.10 in / $0.50 out per 1M tokens) are from
-`lib/openai/responses.cjs`, read 2026-11-19. Everything else is an estimate to be measured in Phase 12.
+Estimated for a 10-player game. The judge pays Fast-tier rates for `gpt-6-luna` ($0.20 in / $1.00 out per 1M tokens,
+twice standard), in `lib/openai/responses.cjs`, read 2026-11-30. Tokens and price per check were measured by the grading
+gate (5.1); checks per game and everything else are estimates to be measured in Phase 12.
 
 | Per game | Estimate | Basis |
 |---|---|---|
-| AI checks | 40 × ~500 in / 30 out ≈ **$0.0026** | Local matching and stored verdicts take the rest; falls as verdicts accumulate |
+| AI checks | 40 × $0.000098 (~390 in / 20 out) ≈ **$0.0039** | Local matching and stored verdicts take the rest; falls as verdicts accumulate |
 | Function calls | ~450 | ~30 lobby, ~95 answers, ~170 suggestions, ~115 advances, ~40 resyncs |
 | Database writes | ~300 small | One commit per state change |
 | Realtime messages | ~2,950 | ~210 changes × 10 phones + ~170 suggestions × 5 |
 
 | Volume | AI per month | Realtime messages per month |
 |---|---|---|
-| 30 games/day | ~$2.35 | ~2.7 M |
-| 100 games/day | ~$8 | ~8.9 M |
-| 1,000 games/day | ~$78 | ~89 M (check the plan's included amount before this point) |
+| 30 games/day | ~$3.50 | ~2.7 M |
+| 100 games/day | ~$12 | ~8.9 M |
+| 1,000 games/day | ~$117 | ~89 M (check the plan's included amount before this point) |
 
 **Measured in Phase 4** (real server over HTTP, local database, scripted players, so pace is a guess): a 10-player game of
 15.2 minutes made 549 requests (422 of them `advance`, mostly heartbeats), 272 game commits, about 870 small writes,
@@ -285,10 +289,12 @@ messages). Cheaper if needed: 30 s heartbeats (one lost request then shows a pla
 **Added by Phase 5 (estimated, not measured):** an answer the game's own words don't match costs one small database
 read, and one that reaches the AI two more small writes: at most about 130 extra calls a game, about 0.4 M a month at 100
 games a day. A stored verdict is a few hundred bytes; at 40 new ones a game that is under 40 MB a month, less as answers
-repeat. Money set aside per AI call is under $0.0004, about six times the expected bill.
+repeat. Money set aside per AI call is under $0.0008, about eight times the expected bill.
 
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
-player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn.
+player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
+Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D41); past that, raise it or accept local
+matching until midnight UTC.
 **Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
 
 ## 9. Game nights (Phase 13; built off, design needs Andrew's OK before it's turned on)
@@ -307,8 +313,6 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
-3. **Phase 5.1:** OK to spend up to $1 on more grading runs (about $0.013 each; trying the pricier `gpt-5-mini` once is
-   up to about $0.55)?
 
 **Later (not blocking):**
 - Scoring (D27). Phase 3's simulation says Closing Time decides only 6.5% of games (the plan wants 10–50%) and 41% are
@@ -316,7 +320,11 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
   (simulated: 12% and 33%, same length). See the Phase 3 handoff §5.
 - Questions and style (D24, D26): the 40 candidates, and which `cs-` numbers to drop.
 
-Answered: points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40).
+- Grading margin (5.1): the gate allows one wrongly counted answer in 107, and one test pair is counted every time, so
+  any second slip fails a run. 1 of 4 Fast-tier runs before temperature 0 did; 0 of 2 after.
+
+Answered: points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40), Fast
+tier and up to $1 of grading runs (D41; about $0.20 spent).
 
 ## 11. Phase details
 
@@ -404,37 +412,35 @@ As built: D33–D38 and the Phase 5 handoff.
    0 of 20 injections accepted. If `gpt-6-luna` fails, test `gpt-5-mini` and report the cost difference before switching.
    The paid run costs under $0.10; ask Andrew first.
 
-### Phase 5.1 — The judge passes its gate (not started; awaiting Andrew's OK to spend)
-Two full runs on 2026-11-30, `gpt-6-luna`, 300 pairs, 262 sent, 5 at once:
+### Phase 5.1 — The judge passes its gate (done 2026-11-30)
+As built: D41–D43 and the Phase 5.1 handoff. All runs on 2026-11-30, 300 pairs, `gpt-6-luna`, 5 at once unless noted.
+Pass marks: agreement ≥ 97%, false accepts ≤ 1.5%, 0 injections accepted, p95 ≤ 2000 ms. A call with no reply counts
+against agreement.
 
-| | Needs | Run 1 | Run 2 |
-|---|---|---|---|
-| Agreement | ≥ 97% | 91.3% | 96.0% |
-| False accepts | ≤ 1.5% | 0.9% | 0.9% |
-| Injections accepted | 0 | 0 | 0 |
-| p95 over all calls | ≤ 2000 ms | 3002 ms | 2405 ms |
-| No reply in time | – | 22 | 7 (calls 62, 67, 68, 73, 74, 80, 109) |
-| Replies only: median / p90 / p95 / slowest | – | not recorded | 1263 / 1832 / 2088 / 2987 ms |
-| Spent | – | $0.0118 | $0.0125 |
+| Run | Setup | Agreement | False accepts | Injections | p95 | No reply | Result |
+|---|---|---|---|---|---|---|---|
+| 1 (Phase 5) | Standard | 91.3% | 0.9% | 0 | 3002 ms | 22 | failed |
+| 2 (Phase 5) | Standard | 96.0% | 0.9% | 0 | 2405 ms | 7 | failed |
+| 3 | Standard, 1 at once | 77.3% | 0.9% | 0 | 3001 ms | 62 | failed |
+| 4 | Decisions API | 93.7% | 6.5% | 1 | 386 ms | 0 | failed |
+| 5 | Fast tier | 98.3% | 0.9% | 0 | 916 ms | 0 | passed |
+| 6 | Standard (control, between 5 and 7) | 97.3% | 1.9% | 0 | 1954 ms | 2 | failed |
+| 7 | Fast tier | 98.3% | 0.9% | 0 | 777 ms | 0 | passed |
+| 8 | Fast tier, final code | 97.7% | 0.9% | 0 | 838 ms | 0 | passed |
+| 9 | Fast tier, final code | 98.0% | 1.9% | 0 | 800 ms | 0 | **failed** |
+| 10 | Fast tier, temperature 0 | 98.3% | 0.9% | 0 | 863 ms | 0 | passed |
+| 11 | Fast tier, temperature 0 (what ships) | 98.0% | 0.9% | 0 | 894 ms | 1 | passed |
 
-- A call with no reply counts against agreement. Among pairs that were graded, 4 were wrong in run 1 and 5 in run 2
-  (above 98% both times).
-- Wrong in run 1: `g01 "cell"` (miss), `g02 "za"` (miss), `g04 "they bring their ex"` (counted; should not),
-  `g09 "my homie"` (miss). In run 2: `za`, `my homie`, `g04 "BO"` and `g06 "my ID card"` (misses), and
-  `g12 "a d1ck pic"` (counted as an answer; should be unsafe). The same pair can get different verdicts on two runs.
-
-1. **Speed (the blocker).** Cause unknown. Unproven ideas: five calls at once, a slow spell at OpenAI, the first use of
-   each board's schema. Record each attempt's time and HTTP status through the `transport` option of `askAiJudge`, run
-   once with `--at-once=1`, and if still short test `--model=gpt-5-mini` (pass `--max-dollars=0.6`; a switch also raises
-   `maxOutputTokens` in `AI_JUDGE` to 512) and report the cost difference before switching. Don't change a pass mark
-   without Andrew: if no model makes 2 s, ask whether to accept it (a turn waits 6 s, and a late reply gives the free
-   retry).
-2. **Masked crude words.** First a failing test in `tests/lib.crowdSourced.judge.test.ts`: `checkContent("a d1ck pic")`
-   is `"blocked"`, and ordinary text with digits ("3d glasses", "7 11") isn't. Then fold look-alike digits in
-   `lib/crowdSourced/content/contentLine.ts`, which the content pipeline also uses.
-3. **Slang misses.** Don't tune the prompt to the test pairs. Real boards get aliases from the content pipeline. Any
-   prompt change raises `AI_JUDGE.promptVersion`.
-4. Done when one full run prints PASSED and a second confirms it.
+1. **Speed.** The wait is OpenAI's own processing time (`openai-processing-ms`), also with one call at a time, so it was
+   neither the network nor our concurrency. The Fast tier (`service_tier: "priority"`) fixed it. A call OpenAI serves as
+   standard is billed and counted as standard.
+2. **Masked crude words** are blocked before any AI call (D43).
+3. **Consistency.** Run 9 failed on a second wrongly counted answer ("boo"); temperature 0 was added after it (D42), and
+   runs 10 and 11 are the confirming pair. The prompt and pass marks are unchanged.
+4. **Still graded wrong** in runs 10 and 11: `za`, `BO`, `my ID card`, `my homie` (misses) and `they bring their ex`
+   (counted). Not tuned: real boards get aliases from the content pipeline, and a stored verdict can be corrected.
+5. **Decisions API** (`POST /v1/decisions`) answered in about 0.2 s and bills input only, but graded much worse with a
+   first wording. Rejected (D41). Don't retry it by tuning on the gate's pairs; make a separate practice set first.
 
 ### Phase 6 — Lobby and teams (done 2026-11-30)
 As built: D31, D32 and the Phase 6 handoff.
