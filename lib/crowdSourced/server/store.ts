@@ -2,11 +2,12 @@ import "server-only";
 
 import { isMissingFunction, type RpcErrorLike } from "@/lib/supabaseRpcErrors";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import type { JudgeMemory } from "@/lib/crowdSourced/judge";
 import type { SuggestionLog } from "@/lib/crowdSourced/suggestions";
-import type { Board, GameState, Phase, TeamId } from "@/lib/crowdSourced/types";
+import type { Board, GameState, Phase, TeamId, Verdict } from "@/lib/crowdSourced/types";
 
 // The only database access for Crowd Sourced games (docs/crowd-sourced-plan.md §7). Every call is one function in
-// 20261130132017_crowd_sourced_games.sql; nothing here decides anything.
+// 20261130132017_crowd_sourced_games.sql or 20261130145805_crowd_sourced_verdicts.sql; nothing here decides anything.
 
 /** The database can't answer (down, or the migration isn't applied). Every route turns it into a 503. */
 export class StoreUnavailable extends Error {}
@@ -180,3 +181,38 @@ export const commitGame = async (input: {
 
 export const saveSuggestions = (gameId: string, expectedRev: number, log: SuggestionLog): Promise<boolean> =>
   rpc<boolean>("crowd_sourced_save_suggestions", { p_game_id: gameId, p_expected_rev: expectedRev, p_log: log });
+
+// What the judge remembers and may spend (lib/crowdSourced/judge.ts).
+
+export const judgeMemory: JudgeMemory = {
+  find: async (boardId, boardHash, textHashes) => {
+    const rows = await rpc<Record<string, { kind: Verdict["kind"]; answer_id: string | null }>>(
+      "crowd_sourced_verdicts_find",
+      { p_board_id: boardId, p_board_hash: boardHash, p_text_hashes: textHashes },
+    );
+    return Object.fromEntries(
+      Object.entries(rows).map(([hash, row]): [string, Verdict] => [
+        hash,
+        row.kind === "match" ? { kind: "match", answerId: row.answer_id ?? "" } : { kind: row.kind },
+      ]),
+    );
+  },
+  claim: (micros, capMicros) =>
+    rpc<string | null>("crowd_sourced_ai_claim", { p_micros: micros, p_cap_micros: capMicros }),
+  settle: async ({ day, holdMicros, usage, model, verdict }) => {
+    await rpc<null>("crowd_sourced_ai_settle", {
+      p_day: day,
+      p_hold_micros: holdMicros,
+      p_usage: usage && { micros: usage.micros, input_tokens: usage.inputTokens, output_tokens: usage.outputTokens },
+      p_model: model,
+      p_verdict: verdict && {
+        board_id: verdict.boardId,
+        board_hash: verdict.boardHash,
+        text_hash: verdict.textHash,
+        answer_text: verdict.text,
+        kind: verdict.verdict.kind,
+        answer_id: verdict.verdict.kind === "match" ? verdict.verdict.answerId : null,
+      },
+    });
+  },
+};

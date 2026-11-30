@@ -13,6 +13,7 @@ import {
 } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { selectBoards } from "@/lib/crowdSourced/selectBoards";
+import { judgeDeps } from "@/lib/crowdSourced/server/judging";
 import {
   commitGame, createGameRow, findGame, loadGame, readLobbies, readStartData, saveSuggestions, touchGame,
   type CommitOutcome, type Load, type LoadedGame, type Lobbies, type SeatChange,
@@ -224,7 +225,7 @@ const apply = async (input: ApplyInput): Promise<Applied> => {
     const [, verdicts] = await Promise.all([
       tellEveryone(told, next),
       board
-        ? judgeSubmissions(board, judging.judging).catch((error: unknown) => {
+        ? judgeSubmissions(board, judging.judging, judgeDeps()).catch((error: unknown) => {
             console.error("[CrowdSourced] judge-failed", { message: error instanceof Error ? error.message : String(error) });
             return null;
           })

@@ -1,5 +1,7 @@
 # Crowd Sourced: Phase 4 handoff (done 2026-11-30; migrations not applied)
 
+**Update, 2026-11-30:** both migrations were applied and the channel check passed (Phase 5 handoff §2).
+
 ## For Andrew
 
 The server half of the game is built: lobbies, join codes, teams, turns, scoring, live updates and reconnecting. A full

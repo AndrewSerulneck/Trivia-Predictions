@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES_UNDER_TEST, hiddenWords } from "./helpers/crowdSourcedScan";
+import { openaiResponse } from "./helpers/openaiReply";
 import {
   advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, seatPlayers, secretBoards, startGame, uid, world,
   type Reply, type Table,
@@ -17,6 +18,16 @@ vi.mock("@/lib/crowdSourced/judge", async (original) => {
   } };
 });
 
+// OpenAI never gets a real request: this answers for it.
+const ai = vi.hoisted(() => ({ asked: [] as string[], status: 200, reply: { answerId: "none", unsafe: false } }));
+const openai = async (url: unknown, init?: RequestInit): Promise<Response> => {
+  expect(String(url)).toBe("https://api.openai.com/v1/responses");
+  ai.asked.push((JSON.parse(String(init?.body)) as { input: string }).input);
+  return ai.status === 200
+    ? openaiResponse(JSON.stringify(ai.reply), { input: 400, output: 20 })
+    : new Response("{}", { status: ai.status, headers: { "retry-after": "0.001" } });
+};
+
 const SECRET = "test-secret";
 const cookie = (n: number): Record<string, string> => {
   const payload = Buffer.from(JSON.stringify({ uid: uid(n) })).toString("base64url");
@@ -30,13 +41,19 @@ beforeEach(async () => {
   vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "");
   vi.stubEnv("SESSION_SECRET", "");
   vi.stubEnv("VENUE_PRESENCE_ENFORCEMENT", "");
+  vi.stubEnv("CROWD_SOURCED_AI_JUDGE_OFF", "");
+  vi.stubEnv("OPENAI_API_KEY", "test-key");
+  vi.stubGlobal("fetch", openai);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
   judge.crash = false;
+  Object.assign(ai, { asked: [], status: 200, reply: { answerId: "none", unsafe: false } });
   await openWorld();
 });
 afterEach(async () => {
   await closeWorld();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -413,6 +430,89 @@ describe("a turn", () => {
     const seen = [JSON.stringify(world.sent), (await api.view(rival, table.id)).text];
     for (const text of seen) expect(text).not.toContain("penis");
     expect((await api.view(rival, table.id)).body.view.board?.turnResult).toMatchObject({ outcome: "miss", text: null });
+  });
+});
+
+describe("the AI judge in a game", () => {
+  const nextUp = async (table: Table) => {
+    const view = await runUntil(table, (v) => v.phase === "turn");
+    return { n: table.players.find((p) => p.seatId === view.board?.activeSeatId)?.n ?? 0, view };
+  };
+  const say = (n: number, id: string, phaseKey: string, text: string, submissionId = "a1") =>
+    api.act(n, id, { type: "submit", phaseKey, submissionId, text });
+  const stored = () => query<{ answer_text: string; kind: string }>(`select answer_text, kind from crowd_sourced_verdicts`);
+  const ledger = () => query<{ feature: string; calls: number }>(`select feature, (metadata ->> 'calls')::int as calls from llm_usage_logs`);
+
+  it("counts an answer in other words, records the cost, and never pays for it twice", async () => {
+    const { table, up, phaseKey } = await atFirstTurn();
+    const secondId = (await secretBoards(table.id))[0];
+    const answerId = (secondId.answers as unknown as { id: string }[])[1].id;
+    ai.reply = { answerId, unsafe: false };
+    const hit = await say(up, table.id, phaseKey, "Other Words!");
+    expect(hit.body.view.board).toMatchObject({ pot: 25, turnResult: { outcome: "hit" } });
+    expect(await stored()).toEqual([{ answer_text: "other words", kind: "match" }]);
+    expect(await ledger()).toEqual([{ feature: "crowd_sourced_judge", calls: 1 }]);
+    // The next player says the same: already on the stage, so they get their clock back, and nothing is asked.
+    const next = await nextUp(table);
+    const again = await say(next.n, table.id, next.view.phaseKey, "other words", "a2");
+    expect(again.body.view.board).toMatchObject({ retry: "duplicate", misses: 0 });
+    expect(ai.asked).toHaveLength(1);
+  });
+
+  it("is told nothing about who is playing", async () => {
+    const { table, up, phaseKey } = await atFirstTurn();
+    await say(up, table.id, phaseKey, "billfold");
+    expect(ai.asked).toHaveLength(1);
+    const people = await query<{ seat_id: string; user_id: string }>(`select seat_id, user_id from crowd_sourced_seats`);
+    for (const word of [table.id, table.code, "v1", "Player ", ...people.flatMap((p) => [p.seat_id, p.user_id])]) {
+      expect(ai.asked[0]).not.toContain(word);
+    }
+  });
+
+  it.each([
+    ["OpenAI is down", () => { ai.status = 500; }],
+    ["it is switched off", () => vi.stubEnv("CROWD_SOURCED_AI_JUDGE_OFF", "true")],
+    ["there is no key", () => vi.stubEnv("OPENAI_API_KEY", "")],
+    ["its tables aren't there", () => { world.rpcOverride = (name) => (/verdicts|_ai_/.test(name) ? { data: null, error: { code: "PGRST202", message: name } } : null); }],
+  ])("gives one more try, then a miss, when %s", async (_name, arrange) => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    arrange();
+    const retry = await say(up, table.id, phaseKey, "billfold");
+    expect(retry.body.view).toMatchObject({ phase: "turn", board: { retry: "unavailable", misses: 0, activeSeatId: retry.body.me?.seatId } });
+    const miss = await say(up, table.id, retry.body.view.phaseKey, "billfold", "a2");
+    expect(miss.body.view.board).toMatchObject({ misses: 1 });
+    expect(await stored()).toEqual([]);
+    // The game's own words still count.
+    const next = await nextUp(table);
+    expect((await say(next.n, table.id, next.view.phaseKey, answers[0], "a3")).body.view.board).toMatchObject({ turnResult: { outcome: "hit" } });
+  });
+
+  it("asks nothing past the day's cap", async () => {
+    const { table, up, phaseKey } = await atFirstTurn();
+    await query(`reset role`);
+    await query(`insert into crowd_sourced_ai_days (day, spent_micros) values ((public.test_now() at time zone 'utc')::date, 2000000)`);
+    await query(`set role service_role`);
+    expect((await say(up, table.id, phaseKey, "billfold")).body.view.board).toMatchObject({ retry: "unavailable" });
+    expect(ai.asked).toEqual([]);
+  });
+
+  it("hides what the AI finds unsafe, and keeps none of it", async () => {
+    const { table, up, rival, phaseKey } = await atFirstTurn();
+    ai.reply = { answerId: "none", unsafe: true };
+    world.sent = [];
+    await say(up, table.id, phaseKey, "something vile");
+    for (const text of [JSON.stringify(world.sent), (await api.view(rival, table.id)).text]) expect(text).not.toContain("vile");
+    expect(await stored()).toEqual([{ answer_text: null, kind: "unsafe" }]);
+  });
+
+  it("asks once when both openers say the same", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "tip_off");
+    await say(1, table.id, view.phaseKey, "billfold");
+    const done = await say(2, table.id, view.phaseKey, "Billfold", "a2");
+    expect(done.body.view.phase).toBe("tip_off_reveal");
+    expect(ai.asked).toHaveLength(1);
   });
 });
 

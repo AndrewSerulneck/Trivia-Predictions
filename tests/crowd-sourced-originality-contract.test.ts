@@ -16,6 +16,7 @@ const files = (dir: string): string[] =>
 const OURS = [
   "lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
+  "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
 ];
 const BANNED = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,

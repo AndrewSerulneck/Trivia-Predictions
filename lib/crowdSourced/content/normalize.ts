@@ -16,8 +16,8 @@ const singular = (word: string): string => {
   return word;
 };
 
-/** The comparison key of an answer. Empty when the text has no letters or digits. */
-export const normalizeAnswer = (text: string): string =>
+/** Case, accents, punctuation and a leading article set aside; the words themselves left as typed. */
+export const foldAnswer = (text: string): string =>
   text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
@@ -27,10 +27,10 @@ export const normalizeAnswer = (text: string): string =>
     .replace(/&/g, " and ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
-    .replace(LEADING_WORD, "")
-    .split(" ")
-    .map(singular)
-    .join(" ");
+    .replace(LEADING_WORD, "");
+
+/** The comparison key of an answer: folded, with simple plurals alike. Empty when the text has no letters or digits. */
+export const normalizeAnswer = (text: string): string => foldAnswer(text).split(" ").map(singular).join(" ");
 
 /** The spelling as it is kept and shown: single spaces, first letter capital. */
 export const tidyAnswer = (text: string): string => {

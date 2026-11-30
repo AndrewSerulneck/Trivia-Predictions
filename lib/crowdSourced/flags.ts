@@ -8,6 +8,9 @@ export const isCrowdSourcedEnabled = (): boolean => truthy(process.env.NEXT_PUBL
 /** Server-only. On, the game can be played at hidden venues while the public flag is off. */
 export const isCrowdSourcedRehearsalEnabled = (): boolean => truthy(process.env.CROWD_SOURCED_REHEARSAL_ENABLED);
 
+/** Server-only kill switch. On, no answer is sent to the AI judge; matching goes on without it. */
+export const isCrowdSourcedAiJudgeOff = (): boolean => truthy(process.env.CROWD_SOURCED_AI_JUDGE_OFF);
+
 /** False only when nobody anywhere can play, so a route can answer before reading anything. */
 export const isCrowdSourcedReachable = (): boolean => isCrowdSourcedEnabled() || isCrowdSourcedRehearsalEnabled();
 

@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2, 3, 4 and 6 done.** The lobby screens are built on the server half, behind a switch
-that is off; nothing links to them and there are no boards yet. Committed locally on `feat/crowd-sourced`, not pushed.
-Phase 5 is being done on `feat/crowd-sourced-judge` (merge it here before Phase 7), and that session is applying Phase
-4's migrations. Handoff: `docs/crowd-sourced-plan_PHASE_6_HANDOFF.md`.
-**Next:** Phase 7 (needs 5). **Andrew:** survey answers any time before launch; questions, style and scoring come later
-(D26, D27).
+**Status (2026-11-30): Phases 0 and 2–6 built.** Phase 4's migrations are applied and its live channel check passed.
+Phase 5 (answer judge) is built, but its migration (`20261130145805`) isn't applied and its paid grading gate hasn't
+run. The game is behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not
+pushed. Handoff: `docs/crowd-sourced-plan_PHASE_5_HANDOFF.md`.
+**Next:** Phase 7. **Andrew:** OK Phase 5's migration and grading run (§10); survey answers any time before launch;
+questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -63,6 +63,12 @@ with no host and no schedule.
 | D30 | Details settled in Phase 4: the database's clock is the only clock; a quiet phone sends a heartbeat every 20 s (the 45 s rule needs one); `advance` and leaving skip the at-the-bar check because they carry no choice that could help an absent player; typed text is erased a day after a game ends; "seen" follows the account across bars and counts only questions players reached; a join code is looked up only at the player's own bar; a lobby is listed while someone was there in the last 45 s | Phase 4 |
 | D31 | The page has its own small shell (same venue presence gate), not `GameLandingExperience`: that wrapper only works with a Venue Home game key, which brings tile art, tutorial cards and an analytics type that Phases 9 and 11 own. Phase 9 moves it inside | Phase 6 |
 | D32 | Lobby details settled in Phase 6: no "How to play" until Phase 9; before sitting down a side shows how many are on it, not who; an uneven start takes a second tap; the open games are read every 15 s while looked at, stopping after 5 minutes untouched; a lobby's QR is the fixed public address `/crowd-sourced?code=` and a signed-out scan lands on sign-in without keeping the code | Phase 6 |
+| D33 | What counts: the same thing in other words, slang, a misspelling, or a more specific kind or brand of a listed answer. A vaguer or merely related answer, or two answers at once, doesn't | Phase 5; Andrew can change it |
+| D34 | Without AI a typo is forgiven only for two swapped letters (words of 6+) or one lost or extra letter (words of 9+), same first letter, never a changed letter or a number. Everything else goes to the AI | Phase 5 |
+| D35 | A stored verdict keeps what was typed (lower case), with no player, venue or game; unsafe text is never kept. The privacy page says so | Phase 5 |
+| D36 | The $2 daily cap (UTC) lives in the database: money is set aside before each call, and if it can't be counted nothing is asked. `CROWD_SOURCED_AI_JUDGE_OFF` turns the AI off (needs a redeploy). One `llm_usage_logs` row a day | Phase 5 |
+| D37 | An AI call has 3 s an attempt and 4.5 s in all. A rate limit or server error is retried once; a timeout isn't, because it may have been billed | Phase 5 |
+| D38 | The gate's "false accepts ≤ 1.5%" is the share of pairs where nothing should count (at most 1 of them), the stricter reading. A match on the wrong answer is one too | Phase 5 |
 
 ## 3. Phases
 
@@ -273,6 +279,11 @@ weren't in the estimate above: they add about 250 requests and as many one-row w
 ten-player games a day that is roughly 1.65 M requests and 25–30 GB of Supabase egress a month (about half of it
 messages). Cheaper if needed: 30 s heartbeats (one lost request then shows a player as away).
 
+**Added by Phase 5 (estimated, not measured):** an answer the game's own words don't match costs one small database
+read, and one that reaches the AI two more small writes: at most about 130 extra calls a game, about 0.4 M a month at 100
+games a day. A stored verdict is a few hundred bytes; at 40 new ones a game that is under 40 MB a month, less as answers
+repeat. Money set aside per AI call is under $0.0004, about six times the expected bill.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn.
 **Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
@@ -293,6 +304,10 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
+3. **Phase 5:** OK to apply its migration (two new tables, three functions; it adds one cost row a day to the existing AI
+   cost log) and to run the grading gate (about $0.02, never over $0.10)?
+4. **Privacy page:** it says Anthropic judges Category Blitz answers. The only Anthropic call found in the app screens
+   usernames. Correct that sentence? (Left as it was.)
 
 **Later (not blocking):**
 - Scoring (D27). Phase 3's simulation says Closing Time decides only 6.5% of games (the plan wants 10–50%) and 41% are
@@ -368,9 +383,9 @@ As built: D29, D30 and the Phase 4 handoff.
    403, absent from venue, hidden answers absent from every response, rate limits. Extend
    `tests/lib.venue-fk-cascade-guard.test.ts` if it lists tables.
 
-### Phase 5 — Answer judge
-`lib/crowdSourced/judge.ts` exists with the local part (word list, exact label or alias); steps 3 and the blocklist in
-step 4 are built and tested in Phase 4. What's left is stored verdicts, typo match, the AI call, budget and the gate.
+### Phase 5 — Answer judge (built 2026-11-30; migration not applied, gate not run)
+As built: D33–D38 and the Phase 5 handoff. Left: apply `20261130145805_crowd_sourced_verdicts.sql`, then run
+`npm run crowd-sourced:judge-gate -- --run` (step 6).
 1. `lib/crowdSourced/judge.ts`, in order: normalize → exact label or alias → already revealed → stored verdict →
    conservative typo match → AI → no. Reuse the normalizing and fuzzy helpers in `lib/liveShowdownGrading.ts` by
    extracting what's pure; don't change Live Trivia's behavior.

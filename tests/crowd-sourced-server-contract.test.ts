@@ -33,7 +33,8 @@ describe("the database", () => {
   });
 
   it("is reached only by the store and the board import", () => {
-    expect(containing(/["'`]crowd_sourced_\w+["'`]/)).toEqual(["lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/store.ts"]);
+    // "crowd_sourced_judge" is the cost ledger's name for the judge, not a table or function.
+    expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual(["lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/store.ts"]);
   });
 });
 
@@ -87,11 +88,21 @@ describe("the routes", () => {
   it("read each switch in one place", () => {
     expect(containing("NEXT_PUBLIC_CROWD_SOURCED_ENABLED")).toEqual(["lib/crowdSourced/flags.ts"]);
     expect(containing("CROWD_SOURCED_REHEARSAL_ENABLED")).toEqual(["lib/crowdSourced/flags.ts"]);
+    expect(containing("CROWD_SOURCED_AI_JUDGE_OFF")).toEqual(["lib/crowdSourced/flags.ts"]);
+  });
+});
+
+describe("the AI judge", () => {
+  it("is called from one place, on OpenAI, with its spend capped in the database", () => {
+    expect(containing("askAiJudge(")).toEqual(["lib/crowdSourced/server/judging.ts"]);
+    expect(read("lib/crowdSourced/judge.ts")).toMatch(/memory\.claim\([\s\S]*deps\.ask\(/);
+    const verdicts = read("supabase/migrations/20261130145805_crowd_sourced_verdicts.sql").replace(/--.*$/gm, "");
+    expect(verdicts).not.toMatch(/user_id|seat_id|venue_id|game_id/);
   });
 });
 
 describe("hidden answers", () => {
-  const SERVER_ONLY = /from "@\/lib\/crowdSourced\/(server\/|engine|judge|scoring|selectBoards|suggestions|content\/)/;
+  const SERVER_ONLY = /from "@\/lib\/crowdSourced\/(server\/|engine|judge|aiJudge|scoring|selectBoards|suggestions|content\/)/;
 
   it("nothing a phone loads imports the server's half", () => {
     const phone = code.filter((f) => f.startsWith("components/") || (f.startsWith("app/") && !f.startsWith("app/api/")));

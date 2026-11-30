@@ -12,6 +12,7 @@ const path = require("node:path");
 
 const GAMES = "supabase/migrations/20261130132017_crowd_sourced_games.sql";
 const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql";
+const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
@@ -26,6 +27,11 @@ const SCHEMA = `
   create table test_clock(ahead interval not null);
   insert into test_clock values ('0');
   create function test_now() returns timestamptz language sql volatile as 'select clock_timestamp() + ahead from public.test_clock';
+  create table llm_usage_logs(id uuid primary key default gen_random_uuid(),
+    provider text not null check (provider in ('anthropic', 'gemini', 'openai')), model text not null, feature text not null,
+    input_tokens integer not null check (input_tokens >= 0), output_tokens integer not null check (output_tokens >= 0),
+    cost_cents numeric(10,4) not null check (cost_cents >= 0), metadata jsonb, created_at timestamptz not null default now());
+  grant select on llm_usage_logs to service_role;
   create schema realtime;
   create table realtime.messages(id bigint generated always as identity, topic text not null, extension text not null, payload jsonb);
   alter table realtime.messages enable row level security;
@@ -38,6 +44,7 @@ const setup = async (db) => {
   await db.exec(SCHEMA);
   await db.exec(read(GAMES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(REALTIME));
+  await db.exec(read(VERDICTS).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -261,6 +268,64 @@ async function run() {
     await advanceClock(db, 61 * 24 * 3_600_000);
     assert.deepEqual((await startData(6)).last_seen, {}, "for 60 days");
 
+    // ── The judge's budget and ledger ────────────────────────────────────────────────────────────────────────────
+    const claim = (micros, cap = 1000) => call(db, "crowd_sourced_ai_claim", { p_micros: micros, p_cap_micros: cap });
+    const settle = (day, hold, usage, verdict = null, model = "gpt-6-luna") =>
+      call(db, "crowd_sourced_ai_settle", { p_day: day, p_hold_micros: hold, p_usage: usage, p_model: model, p_verdict: verdict });
+    const billed = (micros) => ({ micros, input_tokens: 400, output_tokens: 20 });
+    const spent = async (day) => Number((await one(`select spent_micros from crowd_sourced_ai_days where day = $1`, [day])).spent_micros);
+    const ledger = () => rows(`select provider, model, feature, input_tokens, output_tokens, cost_cents::float8 as cents,
+      (metadata ->> 'calls')::int as calls from llm_usage_logs order by created_at, model`);
+
+    const day = await claim(300);
+    assert.match(day, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(await claim(300), day);
+    assert.equal(await claim(300), day);
+    assert.equal(await claim(300), null, "a call that would pass the cap isn't made");
+    assert.equal(await claim(100), day, "one that reaches it exactly is");
+    assert.equal(await spent(day), 1000);
+    assert.equal(await claim(2000), null, "nor one bigger than the whole cap");
+    for (const bad of [0, -5, null]) await assert.rejects(claim(bad), /no amount/);
+    await assert.rejects(claim(5, null), /no amount/);
+
+    await settle(day, 300, billed(60));
+    assert.equal(await spent(day), 760, "the hold comes back and the bill goes in");
+    await settle(day, 300, billed(70));
+    assert.deepEqual(await ledger(), [
+      { provider: "openai", model: "gpt-6-luna", feature: "crowd_sourced_judge", input_tokens: 800, output_tokens: 40, cents: 0.013, calls: 2 },
+    ], "one row a day");
+    await settle(day, 300, null);
+    assert.equal(await spent(day), 230, "an unbilled call gives all of it back");
+    assert.equal((await ledger())[0].calls, 2);
+    await settle(day, 100, billed(50), null, "gpt-5-mini");
+    assert.equal((await ledger()).length, 2, "another model gets its own row");
+    await settle("2001-01-01", 5, billed(5));
+    assert.equal((await ledger()).length, 2, "a day nobody claimed changes nothing");
+    await advanceClock(db, 24 * 3_600_000);
+    const next = await claim(300);
+    assert.notEqual(next, day, "a new day, a new cap");
+    await settle(next, 300, billed(40));
+    assert.equal((await ledger()).length, 3);
+
+    // ── Stored verdicts ──────────────────────────────────────────────────────────────────────────────────────────
+    const find = (hashes, board = "cs-101", boardHash = "h1") =>
+      call(db, "crowd_sourced_verdicts_find", { p_board_id: board, p_board_hash: boardHash, p_text_hashes: hashes });
+    const verdict = (textHash, kind, answerId = null, text = kind === "unsafe" ? null : `typed ${textHash}`) =>
+      ({ board_id: "cs-101", board_hash: "h1", text_hash: textHash, answer_text: text, kind, answer_id: answerId });
+    assert.deepEqual(await find(["t1"]), {});
+    await settle(next, 0, null, verdict("t1", "match", "a2"));
+    await settle(next, 0, null, verdict("t2", "none"));
+    await settle(next, 0, null, verdict("t3", "unsafe"));
+    await settle(next, 0, null, verdict("t1", "none"));
+    assert.deepEqual(await find(["t1", "t2", "t3", "t4"]), {
+      t1: { kind: "match", answer_id: "a2" }, t2: { kind: "none", answer_id: null }, t3: { kind: "unsafe", answer_id: null },
+    }, "the first verdict stays");
+    assert.deepEqual(await find(["t1"], "cs-101", "h2"), {}, "a changed board starts again");
+    assert.deepEqual(await find(["t1"], "cs-102"), {});
+    await assert.rejects(settle(next, 0, null, verdict("t5", "unsafe", null, "kept")), /unsafe_unwritten/, "unsafe text is never kept");
+    await assert.rejects(settle(next, 0, null, verdict("t5", "match")), /match_has_answer/);
+    await assert.rejects(settle(next, 0, null, verdict("t5", "maybe")), /kind_valid/);
+
     // ── A deleted player leaves the game playable and holds nothing ──────────────────────────────────────────────
     await db.exec(`reset role`);
     const before = await one(`select state from crowd_sourced_games where id = $1`, [id(906)]);
@@ -272,7 +337,8 @@ async function run() {
     assert.equal((await one(`select count(*)::int n from crowd_sourced_games where host_venue_id = 'v1'`)).n, 0, "deleting a venue works");
 
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
-    for (const table of ["crowd_sourced_boards", "crowd_sourced_games", "crowd_sourced_seats"]) {
+    const tables = ["boards", "games", "seats", "verdicts", "ai_days"].map((name) => `crowd_sourced_${name}`);
+    for (const table of tables) {
       const rls = await one(`select relrowsecurity, relforcerowsecurity from pg_class where relname = $1`, [table]);
       assert.deepEqual(rls, { relrowsecurity: true, relforcerowsecurity: true }, `${table} RLS`);
       for (const role of ["anon", "authenticated"]) {
@@ -283,7 +349,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname like 'crowd_sourced%'`);
-    assert.equal(functions.length, 11);
+    assert.equal(functions.length, 14);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);
