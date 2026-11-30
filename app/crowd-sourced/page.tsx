@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CrowdSourced } from "@/components/crowd-sourced/CrowdSourced";
+import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
+
+export const metadata: Metadata = {
+  title: "Crowd Sourced | Hightop Challenge",
+  description: "Two teams guess what most people said.",
+};
+
+export default async function CrowdSourcedPage({ searchParams }: { searchParams: Promise<{ code?: string | string[] }> }) {
+  // Off = the page does not exist. In rehearsal it does, and the server answers only hidden venues.
+  if (!isCrowdSourcedReachable()) notFound();
+  const { code } = await searchParams;
+  return <CrowdSourced initialCode={typeof code === "string" ? code.slice(0, 16) : null} />;
+}

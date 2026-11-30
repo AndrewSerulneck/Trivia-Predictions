@@ -248,6 +248,27 @@ export const GAME_THEME = {
     dieCore:       "bg-fuchsia-800",
     dieRing:       "border-fuchsia-400/70",
   },
+  /**
+   * Crowd Sourced: wine stage, lime accent, and two sides told apart by colour AND shape
+   * (docs/crowd-sourced-plan.md D20). Dark only. `!` beats the global bare-button styles.
+   */
+  crowdSourced: {
+    pageBg:    "bg-slate-950",
+    accent:    "text-lime-300",
+    primary:   "!border-0 !rounded-2xl bg-lime-300 text-lime-950",
+    secondary: "!border !border-slate-700 !rounded-[14px] bg-slate-800 text-slate-50",
+    inactive:  "!border-0 !rounded-2xl bg-slate-800 text-slate-300",
+    card:      "!border !border-slate-800 !rounded-2xl bg-slate-900 text-slate-50",
+    column:    "!border-2 !rounded-[20px] text-slate-50",
+    columnIdle:"!border-slate-800 bg-[#0b1120]",
+    mySeat:    "bg-lime-300/20",
+    myFigure:  "fill-lime-300",
+    openFigure:"fill-slate-700",
+    teams: {
+      regulars: { text: "text-sky-300",    figure: "fill-sky-300",    mine: "!border-sky-300 bg-slate-900" },
+      walk_ins: { text: "text-orange-400", figure: "fill-orange-400", mine: "!border-orange-400 bg-slate-900" },
+    },
+  },
   /** Predictions — "The Oracle": slate-950→deep navy→sky */
   predictions: {
     gradient:  "from-slate-950 via-[#1e3a5f] to-sky-700",

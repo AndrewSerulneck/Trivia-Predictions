@@ -6,6 +6,15 @@ import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
 export const gameChannel = (key: string): string => `crowd-sourced:game:${key}`;
 export const teamChannel = (key: string): string => `crowd-sourced:team:${key}`;
 
+/** Join codes. No vowels, so a code can't spell much. */
+export const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
+export const CODE_LENGTH = 4;
+
+export const cleanCode = (raw: string): string | null => {
+  const code = raw.trim().toUpperCase();
+  return code.length === CODE_LENGTH && [...code].every((c) => CODE_LETTERS.includes(c)) ? code : null;
+};
+
 export const GAME_EVENT = "state";
 export const TEAM_EVENT = "suggestion";
 

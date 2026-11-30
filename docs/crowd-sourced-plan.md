@@ -1,10 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2, 3 and 4 done; Phase 4's migrations are not applied.** The server half exists (database,
-API, live sync) behind a switch that is off; no page uses it and there are no boards yet. Committed locally on
-`feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_4_HANDOFF.md`.
-**Next:** Phase 5 or 6 (both need only 4). **Andrew:** OK the two migrations (handoff §7); survey answers any time before
-launch; questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0, 2, 3, 4 and 6 done.** The lobby screens are built on the server half, behind a switch
+that is off; nothing links to them and there are no boards yet. Committed locally on `feat/crowd-sourced`, not pushed.
+Phase 5 is being done on `feat/crowd-sourced-judge` (merge it here before Phase 7), and that session is applying Phase
+4's migrations. Handoff: `docs/crowd-sourced-plan_PHASE_6_HANDOFF.md`.
+**Next:** Phase 7 (needs 5). **Andrew:** survey answers any time before launch; questions, style and scoring come later
+(D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -60,6 +61,8 @@ with no host and no schedule.
 | D28 | Pipeline details settled in Phase 2: running the build with `--write` is the review step; board answer ids are `a1`–`a7` by rank, so they give nothing away; the word list leaves off only unmistakable words and marks doubtful ones `CHECK THIS`; raw answers fill only empty rows | Phase 2 |
 | D29 | Live sync: one **private** Realtime channel per game and one per team, listen-only by policy, named by 18 random bytes. Tested on the live project first: a public channel lets any visitor send, so the fallback design isn't needed | Phase 4 |
 | D30 | Details settled in Phase 4: the database's clock is the only clock; a quiet phone sends a heartbeat every 20 s (the 45 s rule needs one); `advance` and leaving skip the at-the-bar check because they carry no choice that could help an absent player; typed text is erased a day after a game ends; "seen" follows the account across bars and counts only questions players reached; a join code is looked up only at the player's own bar; a lobby is listed while someone was there in the last 45 s | Phase 4 |
+| D31 | The page has its own small shell (same venue presence gate), not `GameLandingExperience`: that wrapper only works with a Venue Home game key, which brings tile art, tutorial cards and an analytics type that Phases 9 and 11 own. Phase 9 moves it inside | Phase 6 |
+| D32 | Lobby details settled in Phase 6: no "How to play" until Phase 9; before sitting down a side shows how many are on it, not who; an uneven start takes a second tap; the open games are read every 15 s while looked at, stopping after 5 minutes untouched; a lobby's QR is the fixed public address `/crowd-sourced?code=` and a signed-out scan lands on sign-in without keeping the code | Phase 6 |
 
 ## 3. Phases
 
@@ -386,8 +389,9 @@ step 4 are built and tested in Phase 4. What's left is stored verdicts, typo mat
    0 of 20 injections accepted. If `gpt-6-luna` fails, test `gpt-5-mini` and report the cost difference before switching.
    The paid run costs under $0.10; ask Andrew first.
 
-### Phase 6 — Lobby and teams
-1. `/crowd-sourced` inside `GameLandingExperience`. First screen: **Start a game** and the open lobbies at this bar.
+### Phase 6 — Lobby and teams (done 2026-11-30)
+As built: D31, D32 and the Phase 6 handoff.
+1. `/crowd-sourced` inside `GameLandingExperience` (moved to Phase 9, D31). First screen: **Start a game** and the open lobbies at this bar.
 2. Lobby: join code and QR (through `lib/joinQr.ts` patterns; the permanent join QR itself doesn't change), two team
    columns, **tap a side to pick or switch teams**, ready state, Start (host; passes to the next player if the host
    leaves). Uneven teams are allowed with one tap to confirm. Native app scans through `lib/nativeQrScan.ts`.
@@ -429,6 +433,8 @@ step 4 are built and tested in Phase 4. What's left is stored verdicts, typo mat
    moment. Record a full-game screen capture for Andrew.
 
 ### Phase 9 — Tutorial and rules
+0. Add the `crowd-sourced` game key and its card, put the page inside `GameLandingExperience` in place of
+   `CrowdSourced.tsx`'s shell (D31), and give the lobby its "How to play" button.
 1. Six tutorial cards on the shared statement layout (`STATEMENT_LAYOUT_GAMES`, `TutorialStatementPanel`), copy in
    `lib/crowdSourced/howToPlay.ts`, numbers from `rules.ts`. Build them as in the mockups `Card`, `Learn` and `Tutorial`.
    **Each card shows its rule happening with the same practice question; text alone is not enough (D23).**

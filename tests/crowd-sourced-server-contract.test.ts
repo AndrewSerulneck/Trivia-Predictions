@@ -53,10 +53,18 @@ describe("the channels", () => {
     for (const name of [gameChannel("%"), teamChannel("_".repeat(23)), `x${gameChannel(key)}`, `${gameChannel(key)}x`]) expect(name).not.toMatch(pattern);
   });
 
+  const LISTENER = "components/crowd-sourced/useCrowdSourcedGame.ts";
+  const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
+
   it("are sent to only by the service, only privately", () => {
     expect(containing("broadcastPrivate(")).toEqual(["lib/crowdSourced/server/service.ts"]);
-    const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
-    for (const file of ours) expect(read(file), file).not.toMatch(/broadcastOnChannel|\.channel\(/);
+    for (const file of ours) expect(read(file), file).not.toMatch(/broadcastOnChannel/);
+  });
+
+  it("are listened to by phones in one place, privately, and never sent to from there", () => {
+    expect(ours.filter((f) => /\.channel\(/.test(read(f)))).toEqual([LISTENER]);
+    expect(read(LISTENER)).toContain(".channel(channelName, { config: { private: true } })");
+    expect(read(LISTENER)).not.toMatch(/\.send\(|httpSend/);
   });
 
   it("a heartbeat can be lost without a player going away", () => {

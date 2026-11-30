@@ -38,6 +38,7 @@ function isInSessionGameRoute(pathname: string): boolean {
     pathname.startsWith("/info") ||
     pathname.startsWith("/category-blitz") ||
     pathname.startsWith("/squares") ||
+    pathname.startsWith("/crowd-sourced") ||
     pathname.startsWith("/bracket") ||
     pathname.startsWith(PLAYER_DELETE_ACCOUNT_PATH) ||
     // Legal/support pages (native app store plan Phase 1a/1b): linked from the player drawer,

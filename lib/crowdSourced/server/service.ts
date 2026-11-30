@@ -8,7 +8,7 @@ import { createGame, isOver, phaseKey, reduce } from "@/lib/crowdSourced/engine"
 import { isCrowdSourcedOpenAt } from "@/lib/crowdSourced/flags";
 import { judgeSubmissions, localVerdicts } from "@/lib/crowdSourced/judge";
 import {
-  GAME_EVENT, TEAM_EVENT, gameChannel, teamChannel,
+  CODE_LENGTH, CODE_LETTERS, GAME_EVENT, TEAM_EVENT, cleanCode, gameChannel, teamChannel,
   type GameBroadcast, type GamePayload, type LobbiesPayload, type People, type SuggestionBroadcast, type TickPayload,
 } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -50,13 +50,12 @@ const REJECT_STATUS: Partial<Record<RejectReason, number>> = {
   bad_event: 400, empty: 400, not_in_game: 403, not_host: 403, not_your_turn: 403,
 };
 
-/** No vowels, so a code can't spell much; these are what it still could. */
-const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
+/** What the letters in CODE_LETTERS could still spell. */
 const BAD_CODE = /KKK|F+C?K|FGT|FGG|C[NM]T|NGG|NGR|SHT|D[CK]K|CCK|TWT|PSS|SLT|WHR|RPD|JZZ|CLT/;
 
 const newCode = (): string => {
   for (;;) {
-    const code = Array.from({ length: 4 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
+    const code = Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
     if (!BAD_CODE.test(code)) return code;
   }
 };
@@ -65,11 +64,6 @@ const newKey = (): string => randomBytes(18).toString("base64url");
 
 /** Reaches every phone in the game, so it says nothing about the person. */
 const newSeatId = (): string => `s${randomBytes(6).toString("hex")}`;
-
-export const cleanCode = (raw: string): string | null => {
-  const code = raw.trim().toUpperCase();
-  return code.length === 4 && [...code].every((c) => CODE_LETTERS.includes(c)) ? code : null;
-};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // What phones are told
