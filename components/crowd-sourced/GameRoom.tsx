@@ -1,20 +1,27 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
+import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
 import { LobbyCode } from "@/components/crowd-sourced/LobbyCode";
-import { Notice, PrimaryButton, Screen } from "@/components/crowd-sourced/Screen";
+import { Notice, PrimaryButton } from "@/components/crowd-sourced/Screen";
 import { useCrowdSourcedGame, type CrowdSourcedGameInput } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import type { LobbyAction } from "@/lib/crowdSourced/client";
 import { lobbyMessage, lobbySides, matchup, startButton } from "@/lib/crowdSourced/lobby";
+import type { TeamId } from "@/lib/crowdSourced/types";
 import { haptic } from "@/lib/haptics";
 import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
 
-/** A game this player sits in. Phase 7 puts the game screens where the placeholder is. */
-export const GameRoom = ({ notice, ...input }: CrowdSourcedGameInput & { notice: string | null }) => {
-  const { game, offline, busy, act } = useCrowdSourcedGame(input);
+interface GameRoomProps extends CrowdSourcedGameInput {
+  notice: string | null;
+  /** Plays again with the same people. Says why when it can't. */
+  onRematch: (team: TeamId, names: ReadonlySet<string>) => Promise<string | null>;
+}
+
+/** A game this player sits in: its lobby, then the game. */
+export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
+  const { game, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState(notice);
   /** The uneven matchup the host has tapped Start on once. */
@@ -36,6 +43,8 @@ export const GameRoom = ({ notice, ...input }: CrowdSourcedGameInput & { notice:
     setMessage(null);
     setLeaving(true);
   }, []);
+  const { onGone } = input;
+  const toLobby = useCallback(() => onGone(null), [onGone]);
   const stay = useCallback(() => setLeaving(false), []);
 
   const status = offline ? "Reconnecting…" : message;
@@ -44,14 +53,23 @@ export const GameRoom = ({ notice, ...input }: CrowdSourcedGameInput & { notice:
   );
 
   if (game.view.phase !== "lobby") {
+    const over = game.view.phase === "complete";
+    const team = game.me?.team ?? "regulars";
     return (
       <>
-        <Screen onBack={askToLeave}>
-          <CrowdStage className="min-h-0 flex-1" />
-          <h1 className="shrink-0 pb-6 text-center text-[28px] font-black">Game on</h1>
-          <Notice>{status}</Notice>
-        </Screen>
-        {sheet}
+        <CrowdSourcedGame
+          game={game}
+          offsetMs={offsetMs}
+          offline={offline && !over}
+          message={leaving ? null : message}
+          moments={moments}
+          onBack={over ? toLobby : askToLeave}
+          onSubmit={submit}
+          onSuggest={suggest}
+          onRematch={() => onRematch(team, new Set(Object.values(game.people).map((p) => p.name)))}
+          onLobby={toLobby}
+        />
+        {over ? null : sheet}
       </>
     );
   }

@@ -54,7 +54,7 @@ describe("the channels", () => {
     for (const name of [gameChannel("%"), teamChannel("_".repeat(23)), `x${gameChannel(key)}`, `${gameChannel(key)}x`]) expect(name).not.toMatch(pattern);
   });
 
-  const LISTENER = "components/crowd-sourced/useCrowdSourcedGame.ts";
+  const LISTENER = "components/crowd-sourced/usePrivateChannel.ts";
   const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
 
   it("are sent to only by the service, only privately", () => {
@@ -101,12 +101,29 @@ describe("the AI judge", () => {
   });
 });
 
+describe("the game screens", () => {
+  it("no ad is shown or billed over them, lobby to finish", () => {
+    const banner = read("components/ui/MobileAdhesionAd.tsx");
+    expect(banner).toMatch(/function isAdExcludedRoute[\s\S]{0,200}"\/crowd-sourced"/);
+    // A popup opens only on a page it has a key for.
+    expect(read("components/ui/PopupAds.tsx")).not.toContain("crowd-sourced");
+  });
+
+  it("stay in small files", () => {
+    for (const file of code.filter((f) => f.startsWith("components/crowd-sourced/"))) expect(read(file).split("\n").length, file).toBeLessThan(400);
+  });
+});
+
 describe("hidden answers", () => {
   const SERVER_ONLY = /from "@\/lib\/crowdSourced\/(server\/|engine|judge|aiJudge|scoring|selectBoards|suggestions|content\/)/;
 
   it("nothing a phone loads imports the server's half", () => {
     const phone = code.filter((f) => f.startsWith("components/") || (f.startsWith("app/") && !f.startsWith("app/api/")));
     expect(phone.filter((f) => SERVER_ONLY.test(read(f)))).toEqual([]);
+    // The rules of the game a phone shares with the server, and what it works out from the public view.
+    for (const name of ["client", "clock", "lobby", "moments", "rematch", "seat", "words"]) {
+      expect(read(`lib/crowdSourced/${name}.ts`), name).not.toMatch(SERVER_ONLY);
+    }
     const live = read("lib/crowdSourced/live.ts");
     expect(live).not.toMatch(SERVER_ONLY);
     for (const [line] of live.matchAll(/^import .*$/gm)) expect(line).toMatch(/^import type /);

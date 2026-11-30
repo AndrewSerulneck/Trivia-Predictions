@@ -2,18 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useAnimate, useReducedMotion } from "framer-motion";
+import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import type { LobbySeat, LobbySide } from "@/lib/crowdSourced/lobby";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
-
-/** A side is never told apart by colour alone: Regulars are a circle, Walk-Ins a diamond. */
-const MARK: Record<TeamId, string> = {
-  regulars: "M6 0a6 6 0 1 1 0 12a6 6 0 1 1 0-12z",
-  walk_ins: "M6 0L12 6L6 12L0 6z",
-};
 
 const seatWords = (seat: LobbySeat): string => `${seat.mine ? "You" : seat.name ?? "Player"}${seat.away ? ", away" : ""}`;
 
@@ -68,9 +63,7 @@ export const TeamColumn = ({ side, busy, onTap }: { side: LobbySide; busy: boole
         className={`tp-player-pressable flex w-full min-w-0 flex-col items-center gap-2 px-1.5 py-3 min-[380px]:px-2.5 ${THEME.column} ${mine ? colors.mine : THEME.columnIdle}`}
       >
         <span className={`flex items-center gap-1.5 text-[15px] font-black min-[380px]:text-[18px] ${colors.text}`}>
-          <svg aria-hidden="true" viewBox="0 0 12 12" className="h-3 w-3 fill-current">
-            <path d={MARK[side.team]} />
-          </svg>
+          <TeamMark team={side.team} />
           {side.name}
         </span>
         <span className="flex min-h-0 w-full flex-1 flex-col justify-evenly gap-0.5">

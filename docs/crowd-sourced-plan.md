@@ -1,11 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0 and 2–6 built.** All three migrations (Phases 4 and 5) are applied and checked on
-production. The answer judge's paid grading gate ran twice and **failed**, mainly on speed: Phase 5.1. The game is
-behind a switch that is off; nothing links to it and there are no boards yet. Committed locally, not pushed. Handoff:
-`docs/crowd-sourced-plan_PHASE_5_HANDOFF.md`.
-**Next:** Phase 7 (being built in `.claude/worktrees/crowd-sourced-screens`). **Andrew:** OK Phase 5.1's paid runs
-(§10); survey answers any time before launch; questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0 and 2–7 built.** The game can be played start to finish (still pictures, no sound). All
+three migrations (Phases 4 and 5) are applied and checked on production. The answer judge's paid grading gate ran twice
+and **failed**, mainly on speed: Phase 5.1. The game is behind a switch that is off; nothing links to it and there are no
+boards yet. Committed locally, not pushed. Handoffs: `docs/crowd-sourced-plan_PHASE_7_HANDOFF.md`, and Phase 5's for 5.1.
+**Next:** Phase 8. **Andrew:** OK Phase 5.1's paid runs (§10); survey answers any time before launch; questions, style
+and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -71,6 +71,10 @@ with no host and no schedule.
 | D38 | The gate's "false accepts ≤ 1.5%" is the share of pairs where nothing should count (at most 1 of them), the stricter reading. A match on the wrong answer is one too | Phase 5 |
 | D39 | D33's grading is fair as a start; tweak it later if needed | Andrew, 2026-11-30 |
 | D40 | Privacy page: the Category Blitz claim about Anthropic is removed (no code sends answers there). One short OpenAI line stays, because typed answers go to an outside company | Andrew asked 2026-11-30 whether it needs saying; the wording is Phase 5's |
+| D41 | Game screens, settled in Phase 7: a Back button beside the scores (asks before leaving); "You" beside this player's own score; ideas in one row, newest first; with the keyboard up only scores, clock, question, ideas and box stay; a long answer is cut with "…" on a small stage; nothing is sent when the clock hits zero with words typed; no text box opens the keyboard by itself | Phase 7 |
+| D42 | Rematch: the first to tap opens a lobby, the others join it on their own side; two taps at once end in the older lobby. No database link between the two games | Phase 7 |
+| D43 | The finish screen leaves out the mockup's "Your points" and "Best answer" until Phase 10 has them | Phase 7 |
+| D44 | A phone works out its own `me` from the public view (tested equal to the server's); an answer or idea is resent up to three times with the same id; a moment first heard more than 2.5 s late isn't played; hidden answers come out least popular first, and each shown answer carries its `order` | Phase 7 |
 
 ## 3. Phases
 
@@ -287,6 +291,10 @@ read, and one that reaches the AI two more small writes: at most about 130 extra
 games a day. A stored verdict is a few hundred bytes; at 40 new ones a game that is under 40 MB a month, less as answers
 repeat. Money set aside per AI call is under $0.0004, about six times the expected bill.
 
+**Measured in Phase 7** (ten real phone clients against the engine, in memory, fast scripted players): 247 requests in 5.8
+minutes: 49 deadlines, 118 heartbeats, 70 answers, 10 reads. That is 4.3 a phone a minute, in line with Phase 4's 3.6 for
+a slower game. A phone reads once when its channel opens and again only after a gap. Rematch costs 2–3 requests.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn.
 **Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
@@ -447,7 +455,8 @@ As built: D31, D32 and the Phase 6 handoff.
 5. Back uses the four navigation primitives; leaving a lobby asks once.
 6. **Tests:** states, two-phone flow, refresh keeps the seat, host leaves, code from another venue refused, 289 px.
 
-### Phase 7 — Game screens
+### Phase 7 — Game screens (done 2026-11-30)
+As built: D41–D44 and the Phase 7 handoff.
 1. `components/crowd-sourced/`: `CrowdSourcedGame` (phase switch only), one component per phase, `useCrowdSourcedGame`
    (socket, version, deadlines, resync, staggered advance). Keep files small; don't repeat the 3,000-line
    `CategoryBlitzGame.tsx`.

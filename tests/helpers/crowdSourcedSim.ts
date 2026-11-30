@@ -37,6 +37,8 @@ export interface SimOptions {
   chaos?: boolean;
   /** Check every seat's view after every event (slow). Otherwise the public view and one seat. */
   checkAllViews?: boolean;
+  /** Sees the game after every event that changed it. */
+  onState?: (state: GameState, log: SuggestionLog, nowMs: number) => void;
 }
 
 export interface SimReport {
@@ -129,6 +131,7 @@ export const playGame = (options: SimOptions): SimReport => {
     }
     if (next.phase === "closing_intro" && !beforeClosing) beforeClosing = { ...next.scores };
     state = next;
+    options.onState?.(state, log, now);
     const ids = options.checkAllViews ? state.seats.map((s) => s.id) : [];
     if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids));
     if (options.chaos && random() < 0.02) state = JSON.parse(JSON.stringify(state)) as GameState;

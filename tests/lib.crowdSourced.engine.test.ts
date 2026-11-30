@@ -122,6 +122,19 @@ const closingRound = (g: Game, verdicts: Record<string, number | null>): Game =>
   return g.judge(...ids.map((id) => verdicts[id]));
 };
 
+describe("the order answers join the stage", () => {
+  const orders = (g: Game) => g.pub.board?.answers.map((a) => a.shown?.order ?? null);
+  it("is the order they were found, then least popular first", () => {
+    const g = started().toTurn();
+    expect(orders(g)).toEqual([null, null, 0, null]);
+    g.turn(1).next();
+    expect(orders(g)).toEqual([1, null, 0, null]);
+    g.miss().miss().miss().turn(null);
+    while (!g.is("board_reveal")) g.next();
+    expect(orders(g)).toEqual([1, 3, 0, 2]);
+  });
+});
+
 describe("lobby", () => {
   it.each([1, 2, 3, 4, 5].flatMap((r) => [1, 2, 3, 4, 5].map((w) => [r, w])))("starts %i against %i", (r, w) => {
     const g = started(r, w);
@@ -546,6 +559,20 @@ describe("timeouts, leaving and forfeits", () => {
     g.gone.add("r2");
     g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
     expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(false);
+  });
+
+  it("a player who was away and says they're back is here for everyone, and no longer skipped", () => {
+    const g = started(3, 1);
+    g.gone.add("r2");
+    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    const { version } = g.state;
+    // The request that brings them back is itself a heartbeat, so `seen` already has them.
+    g.gone.delete("r2");
+    g.send({ type: "join", seatId: "r2", team: "walk_ins" });
+    expect(g.reason).toBeUndefined();
+    expect(g.state.version).toBe(version + 1);
+    expect(g.state.seats.find((s) => s.id === "r2")).toMatchObject({ team: "regulars", away: false, timeouts: 0 });
+    expect(g.send({ type: "join", seatId: "r2", team: "regulars" }).reason).toBe("no_change");
   });
 
   it("exactly 45 s is not away yet", () => {

@@ -76,6 +76,8 @@ export const createGame = (input: { seed: number; nowMs: number }): GameState =>
 
 interface Draft {
   state: GameState;
+  /** As it was before this event. */
+  before: GameState;
   effects: Effect[];
   nowMs: number;
   changed: boolean;
@@ -98,6 +100,7 @@ const draftOf = (state: GameState, nowMs: number): Draft => ({
     board: state.board ? copyBoard(state.board) : null,
     closing: state.closing ? { ...state.closing, submissions: [...state.closing.submissions] } : null,
   },
+  before: state,
   effects: [],
   nowMs,
   changed: false,
@@ -568,8 +571,9 @@ const join: Handler<"join"> = (d, event) => {
   if (typeof event.seatId !== "string" || !event.seatId || !isTeam(event.team)) return "bad_event";
   const existing = seatOf(s, event.seatId);
   if (existing) {
-    // Coming back, always to the same seat and team.
-    const back = existing.left || existing.away;
+    // Coming back, always to the same seat and team. Asked of the state before this event: the request that brings a
+    // player back is also a heartbeat, so by now they no longer look away.
+    const back = existing.left || seatOf(d.before, existing.id)?.away;
     if (!back) return "no_change";
     existing.left = false;
     existing.timeouts = 0;
