@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finish screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #020617; color: #F8FAFC; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+<dc-import name="Crowd" w="358" h="{{ch}}" slots="1" groups="{{groups}}" lit="{{lit}}" mode="{{mode}}" hint-size="358px,320px"></dc-import>
+<div style="text-align: center; display: flex; flex-direction: column; gap: 2px"><h1 style="margin: 0; font-size: 40px; line-height: 44px; font-weight: 900; color: {{color}}">{{title}}</h1><div style="font-size: 18px; line-height: 24px; font-weight: 700; color: #CBD5E1">{{sub}}</div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: center; font-variant-numeric: tabular-nums">
+<div style="padding: 12px; border-radius: 16px; background: #0F172A"><div style="font-size: 15px; font-weight: 800; color: #7DD3FC">Regulars</div><div style="font-size: 40px; line-height: 46px; font-weight: 900">{{a}}</div></div>
+<div style="padding: 12px; border-radius: 16px; background: #0F172A"><div style="font-size: 15px; font-weight: 800; color: #FB923C">Walk-Ins</div><div style="font-size: 40px; line-height: 46px; font-weight: 900">{{b}}</div></div>
+</div>
+<sc-if value="{{over}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 800"><span>Your points</span><span style="color: #BEF264">{{pts}}</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 800"><span>Best answer</span><span style="color: #FFF1C9">“Check my phone”, dre</span></div>
+</div>
+<div style="flex: 1"></div>
+<button type="button" style="min-height: 54px; border: 0; border-radius: 16px; background: #BEF264; color: #1A2E05; font: 900 18px Nunito, sans-serif">Rematch</button>
+<button type="button" style="min-height: 48px; border: 1px solid #334155; border-radius: 16px; background: #1E293B; color: #F8FAFC; font: 800 17px Nunito, sans-serif">Back to lobby</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["win","lose","tie","half"],"default":"win"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.props.stage ?? 'win';
+    const v = {
+      win: { title: 'Regulars win', sub: 'You’ve got the crowd', color: '#7DD3FC', a: 418, b: 366, pts: '+20 points', groups: 'On your side:78', mode: 'cheer', lit: 3 },
+      lose: { title: 'Walk-Ins win', sub: 'The crowd went with them', color: '#FB923C', a: 366, b: 418, pts: '+5 points', groups: '', mode: 'shrug', lit: 1 },
+      tie: { title: 'Dead even', sub: 'Both teams win', color: '#BEF264', a: 402, b: 402, pts: '+20 points', groups: 'All of them:90', mode: 'cheer', lit: 3 },
+      half: { title: 'Halftime', sub: 'Next round: double points · 0:17', color: '#FFF1C9', a: 178, b: 141, pts: '', groups: '', mode: 'idle', lit: 3 }
+    }[s];
+    return { ...v, ch: s === 'half' ? 600 : 400, over: s !== 'half' };
+  }
+}
+</script>
+</body>
+</html>

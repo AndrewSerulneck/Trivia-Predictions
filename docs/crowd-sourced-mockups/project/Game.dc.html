@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px; box-sizing: border-box; padding: {{pad}}px; display: flex; flex-direction: column; gap: {{gap}}px; background: #020617; color: #F8FAFC; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+<dc-import name="Score" a="{{a}}" b="{{b}}" clock="{{clock}}" turn="{{turn}}" hint-size="100%,64px"></dc-import>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<sc-if value="{{showEyebrow}}" hint-placeholder-val="{{ true }}"><div style="font-size: 13px; font-weight: 800; color: #BEF264">{{eyebrow}}</div></sc-if>
+<div style="font-size: {{qSize}}px; line-height: 1.16; font-weight: 900; text-wrap: pretty">{{q}}</div>
+</div>
+<sc-if value="{{showStage}}" hint-placeholder-val="{{ true }}">
+<dc-import name="Crowd" w="{{cw}}" h="{{ch}}" slots="{{slots}}" groups="{{groups}}" lit="{{lit}}" mode="{{mode}}" hint-size="100%,300px"></dc-import>
+</sc-if>
+<sc-if value="{{showPot}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 800"><span>{{left}}</span><span style="color: #FFF1C9">{{pot}}</span></div>
+</sc-if>
+<sc-if value="{{showDuo}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{duo}}" as="d" hint-placeholder-count="2">
+<div style="padding: 14px 12px; border-radius: 16px; border: 2px solid {{d.edge}}; background: #0F172A; display: flex; flex-direction: column; gap: 4px"><div style="font-size: 14px; font-weight: 800; color: {{d.color}}">{{d.who}}</div><div style="font-size: 20px; line-height: 24px; font-weight: 900">{{d.ans}}</div><div style="font-size: 15px; font-weight: 800; color: {{d.resColor}}">{{d.res}}</div></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showMsg}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center"><div style="font-size: {{msgSize}}px; line-height: 1.1; font-weight: 900; color: {{msgColor}}; text-wrap: balance">{{msg}}</div><sc-if value="{{sub}}" hint-placeholder-val="{{ false }}"><div style="font-size: 16px; line-height: 22px; font-weight: 700; color: #CBD5E1; text-wrap: balance">{{sub}}</div></sc-if></div>
+</sc-if>
+<sc-if value="{{showIdeas}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+<button type="button" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #334155; background: #1E293B; color: #F8FAFC; font: 800 15px Nunito, sans-serif; display: flex; align-items: center; gap: 7px"><span>{{i.t}}</span><span style="font-size: 13px; font-weight: 700; color: #94A3B8">{{i.by}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showInput}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px">
+<label style="flex: 1; min-width: 0; display: block"><input aria-label="{{ph}}" value="{{val}}" placeholder="{{ph}}" readonly style="width: 100%; height: 52px; box-sizing: border-box; border-radius: 14px; border: 2px solid {{inputEdge}}; background: #0F172A; color: #F8FAFC; font: 700 17px Nunito, sans-serif; padding: 0 12px"></label>
+<button type="button" style="height: 52px; padding: 0 {{btnPad}}px; border: 0; border-radius: 14px; background: {{btnBg}}; color: {{btnInk}}; font: 900 17px Nunito, sans-serif; white-space: nowrap">{{btn}}</button>
+</div>
+</sc-if>
+<sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 16px; min-height: 56px; border-radius: 16px; background: #FBBF24; color: #1C1300; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900">Reconnecting. Your seat is safe.</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"stage":{"editor":"enum","options":["tipoff","tipresult","mine","mate","theirs","right","miss","swing","reveal","offline","closing","closingreveal"],"default":"mine"},"w":{"editor":null},"h":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.stage ?? 'mine', w = Number(this.props.w) || 390, h = Number(this.props.h) || 844;
+    const small = w < 340, kb = h < 400, mid = h < 700 && !small;
+    const full = 'Singing:29|Dancing:24|Pool:17|Fighting:12|Flirting:6';
+    const base = { a: 48, b: 36, clock: '0:22', turn: 'a', eyebrow: 'Round 2 of 5', q: 'What does everybody think they’re good at after three drinks?', groups: 'Singing:29|Dancing:24', slots: 5, lit: 2, mode: 'idle', left: '3 answers left', pot: 'Pot 53', msg: '', msgColor: '#F8FAFC', sub: '', ideas: [], input: false, ph: 'Type your answer', val: '', btn: 'Lock it', hot: true, duo: null, ch: 300 };
+    const ideas = [{ t: 'Pool', by: 'jess' }, { t: 'Giving advice', by: 'dre' }, { t: 'Fighting', by: 'bigmike' }];
+    const S = {
+      tipoff: { clock: '0:14', turn: 'both', groups: '', lit: 3, left: '5 answers', pot: '63 people asked', eyebrow: 'Tip-Off · You vs. tonyp', msg: 'The more popular answer plays', input: true, ch: 440 },
+      tipresult: { clock: '', turn: 'a', lit: 3, eyebrow: 'Tip-Off', duo: [{ who: 'You', ans: 'Singing', res: '29 in 100', color: '#7DD3FC', edge: '#7DD3FC', resColor: '#BEF264' }, { who: 'tonyp', ans: 'Dancing', res: '24 in 100', color: '#FB923C', edge: '#1E293B', resColor: '#FFF1C9' }], msg: 'Regulars play this round', msgColor: '#7DD3FC', ch: 390 },
+      mine: { msg: 'Your turn', msgColor: '#BEF264', ideas, input: true, ch: 370 },
+      mate: { msg: 'jess is up', sub: 'Send ideas. You have 2 left.', input: true, ph: 'Send an idea', btn: 'Send', hot: false, ideas: [{ t: 'Giving advice', by: 'sent' }], ch: 400 },
+      theirs: { turn: 'b', a: 48, msg: 'lala is up', msgColor: '#FB923C', sub: 'Three misses and you Swing for 53. Start thinking.', ideas: [], ch: 480 },
+      right: { clock: '', groups: 'Singing:29|Dancing:24|Pool:17', left: '2 answers left', pot: 'Pot 70', mode: 'cheer', msg: '17 in 100 agree', msgColor: '#BEF264', sub: '“Pool” joins the stage', ch: 480 },
+      miss: { clock: '', lit: 1, mode: 'shrug', msg: 'Miss', msgColor: '#FDA4AF', sub: '“Math” · One miss left', ch: 480 },
+      swing: { clock: '0:27', turn: 'a', a: 48, b: 36, mode: 'left', lit: 3, groups: 'Singing:29|Dancing:24|Pool:17', left: '2 answers left', pot: 'Pot 70', eyebrow: 'The Swing', msg: 'One answer for all 70', msgColor: '#7DD3FC', ideas: [{ t: 'Fighting', by: 'jess' }, { t: 'Flirting', by: 'dre' }], input: true, ch: 420 },
+      reveal: { clock: '', turn: 'a', a: 130, lit: 3, groups: full, left: 'All 5 answers', pot: '63 people asked', msg: '+82 Regulars', msgColor: '#7DD3FC', sub: '“Fighting” won the Swing', ch: 480 },
+      offline: { offline: true, msg: 'Your turn', msgColor: '#BEF264', input: true, val: 'po', hot: false, ch: 400 },
+      closing: { a: 262, b: 248, clock: '0:16', turn: 'both', eyebrow: 'Closing Time · 1 of 3 · Double points', q: 'Your date goes to the bathroom. What do you do first?', groups: '', mode: 'dark', lit: 1, slots: 5, left: '5 answers', pot: '58 people asked', msg: 'Everybody answers. Best one counts.', input: true, ph: 'Your secret answer', ch: 410 },
+      closingreveal: { a: 326, b: 302, clock: '', turn: 'both', eyebrow: 'Closing Time · 1 of 3 · Double points', q: 'Your date goes to the bathroom. What do you do first?', groups: 'Check my phone:32|Text a friend:27', lit: 3, slots: 5, duo: [{ who: 'dre', ans: 'Check my phone', res: '+64', color: '#7DD3FC', edge: '#7DD3FC', resColor: '#BEF264' }, { who: 'mo', ans: 'Text a friend', res: '+54', color: '#FB923C', edge: '#1E293B', resColor: '#BEF264' }], left: '3 answers left', pot: '', msg: '', ch: 440 }
+    }[st];
+    const v = { ...base, ...S };
+    let ch = v.ch; if (small) ch = kb ? 0 : 150; else if (mid) ch = 200; if (small && v.ideas.length && !kb) ch = 112;
+    const qLen = v.q;
+    return { ...v, w, h, cw: w - (small ? 24 : 32), ch, pad: small ? 12 : 16, gap: small ? 8 : 12, qSize: small ? 18 : 24, q: qLen, msgSize: small ? 18 : v.msg.length > 26 ? 22 : 28,
+      showStage: ch > 0, showEyebrow: !small || st !== 'mine', showPot: !kb && !!(v.left || v.pot), showDuo: !!v.duo, duo: v.duo || [], showMsg: !!v.msg && !(kb), showIdeas: v.ideas.length > 0, ideas: small ? v.ideas.slice(0, 2) : v.ideas, showInput: v.input, inputEdge: v.hot ? '#BEF264' : '#475569', btnBg: v.hot ? '#BEF264' : '#334155', btnInk: v.hot ? '#1A2E05' : '#F8FAFC', btnPad: small ? 14 : 20, offline: !!v.offline };
+  }
+}
+</script>
+</body>
+</html>

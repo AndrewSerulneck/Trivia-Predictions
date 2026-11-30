@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crowd stage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px; border-radius: 20px; overflow: hidden; background: #2A0A20; font-family: Nunito, system-ui, sans-serif">
+<canvas ref="{{canvasRef}}" role="img" aria-label="{{label}}" style="display: block; width: {{w}}px; height: {{h}}px"></canvas>
+<div style="position: absolute; inset: 0; transform-origin: 50% 100%; transform: rotate({{deg}}deg) scale({{zoom}}); transition: transform 500ms ease-out">
+<sc-for list="{{tags}}" as="t" hint-placeholder-count="3">
+<div style="position: absolute; left: {{t.x}}px; top: {{t.y}}px; width: {{t.w}}px; display: flex; justify-content: center; align-items: baseline; gap: 6px; color: {{t.color}}; font-size: {{t.size}}px; line-height: 18px; font-weight: 800; white-space: nowrap">
+<span style="overflow: hidden; text-overflow: ellipsis">{{t.name}}</span><span style="color: #BEF264; font-weight: 900; font-variant-numeric: tabular-nums">{{t.n}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":null},"h":{"editor":null},"groups":{"editor":"text","default":"Singing:29|Dancing:24"},"slots":{"editor":null},"lit":{"editor":"int","default":3,"min":0,"max":3},"mode":{"editor":"enum","options":["idle","shrug","cheer","left","right","dark"],"default":"idle"},"$preview":{"width":358,"height":300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.canvasRef = (el) => { this.canvas = el; if (el) this.kick(true); };
+    this.people = null; this.raf = 0; this.beam = null; this.tilt = null;
+    this.tick = (t) => this.frame(t);
+  }
+  componentDidMount() { this.kick(true); }
+  componentDidUpdate() { this.kick(false); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); this.raf = 0; }
+  num(v, d) { const n = Number(v); return Number.isFinite(n) && v !== undefined && v !== '' ? n : d; }
+  dims() { return { w: this.num(this.props.w, 358), h: this.num(this.props.h, 300) }; }
+  parse() {
+    const raw = this.props.groups ?? 'Singing:29|Dancing:24';
+    return String(raw).split('|').filter(Boolean).map((s) => { const i = s.lastIndexOf(':'); return { name: s.slice(0, i), n: Number(s.slice(i + 1)) }; });
+  }
+  layout() {
+    const { w, h } = this.dims();
+    const groups = this.parse();
+    const slots = Math.max(this.num(this.props.slots, 5), groups.length, 1);
+    const cols = slots === 1 ? 1 : 2, rows = Math.ceil(slots / cols);
+    const compact = h < 230, S = compact ? 0.95 : Math.max(0.9, Math.min(1.9, Math.min(w / 358, h / 320) * 1.45));
+    const top = compact ? 16 : 34, crowdH = compact ? 44 : 26 + 34 * S;
+    const rowH = compact ? 19 : (h - crowdH - top) / rows;
+    const boxes = groups.map((g, i) => {
+      const last = slots % 2 === 1 && i === slots - 1 && cols === 2;
+      const cw = last ? w : w / cols;
+      return { ...g, x: last ? 0 : (i % cols) * cw, y: top + Math.floor(i / cols) * rowH, w: cw, h: rowH };
+    });
+    return { w, h, boxes, crowdH, compact, S };
+  }
+  targets() {
+    const { w, h, boxes, crowdH, compact, S } = this.layout(); this.S = S;
+    const order = []; for (let i = 0; i < 100; i++) order.push((i * 37) % 100);
+    const out = new Array(100), lit = {}; let k = 0;
+    boxes.forEach((b, bi) => {
+      if (compact) { for (let j = 0; j < b.n && k < 100; j++, k++) lit[order[k]] = bi; return; }
+      const avail = b.w - 14, pitchMax = 8.6 * S, rp = 10.5 * S;
+      const room = Math.max(8, b.h - 24);
+      const maxRows = Math.max(1, Math.min(4, Math.floor((room - 2) / rp)));
+      const perRow = Math.max(Math.ceil(b.n / maxRows), Math.min(b.n, Math.floor(avail / pitchMax)));
+      const rowsN = Math.ceil(b.n / perRow);
+      const pitch = Math.min(pitchMax, avail / perRow);
+      for (let j = 0; j < b.n && k < 100; j++, k++) {
+        const r = Math.floor(j / perRow), inRow = r === rowsN - 1 ? b.n - r * perRow : perRow;
+        const cx = b.x + b.w / 2 + ((j % perRow) - (inRow - 1) / 2) * pitch;
+        out[order[k]] = { x: cx, y: b.y + b.h - 22 - (rowsN - 1 - r) * rp, g: bi };
+      }
+    });
+    for (let i = 0; i < 100; i++) if (!out[i]) {
+      const r = Math.floor(i / 25), c = i % 25, jit = ((i * 73) % 7) - 3;
+      out[i] = { x: 14 + (c + (r % 2 ? 0.5 : 0)) * ((w - 30) / 24.5) + jit * 0.5, y: h - 8 - (3 - r) * ((crowdH - 12 * S - 8) / 3) + jit * 0.4, g: lit[i] ?? -1 };
+    }
+    return { out, latest: boxes.length - 1 };
+  }
+  kick(first) {
+    if (!this.canvas) return;
+    const { w, h } = this.dims(), d = 2;
+    if (this.canvas.width !== w * d || this.canvas.height !== h * d) { this.canvas.width = w * d; this.canvas.height = h * d; }
+    const { out, latest } = this.targets();
+    if (!this.people || first) this.people = this.people || out.map((t, i) => ({ x: t.x, y: t.y, t, i, lit: t.g >= 0 ? 1 : 0 }));
+    this.people.forEach((p, i) => { p.t = out[i]; });
+    this.latest = latest;
+    this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.beam === null) { this.beam = this.num(this.props.lit, 3); this.tilt = this.tiltTo(); }
+    if (!this.raf) this.raf = requestAnimationFrame(this.tick);
+  }
+  tiltTo() { return this.props.mode === 'left' ? -0.07 : this.props.mode === 'right' ? 0.07 : 0; }
+  frame(t) {
+    this.raf = 0; if (!this.canvas) return;
+    const k = this.reduce ? 1 : 0.11; let moving = false;
+    const lit = this.num(this.props.lit, 3);
+    this.beam += (lit - this.beam) * k; if (Math.abs(lit - this.beam) > 0.01) moving = true; else this.beam = lit;
+    const tt = this.tiltTo(); this.tilt += (tt - this.tilt) * k; if (Math.abs(tt - this.tilt) > 0.001) moving = true; else this.tilt = tt;
+    this.people.forEach((p) => {
+      const sp = this.reduce ? 1 : 0.07 + ((p.i * 31) % 10) / 150;
+      p.x += (p.t.x - p.x) * sp; p.y += (p.t.y - p.y) * sp;
+      p.lit += ((p.t.g >= 0 ? 1 : 0) - p.lit) * sp;
+      p.run = Math.abs(p.t.x - p.x) + Math.abs(p.t.y - p.y) > 1.2; if (p.run) moving = true;
+    });
+    const live = this.props.live === true || this.props.live === 'true';
+    this.draw(t || 0, live || moving);
+    if ((live || moving) && !this.reduce) this.raf = requestAnimationFrame(this.tick);
+  }
+  draw(t, anim) {
+    const { w, h } = this.dims(), c = this.canvas.getContext('2d'), mode = this.props.mode ?? 'idle';
+    c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, w, h);
+    const bg = c.createRadialGradient(w / 2, h * 0.35, 10, w / 2, h * 0.35, w * 0.8);
+    bg.addColorStop(0, mode === 'dark' ? '#22081A' : '#5C1440'); bg.addColorStop(1, '#22081A'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.save(); c.translate(w / 2, h); c.rotate(this.tilt); const z = 1 - Math.abs(this.tilt) * 1.9; c.scale(z, z); c.translate(-w / 2, -h);
+    for (let i = 0; i < 3; i++) {
+      const a = Math.max(0, Math.min(1, this.beam - i)), x = w * (0.2 + 0.3 * i);
+      if (a > 0) {
+        const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,241,201,' + 0.3 * a + ')'); g.addColorStop(1, 'rgba(255,241,201,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(x - 7, 8); c.lineTo(x + 7, 8); c.lineTo(x + w * 0.2, h); c.lineTo(x - w * 0.2, h); c.closePath(); c.fill();
+      }
+      c.fillStyle = a > 0.5 ? '#FFF1C9' : '#7A3B5E'; c.beginPath(); c.ellipse(x, 8, 9, 4, 0, 0, 6.3); c.fill();
+      if (a <= 0.5) { c.strokeStyle = '#B7799B'; c.lineWidth = 1.5; c.stroke(); }
+    }
+    const ps = this.people.slice().sort((a, b) => a.y - b.y);
+    ps.forEach((p) => {
+      const on = p.lit > 0.5, fresh = on && p.t.g === this.latest;
+      const bob = anim && !this.reduce ? (p.run ? Math.abs(Math.sin(t / 60 + p.i)) * 4 : (mode === 'cheer' ? Math.abs(Math.sin(t / 130 + p.i)) * 5 : Math.sin(t / 520 + p.i) * 0.8)) : (mode === 'cheer' ? (p.i % 3) * 1.6 : 0);
+      this.person(c, p.x, p.y - bob, on ? (fresh ? '#BEF264' : '#FFF1C9') : ['#8C4A70', '#7A3B5E', '#9A5A7E'][p.i % 3], mode === 'shrug' && !on ? 'shrug' : mode === 'cheer' && fresh ? 'up' : '');
+    });
+    c.restore();
+  }
+  person(c, x, y, col, arms) {
+    c.save(); c.translate(x, y); c.scale(this.S || 1.35, this.S || 1.35); x = 0; y = 0;
+    c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y - 9, 2.7, 0, 6.3); c.fill();
+    c.beginPath(); c.moveTo(x - 3.4, y); c.lineTo(x - 3.4, y - 3); c.quadraticCurveTo(x - 3.4, y - 6, x, y - 6); c.quadraticCurveTo(x + 3.4, y - 6, x + 3.4, y - 3); c.lineTo(x + 3.4, y); c.closePath(); c.fill();
+    if (arms) { c.lineWidth = 1.5; const dy = arms === 'up' ? -12 : -7; c.beginPath(); c.moveTo(x - 2.5, y - 4); c.lineTo(x - 5.5, y + dy); c.moveTo(x + 2.5, y - 4); c.lineTo(x + 5.5, y + dy); c.stroke(); }
+    c.restore();
+  }
+  renderVals() {
+    const { w, h, boxes, compact } = this.layout();
+    const tags = boxes.map((b, i) => ({ name: b.name, n: b.n, x: Math.round(b.x + 4), y: Math.round(b.y + b.h - 20), w: Math.round(b.w - 8), color: i === boxes.length - 1 ? '#BEF264' : '#FFF8E7', size: compact ? 14 : w < 300 ? 14 : 16 }));
+    return { w, h, zoom: 1 - Math.abs(this.tiltTo()) * 1.9, deg: (this.tiltTo() * 180 / Math.PI).toFixed(2), tags, canvasRef: this.canvasRef, label: 'A crowd of 100 people. On stage: ' + (boxes.map((b) => b.name + ' ' + b.n).join(', ') || 'nobody yet') };
+  }
+}
+</script>
+</body>
+</html>

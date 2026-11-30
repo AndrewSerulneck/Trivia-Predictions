@@ -1,0 +1,498 @@
+# Crowd Sourced — Team Survey Game Plan
+
+**Status (2026-11-30): Phase 0 done. Plan amended with Andrew's answers of 2026-11-29 and 2026-11-30.** Look approved;
+tutorial cards and questions redone after Andrew's feedback (D22, D23). No game code yet. Committed locally on
+`feat/crowd-sourced`, not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_0_HANDOFF.md`. **Next:** Phase 2.
+
+## 1. Summary for Andrew
+
+Crowd Sourced is a new game for two teams of 1–5 people at the same bar. Someone opens a lobby, friends join by code
+or QR and pick a team. Both teams then try to guess the most popular answers to survey questions. It runs on phones,
+with no host and no schedule.
+
+- **It's original.** The general idea (two teams guess popular answers) is open to anyone. The name, look, wording,
+  sounds, art and survey data here are ours. §4 lists what we never copy.
+- **The look:** the board is a **crowd of 100 little people**. A right answer makes that answer's share of the crowd
+  run onto the stage. No other game of this kind looks like it, and it explains the scoring without words.
+- **Length:** about 15 minutes: five rounds, then three Closing Time questions.
+- **Survey data:** you collect it and send it in. The 100 starter questions are in `docs/crowd-sourced-questions.md`;
+  the sheet to fill is `data/crowd-sourced/starter-questions.csv`. No minimum number of people.
+- **Grading:** about 40 AI checks per game, at roughly **$0.0026 per game**. Most answers match without AI.
+- **Points:** almost every game is played for venue points only. The ability to offer a Prize is built, but switched
+  off until you want it (Phases 13–14).
+
+**What needs you:** collect answers (the sheet is ready now), approve migrations, approve the small paid grading test
+(Phase 5), and playtest with real people (Phase 12).
+
+## 2. Decisions
+
+| # | Decision | Source |
+|---|---|---|
+| D1 | Name: **Crowd Sourced**. Phase 0's check found nothing blocking (D21) | Andrew, 2026-11-29 |
+| D2 | Launch is same bar, any time. Later, this game **and Live Trivia, Speed Trivia, Category Blitz and future games** should be playable both in one bar and across bars (reserved, X1) | Andrew |
+| D3 | One mixed question pool, standard and risqué. No partner switch, no levels | Andrew |
+| D4 | Players take turns; teammates type suggestions that appear on that player's phone; only that player's answer counts | Andrew |
+| D5 | 1–5 players per team | Andrew |
+| D6 | Phones first. The TV board is a final phase, off until Andrew says go (it also changes D21 of `docs/fire-tv-app-plan.md`) | Andrew |
+| D7 | Games are played for venue points. A Prize can be created, but that ability ships **off** and is turned on only when Andrew says so; even then most games are for points only | Andrew, 2026-11-29 and 2026-11-30 |
+| D8 | If Prizes are turned on, one is won only at a scheduled game night, never at a pick-up game | Andrew |
+| D9 | Andrew collects all survey answers and sends them in. No questionnaire page or in-game survey is built. Agents never write survey answers | Andrew, 2026-11-29 |
+| D10 | Show-derived datasets aren't used (§6). YouGov data isn't used without its written permission | Planning, from the licenses; Andrew chose to collect instead |
+| D11 | Grading: our own text matching first, then `gpt-6-luna` through `lib/openai/responses.cjs` | Planning (Andrew asked for a cheap LLM; ChatGPT-first and no-Gemini rules) |
+| D12 | The screen always shows the true number of people asked ("63 people asked"). The stage shows shares of 100, so copy says "29 in 100", never "29 people" | Planning |
+| D13 | Originality rules in §4 | Andrew asked not to infringe |
+| D14 | A game lasts roughly 15 minutes: five rounds plus three Closing Time questions (§5) | Andrew, 2026-11-29; the split is planning's |
+| D15 | Players pick their own teams. No shuffle, and the server never assigns teams | Andrew, 2026-11-29 |
+| D16 | No minimum number of respondents per question | Andrew, 2026-11-29 |
+| D17 | The final round is **Closing Time**, not "Last Call": a bar-trivia company sells a survey game and holds live LAST CALL marks | Phase 0 research |
+| D18 | Points: 20 for a win (both teams on a tie), 5 for finishing, at most 3 paid games per player per day, and only the first game each day against the same opponents pays | Andrew, 2026-11-30 |
+| D19 | An 18+ rating for the whole phone app is acceptable | Andrew, 2026-11-30 |
+| D20 | The look in the mockups is approved: wine stage, crowd of 100, lime accent `#BEF264`, Regulars (sky, circle) and Walk-Ins (orange, diamond), spotlights as misses, tilting stage for the Swing | Andrew, 2026-11-30 |
+| D21 | Name: no exact live game mark or app found; kept. Backups: Popular Crowd, Bar Poll, Ask Around. Not legal advice | Phase 0 research |
+| D22 | Andrew rejected the first questions. New list `cs-101`–`cs-200` follows the rules in §6 "What makes a good question". `cs-001`–`cs-100` are retired and never reused | Andrew, 2026-11-30; rules are planning's |
+| D23 | Andrew rejected the first tutorial cards (not useful or understandable). Replaced by six cards that each **show** one rule with a worked example; the first is tappable (Phase 9). Players see "round", never "board" | Andrew, 2026-11-30; design is planning's |
+
+## 3. Phases
+
+Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, cut from `main`.
+
+| Phase | What | Who | Model / effort | Why this model | Needs |
+|---|---|---|---|---|---|
+| 0 | Name and store-rating check; mockups of every screen | Agent, then Andrew | Opus 5.5 / high | The look spans every screen and later phases build from it | Nothing |
+| 1 | **Removed** (D9): questionnaire. The number is kept so the others don't shift | – | – | – | – |
+| 2 | Content pipeline: Andrew's sheet → playable boards | Agent | Sonnet 5.5 / medium | Well-specified scripts and tests, no database | Nothing |
+| 3 | Rules engine, pure code and tests | Agent | Opus 5.5 / high | Every later phase trusts it | Nothing |
+| 4 | Database, board import, live sync, API | Agent | Opus 5.5 / high | Migration, concurrency, security | 2, 3 |
+| 5 | Answer judge | Agent | Sonnet 5.5 / high | Well-specified, existing transport. High because a wrong verdict decides games | 2, 4 |
+| 6 | Lobby and teams | Agent | Sonnet 5.5 / medium | Well-specified UI | 4 |
+| 7 | Game screens | Agent | Opus 5.5 / high | Live client, reconnects, many states | 5, 6 |
+| 8 | Crowd animation, transitions, sound, haptics | Agent | Opus 5.5 / high | New shared animation engine on cheap phones | 7 |
+| 9 | Tutorial and rules | Agent | Sonnet 5.5 / medium | Copy and UI on an existing layout | 7 (art from 8) |
+| 10 | Venue points, stats, account deletion | Agent | Opus 5.5 / high | Points, migration, deletion | 7 |
+| 11 | Venue Home, analytics, privacy, info page, flag | Agent | Sonnet 5.5 / medium | Wiring into existing registries | 8, 9, 10 |
+| CR1 | Code review of Phases 2–11 | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
+| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1 and its fixes, 40 boards |
+| 13 | Scheduled game nights, **built off** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
+| 14 | Partner Prize and Share to social, **built off** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
+| CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
+| 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
+| X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
+
+**Batches** (one PR each): **A** = 0–11, CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes, behind the
+prize flag. Phases 4, 10, 13 and 14 have migrations: `supabase db push` always asks Andrew first.
+
+## 4. Originality rules (apply to every phase)
+
+Mechanics are free to use; expression is not. These are tripwired by `tests/crowd-sourced-originality-contract.test.ts`
+(Phase 3 creates it for code and copy; each phase extends it).
+
+**Never use, in copy, code comments a player could see, art, sound, store text or ads:** "Family Feud", "Feud",
+"Survey says", "Fast Money", "Face-Off", "strike(s)", "steal", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
+flipping numbered-tile board, no buzzer or "ding" imitation, no host character or likeness, no show set, font, theme
+music or logo shape. No comparison to the show in marketing.
+
+**Ours instead:**
+
+| Idea | Our term | Our look |
+|---|---|---|
+| The survey | The crowd | 100 small people on a dark stage |
+| Starting duel | **Tip-Off** | Both openers answer in secret; both answers are revealed together |
+| Revealed answer | It **joins the stage** | That share of the crowd runs into a spotlight and forms a group |
+| Wrong answer | A **miss** | The crowd shrugs and one of three spotlights goes dark |
+| Last chance for the other team | The **Swing** | The whole stage tilts toward the other team |
+| Final round | **Closing Time** | Both teams play at once, 20 seconds per question |
+
+Phase 8 sounds are synthesized or licensed originals, recorded in the handoff.
+
+## 5. How the game plays
+
+**Setup.** Two teams of 1–5. Start needs at least one player per team. The team names and colors come from a fixed
+list, so there is no free text to moderate.
+
+**Five rounds, a halftime, then Closing Time. About 15 minutes.** A rough simulation with guessed pace gave a median of
+14.9 minutes (10th to 90th percentile 13.3 to 16.4); Phase 12 measures the truth. With five rounds, each member of a
+full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round"; code and this plan say "board".
+
+**A board**
+1. **Intro (4 s).** The question, "We asked N people", and the number of hidden answers (4–7).
+2. **Tip-Off (20 s).** One opener per team (rotates each board) types an answer in secret. Both are revealed together.
+   The more popular answer wins; a tie goes to whichever reached the server first. If both miss, the next pair goes;
+   after two pairs with no hit, the trailing team gets the board (tied: the team that did not open the last board).
+   Revealed answers stay revealed and count toward the pot.
+3. **Turns (30 s each).** The winning team holds the board. Players answer in order. Teammates send suggestions, up to
+   3 each per turn; the active player taps one to fill the box or types their own.
+   - On the board: the crowd joins the stage and its points go in the pot.
+   - Not on the board, or time runs out: a miss. **Three misses** ends the turn sequence.
+   - Already said: no penalty, same clock, at most two retries.
+   - Clearing the board wins the pot at once.
+4. **Swing (30 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
+   next in order submits. On the board: that team takes the whole pot, including that answer. Otherwise the team
+   holding the board keeps it.
+5. **Reveal (6 s).** Remaining answers appear, least to most popular.
+
+Board values: ×1, ×1, ×2, ×2, ×3. **Halftime** is 20 s, after board 3. An answer's points = its share of the crowd, rounded (N people → 100 points).
+
+**Closing Time.** Three new questions, 20 s each, both teams at once. Each player sends one secret answer. A team scores
+its **single best** answer per question, ×2. No turns, misses or pot, so a trailing team can come back. A player sees
+only their own answer until the reveal. Tie at the end: one more Closing Time question; still tied, both teams win.
+
+**Timeouts and leaving.** A player who misses two turns in a row by timeout is skipped until they act. A player with no
+heartbeat for 45 s is "away" and skipped. A team with nobody present for 45 s forfeits. A 1-player team just takes
+every turn. Nobody can join after the first board starts, but a player who left can come back to the same seat.
+
+**Every number above lives in `lib/crowdSourced/rules.ts`** and nowhere else; the tutorial and rules sheet read it.
+
+## 6. Content
+
+### What we can and can't use
+
+| Source | Use? | Why |
+|---|---|---|
+| ProtoQA and similar sets on Kaggle / GitHub / Hugging Face | **No** | ProtoQA's own card says its training and validation questions were scraped from Family Feud fan sites. Its small hidden test set used 100 crowd workers per question, but we haven't confirmed those questions are original or that the answers are public. A CC or MIT label on the copy doesn't clear the show's material, and rewording the prompt keeps the show's answers and counts. Any other set needs proof of who asked the people; "found on GitHub" isn't proof |
+| YouGov | **Not without permission** | Its public license allows non-commercial use, restricts commercial use and bars adding its data to commercial AI datasets. Contact: legal@yougov.com. Read the current page before writing to them |
+| US government surveys (Census, BLS time use, CDC) | Yes, where one fits | Generally public domain. Keep the citation. Rarely fun, so a garnish |
+| Reddit and other communities | **Yes, through a form Andrew links to** | Don't copy comments. Commenters read each other's replies first, upvotes aren't people, and Reddit's API terms restrict commercial scraping. Follow each community's rules on surveys (r/SampleSize exists for them) |
+| Andrew's own asking (in person, email, social, forms) | Yes | One person, one answer, 18+ |
+| AI-written answers or counts | **Never** | The game tells players real people were asked |
+
+### What makes a good question (D22)
+
+A new question must pass all of these. The first list failed 1, 2 and 3.
+1. **A moment, not a category.** Put the player in a specific scene ("Your date goes to the bathroom. What do you do
+   first?"). Never open with "Name something…"; it's dull and it's another show's phrasing.
+2. **People converge.** Anyone can answer in one to three words, right away, and several people will say the same thing.
+   Skip wide-open questions ("something people pretend to like") and ones with a single obvious answer.
+3. **The answers are funny by themselves**, or worth arguing about. Read the question aloud at a table: someone should
+   laugh or shout before it's finished.
+4. **Safe to answer honestly** in a survey, and inside the content line below.
+5. **Short:** it fits three lines on a phone (about 80 characters).
+
+### Starter list and how Andrew fills it
+
+Readable list: `docs/crowd-sourced-questions.md`. Sheet: `data/crowd-sourced/starter-questions.csv` (Numbers, Excel or
+Google Sheets). 100 questions, 50 `standard` and 50 `spicy`, 14 topics. The first 35 rows are the ones to ask first.
+For each question fill in:
+- `total_people`: everyone who answered, including people whose answer isn't listed;
+- `answer_1` / `people_1` … `answer_8` / `people_8`: the answers and how many people gave each, matching ones grouped;
+- `sources` and `collected_on` (e.g. "r/SampleSize form", 2026-12-10).
+
+Raw, ungrouped answers are fine too: Andrew can send them in any form and an agent groups and counts them (Phase 2),
+never adding an answer. Don't rename or renumber `id`. New questions go at the bottom with the next number.
+
+### What makes a board playable
+
+- At least **4 answers**, so there's something to play. The 7 most popular go on the board. **No minimum number of
+  people** (D16). Nothing is padded.
+- **Launch gate: 40 boards** (8 per game = 5 games without a repeat); target 64 (8 games).
+- A game avoids questions any of its players saw in the last 60 days, then the least recently seen. It draws about
+  half spicy, and never two from the same topic in one game.
+
+### Content line (D3: one mixed pool, shown in every bar)
+
+Innuendo, dating, hookups, drinking and embarrassment are in. Out: explicit sex acts or anatomy; anything about
+minors, consent, assault, or drunk driving; slurs or punching down at a group; self-harm, illegal drugs, politics,
+religion; real people. Two starter questions ask about men's and women's dating pictures; keep answers affectionate.
+A question passes if a bar owner could read it aloud to a table with their staff listening. **Collected answers are
+reviewed against the same line before a board is published.** An answer that crosses it is left off the board, and its
+people stay in `total_people`, so no percentage is inflated.
+
+## 7. Architecture
+
+- **Pure engine** (`lib/crowdSourced/engine.ts`): `reduce(state, event, nowMs) → { state, effects }`. No I/O, clock or
+  randomness inside. Everything else is an adapter around it.
+- **Server is the only authority.** One row per game holds the state, `version` and `deadline_at`. Every change goes
+  through one compare-and-swap RPC (`crowd_sourced_commit`), so double taps and two phones advancing at once are safe.
+- **No cron and no ticking worker.** Phones run the countdown from the server's deadline. When it passes, the phones
+  ask the server to advance, staggered by seat (the first usually wins; the rest are no-ops). An abandoned game has no
+  traffic and costs nothing; opening or joining a lobby closes stale ones at that venue. `vercel.json` is untouched.
+- **Hidden answers never leave the server** until revealed: not in API responses, broadcasts, page data or the client
+  bundle. `lib/crowdSourced/view.ts` is the only builder of what a given player may see.
+- **Live sync:** Supabase Realtime Broadcast carries the public view, so phones don't refetch after each move. Use a
+  **private** channel where browsers may receive but only `service_role` may send (RLS on `realtime.messages`). If that
+  isn't available to our anon-key players, broadcasts carry only `version` and phones refetch; never trust a payload a
+  player could forge. Suggestions, private to a team, use a separate per-team channel with an unguessable name issued
+  to members by the API, or are fetched. Phase 4 decides and records which. Await every send (`lib/liveGameBroadcast.ts`).
+- **Fallback:** poll every 10 s only while disconnected and the page is visible; resync on focus and version gaps.
+- **Room, not venue.** A game has `scope` (`venue` only for now) and `host_venue_id`; every seat stores that player's
+  own `venue_id` and venue-scoped `user_id`, and points go to each player's own venue row. X1 can then add cross-bar
+  play without a data change. No code may assume every seat's venue equals the host's.
+- **Identity:** every write binds the claimed user with `resolveRequestUserId` (`lib/serverSession.ts`), checks the
+  same venue presence rules as other venue games (`lib/venuePresence.ts`, God Mode included) and is rate-limited.
+
+**Tables** (all RLS on and forced, `service_role` granted, no browser grants): `crowd_sourced_boards`, `crowd_sourced_games`, `crowd_sourced_seats`, `crowd_sourced_verdicts`,
+`crowd_sourced_points_ledger`.
+
+**Flags:** `NEXT_PUBLIC_CROWD_SOURCED_ENABLED` (off: no tile, `/crowd-sourced` and its APIs 404),
+`NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED` (off: no game nights, Prize or Share to social entry anywhere a partner or
+player can see) and server-only `CROWD_SOURCED_REHEARSAL_ENABLED` (hidden venues only, for testing). One reader each,
+in `lib/crowdSourced/flags.ts`.
+
+## 8. Cost
+
+Estimated for a 10-player game. Rates for `gpt-6-luna` ($0.10 in / $0.50 out per 1M tokens) are from
+`lib/openai/responses.cjs`, read 2026-11-19. Everything else is an estimate to be measured in Phase 12.
+
+| Per game | Estimate | Basis |
+|---|---|---|
+| AI checks | 40 × ~500 in / 30 out ≈ **$0.0026** | Local matching and stored verdicts take the rest; falls as verdicts accumulate |
+| Function calls | ~450 | ~30 lobby, ~95 answers, ~170 suggestions, ~115 advances, ~40 resyncs |
+| Database writes | ~300 small | One commit per state change |
+| Realtime messages | ~2,950 | ~210 changes × 10 phones + ~170 suggestions × 5 |
+
+| Volume | AI per month | Realtime messages per month |
+|---|---|---|
+| 30 games/day | ~$2.35 | ~2.7 M |
+| 100 games/day | ~$8 | ~8.9 M |
+| 1,000 games/day | ~$78 | ~89 M (check the plan's included amount before this point) |
+
+**Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
+player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn.
+**Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
+
+## 9. Game nights (Phase 13; built off, design needs Andrew's OK before it's turned on)
+
+A prize at a game anyone can start would be farmed, so a Prize needs a scheduled night (D8). Proposal:
+- The partner schedules a game night like any Group Game. From 10 minutes before, everyone present joins one waiting
+  room and **picks a team** (D15) of up to five. Teams stay together all night.
+- The server picks only the **opponents**: three games, a different opposing team each time where there are enough
+  teams. Teams can't choose whom they play, which is what makes throwing games hard.
+- The team with the highest total over its three games wins; ties split by Closing Time points, then by both winning.
+- Each member of the winning team gets the Prize, so the partner sets a maximum number of winners and sees it before
+  saving. It is a `game_winner` pinned to that schedule, with the existing minimum-players step, and a new
+  `rewardDefinitions` entry paid by its own sweep (`tests/prize-sweep-ownership-contract.test.ts`).
+
+## 10. Open questions for Andrew
+
+1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
+2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
+
+Answered: points (D18), number of people (D16), age rating (D19), look (D20).
+
+## 11. Phase details
+
+Every phase: read `SYSTEM_CONTEXT.md`, this plan, and the previous handoff; keep copy minimal; prove with `npm run
+test`, `npm run lint`, `npx tsc --noEmit`; commit locally; write `docs/crowd-sourced-plan_PHASE_<N>_HANDOFF.md`; update
+the status line. Browser-test from a scratchpad clone with no `.env.local` and mocked routes.
+
+### Phase 0 — Name, ratings and mockups (done 2026-11-30)
+Results are D14–D23 and the Phase 0 handoff. Mockups: https://claude.ai/artifact/E9aj5Z7y5KjNPKUhwXWu8B (private to
+Andrew); source in `docs/crowd-sourced-mockups/project/`. Phases 6–9 build from them.
+- **Ratings found:** Apple 12+ and Google Everyone today; Amazon not read. With this content, expect Apple 16+, or 18+
+  if alcohol references count as frequent, and Google Teen or Mature. D19 accepts up to 18+. Phase 12 changes them.
+
+### Phase 1 — Removed
+Andrew collects the answers (D9). Don't build a questionnaire page, response table or in-game survey question.
+
+### Phase 2 — Content pipeline
+1. `scripts/crowd-sourced-build-boards.cjs`: read the CSV's current contents, normalize, group
+   matching answers, apply §6, write `data/crowd-sourced/boards.json` (**canonical for play**; deterministic order).
+   Dry run by default. Never writes the CSV.
+2. Grouping uses exact and alias matching first. `gpt-6-luna` may **suggest** merges for the rest, saved to
+   `data/crowd-sourced/groupings.json` as `proposed`; a person marks them `approved`. The model never adds an answer
+   or a count: assert that the output's people sum to the input's.
+3. Each board: `id`, `question`, `style`, `topic`, `people`, `answers[] {id, label, aliases[], people}`, `sources`.
+   Points are derived, never stored.
+4. Also take raw answers (one answer per line or cell, any spelling) from a file Andrew supplies, group and count them
+   into the CSV's columns as a **proposed** file beside it; a person copies it in. The import to the database is Phase 4.
+5. `npm run crowd-sourced:status`: playable, short of answers, per style and topic, distance to 40 and 64.
+6. **Tests:** sums conserved, the 4-answer rule, a 3-person board is allowed, rejected answers still in `people`, deterministic, CSV untouched, content
+   word list. `boards.json` and the CSV are never imported by client code (contract test).
+
+### Phase 3 — Rules engine
+1. `lib/crowdSourced/rules.ts` (numbers), `types.ts`, `engine.ts`, `scoring.ts`, `view.ts`, `selectBoards.ts`.
+   Randomness is passed in as a seed.
+2. Phases: `lobby → board_intro → tip_off → tip_off_reveal → turn → judging → turn_result → swing → swing_result →
+   board_reveal → (next board | halftime → next board | closing_intro → closing → closing_reveal) → complete`; plus `abandoned`.
+3. Events: join, leave, switch team, start, submit, verdict, deadline, presence. Illegal or stale events
+   return the same state with a reason; they never throw.
+4. **Tests:** a table covering every row of §5; 1v1 through 5v5 and uneven teams; both miss Tip-Off twice; duplicate
+   answers; clearing on the last chance; Swing hit and miss; away and forfeit; ties. A seeded simulation of 10,000
+   games asserts that every game ends, the pot is paid exactly once, scores are integers, the version only rises, and
+   `view.ts` never contains an unrevealed answer, another team's suggestion or a secret Closing Time answer.
+5. Report from the simulation: median length, comeback rate, blowout rate. If Closing Time decides more than 50% or fewer
+   than 10% of games, propose new multipliers to Andrew; don't change them silently.
+
+### Phase 4 — Database, live sync, API
+1. Migration: boards, games, seats, RPC `crowd_sourced_commit` and lobby RPCs. A `--import` option on the Phase 2
+   script upserts `boards.json` through `lib/supabaseAdmin.ts`; a board dropped from the file is deactivated, not deleted.
+   Printed diff first; running it on production needs Andrew's OK. SECURITY DEFINER functions: revoke from
+   `public, anon, authenticated`; grant `service_role`. One live seat per user (partial unique index). Seats cap
+   enforced in SQL. Join codes: 4 letters, no vowels, unique among live games at the venue, not guessable across venues
+   (join also checks presence).
+2. Routes under `app/api/crowd-sourced/`: `lobbies` (list open here, create), `lobbies/[code]/join`, `games/[id]`
+   (view), `games/[id]/action`, `games/[id]/suggest`, `games/[id]/advance`. All private, no-store.
+3. Decide the channel design (§7) with a real two-client test, including an anon client trying to **send** (must fail)
+   and reading the other team's suggestions (must fail). Record the result.
+4. Clock: responses carry server time; the client uses an offset (pattern: `serverClockOffsetMs` in
+   `lib/categoryBlitzRealtime.ts`). Accept a submit up to 750 ms past the deadline.
+5. Account deletion: seats keep the game but lose the person (`lib/playerAccountDeletion.ts`).
+6. **Tests:** `scripts/test-crowd-sourced-sql.cjs` (copy the PGlite style of `scripts/test-squares-sql.cjs`): two
+   concurrent commits, double join, full team, late join, stale sweep, grants. API tests: forged user 403, not a member
+   403, absent from venue, hidden answers absent from every response, rate limits. Extend
+   `tests/lib.venue-fk-cascade-guard.test.ts` if it lists tables.
+
+### Phase 5 — Answer judge
+1. `lib/crowdSourced/judge.ts`, in order: normalize → exact label or alias → already revealed → stored verdict →
+   conservative typo match → AI → no. Reuse the normalizing and fuzzy helpers in `lib/liveShowdownGrading.ts` by
+   extracting what's pure; don't change Live Trivia's behavior.
+2. AI call: `gpt-6-luna`, strict JSON `{ answerId | null }`, `answerId` limited to that board's unrevealed and revealed
+   ids. Player text goes in as data, capped at 60 characters, with a prompt that treats it only as data. 3 s limit, one
+   retry. A result naming an id not on the board is a "no".
+3. Judging happens **between** two commits: commit `judging` (locks the turn), call the judge, commit the verdict. A
+   crashed judge is recovered by anyone's `advance` after 6 s, using local matching.
+4. Verdicts cached by (board, board hash, normalized text), so a changed board never reuses old verdicts. Text that
+   is a slur or explicit is a miss shown as "—" to everyone; it never appears on another phone. Suggestions pass the
+   same local blocklist before delivery. The AI also returns `unsafe`.
+5. Budget and ledger: daily cap, kill switch, usage row (`llm_usage_logs`, new `LlmUsageFeature`). Send only the
+   question, the board's answers and the text; never a name, id or venue. Privacy page gains OpenAI.
+6. **Gate:** a hand-labeled set of 300 pairs in `tests/fixtures/crowd-sourced/` (right, wrong, typo, synonym, slang,
+   too broad, too narrow, injection, two answers at once). Need ≥ 97% agreement, false accepts ≤ 1.5%, p95 ≤ 2 s, and
+   0 of 20 injections accepted. If `gpt-6-luna` fails, test `gpt-5-mini` and report the cost difference before switching.
+   The paid run costs under $0.10; ask Andrew first.
+
+### Phase 6 — Lobby and teams
+1. `/crowd-sourced` inside `GameLandingExperience`. First screen: **Start a game** and the open lobbies at this bar.
+2. Lobby: join code and QR (through `lib/joinQr.ts` patterns; the permanent join QR itself doesn't change), two team
+   columns, **tap a side to pick or switch teams**, ready state, Start (host; passes to the next player if the host
+   leaves). Uneven teams are allowed with one tap to confirm. Native app scans through `lib/nativeQrScan.ts`.
+3. Cards animate between seats; a full team pulses once. Reduce Motion: fades.
+4. Follow the mockups: LobbyStart, LobbyEmpty, LobbyPick, LobbyFilling, LobbyReady, Lobby289.
+5. Back uses the four navigation primitives; leaving a lobby asks once.
+6. **Tests:** states, two-phone flow, refresh keeps the seat, host leaves, code from another venue refused, 289 px.
+
+### Phase 7 — Game screens
+1. `components/crowd-sourced/`: `CrowdSourcedGame` (phase switch only), one component per phase, `useCrowdSourcedGame`
+   (socket, version, deadlines, resync, staggered advance). Keep files small; don't repeat the 3,000-line
+   `CategoryBlitzGame.tsx`.
+2. Always answer three things at a glance: whose turn, how long, what's at stake. A player who isn't up always has
+   something to do (suggest) or one line saying what happens next.
+3. Static but complete without Phase 8: each phase exposes a moment key (`board:2:answer:3`) that fires once, never
+   again on a resync or reconnect.
+4. Keyboard up: question, clock and input stay visible at 289×568. Answers announced politely to screen readers; team
+   never shown by color alone.
+5. Cut or dropped network: "Reconnecting", input kept, resumes to the right phase. Background tab: resync on return.
+6. Ads: nothing pops up during a game (`PopupAds`, `MobileAdhesionAd`); follow how Live Trivia suppresses them.
+7. **Tests:** each phase per role; a scripted 10-client game against the real engine; kill and return mid-turn; two
+   tabs of one player; clock skew ±30 s. Run `/verify` before the commit.
+
+### Phase 8 — Crowd animation, transitions, sound
+1. One canvas engine `components/crowd-sourced/fx/`: 100 little people, deterministic from the board seed, states
+   idle / run to group / shrug / cheer / tilt / scatter. Study `components/venue-screen/fx/` (clock, quality, sprites);
+   share code only if it stays clean, because that engine is for TVs. Vector-drawn, no image files.
+2. Moments: lobby → game takeover (teams enter from two sides), question reveal, Tip-Off double reveal, answer joins
+   the stage with its count, miss (spotlight out), third miss → stage tilt, Swing result, pot flying to the winning
+   team, reveal from least to most, Closing Time lights-down and countdown, win / lose / tie. Every moment ends before the
+   next phase's input opens and can be tapped through.
+3. Budget: 50 fps on a mid-range Android, quality steps down automatically, engine stops when hidden, under 60 KB
+   gzipped, loaded only on this route. Server deadlines never wait for an animation.
+4. Reduce Motion: cross-fades and numbers, same information. No strobing (≤ 3 flashes per second).
+5. Sound off by default in a bar, one mute toggle, synthesized (`lib/promo/promoSynth.ts` shows the approach); haptics
+   through `lib/haptics.ts`.
+6. Tailwind only, except per-frame ref writes: add the exception to CLAUDE.md as done for `LetterDieRoll.tsx`.
+7. **Tests:** determinism, once-only moments, reduced motion, dispose on unmount. A dev-only panel to trigger each
+   moment. Record a full-game screen capture for Andrew.
+
+### Phase 9 — Tutorial and rules
+1. Six tutorial cards on the shared statement layout (`STATEMENT_LAYOUT_GAMES`, `TutorialStatementPanel`), copy in
+   `lib/crowdSourced/howToPlay.ts`, numbers from `rules.ts`. Build them as in the mockups `Card`, `Learn` and `Tutorial`.
+   **Each card shows its rule happening with the same practice question; text alone is not enough (D23).**
+
+   | # | Heading | Body | What it shows |
+   |---|---|---|---|
+   | 1 | We asked a crowd of people | Guess their top answers. The more popular the answer, the more it's worth. | A question and three answers to tap. A right one runs people onto the stage: "29 in 100 said it: +29". The wrong one: "Nobody said that" |
+   | 2 | Who plays the round? | One player from each team answers. The more popular answer wins it for their team. | The two answers side by side, then "Your team plays" |
+   | 3 | Take turns | Only the player who's up can lock in an answer. Everyone else sends ideas. | Two teammates' ideas; tapping one fills the player's box |
+   | 4 | Three misses, you're done | A wrong answer is a miss. So is running out of time. | Three misses, one of them a timeout, and all three lights out |
+   | 5 | Then it's the Swing | The other team gets one guess at everything your team found. | The tilted stage, the points at stake, and both outcomes |
+   | 6 | Closing Time | After five rounds, everyone answers three last questions. Only your team's best answer counts, doubled. | Three teammates' answers, the best one lit, and the sum |
+
+   The practice question is marked as practice and is never a real board.
+2. The cards replace the earlier idea of a separate practice round. Skippable, then remembered per account. The lobby
+   shows who is still in it. Step 1 must never wait on the network.
+3. Rules sheet behind "How to play" at any time, including mid-game. First-time hints: one line, once, on Tip-Off,
+   Swing and Closing Time.
+4. **Tests:** numbers match `rules.ts`, layout at 350 px and 289 px, originality contract. Ask one person who has never
+   seen this kind of game to play from the tutorial alone; record what confused them.
+
+### Phase 10 — Points, stats, deletion
+1. Values are D18 and live in `lib/crowdSourced/points.ts`.
+2. Migration: ledger keyed (`game_id`, `user_id`) and one RPC `pay_crowd_sourced_points` that checks caps and stamps in
+   one transaction under an advisory lock. Never a plain update; follow `lib/pickemPoints.ts`. Missing RPC → nothing is
+   paid and it is retried on the next read; the game still ends normally.
+3. Pays each seat's own venue row. A forfeit win pays only if at least one board finished. Leavers get nothing.
+   A one-person team versus itself can't exist (one live seat per user).
+4. Don't feed prize progress (D7, D8).
+5. Career stats: games, wins, best board. Activity entry. Share Your Win entry (`lib/socialShare/shareGames.ts`).
+   Account deletion covers every new table (`npm run test:account-deletion-sql`).
+6. **Tests:** SQL concurrency (two finishers at once), caps across midnight in the venue's time zone, the same-opponent
+   rule, retry pays once, deleted player, player write lockdown contract.
+
+### Phase 11 — Wiring
+Follow the files a past game touched: `grep -rl '"squares"' app components lib types`. At least: `VenueGameKey`, card and
+path (`lib/venueGameCards.ts`), `GAME_TILE_THEMES`, `GAME_TITLE_LINES_BY_KEY`, `GAME_THEME`, `VENUE_HOME_GAME_KEYS`,
+`AuthNavigationGuard`, `AppBar`, `GameChrome`, `GameLandingExperience`, `VenueHubClient`, `venueGameTransition`,
+`analytics`, admin section, `/info` (only what is live), `/rules`, support, privacy, `SYSTEM_CONTEXT.md` and a
+CLAUDE.md feature row plus a **Standing rules** section here. Flag off must be byte-inert: prove no tile, 404 routes,
+no extra requests on Venue Home. Not here: Results page, Share to social, prizes (Phase 14); TV (15).
+
+### CR1 — Review of Phases 2–11
+Follow CLAUDE.md's review rule: findings table and remedial phases `CR1.1…` in this plan. Look hardest at: hidden
+answers leaking, forged channel messages, double pay, seat and presence races, judge injection, stuck games, reconnect, cost per game, §4.
+
+### Phase 12 — Playtest and launch
+1. Agent: rehearse on a hidden venue with 2, 4 and 10 real phones (iPhone and Android, web and app). Write
+   `docs/crowd-sourced-device-checklist.md`. Measure §8 against reality.
+2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list).
+3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game in 30 rehearsal games, name cleared, store
+   rating answers updated (D19: up to 18+) **before** the flag goes on. Check what each store needs to apply a rating
+   change, including whether it needs a new build, at the start of this phase.
+4. Launch: Andrew says go → env flag → redeploy → verify live. No app release: the apps load the website (if store
+   metadata must change, use `docs/native-app-release-runbook.md`). Rollback: flag off.
+5. Two weeks later: compare usage and cost with the baseline.
+
+### Phase 13 — Scheduled game nights
+Built behind `NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED`, off; turning it on needs Andrew's answer to §10 question 1.
+Flag off must be byte-inert for partners and players. Add `crowd_sourced` to `OwnerScheduleGameType` and `SUPPORTED_OWNER_SCHEDULE_GAME_TYPES`
+(this makes a Share to social design mandatory: `tests/promo-coverage-contract.test.ts`, so build 13 and 14 in one
+batch and never merge 13 alone). Teams are picked by players (D15). Pure pairing code first, with a simulation: every
+team plays three games, fewest repeated opponents, an odd team out plays next, nobody is moved between teams. Late arrivals enter at the next game. Started only by a
+player's request inside the window, never a cron. Group Games wording rules apply; reminders reuse push category `games`.
+
+### Phase 14 — Prize and Share to social
+Behind the same flag, off. One `rewardDefinitions` entry with its own id, one Prize per winning team member up to the
+partner's maximum; gated on a scheduled night; `game_winner`; own sweep that pays only its
+id, atomically, once per occurrence, honoring minimum players and no-contest (a night with fewer than three finished
+games per table pays no prize). Add `ChallengeGameType`, descriptions, wizard, owner display, Results competition and
+adapter, `PromoGameId`, `PROMO_THEMES`. On screen: Prize, never Reward. The owner copy says the questions can be
+risqué. Read the Standing rules of `docs/rewards-system-plan.md`, `docs/partner-results-page-plan.md`,
+`docs/partner-social-promo-plan.md` and `docs/game-themes-plan.md`. Official rules text: `/rules`.
+
+### CR2 — Review of Phases 13–14
+As CR1, focused on prize eligibility, collusion, double award, occurrence dates and time zones.
+
+### Phase 15 — TV board (reserved)
+Only when Andrew says go; amends D21/D26 of `docs/fire-tv-app-plan.md`. One display mode selected only in
+`selectVenueScreenState`; one game holds the screen (a game night first, then the oldest running lobby that chose
+"Show on TV"). Read the display plans' Standing rules: peek only, no player runtime or ads, `useFx` keys, nothing
+replays on a poll. The public view only. Partners see risqué questions on their own TV, so Andrew confirms that choice
+before this phase.
+
+### X1 — Play across bars, all games (reserved)
+Write `docs/cross-bar-play-plan.md` when Andrew says go. Covers Crowd Sourced, Live Trivia, Speed Trivia, Category Blitz
+and later games. Category Blitz already has a shared room (`lib/categoryBlitzRoom.ts`, flag off). Questions it must
+answer: matchmaking versus shared rooms, time zones, which venue's points and prizes count, moderation between
+strangers, presence, display and cost.
+
+## 12. Planning notes for the next agent
+
+- `SYSTEM_CONTEXT.md` says Claude Haiku grades Category Blitz. At planning time the only Anthropic import in `lib/`
+  was `lib/usernameModerator.ts`; the statement looks out of date. Don't copy that design. Grade through `lib/openai/`.
+- `app/privacy/page.tsx` still names Anthropic for Category Blitz answers; Phase 5 edits the same paragraph. Ask Andrew
+  before removing the Anthropic line.
+- Scale on 2026-11-29 (read-only count): 18 venues (13 visible), 271 accounts, 285 venue profiles, 20 Category Blitz
+  rounds in 30 days. Small rooms are the normal case, which is why 1v1 works and no bots are added.
+- The web searches behind §6 and Phase 0 read result summaries, not full license pages. Re-read a page before relying
+  on it. Not legal advice; have counsel look at the name and §4 before launch if Andrew wants certainty.
+- `creditSeasonalPoints` accepts only `squares` and `bracket` sources (a SQL check); this game needs its own ledger.
+- TVs show only Live Trivia and Pick 'Em (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`).
+- `vercel.json`, `lib/supabaseAdmin.ts` and `.env.local` are off-limits per CLAUDE.md; nothing here needs them.
