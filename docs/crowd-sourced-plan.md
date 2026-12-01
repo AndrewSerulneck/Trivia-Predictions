@@ -5,10 +5,10 @@ site, all behind one switch, which is off, so nobody sees anything. All seven mi
 cleanup, D68) are applied and checked on production. The answer judge **passes its grading gate** (5.1), with little to
 spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sourced`, not pushed.
 **CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. **CR1.1 fixed F1–F4**
-and measured what is left of F2 (F13); **CR1.4 fixed F9 and F10**. **CR1.2, CR1.3 and CR1.5 await Andrew's OK** (§11).
-Handoffs: `docs/crowd-sourced-plan_PHASE_CR1.4_HANDOFF.md` (latest), then CR1.1, then CR1. CR1.4 sits one commit ahead of
-`feat/crowd-sourced`, on `feat/crowd-sourced-cr14`.
-**Next:** CR1.2 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.2, CR1.3, CR1.5; survey answers any
+and measured what is left of F2 (F13); **CR1.2 fixed F5 and F6** (its migration is applied); **CR1.4 fixed F9 and F10**.
+**CR1.3 and CR1.5 await Andrew's OK** (§11). Handoffs: `docs/crowd-sourced-plan_PHASE_CR1.2_HANDOFF.md` (latest), then CR1.4,
+CR1.1, CR1. Phases 13 and 14 (game nights, built off) and CR2 live on `feat/crowd-sourced-prize` (batch B).
+**Next:** CR1.3 once Andrew says go. **Andrew:** OK CR1.3 and CR1.5; survey answers any
 time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -90,7 +90,7 @@ with no host and no schedule.
 | D53 | "How to play" is on every screen: words before the game, a "?" during it. It shuts when a player is newly asked for an answer. Each first-time hint shows once per player per phone, and isn't used up while the keyboard hides it | Phase 9 |
 | D54 | The page is inside `GameLandingExperience`, with Skip beside Next and "Pick your team" on the last card. The card pictures stay in this route's code. The game key and its Venue Home button design exist; the button isn't listed. No play session is recorded until Phase 11 adds the name to the database | Phase 9 |
 | D55 | Who was there at the end: anyone gone **or away** (no heartbeat for 45 s) counts as having left and gets nothing, because most people leave by putting the phone down | Phase 10; Andrew can change it |
-| D56 | "The same opponents": a game pays unless you were already paid that day for playing **everyone** on the other side. One new face there is enough. Only games that paid you count, also toward the three a day | Phase 10; Andrew can change it |
+| D56 | "The same opponents": a game pays unless you were already paid that day for playing **everyone** on the other side. One new face there is enough, **if they answered at least once** (CR1.2): a game is unpaid when someone opposite was already met and nobody new there answered. Only games that paid you count, also toward the three a day | Phase 10; Andrew can change it |
 | D57 | A player is an account: the limit and the opponents follow it across bars, and the day is the date at the bar where they sat when the game **ended**, so a late payment changes nothing | Phase 10 |
 | D58 | Every seat of a finished game gets a ledger row, paid or not (`left`, `no_round`, `daily_limit`, `same_opponents`). Career stats and leaderboards read only that table. A player who left counts a game, not a win | Phase 10 |
 | D59 | What a player earned is private: not on the channel, read once by each phone at the end (three tries at most). "Best answer" is the most popular answer anyone found, by its share of the crowd, first finder wins | Phase 10 |
@@ -126,7 +126,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 11 | Venue Home, analytics, privacy, info page, flag | Agent | Opus 5.5 / high | Wiring into existing registries, plus a production migration for play analytics (D54) | 8, 9, 10 |
 | CR1 | Code review of Phases 2–11 (done 2026-11-30) | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
 | CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4). **Done 2026-12-01** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | CR1 |
-| CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6) | Agent | Opus 5.5 / high | Points migration | **Andrew's OK** |
+| CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6). **Done 2026-12-01** | Agent | Opus 5.5 / high | Points migration | CR1 |
 | CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK** |
 | CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10). **Done 2026-12-01** | Agent | Sonnet 5.5 / medium | Small, well specified | CR1 |
 | CR1.5 | A team loses by absence only when it was seen missing twice (F13) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** (a real forfeit takes up to one question longer) |
@@ -372,8 +372,7 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 ## 10. Open questions for Andrew
 
-0. **CR1.2, CR1.3, CR1.5:** OK to make the fixes? One choice in CR1.2 follows the recommendation unless you say otherwise: a player
-   counts as a new opponent only if they answered at least once. CR1.5 has a cost: when a team really has walked out with
+0. **CR1.3 and CR1.5:** OK to make the fixes? CR1.5 has a cost: when a team really has walked out with
    its phones shut, the other team waits up to one question longer to be given the win.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
@@ -695,7 +694,8 @@ Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts` (`endIfDeserted`), `tests/l
    phones on a team, one away long ago and one just missing: not a forfeit until both were seen missing.
 5. `howToPlay.ts` says "a team with nobody here for 45 seconds loses". It stays true enough; don't add words.
 
-### CR1.2 — Points: new faces and unpaid games (awaiting Andrew's OK)
+### CR1.2 — Points: new faces and unpaid games (done 2026-12-01)
+What was built, and one departure from step 1: `docs/crowd-sourced-plan_PHASE_CR1.2_HANDOFF.md`.
 Opus 5.5 / high: a points migration. Files: one new migration, `engine.ts`, `types.ts`, `service.ts` (`summaryOf`, line 117),
 `server/cleanup.ts`, `app/api/cron/signup-sweep/route.ts`, `scripts/test-crowd-sourced-sql.cjs`, the API and cron tests.
 Existing migrations are read-only: copy the latest definition of each function and change only what is named here.
