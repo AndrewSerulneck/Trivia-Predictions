@@ -174,6 +174,8 @@ export interface GameState {
   bestAnswer: BestAnswer | null;
   /** The most points each team has taken in one round. */
   bestRound: Record<TeamId, number>;
+  /** The part of each score that came from Closing Time. A game night settles a tie with it. */
+  closingPoints: Record<TeamId, number>;
   result: GameResult | null;
 }
 

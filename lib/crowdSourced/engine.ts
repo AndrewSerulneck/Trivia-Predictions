@@ -70,6 +70,7 @@ export const createGame = (input: { seed: number; nowMs: number }): GameState =>
   boardsFinished: 0,
   bestAnswer: null,
   bestRound: { regulars: 0, walk_ins: 0 },
+  closingPoints: { regulars: 0, walk_ins: 0 },
   result: null,
 });
 
@@ -100,6 +101,7 @@ const draftOf = (state: GameState, nowMs: number): Draft => ({
     seats: state.seats.map((seat) => ({ ...seat })),
     scores: { ...state.scores },
     bestRound: { ...state.bestRound },
+    closingPoints: { ...(state.closingPoints ?? { regulars: 0, walk_ins: 0 }) },
     board: state.board ? copyBoard(state.board) : null,
     closing: state.closing ? { ...state.closing, submissions: [...state.closing.submissions] } : null,
   },
@@ -416,7 +418,10 @@ const finishClosing = (d: Draft, judged: JudgedSubmission[]): void => {
     const top = best[answer.team];
     if (!top || worth > top.points) best[answer.team] = { submissionId: answer.id, answerId: answer.answerId, points: worth };
   }
-  for (const team of TEAM_IDS) s.scores[team] += best[team]?.points ?? 0;
+  for (const team of TEAM_IDS) {
+    s.scores[team] += best[team]?.points ?? 0;
+    s.closingPoints[team] += best[team]?.points ?? 0;
+  }
   c.result = { judged, best };
   enter(d, "closing_reveal", RULES.ms.closingReveal, `closing:${c.index + 1}:reveal`);
 };

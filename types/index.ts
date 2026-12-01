@@ -756,11 +756,10 @@ export interface CategoryBlitzSchedule {
 
 // ── Partner Dashboard: owner-scoped live-game scheduling ──────────────────────
 // The owner scheduling surface is game-type-agnostic on the wire so the UI can
-// be built once for "games that don't exist yet." Today only Category Blitz is
-// wired to an engine (see SUPPORTED_OWNER_SCHEDULE_GAME_TYPES in
-// lib/ownerSchedule.ts); Live Trivia is part of the contract but not yet
-// schedulable through this surface.
-export type OwnerScheduleGameType = 'category_blitz' | 'live_trivia';
+// be built once for every game. Which ones can be scheduled today is
+// supportedOwnerScheduleGameTypes() in lib/ownerSchedule.ts; Crowd Sourced
+// (game nights) is built but switched off.
+export type OwnerScheduleGameType = 'category_blitz' | 'live_trivia' | 'crowd_sourced';
 
 /** A schedule as returned by the owner surface: the engine row tagged with its game type. */
 export type OwnerSchedule = CategoryBlitzSchedule & { gameType: OwnerScheduleGameType };

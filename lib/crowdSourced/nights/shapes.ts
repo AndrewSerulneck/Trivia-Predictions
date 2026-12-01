@@ -1,0 +1,87 @@
+// A game night (docs/crowd-sourced-plan.md §9). The state holds random member ids and no person: who they are is in
+// crowd_sourced_night_members, so deleting an account never edits a night.
+
+export type NightPhase = "waiting" | "playing" | "break" | "over";
+
+export interface NightTeam {
+  id: string;
+  /** Index into NIGHT_TEAM_NAMES. */
+  name: number;
+  /** Games this team is to play: three, or fewer for one that came late. */
+  target: number;
+  /** Rounds it was here for and sat out. */
+  byes: number;
+  /** The last round it sat out. 0: none. */
+  outRound: number;
+}
+
+export interface NightMember {
+  id: string;
+  team: string;
+  left: boolean;
+  /** Had a seat in one of this night's games: their team is settled. */
+  played: boolean;
+}
+
+export interface NightGameResult {
+  /** `abandoned`: both teams had gone. */
+  reason: "played" | "forfeit" | "abandoned";
+  /** In the order of `NightGame.teams`. */
+  scores: [number, number];
+  closing: [number, number];
+  /** The team that stayed, in a forfeit. */
+  stayed: string | null;
+}
+
+export interface NightGame {
+  id: string;
+  round: number;
+  /** Regulars, then Walk-Ins. */
+  teams: [string, string];
+  /** The team this game is an extra one for: it counts only for the other. */
+  extraFor: string | null;
+  result: NightGameResult | null;
+}
+
+export interface NightStanding {
+  team: string;
+  /** 1 is first. Teams level on everything share a place. */
+  place: number;
+  total: number;
+  /** Points from Closing Time, which settle a tie. */
+  closing: number;
+  /** Games that count for this team. */
+  games: number;
+  /** Of those, the ones played to the end. */
+  finished: number;
+}
+
+export interface NightResult {
+  /** `cancelled`: the partner took it off the calendar. `no_show`: there were never two teams. */
+  reason: "played" | "cancelled" | "no_show";
+  /** More than one only when level on points and on Closing Time. Empty when no game was played. */
+  winners: string[];
+  standings: NightStanding[];
+  rounds: number;
+}
+
+export interface NightState {
+  schema: 1;
+  version: number;
+  seed: number;
+  phase: NightPhase;
+  startsAt: number;
+  /** No round starts after this. */
+  endsAt: number;
+  phaseStartedAt: number;
+  /** When the next round starts, while there is something to wait for. */
+  deadlineAt: number | null;
+  /** Since when there have been two teams to play, between rounds. */
+  readyAt: number | null;
+  /** Rounds started. */
+  round: number;
+  teams: NightTeam[];
+  members: NightMember[];
+  games: NightGame[];
+  result: NightResult | null;
+}

@@ -44,6 +44,7 @@ type ClaimRow = { outcome: VenueNewsOutcome; device_id: string | null; token: st
 const GAME_NAME: Record<OwnerScheduleGameType, string> = {
   live_trivia: "Live Trivia",
   category_blitz: "Category Blitz",
+  crowd_sourced: "Crowd Sourced",
 };
 
 const DAY_NAME: Record<string, string> = {

@@ -23,8 +23,8 @@ export const FinishPhase = ({
   game: GameNow;
   /** Undefined until it's known: the line keeps its place, so nothing moves when it comes. */
   award: Award | null | undefined;
-  /** Says why when it can't. */
-  onRematch: () => Promise<string | null>;
+  /** Says why when it can't. Null on a game night. */
+  onRematch: (() => Promise<string | null>) | null;
   onLobby: () => void;
 }) => {
   const [busy, setBusy] = useState(false);
@@ -33,6 +33,7 @@ export const FinishPhase = ({
   const earned = award ? awardWords(award) : null;
   const best = bestAnswerWords(game);
   const rematch = async () => {
+    if (!onRematch) return;
     setBusy(true);
     haptic("commit");
     const problem = await onRematch();
@@ -76,16 +77,22 @@ export const FinishPhase = ({
         />
       ) : null}
       <Notice>{message}</Notice>
-      <PrimaryButton disabled={busy} onClick={() => void rematch()}>
-        Rematch
-      </PrimaryButton>
-      <button
-        type="button"
-        onClick={onLobby}
-        className={`tp-player-hit-target tp-player-pressable min-h-[48px] w-full shrink-0 text-[17px] !font-black ${THEME.secondary}`}
-      >
-        Back to lobby
-      </button>
+      {onRematch ? (
+        <>
+          <PrimaryButton disabled={busy} onClick={() => void rematch()}>
+            Rematch
+          </PrimaryButton>
+          <button
+            type="button"
+            onClick={onLobby}
+            className={`tp-player-hit-target tp-player-pressable min-h-[48px] w-full shrink-0 text-[17px] !font-black ${THEME.secondary}`}
+          >
+            Back to lobby
+          </button>
+        </>
+      ) : (
+        <PrimaryButton onClick={onLobby}>Standings</PrimaryButton>
+      )}
     </>
   );
 };

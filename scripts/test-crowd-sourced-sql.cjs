@@ -15,6 +15,7 @@ const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql"
 const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
 const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
 const CLEANUP = "supabase/migrations/20261130235000_crowd_sourced_cleanup.sql";
+const NIGHTS = "supabase/migrations/20261201150000_crowd_sourced_nights.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
@@ -55,6 +56,7 @@ const setup = async (db) => {
   await db.exec(read(VERDICTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(POINTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(CLEANUP).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(NIGHTS).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -608,8 +610,157 @@ async function run() {
       assert.deepEqual(await cleanup(), { closed: 1, erased: 0 });
     }
 
+    // ── Game nights ──────────────────────────────────────────────────────────────────────────────────────────────
+    {
+      await db.exec(`insert into venues values ('n1', false), ('n2', false)`);
+      const n = { a: 601, b: 602, c: 603, d: 604, far: 605 };
+      for (const [k, user] of Object.entries(n)) {
+        await db.query(`insert into users values ($1, $2, $3, null)`, [id(user), k === "far" ? "n2" : "n1", `night${user}`]);
+      }
+      await db.exec(`grant select, insert, update on crowd_sourced_schedules to service_role; set role service_role`);
+      const S = id(701);
+      const N = id(702);
+      const nowMs = async () => Number((await one(`select floor(extract(epoch from public.test_now()) * 1000)::bigint as ms`)).ms);
+      const T = await nowMs();
+      const base = { schema: 1, seed: 1, phase: "waiting", startsAt: T, endsAt: T + 5_400_000, deadlineAt: T, round: 0, teams: [], members: [], games: [], result: null };
+      const team = (t) => ({ id: t, name: 0, target: 3, byes: 0, outRound: 0 });
+      const member = (user, t, more = {}) => ({ id: `s${user}`, team: t, left: false, played: false, ...more });
+      const st = (version, members, more = {}) => ({ ...base, version, teams: [...new Set(members.map((m) => m.team))].map(team), members, ...more });
+      const open = (nightId, scheduleId = S, date = "2026-12-01") => call(db, "crowd_sourced_night_open", {
+        p_night_id: nightId, p_schedule_id: scheduleId, p_occurrence_date: date, p_starts_ms: T, p_ends_ms: T + 5_400_000,
+        p_channel_key: "k".repeat(24), p_state: { ...base, version: 1 } });
+      const put = (from, state, change = null, games = [], result = null) => call(db, "crowd_sourced_night_commit", {
+        p_night_id: N, p_expected_version: from, p_state: state, p_result: result, p_member: change, p_games: JSON.stringify(games) });
+      const sit = (user) => ({ op: "sit", member_id: `s${user}`, user_id: id(user) });
+      const loadN = (user = null, max = 120) => call(db, "crowd_sourced_night_load", { p_night_id: N, p_user_id: user === null ? null : id(user), p_rate_max: max, p_rate_seconds: 60 });
+      const hereN = (user) => call(db, "crowd_sourced_night_here", { p_user_id: id(user) });
+      const people = async () => (await rows(`select member_id, team_id, live, games, won from crowd_sourced_night_members order by member_id`)).map((m) => `${m.member_id}:${m.team_id}:${m.live ? "live" : "gone"}:${m.games}${m.won ? ":won" : ""}`);
+      const gameOf = (g, code, regulars, walkIns, more = {}) => ({
+        id: id(g), round: 1, code, channel_key: "g".repeat(24), team_channel_keys: KEYS, phase_key: "board_intro:1", board_ids: ["b1"], content: { boards: [] },
+        state: { version: 2, phase: "board_intro", deadlineAt: T + 4000, hostSeatId: `s${regulars[0]}`,
+          seats: [...regulars.map((u) => seat(u)), ...walkIns.map((u) => seat(u, "walk_ins"))] },
+        regulars_team: "t1", walk_ins_team: "t2", extra_for: null, ...more });
+
+      assert.equal(await open(N), null, "no schedule, no night");
+      await db.query(`insert into crowd_sourced_schedules(id, venue_id, title, start_time, window_minutes) values ($1, 'n1', 'Game night', public.test_now(), 90)`, [S]);
+      await assert.rejects(db.query(`insert into crowd_sourced_schedules(venue_id, title, start_time, window_minutes, recurring_type) values ('n1', 'x', now(), 90, 'monthly')`), /recurring_valid/);
+      assert.equal(await open(N), N);
+      assert.equal(await open(id(703)), N, "the second to walk in gets the same night");
+      await assert.rejects(open(id(704), S, "12/01/2026"), /date_format/);
+      assert.equal((await one(`select count(*)::int c from crowd_sourced_nights`)).c, 1);
+
+      const one1 = [member(n.a, "t1")];
+      assert.equal(await put(1, st(2, one1), sit(n.a)), "committed");
+      assert.equal(await put(1, st(2, one1), sit(n.b)), "conflict");
+      assert.equal(await put(2, st(3, [...one1, member(n.far, "t2")]), sit(n.far)), "wrong_venue", "only this bar's players");
+      assert.equal(await put(2, st(3, [...one1, member(99, "t2")]), sit(99)), "user_not_found");
+      assert.equal(await put(2, st(3, [...one1, member(6, "t2")]), { op: "sit", member_id: "s6", user_id: id(n.a) }), "already_seated");
+      await assert.rejects(put(2, st(9, one1)), /rise by one/);
+      await assert.rejects(put(2, st(3, one1), { ...sit(n.a), op: "stand" }), /unknown member change/);
+      assert.equal(await put(2, st(3, Array.from({ length: 6 }, (_, i) => member(700 + i, "t1")))), "full");
+      assert.equal(await put(2, st(3, Array.from({ length: 13 }, (_, i) => member(700 + i, `t${i + 1}`)))), "full");
+      assert.equal(await create(71, n.b, "NNNN"), "created");
+      assert.equal(await put(2, st(3, [...one1, member(n.b, "t2")]), sit(n.b)), "in_another_game", "a player in a pick-up game finishes it first");
+      assert.equal((await loadN(n.b)).night.member_id, null);
+      assert.equal(await commit(71, 2, stateOf(3, [], "abandoned"), leaveAs(n.b)), "committed");
+      assert.equal(await put(2, st(3, [...one1, member(n.b, "t2")]), sit(n.b)), "committed");
+      const three = [...one1, member(n.b, "t2"), member(n.c, "t1")];
+      assert.equal(await put(3, st(4, three), sit(n.c)), "committed");
+      assert.deepEqual(await people(), [`s${n.a}:t1:live:0`, `s${n.b}:t2:live:0`, `s${n.c}:t1:live:0`]);
+
+      // Switching teams, leaving and coming back keep the one row.
+      const moved = [...one1, member(n.b, "t2"), member(n.c, "t2")];
+      assert.equal(await put(4, st(5, moved), sit(n.c)), "committed");
+      assert.equal(await put(5, st(6, [...one1, member(n.b, "t2"), member(n.c, "t2", { left: true })]), { op: "leave", member_id: `s${n.c}`, user_id: id(n.c) }), "committed");
+      assert.deepEqual((await people())[2], `s${n.c}:t2:gone:0`);
+      assert.equal(await put(6, st(7, moved), sit(n.c)), "committed");
+      assert.deepEqual((await people())[2], `s${n.c}:t2:live:0`);
+
+      // What a night is told.
+      const seen = await loadN(n.a);
+      assert.deepEqual([seen.hidden, seen.limited, seen.night.member_id, seen.night.schedule.window_minutes, seen.night.members.map((m) => m.name)], [false, false, `s${n.a}`, 90, ["night601", "night602", "night603"]]);
+      assert.equal((await loadN(n.a, 1)).limited, true, "requests are counted");
+      assert.equal((await loadN(null)).night.member_id, null);
+      assert.equal(await call(db, "crowd_sourced_night_load", { p_night_id: id(799), p_user_id: null, p_rate_max: 1, p_rate_seconds: 1 }), null);
+      const bar = await hereN(n.d);
+      assert.deepEqual([bar.venue_id, bar.schedules.length, bar.nights.length, bar.done], ["n1", 1, 1, []]);
+      assert.deepEqual([(await hereN(n.far)).schedules, (await hereN(n.far)).nights], [[], []], "another bar hears nothing of it");
+      assert.equal(await hereN(99), null);
+      assert.equal(await create(72, n.b, "NNNP"), "created");
+      assert.deepEqual((await loadN(null)).night.members.map((m) => m.busy), [false, true, false]);
+
+      // A round: all of it, or none of it.
+      const g1 = gameOf(711, "NGMM", [n.a], [n.b, n.c]);
+      const playing = st(8, moved, { phase: "playing", deadlineAt: null, round: 1 });
+      assert.equal(await put(7, playing, null, [g1]), "in_another_game", "somebody sat down in a pick-up game meanwhile");
+      assert.equal(await commit(72, 2, stateOf(3, [], "abandoned"), leaveAs(n.b)), "committed");
+      assert.equal(await put(7, playing, null, [gameOf(711, "NGMM", [n.a], [n.b, 9])]), "stale_member", "a seat for somebody who isn't there");
+      assert.equal(await put(7, playing, null, [gameOf(711, "NGMM", [n.a, n.c], [n.b])]), "stale_member", "or who is on the other team");
+      assert.equal(await create(73, n.d, "NCDD"), "created");
+      assert.equal(await put(7, playing, null, [g1, gameOf(712, "NCDD", [n.a], [n.b])]), "code_taken");
+      assert.deepEqual([(await one(`select count(*)::int c from crowd_sourced_night_games`)).c, (await one(`select count(*)::int c from crowd_sourced_games where id = $1`, [id(711)])).c], [0, 0], "nothing of it is left");
+      await assert.rejects(put(7, playing, null, [{ ...g1, extra_for: "t9" }]), /extra_for_one/);
+      assert.deepEqual((await people()).map((p) => p.slice(-1)), ["0", "0", "0"]);
+      assert.equal(await put(7, playing, null, [{ ...g1, extra_for: "t2" }]), "committed");
+      assert.deepEqual(await people(), [`s${n.a}:t1:live:1`, `s${n.b}:t2:live:0`, `s${n.c}:t2:live:0`], "an extra game counts only for the other team");
+      const stored = await one(`select phase, deadline_ms::text d, started_at is not null as started, board_ids, host_venue_id v from crowd_sourced_games where id = $1`, [id(711)]);
+      assert.deepEqual(stored, { phase: "board_intro", d: String(T + 4000), started: true, board_ids: ["b1"], v: "n1" });
+      assert.equal((await call(db, "crowd_sourced_load", { p_game_id: id(711), p_user_id: id(n.b), p_rate_max: 120, p_rate_seconds: 60 })).seat_id, `s${n.b}`);
+      assert.equal(await create(74, n.a, "NNNQ"), "in_another_game", "one live seat anywhere");
+
+      // A heartbeat to the game counts for the night.
+      await advanceClock(db, 60_000);
+      await call(db, "crowd_sourced_touch", { p_game_id: id(711), p_user_id: id(n.c), p_rate_max: 120, p_rate_seconds: 60 });
+      const beat = (await loadN(null)).night;
+      const late = Object.fromEntries(beat.members.map((m) => [m.member_id, m.last_seen_ms]));
+      assert.ok(late[`s${n.c}`] - late[`s${n.a}`] > 50_000);
+      assert.deepEqual(beat.members.map((m) => m.busy), [false, false, false], "their own night's game isn't another one");
+      assert.deepEqual([beat.games.length, beat.games[0].ended, beat.games[0].summary], [1, false, null]);
+
+      // Questions: what each table saw, and what the night has shown.
+      const summary = { phase: "complete", reason: "played", winners: ["regulars"], scores: { regulars: 200, walk_ins: 100 }, closingPoints: { regulars: 40, walk_ins: 20 }, boardsFinished: 5, seats: g1.state.seats.map((x) => ({ ...x, left: false, away: false })) };
+      const done = (v) => ({ version: v, phase: "complete", hostSeatId: `s${n.a}`, seats: g1.state.seats });
+      await db.exec(`reset role`);
+      await db.exec(`insert into accounts values ('${id(888)}'); update users set account_id = '${id(888)}' where id in ('${id(n.a)}', '${id(n.far)}')`);
+      await db.exec(`set role service_role`);
+      assert.equal(await call(db, "crowd_sourced_commit", { p_game_id: id(711), p_expected_version: 2, p_state: done(3), p_phase_key: "complete:9", p_deadline_ms: null, p_content: null, p_board_ids: ["b1", "b2"], p_summary: summary, p_seat: null }), "committed");
+      const boards = await call(db, "crowd_sourced_night_boards", { p_night_id: N, p_tables: JSON.stringify([[`s${n.a}`], [`s${n.d}`], []]), p_days: 60 });
+      assert.deepEqual([boards.last_seen.map((x) => Object.keys(x).sort()), boards.shown, boards.boards.length > 0], [[["b1", "b2"], [], []], ["b1", "b2"], true]);
+      assert.deepEqual((await loadN(null)).night.games[0].summary.closingPoints, { regulars: 40, walk_ins: 20 });
+
+      // The end. Points come from the game; the night only says who won.
+      const result = { reason: "played", winners: ["t2"], standings: [], rounds: 1 };
+      const over = st(9, moved, { phase: "over", deadlineAt: null, round: 1, result });
+      await assert.rejects(put(8, over, null, [], null), /over_has_result/);
+      await db.query(`update crowd_sourced_night_members set games = 1 where member_id = $1`, [`s${n.b}`]);
+      assert.deepEqual(await call(db, "crowd_sourced_nights_due", { p_overdue_minutes: 30, p_limit: 5 }), []);
+      await advanceClock(db, 3 * 3_600_000);
+      assert.deepEqual(await call(db, "crowd_sourced_nights_due", { p_overdue_minutes: 30, p_limit: 5 }), [N]);
+      assert.equal(await put(8, over, null, [], result), "committed");
+      assert.deepEqual(await call(db, "crowd_sourced_nights_due", { p_overdue_minutes: 30, p_limit: 5 }), []);
+      assert.deepEqual(await people(), [`s${n.a}:t1:live:1`, `s${n.b}:t2:live:1:won`, `s${n.c}:t2:live:0`], "and one who never played a game that counted didn't");
+      assert.equal(await put(9, st(10, moved), sit(n.d)), "over");
+      assert.equal(await open(id(705)), N, "the same evening can't be opened again");
+      assert.deepEqual((await hereN(n.d)).done, [{ schedule_id: S, occurrence_date: "2026-12-01" }]);
+      assert.deepEqual((await hereN(n.d)).nights, []);
+
+      // Reminders are claimed once an evening. A cancelled schedule has none, and no new night.
+      const claim = (date) => call(db, "crowd_sourced_claim_reminders", { p_ids: [S], p_dates: [date] });
+      assert.deepEqual([await claim("2026-12-01"), await claim("2026-12-01"), await claim("2026-12-08")], [[S], [], [S]]);
+      await db.query(`update crowd_sourced_schedules set is_active = false`);
+      assert.deepEqual([await claim("2026-12-15"), await open(id(706), S, "2026-12-15"), (await loadN(null)).night.schedule, (await hereN(n.d)).schedules], [[], null, null, []]);
+
+      // An account that goes takes its place along; the night stays.
+      await db.exec(`reset role`);
+      await db.query(`delete from users where id = $1`, [id(n.a)]);
+      assert.equal((await people()).length, 2);
+      assert.equal((await one(`select count(*)::int c from crowd_sourced_nights`)).c, 1);
+      await db.exec(`delete from venues where id in ('n1', 'n2')`);
+      assert.deepEqual([(await one(`select count(*)::int c from crowd_sourced_nights`)).c, (await one(`select count(*)::int c from crowd_sourced_schedules`)).c], [0, 0]);
+    }
+
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
-    const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger"].map((name) => `crowd_sourced_${name}`);
+    const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger", "schedules", "nights", "night_members", "night_games"].map((name) => `crowd_sourced_${name}`);
     for (const table of tables) {
       const rls = await one(`select relrowsecurity, relforcerowsecurity from pg_class where relname = $1`, [table]);
       assert.deepEqual(rls, { relrowsecurity: true, relforcerowsecurity: true }, `${table} RLS`);
@@ -621,7 +772,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
-    assert.equal(functions.length, 17);
+    assert.equal(functions.length, 26);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

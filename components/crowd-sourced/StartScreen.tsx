@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { Notice, PrimaryButton, Screen } from "@/components/crowd-sourced/Screen";
 import type { LobbiesPayload } from "@/lib/crowdSourced/live";
@@ -12,18 +13,22 @@ const ROW = `tp-player-hit-target tp-player-pressable flex min-h-[68px] w-full i
 export const StartScreen = ({
   lobbies,
   notice,
+  offer,
   onStart,
   onOpen,
   onCode,
 }: {
   lobbies: LobbiesPayload["lobbies"];
   notice: string | null;
+  /** Tonight's game night, where there is one. */
+  offer?: ReactNode;
   onStart: () => void;
   onOpen: (code: string) => void;
   onCode: () => void;
 }) => (
   <Screen>
     <CrowdStage className="h-[34dvh] shrink-0" />
+    {offer}
     <PrimaryButton onClick={onStart}>Start a game</PrimaryButton>
     <Notice>{notice}</Notice>
     {lobbies.length ? <h1 className="mt-1 shrink-0 text-[22px] font-black">Open games here</h1> : null}

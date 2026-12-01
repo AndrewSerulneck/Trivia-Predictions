@@ -7,7 +7,7 @@ import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
 // a branch: the end-card layout (lib/promo/promoEndCard.ts) and the sheet never name a game id.
 //
 // Adding a schedulable game or a prize challenge for a new game = one entry here.
-// tests/promo-coverage-contract.test.ts fails until every SUPPORTED_OWNER_SCHEDULE_GAME_TYPES entry and
+// tests/promo-coverage-contract.test.ts fails until every supportedOwnerScheduleGameTypes() entry and
 // every REWARD_DEFINITIONS game has one.
 
 export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket";

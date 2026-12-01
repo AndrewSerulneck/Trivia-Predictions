@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
-import type { Failure, Result } from "@/lib/crowdSourced/server/service";
+import type { Failure } from "@/lib/crowdSourced/server/service";
 import { StoreUnavailable } from "@/lib/crowdSourced/server/store";
 import { rateLimit } from "@/lib/rateLimit";
 import { resolveRequestUserId } from "@/lib/serverSession";
@@ -46,10 +46,13 @@ export const limitPlayer = async (
   return result.unavailable ? { ok: false, status: 503, code: "busy" } : { ok: false, status: 429, code: "limited" };
 };
 
+/** Every service's answer, whatever codes it has of its own. */
+type Answer = { ok: true; body: object } | { ok: false; status: number; code: string };
+
 export const handle = async (
   request: Request,
   claimed: unknown,
-  run: (userId: string) => Promise<Result<object>>,
+  run: (userId: string) => Promise<Answer>,
 ): Promise<Response> => {
   if (!isCrowdSourcedReachable()) return respond(404, { ok: false, code: "not_available" });
   const actor = resolveRequestUserId(request, typeof claimed === "string" ? claimed : null);

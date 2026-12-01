@@ -2,6 +2,7 @@ import {
   datetimeLocalValueToUtcIso,
   utcIsoToDatetimeLocalValue,
 } from "@/lib/categoryBlitzScheduleTime";
+import { CROWD_SOURCED_NIGHT } from "@/lib/crowdSourced/rules";
 import { gameDurationMinutes, roundsFromWindowMinutes } from "@/lib/categoryBlitzShared";
 import { liveTriviaDurationMinutes, roundsFromLiveTriviaWindowMinutes } from "@/lib/liveTriviaShared";
 import { GAME_LABELS, WEEKDAY_OPTIONS } from "@/lib/ownerScheduleDisplay";
@@ -16,14 +17,29 @@ import type { CategoryBlitzRecurringType, OwnerSchedule, OwnerScheduleGameType }
 // handleSave as its oracle.
 
 /** Wall-clock length in minutes for N rounds of the given game — the server derives the same. */
-export const durationMinutesFor = (gameType: OwnerScheduleGameType, rounds: number): number =>
-  gameType === "live_trivia" ? liveTriviaDurationMinutes(rounds) : gameDurationMinutes(rounds);
+export const durationMinutesFor = (gameType: OwnerScheduleGameType, rounds: number): number => {
+  if (gameType === "crowd_sourced") return CROWD_SOURCED_NIGHT.windowMinutes;
+  return gameType === "live_trivia" ? liveTriviaDurationMinutes(rounds) : gameDurationMinutes(rounds);
+};
+
+/** Whether the partner picks a number of rounds. A Crowd Sourced night always has the same games. */
+export const asksForRounds = (gameType: OwnerScheduleGameType): boolean => gameType !== "crowd_sourced";
+
+/** "3 rounds" / "3 games each" — what the When and Review screens say before the length. */
+export const roundsLabel = (gameType: OwnerScheduleGameType, rounds: number): string =>
+  asksForRounds(gameType) ? `${rounds} round${rounds === 1 ? "" : "s"}` : `${CROWD_SOURCED_NIGHT.gamesPerTeam} games each`;
+
+/** "about 82 min total"; a Crowd Sourced night's length depends on how many teams come. */
+export const lengthLabel = (gameType: OwnerScheduleGameType, minutes: number): string =>
+  `${asksForRounds(gameType) ? "about" : "up to"} ${Math.round(minutes)} min`;
 
 /** Best-effort inverse, for prefilling the edit form's rounds field from a stored window. */
 export const roundsFromWindowMinutesFor = (gameType: OwnerScheduleGameType, windowMinutes: number): number =>
-  gameType === "live_trivia"
-    ? roundsFromLiveTriviaWindowMinutes(windowMinutes)
-    : roundsFromWindowMinutes(windowMinutes);
+  !asksForRounds(gameType)
+    ? CROWD_SOURCED_NIGHT.gamesPerTeam
+    : gameType === "live_trivia"
+      ? roundsFromLiveTriviaWindowMinutes(windowMinutes)
+      : roundsFromWindowMinutes(windowMinutes);
 
 export const TIMEZONES = [
   "America/New_York",
@@ -71,17 +87,25 @@ const ALL_GAME_TYPE_OPTIONS: GameTypeOption[] = [
   { value: "live_trivia", label: "Live Trivia", glyph: "🧠", gradient: "bg-ht-game-live", supported: true },
 ];
 
+const CROWD_SOURCED_OPTION: GameTypeOption = {
+  value: "crowd_sourced", label: "Crowd Sourced", glyph: "🙋", gradient: "bg-ht-game-display", supported: true,
+};
+
 /**
  * Category Blitz now defaults to an always-on continuous loop rather than a
  * scheduled window (see docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md), so once
  * that rollout flag is on it's dropped from the schedulable game types — there is
  * no "number of rounds" to ask for. Flag off keeps the legacy picker, for rollback
- * safety. Takes the flag as an argument so callers read it once, at module load.
+ * safety. Takes the flags as arguments so callers read them once, at module load.
+ * Crowd Sourced (game nights) comes last, and only while it is switched on.
  */
-export const scheduleGameOptions = (continuousDefault: boolean): GameTypeOption[] =>
-  continuousDefault ? ALL_GAME_TYPE_OPTIONS.filter((option) => option.value !== "category_blitz") : ALL_GAME_TYPE_OPTIONS;
+export const scheduleGameOptions = (continuousDefault: boolean, crowdSourced = false): GameTypeOption[] => [
+  ...ALL_GAME_TYPE_OPTIONS.filter((option) => !continuousDefault || option.value !== "category_blitz"),
+  ...(crowdSourced ? [CROWD_SOURCED_OPTION] : []),
+];
 
-export const supportsRecurrence = (gameType: OwnerScheduleGameType): boolean => gameType === "live_trivia";
+export const supportsRecurrence = (gameType: OwnerScheduleGameType): boolean =>
+  gameType === "live_trivia" || gameType === "crowd_sourced";
 
 // ─── Steps ──────────────────────────────────────────────────────────────────
 
@@ -278,7 +302,7 @@ export const repeatError = (form: Pick<ScheduleFormState, "gameType" | "recurrin
 
 /**
  * The POST (new) or PATCH (`editingId` set) the old form's handleSave sent for the
- * same inputs. Recurrence only applies to Live Trivia; anything else is one-off.
+ * same inputs. Recurrence applies to Live Trivia and Crowd Sourced; anything else is one-off.
  */
 export const buildScheduleRequest = ({
   venueId,

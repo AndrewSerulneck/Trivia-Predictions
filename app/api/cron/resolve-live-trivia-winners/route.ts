@@ -3,6 +3,7 @@ import { isCronAuthorized } from "@/lib/cronAuth";
 import { resolveRankedPlaceRewards } from "@/lib/liveTriviaRankedRewards";
 import { resolveGameWinnerRewards } from "@/lib/liveTriviaWinnerRewards";
 import { sendLiveGameStartPushes } from "@/lib/push/gameReminders";
+import { sendNightStartPushes } from "@/lib/push/nightReminders";
 
 // Awards "winner of the game" rewards for Live Trivia occurrences that have
 // finished, then settles weekly 1st/2nd/3rd ("ranked_places") rewards whose week's
@@ -56,7 +57,16 @@ export async function POST(request: Request) {
     console.error("[Push] game-reminders-failed", { message: gameStartPushesError });
   }
 
-  const ok = gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null;
+  let nightStartPushes: Awaited<ReturnType<typeof sendNightStartPushes>> = null;
+  let nightStartPushesError: string | null = null;
+  try {
+    nightStartPushes = await sendNightStartPushes(nowMs);
+  } catch (error) {
+    nightStartPushesError = errorMessage(error, "Failed to send game-night pushes.");
+    console.error("[Push] night-reminders-failed", { message: nightStartPushesError });
+  }
+
+  const ok = gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null && nightStartPushesError === null;
   return NextResponse.json(
     {
       ok,
@@ -64,6 +74,8 @@ export async function POST(request: Request) {
       ...(gameWinnerError !== null ? { error: gameWinnerError } : {}),
       rankedPlaces: rankedPlaces ?? { error: rankedPlacesError },
       gameStartPushes: gameStartPushes ?? { error: gameStartPushesError },
+      // Null while game nights are switched off.
+      ...(nightStartPushes || nightStartPushesError ? { nightStartPushes: nightStartPushes ?? { error: nightStartPushesError } } : {}),
     },
     { status: ok ? 200 : 500 },
   );

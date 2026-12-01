@@ -106,6 +106,30 @@ export const sendLiveGameStartPushes = async (nowMs: number = Date.now()): Promi
   return report;
 };
 
+/** The phones to tell that a game is starting, by venue: last used there, "Group games starting" on, seen lately. */
+export const loadGamePhones = async (venues: string[], nowMs: number): Promise<Map<string, Array<{ id: string; token: string }>>> => {
+  const devicesByVenue = new Map<string, Array<{ id: string; token: string }>>();
+  const admin = supabaseAdmin;
+  if (!admin) return devicesByVenue;
+  const seenSinceIso = new Date(nowMs - GAME_REMINDER_MAX_IDLE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  for (const chunk of chunkIds(Array.from(new Set(venues)))) {
+    const { data, error } = await admin
+      .from("push_devices")
+      .select("id, token, venue_id")
+      .in("venue_id", chunk)
+      .is("disabled_at", null)
+      .eq("notify_games", true)
+      .gte("last_seen_at", seenSinceIso);
+    if (error) throw new Error(error.message || "Failed to load phones for game reminders.");
+    for (const row of (data ?? []) as Array<{ id: string; token: string; venue_id: string }>) {
+      const list = devicesByVenue.get(row.venue_id) ?? [];
+      list.push({ id: row.id, token: row.token });
+      devicesByVenue.set(row.venue_id, list);
+    }
+  }
+  return devicesByVenue;
+};
+
 /** "Live Trivia starts soon": phones whose last-used venue is the game's, once per game (Phase 5.1). */
 const sendStartsSoonPushes = async (
   upcoming: StartingOccurrence[],
@@ -139,24 +163,7 @@ const sendStartsSoonPushes = async (
   report.claimed = claimed.length;
   if (claimed.length === 0) return;
 
-  const venueIds = Array.from(new Set(claimed.map((occurrence) => occurrence.venueId)));
-  const seenSinceIso = new Date(nowMs - GAME_REMINDER_MAX_IDLE_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const devicesByVenue = new Map<string, Array<{ id: string; token: string }>>();
-  for (const chunk of chunkIds(venueIds)) {
-    const { data, error } = await admin
-      .from("push_devices")
-      .select("id, token, venue_id")
-      .in("venue_id", chunk)
-      .is("disabled_at", null)
-      .eq("notify_games", true)
-      .gte("last_seen_at", seenSinceIso);
-    if (error) throw new Error(error.message || "Failed to load phones for game reminders.");
-    for (const row of (data ?? []) as Array<{ id: string; token: string; venue_id: string }>) {
-      const list = devicesByVenue.get(row.venue_id) ?? [];
-      list.push({ id: row.id, token: row.token });
-      devicesByVenue.set(row.venue_id, list);
-    }
-  }
+  const devicesByVenue = await loadGamePhones(claimed.map((occurrence) => occurrence.venueId), nowMs);
 
   const messages: Array<PushMessage & { deviceId: string }> = [];
   for (const occurrence of claimed) {

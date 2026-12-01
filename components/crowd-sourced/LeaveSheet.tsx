@@ -7,12 +7,14 @@ const THEME = GAME_THEME.crowdSourced;
 
 /** Asked once, before giving up a seat. */
 export const LeaveSheet = ({
+  title = "Leave this game?",
   open,
   busy,
   message,
   onLeave,
   onStay,
 }: {
+  title?: string;
   open: boolean;
   busy: boolean;
   message: string | null;
@@ -20,7 +22,7 @@ export const LeaveSheet = ({
   onStay: () => void;
 }) =>
   open ? (
-    <BottomSheet id="crowd-sourced-leave" title="Leave this game?" onClose={onStay}>
+    <BottomSheet id="crowd-sourced-leave" title={title} onClose={onStay}>
       {message ? (
         <p role="alert" className="text-[15px] font-bold text-slate-200">
           {message}

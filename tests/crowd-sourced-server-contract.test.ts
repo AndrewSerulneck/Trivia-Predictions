@@ -42,7 +42,7 @@ describe("the database", () => {
     // "crowd_sourced_judge" is the cost ledger's name for the judge, not a table or function.
     expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual([
       "lib/crowdSourced/server/admin.ts", "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/cleanup.ts",
-      "lib/crowdSourced/server/points.ts",
+      "lib/crowdSourced/server/nightStore.ts", "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/schedules.ts",
       "lib/crowdSourced/server/store.ts",
     ]);
   });
@@ -68,7 +68,7 @@ describe("the channels", () => {
   const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
 
   it("are sent to only by the service, only privately", () => {
-    expect(containing("broadcastPrivate(")).toEqual(["lib/crowdSourced/server/service.ts"]);
+    expect(containing("broadcastPrivate(")).toEqual(["lib/crowdSourced/server/nights.ts", "lib/crowdSourced/server/service.ts"]);
     for (const file of ours) expect(read(file), file).not.toMatch(/broadcastOnChannel/);
   });
 
@@ -119,7 +119,7 @@ describe("the points", () => {
 
 describe("the routes", () => {
   it("all go through one door: switched off, signed in, never cached", () => {
-    expect(ROUTES).toHaveLength(6);
+    expect(ROUTES).toHaveLength(7);
     for (const file of ROUTES) {
       const text = read(file);
       expect(text, file).toContain('export const dynamic = "force-dynamic"');

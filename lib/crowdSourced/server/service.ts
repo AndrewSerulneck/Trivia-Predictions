@@ -55,17 +55,17 @@ const REJECT_STATUS: Partial<Record<RejectReason, number>> = {
 /** What the letters in CODE_LETTERS could still spell. */
 const BAD_CODE = /KKK|F+C?K|FGT|FGG|C[NM]T|NGG|NGR|SHT|D[CK]K|CCK|TWT|PSS|SLT|WHR|RPD|JZZ|CLT/;
 
-const newCode = (): string => {
+export const newCode = (): string => {
   for (;;) {
     const code = Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join("");
     if (!BAD_CODE.test(code)) return code;
   }
 };
 
-const newKey = (): string => randomBytes(18).toString("base64url");
+export const newKey = (): string => randomBytes(18).toString("base64url");
 
 /** Reaches every phone in the game, so it says nothing about the person. */
-const newSeatId = (): string => `s${randomBytes(6).toString("hex")}`;
+export const newSeatId = (): string => `s${randomBytes(6).toString("hex")}`;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // What phones are told
@@ -107,7 +107,7 @@ const payloadOf = (
 // The one way a game changes
 
 /** Only the boards players have reached, so an unplayed one can come up again. */
-const boardsShown = (state: GameState): string[] => {
+export const boardsShown = (state: GameState): string[] => {
   const boards = state.closing ? state.boards : state.boards.slice(0, state.board ? state.board.index + 1 : 0);
   const closing = state.closing ? state.closingBoards.slice(0, state.closing.index + 1) : [];
   return [...boards, ...closing].map((b) => b.id);
@@ -123,6 +123,7 @@ const summaryOf = (state: GameState): Record<string, unknown> | null =>
         scores: state.scores,
         boardsFinished: state.boardsFinished,
         bestRound: state.bestRound,
+        closingPoints: state.closingPoints,
         // `away` too: most people who leave just put the phone down.
         seats: state.seats.map((s) => ({ id: s.id, team: s.team, left: s.left, away: s.away })),
       }
@@ -263,7 +264,7 @@ const finish = (gameId: string, seatId: string | null, applied: Applied): Result
 };
 
 /** The presence rule of every venue game, against the player's OWN venue. Throws; the route answers. */
-const requirePresence = async (userId: string, venueId: string | null): Promise<void> => {
+export const requirePresence = async (userId: string, venueId: string | null): Promise<void> => {
   await maybeRequireActiveVenuePresence({ userId, venueId: venueId ?? "" });
 };
 
@@ -271,7 +272,7 @@ const requirePresence = async (userId: string, venueId: string | null): Promise<
 // Lobbies
 
 /** Ends a game nobody is in any more. A game with people in it is left exactly as it was. */
-const closeIfDeserted = async (gameId: string): Promise<boolean> => {
+export const closeIfDeserted = async (gameId: string): Promise<boolean> => {
   const applied = await apply({ gameId, userId: null, change: () => ({ event: { type: "presence" } }) });
   return applied.ok ? isOver(applied.state) : applied.code === "no_game" || applied.code === "gone";
 };

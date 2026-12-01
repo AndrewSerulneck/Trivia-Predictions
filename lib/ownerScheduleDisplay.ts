@@ -7,6 +7,7 @@ import type { OwnerSchedule, OwnerScheduleGameType } from "@/types";
 export const GAME_LABELS: Record<OwnerScheduleGameType, string> = {
   category_blitz: "Category Blitz",
   live_trivia: "Live Trivia",
+  crowd_sourced: "Crowd Sourced",
 };
 
 // Keys are the lowercase 3-letter codes the engine stores (sun..sat).

@@ -193,6 +193,7 @@ export const routeFetch = (async (input: string, init?: RequestInit) => {
   const [first, second, third] = new URL(request.url).pathname.replace("/api/crowd-sourced/", "").split("/");
   const method = init?.method === "POST" ? "POST" : "GET";
   const route = async (): Promise<[Record<string, unknown>, Record<string, string>]> => {
+    if (first === "night") return [await import("@/app/api/crowd-sourced/night/route"), {}];
     if (first === "lobbies" && !second) return [await import("@/app/api/crowd-sourced/lobbies/route"), {}];
     if (first === "lobbies") return [await import("@/app/api/crowd-sourced/lobbies/[code]/join/route"), { code: second }];
     if (!third) return [await import("@/app/api/crowd-sourced/games/[id]/route"), { id: second }];

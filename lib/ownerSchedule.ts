@@ -22,6 +22,15 @@ import {
   type CategoryBlitzWindowOccurrence,
 } from "@/lib/categoryBlitzScheduleTime";
 import { liveTriviaDurationMinutes } from "@/lib/liveTriviaShared";
+import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_NIGHT } from "@/lib/crowdSourced/rules";
+import {
+  cancelNightSchedule,
+  createNightSchedule,
+  getNightSchedule,
+  listNightSchedules,
+  updateNightSchedule,
+} from "@/lib/crowdSourced/server/schedules";
 import type { OwnerAuthContext } from "@/lib/requireOwnerAuth";
 import {
   describeScheduleChangePreview,
@@ -40,16 +49,24 @@ type ScheduleTiming = Pick<
 // KNOWN types are valid on the wire; SUPPORTED types can actually be scheduled
 // today. As of Phase 4b BOTH group games are supported — Category Blitz and Live
 // Trivia — each backed by its own engine (category_blitz_schedules vs.
-// trivia_schedules) but merged into one owner-facing calendar here.
+// trivia_schedules) but merged into one owner-facing calendar here. Crowd Sourced
+// (crowd_sourced_schedules, docs/crowd-sourced-plan.md Phase 13) is the third, and
+// with its switches off it is not a game type at all: refused as unknown, never read.
 // Adding a schedulable game? Partners also need a Share to social design for it
 // (docs/partner-social-promo-plan.md, lib/promo/promoTemplates.ts).
-export const KNOWN_OWNER_SCHEDULE_GAME_TYPES: readonly OwnerScheduleGameType[] = [
+const KNOWN_OWNER_SCHEDULE_GAME_TYPES: readonly OwnerScheduleGameType[] = [
   "category_blitz",
   "live_trivia",
 ];
-export const SUPPORTED_OWNER_SCHEDULE_GAME_TYPES: readonly OwnerScheduleGameType[] = [
+const SUPPORTED_OWNER_SCHEDULE_GAME_TYPES: readonly OwnerScheduleGameType[] = [
   "category_blitz",
   "live_trivia",
+];
+const switchedOn = (): OwnerScheduleGameType[] => (canScheduleCrowdSourced() ? ["crowd_sourced"] : []);
+export const knownOwnerScheduleGameTypes = (): OwnerScheduleGameType[] => [...KNOWN_OWNER_SCHEDULE_GAME_TYPES, ...switchedOn()];
+export const supportedOwnerScheduleGameTypes = (): OwnerScheduleGameType[] => [
+  ...SUPPORTED_OWNER_SCHEDULE_GAME_TYPES,
+  ...switchedOn(),
 ];
 
 export const DEFAULT_OWNER_SCHEDULE_GAME_TYPE: OwnerScheduleGameType = "category_blitz";
@@ -72,10 +89,9 @@ export const OWNER_SCHEDULE_INVALID_RECURRENCE_MESSAGE =
 const OWNER_WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 /**
- * Validate + normalize an owner recurrence request. Recurrence is a Live Trivia
- * ONLY feature — Category Blitz owner schedules are always one-off (it's moving
- * to always-on continuous mode), so any recurrence on a non–Live-Trivia game is
- * coerced to "none". Weekly requires at least one weekday. Throws the tagged
+ * Validate + normalize an owner recurrence request. Live Trivia and Crowd Sourced
+ * can repeat — Category Blitz owner schedules are always one-off (it's moving
+ * to always-on continuous mode), so any recurrence on it is coerced to "none". Weekly requires at least one weekday. Throws the tagged
  * validation messages (mapped to 400 by the route layer) on invalid input.
  */
 export function normalizeOwnerRecurrence(
@@ -83,7 +99,7 @@ export function normalizeOwnerRecurrence(
   recurringTypeRaw: string | undefined,
   recurringDaysRaw: string[] | undefined,
 ): { recurringType: CategoryBlitzRecurringType; recurringDays: string[] } {
-  if (gameType !== "live_trivia") {
+  if (gameType === "category_blitz") {
     return { recurringType: "none", recurringDays: [] };
   }
   const type = String(recurringTypeRaw ?? "none").trim().toLowerCase();
@@ -107,11 +123,11 @@ export function normalizeOwnerRecurrence(
 }
 
 export function isKnownGameType(value: string): value is OwnerScheduleGameType {
-  return (KNOWN_OWNER_SCHEDULE_GAME_TYPES as readonly string[]).includes(value);
+  return (knownOwnerScheduleGameTypes() as string[]).includes(value);
 }
 
 export function isSupportedGameType(value: string): value is OwnerScheduleGameType {
-  return (SUPPORTED_OWNER_SCHEDULE_GAME_TYPES as readonly string[]).includes(value);
+  return (supportedOwnerScheduleGameTypes() as string[]).includes(value);
 }
 
 /** Whether this owner may act on the given venue. */
@@ -227,10 +243,20 @@ async function listOwnerCategoryBlitzSchedules(venueId: string): Promise<OwnerSc
   return schedules.map((schedule) => ({ ...schedule, gameType: "category_blitz" as const }));
 }
 
+/** All active game nights for one venue. Nothing is read while they are switched off. */
+const listOwnerNightSchedules = async (venueId: string): Promise<OwnerSchedule[]> =>
+  canScheduleCrowdSourced()
+    ? (await listNightSchedules(venueId)).map((schedule) => ({ ...schedule, gameType: "crowd_sourced" as const }))
+    : [];
+
+/** When the window really ends: a game night's length is ours, whatever the form sent. */
+const windowEndMs = (gameType: OwnerScheduleGameType, startMs: number, endMs: number): number =>
+  gameType === "crowd_sourced" ? startMs + CROWD_SOURCED_NIGHT.windowMinutes * 60_000 : endMs;
+
 /**
  * List a venue's active schedules for the owner surface, tagged with game type.
- * With no `gameType` filter this MERGES both engines (Category Blitz + Live
- * Trivia) into one time-ordered calendar — the dashboard shows the venue's whole
+ * With no `gameType` filter this MERGES every engine (Category Blitz, Live
+ * Trivia, Crowd Sourced) into one time-ordered calendar — the dashboard shows the venue's whole
  * group-game schedule in one place. Pass a specific gameType to scope to one
  * engine.
  */
@@ -240,10 +266,12 @@ export async function listOwnerSchedules(
 ): Promise<OwnerSchedule[]> {
   const wantCategoryBlitz = !gameType || gameType === "category_blitz";
   const wantLiveTrivia = !gameType || gameType === "live_trivia";
+  const wantNights = !gameType || gameType === "crowd_sourced";
 
   const groups = await Promise.all([
     wantCategoryBlitz ? listOwnerCategoryBlitzSchedules(venueId) : Promise.resolve([]),
     wantLiveTrivia ? listOwnerLiveTriviaSchedules(venueId) : Promise.resolve([]),
+    wantNights ? listOwnerNightSchedules(venueId) : Promise.resolve([]),
   ]);
 
   return groups
@@ -252,7 +280,7 @@ export async function listOwnerSchedules(
 }
 
 /**
- * Look up a single schedule for the owner surface across BOTH engines (used to
+ * Look up a single schedule for the owner surface across every engine (used to
  * enforce ownership before delete). Category Blitz has a direct by-id lookup;
  * Live Trivia has no single-row getter, so we resolve it from the venue-agnostic
  * admin list. Returns null when the id isn't found in either store.
@@ -268,7 +296,10 @@ export async function getOwnerSchedule(
   const liveTrivia = (await listAdminLiveShowdownSchedules(LIVE_TRIVIA_LIST_LIMIT)).find(
     (row) => row.id === scheduleId,
   );
-  return liveTrivia ? adminLiveScheduleToOwnerSchedule(liveTrivia) : null;
+  if (liveTrivia) return adminLiveScheduleToOwnerSchedule(liveTrivia);
+
+  const night = canScheduleCrowdSourced() ? await getNightSchedule(scheduleId) : null;
+  return night ? { ...night, gameType: "crowd_sourced" } : null;
 }
 
 export type CreateOwnerScheduleParams = {
@@ -326,17 +357,23 @@ export async function createOwnerSchedule(
   // Guardrail: reject a window that overlaps any existing active schedule for
   // this venue, ACROSS BOTH ENGINES. The check is recurrence-aware, so a weekly
   // series is compared occurrence-by-occurrence rather than by its first window.
+  const candidateEndMs = windowEndMs(gameType, startMs, endMs);
   const candidate: ScheduleTiming = {
     startTime: startTimeIso,
-    endTime: endTimeIso,
+    endTime: new Date(candidateEndMs).toISOString(),
     timezone,
     recurringType,
     recurringDays,
-    windowMinutes: (endMs - startMs) / 60_000,
+    windowMinutes: (candidateEndMs - startMs) / 60_000,
   };
   const existing = await listOwnerSchedules(venueId);
   if (existing.some((s) => schedulesCollide(candidate, s))) {
     throw new Error(OWNER_SCHEDULE_OVERLAP_MESSAGE);
+  }
+
+  if (gameType === "crowd_sourced") {
+    const created = await createNightSchedule(venueId, { title, startTimeIso, timezone, recurringType, recurringDays });
+    return { ...created, gameType };
   }
 
   if (gameType === "live_trivia") {
@@ -420,17 +457,23 @@ export async function updateOwnerSchedule(
     throw new Error("End date/time must be after the start date/time.");
   }
 
+  const candidateEndMs = windowEndMs(gameType, startMs, endMs);
   const candidate: ScheduleTiming = {
     startTime: startTimeIso,
-    endTime: endTimeIso,
+    endTime: new Date(candidateEndMs).toISOString(),
     timezone,
     recurringType,
     recurringDays,
-    windowMinutes: (endMs - startMs) / 60_000,
+    windowMinutes: (candidateEndMs - startMs) / 60_000,
   };
   const existing = await listOwnerSchedules(venueId);
   if (existing.some((s) => s.id !== id && schedulesCollide(candidate, s))) {
     throw new Error(OWNER_SCHEDULE_OVERLAP_MESSAGE);
+  }
+
+  if (gameType === "crowd_sourced") {
+    const updated = await updateNightSchedule(id, { title, startTimeIso, timezone, recurringType, recurringDays });
+    return { ...updated, gameType };
   }
 
   if (gameType === "live_trivia") {
@@ -527,6 +570,12 @@ export async function deleteOwnerSchedule(
   if (schedule.gameType === "live_trivia") {
     const { rewardCascade } = await deleteAdminLiveShowdownSchedule(schedule.id);
     return { rewardCascade };
+  }
+
+  if (schedule.gameType === "crowd_sourced") {
+    // A night under way hears of it on its next heartbeat: a round being played is finished, and no other starts.
+    await cancelNightSchedule(schedule.id);
+    return {};
   }
 
   const venueId = await deleteSchedule(schedule.id);

@@ -4,12 +4,15 @@ import { ScheduleGameRow } from "@/components/owner/schedule/ScheduleGameRow";
 import { StepHeading } from "@/components/owner/sheet/StepHeading";
 import { Dropdown } from "@/components/ui/Dropdown";
 import {
+  asksForRounds,
   durationMinutesFor,
   effectiveTitle,
   endsAtLocalValue,
   formatLocalDateTime,
+  lengthLabel,
   RECURRING_OPTIONS,
   repeatSummary,
+  roundsLabel,
   safeRounds,
   supportsRecurrence,
   TIMEZONES,
@@ -159,43 +162,45 @@ export const WhenStep = ({
         ) : null}
       </div>
 
-      <div>
-        <label htmlFor="schedule-rounds" className={LABEL_CLASS}>
-          Number of rounds
-        </label>
-        <div className="flex items-stretch gap-2">
-          <button
-            type="button"
-            onClick={() => onChange({ rounds: Math.max(1, Math.floor(form.rounds) - 1) })}
-            aria-label="Decrease number of rounds"
-            className={STEPPER_BUTTON_CLASS}
-          >
-            −
-          </button>
-          <input
-            id="schedule-rounds"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            step={1}
-            value={rounds}
-            onChange={(event) => onChange({ rounds: Math.max(1, Math.floor(Number(event.target.value)) || 1) })}
-            className="h-14 w-full min-w-0 rounded-xl border border-ht-elevated-2 bg-ht-elevated px-3 text-center text-2xl font-black text-ht-primary outline-none focus:border-ht-cyan-400"
-          />
-          <button
-            type="button"
-            onClick={() => onChange({ rounds: Math.max(1, Math.floor(form.rounds) + 1) })}
-            aria-label="Increase number of rounds"
-            className={STEPPER_BUTTON_CLASS}
-          >
-            +
-          </button>
+      {asksForRounds(form.gameType) ? (
+        <div>
+          <label htmlFor="schedule-rounds" className={LABEL_CLASS}>
+            Number of rounds
+          </label>
+          <div className="flex items-stretch gap-2">
+            <button
+              type="button"
+              onClick={() => onChange({ rounds: Math.max(1, Math.floor(form.rounds) - 1) })}
+              aria-label="Decrease number of rounds"
+              className={STEPPER_BUTTON_CLASS}
+            >
+              −
+            </button>
+            <input
+              id="schedule-rounds"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              value={rounds}
+              onChange={(event) => onChange({ rounds: Math.max(1, Math.floor(Number(event.target.value)) || 1) })}
+              className="h-14 w-full min-w-0 rounded-xl border border-ht-elevated-2 bg-ht-elevated px-3 text-center text-2xl font-black text-ht-primary outline-none focus:border-ht-cyan-400"
+            />
+            <button
+              type="button"
+              onClick={() => onChange({ rounds: Math.max(1, Math.floor(form.rounds) + 1) })}
+              aria-label="Increase number of rounds"
+              className={STEPPER_BUTTON_CLASS}
+            >
+              +
+            </button>
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="rounded-xl border border-ht-cyan-500/30 bg-ht-cyan-500/10 px-3 py-2" aria-live="polite">
         <p className="text-xs font-bold text-ht-cyan-300">
-          {rounds} round{rounds === 1 ? "" : "s"} · about {Math.round(durationMinutes)} min total
+          {roundsLabel(form.gameType, rounds)} · {lengthLabel(form.gameType, durationMinutes)} total
         </p>
         <p className="mt-0.5 text-caption font-semibold text-ht-cyan-300/80">
           {endsAt ? `Ends around ${formatLocalDateTime(endsAt)}` : "Pick a start time to see when it ends."}
@@ -369,7 +374,7 @@ export const ReviewStep = ({
         />
         <SummaryRow
           label="Length"
-          value={`${rounds} round${rounds === 1 ? "" : "s"} · about ${Math.round(durationMinutes)} min`}
+          value={`${roundsLabel(form.gameType, rounds)} · ${lengthLabel(form.gameType, durationMinutes)}`}
           detail={endsAt ? `Ends around ${formatLocalDateTime(endsAt)}` : null}
           onChange={() => onChangeStep("when")}
         />
