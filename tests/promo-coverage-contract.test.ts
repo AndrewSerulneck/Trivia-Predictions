@@ -19,8 +19,7 @@ describe("Share to social design coverage", () => {
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "true");
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "true");
     const missing = supportedOwnerScheduleGameTypes().filter((gameType) => promoGameForSchedule(gameType) === null);
-    // Crowd Sourced's design is Phase 14 (docs/crowd-sourced-plan.md): never merge 13 without it, and empty this list there.
-    expect(missing).toEqual(["crowd_sourced"]);
+    expect(missing).toEqual([]);
   });
 
   it("every prize definition's game has a design that shows its prizes", () => {

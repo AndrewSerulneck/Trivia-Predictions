@@ -1,85 +1,89 @@
-# Crowd Sourced: Phase 14 handoff (Prize and Share to social; PART-WAY, 2026-12-01)
+# Crowd Sourced: Phase 14 handoff (Prize and Share to social, built off; done 2026-12-01)
 
 ## For Andrew
 
-Phase 14 is **started, not finished**. It needs Phase 13 (game nights), which another session is building now.
+Partners can offer a Prize at a scheduled game night, and promote the night on Instagram and Facebook. Both are built and
+switched off. Nobody sees anything.
 
-- **Done:** the Share to social design (Post, Story and Reel), and the rules for who a game night pays, with tests.
-- **Live?** No. Nothing is pushed or applied, and nothing in the app uses either piece yet.
-- **Left:** creating a Prize, paying it, Results, and the official rules. All wait for Phase 13's code.
-- **Needs you:** nothing now. Before the prize switch goes on, please check the four rules in §3.
+**How it goes:** the partner picks one game night and the most winners (1 to 10), sees that number before saving, and reads
+that some questions are risqué. Everyone on the winning team gets a coupon, up to that number. It can't be won at a
+pick-up game. Results shows the night, its winning team and each player's score. Changing or cancelling the night warns
+about the Prize first, pays anything owed, then retires it.
+
+- **Live?** No. Nothing is pushed, and **two database changes wait to be applied**: Phase 13's, then this one.
+- **Checked:** the payment code was broken on purpose in 70 ways; after adding six tests, all that could matter were caught.
+- **Cost:** nothing while off. On, about 17,000 tiny database calls a month, whatever the number of bars. No new scheduled job.
+- **Needs you:**
+  1. **OK to apply both database changes?** Phase 14's needs Phase 13's, and an agent may only apply its own.
+  2. **Before it's switched on:** a team is losing its third game and quits. Do the winners still get their Prize? Today,
+     no: all three games must be played to the end. Nobody can be handed a Prize, but sore losers can cost the winners
+     theirs. "Yes" protects the winners, but two groups of friends could fake a win.
 
 ## For the next agent
 
-### 1. Goal and scope
-Plan §9 and §11 "Phase 14" (Opus 5.5 / high), behind `NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED`, off. Out of scope: game
-nights themselves (13), TV (15), CR1.x. Never merge 13 without 14.
+### 1. Next: CR2, review of Phases 13 and 14 (Opus 5.5 / high)
+Plan §11 "CR2": prize eligibility, collusion, double award, occurrence dates and time zones. §9 lists the known weak points. Out
+of scope: TV (15), CR1.2–CR1.5, turning anything on. CR2 waits for nothing.
 
 ### 2. Starting state
-- Worktree `.claude/worktrees/crowd-sourced-prize`, branch `feat/crowd-sourced-prize`, from `6b9f2bc1`. `2b5c137d` is the
-  design; the commit holding this note is the rules. Not pushed, no PR.
-- Phase 13: worktree `.claude/worktrees/crowd-sourced-nights`, branch `feat/crowd-sourced-nights`, **uncommitted** when
-  this was written. CR1.1: worktree `.claude/worktrees/crowd-sourced`. Other sessions own both trees: read, don't edit.
-- No migration, production data, env var, flag, deploy or paid call. `node_modules/server-only` here is a symlink to the
-  main checkout's (untracked), as in the sibling worktrees; without it most tests fail to import.
-- **One test fails on purpose** until 13 is in: `promo-coverage-contract`, "a design without a schedule engine has a
-  standing 'when' line". 8,710 pass, 13 skipped (2026-12-01).
+- Worktree `.claude/worktrees/crowd-sourced-prize`, branch `feat/crowd-sourced-prize`, rebased onto
+  `feat/crowd-sourced-nights` (`3f1060f5`: Phase 13 with CR1.1). Three commits on top: the design, the rules, and this one.
+  Not pushed, no PR. Batch B (13, 14, CR2 and fixes) goes after batch A. Never merge 13 without 14.
+- **Not applied:** `20261201150000_crowd_sourced_nights.sql` (13), then `20261201170000_crowd_sourced_night_prizes.sql` (14). No dry run
+  has been seen: this worktree isn't linked, and on 2026-12-01 Phase 13's session got `ECONNRESET` from the pooler. The
+  dry run must list only those two. 14's adds one value to `challenge_campaigns_game_types_valid`, one nullable column and
+  index on nights, and three functions (service_role only). Undo: a new migration restoring the constraint of
+  `20261019213121` (first delete any `crowd-sourced` campaigns) and dropping the rest. **Both before the prize switch goes on.**
+- No production data, env var, flag, deploy or paid call.
 
-### 3. Decisions (this phase's; not yet in plan §2, add them as D69 and up after merging 13, checking its numbers)
-Andrew can change any of these. They are in `lib/crowdSourcedPrizes.ts`.
-1. A winning team needs three games **played to the end**. Forfeits don't count, so nobody can be handed a Prize. The
-   cost: a losing team that quits can void the winners' Prize. **Ask Andrew**; this is the plan's literal wording.
-2. A member collects with at least 2 of their team's games, and if they left the night, only with all 3.
-3. Minimum players counts everyone with a seat in any game that counted.
-4. Over the partner's maximum: earliest seats first, two tied teams in turn.
-Also: only a scheduled night is promoted, so the design has no standing line.
+### 3. Decisions
+Plan §2, D78–D83, all planning's. Andrew has answered none. D77's "no prize warning" is replaced by D81.
 
 ### 4. Files
-- `lib/promo/themes/crowdSourced.ts`; entries in `promoThemes.ts`, `promoTemplates.ts` (`scheduleGameType: null` and
-  `prizeGameTypes: []` for now), `scripts/preview-promo-themes.cjs`.
-- `lib/crowdSourcedPrizes.ts`: `decideNightPrize(night, members, {maxWinners, minPlayers})`, the definition id
-  `crowd_sourced_challenge`. `tests/lib.crowd-sourced-prizes.test.ts`.
-- `tests/crowd-sourced-server-contract.test.ts`: the table-name scan skips that id, as it does `crowd_sourced_judge`.
+- **Who is paid (pure):** `lib/crowdSourcedPrizes.ts` (`decideNightPrize`, the partner's words and limits).
+- **Paying:** `lib/nightPrizeAwards.ts` (`payNightPrizes`), from `/api/cron/resolve-live-trivia-winners`. Reads and stamps in
+  `lib/crowdSourced/server/nightPrizes.ts`.
+- **A partner's change:** `lib/nightPrizeCascade.ts` (`changeNight`, `previewNightChange`), from `lib/ownerSchedule.ts`.
+- **Creating:** `lib/nightPrizeSlots.ts`, `createNightReward` and the descriptions' slot read in `lib/rewards.ts`; definition and the
+  `game_night` calendar in `lib/rewardDefinitions.ts` / `lib/rewardDescription.ts`; the night steps in `CreateRewardWizard.tsx`.
+- **Results:** `lib/results/adapters/gameNight.ts`, `lib/crowdSourced/server/nightResults.ts`, one rule in `rewardPlacement.ts`.
+- **Share to social:** `lib/promo/themes/crowdSourced.ts` and its two registry entries.
+- **Also:** `ChallengeGameType` `crowd-sourced` and its labels, `/rules`, `scripts/test-crowd-sourced-sql.cjs`.
+- Tests: `night-prize-awards` (the real sweep on the real SQL), `night-prizes` (everything else), `lib.crowd-sourced-prizes`, and additions
+  to the cron, schedule, ownership, promo and server contract tests.
 
 ### 5. Facts and traps
-From Phase 13's session, by message:
-- `crowd_sourced_nights.result` (`NightResult`, `lib/crowdSourced/nights/shapes.ts`): reason, winners (team ids),
-  standings with `games` and `finished`. Members: `games` counts only games that count for their own team; `won`.
-- Call its `settleDueNights()` (`lib/crowdSourced/server/nights.ts`) before paying. Never add up totals here.
-- Key: (`schedule_id`, `occurrence_date` in the schedule's time zone). `starts_at` never changes once the first round
-  starts: use it as the prize cycle key.
-- Schedules are in `crowd_sourced_schedules`, not `trivia_schedules`, so reward pins, the schedule lookup in
-  `lib/rewards.ts` and `rewardGameSlotCascade` need a second path.
-- Flags: `isCrowdSourcedPrizesEnabled`, `canScheduleCrowdSourced` (partner entries), `areNightsOpenAt(venue)`.
-- It pins the missing design in `promo-coverage-contract`: after rebasing, set `scheduleGameType: "crowd_sourced"` and
-  delete that pin. It didn't cherry-pick `2b5c137d`.
-
-From reading:
-- `awardCycleWinner` raises a quota of 0 to 1 (`lib/challengeCampaigns.ts:2679`): never call it with no winners to pay.
-- `isLiveTriviaGameWinnerCampaign` already keeps this Prize out of the Live Trivia sweep. The new paying file must be
-  added to `tests/prize-sweep-ownership-contract.test.ts` with its own id check.
-- `/api/cron/resolve-live-trivia-winners` (every 5 minutes) can host the sweep; `vercel.json` is off-limits. Return before
-  any read when the flag is off, so off costs nothing.
-- `VALID_GAME_TYPES` / `ALL_GAMES_DEFAULT` (`lib/challengeCampaigns.ts:332`): exclude this game from the default, as
-  `squares` and `bracket` are.
-- Phase 10's contract test says nothing feeds prize progress. Keep it true: this is `game_winner` only.
-- The worktree guard refuses shell commands it can't parse (multi-line `sed`, heredocs, `git` inside a compound command).
-  Use Edit/Write, or a script in the scratchpad, and one plain `git` command at a time.
+- A file whose path matches `crowd-?sourced` may not name campaigns or definitions (server contract). Hence `nightPrize*` at the
+  top of `lib/`, and the split between paying and reading.
+- `payNightPrizes` calls `settleDueNights` (20 at most) for every bar, also when asked about one.
+- `awardCycleWinner` raises a quota of 0 to 1: the sweep refuses a maximum outside 1–10 before it.
+- A Prize with no night pinned pays nothing. Elsewhere, no pin means "every game".
+- `NightUnderWayError` carries the name `ScheduleChangeSettlementError`, so the routes answer 409 with its message.
+- `listChallengeCampaigns` caps at 200 a bar and finalizes closed cycles as it reads, as in the Live Trivia sweep.
+- Coupons and Results date a win in the bar's zone: a night schedule's own zone isn't looked up (`listScheduleTimezones` reads
+  `trivia_schedules`). They differ only if a partner chose another zone.
+- The prize switch off leaves finished nights unpaid until it is on again. Nothing expires them.
+- A night that starts between `changeNight`'s check and its write loses its Prize. Not raced; for CR2.
+- In the worktree guard, use Edit/Write or a scratchpad script, and one plain `git` command at a time. A dev server here needs
+  `npx next dev --webpack -p <port>`; delete its `.next` afterwards or `tsc` reports pages that are gone.
 
 ### 6. Verified / not verified
-- `npx vitest run`, `npm run lint`, `npx tsc --noEmit` (2026-12-01): all clean but the one test above.
-- The pictures and the Reel sheet, with Nunito, in Chromium and WebKit:
-  `NUNITO_WOFF2=<main checkout>/.next/static/media/ee40bb094c99a29a-s.p.woff2 node scripts/preview-promo-themes.cjs [webkit]`,
-  written to `tmp/promo-previews/`. Looked at by eye; Andrew hasn't seen them.
-- `/verify` was read; its game pages don't reach this code, and it seeds the shared production database, so the checks
-  above stood in for it. No migration, sweep or wizard exists to test yet.
+- 2026-12-01: `npm run test` (649 files, 8,952 passed, 13 skipped), `npm run lint`, `npx tsc --noEmit`,
+  `npm run test:crowd-sourced-sql`, `npm run test:account-deletion-sql`.
+- Broken on purpose: 66 edits, 58 caught. Two were redundant checks, now removed; six were real gaps, now tested. Re-run:
+  those six plus four new edits, 9 of 10 caught; the tenth changes nothing (an overwritten spread).
+- Browser, Chromium and WebKit at 390 and 320 px, on a temporary page (since removed), no database: the wizard start to finish,
+  what it sends, and `/rules`. No page errors, nothing under 12 px, nothing scrolls sideways. WebKit draws the number
+  list 24 px high: the wizard's existing inline select, unchanged. `/verify`'s own steps need the shared production
+  database, so they weren't run.
+- The pictures and Reel, in both engines, by eye. Andrew hasn't seen them.
+- **Not verified:** production (migrations not applied); PostgREST's embedded read in `nightResults.ts` (the adapter is tested with it
+  stubbed); two sweeps on two real connections (PGlite has one; `award_cycle_winner`'s lock is the existing one); the
+  Partner Dashboard itself with the switch on; a real coupon; a screen reader; phones.
 
 ### 7. Open questions
-§3.1 for Andrew. Nothing else blocks.
+The two in "Needs you". Plan §10 question 1 before the prize switch goes on.
 
 ### 8. First steps
-1. When Phase 13 is committed, rebase this branch onto `feat/crowd-sourced-nights`; run the tests.
-2. `ChallengeGameType` + `REWARD_DEFINITIONS` entry (offered only with `canScheduleCrowdSourced()`), descriptions, the
-   schedule lookup and pins, the wizard's maximum winners shown before saving, and the risqué-questions line.
-3. Migration: a prize-checked stamp on nights and its partial index. The sweep, its SQL and ownership tests.
-4. Results competition and adapter, promo prize types, `/rules`, plan status, decisions, Standing rules, this note.
+`cd .claude/worktrees/crowd-sourced-prize`, run §6's commands, read plan §9, D70–D83 and "Standing rules". Start CR2 with the two
+unverified money-path items above: real connections, and the embedded read against a real PostgREST.

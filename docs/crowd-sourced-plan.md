@@ -7,10 +7,10 @@ spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sou
 **CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. **CR1.1 fixed F1–F4**
 and measured what is left of F2 (F13). **CR1.2–CR1.5 await Andrew's OK** (§11). Handoffs:
 `docs/crowd-sourced-plan_PHASE_CR1.1_HANDOFF.md` (latest), then CR1.
-**Phase 13 (game nights, built off) done 2026-12-01** on `feat/crowd-sourced-nights`; its migration is **not applied** (the
-database refused the connection). Handoff: `docs/crowd-sourced-plan_PHASE_13_HANDOFF.md`. Phase 14 is under way on
-`feat/crowd-sourced-prize`.
-**Next:** CR1.2 once Andrew says go. **Andrew:** OK CR1.2–CR1.5; survey answers any
+**Phases 13 and 14 (game nights, their Prize and Share to social, built off) done 2026-12-01** on `feat/crowd-sourced-prize`,
+which holds `feat/crowd-sourced-nights`. Their two migrations are **not applied** (the database refused the connection on
+2026-12-01). Handoffs: `docs/crowd-sourced-plan_PHASE_14_HANDOFF.md` (latest), then 13.
+**Next:** CR2 (review of 13 and 14) waits for nothing; CR1.2 once Andrew says go. **Andrew:** OK CR1.2–CR1.5; survey answers any
 time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -113,7 +113,13 @@ with no host and no schedule.
 | D74 | Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server. In a game the sides are still Regulars and Walk-Ins; "You play Dartboard" shows for 1.5 s first | Phase 13 |
 | D75 | Tables in the same round, and the same room in a later one, get different questions as far as the pool allows, because people can hear each other. A round of n games uses 8n or 9n | Phase 13 |
 | D76 | Built off: with either switch off the game type doesn't exist for partners, no request is made and no table read. Partners never see it on rehearsal alone. If the prize switch goes off during a night, players can't go on with it and the server can still end it | Phase 13 |
-| D77 | No prize warning before a night is changed or cancelled, no Venue Home tile for it, no "Remind me", no admin panel: Phase 14 or later, if wanted. "Crowd Sourced starts soon" goes to the `games` phones 30 minutes before, once an evening | Phase 13 |
+| D77 | No Venue Home tile for it, no "Remind me", no admin panel: Phase 14 or later, if wanted. "Crowd Sourced starts soon" goes to the `games` phones 30 minutes before, once an evening | Phase 13 |
+| D78 | Who collects a Prize: the winning team must have played **all three games to the end** (a forfeit isn't one, so nobody can be handed a Prize); a member needs two of them, and someone who left the night needs all three. Over the partner's maximum, the earliest to sit down are paid; two tied teams take turns. The cost: a losing team that quits can cost the winners their Prize | Phase 14, the plan's literal wording; **Andrew to decide (§10)** |
+| D79 | A Prize is pinned to exactly one night, with 1 to 10 winners (5 to start). Minimum players counts everyone with a seat in a game that counted. A single night's Prize is spent by that night, won or not | Phase 14; Andrew can change it |
+| D80 | Finished nights are paid by the existing 5-minute cron, at most 20 a run, each stamped once every award has answered. The cycle is the night's start, the quota the partner's maximum, held by `award_cycle_winner` | Phase 14 |
+| D81 | Changing or cancelling a night warns first if it ends the Prize, pays what is owed before anything is written, and retires the Prize. It is refused while that night is being played, if it would end the Prize. A new time or title keeps it | Phase 14 |
+| D82 | Results: a night is one game. Its card names the winning team; its standings list each player with their team's place and total. No breakdown. A cancelled night, or one nobody came to, isn't listed | Phase 14 |
+| D83 | Share to social: only a scheduled night is promoted, so no standing line. Partners read "Some questions are risqué." where they set the maximum | Phase 14 |
 
 ## 3. Phases
 
@@ -142,7 +148,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR1.5 | A team loses by absence only when it was seen missing twice (F13) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** (a real forfeit takes up to one question longer) |
 | 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2–CR1.5, 40 boards |
 | 13 | Scheduled game nights, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
-| 14 | Partner Prize and Share to social, **built off** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
+| 14 | Partner Prize and Share to social, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
 | 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
@@ -388,14 +394,15 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 - The first round starts at the scheduled time, on the request of a phone in the room, once two teams are here. Nothing
   starts by itself.
 - The team with the highest total over its three games wins; ties split by Closing Time points, then by both winning.
-- **Phase 14:** each member of the winning team gets the Prize, so the partner sets a maximum number of winners and sees it
-  before saving. It is a `game_winner` pinned to that schedule, with the existing minimum-players step, and a new
-  `rewardDefinitions` entry paid by its own sweep (`tests/prize-sweep-ownership-contract.test.ts`).
+- **The Prize** (Phase 14, D78–D81): each member of the winning team gets it, so the partner sets a maximum number of winners
+  and sees it before saving. It is a `game_winner` pinned to one night, with the existing minimum-players step, paid by its
+  own sweep (`tests/prize-sweep-ownership-contract.test.ts`).
 
 **Known weak points, for CR2 and Andrew:** friends can fill every team at a quiet bar (the minimum players must stop that);
 the team playing the extra game has nothing to gain by scoring (D70); an opponent who walks out lifts a team that was
 doing badly up to its own average (D72); a phone that left the bar keeps its place until it has to answer, which needs
-the bar; with two teams only, games 2 and 3 pay no venue points (the same-opponents rule, D18).
+the bar; with two teams only, games 2 and 3 pay no venue points (the same-opponents rule, D18); a losing team can quit to
+cost the winners their Prize (D78); a Prize with "no minimum" at a quiet bar can be won by one group of friends.
 
 ## 10. Open questions for Andrew
 
@@ -405,7 +412,8 @@ the bar; with two teams only, games 2 and 3 pay no venue points (the same-oppone
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member, the extra game
-   (D70), the average after a walkout (D72) and 90 minutes (D71)?
+   (D70), the average after a walkout (D72) and 90 minutes (D71)? **And D78:** a team is losing its third game and quits. Do
+   the winners still get their Prize? Today: no. "Yes" protects them, but two groups of friends could fake a win.
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
 
 **Later (not blocking):**
@@ -807,8 +815,8 @@ As built: §9, D70–D77 and the Phase 13 handoff. Built behind `NEXT_PUBLIC_CRO
 needs Andrew's answer to §10 question 1. **Never merge 13 without 14:** `tests/promo-coverage-contract.test.ts` pins the missing
 Share to social design as `["crowd_sourced"]`; Phase 14 empties that list.
 
-### Phase 14 — Prize and Share to social
-Behind the same flag, off. One `rewardDefinitions` entry with its own id, one Prize per winning team member up to the
+### Phase 14 — Prize and Share to social (done 2026-12-01; migration not applied)
+As built: D78–D83 and the Phase 14 handoff. Asked for: behind the same flag, off. One `rewardDefinitions` entry with its own id, one Prize per winning team member up to the
 partner's maximum; gated on a scheduled night; `game_winner`; own sweep that pays only its
 id, atomically, once per occurrence, honoring minimum players and no-contest (a night with fewer than three finished
 games per table pays no prize). Add `ChallengeGameType`, descriptions, wizard, owner display, Results competition and
@@ -839,6 +847,9 @@ strangers, presence, display and cost.
 - **Hidden answers** reach a phone only through `lib/crowdSourced/view.ts`. The one other way out of the server is
   `/api/admin/crowd-sourced`, admin only.
 - **Points** move only in `pay_crowd_sourced_points`. Never feed a prize (D7, D8).
+- **The Prize:** `lib/nightPrizeAwards.ts` is the only payer, for its own definition id, at a night a Prize is pinned to; who is
+  paid is decided only in `lib/crowdSourcedPrizes.ts`, from the night's own `result`. A schedule with a Prize changes only
+  through `changeNight` (`lib/nightPrizeCascade.ts`). Files named after the game never import campaigns or definitions.
 - **The database** is reached only from `lib/crowdSourced/server/` (`lib/leaderboard.ts` reads the ledger by the name exported there); its clock is the only clock. Channels are private and
   listen-only for phones.
 - **Game nights:** a night changes only in `reduceNight`, committed only by `crowd_sourced_night_commit`; a round starts only on

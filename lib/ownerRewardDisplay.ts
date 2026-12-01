@@ -5,6 +5,8 @@ import { SQUARES_PRIZE_DEFINITION_ID, describeSquaresPrizeTerms } from "@/lib/sq
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
 import { describeBracketPrizeTerms } from "@/lib/bracketPrizeTerms";
 import { describeCampaignGameWinnerTerms } from "@/lib/rewardGameSlots";
+import { CROWD_SOURCED_PRIZE_DEFINITION_ID, describeNightPrizeTerms } from "@/lib/crowdSourcedPrizes";
+import { REWARD_WEEKDAY_LABEL, normalizeGameWinnerSlots } from "@/lib/rewardGameSlots";
 import { periodForCadence, renderTermsSentence } from "@/lib/rewardTerms";
 import type { ChallengeCampaign } from "@/types";
 
@@ -73,6 +75,16 @@ export const rewardTermsText = (competition: OwnerCompetition): string | null =>
   // Super Bowl Squares: one prize per chosen moment, never a period or a minimum.
   if (competition.rewardDefinitionId === SQUARES_PRIZE_DEFINITION_ID) {
     return describeSquaresPrizeTerms(competition.squaresMoments, competition.winnerQuota);
+  }
+  // Crowd Sourced: the winning team of one night, up to the partner's maximum.
+  if (competition.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID) {
+    const slot = normalizeGameWinnerSlots(competition.gameWinnerSlots ?? null)?.[0];
+    return describeNightPrizeTerms({
+      night: slot ? REWARD_WEEKDAY_LABEL[slot.weekday] : null,
+      recurring: competition.recurringType !== "none",
+      maxWinners: competition.winnerQuota,
+      minPlayers: competition.minPlayers ?? null,
+    });
   }
   // The partner's optional "at least N players" minimum is part of a game-winner reward's terms too
   // (NFL most picks included, docs/reward-minimum-players-plan.md A2 — there, playing = making picks).

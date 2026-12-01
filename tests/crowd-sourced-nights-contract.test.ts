@@ -54,7 +54,8 @@ describe("the database", () => {
   });
 
   it("is only ever moved on by a request: no cron, timer or sweep starts anything", () => {
-    expect(containing(/settleDueNights\b/)).toEqual(["lib/crowdSourced/server/nights.ts"]);
+    // Ending a night nobody's phone closed is the Prize sweep's first step (Phase 14); it starts nothing.
+    expect(containing(/settleDueNights\b/)).toEqual(["lib/crowdSourced/server/nights.ts", "lib/nightPrizeAwards.ts"]);
     for (const f of code.filter((x) => /crowdSourced\/(nights|server\/night)/.test(x))) expect(read(f), f).not.toMatch(/setInterval|@vercel\/schedules|next\/server/);
     for (const f of code.filter((x) => x.startsWith("app/api/cron/"))) expect(read(f), f).not.toMatch(/crowdSourced\/server\/nights"/);
   });

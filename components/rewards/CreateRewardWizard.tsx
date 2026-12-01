@@ -152,6 +152,15 @@ import {
   type BracketPrizeKey,
 } from "@/lib/bracketPrizes";
 import { describeBracketPrizeTerms } from "@/lib/bracketPrizeTerms";
+import {
+  CROWD_SOURCED_PRIZE_DEFINITION_ID,
+  NIGHT_PRIZE_CONTENT_NOTE,
+  NIGHT_PRIZE_DEFAULT_WINNERS,
+  NIGHT_PRIZE_MAX_WINNERS,
+  NIGHT_PRIZE_ONE_NIGHT_MESSAGE,
+  NIGHT_PRIZE_UNAVAILABLE_MESSAGE,
+  describeNightPrizeTerms,
+} from "@/lib/crowdSourcedPrizes";
 import { SQUARES_MOMENTS, type SquaresMoment } from "@/lib/seasonalPoints";
 import {
   SQUARES_PRIZE_DEFINITION_ID,
@@ -467,6 +476,11 @@ export function CreateRewardWizard({
   // Nothing pre-selected: Next stays off until the partner picks at least one open bracket.
   const [bracketKeys, setBracketKeys] = useState<BracketPrizeKey[]>([]);
 
+  // ── Crowd Sourced: which game night, and the most winners ──────────────────
+  // No night pre-selected: Next stays off until the partner picks one.
+  const [nightKey, setNightKey] = useState<string | null>(null);
+  const [nightWinners, setNightWinners] = useState<number>(NIGHT_PRIZE_DEFAULT_WINNERS);
+
   // ── The Pick 'Em Prize: which games, when, how it's won (lib/pickemPrizeWizard.ts) ─────────
   // Nothing chosen to start: each step's Next stays off until it's answered.
   const [pickemScopeDraft, setPickemScopeDraft] = useState<PickEmScopeDraft>(EMPTY_PICKEM_SCOPE_DRAFT);
@@ -553,6 +567,8 @@ export function CreateRewardWizard({
   const pickemTierCount = Math.min(pickemTermsDraft.tiers.length, PICKEM_PRIZE_MAX_TIERS);
   const pickemMostRightOffered = pickemScope ? pickemScopeHasScoreGames(pickemScope) : true;
 
+  // Crowd Sourced is only ever won by the winning team of one game night.
+  const isNightDefinition = definition?.id === CROWD_SOURCED_PRIZE_DEFINITION_ID;
   const offersMinPlayers = !isSquaresDefinition && (winCondition === "game_winner" || winCondition === "ranked_places");
   const step =
     controlledStep === undefined
@@ -715,8 +731,9 @@ export function CreateRewardWizard({
   // Game picker (Phase 5): flag-gated replacement for the game-winner sentence.
   // Never for NFL — it has no venue-scheduled games to pin to; its own
   // week-scope picker replaces the sentence instead.
-  const useGamePicker = !isNFLDefinition && !isPickEmDefinition && isGamePickerEnabled() && isGameWinner;
+  const useGamePicker = !isNFLDefinition && !isPickEmDefinition && !isNightDefinition && isGamePickerEnabled() && isGameWinner;
   const gameSlots = context?.gameSlots ?? EMPTY_GAME_SLOTS;
+  const nightSlot = isNightDefinition ? gameSlots.find((slot) => slotKey(slot) === nightKey) ?? null : null;
   const recurringSlots = useMemo(() => gameSlots.filter((slot) => slot.recurring), [gameSlots]);
   const oneOffSlots = useMemo(() => gameSlots.filter((slot) => !slot.recurring), [gameSlots]);
   const recurringKeySet = useMemo(() => new Set(recurringSlots.map(slotKey)), [recurringSlots]);
@@ -813,6 +830,7 @@ export function CreateRewardWizard({
     const isSquaresPick = picked.id === SQUARES_PRIZE_DEFINITION_ID;
     const isBracketPick = picked.id === BRACKET_PRIZE_DEFINITION_ID;
     const isPickEmPick = picked.id === PICKEM_PRIZE_DEFINITION_ID;
+    const isNightPick = picked.id === CROWD_SOURCED_PRIZE_DEFINITION_ID;
     // The Pick 'Em Prize asks which games first; every other prize starts with its terms.
     const firstStep: RewardWizardStep = isPickEmPick ? "games" : "terms";
     // requiresScheduledGame is null for the NFL and Squares definitions (they gate on a
@@ -824,17 +842,21 @@ export function CreateRewardWizard({
         ? SQUARES_PRIZE_UNAVAILABLE_MESSAGE
         : isBracketPick
           ? BRACKET_PRIZE_UNAVAILABLE_MESSAGE
-          : REWARD_TERMS_NOT_SCHEDULED_MESSAGE;
+          : isNightPick
+            ? NIGHT_PRIZE_UNAVAILABLE_MESSAGE
+            : REWARD_TERMS_NOT_SCHEDULED_MESSAGE;
 
     setDefinition(picked);
     setThreshold(picked.defaultThreshold);
     setCustomThreshold("");
     // Squares is only ever won by holding the winning square; March Madness only by places.
-    setWinCondition(isSquaresPick ? "game_winner" : isBracketPick ? "ranked_places" : "points_threshold");
+    setWinCondition(isSquaresPick || isNightPick ? "game_winner" : isBracketPick ? "ranked_places" : "points_threshold");
     setNflScopeKind("weekly");
     setNflWeekNumber(null);
     setSquaresMoments([]);
     setBracketKeys([]);
+    setNightKey(null);
+    setNightWinners(NIGHT_PRIZE_DEFAULT_WINNERS);
     setPickemScopeDraft(EMPTY_PICKEM_SCOPE_DRAFT);
     setPickemOpenSports([]);
     setPickemTermsDraft(DEFAULT_PICKEM_TERMS_DRAFT);
@@ -935,6 +957,11 @@ export function CreateRewardWizard({
           pickemEngine
           ? { cadence: pickemEngine.cadence, activeDays: pickemEngine.activeDays, winnerQuota: pickemEngine.winnerQuota }
           : null
+        : isNightDefinition
+        ? // One night, up to the partner's number of winners: what createNightReward derives.
+          nightSlot
+          ? { cadence: nightSlot.recurring ? ("weekly" as const) : ("none" as const), activeDays: [nightSlot.weekday] as string[], winnerQuota: nightWinners }
+          : null
         : isSquaresDefinition
         ? // One-off, one prize per chosen moment — the facts createReward fixes for Squares.
           squaresMoments.length > 0
@@ -961,6 +988,9 @@ export function CreateRewardWizard({
     [
       isPickEmDefinition,
       pickemEngine,
+      isNightDefinition,
+      nightSlot,
+      nightWinners,
       isSquaresDefinition,
       squaresMoments,
       isBracketDefinition,
@@ -984,7 +1014,7 @@ export function CreateRewardWizard({
     if (!definition || !context || !derivedTerms) return null;
     // A one-off-only venue has no period, but its reward still submits (cadence
     // "none") and describeReward words it, so the preview shows there too.
-    if (!isPickEmDefinition && !isSquaresDefinition && !isRanked && !isNFLDefinition && !pickedSlotTerms && !period && !isOneOffOnly) {
+    if (!isPickEmDefinition && !isNightDefinition && !isSquaresDefinition && !isRanked && !isNFLDefinition && !pickedSlotTerms && !period && !isOneOffOnly) {
       return null;
     }
     if (isPickEmDefinition && !(pickemTerms && pickemEngine)) return null;
@@ -1032,7 +1062,9 @@ export function CreateRewardWizard({
               pickemMinPicks: pickemTerms.winKind === "most_right" ? pickemTerms.minPicks ?? null : null,
             }
           : {}),
-        gameWinnerSlots: pickedSlotTerms
+        gameWinnerSlots: nightSlot
+          ? [{ scheduleId: nightSlot.scheduleId, weekday: nightSlot.weekday }]
+          : pickedSlotTerms
           ? selectedSlots.map((slot) => ({ scheduleId: slot.scheduleId, weekday: slot.weekday }))
           : null,
         nflWeekScope: isNFLDefinition ? nflScope : null,
@@ -1077,6 +1109,8 @@ export function CreateRewardWizard({
     isRanked,
     placePrizes,
     sentMinPlayers,
+    isNightDefinition,
+    nightSlot,
     isSquaresDefinition,
     squaresMoments,
     isBracketDefinition,
@@ -1088,6 +1122,11 @@ export function CreateRewardWizard({
     if (isPickEmDefinition) {
       if (!pickemTerms) {
         setSubmitError(pickemTermsResult && !pickemTermsResult.ok ? pickemTermsResult.message : PICKEM_PRIZE_SCOPE_MESSAGE);
+        return;
+      }
+    } else if (isNightDefinition) {
+      if (!nightSlot) {
+        setSubmitError(NIGHT_PRIZE_ONE_NIGHT_MESSAGE);
         return;
       }
     } else if (isSquaresDefinition) {
@@ -1157,8 +1196,9 @@ export function CreateRewardWizard({
         threshold: isPickEmDefinition && pickemEngine ? pickemEngine.threshold : effectiveThreshold,
         winnerQuota: derivedTerms.winnerQuota,
         prize: isRanked ? placePrizeInputs[0] : isPickEmTiers ? tierPrizeInputs[0] : derivedPrizes[0].prize,
-        gameWinnerSlots:
-          pickedSlotTerms
+        gameWinnerSlots: nightSlot
+          ? [{ scheduleId: nightSlot.scheduleId, weekday: nightSlot.weekday }]
+          : pickedSlotTerms
             ? selectedSlots.map((slot) => ({ scheduleId: slot.scheduleId, weekday: slot.weekday }))
             : undefined,
         // The server only honors `kind` — season/fromWeek are re-derived from
@@ -1197,17 +1237,18 @@ export function CreateRewardWizard({
     }
   };
 
+  const scheduleLinkLabel = isNightDefinition ? "Schedule a game night" : "Schedule Live Trivia";
   const scheduleLink = onRequestSchedule ? (
     <button
       type="button"
       onClick={onRequestSchedule}
       className="inline !min-h-0 !border-0 bg-transparent p-0 font-bold underline"
     >
-      Schedule Live Trivia
+      {scheduleLinkLabel}
     </button>
   ) : (
     <a href={scheduleLinkHref} className="underline">
-      Schedule Live Trivia
+      {scheduleLinkLabel}
     </a>
   );
 
@@ -1474,7 +1515,7 @@ export function CreateRewardWizard({
             </p>
           ) : null}
           {/* 1. The question that decides everything below it. Squares has only one answer. */}
-          {definition.supportsGameWinner && !isSquaresDefinition && !isPickEmDefinition ? (
+          {definition.supportsGameWinner && !isSquaresDefinition && !isPickEmDefinition && !isNightDefinition ? (
             <div>
               <p className={s.label}>How is this prize won?</p>
               <div className={rankedOffered ? "grid grid-cols-1 gap-2 sm:grid-cols-3" : "grid grid-cols-2 gap-2"}>
@@ -1519,7 +1560,7 @@ export function CreateRewardWizard({
           {/* 2. Points target — only meaningful when that's how it's won. NFL
               renders its own copy of this below the week-scope picker (§3),
               matching the phase doc's win-condition → scope → target order. */}
-          {isGameWinner || isRanked || isNFLDefinition || isSquaresDefinition || isPickEmDefinition ? null : (
+          {isGameWinner || isRanked || isNFLDefinition || isSquaresDefinition || isPickEmDefinition || isNightDefinition ? null : (
             <div>
               <p className={s.label}>Points target</p>
               <div className="grid grid-cols-4 gap-2">
@@ -1739,6 +1780,44 @@ export function CreateRewardWizard({
               {pickemTermsDraft.winKind && pickemTermsResult && !pickemTermsResult.ok ? (
                 <div className={s.error}>{pickemTermsResult.message}</div>
               ) : null}
+            </div>
+          ) : isNightDefinition ? (
+            <div className="space-y-4">
+              <div>
+                <p className={s.label}>Which game night?</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {gameSlots.map((slot) => (
+                    <button
+                      key={slotKey(slot)}
+                      type="button"
+                      aria-pressed={nightKey === slotKey(slot)}
+                      onClick={() => setNightKey(slotKey(slot))}
+                      className={`${s.chip} text-left ${nightKey === slotKey(slot) ? s.chipActive : ""}`}
+                    >
+                      {slot.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className={s.sentence}>
+                  Everyone on the winning team gets this prize, up to{" "}
+                  <select
+                    aria-label="Most winners"
+                    value={String(nightWinners)}
+                    onChange={(e) => setNightWinners(parseInt(e.target.value, 10))}
+                    className={s.inlineSelect}
+                  >
+                    {Array.from({ length: NIGHT_PRIZE_MAX_WINNERS }, (_, index) => index + 1).map((count) => (
+                      <option key={count} value={count}>
+                        {count}
+                      </option>
+                    ))}
+                  </select>
+                  {"."}
+                </p>
+                <p className={`mt-1.5 ${s.helpText}`}>A tie can have two winning teams. {NIGHT_PRIZE_CONTENT_NOTE}</p>
+              </div>
             </div>
           ) : isSquaresDefinition ? (
             <div>
@@ -2165,6 +2244,8 @@ export function CreateRewardWizard({
             nextDisabled={
               isPickEmDefinition
                 ? pickemTerms === null
+                : isNightDefinition
+                ? nightSlot === null
                 : isSquaresDefinition
                 ? squaresMoments.length === 0
                 : isBracketDefinition
@@ -2245,7 +2326,9 @@ export function CreateRewardWizard({
                 ? "Pay out only if at least this many players answered a question that week. Below it, nobody wins and the week is recorded."
                 : isNFLDefinition
                   ? `Name a winner only if at least this many players make picks that ${nflScopeKind === "season" ? "season" : "week"}. With no minimum, even one player can win.`
-                  : "Name a winner only if at least this many players answered a question in that game."}
+                  : isNightDefinition
+                    ? "Pay out only if at least this many players play that night."
+                    : "Name a winner only if at least this many players answered a question in that game."}
             </p>
             {minPlayersError ? <div className={`mt-1.5 ${s.error}`}>{minPlayersError}</div> : null}
           </div>
@@ -2543,6 +2626,18 @@ export function CreateRewardWizard({
                 <span className="font-bold">{bracketKeys.map(bracketPrizeKeyLabel).join(", ")}</span>
               </div>
             ) : null}
+            {nightSlot ? (
+              <>
+                <div className={s.summaryRow}>
+                  <span>Game night</span>
+                  <span className="font-bold">{nightSlot.label}</span>
+                </div>
+                <div className={s.summaryRow}>
+                  <span>Most winners</span>
+                  <span className="font-bold">{nightWinners}</span>
+                </div>
+              </>
+            ) : null}
             {isSquaresDefinition ? (
               <div className={s.summaryRow}>
                 <span>Pays at</span>
@@ -2573,6 +2668,13 @@ export function CreateRewardWizard({
               ? pickemTerms
                 ? describePickEmPrizeTermsForPartner(pickemTerms)
                 : null
+              : nightSlot
+              ? describeNightPrizeTerms({
+                  night: nightSlot.recurring ? REWARD_WEEKDAY_LABEL[nightSlot.weekday] : nightSlot.dateLabel,
+                  recurring: nightSlot.recurring,
+                  maxWinners: nightWinners,
+                  minPlayers,
+                })
               : isSquaresDefinition
               ? describeSquaresPrizeTerms(squaresMoments, squaresMoments.length)
               : isBracketDefinition

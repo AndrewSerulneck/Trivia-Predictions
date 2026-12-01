@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/cronAuth";
 import { resolveRankedPlaceRewards } from "@/lib/liveTriviaRankedRewards";
 import { resolveGameWinnerRewards } from "@/lib/liveTriviaWinnerRewards";
+import { payNightPrizes } from "@/lib/nightPrizeAwards";
 import { sendLiveGameStartPushes } from "@/lib/push/gameReminders";
 import { sendNightStartPushes } from "@/lib/push/nightReminders";
 
@@ -48,6 +49,16 @@ export async function POST(request: Request) {
     console.error("[RankedReward] sweep-failed", { message: rankedPlacesError });
   }
 
+  // Crowd Sourced game nights (docs/crowd-sourced-plan.md Phase 14). Null, and no read, while they are switched off.
+  let nightPrizes: Awaited<ReturnType<typeof payNightPrizes>> = null;
+  let nightPrizesError: string | null = null;
+  try {
+    nightPrizes = await payNightPrizes({ now: new Date(nowMs) });
+  } catch (error) {
+    nightPrizesError = errorMessage(error, "Failed to pay game-night prizes.");
+    console.error("[NightPrize] sweep-failed", { message: nightPrizesError });
+  }
+
   let gameStartPushes: Awaited<ReturnType<typeof sendLiveGameStartPushes>> | null = null;
   let gameStartPushesError: string | null = null;
   try {
@@ -66,7 +77,7 @@ export async function POST(request: Request) {
     console.error("[Push] night-reminders-failed", { message: nightStartPushesError });
   }
 
-  const ok = gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null && nightStartPushesError === null;
+  const ok = gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null && nightStartPushesError === null && nightPrizesError === null;
   return NextResponse.json(
     {
       ok,
@@ -75,6 +86,7 @@ export async function POST(request: Request) {
       rankedPlaces: rankedPlaces ?? { error: rankedPlacesError },
       gameStartPushes: gameStartPushes ?? { error: gameStartPushesError },
       // Null while game nights are switched off.
+      ...(nightPrizes || nightPrizesError ? { nightPrizes: nightPrizes ?? { error: nightPrizesError } } : {}),
       ...(nightStartPushes || nightStartPushesError ? { nightStartPushes: nightStartPushes ?? { error: nightStartPushesError } } : {}),
     },
     { status: ok ? 200 : 500 },

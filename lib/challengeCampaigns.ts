@@ -328,7 +328,8 @@ export function resolveRewardPrize(row: RewardPrizeSourceRow): {
 // The game types a campaign may name. "squares" is only ever a Super Bowl Squares prize's own
 // game (squares_prizes migration 20261019131139), and "bracket" a March Madness prize's
 // (bracket_prizes migration 20261019213121); their venue points are seasonal credits that never
-// accrue to a campaign, so neither is part of the "every game" default below.
+// accrue to a campaign, so neither is part of the "every game" default below. Nor is "crowd-sourced"
+// (a game night Prize's own game): its points never count toward a prize.
 const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "pickem",
   "fantasy",
@@ -338,10 +339,11 @@ const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "nfl-pickem",
   "squares",
   "bracket",
+  "crowd-sourced",
 ];
 /** What an empty / unrecognised game_types means: every year-round game (as before Squares). */
 const ALL_GAMES_DEFAULT: Array<Exclude<ChallengeGameType, "trivia">> = VALID_GAME_TYPES.filter(
-  (type) => type !== "squares" && type !== "bracket",
+  (type) => type !== "squares" && type !== "bracket" && type !== "crowd-sourced",
 );
 const VALID_DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const VALID_IMAGE_FITS: ChallengeImageFitMode[] = ["cover", "contain"];

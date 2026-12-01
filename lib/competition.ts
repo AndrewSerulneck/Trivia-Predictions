@@ -129,6 +129,7 @@ function getGameTypeLabel(gameType: ChallengeGameType): string {
   if (gameType === "trivia") return "Speed Trivia";
   if (gameType === "squares") return SQUARES_GAME_NAME;
   if (gameType === "bracket") return BRACKET_GAME_NAME;
+  if (gameType === "crowd-sourced") return "Crowd Sourced";
   return "Prop Bingo";
 }
 

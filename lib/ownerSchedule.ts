@@ -31,6 +31,7 @@ import {
   listNightSchedules,
   updateNightSchedule,
 } from "@/lib/crowdSourced/server/schedules";
+import { changeNight, previewNightChange } from "@/lib/nightPrizeCascade";
 import type { OwnerAuthContext } from "@/lib/requireOwnerAuth";
 import {
   describeScheduleChangePreview,
@@ -472,8 +473,11 @@ export async function updateOwnerSchedule(
   }
 
   if (gameType === "crowd_sourced") {
-    const updated = await updateNightSchedule(id, { title, startTimeIso, timezone, recurringType, recurringDays });
-    return { ...updated, gameType };
+    const current = existing.find((s) => s.id === id && s.gameType === gameType);
+    if (!current) throw new Error("Schedule not found.");
+    const change = { startTime: startTimeIso, timezone, recurringType, recurringDays };
+    const { value, report } = await changeNight(current, change, () => updateNightSchedule(id, { title, startTimeIso, timezone, recurringType, recurringDays }));
+    return { ...value, gameType, rewardCascade: report };
   }
 
   if (gameType === "live_trivia") {
@@ -529,6 +533,11 @@ export const previewOwnerScheduleChangeNotice = async (
   schedule: OwnerSchedule,
   edit?: { startTimeIso: string; timezone: string; rounds?: number; recurringType?: string; recurringDays?: string[] },
 ): Promise<string | null> => {
+  if (schedule.gameType === "crowd_sourced") {
+    if (!edit) return previewNightChange(schedule, null);
+    const recurrence = normalizeOwnerRecurrence(schedule.gameType, edit.recurringType, edit.recurringDays);
+    return previewNightChange(schedule, { startTime: edit.startTimeIso, timezone: edit.timezone, ...recurrence });
+  }
   if (schedule.gameType !== "live_trivia") return null;
   if (!edit) {
     return describeScheduleChangePreview(
@@ -574,8 +583,8 @@ export async function deleteOwnerSchedule(
 
   if (schedule.gameType === "crowd_sourced") {
     // A night under way hears of it on its next heartbeat: a round being played is finished, and no other starts.
-    await cancelNightSchedule(schedule.id);
-    return {};
+    const { report } = await changeNight(schedule, null, () => cancelNightSchedule(schedule.id));
+    return { rewardCascade: report };
   }
 
   const venueId = await deleteSchedule(schedule.id);

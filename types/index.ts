@@ -187,7 +187,8 @@ export type ChallengeGameType =
   | "bingo"
   | "nfl-pickem"
   | "squares"
-  | "bracket";
+  | "bracket"
+  | "crowd-sourced";
 export type ChallengeStatus =
   | "pending"
   | "accepted"

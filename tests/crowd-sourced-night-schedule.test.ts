@@ -5,13 +5,16 @@ import { CROWD_SOURCED_NIGHT as NIGHT } from "@/lib/crowdSourced/rules";
 vi.mock("server-only", () => ({}));
 const db = vi.hoisted(() => ({
   from: vi.fn(), rpc: vi.fn(), rows: [] as Record<string, unknown>[], log: [] as [string, ...unknown[]][], error: null as { message: string } | null,
-  auth: vi.fn(), cbList: vi.fn(), cbGet: vi.fn(), ltList: vi.fn(), announce: vi.fn(), send: vi.fn(), disable: vi.fn(),
+  auth: vi.fn(), prizes: [] as Record<string, unknown>[], retire: vi.fn(), pay: vi.fn(), cbList: vi.fn(), cbGet: vi.fn(), ltList: vi.fn(), announce: vi.fn(), send: vi.fn(), disable: vi.fn(),
 }));
 vi.mock("@/lib/supabaseAdmin", () => ({ supabaseAdmin: { from: db.from, rpc: db.rpc } }));
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: db.auth }));
 vi.mock("@/lib/categoryBlitzSchedules", () => ({ listSchedules: db.cbList, getSchedule: db.cbGet, createSchedule: vi.fn(), updateSchedule: vi.fn(), deleteSchedule: vi.fn() }));
 vi.mock("@/lib/categoryBlitz", () => ({ abandonVenueAutoSession: vi.fn() }));
 vi.mock("@/lib/liveShowdownAdmin", () => ({ listAdminLiveShowdownSchedules: db.ltList, createAdminLiveShowdownSchedule: vi.fn(), updateAdminLiveShowdownSchedule: vi.fn(), deleteAdminLiveShowdownSchedule: vi.fn() }));
+// What a change does to the Prize pinned to the night is tests/night-prize-awards.test.ts.
+vi.mock("@/lib/challengeCampaigns", () => ({ listChallengeCampaigns: async () => db.prizes, updateChallengeCampaign: db.retire }));
+vi.mock("@/lib/nightPrizeAwards", () => ({ payNightPrizes: db.pay }));
 vi.mock("@/lib/push/fcm", () => ({ isPushSendingConfigured: () => true, sendPushMessages: db.send }));
 vi.mock("@/lib/push/devices", () => ({ disablePushDevices: db.disable }));
 vi.mock("@/lib/venueDisplayName", () => ({ getVenueDisplayName: async () => "Pacific Street" }));
@@ -20,6 +23,7 @@ vi.mock("@/lib/liveShowdownEngine", () => ({ findStartingOccurrences: vi.fn(asyn
 const { GET, POST } = await import("@/app/api/owner/schedule/route");
 const { PATCH, DELETE } = await import("@/app/api/owner/schedule/[id]/route");
 const { sendNightStartPushes } = await import("@/lib/push/nightReminders");
+const impact = await import("@/app/api/owner/schedule/[id]/cancel-impact/route");
 const { listOwnerSchedules } = await import("@/lib/ownerSchedule");
 
 const START = "2026-12-11T01:00:00.000Z"; // Thu Dec 10, 8 PM in New York
@@ -51,7 +55,7 @@ const one = { params: Promise.resolve({ id: "n1" }) };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  Object.assign(db, { rows: [], log: [], error: null });
+  Object.assign(db, { rows: [], log: [], error: null, prizes: [] });
   db.from.mockImplementation(builder);
   db.auth.mockResolvedValue({ ownerId: "o1", venueIds: ["v1"] });
   db.cbList.mockResolvedValue([]);
@@ -133,6 +137,51 @@ describe("scheduling one", () => {
     expect(asked("update")[0][0]).toMatchObject({ is_active: false });
     db.rows = [row({ venue_id: "v2" })];
     expect((await DELETE(new Request("http://t"), one)).status).toBe(403);
+  });
+
+  describe("with a Prize pinned to it", () => {
+    const patch = (more: Record<string, unknown> = {}) =>
+      PATCH(new Request("http://t", { method: "PATCH", body: JSON.stringify({ ...body, recurringDays: ["thu"], ...more }) }), one);
+    beforeEach(() => {
+      db.rows = [row({ recurring_type: "weekly", recurring_days: ["thu"] })];
+      db.prizes = [{ id: "p1", name: "Crowd Sourced Challenge", rewardDefinitionId: "crowd_sourced_challenge", isActive: true, winnerUserId: null, gameWinnerSlots: [{ scheduleId: "n1", weekday: "thu" }] }];
+      db.rpc.mockResolvedValue({ data: false, error: null });
+      db.pay.mockResolvedValue({ nights: 0, awarded: 0, errors: [] });
+    });
+
+    it("cancelling pays first, retires it, and tells the partner", async () => {
+      const res = await DELETE(new Request("http://t"), one);
+      expect([res.status, await res.json()]).toEqual([200, { ok: true, rewardNotice: "1 prize pinned to this game was retired because the game no longer runs." }]);
+      expect(db.pay).toHaveBeenCalledWith({ venueId: "v1" });
+      expect(db.retire.mock.calls).toEqual([[{ id: "p1", isActive: false }]]);
+    });
+
+    it("another day ends it; another time doesn't", async () => {
+      expect(await (await patch({ startTime: "2026-12-10T21:00", endTime: "2026-12-10T22:00" })).json()).toMatchObject({ ok: true, rewardNotice: null });
+      expect(db.retire).not.toHaveBeenCalled();
+      expect(await (await patch({ recurringDays: ["fri"] })).json()).toMatchObject({ ok: true, rewardNotice: expect.stringContaining("1 prize pinned to this game was retired") });
+      expect(db.retire.mock.calls).toEqual([[{ id: "p1", isActive: false }]]);
+    });
+
+    it("nothing changes while it is being played, or while it can't be paid", async () => {
+      db.rpc.mockResolvedValue({ data: true, error: null });
+      for (const res of [await DELETE(new Request("http://t"), one), await patch({ recurringDays: ["fri"] })]) {
+        expect([res.status, await res.json()]).toEqual([409, { ok: false, error: "This game night has a prize and is being played. Try again when it's over." }]);
+      }
+      db.rpc.mockResolvedValue({ data: false, error: null });
+      db.pay.mockResolvedValue({ nights: 1, awarded: 0, errors: [{ scope: "x", message: "y" }] });
+      expect((await DELETE(new Request("http://t"), one)).status).toBe(409);
+      expect([asked("update"), db.retire.mock.calls]).toEqual([[], []]);
+    });
+
+    it("the partner is warned before either", async () => {
+      const notice = async (res: Response) => ((await res.json()) as { notice: string | null }).notice;
+      expect(await notice(await impact.GET(new Request("http://t"), one))).toBe("Also ends: Crowd Sourced Challenge.");
+      const edit = (more: Record<string, unknown>) => impact.POST(new Request("http://t", { method: "POST", body: JSON.stringify({ ...body, ...more }) }), one);
+      expect(await notice(await edit({ recurringDays: ["fri"] }))).toBe("Also ends: Crowd Sourced Challenge.");
+      expect(await notice(await edit({ recurringDays: ["thu"] }))).toBeNull();
+      expect([asked("update"), db.retire.mock.calls, db.pay.mock.calls]).toEqual([[], [], []]);
+    });
   });
 });
 

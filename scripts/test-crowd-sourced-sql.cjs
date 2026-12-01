@@ -16,6 +16,8 @@ const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql"
 const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
 const CLEANUP = "supabase/migrations/20261130235000_crowd_sourced_cleanup.sql";
 const NIGHTS = "supabase/migrations/20261201150000_crowd_sourced_nights.sql";
+const PRIZES = "supabase/migrations/20261201170000_crowd_sourced_night_prizes.sql";
+const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
@@ -41,6 +43,7 @@ const SCHEMA = `
     input_tokens integer not null check (input_tokens >= 0), output_tokens integer not null check (output_tokens >= 0),
     cost_cents numeric(10,4) not null check (cost_cents >= 0), metadata jsonb, created_at timestamptz not null default now());
   grant select on llm_usage_logs to service_role;
+  create table challenge_campaigns(id uuid primary key default gen_random_uuid(), game_types text[] not null default '{}');
   create schema realtime;
   create table realtime.messages(id bigint generated always as identity, topic text not null, extension text not null, payload jsonb);
   alter table realtime.messages enable row level security;
@@ -57,6 +60,7 @@ const setup = async (db) => {
   await db.exec(read(POINTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(CLEANUP).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(NIGHTS).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(PRIZES).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -754,6 +758,29 @@ async function run() {
       assert.deepEqual((await hereN(n.d)).done, [{ schedule_id: S, occurrence_date: "2026-12-01" }]);
       assert.deepEqual((await hereN(n.d)).nights, []);
 
+      // The Prize sweep: a finished night is read until it is stamped, with the people in it and when they sat down.
+      const unpaid = (venue = null, limit = 20) => call(db, "crowd_sourced_nights_unpaid", { p_venue_id: venue, p_limit: limit });
+      const checked = (...ids) => call(db, "crowd_sourced_nights_prize_checked", { p_night_ids: ids });
+      const underWay = () => call(db, "crowd_sourced_night_under_way", { p_schedule_id: S });
+      const [finished, ...more] = await unpaid();
+      assert.deepEqual([more.length, finished.id, finished.schedule_id, finished.occurrence_date, finished.venue_id, Number(finished.starts_ms)], [0, N, S, "2026-12-01", "n1", T]);
+      assert.deepEqual(finished.result, result);
+      assert.deepEqual(finished.members.map((m) => [m.user_id, m.team_id, m.games, m.live]), [[id(n.a), "t1", 1, true], [id(n.b), "t2", 1, true], [id(n.c), "t2", 0, true]]);
+      assert.ok(finished.members.every((m) => Number(m.joined_ms) >= T));
+      assert.deepEqual([(await unpaid("n1")).length, await unpaid("n2"), await unpaid(null, 0), await unpaid(null, -1)], [1, [], [], []]);
+      assert.equal(await underWay(), false, "it is over");
+      await db.query(`insert into crowd_sourced_nights (id, schedule_id, venue_id, occurrence_date, starts_at, ends_at, channel_key, version, phase, state)
+        values ($1, $2, 'n1', '2026-12-08', public.test_now(), public.test_now(), $3, 1, 'waiting', '{}')`, [id(707), S, "k".repeat(24)]);
+      assert.equal(await underWay(), false, "doors open, nothing played");
+      for (const phase of ["playing", "break"]) {
+        await db.query(`update crowd_sourced_nights set phase = $2 where id = $1`, [id(707), phase]);
+        assert.equal(await underWay(), true, phase);
+      }
+      assert.equal((await unpaid()).length, 1, "one being played isn't paid");
+      assert.equal(await checked(id(707)), 0, "nor stamped");
+      await db.query(`delete from crowd_sourced_nights where id = $1`, [id(707)]);
+      assert.deepEqual([await checked(N, N, id(799)), await checked(N), await unpaid(), await checked()], [1, 0, [], 0], "stamped once");
+
       // Reminders are claimed once an evening. A cancelled schedule has none, and no new night.
       const claim = (date) => call(db, "crowd_sourced_claim_reminders", { p_ids: [S], p_dates: [date] });
       assert.deepEqual([await claim("2026-12-01"), await claim("2026-12-01"), await claim("2026-12-08")], [[S], [], [S]]);
@@ -782,7 +809,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
-    assert.equal(functions.length, 26);
+    assert.equal(functions.length, 29);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);
@@ -819,6 +846,16 @@ async function run() {
     for (const game of [...allowed, "crowd-sourced"]) await db.query(`insert into game_sessions values ($1)`, [game]);
     for (const game of ["crowd_sourced", "Crowd Sourced", ""]) {
       await assert.rejects(db.query(`insert into game_sessions values ($1)`, [game]), /game_sessions_type_valid/);
+    }
+
+    // ── Prizes: one more game a campaign may name, and every one that was allowed still is ───────────────────────
+    const campaignTypes = (file) => [.../game_types <@ array\[([^\]]*)\]/.exec(read(file))[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    assert.equal(campaignTypes(BRACKETS).length, 9);
+    assert.deepEqual(campaignTypes(PRIZES), [...campaignTypes(BRACKETS), "crowd-sourced"]);
+    for (const game of campaignTypes(PRIZES)) await db.query(`insert into challenge_campaigns(game_types) values ($1)`, [[game]]);
+    await db.exec(`insert into challenge_campaigns(game_types) values ('{}')`);
+    for (const game of ["crowd_sourced", "Crowd Sourced", ""]) {
+      await assert.rejects(db.query(`insert into challenge_campaigns(game_types) values ($1)`, [[game]]), /game_types_valid/);
     }
 
     console.log("crowd sourced SQL: all checks passed");

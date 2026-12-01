@@ -2,10 +2,40 @@
 // The night itself decides which teams won (lib/crowdSourced/nights/): nothing here adds up a score. The sweep maps a
 // night's rows to these shapes and pays `winners` one by one through award_cycle_winner, with `maxWinners` as the quota.
 
+import { CROWD_SOURCED_NIGHT, CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
+
 export const CROWD_SOURCED_PRIZE_DEFINITION_ID = "crowd_sourced_challenge";
 
+/** The most Prizes a partner can offer at one night: two full teams, level on everything. */
+export const NIGHT_PRIZE_MAX_WINNERS = CROWD_SOURCED_RULES.teamMax * 2;
+export const NIGHT_PRIZE_DEFAULT_WINNERS = CROWD_SOURCED_RULES.teamMax;
+
+export const NIGHT_PRIZE_UNAVAILABLE_MESSAGE = "A Crowd Sourced prize needs a scheduled game night.";
+export const NIGHT_PRIZE_ONE_NIGHT_MESSAGE = "Choose one game night for this prize.";
+export const NIGHT_PRIZE_WINNERS_MESSAGE = `Choose from 1 to ${NIGHT_PRIZE_MAX_WINNERS} winners.`;
+export const NIGHT_PRIZE_WIN_CONDITION_MESSAGE = "A Crowd Sourced prize goes to the winning team.";
+export const NIGHT_PRIZE_UNDER_WAY_MESSAGE = "This game night has a prize and is being played. Try again when it's over.";
+/** Said to the partner before they save. */
+export const NIGHT_PRIZE_CONTENT_NOTE = "Some questions are risqué.";
+
+export const isNightPrizeWinnerCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= NIGHT_PRIZE_MAX_WINNERS;
+
+/** The terms the partner agreed to: "Everyone on the winning team gets this prize, up to 5 each Thursday night." */
+export const describeNightPrizeTerms = ({ night, recurring, maxWinners, minPlayers }: {
+  /** "Thursday", or a dated night's "Thu, Dec 10". */
+  night: string | null;
+  recurring: boolean;
+  maxWinners: number;
+  minPlayers: number | null;
+}): string => {
+  const when = night ? (recurring ? ` each ${night}` : ` on ${night}`) : "";
+  const minimum = minPlayers ? ` At least ${minPlayers} players need to play.` : "";
+  return `Everyone on the winning team gets this prize, up to ${maxWinners}${when}.${minimum}`;
+};
+
 /** A team wins a Prize only with this many games played to the end. A forfeit isn't one, so nobody can be handed a win. */
-export const PRIZE_FINISHED_GAMES = 3;
+export const PRIZE_FINISHED_GAMES = CROWD_SOURCED_NIGHT.gamesPerTeam;
 /** Somebody who came late to the winning team collects only if they had a seat in at least this many of its games. */
 export const PRIZE_MEMBER_GAMES = 2;
 
