@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES_UNDER_TEST, hiddenWords } from "./helpers/crowdSourcedScan";
+import { dueAt } from "@/lib/crowdSourced/seat";
 import { openaiResponse } from "./helpers/openaiReply";
 import {
-  advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, seatPlayers, secretBoards, startGame, uid, world,
+  advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, seatPlayers, secretBoards, serverNow, startGame, uid, world,
   type Reply, type Table,
 } from "./helpers/crowdSourcedServer";
 
@@ -346,6 +347,128 @@ describe("a question counts as seen", () => {
   });
 });
 
+describe("nobody wins a game because the others weren't there to play it", () => {
+  const ledger = (id: string): Promise<{ reason: string }[]> =>
+    query(`select reason, points from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [id]);
+  /** Round 1 is over, so a forfeit would be paid. */
+  const afterRoundOne = async (regulars: number[], walkIns: number[]): Promise<Table> => {
+    const table = await seatPlayers(regulars, walkIns);
+    await startGame(table);
+    await runUntil(table, (v) => v.phase === "board_intro" && v.board?.number === 2);
+    return table;
+  };
+  const key = async (n: number, id: string): Promise<string> => (await api.view(n, id)).body.view.phaseKey;
+  const advance = async (n: number, id: string): Promise<Reply> => api.advance(n, id, await key(n, id));
+
+  it.each([["121 seconds", 125_000], ["20 hours", 20 * 3_600_000]])(
+    "everyone walks away and one player comes back after %s: called off, nobody is paid",
+    async (_, ms) => {
+      const table = await afterRoundOne([1, 3], [2, 4]);
+      await advanceClock(ms);
+      expect((await advance(2, table.id)).body.view).toMatchObject({ phase: "abandoned", result: null });
+      expect(await ledger(table.id)).toEqual([]);
+      for (const n of [1, 2, 3, 4]) expect((await api.list(n)).body.mine).toBeNull();
+    },
+  );
+
+  it.each([
+    ["leaving", async (id: string) => api.act(2, id, { type: "leave" })],
+    ["coming back", async (id: string) => api.act(2, id, { type: "return" })],
+    ["a late answer", async (id: string) => api.act(2, id, { type: "submit", phaseKey: await key(2, id), submissionId: "a1", text: "x" })],
+    ["opening another game", async () => api.create(2)],
+  ])("is called off the same when the first thing to arrive is %s", async (_, arrive) => {
+    const table = await afterRoundOne([1], [2]);
+    await advanceClock(10 * 60_000);
+    await arrive(table.id);
+    const [game] = await query<{ phase: string }>(`select phase from crowd_sourced_games where id = $1`, [table.id]);
+    expect(game.phase).toBe("abandoned");
+    expect(await ledger(table.id)).toEqual([]);
+  });
+
+  it("the bar's network drops for 50 s: the first phone back doesn't win, and the other plays on", async () => {
+    const table = await afterRoundOne([1], [2]);
+    await advanceClock(50_000);
+    expect((await advance(1, table.id)).body.view).toMatchObject({ phase: "tip_off", result: null });
+    await advanceClock(1_000);
+    const { phaseKey } = (await api.view(2, table.id)).body.view;
+    expect((await api.act(2, table.id, { type: "submit", phaseKey, submissionId: "a1", text: "still here" })).status).toBe(200);
+    expect((await api.view(1, table.id)).body.view.board?.answered).toEqual(["walk_ins"]);
+    expect(await ledger(table.id)).toEqual([]);
+  });
+
+  it("the same drop, and the other phone never returns: a forfeit, soon", async () => {
+    const table = await afterRoundOne([1], [2]);
+    await advanceClock(50_000);
+    const back = await serverNow();
+    let view = (await advance(1, table.id)).body.view;
+    while (view.phase !== "complete") {
+      await advanceClock(Math.max(0, (dueAt(view) ?? 0) - (await serverNow())) + 100);
+      view = (await advance(1, table.id)).body.view;
+    }
+    expect(view.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+    expect((await serverNow()) - back).toBeLessThan(65_000);
+    expect((await ledger(table.id)).map((r) => r.reason)).toEqual(["win", "left"]);
+  });
+});
+
+describe("the buzzer", () => {
+  // Ten phones lock in around the moment Closing Time's clock runs out, and a phone asks to move on as soon as it may.
+  it.each([[40, 300], [40, 0], [80, 300], [80, 0]])(
+    "ten answers sent in time all count, %i ms to the database and back, %i ms before the end",
+    { timeout: 30_000 },
+    async (rttMs, beforeMs) => {
+      const table = await seatPlayers([1, 3, 5, 7, 9], [2, 4, 6, 8, 10]);
+      await startGame(table);
+      const view = await runUntil(table, (v) => v.phase === "closing");
+      await passTime(table, (view.deadlineAt ?? 0) - (await serverNow()) - beforeMs);
+      world.latencyMs = rttMs / 2;
+      world.calls = [];
+      const answers = table.players.map((p) =>
+        api.act(p.n, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: `a${p.n}`, text: `answer ${p.n}` }));
+      const ask = async (): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, (dueAt(view) ?? 0) - (view.deadlineAt ?? 0) + beforeMs));
+        await api.advance(1, table.id, view.phaseKey);
+      };
+      const [replies] = await Promise.all([Promise.all(answers), ask()]);
+      world.latencyMs = 0;
+      if (process.env.CROWD_SOURCED_BUZZER_REPORT) {
+        console.log(`rtt ${rttMs}, -${beforeMs}:`, replies.filter((r) => r.status === 200).length, "counted,",
+          ["crowd_sourced_load", "crowd_sourced_commit"].map((c) => `${c} ${world.calls.filter((x) => x === c).length}`).join(", "));
+      }
+      expect(replies.map((r) => r.status)).toEqual(Array(10).fill(200));
+      const after = await runUntil(table, (v) => v.phase === "closing_reveal");
+      expect(after.closing?.result?.judged).toHaveLength(10);
+    },
+  );
+
+  it("an answer that had to wait is judged for the full time, from when it went in", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const { phaseKey } = await runUntil(table, (v) => v.phase === "closing");
+    await api.act(1, table.id, { type: "submit", phaseKey, submissionId: "a1", text: "one" });
+    world.sent = [];
+    world.beforeCommit = async () => {
+      await query(`update crowd_sourced_games set version = version + 1, state = jsonb_set(state, '{version}', to_jsonb(version + 1)) where id = $1`, [table.id]);
+      await advanceClock(3_000);
+    };
+    await api.act(2, table.id, { type: "submit", phaseKey, submissionId: "a2", text: "two" });
+    const judging = world.sent.map((m) => m.payload as unknown as { serverNowMs: number; view: { phase: string; deadlineAt: number } }).find((m) => m.view.phase === "judging");
+    expect((judging?.view.deadlineAt ?? 0) - (judging?.serverNowMs ?? 0)).toBe(RULES_UNDER_TEST.ms.judging);
+  });
+
+  it("a phone can't say when its answer arrived", async () => {
+    const { table, up, phaseKey, answers } = await atFirstTurn();
+    await passTime(table, RULES_UNDER_TEST.ms.turn + 800);
+    for (const at of [0, 1, null, "1", { valueOf: 1 }]) {
+      expect(await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0], receivedAtMs: at })).toMatchObject({ status: 409, body: { code: "too_late" } });
+    }
+    // Nor if the route ever let it through.
+    const { act } = await import("@/lib/crowdSourced/server/service");
+    const smuggled = { type: "submit", phaseKey, submissionId: "a1", text: answers[0], receivedAtMs: 1 } as const;
+    expect(await act(uid(up), table.id, smuggled)).toMatchObject({ ok: false, code: "too_late" });
+  });
+});
+
 describe("a turn", () => {
   it("locks, judges and settles in one request, and tells everyone both times", async () => {
     const { table, up, phaseKey, answers } = await atFirstTurn();
@@ -404,10 +527,16 @@ describe("a turn", () => {
     expect(await version(table.id)).toBe(before + 1);
   });
 
-  it("retries when someone else's change lands first, and gives up politely if it never ends", async () => {
+  it("retries when someone else's change lands first, and gives up politely if it never ends", { timeout: 20_000 }, async () => {
     const { table, up, phaseKey, answers } = await atFirstTurn();
+    const startedAt = Date.now();
     world.rpcOverride = (name) => (name === "crowd_sourced_commit" ? { data: "conflict", error: null } : null);
     expect(await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).toMatchObject({ status: 503, body: { code: "busy" } });
+    // Longer than the phase waits for answers, so the clock decides who is out of time and never the number of tries.
+    expect(Date.now() - startedAt).toBeGreaterThan(RULES_UNDER_TEST.submitGraceMs + RULES_UNDER_TEST.collectGraceMs);
+    expect(Date.now() - startedAt).toBeLessThan(8_000);
+    expect(vi.mocked(console.error).mock.calls.filter(([m]) => m === "[CrowdSourced] cas-exhausted"))
+      .toEqual([["[CrowdSourced] cas-exhausted", { what: "submit", attempts: expect.any(Number) }]]);
     let first = true;
     world.rpcOverride = (name) => (name === "crowd_sourced_commit" && first ? ((first = false), { data: "conflict", error: null }) : null);
     expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "a1", text: answers[0] })).body.view.phase).toBe("turn_result");
@@ -632,7 +761,7 @@ describe("heartbeats", () => {
     const table = await seatPlayers([1], [2]);
     let view = await startGame(table);
     for (let i = 0; i < 12 && view.phase !== "complete"; i += 1) {
-      await advanceClock(21_000);
+      await advanceClock(Math.max(0, (dueAt(view) ?? 0) - (await serverNow())) + 50);
       const reply = await api.advance(1, table.id, view.phaseKey);
       view = reply.body.view ?? (await api.view(1, table.id)).body.view;
     }
@@ -726,7 +855,7 @@ describe("the points", () => {
     await query(`update crowd_sourced_seats set last_seen_at = last_seen_at - interval '50 seconds' where game_id = $1 and user_id = $2`, [table.id, uid(3)]);
     let now = view;
     for (let i = 0; i < 12 && now.phase !== "complete"; i += 1) {
-      await advanceClock(20_000);
+      await advanceClock(Math.max(0, (dueAt(now) ?? 0) - (await serverNow())) + 50);
       await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where game_id = $1 and user_id <> $2`, [table.id, uid(3)]);
       now = (await api.advance(1, table.id, now.phaseKey)).body.view ?? now;
     }

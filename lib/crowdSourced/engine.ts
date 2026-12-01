@@ -1,4 +1,4 @@
-import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { seededRandom } from "@/lib/crowdSourced/random";
 import { answerPeople, boardAnswers, boardPoints, isPlayableBoard, potPoints } from "@/lib/crowdSourced/scoring";
 import { TEAM_IDS } from "@/lib/crowdSourced/types";
@@ -165,11 +165,34 @@ export const availableToSuggest = (state: GameState, seatId: string): Seat | nul
   return seat;
 };
 
+/** How long ago the phase should have ended. Never in a lobby, which has no clock. */
+const overdueMs = (s: GameState, nowMs: number): number => (s.deadlineAt === null ? 0 : nowMs - s.deadlineAt);
+
+const heardAt = (seen: Record<string, number> | undefined, seatId: string): number | null => {
+  const at = seen && Object.prototype.hasOwnProperty.call(seen, seatId) ? seen[seatId] : undefined;
+  return typeof at === "number" && Number.isFinite(at) ? at : null;
+};
+
+/**
+ * Nobody was there to move the game on, and now somebody is. Whoever else was cut off gets a moment to come back, so
+ * the first phone to return doesn't find itself the only one playing. With nobody back, nobody gets anything. One who
+ * left on purpose stays gone. It can't be had twice for one gap: the phone that came back moves the game on.
+ */
+const welcomeBack = (d: Draft, seen: Record<string, number> | undefined): void => {
+  if (overdueMs(d.state, d.nowMs) - endGraceMs(d.state.phase) <= RULES.unattendedAfterMs) return;
+  const isRecent = (at: number | null): boolean => at !== null && d.nowMs - at <= RULES.awayAfterMs;
+  const seats = d.state.seats.filter((seat) => !seat.left);
+  if (!seats.some((seat) => isRecent(heardAt(seen, seat.id)))) return;
+  for (const seat of seats) {
+    seat.lastSeenAt = Math.max(seat.lastSeenAt, d.nowMs - RULES.awayAfterMs + RULES.returnGraceMs);
+  }
+};
+
 const refreshPresence = (d: Draft, seen: Record<string, number> | undefined): void => {
   for (const seat of d.state.seats) {
-    const at = seen && Object.prototype.hasOwnProperty.call(seen, seat.id) ? seen[seat.id] : undefined;
+    const at = heardAt(seen, seat.id);
     // A heartbeat from the future or from before a later one changes nothing. Alone, it isn't worth a commit.
-    if (typeof at === "number" && Number.isFinite(at) && !seat.left) {
+    if (at !== null && !seat.left) {
       seat.lastSeenAt = Math.max(seat.lastSeenAt, Math.min(at, d.nowMs));
     }
     const away = seat.left || d.nowMs - seat.lastSeenAt > RULES.awayAfterMs;
@@ -431,7 +454,8 @@ const finishClosing = (d: Draft, judged: JudgedSubmission[]): void => {
 
 const askJudge = (d: Draft, from: AskPhase, boardId: string, submissions: Submission[]): void => {
   const s = d.state;
-  const clockLeftMs = Math.max(0, need(s.deadlineAt) - d.nowMs);
+  // Of use only to a retry, which has one answer.
+  const clockLeftMs = Math.max(0, need(s.deadlineAt) - submissions[0].receivedAt);
   const judging: Judging = { id: `j${s.step + 1}`, from, boardId, submissions: [...submissions], clockLeftMs };
   s.judging = judging;
   enter(d, "judging", RULES.ms.judging, `judging:${judging.id}`);
@@ -442,10 +466,10 @@ const finishTipOff = (d: Draft, judged: JudgedSubmission[]): void => {
   const s = d.state;
   const b = need(s.board);
   const content = currentBoard(s);
-  // Stable sort on arrival order: level on popularity goes to whichever reached the server first.
+  // Level on popularity goes to whichever reached the server first, even if it was saved second.
   const hits = judged
     .filter((j) => j.answerId)
-    .sort((a, z) => answerPeople(content, need(z.answerId)) - answerPeople(content, need(a.answerId)));
+    .sort((a, z) => answerPeople(content, need(z.answerId)) - answerPeople(content, need(a.answerId)) || a.receivedAt - z.receivedAt);
   for (const team of TEAM_IDS) {
     const seat = need(seatOf(s, b.openers[team]));
     if (!judged.some((j) => j.team === team)) seat.timeouts += 1;
@@ -669,10 +693,12 @@ const submit: Handler<"submit"> = (d, event) => {
   if (typeof event.submissionId !== "string" || !event.submissionId) return "bad_event";
   if (!INPUT_PHASES.includes(s.phase)) return event.phaseKey === phaseKey(s) ? "wrong_phase" : "stale";
   if (event.phaseKey !== phaseKey(s)) return "stale";
-  if (d.nowMs > need(s.deadlineAt) + RULES.submitGraceMs) return "too_late";
+  const { receivedAtMs } = event;
+  const receivedAt = typeof receivedAtMs === "number" && Number.isFinite(receivedAtMs) ? Math.min(receivedAtMs, d.nowMs) : d.nowMs;
+  if (receivedAt > need(s.deadlineAt) + RULES.submitGraceMs) return "too_late";
   const text = cleanAnswerText(event.text);
   if (!text) return "empty";
-  const answer: Submission = { id: event.submissionId, seatId: seat.id, team: seat.team, text, receivedAt: d.nowMs };
+  const answer: Submission = { id: event.submissionId, seatId: seat.id, team: seat.team, text, receivedAt };
 
   if (s.phase === "closing") {
     const { submissions } = need(s.closing);
@@ -713,9 +739,8 @@ const deadline: Handler<"deadline"> = (d, event) => {
   const s = d.state;
   if (event.phaseKey !== phaseKey(s)) return "stale";
   if (s.deadlineAt === null) return "wrong_phase";
-  // An answer sent in time may arrive up to the grace late, so nobody can end an input phase before then.
-  const grace = INPUT_PHASES.includes(s.phase) ? RULES.submitGraceMs : 0;
-  if (d.nowMs < s.deadlineAt + grace) return "not_due";
+  // An answer sent in time may arrive late, or have to wait its turn to be saved. Nobody can end its phase before then.
+  if (d.nowMs < s.deadlineAt + endGraceMs(s.phase)) return "not_due";
 
   switch (s.phase) {
     case "board_intro":
@@ -810,7 +835,19 @@ export const reduce = (state: GameState, event: GameEvent, nowMs: number): Reduc
   if (isOver(state)) return reject("over");
 
   const d = draftOf(state, nowMs);
-  refreshPresence(d, isRecord(event.seen) ? event.seen : undefined);
+  const commit = (): ReduceResult => {
+    d.state.version = state.version + 1;
+    return { state: d.state, effects: d.effects };
+  };
+  // Whatever this event is, it doesn't apply to a game that was over long before it.
+  if (state.phase !== "lobby" && overdueMs(state, nowMs) > RULES.abandonAfterMs) {
+    d.state.judging = null;
+    enter(d, "abandoned", null, "abandoned");
+    return commit();
+  }
+  const seen = isRecord(event.seen) ? event.seen : undefined;
+  welcomeBack(d, seen);
+  refreshPresence(d, seen);
   // The seat acting right now is here, whatever its last heartbeat said. Only for a seat that is really in the game.
   const actor = event.type === "submit" || event.type === "start" || event.type === "switch_team" ? seatOf(d.state, event.seatId) : undefined;
   if (actor && !actor.left) touch(d, actor);
@@ -827,6 +864,5 @@ export const reduce = (state: GameState, event: GameEvent, nowMs: number): Reduc
     if (before.step !== d.state.step) d.changed = true;
   }
   if (!d.changed) return reject("no_change");
-  d.state.version = state.version + 1;
-  return { state: d.state, effects: d.effects };
+  return commit();
 };

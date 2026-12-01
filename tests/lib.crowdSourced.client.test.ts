@@ -3,7 +3,7 @@ import { clockFromMessage, clockFromRequest, clockText, CLOCK_MAX_AGE_MS, second
 import { createGame, reduce } from "@/lib/crowdSourced/engine";
 import { ADVANCE_STAGGER_MS } from "@/lib/crowdSourced/live";
 import { hearMoments, MOMENT_FRESH_MS, momentsIn, openMoments } from "@/lib/crowdSourced/moments";
-import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { advanceStagger, askedBy, askKey, dueAt, hearIdeas, seatNow, type HeardIdea } from "@/lib/crowdSourced/seat";
 import type { GameState } from "@/lib/crowdSourced/types";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
@@ -165,7 +165,7 @@ const started = (): GameState => {
   return reduce(state, { type: "start", seatId: "r1", ...makeGameBoards(1) }, NOW).state;
 };
 const next = (state: GameState): GameState =>
-  reduce(state, { type: "deadline", phaseKey: `${state.phase}:${state.step}`, seen: { r1: 9e12, w1: 9e12, r2: 9e12 } }, (state.deadlineAt ?? 0) + RULES.submitGraceMs).state;
+  reduce(state, { type: "deadline", phaseKey: `${state.phase}:${state.step}`, seen: { r1: 9e12, w1: 9e12, r2: 9e12 } }, (state.deadlineAt ?? 0) + endGraceMs(state.phase)).state;
 
 describe("asking the server to move on", () => {
   it("waits for the grace where an answer may still be on its way, and only there", () => {
@@ -173,9 +173,32 @@ describe("asking the server to move on", () => {
     expect(dueAt(publicView(intro))).toBe((intro.deadlineAt ?? 0));
     const tipOff = next(intro);
     expect(tipOff.phase).toBe("tip_off");
-    expect(dueAt(publicView(tipOff))).toBe((tipOff.deadlineAt ?? 0) + RULES.submitGraceMs);
+    expect(dueAt(publicView(tipOff))).toBe((tipOff.deadlineAt ?? 0) + RULES.collectGraceMs);
+    for (const phase of ["turn", "swing"] as const) {
+      expect(dueAt({ ...publicView(tipOff), phase })).toBe((tipOff.deadlineAt ?? 0) + RULES.submitGraceMs);
+    }
+    expect(dueAt({ ...publicView(tipOff), phase: "closing" })).toBe((tipOff.deadlineAt ?? 0) + RULES.collectGraceMs);
     expect(dueAt({ ...publicView(intro), phase: "complete" })).toBeNull();
     expect(dueAt({ ...publicView(intro), deadlineAt: null })).toBeNull();
+  });
+
+  it("is never before the engine agrees, nor later than it has to be", () => {
+    const early: string[] = [];
+    const visited = new Set<string>();
+    playGame({
+      seed: 3,
+      sizes: [2, 2],
+      onState: (state) => {
+        const due = dueAt(publicView(state));
+        if (due === null) return;
+        visited.add(state.phase);
+        const seen = Object.fromEntries(state.seats.map((s) => [s.id, due]));
+        const at = (ms: number) => reduce(state, { type: "deadline", phaseKey: `${state.phase}:${state.step}`, seen }, ms).reason;
+        if (at(due - 1) !== "not_due" || at(due) === "not_due") early.push(state.phase);
+      },
+    });
+    expect(early).toEqual([]);
+    expect([...visited]).toEqual(expect.arrayContaining(["tip_off", "turn", "judging", "turn_result", "closing", "closing_reveal"]));
   });
 
   it("goes in seat order, past the seats that aren't here", () => {

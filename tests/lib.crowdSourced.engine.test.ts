@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGame, phaseKey, reduce, turnKey } from "@/lib/crowdSourced/engine";
-import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { addSuggestion, EMPTY_SUGGESTIONS, suggestionsFor } from "@/lib/crowdSourced/suggestions";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
 import type { Board, Effect, GameEvent, GameState, Phase, Verdict } from "@/lib/crowdSourced/types";
@@ -44,8 +44,19 @@ class Game {
   }
   /** Lets the clock run out. */
   next(): this {
-    this.now = Math.max(this.now, (this.state.deadlineAt ?? this.now) + RULES.submitGraceMs);
+    this.now = Math.max(this.now, (this.state.deadlineAt ?? this.now) + endGraceMs(this.state.phase));
     return this.send({ type: "deadline", phaseKey: phaseKey(this.state) });
+  }
+  /** Time passes with somebody there to move the game on, as opposed to `wait`, where nobody does. */
+  playOn(ms: number): this {
+    const end = this.now + ms;
+    const due = (): number => (this.state.deadlineAt ?? Infinity) + endGraceMs(this.state.phase);
+    while (due() <= end) {
+      this.now = due();
+      this.send({ type: "deadline", phaseKey: phaseKey(this.state) });
+    }
+    this.now = end;
+    return this;
   }
   submit(seatId: string, text = "guess", key = phaseKey(this.state)): this {
     this.n += 1;
@@ -548,23 +559,25 @@ describe("timeouts, leaving and forfeits", () => {
   it("no heartbeat for 45 s makes a player away, and skipped", () => {
     const g = started(3, 1);
     g.gone.add("r2");
-    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    g.playOn(RULES.awayAfterMs + 1).send({ type: "presence" });
     expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(false);
-    expect(g.toTurn().up).toBe("r3");
+    while (!g.is("turn")) g.next();
+    while (g.state.board?.holder !== "regulars") g.next();
+    expect(g.up).not.toBe("r2");
   });
 
   it("a heartbeat from the future doesn't keep anyone in", () => {
     const g = started(3, 1).send({ type: "presence", acted: "r1", seen: { r2: T0 + 999_999_999 } });
     g.send({ type: "leave", seatId: "r3", seen: { r2: T0 + 999_999_999 } });
     g.gone.add("r2");
-    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    g.playOn(RULES.awayAfterMs + 1).send({ type: "presence" });
     expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(false);
   });
 
   it("a player who was away and says they're back is here for everyone, and no longer skipped", () => {
     const g = started(3, 1);
     g.gone.add("r2");
-    g.wait(RULES.awayAfterMs + 1).send({ type: "presence" });
+    g.playOn(RULES.awayAfterMs + 1).send({ type: "presence" });
     const { version } = g.state;
     // The request that brings them back is itself a heartbeat, so `seen` already has them.
     g.gone.delete("r2");
@@ -578,7 +591,8 @@ describe("timeouts, leaving and forfeits", () => {
   it("exactly 45 s is not away yet", () => {
     const g = started(3, 1);
     g.gone.add("r2");
-    expect(g.wait(RULES.awayAfterMs).send({ type: "presence" }).reason).toBe("no_change");
+    expect(g.playOn(RULES.awayAfterMs).send({ type: "presence" }).reason).toBe("no_change");
+    expect(g.pub.seats.find((s) => s.id === "r2")?.here).toBe(true);
   });
 
   it("when the active player leaves, a teammate takes over on the same clock and the leaver's answer is refused", () => {
@@ -633,7 +647,9 @@ describe("timeouts, leaving and forfeits", () => {
 
   it("one teammate still here keeps the team in", () => {
     const g = started(2, 1).send({ type: "leave", seatId: "r1" });
-    expect(g.wait(RULES.forfeitAfterMs * 3).send({ type: "presence" }).phase).not.toBe("complete");
+    g.playOn(RULES.forfeitAfterMs * 3).send({ type: "presence" });
+    expect(g.state.result).toBeNull();
+    expect(["complete", "abandoned"]).not.toContain(g.phase);
   });
 
   it("a forfeit mid-board pays no pot and reveals nothing", () => {
@@ -646,9 +662,181 @@ describe("timeouts, leaving and forfeits", () => {
   it("everyone gone abandons the game with no winner", () => {
     const g = started(1, 1);
     g.gone.add("r1").add("w1");
-    g.wait(RULES.forfeitAfterMs * 4).send({ type: "presence" });
+    g.wait(RULES.forfeitAfterMs * 2).send({ type: "presence" });
     expect(g.phase).toBe("abandoned");
     expect(g.state.result).toBeNull();
+  });
+});
+
+describe("a game nobody was there to move on", () => {
+  const inRoundTwo = (r = 1, w = 1): Game => {
+    const g = started(r, w).toSwing().turn(null);
+    while (!g.is("board_intro")) g.next();
+    return g;
+  };
+  /** Everyone's phones are cut off for `ms`; then only those in `back` are heard from. */
+  const cutOff = (g: Game, ms: number, ...back: string[]): Game => {
+    const seen = g.now;
+    g.wait(ms);
+    const heard = Object.fromEntries(g.state.seats.map((s) => [s.id, back.includes(s.id) ? g.now : seen]));
+    return g.send({ type: "deadline", phaseKey: phaseKey(g.state), seen: heard });
+  };
+  const overdue = (g: Game, ms: number): number => (g.state.deadlineAt ?? 0) - g.now + ms;
+
+  it("is called off once it's two minutes overdue, whoever comes back and whatever they do", () => {
+    const events = (g: Game): GameEvent[] => [
+      { type: "deadline", phaseKey: phaseKey(g.state) },
+      { type: "presence" },
+      { type: "presence", acted: "w1" },
+      { type: "join", seatId: "w1", team: "walk_ins" },
+      { type: "leave", seatId: "w1" },
+      { type: "submit", seatId: "w1", phaseKey: phaseKey(g.state), submissionId: "x", text: "x" },
+      { type: "verdict", judgingId: "j1", verdicts: {} },
+    ];
+    for (let i = 0; i < events(inRoundTwo()).length; i += 1) {
+      const g = inRoundTwo();
+      const { version, scores, boardsFinished } = g.state;
+      g.gone.add("r1");
+      g.wait(overdue(g, RULES.abandonAfterMs + 1)).send(events(g)[i]);
+      expect(g.phase, events(g)[i].type).toBe("abandoned");
+      expect(g.state).toMatchObject({ version: version + 1, scores, boardsFinished, result: null, deadlineAt: null });
+      expect(g.effects).toEqual([{ type: "moment", key: "abandoned" }]);
+    }
+  });
+
+  it("is not called off a moment before that", () => {
+    const g = inRoundTwo();
+    g.wait(overdue(g, RULES.abandonAfterMs)).send({ type: "deadline", phaseKey: phaseKey(g.state) });
+    expect(g.phase).toBe("tip_off");
+  });
+
+  it("is called off in the middle of judging too, and the late verdict changes nothing", () => {
+    const g = started(1, 1).toTurn().submit("r1");
+    const id = g.state.judging?.id ?? "";
+    const answer = g.state.judging?.submissions[0].id ?? "";
+    g.wait(overdue(g, RULES.abandonAfterMs + 1));
+    g.send({ type: "verdict", judgingId: id, verdicts: { [answer]: { kind: "match", answerId: "b1-a1" } } });
+    expect(g.phase).toBe("abandoned");
+    expect(g.state.judging).toBeNull();
+    expect(g.state.scores).toEqual({ regulars: 0, walk_ins: 0 });
+  });
+
+  it("never applies to a lobby, which has no clock", () => {
+    const g = new Game(1, 1);
+    g.wait(RULES.staleLobbyAfterMs * 2).send({ type: "presence" });
+    expect(g.phase).toBe("lobby");
+  });
+
+  it.each([["regulars", "r1"], ["walk_ins", "w1"]])("after a cut-off the first phone back doesn't win (%s)", (_, first) => {
+    const g = cutOff(inRoundTwo(), 50_000, first);
+    expect(g.phase).toBe("tip_off");
+    expect(g.pub.seats.map((s) => s.here)).toEqual([true, true]);
+  });
+
+  it("and the other, back within the time it is given, plays on", () => {
+    const g = cutOff(inRoundTwo(), 50_000, "r1");
+    g.gone.add("w1");
+    g.playOn(RULES.returnGraceMs).send({ type: "presence" });
+    expect(g.pub.seats.find((s) => s.id === "w1")?.here).toBe(true);
+    g.gone.delete("w1");
+    g.playOn(RULES.forfeitAfterMs * 2);
+    expect(g.state.result).toBeNull();
+  });
+
+  it("or doesn't come back, and forfeits: the time is given once, not at every phase", () => {
+    const g = cutOff(inRoundTwo(), 50_000, "r1");
+    const back = g.now;
+    g.gone.add("w1");
+    while (!g.is("complete") && !g.is("abandoned")) g.next();
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+    expect(g.now - back).toBeGreaterThan(RULES.returnGraceMs);
+    expect(g.now - back).toBeLessThanOrEqual(RULES.returnGraceMs + RULES.forfeitAfterMs);
+  });
+
+  it("nobody's teammates are dropped either: the turn stays with whoever had it", () => {
+    const g = started(3, 1).toTurn();
+    const { up } = g;
+    cutOff(g, 50_000, "w1");
+    expect(g.phase).toBe("turn_result");
+    expect(g.board.turnResult).toMatchObject({ seatId: up, outcome: "timeout" });
+    expect(g.pub.seats.every((s) => s.here)).toBe(true);
+  });
+
+  it("a team that walked out still forfeits", () => {
+    const g = inRoundTwo(1, 2).send({ type: "leave", seatId: "w1" }).send({ type: "leave", seatId: "w2" });
+    cutOff(g, 50_000, "r1");
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+  });
+
+  it("with nobody back it is called off as before, so tidying up can't keep a dead game going", () => {
+    const g = cutOff(inRoundTwo(), 50_000);
+    expect(g.phase).toBe("abandoned");
+    const left = inRoundTwo().send({ type: "leave", seatId: "w1" });
+    expect(cutOff(left, 50_000, "w1").phase).toBe("abandoned");
+  });
+
+  it("no time is given when the game was never left alone", () => {
+    const g = inRoundTwo();
+    g.gone.add("w1");
+    g.playOn(RULES.forfeitAfterMs);
+    while (!g.is("complete") && !g.is("abandoned")) g.next();
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+    const short = inRoundTwo();
+    const seen = short.now - RULES.awayAfterMs;
+    short.state = { ...short.state, seats: short.state.seats.map((s) => ({ ...s, lastSeenAt: seen })) };
+    short.wait(overdue(short, RULES.unattendedAfterMs));
+    short.send({ type: "deadline", phaseKey: phaseKey(short.state), seen: { r1: short.now } });
+    expect(short.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+  });
+
+  it("a phase that may still be answered isn't unattended until that much later", () => {
+    const forfeitsAt = (ms: number): boolean => {
+      const g = started(1, 1).toTurn();
+      g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: g.now - RULES.awayAfterMs })) };
+      g.wait(overdue(g, ms)).send({ type: "deadline", phaseKey: phaseKey(g.state), seen: { r1: g.now } });
+      return g.state.result?.reason === "forfeit";
+    };
+    expect(forfeitsAt(RULES.unattendedAfterMs + RULES.submitGraceMs)).toBe(true);
+    expect(forfeitsAt(RULES.unattendedAfterMs + RULES.submitGraceMs + 1)).toBe(false);
+  });
+
+  it("the time given never makes anyone's last heartbeat older than it was", () => {
+    const g = inRoundTwo(2, 1);
+    g.wait(overdue(g, RULES.unattendedAfterMs + 1));
+    const recent = g.now - 1_000;
+    g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: recent })) };
+    g.send({ type: "deadline", phaseKey: phaseKey(g.state), seen: { r1: g.now } });
+    expect(g.reason).toBeUndefined();
+    expect(g.state.seats.filter((s) => s.id !== "r1").map((s) => s.lastSeenAt)).toEqual([recent, recent]);
+  });
+
+  it("never moves anyone's last heartbeat back, and junk in `seen` brings nobody back", () => {
+    const g = inRoundTwo(2, 1);
+    g.wait(overdue(g, RULES.unattendedAfterMs + 1));
+    g.send({ type: "deadline", phaseKey: phaseKey(g.state), seen: { r1: g.now, w1: g.now - 1_000, r2: g.now - 5_000 } });
+    const at = (id: string): number => g.now - (g.state.seats.find((s) => s.id === id)?.lastSeenAt ?? 0);
+    expect([at("r1"), at("w1"), at("r2")]).toEqual([0, 1_000, 5_000]);
+    for (const seen of [undefined, {}, { r1: Number.NaN }, { r1: "x" }, { stranger: 9e15 }, { __proto__: { r1: 9e15 } }]) {
+      const dead = inRoundTwo();
+      dead.wait(overdue(dead, 60_000)).send({ type: "deadline", phaseKey: phaseKey(dead.state), seen: seen as never });
+      expect(dead.phase).toBe("abandoned");
+    }
+  });
+
+  it("no cut-off that leaves a phase unattended ever decides a game, whatever was on screen and however long it lasts", () => {
+    // The second phone is a second behind the first, and neither had been heard from for a while when it began.
+    for (let steps = 0; steps < 12; steps += 1) {
+      for (let late = RULES.unattendedAfterMs + RULES.collectGraceMs + 1; late <= RULES.abandonAfterMs; late += 13_000) {
+        const g = started(1, 1);
+        for (let i = 0; i < steps; i += 1) g.next();
+        g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: s.lastSeenAt - 20_000 })) };
+        cutOff(g, overdue(g, late), "r1");
+        g.wait(1_000).send({ type: "join", seatId: "w1", team: "walk_ins" });
+        g.playOn(60_000);
+        expect(g.state.result, `${steps} ${late}`).toBeNull();
+        expect(g.phase).not.toBe("abandoned");
+      }
+    }
   });
 });
 
@@ -705,6 +893,53 @@ describe("clock and stale events", () => {
     g.wait(1);
     expect(reduce(g.state, { type: "submit", seatId: "r2", phaseKey: phaseKey(g.state), submissionId: "z", text: "x" }, g.now + 1).reason).toBe("too_late");
     expect(g.submit("r2").phase).toBe("judging");
+  });
+
+  it("a question many answer at once waits longer to end, but not for an answer that arrives later", () => {
+    const tipOff = started().toTipOff();
+    const closing = toClosing(started()).next();
+    for (const g of [tipOff, closing]) {
+      const key = phaseKey(g.state);
+      const { deadlineAt } = g.state;
+      g.now = (deadlineAt ?? 0) + RULES.collectGraceMs - 1;
+      expect(g.send({ type: "deadline", phaseKey: key }).reason).toBe("not_due");
+      // It reached the server in time, and this is the try that gets saved.
+      const submit = (id: string, receivedAtMs: unknown): string | undefined =>
+        reduce(g.state, { type: "submit", seatId: id, phaseKey: key, submissionId: "s", text: "x", receivedAtMs: receivedAtMs as number }, g.now).reason;
+      expect(submit("r1", (deadlineAt ?? 0) + RULES.submitGraceMs)).toBeUndefined();
+      expect(submit("r1", (deadlineAt ?? 0) + RULES.submitGraceMs + 1)).toBe("too_late");
+      for (const junk of [undefined, null, "1", Number.NaN, Infinity, {}]) expect(submit("r1", junk), String(junk)).toBe("too_late");
+      g.wait(1);
+      expect(g.send({ type: "deadline", phaseKey: key }).reason).toBeUndefined();
+    }
+  });
+
+  it("an answer can't have arrived in the future", () => {
+    const g = started().toTipOff();
+    g.send({ type: "submit", seatId: "r1", phaseKey: phaseKey(g.state), submissionId: "s", text: "x", receivedAtMs: g.now + 1 });
+    expect(g.board.tipOff[0].receivedAt).toBe(g.now);
+  });
+
+  it("a level Tip-Off goes to the answer that arrived first, though it was saved second", () => {
+    const g = started().toTipOff().wait(1_000);
+    const submit = (seatId: string, receivedAtMs: number): Game =>
+      g.send({ type: "submit", seatId, phaseKey: phaseKey(g.state), submissionId: seatId, text: "x", receivedAtMs });
+    submit("w1", g.now - 10);
+    submit("r1", g.now - 20).judge(2, 2);
+    expect(g.board.tipOffResult?.winner).toBe("regulars");
+    expect(g.board.revealed).toEqual([{ answerId: "b1-a2", team: "regulars", seatId: "r1" }]);
+    const saved = started().toTipOff().submit("w1").submit("r1").judge(2, 2);
+    expect(saved.board.tipOffResult?.winner).toBe("walk_ins");
+  });
+
+  it("an answer that took several tries to save is judged for the full time, and a retry gets back the clock it had", () => {
+    const g = started().toTurn().wait(10_000);
+    const receivedAtMs = g.now;
+    g.wait(3_000).send({ type: "submit", seatId: "r2", phaseKey: phaseKey(g.state), submissionId: "s", text: "x", receivedAtMs });
+    expect(g.state.deadlineAt).toBe(g.now + RULES.ms.judging);
+    expect(g.state.seats.find((s) => s.id === "r2")?.lastSeenAt).toBe(g.now);
+    g.judge(3);
+    expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.ms.turn - 10_000);
   });
 
   it("two phones advancing at once move the game once", () => {

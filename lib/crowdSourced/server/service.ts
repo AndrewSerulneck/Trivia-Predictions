@@ -38,14 +38,23 @@ export type Result<T> = { ok: true; body: T } | Failure;
 const fail = (status: number, code: FailCode, extra: Partial<Failure> = {}): Failure => ({ ok: false, status, code, ...extra });
 
 /**
- * Ten phones can answer in the same instant (Closing Time), and each commit beats the other nine. Waiting a random
- * while, longer each time, lets them through one by one; without it most of them would run out of tries.
+ * Ten phones can answer in the same instant (Closing Time), and each commit beats the other nine. Waiting a short random
+ * while lets them through one by one. They keep trying for longer than the phase waits for them (`collectGraceMs`).
  */
-const CAS_TRIES = 16;
-const BACKOFF = { stepMs: 25, maxMs: 250 } as const;
+const CAS_LIMIT_MS = 4_000;
+const BACKOFF = { stepMs: 10, maxMs: 80 } as const;
+/** Tries at a lobby code nobody has. */
+const CODE_TRIES = 16;
 
 const backOff = (attempt: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, Math.random() * Math.min(BACKOFF.maxMs, BACKOFF.stepMs * 2 ** attempt)));
+
+/** Every attempt lost to another phone's. */
+const casExhausted = (what: string, attempts: number): Failure => {
+  console.error("[CrowdSourced] cas-exhausted", { what, attempts });
+  return fail(503, "busy");
+};
+
 const IDLE = { lobbyMs: RULES.staleLobbyAfterMs, awayMs: RULES.awayAfterMs };
 
 const REJECT_STATUS: Partial<Record<RejectReason, number>> = {
@@ -146,10 +155,11 @@ interface ApplyInput {
   gameId: string;
   /** Null: the server acting for itself. */
   userId: string | null;
-  /** Works out the event from the game as it is now. Called again if another phone got there first. */
-  change: (game: LoadedGame, state: GameState) => Change | Failure | Promise<Change | Failure>;
-  /** Keep the clock of this request's first load, so a player who answered in time isn't charged for our retries. */
-  useFirstClock?: boolean;
+  /**
+   * Works out the event from the game as it is now. Called again if another phone got there first. `firstMs` is the
+   * clock of the first call, when the request arrived.
+   */
+  change: (game: LoadedGame, state: GameState, firstMs: number) => Change | Failure | Promise<Change | Failure>;
 }
 
 type Applied =
@@ -186,20 +196,22 @@ const openAs = async (gameId: string, userId: string | null): Promise<Opened> =>
   opened(await loadGame(gameId, userId));
 
 const apply = async (input: ApplyInput): Promise<Applied> => {
-  let clock: number | null = null;
+  const startedAt = Date.now();
   let first: LoadedGame | null = null;
-  for (let attempt = 0; attempt < CAS_TRIES; attempt += 1) {
+  let what = "";
+  let attempt = 0;
+  for (; Date.now() - startedAt <= CAS_LIMIT_MS; attempt += 1) {
     const read: Opened = attempt === 0 ? await openAs(input.gameId, input.userId) : await openAgain(input.gameId, first, attempt);
     if (!read.ok) return read;
     const game: LoadedGame = read.game;
     const { state } = read;
     first ??= game;
 
-    const change = await input.change(game, state);
+    const change = await input.change(game, state, first.nowMs);
     if ("ok" in change) return change;
-    clock ??= game.nowMs;
+    what = change.event.type;
     const seen = Object.fromEntries(game.seats.map((s) => [s.seatId, s.lastSeenMs]));
-    const result = reduce(state, { ...change.event, seen }, input.useFirstClock ? clock : game.nowMs);
+    const result = reduce(state, { ...change.event, seen }, game.nowMs);
     if (result.reason) return { ok: true, game, state, changed: false, reason: result.reason };
 
     const next = result.state;
@@ -247,7 +259,7 @@ const apply = async (input: ApplyInput): Promise<Applied> => {
       ? { ...settled, changed: true, reason: undefined }
       : { ok: true, game: told, state: next, changed: true };
   }
-  return fail(503, "busy");
+  return casExhausted(what, attempt);
 };
 
 const reread = async (gameId: string, before: LoadedGame): Promise<LoadedGame> => {
@@ -321,7 +333,7 @@ export const createLobby = async (userId: string, team: TeamId): Promise<Result<
     { type: "join", seatId, team },
     lobbies.nowMs,
   );
-  for (let attempt = 0; attempt < CAS_TRIES; attempt += 1) {
+  for (let attempt = 0; attempt < CODE_TRIES; attempt += 1) {
     const outcome = await createGameRow({
       gameId, userId, seatId, team, code: newCode(), channelKey: newKey(),
       teamChannelKeys: { regulars: newKey(), walk_ins: newKey() }, state, phaseKey: phaseKey(state),
@@ -393,8 +405,7 @@ export const act = async (userId: string, gameId: string, action: Action): Promi
   const applied = await apply({
     gameId,
     userId,
-    useFirstClock: action.type === "submit",
-    change: async (game, state) => {
+    change: async (game, state, firstMs) => {
       seatId = game.seatId ?? "";
       // Walking out must always work, wherever the player is by then.
       if (!checked && action.type !== "leave") await requirePresence(userId, game.seatVenueId);
@@ -410,7 +421,8 @@ export const act = async (userId: string, gameId: string, action: Action): Promi
         case "switch_team":
           return { event: { type: "switch_team", seatId, team: action.team } };
         case "submit":
-          return { event: { ...action, seatId } };
+          // In time or not by when it arrived, so our own retries never cost the player the question.
+          return { event: { ...action, seatId, receivedAtMs: firstMs } };
         case "start": {
           // Anyone but the host is refused by the engine; don't read the pool for them.
           if (state.phase !== "lobby" || state.hostSeatId !== seatId) {
@@ -431,8 +443,10 @@ export const suggest = async (
   gameId: string,
   input: { id: string; turnKey: string; text: string },
 ): Promise<Result<GamePayload>> => {
+  const startedAt = Date.now();
   let first: LoadedGame | null = null;
-  for (let attempt = 0; attempt < CAS_TRIES; attempt += 1) {
+  let attempt = 0;
+  for (; Date.now() - startedAt <= CAS_LIMIT_MS; attempt += 1) {
     const read: Opened = attempt === 0 ? await openAs(gameId, userId) : await openAgain(gameId, first, attempt);
     if (!read.ok) return read;
     const game: LoadedGame = read.game;
@@ -467,7 +481,7 @@ export const suggest = async (
     ]);
     return { ok: true, body: answer(log, { changed: true }) };
   }
-  return fail(503, "busy");
+  return casExhausted("suggest", attempt);
 };
 
 /**

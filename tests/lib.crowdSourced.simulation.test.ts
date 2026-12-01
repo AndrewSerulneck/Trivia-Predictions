@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "@/lib/crowdSourced/random";
-import { playGame } from "@/tests/helpers/crowdSourcedSim";
+import { playGame, playThroughCutOff } from "@/tests/helpers/crowdSourcedSim";
 
 const sizesFor = (n: number): [number, number] => [1 + (n % 5), 1 + (Math.floor(n / 5) % 5)];
 const at = (sorted: number[], q: number): number => sorted[Math.floor(sorted.length * q)];
@@ -67,6 +67,19 @@ describe("Crowd Sourced simulation", () => {
       problems.push(...playGame({ seed: 90_000 + n, sizes: sizesFor(n), chaos: n % 2 === 0, checkAllViews: true }).problems);
     }
     expect(problems).toEqual([]);
+  });
+
+  it("never lets a cut-off of the whole bar decide a game, at any moment of it", { timeout: 60_000 }, () => {
+    const endings: string[] = [];
+    for (const teamSize of [1, 2, 3]) {
+      for (const seconds of [10, 20, 45, 60, 90, 110]) {
+        for (let seed = 1; seed <= 50; seed += 1) {
+          const end = playThroughCutOff(seed, teamSize, seconds * 1_000);
+          if (end !== "playing") endings.push(`${teamSize} a side, ${seconds} s, seed ${seed}: ${end}`);
+        }
+      }
+    }
+    expect(endings).toEqual([]);
   });
 
   it("is deterministic", () => {

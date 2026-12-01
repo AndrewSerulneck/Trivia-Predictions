@@ -1,12 +1,13 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2–11, 5.1 and CR1 done.** The game can be played start to finish and is wired into the
+**Status (2026-12-01): Phases 0, 2–11, 5.1, CR1 and CR1.1 done.** The game can be played start to finish and is wired into the
 site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
 cleanup, D68) are applied and checked on production. The answer judge **passes its grading gate** (5.1), with little to
 spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sourced`, not pushed.
-**CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. They are phases
-**CR1.1–CR1.4, awaiting Andrew's OK** (§11). Handoffs: `docs/crowd-sourced-plan_PHASE_CR1_HANDOFF.md` (latest), then 11.
-**Next:** CR1.1 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.1–CR1.4; survey answers any
+**CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. **CR1.1 fixed F1–F4**
+and measured what is left of F2 (F13). **CR1.2–CR1.5 await Andrew's OK** (§11). Handoffs:
+`docs/crowd-sourced-plan_PHASE_CR1.1_HANDOFF.md` (latest), then CR1.
+**Next:** CR1.2 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.2–CR1.5; survey answers any
 time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -101,6 +102,7 @@ with no host and no schedule.
 | D66 | The `/info` picture is tutorial card 1 with its practice question (marked Practice), so no survey result is made up for an ad. Swap it for a real round after launch if wanted | Phase 11 |
 | D67 | Not added, because nothing would use them: an `AppBar` / `GameChrome` entry (the game has its own bar), a leaderboard filter (as Squares), a won/lost outcome in play analytics (no game sends one) | Phase 11 |
 | D68 | What players typed is erased a day after anyone was last there, at every bar, by one database call (`crowd_sourced_cleanup`) at the start of the existing hourly `signup-sweep` cron: no new cron, `vercel.json` untouched. It also closes unfinished games nobody has been in for a day; they pay nobody. Not behind the game's switch: typed text must go even if the game is turned off. Privacy page: "within two days" | Andrew, 2026-11-30 |
+| D69 | Settled in CR1.1: a game nobody has moved on for two minutes is called off and pays nobody (Andrew's OK). `unattendedAfterMs` is 5 s counted after the phase's own grace, **not the 15 s CR1 proposed**: at 15 s, simulated bar-wide drops of 25–40 s still gave the game away up to 5% of the time. A level Tip-Off goes to the answer that *arrived* first, and a retry gets back the clock the player had when they answered, however long saving took | CR1.1, 2026-12-01 |
 
 ## 3. Phases
 
@@ -122,11 +124,12 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 10 | Venue points, stats, account deletion | Agent | Opus 5.5 / high | Points, migration, deletion | 7 |
 | 11 | Venue Home, analytics, privacy, info page, flag | Agent | Opus 5.5 / high | Wiring into existing registries, plus a production migration for play analytics (D54) | 8, 9, 10 |
 | CR1 | Code review of Phases 2–11 (done 2026-11-30) | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
-| CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** |
-| CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6) | Agent | Opus 5.5 / high | Points migration | **Andrew's OK**, CR1.1 (same files) |
-| CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK**, CR1.1 (same files) |
+| CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4). **Done 2026-12-01** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | CR1 |
+| CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6) | Agent | Opus 5.5 / high | Points migration | **Andrew's OK** |
+| CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK** |
 | CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10) | Agent | Sonnet 5.5 / medium | Small, well specified | **Andrew's OK** |
-| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.1–CR1.4, 40 boards |
+| CR1.5 | A team loses by absence only when it was seen missing twice (F13) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** (a real forfeit takes up to one question longer) |
+| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2–CR1.5, 40 boards |
 | 13 | Scheduled game nights, **built off** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -192,7 +195,9 @@ its **single best** answer per question, ×2. No turns, misses or pot, so a trai
 only their own answer until the reveal. Tie at the end: one more Closing Time question; still tied, both teams win.
 
 **Timeouts and leaving.** A player who misses two turns in a row by timeout is skipped until they act. A player with no
-heartbeat for 45 s is "away" and skipped. A team with nobody present for 45 s forfeits. A 1-player team just takes
+heartbeat for 45 s is "away" and skipped. A team with nobody present for 45 s forfeits. If nobody at all was there (the
+Wi-Fi dropped), whoever is missing gets 20 s more once somebody is back; after two minutes of nobody, the game is called
+off and pays nobody. An answer counts if it arrives up to 750 ms late. A 1-player team just takes
 every turn. Nobody can join after the first board starts, but a player who left can come back to the same seat.
 
 **Every number above lives in `lib/crowdSourced/rules.ts`** and nowhere else; the tutorial and rules sheet read it.
@@ -366,9 +371,9 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 ## 10. Open questions for Andrew
 
-0. **CR1.1–CR1.4:** OK to make the fixes? Two choices inside CR1.1 and CR1.2 follow the recommendation unless you say
-   otherwise: a game nobody has touched for two minutes is called off and pays nobody, and a player counts as a new
-   opponent only if they answered at least once.
+0. **CR1.2–CR1.5:** OK to make the fixes? One choice in CR1.2 follows the recommendation unless you say otherwise: a player
+   counts as a new opponent only if they answered at least once. CR1.5 has a cost: when a team really has walked out with
+   its phones shut, the other team waits up to one question longer to be given the win.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
@@ -621,6 +626,7 @@ stuck games, reconnect, cost per game, §4. Nothing is live, so nothing needed s
 | F10 | "Reconnecting" can stay up though messages arrive; a channel that failed to open is never tried again | `components/crowd-sourced/useCrowdSourcedGame.ts:160-193`, `usePrivateChannel.ts:26,37` | introduced (7) | nit | By reading. One failed request shows it for up to 20 s; a rejected `setAuth()` leaves that phone polling every 10 s all game | A message clears it; reopen with growing waits | CR1.4 |
 | F11 | Lobby seats of people who closed the page aren't freed | `engine.ts` `join`, `20261130132017_crowd_sourced_games.sql` | by design | nit, no phase | Proven. A side full of people who left refuses a sixth ("full"), and they're carried into the game | Watch in Phase 12; the host can start a new lobby | – |
 | F12 | `signup-sweep`'s own comment said daily; it runs hourly | `app/api/cron/signup-sweep/route.ts` | pre-existing | nit | – | Fixed with D68 | – |
+| F13 | **Wrong points, rare.** What is left of F2: a bar-wide drop of about 25–35 s that starts early in a question can still give the game to the first phone back | `engine.ts` `endIfDeserted`, `welcomeBack` | introduced (3); found in CR1.1 | important, unlikely | Proven by simulation (`playThroughCutOff`, 600 games each): 1v1, 25–33 s: 4–8 of 600 (about 1%); 2v2 and 3v3: 0–2 of 600; under 22 s or over 36 s: none. The question's own clock covers the drop, so the phase isn't overdue when the first phone returns, while the other phone's last heartbeat was up to 20 s before the drop | A team forfeits only if an earlier event had already found it missing | CR1.5 |
 
 **Checked and sound:** hidden answers (only `view.ts` builds what a phone sees; every response and message compared with the
 secret boards); private channels (phones can't send; a refused send is an error, not silence); double pay (ledger key, game
@@ -631,7 +637,10 @@ keeps every count. Known and disclosed: an answer the AI checked is kept with it
 
 **Plausible, unverified:** none.
 
-### CR1.1 — Timing: deserted games and answers at the buzzer (awaiting Andrew's OK)
+### CR1.1 — Timing: deserted games and answers at the buzzer (done 2026-12-01)
+Built as written below, except the three things in D69 (5 s, not 15; arrival order; a retry's clock). Results and traps:
+`docs/crowd-sourced-plan_PHASE_CR1.1_HANDOFF.md`.
+
 Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts`, `rules.ts`, `seat.ts` (`dueAt`), `server/service.ts`; tests
 `tests/lib.crowdSourced.engine.test.ts`, `tests/api.crowd-sourced.test.ts`. No migration. Do F1 and F2 together: they meet in
 `reduce`.
@@ -667,6 +676,23 @@ Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts`, `rules.ts`, `seat.ts` (`du
    `npm run test` in full: the simulation and the two flow tests know the old timings.
 7. If ten phones at 80 ms still lose answers, stop and say so in the handoff: the next step is an append-only answers
    table (a migration, its own phase), not a longer wait.
+
+### CR1.5 — A team must be seen missing twice (awaiting Andrew's OK)
+Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts` (`endIfDeserted`), `tests/lib.crowdSourced.engine.test.ts`,
+`tests/lib.crowdSourced.simulation.test.ts`, the two flow tests if their timing moves. No migration.
+1. **F13.** One team gone counts only if `d.before` (the state before this event) already had every one of its seats away
+   or left. The first event that finds it missing only records that (the seats become `away`, which is a commit and a
+   broadcast, so a phone that is really there answers with `return`); the next event, at least 3 s later, ends the game.
+   Both teams gone still ends at once as abandoned: nobody is paid, and `tidy` must not need two visits. A team that walked
+   out with Leave is already `left` in `d.before` and forfeits exactly as today.
+2. The existing tests that expect a forfeit on the first event will say so; the only one found in a trial was "no time is
+   given when the game was never left alone" (its second half).
+3. **Must fail first:** in the simulation test, add 22, 25, 28, 30, 33, 36 and 40 s to the cut-offs, 600 seeds, 1–3 a side.
+   Before: 4–8 forfeits of 600 in 1v1 at 25–33 s. In a trial of this exact change: 0, 0, 0, 1, 0, 0, 0 (1v1) and one in all of
+   2v2 and 3v3. Allow at most 2 of 600 per row, and say the real numbers in the handoff.
+4. Also test: a phone shut for good still loses; how much later than today (measure: at most one question, 33 s); two
+   phones on a team, one away long ago and one just missing: not a forfeit until both were seen missing.
+5. `howToPlay.ts` says "a team with nobody here for 45 seconds loses". It stays true enough; don't add words.
 
 ### CR1.2 — Points: new faces and unpaid games (awaiting Andrew's OK)
 Opus 5.5 / high: a points migration. Files: one new migration, `engine.ts`, `types.ts`, `service.ts` (`summaryOf`, line 117),
@@ -735,7 +761,9 @@ Sonnet 5.5 / medium. No migration.
 ### Phase 12 — Playtest and launch
 1. Agent: rehearse on a hidden venue with 2, 4 and 10 real phones (iPhone and Android, web and app). Write
    `docs/crowd-sourced-device-checklist.md`. Measure §8 against reality.
-   Also measure F3 (ten people lock in at the buzzer, real network) and watch F11.
+   Also measure F3 (ten people lock in at the buzzer, real network) and watch F11. Look for `cas-exhausted` in the logs:
+   none is expected. Read the real round trip to the database: above about 100 ms, F3 needs an append-only answers table
+   (a migration, its own phase), not a longer wait.
 2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list),
    and decide scoring (D27) and question style (D26).
 3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game and no answer sent in time but lost (F3) in 30 rehearsal games, name cleared, store
