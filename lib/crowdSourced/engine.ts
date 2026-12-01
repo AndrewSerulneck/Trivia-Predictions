@@ -618,7 +618,7 @@ const join: Handler<"join"> = (d, event) => {
   }
   if (s.phase !== "lobby") return "started";
   if (teamSeats(s, event.team).length >= RULES.teamMax) return "full";
-  s.seats.push({ id: event.seatId, team: event.team, lastSeenAt: d.nowMs, left: false, away: false, timeouts: 0 });
+  s.seats.push({ id: event.seatId, team: event.team, lastSeenAt: d.nowMs, left: false, away: false, timeouts: 0, answers: 0 });
   s.hostSeatId ??= event.seatId;
   d.changed = true;
   return null;
@@ -713,6 +713,7 @@ const submit: Handler<"submit"> = (d, event) => {
   }
   touch(d, seat);
   seat.timeouts = 0;
+  seat.answers = (seat.answers ?? 0) + 1;
   d.changed = true;
   return null;
 };

@@ -53,7 +53,7 @@ export const fakeAdmin = {
     }
     try {
       // As PostgREST does: everything crosses as JSON.
-      const plain = JSON.parse(JSON.stringify(args)) as Record<string, unknown>;
+      const plain = JSON.parse(JSON.stringify(args ?? {})) as Record<string, unknown>;
       const data = await sql.call(world.db as PGlite, name, plain);
       await travel();
       return { data: isPlain(data) ? JSON.parse(JSON.stringify(data)) : data, error: null };

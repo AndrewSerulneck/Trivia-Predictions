@@ -50,7 +50,8 @@ import {
  *
  * It also hosts one job that isn't about signup, so that it needs no cron of its
  * own: Crowd Sourced's erasing of what players typed (one database call;
- * docs/crowd-sourced-plan.md D68). It runs first and on its own, so neither can
+ * docs/crowd-sourced-plan.md D68), which also pays finished games whose payment
+ * failed (at most 20 more calls, normally none). It runs first and on its own, so neither can
  * stop the other. A dry run leaves it out: it has no report-only mode.
  */
 export async function POST(request: Request) {
@@ -61,8 +62,9 @@ export async function POST(request: Request) {
   const forceDryRun = new URL(request.url).searchParams.get("dryRun") === "1";
 
   const crowdSourced = forceDryRun ? null : await cleanUpGames();
-  if (crowdSourced && crowdSourced.closed + crowdSourced.erased > 0) {
-    console.log(`[CrowdSourced] cleanup closed=${crowdSourced.closed} erased=${crowdSourced.erased}`);
+  if (crowdSourced && Object.values(crowdSourced).some((n) => n > 0)) {
+    const { closed, erased, paid, unpaid } = crowdSourced;
+    console.log(`[CrowdSourced] cleanup closed=${closed} erased=${erased} paid=${paid} unpaid=${unpaid}`);
   }
 
   try {

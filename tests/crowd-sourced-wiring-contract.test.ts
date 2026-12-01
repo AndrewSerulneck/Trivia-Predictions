@@ -166,6 +166,6 @@ describe("what players typed", () => {
     expect(read("lib/crowdSourced/server/cleanup.ts")).not.toMatch(/crowdSourced\/flags|isCrowdSourced/);
     turn(true);
     expect(await privacyPage()).toContain("We delete the record of who typed what within two days.");
-    expect(read("supabase/migrations/20261130235000_crowd_sourced_cleanup.sql")).toContain("interval '1 day'");
+    expect(read("supabase/migrations/20261201140000_crowd_sourced_new_faces.sql")).toContain("interval '1 day'");
   });
 });

@@ -133,7 +133,7 @@ const summaryOf = (state: GameState): Record<string, unknown> | null =>
         boardsFinished: state.boardsFinished,
         bestRound: state.bestRound,
         // `away` too: most people who leave just put the phone down.
-        seats: state.seats.map((s) => ({ id: s.id, team: s.team, left: s.left, away: s.away })),
+        seats: state.seats.map((s) => ({ id: s.id, team: s.team, left: s.left, away: s.away, answers: s.answers ?? 0 })),
       }
     : null;
 
@@ -388,6 +388,8 @@ const takeSeat = async (userId: string, gameId: string, team: TeamId): Promise<R
 
 export const viewGame = async (userId: string, gameId: string): Promise<Result<GamePayload>> => {
   const read = await openAs(gameId, userId);
+  // Its text is erased, its result isn't: a payment that failed at the end can still be made.
+  if (!read.ok && read.code === "gone") await payGame(gameId, userId);
   if (!read.ok) return read;
   const body = payloadOf(gameId, read.game, read.state, read.game.seatId, { changed: false });
   // Pays whatever wasn't paid at the end, then says what this player got.

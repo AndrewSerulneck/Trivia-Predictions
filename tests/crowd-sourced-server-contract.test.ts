@@ -18,7 +18,10 @@ const containing = (text: string | RegExp): string[] =>
 
 const GAMES = read("supabase/migrations/20261130132017_crowd_sourced_games.sql");
 const REALTIME = read("supabase/migrations/20261130132019_crowd_sourced_realtime.sql");
-const POINTS = read("supabase/migrations/20261130210400_crowd_sourced_points.sql");
+/** The ledger. */
+const LEDGER = read("supabase/migrations/20261130210400_crowd_sourced_points.sql");
+/** pay_crowd_sourced_points as it is now. */
+const POINTS = read("supabase/migrations/20261201140000_crowd_sourced_new_faces.sql");
 const ROUTES = files("app/api/crowd-sourced");
 
 describe("the database", () => {
@@ -33,7 +36,7 @@ describe("the database", () => {
   it("loses a person by cascade, so account deletion needs no change", () => {
     const refs = GAMES.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
     expect(refs).toHaveLength(3);
-    const ledger = POINTS.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
+    const ledger = LEDGER.match(/references public\.(users|venues) \(id\)[^,\n]*/g) ?? [];
     expect(ledger).toHaveLength(2);
     for (const ref of [...refs, ...ledger]) expect(ref).toContain("on delete cascade");
   });
@@ -96,7 +99,7 @@ describe("the points", () => {
     expect(sql.match(/update users/g)).toHaveLength(1);
     expect(sql).toMatch(/insert into crowd_sourced_points_ledger[\s\S]*update users u set points/);
     expect(containing("pay_crowd_sourced_points\"")).toEqual(["lib/crowdSourced/server/points.ts"]);
-    expect(containing("payGame(").filter((f) => f !== "lib/crowdSourced/server/points.ts")).toEqual(["lib/crowdSourced/server/service.ts"]);
+    expect(containing("payGame(").filter((f) => f !== "lib/crowdSourced/server/points.ts")).toEqual(["lib/crowdSourced/server/cleanup.ts", "lib/crowdSourced/server/service.ts"]);
     const game = code.filter((f) => /crowd-?sourced/i.test(f));
     for (const f of game) expect(read(f), f).not.toMatch(/from\("users"\)|creditSeasonalPoints|pay_pickem_points/);
   });

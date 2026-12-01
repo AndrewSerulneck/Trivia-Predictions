@@ -15,6 +15,7 @@ const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql"
 const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
 const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
 const CLEANUP = "supabase/migrations/20261130235000_crowd_sourced_cleanup.sql";
+const NEW_FACES = "supabase/migrations/20261201140000_crowd_sourced_new_faces.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
@@ -55,6 +56,7 @@ const setup = async (db) => {
   await db.exec(read(VERDICTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(POINTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(CLEANUP).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(NEW_FACES).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -349,11 +351,11 @@ async function run() {
       const ended = async (regulars, walkIns, over = {}) => {
         made += 1;
         const game = id(5000 + made);
-        const { winners = ["regulars"], reason = "played", boards = 5, gone = [], away = [], at = "2030-06-10T20:00:00Z", phase = "complete", scope = "p1" } = over;
+        const { winners = ["regulars"], reason = "played", boards = 5, gone = [], away = [], at = "2030-06-10T20:00:00Z", phase = "complete", scope = "p1", answers = null } = over;
         const seats = [...regulars.map((n) => [n, "regulars"]), ...walkIns.map((n) => [n, "walk_ins"])];
         const summary = {
           phase, reason, winners, scores: { regulars: 50, walk_ins: 40 }, boardsFinished: boards, bestRound: { regulars: 88, walk_ins: 61 },
-          seats: seats.map(([n, team]) => ({ id: `s${n}`, team, left: gone.includes(n), away: away.includes(n) })),
+          seats: seats.map(([n, team]) => ({ id: `s${n}`, team, left: gone.includes(n), away: away.includes(n), ...(answers ? { answers: answers[n] ?? 0 } : {}) })),
         };
         await db.query(
           `insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, summary, ended_at)
@@ -468,6 +470,23 @@ async function run() {
       await pay(g);
       assert.deepEqual([(await paid(second))[101], (await paid(g))[101]], ["20 win won", "0 same_opponents won"], "paid out of order: still one of the two");
 
+      // An extra phone on the other side makes it a new game only if its player answered (CR1.2, F5). These run with
+      // `answers` in the summary; everything above is what a game that ended before they were counted is paid.
+      const said = (d, h, answers, over = {}) => ({ ...on(d, h), answers, ...over });
+      assert.deepEqual(await payAll([101], [102], said("20", 10, {})), { 101: "20 win won", 102: "5 finish" }, "the first time, even if nobody answered");
+      assert.deepEqual(await payAll([101], [102, 104], said("20", 11, { 101: 4, 102: 4 })), { 101: "0 same_opponents won", 102: "0 same_opponents", 104: "5 finish" }, "a silent new face isn't one");
+      assert.equal((await payAll([101], [102, 104], said("20", 12, { 101: 4, 104: 1 }, { gone: [104] })))[101], "20 win won", "one answer is enough, also from someone who left");
+      assert.equal((await payAll([101], [102, 104], said("20", 13, { 101: 4, 104: 1 })))[101], "0 same_opponents won", "and now they've met");
+      assert.equal((await payAll([101], [105], said("20", 14, { 101: 4 })))[101], "20 win won", "nobody there has been met: not the same opponents");
+      await payAll([101], [102], on("21", 10));
+      assert.equal((await payAll([101], [102, 104], on("21", 11)))[101], "20 win won", "ended before answers were counted: as it was");
+      g = await ended([101], [102, 105], said("22", 11, { 101: 1, 102: 1 }));
+      await payAll([101], [102], said("22", 10, { 101: 1, 102: 1 }));
+      await db.query(`update crowd_sourced_games set summary = jsonb_set(summary, '{seats}', (select jsonb_agg(e) from jsonb_array_elements(summary -> 'seats') e where e ->> 'id' <> 's105')) where id = $1`, [g]);
+      await pay(g);
+      assert.equal((await paid(g))[101], "0 same_opponents won", "a seat the game doesn't know answered nothing");
+      assert.deepEqual((await rows(`select grantee from information_schema.role_routine_grants where routine_name in ('pay_crowd_sourced_points', 'crowd_sourced_cleanup') and grantee in ('anon', 'authenticated', 'PUBLIC')`)), [], "only the server may call either");
+
       // One account at two bars is one player.
       await db.exec(`reset role; insert into accounts values ('${id(801)}'), ('${id(802)}');
         update users set account_id = '${id(801)}' where id in ('${id(110)}', '${id(128)}');
@@ -538,13 +557,14 @@ async function run() {
     // ── The hourly cleanup: typed text goes a day after the game, at a bar where nobody plays any more ────────────
     {
       const cleanup = () => call(db, "crowd_sourced_cleanup");
+      const swept = async () => { const { closed, erased } = await cleanup(); return { closed, erased }; };
       const game = (n) => one(`select version, phase, phase_key, deadline_ms, state, content, suggestions, summary, board_ids, ended_at is not null as ended
         from crowd_sourced_games where id = $1`, [id(900 + n)]);
       const all = () => rows(`select * from crowd_sourced_games order by id`);
       await advanceClock(db, 48 * 3_600_000);
       await cleanup();
       const before = await all();
-      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 }, "a run with nothing to do changes nothing");
+      assert.deepEqual(await swept(), { closed: 0, erased: 0 }, "a run with nothing to do changes nothing");
       assert.deepEqual(await all(), before);
 
       const H = 3_600_000;
@@ -567,11 +587,11 @@ async function run() {
 
       await advanceClock(db, 23 * H);
       const early = await all();
-      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 }, "not before a day");
+      assert.deepEqual(await swept(), { closed: 0, erased: 0 }, "not before a day");
       assert.deepEqual(await all(), early);
       await touch(62, c);
       await advanceClock(db, 2 * H);
-      assert.deepEqual(await cleanup(), { closed: 2, erased: 1 });
+      assert.deepEqual(await swept(), { closed: 2, erased: 1 });
 
       const { ended: over, ...finished } = await game(60);
       assert.ok(over);
@@ -594,7 +614,7 @@ async function run() {
 
       await touch(64, b);
       await advanceClock(db, 25 * H);
-      assert.deepEqual(await cleanup(), { closed: 2, erased: 0 });
+      assert.deepEqual(await swept(), { closed: 2, erased: 0 });
       assert.equal((await one(`select count(*)::int as n from crowd_sourced_games where state is not null`)).n, 0, "nothing typed is left anywhere");
       await db.exec(`reset role`);
 
@@ -603,9 +623,47 @@ async function run() {
       assert.equal(await create(65, d, "HHHH"), "created");
       await db.exec(`reset role`);
       await db.query(`delete from users where id = $1`, [id(d)]);
-      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 });
+      assert.deepEqual(await swept(), { closed: 0, erased: 0 });
       await advanceClock(db, 25 * H);
-      assert.deepEqual(await cleanup(), { closed: 1, erased: 0 });
+      assert.deepEqual(await swept(), { closed: 1, erased: 0 });
+    }
+
+    // ── The hourly cleanup names the finished games nobody paid (CR1.2, F6) ──────────────────────────────────────
+    {
+      await db.exec(`reset role; insert into venues values ('u1', false)`);
+      for (const n of [651, 652]) await db.query(`insert into users values ($1, 'u1', $2, null)`, [id(n), `unpaid${n}`]);
+      const at = async (hoursAgo) => (await one(`select public.test_now() - make_interval(hours => $1) as t`, [hoursAgo])).t;
+      const over = async (n, hoursAgo, phase = "complete") => {
+        await db.query(`insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, summary, ended_at)
+          values ($1, 'u1', 'BCDF', 'k', '{}', 9, $2, 'x', $3, $4)`, [id(n), phase, { phase, winners: ["regulars"], boardsFinished: 5, bestRound: {},
+          seats: [{ id: "s651", team: "regulars", left: false, away: false, answers: 1 }, { id: "s652", team: "walk_ins", left: false, away: false, answers: 1 }] }, await at(hoursAgo)]);
+        for (const [user, team] of [[651, "regulars"], [652, "walk_ins"]]) {
+          await db.query(`insert into crowd_sourced_seats (game_id, seat_id, user_id, venue_id, team, live) values ($1, $2, $3, 'u1', $4, false)`, [id(n), `s${user}`, id(user), team]);
+        }
+      };
+      const unpaid = async () => (await call(db, "crowd_sourced_cleanup")).unpaid.filter((x) => x >= id(6000) && x < id(6100));
+      const pay = (n) => call(db, "pay_crowd_sourced_points", { p_game_id: id(n), p_user_id: null });
+      await over(6001, 2);
+      await over(6002, 100);
+      await over(6003, 3, "abandoned");
+      await over(6004, 24 * 7 + 1);
+      await over(6005, 24 * 7 - 1);
+      assert.deepEqual(await unpaid(), [id(6005), id(6002), id(6001)], "finished, unpaid, of the last week, oldest first");
+      await pay(6002);
+      assert.deepEqual(await unpaid(), [id(6005), id(6001)]);
+      await db.query(`delete from crowd_sourced_points_ledger where game_id = $1 and user_id = $2`, [id(6002), id(652)]);
+      assert.deepEqual(await unpaid(), [id(6005), id(6002), id(6001)], "one player without a row is enough");
+      for (const n of [6001, 6002, 6005]) await pay(n);
+      assert.deepEqual(await unpaid(), []);
+      for (let i = 0; i < 25; i += 1) await over(6010 + i, 50 - i);
+      const twenty = await call(db, "crowd_sourced_cleanup");
+      assert.equal(twenty.unpaid.length, 20, "20 at a time");
+      // Finding them reads the small index, not every game there ever was.
+      await db.exec(`analyze crowd_sourced_games; set enable_seqscan = off`);
+      const plan = (await rows(`explain select g.id from crowd_sourced_games g where g.phase = 'complete' and g.ended_at > now() - interval '7 days' order by g.ended_at, g.id limit 20`))
+        .map((r) => r["QUERY PLAN"]).join();
+      assert.match(plan, /crowd_sourced_games_complete_idx/);
+      await db.exec(`reset enable_seqscan; delete from venues where id = 'u1'`);
     }
 
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────

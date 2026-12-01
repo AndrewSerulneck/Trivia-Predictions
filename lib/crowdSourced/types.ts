@@ -49,6 +49,8 @@ export interface Seat {
   away: boolean;
   /** Turns in a row lost to the clock. */
   timeouts: number;
+  /** Answers sent that counted as sent. Missing in a game that began before they were counted. */
+  answers?: number;
 }
 
 export interface Submission {

@@ -157,7 +157,7 @@ vi.mock("@/lib/rateLimit", () => ({
   pruneSignupAttempts: vi.fn(async () => 7),
 }));
 
-const cleanUpGames = vi.hoisted(() => vi.fn(async (): Promise<{ closed: number; erased: number } | null> => ({ closed: 0, erased: 0 })));
+const cleanUpGames = vi.hoisted(() => vi.fn(async (): Promise<{ closed: number; erased: number; paid: number; unpaid: number } | null> => ({ closed: 0, erased: 0, paid: 0, unpaid: 0 })));
 vi.mock("@/lib/crowdSourced/server/cleanup", () => ({ cleanUpGames }));
 
 import { GET, POST } from "@/app/api/cron/signup-sweep/route";
@@ -272,12 +272,24 @@ describe("/api/cron/signup-sweep — the gate", () => {
 });
 
 describe("/api/cron/signup-sweep — Crowd Sourced's cleanup rides along", () => {
-  beforeEach(() => void cleanUpGames.mockReset().mockResolvedValue({ closed: 1, erased: 2 }));
+  beforeEach(() => void cleanUpGames.mockReset().mockResolvedValue({ closed: 1, erased: 2, paid: 0, unpaid: 0 }));
 
   it("runs once a run, whether or not the game is switched on", async () => {
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
     expect((await run()) as unknown).toMatchObject({ ok: true, crowdSourced: { closed: 1, erased: 2 }, attemptsPruned: 7 });
     expect(cleanUpGames).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in the log when it paid, or couldn't", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    cleanUpGames.mockResolvedValue({ closed: 0, erased: 0, paid: 0, unpaid: 2 });
+    await run();
+    expect(log).toHaveBeenCalledWith("[CrowdSourced] cleanup closed=0 erased=0 paid=0 unpaid=2");
+    cleanUpGames.mockResolvedValue({ closed: 0, erased: 0, paid: 0, unpaid: 0 });
+    log.mockClear();
+    await run();
+    expect(log.mock.calls.flat().join()).not.toContain("[CrowdSourced]");
+    log.mockRestore();
   });
 
   it("not being able to run stops nothing else", async () => {
