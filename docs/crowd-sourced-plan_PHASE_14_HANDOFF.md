@@ -76,7 +76,8 @@ Plan §2, D78–D83, all planning's. Andrew has answered none. D77's "no prize w
   what it sends, and `/rules`. No page errors, nothing under 12 px, nothing scrolls sideways. WebKit draws the number
   list 24 px high: the wizard's existing inline select, unchanged. `/verify`'s own steps need the shared production
   database, so they weren't run.
-- The pictures and Reel, in both engines, by eye. Andrew hasn't seen them.
+- Share to social, by eye: the Reel's frames in Chromium and WebKit, the Post and Story in Chromium only (WebKit drew them
+  without error; nobody looked). Andrew hasn't seen any of them.
 - **Not verified:** production (migrations not applied); PostgREST's embedded read in `nightResults.ts` (the adapter is tested with it
   stubbed); two sweeps on two real connections (PGlite has one; `award_cycle_winner`'s lock is the existing one); the
   Partner Dashboard itself with the switch on; a real coupon; a screen reader; phones.
