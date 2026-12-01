@@ -799,6 +799,71 @@ describe("the points", () => {
     expect(await query(`select 1 from notifications`)).toHaveLength(3);
   });
 
+  /** The same two people three times, the second and third with somebody else on player 2's side. */
+  const thrice = async (extraDoes: { afterStart?: "leave"; inClosing?: "answer, then leave" }): Promise<string[][]> => {
+    const out: string[][] = [];
+    for (const extra of [0, 5, 6]) {
+      const table = await seatPlayers([1], extra ? [2, extra] : [2]);
+      await startGame(table);
+      if (extra && extraDoes.afterStart) await api.act(extra, table.id, { type: "leave" });
+      const { phaseKey } = await runUntil(table, (v) => v.phase === "closing");
+      if (extra && extraDoes.inClosing) {
+        expect((await api.act(extra, table.id, { type: "submit", phaseKey, submissionId: `x${extra}`, text: "something" })).body.changed).toBe(true);
+        await api.act(extra, table.id, { type: "leave" });
+      }
+      await api.act(1, table.id, { type: "submit", phaseKey, submissionId: "w", text: (await secretBoards(table.id))[5].answers[0].label });
+      await runUntil(table, (v) => v.phase === "complete");
+      out.push((await ledger(table.id)).filter((row) => /^[12]:/.test(row)));
+    }
+    return out;
+  };
+  const FIRST = ["1: 20 win", "2: 5 finish"];
+  const AGAIN = ["1: 0 same_opponents", "2: 0 same_opponents"];
+
+  it("can't be had again from the same people by seating someone who leaves right after Start (F5)", async () => {
+    expect(await thrice({ afterStart: "leave" })).toEqual([FIRST, AGAIN, AGAIN]);
+  });
+
+  it("nor by seating someone who stays and never answers", async () => {
+    expect(await thrice({})).toEqual([FIRST, AGAIN, AGAIN]);
+  });
+
+  it("are paid again when a third player answered, even one who left afterwards", async () => {
+    // Player 2 only ever meets player 1.
+    const THIRD = ["1: 20 win", "2: 0 same_opponents"];
+    expect(await thrice({ inClosing: "answer, then leave" })).toEqual([FIRST, THIRD, THIRD]);
+  });
+
+  it("are paid by the hourly cleanup when they couldn't be at the end, once, after the text is gone (F6)", async () => {
+    const table = await seatPlayers([1], [2]);
+    world.rpcOverride = missing;
+    await playOut(table, 2);
+    const { cleanUpGames } = await import("@/lib/crowdSourced/server/cleanup");
+    expect(await cleanUpGames()).toMatchObject({ paid: 0, unpaid: 1 });
+    expect(await points(2)).toBe(0);
+    await advanceClock(26 * 3_600_000);
+    world.rpcOverride = null;
+    const [{ ended }] = await query<{ ended: string }>(`select (ended_at at time zone 'America/New_York')::date::text as ended from crowd_sourced_games where id = $1`, [table.id]);
+    expect(await cleanUpGames()).toEqual({ closed: 0, erased: 1, paid: 1, unpaid: 0 });
+    expect([await points(1), await points(2)]).toEqual([5, 20]);
+    expect(await query(`select distinct day::text as day from crowd_sourced_points_ledger`)).toEqual([{ day: ended }]);
+    expect(await cleanUpGames()).toEqual({ closed: 0, erased: 0, paid: 0, unpaid: 0 });
+    expect([await points(1), await points(2)]).toEqual([5, 20]);
+  });
+
+  it("are paid by looking at a game whose text is gone", async () => {
+    const table = await seatPlayers([1], [2]);
+    world.rpcOverride = missing;
+    await playOut(table, 2);
+    await advanceClock(26 * 3_600_000);
+    await query(`select crowd_sourced_cleanup()`);
+    world.rpcOverride = null;
+    expect((await api.view(3, table.id)).status).toBe(403);
+    expect(await points(2)).toBe(0);
+    expect(await api.view(1, table.id)).toMatchObject({ status: 404, body: { code: "gone" } });
+    expect([await points(1), await points(2)]).toEqual([5, 20]);
+  });
+
   it("say nothing while the game is on", async () => {
     const table = await seatPlayers([1], [2]);
     await startGame(table);
