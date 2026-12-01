@@ -157,6 +157,9 @@ vi.mock("@/lib/rateLimit", () => ({
   pruneSignupAttempts: vi.fn(async () => 7),
 }));
 
+const cleanUpGames = vi.hoisted(() => vi.fn(async (): Promise<{ closed: number; erased: number } | null> => ({ closed: 0, erased: 0 })));
+vi.mock("@/lib/crowdSourced/server/cleanup", () => ({ cleanUpGames }));
+
 import { GET, POST } from "@/app/api/cron/signup-sweep/route";
 import {
   AUTH_USER_FK_CONSUMERS,
@@ -265,6 +268,34 @@ describe("/api/cron/signup-sweep — the gate", () => {
     vi.stubEnv("NEXT_PUBLIC_SELF_SERVE_SIGNUP_ENABLED", "");
     const body = await run();
     expect(body.ok).toBe(true);
+  });
+});
+
+describe("/api/cron/signup-sweep — Crowd Sourced's cleanup rides along", () => {
+  beforeEach(() => void cleanUpGames.mockReset().mockResolvedValue({ closed: 1, erased: 2 }));
+
+  it("runs once a run, whether or not the game is switched on", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    expect((await run()) as unknown).toMatchObject({ ok: true, crowdSourced: { closed: 1, erased: 2 }, attemptsPruned: 7 });
+    expect(cleanUpGames).toHaveBeenCalledTimes(1);
+  });
+
+  it("not being able to run stops nothing else", async () => {
+    cleanUpGames.mockResolvedValue(null);
+    expect((await run()) as unknown).toMatchObject({ ok: true, crowdSourced: null, attemptsPruned: 7 });
+  });
+
+  it("runs even when the rest of the sweep fails", async () => {
+    const { pruneSignupAttempts } = await import("@/lib/rateLimit");
+    vi.mocked(pruneSignupAttempts).mockRejectedValueOnce(new Error("down"));
+    expect((await POST(cronRequest())).status).toBe(500);
+    expect(cleanUpGames).toHaveBeenCalledTimes(1);
+  });
+
+  it("is left out of a dry run, and of a request without the secret", async () => {
+    await run("?dryRun=1");
+    await POST(new Request("http://localhost/api/cron/signup-sweep", { method: "POST" }));
+    expect(cleanUpGames).not.toHaveBeenCalled();
   });
 });
 

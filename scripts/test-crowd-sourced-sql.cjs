@@ -14,6 +14,7 @@ const GAMES = "supabase/migrations/20261130132017_crowd_sourced_games.sql";
 const REALTIME = "supabase/migrations/20261130132019_crowd_sourced_realtime.sql";
 const VERDICTS = "supabase/migrations/20261130145805_crowd_sourced_verdicts.sql";
 const POINTS = "supabase/migrations/20261130210400_crowd_sourced_points.sql";
+const CLEANUP = "supabase/migrations/20261130235000_crowd_sourced_cleanup.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
 const DELETION = "supabase/migrations/20261008044524_player_account_deletion.sql";
@@ -53,6 +54,7 @@ const setup = async (db) => {
   await db.exec(read(REALTIME));
   await db.exec(read(VERDICTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(POINTS).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(CLEANUP).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -533,6 +535,79 @@ async function run() {
     await db.query(`delete from venues where id = 'v1'`);
     assert.equal((await one(`select count(*)::int n from crowd_sourced_games where host_venue_id = 'v1'`)).n, 0, "deleting a venue works");
 
+    // ── The hourly cleanup: typed text goes a day after the game, at a bar where nobody plays any more ────────────
+    {
+      const cleanup = () => call(db, "crowd_sourced_cleanup");
+      const game = (n) => one(`select version, phase, phase_key, deadline_ms, state, content, suggestions, summary, board_ids, ended_at is not null as ended
+        from crowd_sourced_games where id = $1`, [id(900 + n)]);
+      const all = () => rows(`select * from crowd_sourced_games order by id`);
+      await advanceClock(db, 48 * 3_600_000);
+      await cleanup();
+      const before = await all();
+      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 }, "a run with nothing to do changes nothing");
+      assert.deepEqual(await all(), before);
+
+      const H = 3_600_000;
+      const start = async (n, user, code) => {
+        assert.equal(await create(n, user, code), "created");
+        assert.equal(await commit(n, 2, stateOf(3, [seat(user)], "turn"), null, { content: { boards: ["hidden"] }, boardIds: ["cs-101"] }), "committed");
+        assert.equal(await call(db, "crowd_sourced_save_suggestions", { p_game_id: id(900 + n), p_expected_rev: 0, p_log: { items: ["typed"] } }), true);
+      };
+      const [a, b, c, d] = [501, 502, 503, 504];
+      await db.exec(`reset role`);
+      await db.exec(`insert into venues values ('v9', false)`);
+      for (const n of [a, b, c, d]) await db.query(`insert into users values ($1, 'v9', $2, null)`, [id(n), `player${n}`]);
+      await db.exec(`set role service_role`);
+      await start(60, a, "BBBB"); // will finish
+      await start(61, b, "CCCC"); // nobody will come back
+      await start(62, c, "DDDD"); // somebody will look in
+      assert.equal(await create(63, d, "FFFF"), "created"); // a lobby nobody will start
+      const summary = { phase: "complete", winners: ["regulars"] };
+      assert.equal(await commit(60, 3, stateOf(4, [seat(a)], "complete"), null, { summary, boardIds: ["cs-101"] }), "committed");
+
+      await advanceClock(db, 23 * H);
+      const early = await all();
+      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 }, "not before a day");
+      assert.deepEqual(await all(), early);
+      await touch(62, c);
+      await advanceClock(db, 2 * H);
+      assert.deepEqual(await cleanup(), { closed: 2, erased: 1 });
+
+      const { ended: over, ...finished } = await game(60);
+      assert.ok(over);
+      assert.deepEqual(finished, {
+        version: 4, phase: "complete", phase_key: "complete:1", deadline_ms: null, state: null, content: null, suggestions: null, summary, board_ids: ["cs-101"],
+      }, "a finished game keeps its result and loses what was typed");
+      for (const n of [61, 63]) {
+        const g = await game(n);
+        assert.deepEqual([g.phase, g.ended, g.state, g.content, g.suggestions, g.summary], ["abandoned", true, null, null, null, { phase: "abandoned" }], "closed and emptied");
+      }
+      assert.equal((await game(61)).version, 4, "a phone that comes back is told something changed");
+      assert.deepEqual([(await touch(61, b)).ended, (await load(61, b)).state], [true, null]);
+      assert.deepEqual(await seatRows(61), [`s${b}:regulars:gone`]);
+      assert.equal(await commit(61, 3, stateOf(4, [seat(b)], "turn")), "over", "and can't go on");
+      assert.equal(await call(db, "pay_crowd_sourced_points", { p_game_id: id(961), p_user_id: id(b) }), null, "nobody is paid for it");
+      const kept = await game(62);
+      assert.deepEqual([kept.ended, kept.phase, kept.state !== null, kept.suggestions !== null], [false, "turn", true, true], "a game someone is in is left alone");
+      assert.deepEqual(await seatRows(62), [`s${c}:regulars:live`]);
+      assert.equal(await create(64, b, "GGGG"), "created", "their player can sit down somewhere else");
+
+      await touch(64, b);
+      await advanceClock(db, 25 * H);
+      assert.deepEqual(await cleanup(), { closed: 2, erased: 0 });
+      assert.equal((await one(`select count(*)::int as n from crowd_sourced_games where state is not null`)).n, 0, "nothing typed is left anywhere");
+      await db.exec(`reset role`);
+
+      // Its only player has just deleted their account: no seat left to say when anyone was there, but it was today.
+      await db.exec(`set role service_role`);
+      assert.equal(await create(65, d, "HHHH"), "created");
+      await db.exec(`reset role`);
+      await db.query(`delete from users where id = $1`, [id(d)]);
+      assert.deepEqual(await cleanup(), { closed: 0, erased: 0 });
+      await advanceClock(db, 25 * H);
+      assert.deepEqual(await cleanup(), { closed: 1, erased: 0 });
+    }
+
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
     const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger"].map((name) => `crowd_sourced_${name}`);
     for (const table of tables) {
@@ -546,7 +621,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
-    assert.equal(functions.length, 16);
+    assert.equal(functions.length, 17);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

@@ -112,13 +112,15 @@ describe("the page", () => {
   });
 });
 
+const privacyPage = async (): Promise<string> => renderToStaticMarkup(createElement((await import("@/app/privacy/page")).default));
+
 describe("the public pages", () => {
   // What each said before the game existed, and D40's line about OpenAI, which was already there.
   const ALREADY = "Crowd Sourced; never your username or account details";
   const pages: Record<string, () => Promise<string>> = {
     rules: async () => renderToStaticMarkup(createElement((await import("@/app/rules/page")).default)),
     support: async () => renderToStaticMarkup(createElement((await import("@/app/support/page")).default)),
-    privacy: async () => renderToStaticMarkup(createElement((await import("@/app/privacy/page")).default)),
+    privacy: privacyPage,
     "delete-account": async () => renderToStaticMarkup(createElement((await import("@/app/delete-account/page")).default)),
   };
   const opened = async (load: () => Promise<{ default: () => React.ReactNode }>, button: string): Promise<string> => {
@@ -152,5 +154,18 @@ describe("the public pages", () => {
     expect(rules).toContain(`At most ${CROWD_SOURCED_POINTS.paidGamesPerDay} games a day`);
     expect(await faqs()).toContain(`Two teams of up to ${CROWD_SOURCED_RULES.teamMax} guess`);
     expect(await info()).toContain("Crowd Sourced");
+  });
+});
+
+describe("what players typed", () => {
+  it("is erased by the cron that runs every hour, and the privacy page says within what time", async () => {
+    const { crons } = JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] };
+    expect(crons).toContainEqual({ path: "/api/cron/signup-sweep", schedule: "0 * * * *" });
+    expect(read("app/api/cron/signup-sweep/route.ts")).toContain("await cleanUpGames()");
+    // What was typed must go even with the game turned off.
+    expect(read("lib/crowdSourced/server/cleanup.ts")).not.toMatch(/crowdSourced\/flags|isCrowdSourced/);
+    turn(true);
+    expect(await privacyPage()).toContain("We delete the record of who typed what within two days.");
+    expect(read("supabase/migrations/20261130235000_crowd_sourced_cleanup.sql")).toContain("interval '1 day'");
   });
 });
