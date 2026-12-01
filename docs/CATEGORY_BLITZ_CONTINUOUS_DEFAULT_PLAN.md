@@ -1,7 +1,7 @@
 # Category Blitz: Make Continuous Mode the Universal Default
 
 **Date:** 2026-07-15
-**Status:** Phases 1–5 implemented in the working tree; Phase 6 verification underway. Migration files written but NOT yet applied to the DB (blocked by the unrelated broken NFL migration `20260715000200` — apply `20260715120000_deactivate_category_blitz_schedules.sql` in isolation, same as the continuous-mode migrations).
+**Status:** CR2.6 (a nit from Crowd Sourced's review, below) awaits Andrew's OK. Phases 1–5 implemented in the working tree; Phase 6 verification underway. Migration files written but NOT yet applied to the DB (blocked by the unrelated broken NFL migration `20260715000200` — apply `20260715120000_deactivate_category_blitz_schedules.sql` in isolation, same as the continuous-mode migrations).
 **Goal:** Category Blitz runs on an endless randomized loop at every venue with zero admin setup. Retire the scheduling flow (start/end time, "number of rounds") for Category Blitz entirely.
 
 ---
@@ -80,6 +80,25 @@ Total is roughly a day of focused work. Phase 1 is the critical path — once it
 
 
 ---
+
+## Remedial phases from reviews
+
+| Phase | What | Model / effort | Why this model | Status |
+|---|---|---|---|---|
+| CR2.6 | A night after the clocks go forward is found past midnight (F26 of `docs/crowd-sourced-plan.md`) | Sonnet 5.5 / medium | Small, well specified, pure code with a test | **Awaiting Andrew's OK** |
+
+### CR2.6 — Step by calendar day
+Found by Crowd Sourced's review CR2, 2026-12-01; pre-existing, a nit. `listScheduleWindowOccurrences`
+(`lib/categoryBlitzScheduleTime.ts`) looks at the days around "now" in steps of 24 hours. The day the clocks go forward has 23, so seen
+from 12:10 AM the next morning, that Sunday is skipped: a window that began there after 10:30 PM isn't found (nor, seen from 11:30 PM
+on the Saturday, is Sunday). Used by Category Blitz schedules, Crowd Sourced game nights, and Live Trivia's and the owner page's
+"upcoming"; Category Blitz itself is continuous, so only the others can notice.
+1. Build each probe day from the local date of "now" plus `offset` days (`Date.UTC(year, month - 1, day + offset)` read back as a date and
+   a weekday), not from `now + offset * 24 h`. A date can't repeat or be skipped. Nothing else changes: same range (−7…+14), same
+   wall-clock start, same skip of occurrences before the stored start.
+2. **Must fail first**, in the function's own test file: daily at 11 PM and 11:30 PM, New York, Chicago, Denver and Los Angeles, seen at 12:05 AM on
+   2027-03-15 → the window of 2027-03-14 is there; seen at 11:30 PM on 2027-03-13 → 2027-03-14 is there; on 2026-11-01 no date is there twice.
+   Phoenix as the control. Probe O in `docs/crowd-sourced-plan_CR2_PROBES.md` is a starting point.
 
 ## Standing rules (moved from CLAUDE.md, 2026-11-03)
 

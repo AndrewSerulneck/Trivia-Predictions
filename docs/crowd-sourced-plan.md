@@ -12,7 +12,10 @@ and measured what is left of F2 (F13). **CR1.2 fixed F5 and F6** (2026-12-01, `a
 **Phases 13 and 14 (game nights, their Prize and Share to social, built off) done 2026-12-01** on `feat/crowd-sourced-prize`,
 which holds `feat/crowd-sourced-nights`. Their two migrations are **not applied** (the database refused the connection on
 2026-12-01). Handoffs: `docs/crowd-sourced-plan_PHASE_14_HANDOFF.md` (latest), then 13.
-**Next:** CR2 (review of 13 and 14), under way. **Andrew:** OK CR1.3 and CR1.5; survey answers any
+**CR2 (code review of 13 and 14) done 2026-12-01:** 14 things (F14–F27), seven of them important: Prizes lost, paid twice, or
+won by one person with two phones. None is live, because game nights are off. The fixes are **CR2.1–CR2.5, which await Andrew's OK**; all come
+before the prize switch goes on, and none holds up the game's launch. Handoff: `docs/crowd-sourced-plan_PHASE_CR2_HANDOFF.md`.
+**Next:** CR2.1 or CR1.3, once Andrew says go. **Andrew:** OK CR1.3, CR1.5 and CR2.1–CR2.5, with two choices (§10); survey answers any
 time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -151,7 +154,12 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2–CR1.5, 40 boards |
 | 13 | Scheduled game nights, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
-| CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
+| CR2 | Code review of Phases 13–14. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prizes | 14 |
+| CR2.1 | A partner's change never costs players their Prize (F14, F15, F16, F25) | Agent | Opus 5.5 / high | Migration, locks, Prizes | **Andrew's OK** |
+| CR2.2 | Only people who play count; a minimum is required (F18, F21, F22) | Agent | Opus 5.5 / high | Migration; decides who gets a Prize | **Andrew's OK and choice (b)**, CR1.2 (done) |
+| CR2.3 | A quiet room doesn't end the night, nor leave a team out (F19, F27) | Agent | Opus 5.5 / high | Shared night engine; decides who can win | **Andrew's OK** |
+| CR2.4 | The sweep: never two Prizes for one, never stuck, old Prizes end (F17, F23, F24) | Agent | Opus 5.5 / high | Prize money path | **Andrew's OK** |
+| CR2.5 | What a team must have played to win the Prize (F20) | Agent | Opus 5.5 / high | Decides who gets a Prize | **Andrew's OK and choice (a)**, CR2.2 |
 | 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 
@@ -404,7 +412,9 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 the team playing the extra game has nothing to gain by scoring (D70); an opponent who walks out lifts a team that was
 doing badly up to its own average (D72); a phone that left the bar keeps its place until it has to answer, which needs
 the bar; with two teams only, games 2 and 3 pay no venue points (the same-opponents rule, D18); a losing team can quit to
-cost the winners their Prize (D78); a Prize with "no minimum" at a quiet bar can be won by one group of friends.
+cost the winners their Prize (D78); a Prize with "no minimum" at a quiet bar can be won by one group of friends. **CR2 measured
+them:** F18 (even one person with two phones wins), F20 (one walkout or a Wi-Fi drop and nobody gets the Prize). Nothing can stop
+a friendly team from playing badly on purpose.
 
 ## 10. Open questions for Andrew
 
@@ -412,9 +422,14 @@ cost the winners their Prize (D78); a Prize with "no minimum" at a quiet bar can
    its phones shut, the other team waits up to one question longer to be given the win.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
+0. **CR2.1–CR2.5:** OK to make the fixes? Two choices follow the recommendation unless you say otherwise:
+   (a) **A team wins two games, and the third team walks out on it** (or the bar's Wi-Fi drops). Today nobody at the bar gets the
+   Prize. Recommended: the winners get it if they finished two of their three games and didn't walk out of any. The reason for
+   today's rule doesn't hold: friends who want to hand over a win just play badly to the end, which counts today and scores more.
+   (b) **A Prize with no minimum can be won every week by one person with two phones.** Recommended: a Crowd Sourced Prize must
+   have a minimum, 6 people to start with, and only people who answered count.
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member, the extra game
-   (D70), the average after a walkout (D72) and 90 minutes (D71)? **And D78:** a team is losing its third game and quits. Do
-   the winners still get their Prize? Today: no. "Yes" protects them, but two groups of friends could fake a win.
+   (D70), the average after a walkout (D72) and 90 minutes (D71)? (D78 is now choice (a) above.)
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
 
 **Later (not blocking):**
@@ -826,8 +841,139 @@ adapter, `PromoGameId`, `PROMO_THEMES`. On screen: Prize, never Reward. The owne
 risqué. Read the Standing rules of `docs/rewards-system-plan.md`, `docs/partner-results-page-plan.md`,
 `docs/partner-social-promo-plan.md` and `docs/game-themes-plan.md`. Official rules text: `/rules`.
 
-### CR2 — Review of Phases 13–14
-As CR1, focused on prize eligibility, collusion, double award, occurrence dates and time zones.
+### CR2 — Review of Phases 13–14 (done 2026-12-01)
+Looked hardest at: who gets a Prize, cheating, paying twice, a partner's changes, dates and time zones. Nothing is live, so nothing
+was shipped early. *Proven* = made to happen on the real routes, the real night SQL, the real sweep and the real
+`award_cycle_winner` (PGlite; only the campaigns stubbed). The tests and which shows what:
+`docs/crowd-sourced-plan_CR2_PROBES.md`. The code reviewed is `9736adb4`; the probes ran with CR1.2 (`a8d317b7`) in the tree.
+
+| # | Finding | Where | Origin | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F14 | **Prize lost.** A partner who changes the date or time while a night is being played ends it for the players, with no warning | `lib/nightPrizeCascade.ts:50` (the guard only runs when the change would end the Prize), `nights/night.ts` `followCalendar` | introduced (13, 14) | important | Proven three ways. In the third game, "starts next week" → the night ends as *cancelled* with everything played: nobody paid (B), and a one-off's Prize is gone (B2). In the second, "two hours earlier from next week" → over at once with two games each: nobody paid (C) | While a night with a Prize is open past the doors, only the title can change | CR2.1 |
+| F15 | **Prize lost.** A one-off night moved to another date after one person sat down | `lib/nightPrizeAwards.ts:67` (spends a one-off whatever the outcome) | introduced (14) | important | Proven. One team came, the partner moved it a week. The waiting room is *cancelled*, the sweep retires the Prize without a word (D81 says a new time keeps it), and next week's winners get nothing (A). Moved back the same day, it can't be opened at all: the evening counts as done (K2, K) | A cancelled night spends nothing; one that never had a game doesn't use up its evening | CR2.1 |
+| F16 | **Prize lost.** A night that starts between the check and the write | `lib/nightPrizeCascade.ts:50-55` | introduced (14) | important, unlikely | Proven (D): not refused, the Prize retired, the round being played finishes and pays nobody | Check and write in one database function, under the night's lock | CR2.1 |
+| F17 | **Paid twice.** One sweep that sees two nights of one single-night Prize pays both | `lib/nightPrizeAwards.ts:90-97` | introduced (14) | important, unlikely | Proven (V): maximum 1, two people paid. The bar's Prizes are read once a run, so a Prize spent on the first night still looks active for the second. Needs the first night unpaid when the second ends (sweep failing for that bar, or the night moved a week on) | Remember what this run has spent (Live Trivia's sweep does: `spentCampaignIds`) | CR2.4 |
+| F18 | **Cheating.** A seat counts as playing, answered or not | `20261201150000` `crowd_sourced_night_commit` (`games + 1` at the start), `lib/crowdSourcedPrizes.ts:67,86` | introduced (13, 14) | important | Proven. One person with two phones, the second only left open: three games "played", 600–0 each, Prize won, in under half an hour, every week (Y, real games to the end). Minimum of 10 met by two people and eight phones that sat down and were shut (E). Gone home in game 2 without tapping Leave: paid; tapped Leave: not (F) | Count a game for somebody only if they answered in it; require a minimum | CR2.2 |
+| F19 | **Prize lost.** Between rounds, two minutes with nobody looking ends the night | `nights/night.ts` `betweenRounds` (`gaveUp`) | introduced (13) | important | Proven (U). After round 2 everybody's phone is away for 2 min 10 (Wi-Fi, or a pocket): the first one back ends the night on the spot, and the other, a second later, is told it's over. Nobody has three games: no Prize. The night's own version of F2 | Two minutes from when a team is first seen missing, starting again after a gap nobody watched | CR2.3 |
+| F20 | **Prize lost.** One walkout, one Wi-Fi drop or one late team, and nobody at the bar wins | `lib/crowdSourcedPrizes.ts:83-84` (D78), `nights/standings.ts` `credited` | introduced (14), by design | important; **Andrew's choice (a)** | Proven. Winners at 900, their last opponent shuts a phone: nobody (T). Two minutes without Wi-Fi in one game: nobody (J). A team lifted to first by its average after a walkout can't collect, and blocks the team that finished all three (R). So does a team that came late (S). D78's reason doesn't hold: a thrown game "played to the end" counts and scores more than a walkout (Y) | Two finished, none walked out of; first team that qualifies | CR2.5 |
+| F21 | Sitting down early on one team reserves a Prize on another | `lib/crowdSourcedPrizes.ts:92` (`joinedAtMs`) | introduced (14) | minor | Proven (G). Sat alone at the doors, played nothing, joined the leaders after round 1: takes the last Prize from somebody who played all three | Most games first, then the earliest | CR2.2 |
+| F22 | A loser who deletes their account after the night can cost the winners theirs | `20261201170000` `crowd_sourced_nights_unpaid` (counts live member rows) | introduced (14) | minor | Proven (H): the count falls below the minimum before the sweep | Count from the games, which keep their seats | CR2.2 |
+| F23 | One night that can't be read stops every other night from ending, and partners elsewhere from changing theirs | `server/nights.ts` `settleDueNights` (no catch per night), `lib/nightPrizeCascade.ts:52-53` | introduced (13, 14) | minor | Proven (I): the oldest night throws, so none after it is settled, run after run; and a partner at another bar is told "Couldn't pay this game's prizes first" | Catch per night; a partner's change waits only for their own bar | CR2.4 |
+| F24 | A single night's Prize outlives its night | `lib/nightPrizeSlots.ts:15`, `lib/nightPrizeAwards.ts` | introduced (14) | minor | Proven. Nobody opened the page that night: no night row, so the Prize stays on Venue Home and the TV for good (L). And a Prize can be created for a night that has already begun: it can't be won, and stays for good (M, Q) | The wizard leaves out a one-off that has begun; the sweep retires what has passed | CR2.4 |
+| F25 | Ending the Prize before the sweep takes it from winners | `lib/ownerCompetitions.ts` `deleteOwnerCompetition` | pre-existing (every Prize); worse here | minor | Proven (X). Between the last game and the sweep (5 minutes, or up to half an hour after the 90 if no phone closed the night) "Archive — stop it, winners keep theirs" pays nobody | For a game-night Prize: pay first, and refuse while its night is being played | CR2.1 |
+| F26 | On the night clocks go forward, a night that starts after 10:30 PM isn't offered past midnight | `lib/categoryBlitzScheduleTime.ts` `listScheduleWindowOccurrences` (steps of 24 hours) | pre-existing | nit | Proven (O), four zones, 2027-03-14: somebody new can't join until it ends; players already in it aren't affected | Step by calendar day | **in `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md`**, CR2.6 |
+| F27 | A team whose phones were all locked for 45 s at the start of a round waits it out | `nights/night.ts` `teamIsHere` against `seatWithinMs` | introduced (13) | minor | Proven (W). Seats are kept for three minutes ("a trip to the bar isn't leaving") but a team exists only if one phone was seen within 45 s, the length of the break itself. It sits out 15 minutes, and may run out of evening for its third game | Hold the round up to 30 s for such a team | CR2.3 |
+
+**Checked and sound:** one Prize per person per night (ledger key) and the maximum, under `award_cycle_winner`'s lock; two sweeps at
+once; a sweep that dies half-way; a Prize at another bar, night, weekday or game; a Prize made after the start; the weekday in the
+Prize against the night's own date in four zones over 400 days (P); nights past midnight; a cycle key that can't change once a
+night is over; nobody playing for two teams, joining a night's game by its code or switching sides; a stale or deleted member
+at a round's start; pairings a team can't choose; the night's view (no seed, no answers, no user ids); grants and row security;
+Share to social naming a Prize only for the schedule it is pinned to (for a series of several nights the day is
+only in its how-to-win words, as for Live Trivia); Results; both switches off.
+
+**Plausible, unverified:**
+- Two sweeps, and a round starting while its player deletes their account, on two real connections. By reading: safe. Award counts after
+  taking its lock; the round and the deletion take rows in the same order except for somebody who sits down and deletes their account at the
+  same instant, where one of the two fails and nothing is lost. Not run: downloading PostgreSQL was refused to this session.
+- `nightResults.ts`'s embedded read on a real PostgREST. By reading: one foreign key each way, so not ambiguous. Read one night once the
+  migrations are applied (Phase 12, or whoever applies them).
+
+### CR2.1 — A partner's change never costs players their Prize (awaiting Andrew's OK)
+Opus 5.5 / high. Files: one new migration, `lib/nightPrizeCascade.ts`, `lib/crowdSourced/server/schedules.ts`, `lib/ownerSchedule.ts`,
+`lib/ownerCompetitions.ts`, `lib/nightPrizeAwards.ts`, `scripts/test-crowd-sourced-sql.cjs`, `tests/night-prize-awards.test.ts`,
+`tests/api.crowd-sourced-nights.test.ts`, `tests/crowd-sourced-night-schedule.test.ts`.
+1. **One function that checks and writes** (F14, F16): `crowd_sourced_schedule_change(p_schedule_id, p_change jsonb, p_protect boolean)`,
+   SECURITY DEFINER, `service_role` only. `p_change` null = cancel. Lock the schedule row, then its open nights, `for update`. With `p_protect`,
+   if one of them is `playing` or `break`, change nothing and answer `under_way`, unless only the title differs. Otherwise write the schedule **and
+   raise the `version` of every open night by one, in the column and in `state`**, so a round that was being started from the old calendar loses
+   its compare-and-swap and reads the new one. `crowd_sourced_night_open` takes the schedule row `for share` first, so a night can't be opened in
+   between. Lock order everywhere: schedule, then night. `createNightSchedule` stays as it is.
+2. `changeNight`: protect whenever **any** active Prize is pinned to the schedule (not only one that would end), and say so with the existing
+   409 words. Title-only edits always pass. The order stays: refuse, pay what is owed, write, retire. `previewNightChange` is unchanged.
+3. **F15.** In `payPrize`, a one-off is spent only by a night whose `result.reason` is `played` or `no_show`. `cancelled` leaves it alone (a
+   schedule that is really cancelled retires its Prizes in `changeNight`).
+4. **An evening isn't used up by a night that had no game.** `crowd_sourced_night_open`: if the row for that (schedule, date) is over, has
+   no row in `crowd_sourced_night_games` and its result is `cancelled` or `no_show`, delete it and insert the new one (its members go with
+   it; nothing else refers to it). `crowd_sourced_night_here`'s `done` leaves such rows out **unless** the evening's end has passed: the caller
+   filters by end time already. A night with a game stays over for good: never two nights with games on one date.
+5. **F25.** `deleteOwnerCompetition`, for a `CROWD_SOURCED_PRIZE_DEFINITION_ID` prize only: refuse while its night is under way (same words,
+   409), else `payNightPrizes({ venueId })` first and refuse if that bar's payment failed. Other games' Prizes: unchanged (a note in
+   `docs/rewards-system-plan.md` says the same gap exists there). Don't import campaigns in a file named after the game (server contract).
+6. **Must fail first:** probes A (next week's winners are paid), B and B2 and C (refused; the night plays on and pays), D (with the real function:
+   start first → refused; change first → the start re-reads and no round begins), K2 (sits again), X (refused during, paid after). Also:
+   a title-only edit passes mid-night; a night with no Prize can still be changed mid-round, as today; another bar's night doesn't matter; two
+   changes at once. Break the SQL on purpose, as 13 and 14 did.
+7. Migration: needs `20261201150000` and `20261201170000` first. Cost: the same number of calls (one function for one update).
+
+### CR2.2 — Only people who play count (awaiting Andrew's OK and choice (b))
+Opus 5.5 / high. Files: one new migration, `lib/crowdSourcedPrizes.ts`, `lib/crowdSourced/server/nightPrizes.ts`, `lib/nightPrizeAwards.ts`, `lib/rewards.ts`
+(`createNightReward`), `components/rewards/CreateRewardWizard.tsx`, `lib/rewardDescription.ts`, `app/rules/page.tsx`, tests.
+CR1.2 already puts `answers` in each seat of a game's `summary` (`service.ts` `summaryOf`), and the hourly cleanup keeps summaries.
+1. **F18, F22.** `crowd_sourced_nights_unpaid` (replaced in a new migration) also answers, per member, `answered`: the night's games with
+   `extra_for` not their team in which `summary.seats` has their `member_id` with `answers >= 1`; and, for the night, `players`: how many different
+   member ids answered in any game, **counted from the summaries**, so a deleted account still counts. A missing `answers` reads as 0: no night has been
+   played anywhere. A game closed by the cleanup has no seats and counts for nobody. Leave `members.games` alone: Results reads it.
+2. `decideNightPrize`: `games` becomes `answered` in `isEligible`; `minPlayers` compares with `players`. Keep "left the night": all three.
+   `pointsEarned` unchanged.
+3. **F21.** Order by `answered` (most first), then `joinedAtMs`, then the id. Tied teams still take turns.
+4. **Choice (b), recommended:** `createNightReward` refuses a missing minimum (`RewardTermsError`), the wizard starts at 6 and offers no "none" for this
+   Prize; the lowest is 4 (two a side). Put the two numbers in `lib/crowdSourcedPrizes.ts`. If Andrew says no, skip this step only.
+5. Wording, kept short: the fine print ("Play at least 2…" → "Answer in at least 2 of your team's 3 games", "most games first, then first to sit
+   down"), the wizard's minimum line ("…this many players answer that night") and `/rules` (the sentences listing who wins and the minimum).
+6. **Must fail first:** probes E (below the minimum: nobody), F (player 3 unpaid, as player 4), G (`[1, 3]`), H (paid), and Y with a minimum
+   of 2 (below it). Also: one answer a game is enough; an idea isn't an answer; an answer in an extra game alone counts toward `players`, not
+   toward the member's own games; a wrong answer counts. Y with the second phone typing one letter a game still wins at a minimum of 2:
+   write that in the test's name, it is what choice (b)'s number is for.
+
+### CR2.3 — A quiet room (awaiting Andrew's OK)
+Opus 5.5 / high. Files: `lib/crowdSourced/nights/night.ts`, `shapes.ts`, `rules.ts`, tests `lib.crowdSourced.night`, `api.crowd-sourced-nights`,
+`components.crowd-sourced-night`. No migration (the state is jsonb; a night already open has none of the new fields, read as null).
+1. **F19.** `NightState.missingSince: number | null`, null when a break begins. In a break: ready → null; not ready and null → now; not
+   ready and `now > missingSince + noShowMs + awayAfterMs` (nobody asked for 45 s, so nobody was here) → now again. `gaveUp` = not ready and
+   `now >= missingSince + noShowMs`. Put nothing in `deadlineAt`: the lobby would count down to a round. A phone's heartbeat (20 s) ends it.
+   **Tried in CR2 and reverted:** U and U2 play on; U3 (one team really gone, the other watching) ends after 170 s instead of 120; every other test
+   passes except "everyone gone but one: played on without them after two minutes", whose time moves.
+2. The last round is special: when no team is owed a game the night ends at once, as today; don't touch that.
+3. **F27.** `CROWD_SOURCED_NIGHT.holdMs: seconds(30)`. When a round is due and a team that is owed a game was seen within `seatWithinMs` but not
+   within `awayAfterMs`, the round waits until that team is back or `holdMs` after `startTime`, whichever is first; set `deadlineAt` to that
+   moment so phones ask. Only one hold a round, never past `endsAt`, and only if two teams are ready without it. Before the first round too.
+4. **Must fail first:** U, W (t3 comes back 10 s late and plays; doesn't come back: starts at 30 s without it). Also: a hold can't be
+   extended by a phone that comes and goes; a team that tapped Leave is never waited for; `endsAt` still ends everything; the simulated
+   nights (100 ordinary, 250 chaotic, and 1,000 once) with bar-wide drops of 60, 130 and 300 s between rounds, none of which may end a
+   night early while two teams come back. Say in the handoff how many 5-team nights still finish inside 90 minutes, before and after.
+
+### CR2.4 — The sweep (awaiting Andrew's OK)
+Opus 5.5 / high. Files: `lib/nightPrizeAwards.ts`, `lib/crowdSourced/server/nights.ts`, `lib/nightPrizeCascade.ts`, `lib/nightPrizeSlots.ts`,
+`app/api/cron/resolve-live-trivia-winners/route.ts` (report only), tests. No migration.
+1. **F17.** A `spent` set for the run: a one-off is added to it **before** its first award and skipped afterwards, also if its own payment threw
+   (the next run retries it). **Tried in CR2 and reverted:** V pays one person; the two night-Prize test files pass.
+2. **F23.** `settleDueNights` catches per night, logs one line with the night's id, goes on, and answers `failed` too. `payNightPrizes` reports a
+   failed settle under its own scope; `changeNight` refuses only for an error of its own bar: settle errors of other bars don't count
+   (return `venueId` from `crowd_sourced_nights_due`'s ids by loading, or mark the scope; no migration needed). Twenty nights that can never be
+   read would still hold up newer ones: log it loudly, don't build more.
+3. **F24, in the wizard:** `nightSlots` leaves out a one-off whose `startTime` has passed. A repeating night stays, whatever is being played.
+4. **F24, in the sweep:** on the run in the first five minutes of each hour only, one read of the active one-off Prizes with this definition id.
+   Retire one whose schedule is gone or inactive, or ended more than `overdueMinutes` + 30 ago, if no unfinished or unchecked night of that
+   schedule exists. Use `updateChallengeCampaign({ id, isActive: false })`; never a winner. Cost: 720 small reads a month, plus one read
+   of the schedules only when there is such a Prize.
+5. **Must fail first:** V, I (both halves), L, M and Q. Also: L doesn't retire a one-off moved to a later date, one whose night is still being
+   played late, or one ended but not yet paid; switched off, still nothing is read.
+
+### CR2.5 — What a team must have played (awaiting Andrew's OK and choice (a))
+Opus 5.5 / high, after CR2.2 (same function). Files: `lib/crowdSourcedPrizes.ts`, `lib/nightPrizeAwards.ts`, `lib/crowdSourced/nights/shapes.ts` and
+`standings.ts` (one more number), `lib/rewardDescription.ts`, `app/rules/page.tsx`, D78 and §9, tests. No migration. **If Andrew keeps D78, do only step 3.**
+1. `NightStanding` gains `walkedOut`: counted games that ended as a forfeit the team didn't stay for. A night already stored has none: read as 0.
+2. **Who qualifies (recommended):** three counted games, at least two of them played to the end, none walked out of. A game both teams had
+   gone from (`abandoned`: the Wi-Fi) isn't a walkout. The team that stayed still gets its average (D72); nothing about the points changes.
+3. **Who wins it:** the best-placed team that qualifies, level teams together. Not only first place: a team that can't collect (it came late, or
+   has a walkout) must not block the one that can. The screens and Results go on showing the night's own winners; `/rules` says "the highest
+   team that played the whole night".
+4. Wording: "The team must finish all 3" → "The team must finish 2 of its 3 games and leave none"; the same in `/rules`.
+5. **Must fail first:** T, R (with c: two finished and one stayed, c now qualifies and is paid; add R2 where c has only one finished: a is paid), S (nobody
+   there has three counted games: still nobody; add S2 where a has), J (paid). Also: a team that walked out of its first game and won
+   the other two isn't paid; two forfeits aren't enough; `cancelled` and `no_show` pay nobody, as today.
+6. What this can't stop, for the handoff: friends playing badly on purpose. CR2.2's minimum is the only defence.
 
 ### Phase 15 — TV board (reserved)
 Only when Andrew says go; amends D21/D26 of `docs/fire-tv-app-plan.md`. One display mode selected only in
