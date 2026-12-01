@@ -156,10 +156,31 @@ describe("who may do what", () => {
     expect(await api.create(3)).toMatchObject({ status: 429, body: { code: "limited" } });
     expect(await api.join(3, table.code)).toMatchObject({ status: 429, body: { code: "limited" } });
     await query(`update crowd_sourced_seats set rate_calls = 120 where seat_id = $1`, [table.players[1].seatId]);
-    for (const call of everyRoute(table.id, table.code, 2).slice(3)) expect((await call()).status).toBe(429);
+    // Everything done in a game but leaving it (the third of these; its own test is below).
+    for (const call of everyRoute(table.id, table.code, 2).slice(3).filter((_, i) => i !== 2)) expect((await call()).status).toBe(429);
     expect((await api.view(1, table.id)).status).toBe(200);
     await advanceClock(61_000);
     expect((await api.view(2, table.id)).status).toBe(200);
+  });
+
+  it("never refuses a player who is leaving, however much their phone has sent (F9)", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    const { phaseKey } = await startGame(table);
+    await query(`update crowd_sourced_seats set rate_calls = 500, rate_started_at = public.test_now() where game_id = $1`, [table.id]);
+
+    for (const refused of [
+      await api.act(1, table.id, { type: "submit", phaseKey, submissionId: "a1", text: "x" }),
+      await api.act(1, table.id, { type: "start" }),
+      await api.advance(1, table.id, phaseKey),
+    ]) expect(refused).toMatchObject({ status: 429, body: { code: "limited" } });
+
+    expect((await api.act(1, table.id, { type: "leave" })).status).toBe(200);
+    expect((await api.list(1)).body.mine).toBeNull();
+
+    // Saying it again costs a read and changes nothing.
+    world.calls = [];
+    expect(await api.act(1, table.id, { type: "leave" })).toMatchObject({ status: 403, body: { code: "not_in_game" } });
+    expect(world.calls).not.toContain("crowd_sourced_commit");
   });
 
   it("fails closed when the limiter or the database is missing", async () => {

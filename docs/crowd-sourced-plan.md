@@ -1,13 +1,14 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-01): Phases 0, 2–11, 5.1, CR1 and CR1.1 done.** The game can be played start to finish and is wired into the
+**Status (2026-12-01): Phases 0, 2–11, 5.1, CR1, CR1.1 and CR1.4 done.** The game can be played start to finish and is wired into the
 site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
 cleanup, D68) are applied and checked on production. The answer judge **passes its grading gate** (5.1), with little to
 spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sourced`, not pushed.
 **CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. **CR1.1 fixed F1–F4**
-and measured what is left of F2 (F13). **CR1.2–CR1.5 await Andrew's OK** (§11). Handoffs:
-`docs/crowd-sourced-plan_PHASE_CR1.1_HANDOFF.md` (latest), then CR1.
-**Next:** CR1.2 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.2–CR1.5; survey answers any
+and measured what is left of F2 (F13); **CR1.4 fixed F9 and F10**. **CR1.2, CR1.3 and CR1.5 await Andrew's OK** (§11).
+Handoffs: `docs/crowd-sourced-plan_PHASE_CR1.4_HANDOFF.md` (latest), then CR1.1, then CR1. CR1.4 sits one commit ahead of
+`feat/crowd-sourced`, on `feat/crowd-sourced-cr14`.
+**Next:** CR1.2 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.2, CR1.3, CR1.5; survey answers any
 time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -127,9 +128,9 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4). **Done 2026-12-01** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | CR1 |
 | CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6) | Agent | Opus 5.5 / high | Points migration | **Andrew's OK** |
 | CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK** |
-| CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10) | Agent | Sonnet 5.5 / medium | Small, well specified | **Andrew's OK** |
+| CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10). **Done 2026-12-01** | Agent | Sonnet 5.5 / medium | Small, well specified | CR1 |
 | CR1.5 | A team loses by absence only when it was seen missing twice (F13) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** (a real forfeit takes up to one question longer) |
-| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2–CR1.5, 40 boards |
+| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2, CR1.3, CR1.5, 40 boards |
 | 13 | Scheduled game nights, **built off** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -371,7 +372,7 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 ## 10. Open questions for Andrew
 
-0. **CR1.2–CR1.5:** OK to make the fixes? One choice in CR1.2 follows the recommendation unless you say otherwise: a player
+0. **CR1.2, CR1.3, CR1.5:** OK to make the fixes? One choice in CR1.2 follows the recommendation unless you say otherwise: a player
    counts as a new opponent only if they answered at least once. CR1.5 has a cost: when a team really has walked out with
    its phones shut, the other team waits up to one question longer to be given the win.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
@@ -746,7 +747,11 @@ model don't change, so the paid grading gate isn't rerun.
 4. **Must fail first:** `engine.test.ts` (word list and `__proto__`) and `api.test.ts` C, C2 and H from the probes.
 5. Teammates' ideas keep only the word list: AI checks on ideas would triple the AI bill.
 
-### CR1.4 — Leaving and reconnecting (awaiting Andrew's OK)
+### CR1.4 — Leaving and reconnecting (done 2026-12-01)
+As built: both as written below. The library retries `CHANNEL_ERROR` and `TIMED_OUT` by itself (checked in the installed
+2.95.3 and against it in a browser), so only a channel that failed to open is tried again from our code. Details:
+`docs/crowd-sourced-plan_PHASE_CR1.4_HANDOFF.md`.
+
 Sonnet 5.5 / medium. No migration.
 1. **F9.** `service.ts` `opened(load)` takes whether to enforce the limit; `act` passes "no" for `leave` only. Must fail
    first: probe `api.test.ts` F (`rate_calls` 500, then leave → 200 and the seat is free). `submit`, `start`, `advance`

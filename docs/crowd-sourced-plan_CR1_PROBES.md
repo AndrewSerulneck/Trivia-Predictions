@@ -3,10 +3,10 @@
 Evidence for the CR1 findings in `docs/crowd-sourced-plan.md` §11, kept so that CR1.1–CR1.4 don't have to rebuild it. They print
 what happens instead of asserting it. To run one, save it in `tests/_cr1/` (the imports need that depth), run
 `npx vitest run tests/_cr1/<file>`, and delete the folder afterwards. Each phase turns its own scenario into a real test.
-Delete this file when CR1.4 is done.
+Delete this file when CR1.2 and CR1.3 are done.
 
 **CR1.1 (2026-12-01) turned A, B, G and `burst.test.ts` into real tests** (`tests/api.crowd-sourced.test.ts`, "nobody wins a
-game because the others weren't there to play it" and "the buzzer"). The rest are still needed by CR1.2–CR1.4.
+game because the others weren't there to play it" and "the buzzer"). CR1.4 did the same for F. The rest are still needed by CR1.2 and CR1.3.
 
 Which finding each test shows: `api.test.ts` A = F1, B = F2, C and C2 = F7, D = F6, E = F11, F = F9, G = F4, H = F8 ·
 `api2.test.ts` J = F5 (K is the control), L = F11 · `burst.test.ts` = F3 · `engine.test.ts` = F8, F7 · `more.test.ts` =
