@@ -39,8 +39,9 @@ describe("the database", () => {
   });
 
   it("is reached only by the store, the points, the cleanup, the board import and the admin panel", () => {
-    // "crowd_sourced_judge" is the cost ledger's name for the judge, not a table or function.
-    expect(containing(/["'`]crowd_sourced_(?!judge["'`])\w+["'`]/)).toEqual([
+    // Not tables or functions: "crowd_sourced_judge" is the cost ledger's name for the judge, and
+    // "crowd_sourced_challenge" the Prize's definition id.
+    expect(containing(/["'`]crowd_sourced_(?!(?:judge|challenge)["'`])\w+["'`]/)).toEqual([
       "lib/crowdSourced/server/admin.ts", "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/cleanup.ts",
       "lib/crowdSourced/server/nightStore.ts", "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/schedules.ts",
       "lib/crowdSourced/server/store.ts",
