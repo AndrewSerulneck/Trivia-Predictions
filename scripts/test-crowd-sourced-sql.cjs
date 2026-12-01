@@ -696,6 +696,9 @@ async function run() {
       assert.equal(await commit(72, 2, stateOf(3, [], "abandoned"), leaveAs(n.b)), "committed");
       assert.equal(await put(7, playing, null, [gameOf(711, "NGMM", [n.a], [n.b, 9])]), "stale_member", "a seat for somebody who isn't there");
       assert.equal(await put(7, playing, null, [gameOf(711, "NGMM", [n.a, n.c], [n.b])]), "stale_member", "or who is on the other team");
+      await db.query(`update crowd_sourced_night_members set live = false where member_id = $1`, [`s${n.c}`]);
+      assert.equal(await put(7, playing, null, [g1]), "stale_member", "or who has left");
+      await db.query(`update crowd_sourced_night_members set live = true where member_id = $1`, [`s${n.c}`]);
       assert.equal(await create(73, n.d, "NCDD"), "created");
       assert.equal(await put(7, playing, null, [g1, gameOf(712, "NCDD", [n.a], [n.b])]), "code_taken");
       assert.deepEqual([(await one(`select count(*)::int c from crowd_sourced_night_games`)).c, (await one(`select count(*)::int c from crowd_sourced_games where id = $1`, [id(711)])).c], [0, 0], "nothing of it is left");
@@ -726,6 +729,13 @@ async function run() {
       assert.equal(await call(db, "crowd_sourced_commit", { p_game_id: id(711), p_expected_version: 2, p_state: done(3), p_phase_key: "complete:9", p_deadline_ms: null, p_content: null, p_board_ids: ["b1", "b2"], p_summary: summary, p_seat: null }), "committed");
       const boards = await call(db, "crowd_sourced_night_boards", { p_night_id: N, p_tables: JSON.stringify([[`s${n.a}`], [`s${n.d}`], []]), p_days: 60 });
       assert.deepEqual([boards.last_seen.map((x) => Object.keys(x).sort()), boards.shown, boards.boards.length > 0], [[["b1", "b2"], [], []], ["b1", "b2"], true]);
+      // What the same account saw at another bar counts as seen.
+      await db.query(`insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, ended_at, started_at, board_ids)
+        values ($1, 'n2', 'NFRR', 'k', '{}', 1, 'complete', 'x', public.test_now(), public.test_now(), '{b9}')`, [id(730)]);
+      await db.query(`insert into crowd_sourced_seats (game_id, seat_id, user_id, venue_id, team, live) values ($1, 'sf', $2, 'n2', 'regulars', false)`, [id(730), id(n.far)]);
+      const again = await call(db, "crowd_sourced_night_boards", { p_night_id: N, p_tables: JSON.stringify([[`s${n.a}`], [`s${n.b}`]]), p_days: 60 });
+      assert.deepEqual(again.last_seen.map((x) => Object.keys(x).sort()), [["b1", "b2", "b9"], ["b1", "b2"]]);
+      assert.deepEqual(again.shown, ["b1", "b2"], "but the room here hasn't heard it");
       assert.deepEqual((await loadN(null)).night.games[0].summary.closingPoints, { regulars: 40, walk_ins: 20 });
 
       // The end. Points come from the game; the night only says who won.

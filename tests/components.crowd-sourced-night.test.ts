@@ -71,8 +71,9 @@ const hear = (night: NightView) => act(async () => { channel.message?.({ night, 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   for (const fn of [...Object.values(api), ...Object.values(gameApi), presence]) fn.mockReset();
-  api.look.mockImplementation(async () => ok(world.now));
-  api.tick.mockImplementation(async () => ok(world.now));
+  // A new answer each time, as from a server.
+  api.look.mockImplementation(async () => ok({ ...world.now }));
+  api.tick.mockImplementation(async () => ok({ ...world.now }));
   api.leave.mockImplementation(async () => ok(payload(world.now.night)));
   gameApi.view.mockImplementation(async (id: string) => ok({ gameId: id } as GamePayload));
   Object.assign(room, { props: null, mounts: 0 });
@@ -261,8 +262,10 @@ describe("time", () => {
   it("no request without end: one that changes nothing is asked again slowly", async () => {
     await seated(view({ deadlineAt: NOW - 1000 }));
     const before = api.tick.mock.calls.length;
-    await wait(10_000);
+    // In small steps: the screen only redraws between them.
+    for (let i = 0; i < 100; i += 1) await wait(100);
     expect(api.tick.mock.calls.length - before).toBeLessThanOrEqual(6);
+    expect(api.tick.mock.calls.length - before, "but asked again").toBeGreaterThan(2);
   });
 
   it("an older answer never replaces a newer message", async () => {
@@ -302,7 +305,9 @@ describe("a round", () => {
     await start();
     expect(text()).toContain("Game 1");
     expect(text()).toContain("You play Dartboard");
-    await wait(VERSUS_MS + 10);
+    await wait(VERSUS_MS - 100);
+    expect(text(), "long enough to read").toContain("You play Dartboard");
+    await wait(110);
     expect(text()).toBe("GAME g1");
     expect(room.mounts).toBe(1);
     expect(room.props?.onRematch).toBeNull();

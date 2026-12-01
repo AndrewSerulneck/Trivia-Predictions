@@ -111,6 +111,16 @@ describe("the switch", () => {
     expect(await query(`select 1 from crowd_sourced_nights`)).toEqual([]);
   });
 
+  it("off while a night is on: its players can't go on with it", async () => {
+    await schedule(5 * MIN);
+    await sit(1);
+    const before = JSON.stringify(await nightRow());
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
+    expect((await tick(1)).status).toBe(404);
+    expect((await post(1, { type: "leave", nightId: (await nightRow()).id })).status).toBe(404);
+    expect(JSON.stringify(await nightRow())).toBe(before);
+  });
+
   it("on with the game off: nothing, and nothing is read", async () => {
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
     world.calls = [];
@@ -359,6 +369,20 @@ describe("a night", () => {
     }
     expect(asked).toHaveLength(6 * 9);
     expect(new Set(asked).size).toBe(asked.length);
+  });
+
+  it("nor one the other end of the bar had a round ago: they may have heard it", async () => {
+    await playing(6);
+    const asked = async (round: number) => (await query<{ ids: string[] }>(
+      `select array(select b ->> 'id' from jsonb_array_elements((g.content -> 'boards') || (g.content -> 'closingBoards')) b) ids
+       from crowd_sourced_games g join crowd_sourced_night_games n on n.game_id = g.id where n.round = $1`, [round])).flatMap((r) => r.ids);
+    const first = await asked(1);
+    await query(`update crowd_sourced_games g set board_ids = array(select b ->> 'id' from jsonb_array_elements((g.content -> 'boards') || (g.content -> 'closingBoards')) b)`);
+    await endGames();
+    await nextRound(1);
+    const second = await asked(2);
+    expect([first.length, second.length]).toEqual([27, 27]);
+    expect(second.filter((id) => first.includes(id))).toEqual([]);
   });
 
   it("a game both teams walked out of is closed by the rest of the room, and the night goes on", async () => {

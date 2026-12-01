@@ -32,8 +32,11 @@ export interface Round {
   sitsOut: string[];
 }
 
-/** How many ways of finishing the night are tried before a round is settled. */
-const LOOKAHEAD = 12;
+/**
+ * How many ways of finishing the night are tried before a round is settled. Without looking ahead, one night in seven with
+ * five teams had two of them meet twice for nothing; from one try up, none did (600 nights). Four is margin.
+ */
+const LOOKAHEAD = 4;
 /** Each extra meeting of the same two teams costs more than the one before. */
 const repeatCost = (a: PairingTeam, b: PairingTeam): number => a.opponents.filter((id) => id === b.id).length ** 2;
 
@@ -147,9 +150,6 @@ export const pairRound = (teams: readonly PairingTeam[], seed: number): Round | 
     }
   }
   if (!best) return null;
-  return {
-    // Which side a team plays on is chance too.
-    pairs: best.plan.pairs.map(({ teams: [a, b], extraFor }) => ({ teams: random() < 0.5 ? [a, b] : [b, a], extraFor })),
-    sitsOut: best.plan.sitsOut,
-  };
+  // Which side a team plays on comes from the shuffle too.
+  return { pairs: best.plan.pairs, sitsOut: best.plan.sitsOut };
 };
