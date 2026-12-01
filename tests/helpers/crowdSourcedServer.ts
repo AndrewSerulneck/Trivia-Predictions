@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { PGlite } from "@electric-sql/pglite";
+import { endGraceMs } from "@/lib/crowdSourced/rules";
 import type { GamePayload } from "@/lib/crowdSourced/live";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
@@ -24,17 +25,24 @@ interface World {
   /** Runs just before a commit reaches the database: another phone getting there first. */
   beforeCommit: (() => Promise<void>) | null;
   calls: string[];
+  /** One way to the database. Requests really overlap, as they do on the network. */
+  latencyMs: number;
   limited: boolean;
   presence: { status: string; expires_at: string } | null;
 }
 
-export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, calls: [], limited: false, presence: null };
+export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
+
+const travel = async (): Promise<void> => {
+  if (world.latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, world.latencyMs));
+};
 
 const isPlain = (value: unknown): boolean => typeof value === "object" && value !== null;
 
 export const fakeAdmin = {
   rpc: async (name: string, args: Record<string, unknown>): Promise<{ data: unknown; error: unknown }> => {
     world.calls.push(name);
+    await travel();
     const override = world.rpcOverride?.(name, args);
     if (override) return override;
     if (name === "claim_signup_attempt") return { data: [{ allowed: !world.limited, retry_after_seconds: 1 }], error: null };
@@ -47,6 +55,7 @@ export const fakeAdmin = {
       // As PostgREST does: everything crosses as JSON.
       const plain = JSON.parse(JSON.stringify(args)) as Record<string, unknown>;
       const data = await sql.call(world.db as PGlite, name, plain);
+      await travel();
       return { data: isPlain(data) ? JSON.parse(JSON.stringify(data)) : data, error: null };
     } catch (error) {
       return { data: null, error: { message: String(error), code: "XX000" } };
@@ -78,7 +87,7 @@ export const PLAYABLE = [40, 25, 15, 8];
 export const openWorld = async (): Promise<void> => {
   const db = new PGlite();
   await sql.setup(db);
-  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, calls: [], limited: false, presence: null });
+  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
   await db.exec(`insert into venues values ('v1', false), ('v2', false), ('hidden', true)`);
   for (let n = 1; n < 40; n += 1) {
     await db.query(`insert into users values ($1, $2, $3, null)`, [uid(n), n < 20 ? "v1" : n < 30 ? "v2" : "hidden", `Player ${n}`]);
@@ -172,7 +181,7 @@ export const runUntil = async (table: Table, stop: (view: PublicView) => boolean
   const n = table.players[0].n;
   let { view } = (await api.view(n, table.id)).body;
   for (let guard = 0; guard < 200 && !stop(view); guard += 1) {
-    await passTime(table, Math.max(0, (view.deadlineAt ?? 0) - (await serverNow())) + 800);
+    await passTime(table, Math.max(0, (view.deadlineAt ?? 0) - (await serverNow())) + endGraceMs(view.phase) + 50);
     view = (await api.advance(n, table.id, view.phaseKey)).body.view;
   }
   return view;

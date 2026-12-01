@@ -1,5 +1,7 @@
 // Every number in Crowd Sourced lives here and nowhere else (docs/crowd-sourced-plan.md §5). The engine, the tutorial
 // and the rules sheet all read it.
+import type { Phase } from "@/lib/crowdSourced/types";
+
 const seconds = (n: number): number => n * 1000;
 
 export const CROWD_SOURCED_RULES = {
@@ -28,7 +30,19 @@ export const CROWD_SOURCED_RULES = {
   awayAfterMs: seconds(45),
   forfeitAfterMs: seconds(45),
   staleLobbyAfterMs: seconds(600),
+  /**
+   * A phase that could have ended this long ago had nobody there to move it on: the phones were all cut off, or all put
+   * down. Short, because a cut-off of half a minute can use up most of a turn before the phase is overdue at all.
+   */
+  unattendedAfterMs: seconds(5),
+  /** Once someone is back after that, how long the others have before they count as away. */
+  returnGraceMs: seconds(20),
+  /** A phase this overdue was walked away from, and the game is called off whoever comes back. */
+  abandonAfterMs: seconds(120),
+  /** How late an answer may reach the server. */
   submitGraceMs: 750,
+  /** Where many may answer at once, how long the server takes to write down the ones that reached it in time. */
+  collectGraceMs: 2500,
 
   ms: {
     boardIntro: seconds(4),
@@ -48,6 +62,20 @@ export const CROWD_SOURCED_RULES = {
 
   recentBoardDays: 60,
 } as const;
+
+/** How long after its clock runs out a phase may be ended. Phones ask by it and the engine answers by it. */
+export const endGraceMs = (phase: Phase): number => {
+  switch (phase) {
+    case "tip_off":
+    case "closing":
+      return CROWD_SOURCED_RULES.collectGraceMs;
+    case "turn":
+    case "swing":
+      return CROWD_SOURCED_RULES.submitGraceMs;
+    default:
+      return 0;
+  }
+};
 
 export const CROWD_SOURCED_TEAMS = {
   regulars: { name: "Regulars" },

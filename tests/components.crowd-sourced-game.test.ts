@@ -453,9 +453,8 @@ describe("the long haul", () => {
     const heard = vi.fn();
     window.addEventListener("tp:points-updated", heard);
     const s = await play({ sizes: [1, 1] });
-    await until("turn");
-    s.w1.phone.online = false;
     await until("turn_result");
+    s.w1.phone.online = false;
     s.r1.phone.slowAnswersMs = 5_000;
     await runTo("complete");
     await wait(300);
@@ -757,7 +756,7 @@ describe("deadlines", () => {
     const asked = () => t.phones.map((p) => calls(p, "deadline"));
     const before = asked();
     const { deadlineAt } = t.state;
-    await wait((deadlineAt ?? 0) - t.now() + RULES.submitGraceMs - 100);
+    await wait((deadlineAt ?? 0) - t.now() + RULES.collectGraceMs - 100);
     expect(asked()).toEqual(before);
     await wait(300);
     expect(asked()).toEqual([before[0] + 1, before[1], before[2], before[3]]);

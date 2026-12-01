@@ -1,7 +1,7 @@
 // What one phone works out for itself from the public view, because a channel message carries no `me`
 // (docs/crowd-sourced-plan.md §7). tests/lib.crowdSourced.client.test.ts holds it equal to the server's seatView.
 import { ADVANCE_STAGGER_MS } from "@/lib/crowdSourced/live";
-import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import type { Phase, TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
 
@@ -94,7 +94,7 @@ export const hearIdeas = (heard: readonly HeardIdea[], news: readonly HeardIdea[
 
 /** When the server will agree that this phase is over. Null: nothing is running out. */
 export const dueAt = (view: PublicView): number | null =>
-  view.deadlineAt === null || isOverPhase(view.phase) ? null : view.deadlineAt + (isOpenPhase(view.phase) ? RULES.submitGraceMs : 0);
+  view.deadlineAt === null || isOverPhase(view.phase) ? null : view.deadlineAt + endGraceMs(view.phase);
 
 /** Phones ask to move on in seat order, so one request usually does it. Away seats don't hold the others up. */
 export const advanceStagger = (view: PublicView, seatId: string): number => {

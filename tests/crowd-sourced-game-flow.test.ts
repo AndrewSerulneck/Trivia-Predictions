@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  advanceClock, closeWorld, openWorld, passTime, query, routeFetch, runUntil, seatPlayers, startGame, uid, world,
+  advanceClock, closeWorld, openWorld, passTime, query, routeFetch, runUntil, seatPlayers, serverNow, startGame, uid, world,
 } from "./helpers/crowdSourcedServer";
 import { createCrowdSourcedApi, newId, type ApiResult, type CrowdSourcedApi } from "@/lib/crowdSourced/client";
 import type { GamePayload } from "@/lib/crowdSourced/live";
 import { rematch } from "@/lib/crowdSourced/rematch";
-import { askKey, seatNow } from "@/lib/crowdSourced/seat";
+import { askKey, dueAt, seatNow } from "@/lib/crowdSourced/seat";
 import { wordsFor } from "@/lib/crowdSourced/words";
 
 // The game screens' client and words against the real routes and the real SQL (docs/crowd-sourced-plan.md Phase 7). What
@@ -71,10 +71,13 @@ describe("gone and back", () => {
     const table = await seatPlayers([1, 3], [2]);
     await startGame(table);
     const gone = table.players[1];
-    await advanceClock(50_000);
-    await query(`update crowd_sourced_seats set last_seen_at = public.test_now() where game_id = $1 and seat_id <> $2`, [table.id, gone.seatId]);
-    const { view } = body(await phone(1).view(table.id));
-    const moved = body(await phone(1).advance(table.id, view.phaseKey)) as GamePayload;
+    // The others play on without them.
+    let moved = body(await phone(1).view(table.id));
+    for (let i = 0; i < 6 && here(moved, gone.seatId); i += 1) {
+      await advanceClock(Math.max(0, (dueAt(moved.view) ?? 0) - (await serverNow())) + 50);
+      await query(`update crowd_sourced_seats set last_seen_at = public.test_now() where game_id = $1 and seat_id <> $2`, [table.id, gone.seatId]);
+      moved = body(await phone(1).advance(table.id, moved.view.phaseKey)) as GamePayload;
+    }
     expect(here(moved, gone.seatId)).toBe(false);
 
     // What the phone does on returning: reads, sees itself away, says it's back.

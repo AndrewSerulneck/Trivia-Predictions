@@ -1,9 +1,11 @@
 import { createGame, isOver, phaseKey, reduce, teamSeats, turnKey } from "@/lib/crowdSourced/engine";
 import { seededRandom } from "@/lib/crowdSourced/random";
-import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { boardAnswers, boardPoints } from "@/lib/crowdSourced/scoring";
 import { addSuggestion, EMPTY_SUGGESTIONS, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
+import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
+import { dueAt } from "@/lib/crowdSourced/seat";
 import type { Board, Effect, GameEvent, GameState, TeamId, Verdict } from "@/lib/crowdSourced/types";
 
 // Made-up content. Every hidden word starts with "HIDDEN" and every typed word with "TYPED", so a leak is a text search.
@@ -259,7 +261,7 @@ export const playGame = (options: SimOptions): SimReport => {
       runEffects(answer(id));
     }
     if (phaseKey(state) !== key || isOver(state)) continue;
-    now = Math.max(now, (state.deadlineAt ?? now) + RULES.submitGraceMs);
+    now = Math.max(now, (state.deadlineAt ?? now) + endGraceMs(state.phase));
     const effects = send({ type: "deadline", phaseKey: key });
     if (phaseKey(state) === key && !isOver(state)) problems.push(`stuck in ${key}`);
     runEffects(effects);
@@ -275,4 +277,43 @@ export const playGame = (options: SimOptions): SimReport => {
   if (JSON.stringify(state.bestRound) !== JSON.stringify(bestRound)) problems.push("bestRound is wrong");
   problems.push(...leakProblems(state, log, state.seats.map((s) => s.id), best));
   return { final: state, minutes: (now - startedAt) / 60_000, beforeClosing, events, problems };
+};
+
+/**
+ * Everyone's phones lose the network at a random moment of a game nobody is answering, and come back up to five seconds
+ * apart. They heartbeat and ask to move on as the real ones do. Says how the game stands 100 s after that.
+ */
+export const playThroughCutOff = (seed: number, teamSize: number, cutOffMs: number): "playing" | "forfeit" | "abandoned" => {
+  const random = seededRandom(seed);
+  const upTo = (ms: number): number => Math.floor(random() * ms);
+  const start = 1_000_000;
+  let now = start;
+  let state = createGame({ seed, nowMs: now });
+  const phones = Array.from({ length: teamSize * 2 }, (_, i) => ({ id: `p${i}`, seen: start, beatAt: start + upTo(HEARTBEAT_MS), backAt: 0, online: true }));
+  const send = (event: GameEvent): void => {
+    state = reduce(state, { ...event, seen: Object.fromEntries(phones.map((p) => [p.id, p.seen])) }, now).state;
+  };
+  const reached = (p: (typeof phones)[number]): void => {
+    p.seen = now;
+    p.beatAt = now + HEARTBEAT_MS;
+  };
+  phones.forEach((p, i) => send({ type: "join", seatId: p.id, team: i % 2 ? "walk_ins" : "regulars" }));
+  send({ type: "start", seatId: phones[0].id, ...makeGameBoards(seed) });
+  const outAt = start + 20_000 + upTo(200_000);
+  for (const p of phones) p.backAt = outAt + cutOffMs + 200 + upTo(5_000);
+  for (; now < outAt + cutOffMs + 100_000 && !isOver(state); now += 100) {
+    for (const p of phones) {
+      const back = !p.online && now >= p.backAt;
+      p.online = now < outAt || now >= p.backAt;
+      if (back || (p.online && now >= p.beatAt)) reached(p);
+      if (back) send({ type: "join", seatId: p.id, team: "regulars" });
+    }
+    const first = phones.find((p) => p.online);
+    const due = dueAt(publicView(state));
+    if (first && due !== null && now >= due) {
+      reached(first);
+      send({ type: "deadline", phaseKey: phaseKey(state) });
+    }
+  }
+  return state.phase === "abandoned" ? "abandoned" : state.result ? "forfeit" : "playing";
 };

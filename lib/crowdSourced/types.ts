@@ -56,6 +56,7 @@ export interface Submission {
   seatId: string;
   team: TeamId;
   text: string;
+  /** When it reached the server, which may be well before it was saved. */
   receivedAt: number;
 }
 
@@ -191,7 +192,11 @@ export type GameEvent = EventBase &
     | { type: "leave"; seatId: string }
     | { type: "switch_team"; seatId: string; team: TeamId }
     | { type: "start"; seatId: string; boards: Board[]; closingBoards: Board[] }
-    | { type: "submit"; seatId: string; phaseKey: string; submissionId: string; text: string }
+    | {
+        type: "submit"; seatId: string; phaseKey: string; submissionId: string; text: string;
+        /** When it reached the server, if saving it then took more than one try. Never from a phone. */
+        receivedAtMs?: number;
+      }
     | { type: "verdict"; judgingId: string; verdicts: Record<string, Verdict> }
     /** `fallback` holds local-match verdicts, used only when a judge crashed and its time ran out. */
     | { type: "deadline"; phaseKey: string; fallback?: Record<string, Verdict> }

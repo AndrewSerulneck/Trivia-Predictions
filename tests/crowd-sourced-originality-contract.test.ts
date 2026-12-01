@@ -72,7 +72,8 @@ describe("the rules are the plan's (§5)", () => {
       teamMin: 1, teamMax: 5, boardsPerGame: 5, boardMultipliers: [1, 1, 2, 2, 3], halftimeAfterBoard: 3,
       closingQuestions: 3, closingMultiplier: 2, answersMin: 4, answersMax: 7, missesPerBoard: 3, tipOffPairs: 2,
       duplicateRetries: 2, suggestionsPerTurn: 3, answerMaxChars: 60, skipAfterTimeouts: 2, awayAfterMs: 45_000,
-      forfeitAfterMs: 45_000, submitGraceMs: 750, recentBoardDays: 60,
+      forfeitAfterMs: 45_000, unattendedAfterMs: 5_000, returnGraceMs: 20_000, abandonAfterMs: 120_000,
+      submitGraceMs: 750, collectGraceMs: 2_500, recentBoardDays: 60,
       ms: { boardIntro: 4_000, tipOff: 20_000, turn: 30_000, swing: 30_000, boardReveal: 6_000, halftime: 20_000, closing: 20_000, judging: 6_000 },
     });
     expect(CROWD_SOURCED_RULES.boardMultipliers).toHaveLength(CROWD_SOURCED_RULES.boardsPerGame);
