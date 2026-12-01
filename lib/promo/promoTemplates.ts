@@ -10,7 +10,7 @@ import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
 // tests/promo-coverage-contract.test.ts fails until every supportedOwnerScheduleGameTypes() entry and
 // every REWARD_DEFINITIONS game has one.
 
-export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket";
+export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket" | "crowd_sourced";
 
 export type PromoTemplate = {
   game: PromoGameId;
@@ -116,6 +116,20 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     standingOffer: "with-prize",
     hashtags: ["marchmadness", "bracket", "sportsbar"],
     fileSlug: "bracket",
+  },
+  {
+    // Only a scheduled game night is promoted (docs/crowd-sourced-plan.md Phase 14): no standing line, and nothing is
+    // offered while game nights are off.
+    game: "crowd_sourced",
+    name: "Crowd Sourced",
+    titleLines: ["CROWD", "SOURCED"],
+    accent: "#BEF264",
+    scheduleGameType: null,
+    prizeGameTypes: [],
+    standingWhen: null,
+    standingOffer: "with-prize",
+    hashtags: ["crowdsourced", "bargames", "gamenight"],
+    fileSlug: "crowd-sourced",
   },
 ];
 
