@@ -1,13 +1,13 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-11-30): Phases 0, 2–11 and 5.1 built.** The game can be played start to finish and is wired into the site:
-Venue Home button, play analytics, admin panel, `/info`, FAQ, rules, support and privacy text. All of that follows one
-switch, which is off, so nobody sees anything. All six migrations (Phases 4, 5, 10 and 11) are applied and checked on
-production. The answer judge **passes its grading gate** (5.1), with little to spare on one mark. There are no questions
-loaded yet. Committed locally on `feat/crowd-sourced`, not pushed. Handoffs:
-`docs/crowd-sourced-plan_PHASE_11_HANDOFF.md` (latest), then 9 and 10.
-**Next:** CR1, the code review of Phases 2–11. **Andrew:** survey answers any time before launch; have one new player
-learn from the cards (§10); questions, style and scoring come later (D26, D27).
+**Status (2026-11-30): Phases 0, 2–11, 5.1 and CR1 done.** The game can be played start to finish and is wired into the
+site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
+cleanup, D68) are applied and checked on production. The answer judge **passes its grading gate** (5.1), with little to
+spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sourced`, not pushed.
+**CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. They are phases
+**CR1.1–CR1.4, awaiting Andrew's OK** (§11). Handoffs: `docs/crowd-sourced-plan_PHASE_CR1_HANDOFF.md` (latest), then 11.
+**Next:** CR1.1 once Andrew says go. Not waiting on anything: Phase 13. **Andrew:** OK CR1.1–CR1.4; survey answers any
+time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -100,6 +100,7 @@ with no host and no schedule.
 | D65 | Admin panel: switches, today's AI spend, counts, and the last 200 verdicts that still decide something. A verdict can be changed; it applies from the next time that answer is judged, and nothing already played changes. Crude answers can't be changed. Not on the mobile admin | Phase 11 |
 | D66 | The `/info` picture is tutorial card 1 with its practice question (marked Practice), so no survey result is made up for an ad. Swap it for a real round after launch if wanted | Phase 11 |
 | D67 | Not added, because nothing would use them: an `AppBar` / `GameChrome` entry (the game has its own bar), a leaderboard filter (as Squares), a won/lost outcome in play analytics (no game sends one) | Phase 11 |
+| D68 | What players typed is erased a day after anyone was last there, at every bar, by one database call (`crowd_sourced_cleanup`) at the start of the existing hourly `signup-sweep` cron: no new cron, `vercel.json` untouched. It also closes unfinished games nobody has been in for a day; they pay nobody. Not behind the game's switch: typed text must go even if the game is turned off. Privacy page: "within two days" | Andrew, 2026-11-30 |
 
 ## 3. Phases
 
@@ -120,8 +121,12 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 9 | Tutorial and rules | Agent | Sonnet 5.5 / medium | Copy and UI on an existing layout | 7 (art from 8) |
 | 10 | Venue points, stats, account deletion | Agent | Opus 5.5 / high | Points, migration, deletion | 7 |
 | 11 | Venue Home, analytics, privacy, info page, flag | Agent | Opus 5.5 / high | Wiring into existing registries, plus a production migration for play analytics (D54) | 8, 9, 10 |
-| CR1 | Code review of Phases 2–11 | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
-| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1 and its fixes, 40 boards |
+| CR1 | Code review of Phases 2–11 (done 2026-11-30) | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
+| CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** |
+| CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6) | Agent | Opus 5.5 / high | Points migration | **Andrew's OK**, CR1.1 (same files) |
+| CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK**, CR1.1 (same files) |
+| CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10) | Agent | Sonnet 5.5 / medium | Small, well specified | **Andrew's OK** |
+| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.1–CR1.4, 40 boards |
 | 13 | Scheduled game nights, **built off** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14 | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -262,9 +267,10 @@ people stay in `total_people`, so no percentage is inflated.
   randomness inside. Everything else is an adapter around it.
 - **Server is the only authority.** One row per game holds the state, `version` and `deadline_at`. Every change goes
   through one compare-and-swap RPC (`crowd_sourced_commit`), so double taps and two phones advancing at once are safe.
-- **No cron and no ticking worker.** Phones run the countdown from the server's deadline. When it passes, the phones
+- **No cron of its own and no ticking worker.** Phones run the countdown from the server's deadline. When it passes, the phones
   ask the server to advance, staggered by seat (the first usually wins; the rest are no-ops). An abandoned game has no
-  traffic and costs nothing; opening or joining a lobby closes stale ones at that venue. `vercel.json` is untouched.
+  traffic and costs nothing; opening or joining a lobby closes stale ones at that venue,
+  and the hourly cleanup (D68) closes and erases the rest after a day. `vercel.json` is untouched.
 - **Hidden answers never leave the server** until revealed: not in API responses, broadcasts, page data or the client
   bundle. `lib/crowdSourced/view.ts` is the only builder of what a given player may see.
 - **Live sync (D29):** the game channel carries the public view after every commit, so phones don't refetch after each
@@ -337,6 +343,9 @@ database calls and one row of about 200 bytes. At 100 ten-player games a day: ab
 Home: 0 more requests with the flag off or on. Admin panel: five reads each time it is opened, never on a timer. The
 `/info` picture is 94 KB and loads only with the flag on.
 
+**Added by D68 (2026-11-30):** one small database call an hour on a cron that already runs, 720 a month whatever the number
+of games. Two partial indexes cover it, so with nothing to erase it reads nothing.
+
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
 Fast price $2 covers about 20,000 checks, roughly 500 ten-player games a day (D45); past that, raise it or accept local
@@ -357,6 +366,9 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 
 ## 10. Open questions for Andrew
 
+0. **CR1.1–CR1.4:** OK to make the fixes? Two choices inside CR1.1 and CR1.2 follow the recommendation unless you say
+   otherwise: a game nobody has touched for two minutes is called off and pays nobody, and a player counts as a new
+   opponent only if they answered at least once.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member?
@@ -371,7 +383,7 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
 - Grading margin (5.1): the gate allows one wrongly counted answer in 107, and one test pair is counted every time, so
   any second slip fails a run. 1 of 4 Fast-tier runs before temperature 0 did; 0 of 2 after.
 
-Answered: points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40), Fast
+Answered: cleanup of typed text (D68), points (D18), number of people (D16), age rating (D19), look (D20), grading (D39), privacy page (D40), Fast
 tier and up to $1 of grading runs (D45; about $0.20 spent).
 
 ## 11. Phase details
@@ -589,16 +601,144 @@ path (`lib/venueGameCards.ts`), `GAME_TILE_THEMES`, `GAME_TITLE_LINES_BY_KEY`, `
 CLAUDE.md feature row plus a **Standing rules** section here. Flag off must be byte-inert: prove no tile, 404 routes,
 no extra requests on Venue Home. Not here: Results page, Share to social, prizes (Phase 14); TV (15).
 
-### CR1 — Review of Phases 2–11
-Follow CLAUDE.md's review rule: findings table and remedial phases `CR1.1…` in this plan. Look hardest at: hidden
-answers leaking, forged channel messages, double pay, seat and presence races, judge injection, stuck games, reconnect, cost per game, §4.
+### CR1 — Review of Phases 2–11 (done 2026-11-30)
+Looked hardest at: hidden answers leaking, forged channel messages, double pay, seat and presence races, judge injection,
+stuck games, reconnect, cost per game, §4. Nothing is live, so nothing needed shipping early. Every finding marked
+*proven* was made to happen against the real code and the real SQL (PGlite); the tests that did it are in
+`docs/crowd-sourced-plan_CR1_PROBES.md`, with a list of which shows what.
+
+| # | Finding | Where | Origin | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | **Wrong points.** A game everyone walked away from is won by whoever opens the page first | `lib/crowdSourced/engine.ts:192` (`endIfDeserted`), `server/service.ts:476` (`advance`) | introduced (3, 4) | important | Proven. 2v2, all leave after round 1. 20 hours later one player opens the page, their phone asks to advance, the other team counts as gone: forfeit win, 20 points, dated that day | A phase overdue by more than `abandonAfterMs` ends as abandoned, whoever is back | CR1.1 |
+| F2 | **Wrong points.** An outage of more than 45 s for the whole bar gives the game to the first phone back | `engine.ts:192`, `:808` | introduced (3) | important | Proven. 1v1, 50 s without network: the first phone back wins 20 points; the other, one second later, is told it's over | After an unattended gap, everyone missing gets a short time to return | CR1.1 |
+| F3 | Answers sent in time are lost when many lock in at the buzzer | `engine.ts:712`, `rules.ts:31`, `server/service.ts:44-48` | introduced (3, 4) | important | Proven with ten phones in Closing Time. Each commit must win a compare-and-swap, and 750 ms is too short for the queue. Database round trip 40 ms: none to two answers lost of ten; 80 ms and 160 ms: four. Four to six players at 40 ms: none | Wait longer before ending a phase where many answer at once; retry faster | CR1.1 |
+| F4 | An answer that had to retry starts judging on its old clock | `service.ts:201` (`useFirstClock`) | introduced (4) | nit | Proven. After 3 s of retries the judge has 2.97 s instead of 6, so local matching may decide, and Closing Time has no retry | Old clock only for "was it in time?" | CR1.1 |
+| F5 | **Wrong points.** The same-opponents rule is dodged by a throwaway player | `supabase/migrations/20261130210400_crowd_sourced_points.sql:134-149` | introduced (10) | important | Proven. The same two people are paid 20 points three games running: each time a new throwaway joins the lobby and leaves right after Start | A new face counts only if they answered at least once | CR1.2 |
+| F6 | A game whose payment failed three times is never paid once its text is erased | `service.ts:375-380` (`viewGame` answers `gone` before paying) | introduced (10); D68 shortens the wait at quiet bars | minor | Proven. Payment times out at the end, nobody opens the page for a day, the row is erased: no points, ever | The hourly cleanup hands back unpaid games; the cron pays them | CR1.2 |
+| F7 | A player can break the judging with a made-up answer id | `app/api/crowd-sourced/games/[id]/action/route.ts:17`, `judge.ts:147`, `engine.ts:734` | introduced (4, 5) | important (cheating) | Proven. The id `__proto__` makes every AI verdict of that question vanish: the opponent's right answer scores 0, and on your own turn you get a free retry every turn. The AI is still paid for | Accept only ids our phones make; build verdict maps that can't be poisoned | CR1.3 |
+| F8 | The word list is easy to dodge | `content/contentLine.ts:37-62`, `engine.ts:560`, `view.ts:113-127` | introduced (2, 5) | important (moderation) | Proven. Spaces or dots between letters, `@ $ ! *`, Cyrillic letters, 9 for g, repeated letters and a few missing words all pass. Ideas to teammates are never checked by AI, and with the AI off, down or over its cap the text reaches every phone | Fold those spellings; never show the text of an answer nobody could check | CR1.3 |
+| F9 | Leaving is refused to a phone that has sent too many requests | `service.ts:173` | introduced (4) | nit | Proven. 429 on Leave; the player is stuck as "in another game" until the seat goes quiet | Skip the limit for leaving | CR1.4 |
+| F10 | "Reconnecting" can stay up though messages arrive; a channel that failed to open is never tried again | `components/crowd-sourced/useCrowdSourcedGame.ts:160-193`, `usePrivateChannel.ts:26,37` | introduced (7) | nit | By reading. One failed request shows it for up to 20 s; a rejected `setAuth()` leaves that phone polling every 10 s all game | A message clears it; reopen with growing waits | CR1.4 |
+| F11 | Lobby seats of people who closed the page aren't freed | `engine.ts` `join`, `20261130132017_crowd_sourced_games.sql` | by design | nit, no phase | Proven. A side full of people who left refuses a sixth ("full"), and they're carried into the game | Watch in Phase 12; the host can start a new lobby | – |
+| F12 | `signup-sweep`'s own comment said daily; it runs hourly | `app/api/cron/signup-sweep/route.ts` | pre-existing | nit | – | Fixed with D68 | – |
+
+**Checked and sound:** hidden answers (only `view.ts` builds what a phone sees; every response and message compared with the
+secret boards); private channels (phones can't send; a refused send is an error, not silence); double pay (ledger key, game
+row lock, advisory locks in one order); seat and lobby races; AI injection (the player's text can only pick an answer id the
+board has, or none) and the verdict cache; the daily AI cap and kill switch; table grants and row security; account
+deletion; §4 words and look; the Live Trivia grading helpers moved to a shared file are unchanged; the content pipeline
+keeps every count. Known and disclosed: an answer the AI checked is kept with its verdict, without any link to who typed it.
+
+**Plausible, unverified:** none.
+
+### CR1.1 — Timing: deserted games and answers at the buzzer (awaiting Andrew's OK)
+Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts`, `rules.ts`, `seat.ts` (`dueAt`), `server/service.ts`; tests
+`tests/lib.crowdSourced.engine.test.ts`, `tests/api.crowd-sourced.test.ts`. No migration. Do F1 and F2 together: they meet in
+`reduce`.
+1. **Rules** (`rules.ts`, the only home for numbers): `unattendedAfterMs: seconds(15)`, `returnGraceMs: seconds(20)`,
+   `abandonAfterMs: seconds(120)`, `collectGraceMs: 2500`.
+2. **F1.** In `reduce`, first thing after the draft is made: if the phase isn't the lobby, `deadlineAt` isn't null and
+   `nowMs - deadlineAt > abandonAfterMs`, clear `judging` and `enter(d, "abandoned", null, "abandoned")`. Nothing else is
+   applied. Two present phones always advance within seconds, so a phase that overdue means nobody was there. This also
+   covers a leave or a submit that arrives first, and `closeIfDeserted`.
+3. **F2.** Otherwise, if overdue by more than `unattendedAfterMs`, and **at least one** seat's `seen` is within
+   `awayAfterMs`: give every seat that hasn't left and isn't recent `lastSeenAt = nowMs - awayAfterMs + returnGraceMs`
+   before `refreshPresence`, only ever forwards. They then have 20 s before they count as away or gone. Without the "at
+   least one" condition `tidy` would keep reviving dead games. Don't touch seats that `left`: a team that walked out still
+   forfeits. A grace must not be given again and again while one phone stays: it can't be, because that phone advances the
+   phase and the gap never opens again. Prove it with a test (one phone stays, the other never returns: forfeit within
+   `returnGraceMs + forfeitAfterMs` of the return).
+4. **F3.** In `deadline`, for `tip_off` and `closing` the grace is `collectGraceMs`; for `turn` and `swing` it stays
+   `submitGraceMs` (one player answers). `submit`'s own "too late" test keeps `submitGraceMs` everywhere, on the answer's
+   first clock, so nobody gets more time to type. `seat.ts` `dueAt` must say the same as the engine or phones ask early
+   (a wasted request). When everyone has answered the phase still ends at once (`closeIfAllIn`). In `service.ts`,
+   `BACKOFF = { stepMs: 10, maxMs: 80 }` and enough tries to cover 2.5 s at an 80 ms round trip, stopping at a time limit
+   rather than a count. Cost: at most about 1.75 s of waiting after a buzzer somebody missed; no extra request in the
+   normal case. Don't raise database work: log one `cas-exhausted` line when the limit is reached, and report in the
+   handoff how many commits a ten-phone buzzer takes.
+5. **F4.** `apply` passes the engine the fresh `game.nowMs` always, and a submit carries `receivedAtMs` (the first attempt's
+   database clock) in the event. The engine uses it only for the "too late" test and for `receivedAt` (which decides the
+   Tip-Off order). Clamp it to at most `nowMs`. A phone can't set it: `service.ts` fills it after the request is parsed;
+   test that a value in the request body is ignored.
+6. **Must fail first** (probes `api.test.ts` A, B, G and `burst.test.ts`): walk away after round 1, return after 20 h →
+   `abandoned`, no ledger rows; same after 121 s; a 50 s outage in 1v1 → still playing, the second phone can answer; the
+   same outage and the second phone never returns → forfeit; ten phones at -300 ms and at 0 ms with a 40 ms and an 80 ms
+   round trip → all ten answers judged; after 3 s of retries the judging deadline is 6 s from the commit. Also run
+   `npm run test` in full: the simulation and the two flow tests know the old timings.
+7. If ten phones at 80 ms still lose answers, stop and say so in the handoff: the next step is an append-only answers
+   table (a migration, its own phase), not a longer wait.
+
+### CR1.2 — Points: new faces and unpaid games (awaiting Andrew's OK)
+Opus 5.5 / high: a points migration. Files: one new migration, `engine.ts`, `types.ts`, `service.ts` (`summaryOf`, line 117),
+`server/cleanup.ts`, `app/api/cron/signup-sweep/route.ts`, `scripts/test-crowd-sourced-sql.cjs`, the API and cron tests.
+Existing migrations are read-only: copy the latest definition of each function and change only what is named here.
+1. **F5.** Each seat in the engine counts its accepted answers (`answers`, starts at 0, +1 in `submit`; a game already
+   running has none, read as 0). `summaryOf` puts `answers` in each `summary.seats` entry. In a new migration,
+   `pay_crowd_sourced_points`: in the same-opponents test, a player on the other side is a new face only if they answered
+   at least once. Keep the old result when the summary has no `answers` (games that ended before). Two people alone stay
+   as they are: paid the first time, 0 after. The advisory-lock order, the ledger key and the grants don't change.
+2. **F6.** Same migration: `crowd_sourced_cleanup` also returns `unpaid`: up to 20 ids of `complete` games with a seat that
+   has no ledger row, ended in the last 7 days, oldest first. Erasing stays exactly as it is: payment reads only `summary`,
+   the seats and `ended_at`, which erasing keeps, so the privacy page's "two days" stays true. `cleanUpGames` then calls
+   `payGame(id, null)` for each, one at a time, in their own transactions (each payment locks its own players; two games in
+   one transaction could deadlock). Paying twice is impossible (ledger key), and points keep the day the game ended. A
+   game that still can't be paid is tried hourly for a week and logged once a run. Check with `explain` that finding
+   them reads only the last week's games (add a partial index if not). `viewGame` pays before answering `gone`.
+3. `tests/crowd-sourced-server-contract.test.ts:99` pins who calls `payGame(`: add `server/cleanup.ts` (keep the loop
+   there, not in the route).
+4. **Must fail first:** probes `api2.test.ts` J (three games, throwaways 5 and 6: pays 20, 0, 0) with K as the control, and
+   `api.test.ts` D (payment fails at the end, a day passes, the cron runs: paid, once; run again: nothing). Also: a real
+   third player who answered does make a new game payable; a player who answered and then left still counts as a face.
+5. Apply by CLAUDE.md §Database changes: the code running live ignores the new fields, so the migration is safe before the
+   deploy. Check grants after (`service_role` only). Run `npm run test:crowd-sourced-sql` and `test:account-deletion-sql`.
+
+### CR1.3 — Answer ids and the word list (awaiting Andrew's OK)
+Sonnet 5.5 / high. Files: `app/api/crowd-sourced/games/[id]/action/route.ts` and the suggestion route, `server/http.ts`,
+`judge.ts`, `engine.ts`, `view.ts`, `types.ts`, `content/contentLine.ts`; tests for each. No migration. The AI prompt and
+model don't change, so the paid grading gate isn't rerun.
+1. **F7.** One helper in `server/http.ts`, `clientId(value)`: `/^[A-Za-z0-9-]{1,64}$/`, else `""` (answered 400 as now). Use
+   it for `submissionId` and the suggestion id; check what the phones send (`crypto.randomUUID`-like) still passes. Second
+   wall: `judge.ts` collects verdicts in a `Map` and returns `Object.fromEntries`; `engine.ts` builds `safe` the same way
+   (line 734). Test both walls separately: the engine alone must survive `__proto__`.
+2. **F8, spelling.** In `checkContent`, also test these readings of the text, each blocked if any is: symbols as letters
+   (`@`→a, `$`→s, `!` and `|`→i and l, `9`→g, `*` as any one letter between letters); Cyrillic and Greek lookalikes
+   as Latin; runs of single letters joined ("n i g g e r", "c.u.n.t"; three or more in a row); a letter repeated more than
+   twice cut to two and to one; for slurs only, two neighbouring short pieces joined ("cu nt"). Add the compounds that
+   pass today (`cocksucker`, `motherfucker`, `dickhead`, and the plural and -ed forms `normalizeAnswer` doesn't fold). Whole
+   words still: no substring matching.
+   **Innocent answers must pass**, as a list in the test: `7 11`, `3d`, `a b c`, `u s a`, `h&m`, `grapes`, `cocktail`,
+   `Scunthorpe`, `hello!`, `$5`, `AT&T`, `p!nk`, `ke$ha`, `yahoo!`, `e.t.`,
+   `assassin`, `analysis`, `shih tzu`. (`Dick's` is blocked today; that stays.) Run the new check over every label and alias in `data/crowd-sourced/` and over the
+   judge fixtures (`tests/lib.crowdSourced.judge.test.ts`, `judgeGate.ts`) and list in the handoff every one whose result
+   changed. `contentLine.ts` also decides what a board may publish (`content/boards.ts`, `groupings.ts`): a board that
+   stops being playable is a false positive to fix, not to accept.
+3. **F8, unchecked text.** A "no" decided without the AI (`degraded`) keeps its text from other people: `judgedView` and
+   `turnResultView` send `text: null` when the verdict was degraded, unless the text is a match. Carry `unchecked: true` on
+   the judged submission and the turn result the way `unsafe` is carried. The player who typed it already has it on their
+   phone. The screens already handle `text: null` (a crude answer); check the wording there doesn't accuse ("hidden", not
+   "crude") at 289 and 350 px.
+4. **Must fail first:** `engine.test.ts` (word list and `__proto__`) and `api.test.ts` C, C2 and H from the probes.
+5. Teammates' ideas keep only the word list: AI checks on ideas would triple the AI bill.
+
+### CR1.4 — Leaving and reconnecting (awaiting Andrew's OK)
+Sonnet 5.5 / medium. No migration.
+1. **F9.** `service.ts` `opened(load)` takes whether to enforce the limit; `act` passes "no" for `leave` only. Must fail
+   first: probe `api.test.ts` F (`rate_calls` 500, then leave → 200 and the seat is free). `submit`, `start`, `advance`
+   still answer 429. Leaving stays cheap to repeat: a second leave is `no_change`/`not_in_game` with no commit; test it.
+2. **F10.** `useCrowdSourcedGame.ts`: a valid message on the game channel clears `offline`. `usePrivateChannel.ts`: if
+   `setAuth()` rejects, or the channel reports `CHANNEL_ERROR` or `TIMED_OUT` and the client library isn't already retrying
+   it (read the installed `@supabase/realtime-js` before deciding), try again after 1, 2, 4, 8, then every 15 s, only while
+   the page is visible, and stop on unmount. One channel at a time: remove the old one first. No new request while
+   connected. Must fail first, in `tests/components.crowd-sourced-game.test.ts`: `setAuth` rejects once → the channel opens
+   on the second try and polling stops; a failed request then a message → no "Reconnecting".
 
 ### Phase 12 — Playtest and launch
 1. Agent: rehearse on a hidden venue with 2, 4 and 10 real phones (iPhone and Android, web and app). Write
    `docs/crowd-sourced-device-checklist.md`. Measure §8 against reality.
+   Also measure F3 (ten people lock in at the buzzer, real network) and watch F11.
 2. Andrew: one real playtest night. Judge fun, length (target 15 minutes), clarity, spice, wrong verdicts (the admin verdict list),
    and decide scoring (D27) and question style (D26).
-3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game in 30 rehearsal games, name cleared, store
+3. Gate: ≥ 40 boards, CR1 fixes merged, judge gate passed, no stuck game and no answer sent in time but lost (F3) in 30 rehearsal games, name cleared, store
    rating answers updated (D19: up to 18+), `LEGAL_LAST_UPDATED` (`lib/legalInfo.ts`) bumped in the launch PR, **before** the flag goes on. Check what each store needs to apply a rating
    change, including whether it needs a new build, at the start of this phase.
 4. Launch: Andrew says go → env flag → redeploy → verify live. No app release: the apps load the website (if store
@@ -647,7 +787,8 @@ strangers, presence, display and cost.
 - **Points** move only in `pay_crowd_sourced_points`. Never feed a prize (D7, D8).
 - **The database** is reached only from `lib/crowdSourced/server/` (`lib/leaderboard.ts` reads the ledger by the name exported there); its clock is the only clock. Channels are private and
   listen-only for phones.
-- **No cron, no polling worker, no timer** on the server. Phones ask to advance.
+- **No cron, no polling worker, no timer** on the server. Phones ask to advance. The one exception is the erasing of typed
+  text (D68), which rides on `signup-sweep`; it never runs a game, and it is not behind the switch.
 - **Every rule number** lives in `rules.ts`, every points number in `points.ts` (and, pinned equal, in the migration).
 - **Originality:** §4, everywhere the game appears (`tests/crowd-sourced-originality-contract.test.ts`). Agents never
   write survey answers (D9); the practice question is never a real one (D52).
