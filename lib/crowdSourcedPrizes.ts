@@ -9,11 +9,18 @@ export const CROWD_SOURCED_PRIZE_DEFINITION_ID = "crowd_sourced_challenge";
 /** The most Prizes a partner can offer at one night: two full teams, level on everything. */
 export const NIGHT_PRIZE_MAX_WINNERS = CROWD_SOURCED_RULES.teamMax * 2;
 export const NIGHT_PRIZE_DEFAULT_WINNERS = CROWD_SOURCED_RULES.teamMax;
+/**
+ * A Crowd Sourced Prize always has a minimum (CR2.2, Andrew's choice (b), 2026-12-02): without one, one person with two
+ * phones wins every week. Two a side at the least; 6 to start with. Only people who answered count.
+ */
+export const NIGHT_PRIZE_LEAST_MIN_PLAYERS = 4;
+export const NIGHT_PRIZE_DEFAULT_MIN_PLAYERS = 6;
 
 export const NIGHT_PRIZE_UNAVAILABLE_MESSAGE = "A Crowd Sourced prize needs a scheduled game night.";
 export const NIGHT_PRIZE_ONE_NIGHT_MESSAGE = "Choose one game night for this prize.";
 export const NIGHT_PRIZE_WINNERS_MESSAGE = `Choose from 1 to ${NIGHT_PRIZE_MAX_WINNERS} winners.`;
 export const NIGHT_PRIZE_WIN_CONDITION_MESSAGE = "A Crowd Sourced prize goes to the winning team.";
+export const NIGHT_PRIZE_MIN_PLAYERS_MESSAGE = `Minimum players must be a whole number from ${NIGHT_PRIZE_LEAST_MIN_PLAYERS} to 100.`;
 export const NIGHT_PRIZE_UNDER_WAY_MESSAGE = "This game night has a prize and is being played. Try again when it's over.";
 /** Said to the partner before they save. */
 export const NIGHT_PRIZE_CONTENT_NOTE = "Some questions are risqué.";
@@ -30,13 +37,13 @@ export const describeNightPrizeTerms = ({ night, recurring, maxWinners, minPlaye
   minPlayers: number | null;
 }): string => {
   const when = night ? (recurring ? ` each ${night}` : ` on ${night}`) : "";
-  const minimum = minPlayers ? ` At least ${minPlayers} players need to play.` : "";
+  const minimum = minPlayers ? ` At least ${minPlayers} players need to answer.` : "";
   return `Everyone on the winning team gets this prize, up to ${maxWinners}${when}.${minimum}`;
 };
 
 /** A team wins a Prize only with this many games played to the end. A forfeit isn't one, so nobody can be handed a win. */
 export const PRIZE_FINISHED_GAMES = CROWD_SOURCED_NIGHT.gamesPerTeam;
-/** Somebody who came late to the winning team collects only if they had a seat in at least this many of its games. */
+/** Somebody on the winning team collects only if they answered in at least this many of its games. */
 export const PRIZE_MEMBER_GAMES = 2;
 
 /** What the sweep needs of a night's `result`. */
@@ -45,14 +52,16 @@ export type PrizeNight = {
   /** Team ids. More than one only when level on points and on Closing Time. */
   winners: readonly string[];
   standings: readonly { team: string; finished: number }[];
+  /** How many different people answered in any of the night's games, extra ones and deleted accounts included. */
+  players: number;
 };
 
 /** One of the night's players, as its members table has them. */
 export type PrizeMember = {
   userId: string;
   team: string;
-  /** The night's games they had a seat in, of those that count for their team (an extra one doesn't). */
-  games: number;
+  /** The night's games they answered in at least once, of those that count for their team (an extra one doesn't). */
+  answered: number;
   /** Hasn't left the night. */
   live: boolean;
   joinedAtMs: number;
@@ -63,16 +72,17 @@ export type PrizeDecision =
   | { kind: "no_contest" }
   | { kind: "below_minimum"; players: number };
 
-/** Played enough of the night, and didn't walk out on it: leaving is fine once their games are done. */
+/** Answered in enough of the night, and didn't walk out on it: leaving is fine once their games are done. */
 const isEligible = (member: PrizeMember): boolean =>
-  member.games >= PRIZE_MEMBER_GAMES && (member.live || member.games >= PRIZE_FINISHED_GAMES);
+  member.answered >= PRIZE_MEMBER_GAMES && (member.live || member.answered >= PRIZE_FINISHED_GAMES);
 
 const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * Who a finished night pays. Below the partner's minimum (people who had a seat in any game) nobody wins. Earliest seats
- * first; two winning teams take turns, so when the prizes run out neither has had more than one extra. The order never
- * depends on the rows' order, so paying again pays the same people.
+ * Who a finished night pays. Below the partner's minimum (people who answered in any game) nobody wins. Most games
+ * answered first, then the earliest seats (F21: sitting down early on another team reserves nothing); two winning teams
+ * take turns, so when the prizes run out neither has had more than one extra. The order never depends on the rows'
+ * order, so paying again pays the same people.
  */
 export const decideNightPrize = (
   night: PrizeNight,
@@ -83,13 +93,13 @@ export const decideNightPrize = (
   const teams = [...new Set(night.winners)].filter((team) => finished(team) >= PRIZE_FINISHED_GAMES).sort(order);
   if (night.reason !== "played" || teams.length === 0) return { kind: "no_contest" };
 
-  const players = new Set(members.filter((member) => member.games > 0).map((member) => member.userId)).size;
-  if (minPlayers !== null && players < minPlayers) return { kind: "below_minimum", players };
+  const { players } = night;
+  if (minPlayers !== null && !(players >= minPlayers)) return { kind: "below_minimum", players };
 
   const queues = teams.map((team) =>
     members
       .filter((member) => member.team === team && isEligible(member))
-      .sort((a, b) => a.joinedAtMs - b.joinedAtMs || order(a.userId, b.userId))
+      .sort((a, b) => b.answered - a.answered || a.joinedAtMs - b.joinedAtMs || order(a.userId, b.userId))
       .map((member) => member.userId),
   );
   const longest = Math.max(...queues.map((queue) => queue.length));

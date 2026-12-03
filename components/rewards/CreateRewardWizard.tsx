@@ -155,7 +155,10 @@ import { describeBracketPrizeTerms } from "@/lib/bracketPrizeTerms";
 import {
   CROWD_SOURCED_PRIZE_DEFINITION_ID,
   NIGHT_PRIZE_CONTENT_NOTE,
+  NIGHT_PRIZE_DEFAULT_MIN_PLAYERS,
   NIGHT_PRIZE_DEFAULT_WINNERS,
+  NIGHT_PRIZE_LEAST_MIN_PLAYERS,
+  NIGHT_PRIZE_MIN_PLAYERS_MESSAGE,
   NIGHT_PRIZE_MAX_WINNERS,
   NIGHT_PRIZE_ONE_NIGHT_MESSAGE,
   NIGHT_PRIZE_UNAVAILABLE_MESSAGE,
@@ -857,6 +860,7 @@ export function CreateRewardWizard({
     setBracketKeys([]);
     setNightKey(null);
     setNightWinners(NIGHT_PRIZE_DEFAULT_WINNERS);
+    setMinPlayersText(String(isNightPick ? NIGHT_PRIZE_DEFAULT_MIN_PLAYERS : REWARD_MIN_PLAYERS_DEFAULT));
     setPickemScopeDraft(EMPTY_PICKEM_SCOPE_DRAFT);
     setPickemOpenSports([]);
     setPickemTermsDraft(DEFAULT_PICKEM_TERMS_DRAFT);
@@ -936,13 +940,23 @@ export function CreateRewardWizard({
   // ── Minimum players (D7) ─────────────────────────────────────────────────────
   // `offersMinPlayers` is defined above the step guard. The partner's answer (docs/reward-minimum-players-plan.md
   // A2) is sent for NFL most picks too: null = "No minimum", even one player can win.
-  const minPlayersParsed = offersMinPlayers && minPlayersOn === true ? parseMinPlayersInput(minPlayersText) : null;
-  const minPlayersError = minPlayersParsed && !minPlayersParsed.ok ? minPlayersParsed.message : null;
-  const minPlayers = minPlayersParsed?.ok ? minPlayersParsed.value : null;
+  // A Crowd Sourced Prize always has one, two a side at the least (CR2.2): no "No minimum".
+  const minPlayersRequired = isNightDefinition;
+  const minPlayersParsed =
+    offersMinPlayers && (minPlayersRequired || minPlayersOn === true) ? parseMinPlayersInput(minPlayersText) : null;
+  const minPlayersError = !minPlayersParsed
+    ? null
+    : minPlayersRequired && (!minPlayersParsed.ok || minPlayersParsed.value < NIGHT_PRIZE_LEAST_MIN_PLAYERS)
+      ? NIGHT_PRIZE_MIN_PLAYERS_MESSAGE
+      : minPlayersParsed.ok
+        ? null
+        : minPlayersParsed.message;
+  const minPlayers = minPlayersParsed?.ok && !minPlayersError ? minPlayersParsed.value : null;
   // The minimum this reward is created with — and the one every preview line states.
   const sentMinPlayers = offersMinPlayers ? minPlayers : null;
   // The question has been answered with a usable value (a points target has nothing to answer).
-  const minPlayersAnswered = !offersMinPlayers || (minPlayersOn !== null && !minPlayersError);
+  const minPlayersAnswered =
+    !offersMinPlayers || ((minPlayersRequired || minPlayersOn !== null) && !minPlayersError);
 
   // cadence / activeDays / winnerQuota for the preview AND the submission — the
   // same deriveRewardTerms (lib/rewardTerms.ts) createReward runs, so what the
@@ -1158,7 +1172,7 @@ export function CreateRewardWizard({
       setSubmitError(termsError);
       return;
     }
-    if (offersMinPlayers && minPlayersOn === null) {
+    if (offersMinPlayers && !minPlayersRequired && minPlayersOn === null) {
       setSubmitError("Say how many players must play.");
       return;
     }
@@ -2287,34 +2301,36 @@ export function CreateRewardWizard({
             How many players must play?
           </p>
           <div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={minPlayersOn === false}
-                onClick={() => setMinPlayersOn(false)}
-                className={`${s.chip} ${minPlayersOn === false ? s.chipActive : ""}`}
-              >
-                No minimum
-              </button>
-              <button
-                type="button"
-                aria-pressed={minPlayersOn === true}
-                onClick={() => setMinPlayersOn(true)}
-                className={`${s.chip} ${minPlayersOn === true ? s.chipActive : ""}`}
-              >
-                Set a minimum
-              </button>
-            </div>
-            {minPlayersOn === true ? (
+            {minPlayersRequired ? null : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={minPlayersOn === false}
+                  onClick={() => setMinPlayersOn(false)}
+                  className={`${s.chip} ${minPlayersOn === false ? s.chipActive : ""}`}
+                >
+                  No minimum
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={minPlayersOn === true}
+                  onClick={() => setMinPlayersOn(true)}
+                  className={`${s.chip} ${minPlayersOn === true ? s.chipActive : ""}`}
+                >
+                  Set a minimum
+                </button>
+              </div>
+            )}
+            {minPlayersRequired || minPlayersOn === true ? (
               <input
                 type="number"
                 inputMode="numeric"
-                min={REWARD_MIN_PLAYERS_MIN}
+                min={minPlayersRequired ? NIGHT_PRIZE_LEAST_MIN_PLAYERS : REWARD_MIN_PLAYERS_MIN}
                 max={REWARD_MIN_PLAYERS_MAX}
                 aria-label="Minimum players"
                 value={minPlayersText}
                 onChange={(e) => setMinPlayersText(e.target.value)}
-                className={`mt-2 ${s.input}`}
+                className={`${minPlayersRequired ? "" : "mt-2 "}${s.input}`}
               />
             ) : null}
             <p className={`mt-1.5 ${s.helpText}`}>
@@ -2327,7 +2343,7 @@ export function CreateRewardWizard({
                 : isNFLDefinition
                   ? `Name a winner only if at least this many players make picks that ${nflScopeKind === "season" ? "season" : "week"}. With no minimum, even one player can win.`
                   : isNightDefinition
-                    ? "Pay out only if at least this many players play that night."
+                    ? "Pay out only if at least this many players answer that night."
                     : "Name a winner only if at least this many players answered a question in that game."}
             </p>
             {minPlayersError ? <div className={`mt-1.5 ${s.error}`}>{minPlayersError}</div> : null}

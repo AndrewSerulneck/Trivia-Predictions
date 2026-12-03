@@ -19,6 +19,7 @@ const NEW_FACES = "supabase/migrations/20261201140000_crowd_sourced_new_faces.sq
 const NIGHTS = "supabase/migrations/20261201150000_crowd_sourced_nights.sql";
 const PRIZES = "supabase/migrations/20261201170000_crowd_sourced_night_prizes.sql";
 const CHANGE = "supabase/migrations/20261202120000_crowd_sourced_schedule_change.sql";
+const ANSWERS = "supabase/migrations/20261202140000_crowd_sourced_night_prize_answers.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -65,6 +66,7 @@ const setup = async (db) => {
   await db.exec(read(NIGHTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(PRIZES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(CHANGE).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(ANSWERS));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */

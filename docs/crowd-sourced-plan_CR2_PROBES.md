@@ -21,6 +21,9 @@ for 5 minutes, longer than `seatWithinMs`, so it still sits out (as it should); 
 that can't be ended", "the wizard's nights" and "the hourly look"). After the fix V pays one person; I settles the other bar's night and the
 partner's change goes through; L and M are retired by the hourly look (these probes don't run it: it needs `hourly: true`); Q offers 1, 0, 0, 0.
 
+**CR2.2 (2026-12-02):** E, F, G, H and Y are now real tests (`tests/night-prize-awards.test.ts` "only people who answer count"). These probes
+write summaries without `answers`, so after the fix they print nobody paid for every night; the real tests write each player's count.
+
 The real start of each night is "now", so the date and weekday printed depend on the day they are run.
 
 ## nights.test.ts

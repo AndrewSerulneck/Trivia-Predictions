@@ -69,7 +69,7 @@ const wasOffered = (campaign: ChallengeCampaign, night: FinishedNight): boolean 
 
 /** One Prize at one night. Throws only if an award didn't answer, so the night is looked at again. */
 const payPrize = async (campaign: ChallengeCampaign, night: FinishedNight, now: Date): Promise<number> => {
-  const decision = decideNightPrize(night.result, night.members, { maxWinners: campaign.winnerQuota, minPlayers: campaign.minPlayers ?? null });
+  const decision = decideNightPrize({ ...night.result, players: night.players }, night.members, { maxWinners: campaign.winnerQuota, minPlayers: campaign.minPlayers ?? null });
   const winners = decision.kind === "paid" ? decision.winners : [];
   let awarded = 0;
   for (const userId of winners) {

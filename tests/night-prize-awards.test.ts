@@ -47,6 +47,7 @@ vi.mock("@/lib/challengeCampaigns", () => ({
 }));
 
 const { payNightPrizes: sweep } = await import("@/lib/nightPrizeAwards");
+const { readUnpaidNights } = await import("@/lib/crowdSourced/server/nightPrizes");
 const { nightSlots } = await import("@/lib/nightPrizeSlots");
 /** The sweep without its hourly look, whatever the time; the hourly look has its own tests (CR2.4). */
 const payNightPrizes = (options: Parameters<typeof sweep>[0] = {}) => sweep({ hourly: false, ...options });
@@ -66,7 +67,34 @@ const result = (more: Partial<NightResult> = {}): NightResult => ({
   ...more,
 });
 
-const night = async (more: { id?: string; schedule?: string; date?: string; venue?: string; start?: number; over?: boolean; result?: NightResult; teams?: Record<string, number[]> } = {}) => {
+/** One of a night's games, ended, with each player's answers in its summary (CR2.2: only answers count). */
+type GameAt = { teams: [string, string]; answers: Record<number, number | string | undefined>; extraFor?: string; summary?: Record<string, unknown> };
+let gameNo = 0;
+const games = async (nightId: string, venue: string, teams: Record<string, number[]>, list: GameAt[]): Promise<void> => {
+  for (const [round, g] of list.entries()) {
+    gameNo += 1;
+    const seats = g.teams.flatMap((team, side) => (teams[team] ?? []).filter((n) => n in g.answers).map((n) => ({
+      id: `m${n}`, team: side === 0 ? "regulars" : "walk_ins", left: false, away: false, ...(g.answers[n] === undefined ? {} : { answers: g.answers[n] }),
+    })));
+    const game = uid(9500 + gameNo);
+    await query(
+      `insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, summary, ended_at)
+       values ($1, $2, 'BCDF', 'k', '{}', 1, 'complete', 'complete:0', $3, now())`,
+      [game, venue, JSON.stringify(g.summary ?? { phase: "complete", reason: "played", seats })],
+    );
+    await query(`insert into crowd_sourced_night_games (game_id, night_id, round, regulars_team, walk_ins_team, extra_for) values ($1, $2, $3, $4, $5, $6)`,
+      [game, nightId, round + 1, g.teams[0], g.teams[1], g.extraFor ?? null]);
+  }
+};
+/** Three games between the first two teams, every player answering in each. */
+const allAnswer = (teams: Record<string, number[]>): GameAt[] => {
+  const [a, b] = Object.keys(teams);
+  if (!b) return [];
+  const answers = Object.fromEntries(Object.values(teams).flat().map((n) => [n, 1]));
+  return [1, 2, 3].map(() => ({ teams: [a, b], answers }));
+};
+
+const night = async (more: { id?: string; schedule?: string; date?: string; venue?: string; start?: number; over?: boolean; result?: NightResult; teams?: Record<string, number[]>; games?: GameAt[] } = {}) => {
   const id = more.id ?? NIGHT;
   const schedule = more.schedule ?? SCHEDULE;
   const [start, venue, over] = [more.start ?? START, more.venue ?? "v1", more.over ?? true];
@@ -76,11 +104,13 @@ const night = async (more: { id?: string; schedule?: string; date?: string; venu
      values ($1, $2, $3, $4, to_timestamp($5::bigint / 1000.0), to_timestamp($5::bigint / 1000.0) + interval '90 minutes', 'k', 9, $6, '{}', $7, $8)`,
     [id, schedule, venue, more.date ?? DATE, start, over ? "over" : "playing", over ? JSON.stringify(more.result ?? result()) : null, over ? new Date(await serverNow()).toISOString() : null],
   );
-  for (const [team, players] of Object.entries(more.teams ?? { a: [1, 2, 3], b: [4, 5] })) {
+  const teams = more.teams ?? { a: [1, 2, 3], b: [4, 5] };
+  for (const [team, players] of Object.entries(teams)) {
     for (const n of players) {
       await query(`insert into crowd_sourced_night_members (night_id, member_id, user_id, venue_id, team_id, games, joined_at) values ($1, $2, $3, $4, $5, 3, to_timestamp($6))`, [id, `m${n}`, uid(n), venue, team, n]);
     }
   }
+  if (over) await games(id, venue, teams, more.games ?? allAnswer(teams));
 };
 const prize = (more: Partial<ChallengeCampaign> & { pinned?: string } = {}) => {
   const { pinned, ...rest } = more;
@@ -211,6 +241,40 @@ describe("a finished night", () => {
     await night({ id: uid(9120), date: "2026-12-17", start: START + 7 * 86_400_000 });
     expect(await payNightPrizes()).toMatchObject({ awarded: 3 });
     expect(engine.updates).toEqual([]);
+  });
+});
+
+describe("who answered, as the database counts it (CR2.2)", () => {
+  it("a game counts for somebody only if they answered in it; an extra game counts toward the night's players, not its own team's games", async () => {
+    const teams = { a: [1, 2], b: [3], c: [6, 7] };
+    await night({
+      teams,
+      games: [
+        { teams: ["a", "b"], answers: { 1: 1, 2: 0, 3: 2 } },
+        { teams: ["a", "b"], answers: { 1: 1, 2: undefined, 3: 1 } }, // 2's count missing: none
+        { teams: ["b", "c"], answers: { 3: 1, 6: 1 }, extraFor: "b" },
+        { teams: ["a", "c"], answers: { 1: 4, 7: 1 }, extraFor: "c" },
+        { teams: ["a", "b"], answers: {}, summary: { phase: "abandoned" } }, // closed by the cleanup: no seats
+        { teams: ["a", "b"], answers: { 2: "lots" } }, // not a number: none, and no error
+      ],
+    });
+    const read = async () => (await readUnpaidNights(null, 10))[0];
+    const first = await read();
+    expect(first.members.map((m) => `${Number(m.userId.slice(-12))}:${m.answered}`)).toEqual(["1:3", "2:0", "3:2", "6:1", "7:0"]);
+    expect(first.players, "1, 3, 6 and 7").toBe(4);
+    await query(`delete from users where id = $1`, [uid(3)]);
+    const after = await read();
+    expect([after.members.length, after.players], "a deleted account still counts").toEqual([4, 4]);
+  });
+
+  it("an out-of-date database function is an error, not a night with nobody in it", async () => {
+    await night();
+    world.rpcOverride = (name: string) => (name === "crowd_sourced_nights_unpaid" ? { data: [{ id: NIGHT, members: [] }], error: null } : null);
+    prize();
+    expect((await payNightPrizes().catch((e: Error) => e)) as Error).toBeInstanceOf(Error);
+    world.rpcOverride = null;
+    expect(await unchecked()).toBe(1);
+    expect(await payNightPrizes()).toEqual({ nights: 1, awarded: 3, errors: [] });
   });
 });
 
@@ -557,14 +621,17 @@ describe("a partner's change while players are there (CR2.1)", () => {
     await query(`update crowd_sourced_night_members set last_seen_at = public.test_now(), rate_calls = 0 where live`);
     await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where live`);
   };
-  /** Every game being played ends; the team `best` gets 500 and the other 100. */
-  const endGames = async (best: string): Promise<void> => {
-    const games = await query<{ id: string; a: string; state: { seats: unknown[] } }>(
+  /** Every game being played ends; the team `best` gets 500 and the other 100. Player n sent `answers(n)` answers (one each by default). */
+  const endGames = async (best: string, answers: (n: number) => number = () => 1): Promise<void> => {
+    const games = await query<{ id: string; a: string; state: { seats: { id: string }[] } }>(
       `select g.id, n.regulars_team a, g.state from crowd_sourced_games g join crowd_sourced_night_games n on n.game_id = g.id where g.ended_at is null`);
     for (const g of games) {
       const first = g.a === best;
+      const users = new Map((await query<{ seat_id: string; user_id: string }>(`select seat_id, user_id from crowd_sourced_seats where game_id = $1`, [g.id]))
+        .map((s) => [s.seat_id, Number(s.user_id.slice(-12))]));
+      const seats = g.state.seats.map((seat) => ({ ...seat, answers: answers(users.get(seat.id) ?? 0) }));
       const summary = { phase: "complete", reason: "played", winners: [first ? "regulars" : "walk_ins"], scores: { regulars: first ? 500 : 100, walk_ins: first ? 100 : 500 },
-        closingPoints: { regulars: 10, walk_ins: 5 }, boardsFinished: 5, seats: g.state.seats };
+        closingPoints: { regulars: 10, walk_ins: 5 }, boardsFinished: 5, seats };
       await query(`update crowd_sourced_games set phase = 'complete', summary = $2, ended_at = public.test_now() where id = $1`, [g.id, JSON.stringify(summary)]);
       await query(`update crowd_sourced_seats set live = false where game_id = $1`, [g.id]);
     }
@@ -721,6 +788,146 @@ describe("a partner's change while players are there (CR2.1)", () => {
     engine.prizes[0].isActive = false; // archived, as deleteOwnerCompetition does next
     expect(await payNightPrizes()).toMatchObject({ awarded: 0 });
     expect(await ledger()).toEqual(["1"]);
+  });
+
+  describe("only people who answer count (CR2.2: F18, F21, F22)", () => {
+    const sitOn = (n: number, team: string) => post(n, { type: "sit", team });
+    /** Only `only` keep their phones open while the clock moves. */
+    const passFor = async (ms: number, only: number[]): Promise<void> => {
+      await advanceClock(ms);
+      await query(`update crowd_sourced_night_members set last_seen_at = public.test_now(), rate_calls = 0 where live and user_id = any($1)`, [only.map(uid)]);
+      await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where live and user_id = any($1)`, [only.map(uid)]);
+    };
+    const nextRoundFor = async (only: number[]) => {
+      let reply = await tick();
+      for (let i = 0; i < 6 && reply.body.night?.phase === "break"; i += 1) {
+        await passFor(20_000, only);
+        reply = await tick();
+      }
+      return reply;
+    };
+    /** Plays the rounds left, `only` there throughout; player n answers `answers(n)` a game. */
+    const finishWith = async (best: string, only: number[], answers: (n: number) => number): Promise<void> => {
+      for (let i = 0; i < 4; i += 1) {
+        await endGames(best, answers);
+        await passFor(10 * MIN, only);
+        if ((await nextRoundFor(only)).body.night?.phase === "over") return;
+      }
+    };
+    /** The night is paid again from scratch, as if never checked. */
+    const again = async (more: Partial<ChallengeCampaign>): Promise<void> => {
+      for (const sql of ["delete from challenge_cycle_winners", "delete from challenge_campaign_redemptions", "update crowd_sourced_nights set prize_checked_at = null"]) await query(sql);
+      Object.assign(engine.prizes[0], { isActive: true, winnerUserId: null, ...more });
+    };
+
+    it("one answer a game is enough", async () => {
+      const mine = await begin("weekly", { minPlayers: 2 });
+      await finish(mine);
+      expect(await payNightPrizes()).toMatchObject({ awarded: 1, errors: [] });
+      expect(await ledger()).toEqual(["1"]);
+    });
+
+    it("E: two who answered and eight who sat down and shut the page don't make a minimum of ten", async () => {
+      await open("weekly", { minPlayers: 10, winnerQuota: 10 });
+      const a = (await sit(1)).body.me?.team ?? "";
+      const b = (await sit(2)).body.me?.team ?? "";
+      await passFor(4 * MIN, [1, 2]);
+      for (const n of [3, 4, 5, 6]) await sitOn(n, a);
+      for (const n of [7, 8, 9, 10]) await sitOn(n, b);
+      await passFor(MIN, [1, 2]);
+      await tick();
+      expect((await query(`select 1 from crowd_sourced_seats`)).length, "all ten have a seat").toBe(10);
+      await finishWith(a, [1, 2], (n) => (n <= 2 ? 1 : 0));
+      expect((await nightRow()).result?.reason).toBe("played");
+      expect(await payNightPrizes()).toMatchObject({ awarded: 0, errors: [] });
+      expect(await ledger()).toEqual([]);
+      expect(console.info).toHaveBeenCalledWith("[NightPrize] checked", expect.objectContaining({ outcome: "below_minimum", players: 2, minPlayers: 10 }));
+      await again({ minPlayers: 2 });
+      expect(await payNightPrizes()).toMatchObject({ awarded: 1 });
+      expect(await ledger(), "of team a, only the one who answered").toEqual(["1"]);
+    });
+
+    it("F: gone home in round 2 without a word: not paid, like the one who tapped Leave", async () => {
+      await open("weekly");
+      const a = (await sit(1)).body.me?.team ?? "";
+      await sit(2);
+      await sitOn(3, a);
+      await sitOn(4, a);
+      await pass(5 * MIN);
+      await tick();
+      await endGames(a);
+      await pass(10 * MIN);
+      await nextRound();
+      await post(4, { type: "leave", nightId: (await nightRow()).id });
+      // Player 3 has a seat in round 2 but answers nothing in it, and is gone after.
+      await finishWith(a, [1, 2], (n) => (n === 3 || n === 4 ? 0 : 1));
+      const seated = await query<{ games: number }>(`select games from crowd_sourced_night_members where user_id = $1`, [uid(3)]);
+      expect(seated[0]?.games, "a seat in two games").toBe(2);
+      expect(await payNightPrizes()).toMatchObject({ errors: [] });
+      expect(await ledger()).toEqual(["1"]);
+    });
+
+    it("G: sat down early, played nothing, hopped onto the leaders after round 1: the founders are paid first", async () => {
+      await open("weekly", { winnerQuota: 2 });
+      await sit(9); // a team of their own, then quiet
+      const a = (await sit(1)).body.me?.team ?? "";
+      await sit(2);
+      await sitOn(3, a);
+      await passFor(5 * MIN, [1, 2, 3]);
+      await tick();
+      await endGames(a);
+      await passFor(10 * MIN, [1, 2, 3]);
+      expect((await sitOn(9, a)).status).toBe(200);
+      await pass(0);
+      await nextRound();
+      await finish(a);
+      const games = await query<{ n: string; games: number }>(`select right(user_id::text, 1) n, games from crowd_sourced_night_members where team_id = $1 order by joined_at`, [a]);
+      expect(games.map((m) => `${m.n}:${m.games}`), "9 sat first and played two").toEqual(["9:2", "1:3", "3:3"]);
+      await payNightPrizes();
+      expect(await ledger()).toEqual(["1", "3"]);
+    });
+
+    it("H: a loser who deletes their account before the sweep still counts toward the minimum", async () => {
+      const mine = await begin("weekly", { minPlayers: 2 });
+      await finish(mine);
+      await query(`delete from users where id = $1`, [uid(2)]);
+      expect(await payNightPrizes()).toMatchObject({ awarded: 1, errors: [] });
+      expect(await ledger()).toEqual(["1"]);
+    });
+
+    it.each([
+      ["only stays open: below a minimum of 2, nobody is paid", false, []],
+      ["types one letter a game: still wins at a minimum of 2, which is what choice (b)'s minimum of 6 is for", true, ["1"]],
+    ] as const)("Y: one person, two phones, real games; the second phone %s", async (_name, second, paid) => {
+      const { runUntil, secretBoards } = await import("./helpers/crowdSourcedServer");
+      await begin("weekly", { minPlayers: 2 });
+      // Real games to the end: phone 1 gives every answer; phone 2 types "q" a game (a wrong answer), or nothing.
+      {
+        for (let g = 0; g < 3; g += 1) {
+          const [{ id }] = await query<{ id: string }>(`select id::text from crowd_sourced_games where ended_at is null`);
+          const table = { id, code: "", players: [{ n: 1, seatId: "", team: "regulars" as const }] };
+          const boards = await secretBoards(id);
+          for (let guard = 0; guard < 120; guard += 1) {
+            const view = await runUntil(table, (v) => ["tip_off", "turn", "swing", "closing", "complete", "abandoned"].includes(v.phase));
+            if (view.phase === "complete" || view.phase === "abandoned") break;
+            if (second) await api.act(2, id, { type: "submit", phaseKey: view.phaseKey, submissionId: `q${g}-${guard}`, text: "q" });
+            const at = view.phase === "closing" ? 4 + (view.closing?.number ?? 1) : (view.board?.number ?? 1) - 1;
+            for (const answer of boards[at].answers) {
+              const now = (await api.view(1, id)).body.view;
+              if (now.phaseKey !== view.phaseKey) break;
+              await api.act(1, id, { type: "submit", phaseKey: now.phaseKey, submissionId: `x${g}-${guard}-${answer.label}`, text: answer.label });
+            }
+            await runUntil(table, (v) => v.phaseKey !== view.phaseKey);
+          }
+          await pass(0);
+          await nextRound();
+        }
+      }
+      const done = await nightRow();
+      expect([done.phase, done.result?.reason, done.result?.standings.map((row) => row.finished)]).toEqual(["over", "played", [3, 3]]);
+      expect(await payNightPrizes()).toMatchObject({ errors: [] });
+      expect(await ledger()).toEqual(paid);
+    }, 120_000);
   });
 
   describe("the hourly look: a single night's Prize ends with its night (CR2.4, F24)", () => {

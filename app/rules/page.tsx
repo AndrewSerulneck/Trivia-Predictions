@@ -109,8 +109,8 @@ export default function RulesPage() {
                 ? [
                     "A prize can be won only at a scheduled game night that lists one. Any other game is for venue points only.",
                     `At a game night, players pick their teams and the server picks the opponents. The team with the most points over its ${PRIZE_FINISHED_GAMES} games wins. A tie goes to the team with more Closing Time points; still tied, both win.`,
-                    `Each member of the winning team who played at least ${PRIZE_MEMBER_GAMES} of its ${PRIZE_FINISHED_GAMES} games wins the prize, up to the number the venue set, in the order they sat down; two tied teams take turns. A player who leaves before playing all ${PRIZE_FINISHED_GAMES} does not.`,
-                    `No prize is awarded if the winning team has not played ${PRIZE_FINISHED_GAMES} games to the end (a game the other team leaves does not count), if fewer people play than the venue's minimum, or if the venue cancels the night.`,
+                    `Each member of the winning team who answered at least once in ${PRIZE_MEMBER_GAMES} of its ${PRIZE_FINISHED_GAMES} games wins the prize, up to the number the venue set: those who answered in more games first, then in the order they sat down; two tied teams take turns. A player who leaves before answering in all ${PRIZE_FINISHED_GAMES} does not.`,
+                    `No prize is awarded if the winning team has not played ${PRIZE_FINISHED_GAMES} games to the end (a game the other team leaves does not count), if fewer people answer than the venue's minimum, or if the venue cancels the night.`,
                     "A game night's points do not count toward any other prize.",
                   ]
                 : ["Played for venue points only. It does not count toward any prize."]),

@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { decideNightPrize, type PrizeMember, type PrizeNight } from "@/lib/crowdSourcedPrizes";
+import { NIGHT_PRIZE_MIN_PLAYERS_MESSAGE, decideNightPrize, type PrizeMember, type PrizeNight } from "@/lib/crowdSourcedPrizes";
+import { REWARD_MIN_PLAYERS_MAX } from "@/lib/rankedPlaceRewards";
 
 // Who a Crowd Sourced game night pays (docs/crowd-sourced-plan.md §9, Phase 14).
 
 const member = (userId: string, joinedAtMs = 0, rest: Partial<PrizeMember> = {}): PrizeMember => ({
-  userId, team: userId[0], games: 3, live: true, joinedAtMs, ...rest,
+  userId, team: userId[0], answered: 3, live: true, joinedAtMs, ...rest,
 });
 const A = [member("a1", 1), member("a2", 2), member("a3", 3)];
 const B = [member("b1", 1), member("b2", 2)];
 const ALL = [...A, ...B];
 const night = (winners: string[], rest: Partial<PrizeNight> = {}): PrizeNight => ({
-  reason: "played", winners, standings: [{ team: "a", finished: 3 }, { team: "b", finished: 3 }], ...rest,
+  reason: "played", winners, standings: [{ team: "a", finished: 3 }, { team: "b", finished: 3 }], players: 5, ...rest,
 });
 const terms = { maxWinners: 5, minPlayers: null };
 
@@ -48,21 +49,38 @@ describe("decideNightPrize", () => {
     expect(decideNightPrize(night(["a"], { standings: [] }), ALL, terms)).toEqual({ kind: "no_contest" });
   });
 
-  it("doesn't pay a latecomer or someone who walked out, but lets a player leave once their games are done", () => {
+  it("doesn't pay a latecomer, a silent seat or someone who walked out, but lets a player leave once their games are done", () => {
     const rows = [
-      member("a1", 1, { games: 1 }),
-      member("a2", 2, { games: 2 }),
-      member("a3", 3, { games: 2, live: false }),
-      member("a4", 4, { games: 3, live: false }),
+      member("a1", 1, { answered: 1 }),
+      member("a2", 2, { answered: 2 }),
+      member("a3", 3, { answered: 2, live: false }),
+      member("a4", 4, { answered: 3, live: false }),
+      member("a5", 0, { answered: 0 }),
     ];
-    expect(decideNightPrize(night(["a"]), rows, terms)).toMatchObject({ winners: ["a2", "a4"] });
-    expect(decideNightPrize(night(["a"]), [member("a1", 1, { games: 1 }), ...B], terms)).toEqual({ kind: "paid", winners: [], unpaid: [] });
+    expect(decideNightPrize(night(["a"]), rows, terms)).toMatchObject({ winners: ["a4", "a2"] });
+    expect(decideNightPrize(night(["a"]), [member("a1", 1, { answered: 1 }), ...B], terms)).toEqual({ kind: "paid", winners: [], unpaid: [] });
   });
 
-  it("honours the minimum players, counting everyone who had a seat, each person once", () => {
-    const rows = [...ALL, member("b3", 3, { games: 0 }), member("a1", 9, { team: "b" }), member("b4", 4, { games: 1, live: false })];
-    expect(decideNightPrize(night(["a"]), rows, { ...terms, minPlayers: 7 })).toEqual({ kind: "below_minimum", players: 6 });
-    expect(decideNightPrize(night(["a"]), rows, { ...terms, minPlayers: 6 })).toMatchObject({ kind: "paid" });
+  it("honours the minimum with the night's own count of people who answered, not the rows (CR2.2, F18, F22)", () => {
+    expect(decideNightPrize(night(["a"], { players: 6 }), ALL, { ...terms, minPlayers: 7 })).toEqual({ kind: "below_minimum", players: 6 });
+    expect(decideNightPrize(night(["a"], { players: 6 }), ALL, { ...terms, minPlayers: 6 })).toMatchObject({ kind: "paid" });
+    // A loser who deleted their account has no row, and still counts; ten seats with two who answered don't make ten.
+    expect(decideNightPrize(night(["a"], { players: 2 }), [...ALL, ...Array.from({ length: 8 }, (_, i) => member(`b${i + 3}`, 9, { answered: 0 }))], { ...terms, minPlayers: 10 }))
+      .toEqual({ kind: "below_minimum", players: 2 });
+    for (const players of [Number.NaN, undefined]) {
+      expect(decideNightPrize(night(["a"], { players } as never), ALL, { ...terms, minPlayers: 2 }), String(players)).toMatchObject({ kind: "below_minimum" });
+    }
+    expect(decideNightPrize(night(["a"], { players: 0 }), ALL, terms), "no minimum: no count needed").toMatchObject({ kind: "paid" });
+  });
+
+  it("most games answered first, then the earliest seat: sitting down early elsewhere reserves nothing (CR2.2, F21)", () => {
+    const rows = [member("a9", 0, { answered: 2 }), member("a1", 1), member("a3", 3), member("b1", 1), member("b2", 2, { answered: 2 })];
+    expect(decideNightPrize(night(["a"]), rows, { ...terms, maxWinners: 2 })).toEqual({ kind: "paid", winners: ["a1", "a3"], unpaid: ["a9"] });
+    expect(decideNightPrize(night(["a", "b"]), rows, { ...terms, maxWinners: 3 }), "tied teams still take turns").toMatchObject({ winners: ["a1", "b1", "a3"], unpaid: ["b2", "a9"] });
+  });
+
+  it("the night Prize's minimum message names the shared maximum", () => {
+    expect(NIGHT_PRIZE_MIN_PLAYERS_MESSAGE).toBe(`Minimum players must be a whole number from 4 to ${REWARD_MIN_PLAYERS_MAX}.`);
   });
 
   it("pays a person once, even if the rows have them on both winning teams", () => {

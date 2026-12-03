@@ -44,7 +44,7 @@ const schedule = (more: Partial<OwnerSchedule> = {}): OwnerSchedule => ({
 const SLOT = { scheduleId: "s1", weekday: "thu" };
 const GIFT = { prizeKind: "gift_card" as const, amount: 25 };
 const reward = (more: Record<string, unknown> = {}) =>
-  createReward({ venueId: "v1", definitionId: ID, cadence: "none", winCondition: "game_winner", threshold: 1, winnerQuota: 5, prize: GIFT, gameWinnerSlots: [SLOT], ...more });
+  createReward({ venueId: "v1", definitionId: ID, cadence: "none", winCondition: "game_winner", threshold: 1, winnerQuota: 5, minPlayers: 6, prize: GIFT, gameWinnerSlots: [SLOT], ...more });
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -113,6 +113,8 @@ describe("creating one", () => {
       { gameWinnerSlots: [SLOT, { scheduleId: "s1", weekday: "fri" }] }, { gameWinnerSlots: [{ scheduleId: "s1", weekday: "fri" }] },
       { gameWinnerSlots: [{ scheduleId: "someone-elses", weekday: "thu" }] }, { winnerQuota: 0 }, { winnerQuota: NIGHT_PRIZE_MAX_WINNERS + 1 }, { winnerQuota: 2.5 },
       { winnerQuota: Number.NaN }, { minPlayers: 1 }, { minPlayers: 101 }, { placePrizes: [GIFT] }, { prize: undefined },
+      // CR2.2, choice (b): always a minimum, two a side at the least.
+      { minPlayers: null }, { minPlayers: undefined }, { minPlayers: 2 }, { minPlayers: 3 }, { minPlayers: 4.5 },
     ];
     for (const more of bad) await expect(reward(more), JSON.stringify(more)).rejects.toThrow();
     // Two nights, both real.
@@ -120,7 +122,8 @@ describe("creating one", () => {
     await expect(reward({ gameWinnerSlots: [SLOT, { scheduleId: "s1", weekday: "fri" }] })).rejects.toThrow("Choose one game night");
     expect(mocks.create).not.toHaveBeenCalled();
     for (const winnerQuota of [1, NIGHT_PRIZE_MAX_WINNERS]) await reward({ winnerQuota });
-    expect(mocks.create).toHaveBeenCalledTimes(2);
+    for (const minPlayers of [4, 100]) await reward({ minPlayers });
+    expect(mocks.create.mock.calls.map(([c]) => c.minPlayers)).toEqual([6, 6, 4, 100]);
   });
 });
 
@@ -135,7 +138,7 @@ describe("what it says", () => {
     expect(describeReward(input({ minPlayers: 8 }), NOW)).toEqual({
       summary: "Be on the winning Crowd Sourced team on Thursday night and win a $25 gift card.",
       when: "It starts at 8:00 PM every Thursday. Be here and pick a team.",
-      fineprint: "Up to 5 prizes, first to sit down first. Play at least 2 of your team's 3 games. The team must finish all 3. At least 8 players need to play.",
+      fineprint: "Up to 5 prizes, most games first, then first to sit down. Answer in at least 2 of your team's 3 games. The team must finish all 3. At least 8 players need to answer.",
       isCustom: false,
     });
     expect(describeReward(input({ winnerQuota: 1 }), NOW).fineprint).toMatch(/^Up to 1 prize, /);
@@ -156,7 +159,7 @@ describe("what it says", () => {
   it("to the partner", () => {
     const own = (more: Record<string, unknown> = {}) => rewardTermsText({ ...input(), ...more } as unknown as OwnerCompetition);
     expect(own()).toBe("Everyone on the winning team gets this prize, up to 5 each Thursday.");
-    expect(own({ recurringType: "none", minPlayers: 6, winnerQuota: 3 })).toBe("Everyone on the winning team gets this prize, up to 3 on Thursday. At least 6 players need to play.");
+    expect(own({ recurringType: "none", minPlayers: 6, winnerQuota: 3 })).toBe("Everyone on the winning team gets this prize, up to 3 on Thursday. At least 6 players need to answer.");
     expect(describeNightPrizeTerms({ night: null, recurring: false, maxWinners: 2, minPlayers: null })).toBe("Everyone on the winning team gets this prize, up to 2.");
     expect(rewardHowWonLabel({ winCondition: "game_winner", rewardDefinitionId: ID, pointsRequiredToWin: 1 })).toBe("Winning team");
   });
@@ -213,17 +216,24 @@ describe("the wizard", () => {
     fireEvent.change(most, { target: { value: "4" } });
     expect(go.disabled).toBe(false);
     fireEvent.click(go);
-    fireEvent.click(await screen.findByRole("button", { name: "No minimum" }));
+    // CR2.2, choice (b): always a minimum, 6 to start with, 4 at the least; never "No minimum".
+    const minimum = (await screen.findByLabelText("Minimum players")) as HTMLInputElement;
+    expect([minimum.value, minimum.min, screen.queryByRole("button", { name: "No minimum" })]).toEqual(["6", "4", null]);
+    expect(screen.getByText("Pay out only if at least this many players answer that night.")).toBeTruthy();
+    for (const [typed, ok] of [["3", false], ["", false], ["4", true], ["101", false], ["8", true]] as const) {
+      fireEvent.change(minimum, { target: { value: typed } });
+      expect([next(/Next: Offer a Prize/).disabled, screen.queryByText("Minimum players must be a whole number from 4 to 100.") === null], typed).toEqual([!ok, ok]);
+    }
     fireEvent.click(next(/Next: Offer a Prize/));
     fireEvent.click(await screen.findByRole("button", { name: /Next: Confirm/ }));
     const row = (await screen.findByText("Most winners")).parentElement as HTMLElement;
     expect(row.textContent).toBe("Most winners4");
-    expect(screen.getByText("Everyone on the winning team gets this prize, up to 4 each Thursday.")).toBeTruthy();
+    expect(screen.getByText("Everyone on the winning team gets this prize, up to 4 each Thursday. At least 8 players need to answer.")).toBeTruthy();
     expect(screen.getByText(/Be on the winning Crowd Sourced team on Thursday night/)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Live Trivia/);
     fireEvent.click(screen.getByRole("button", { name: "Create Prize" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ definitionId: ID, winCondition: "game_winner", cadence: "weekly", winnerQuota: 4, gameWinnerSlots: [SLOT] });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ definitionId: ID, winCondition: "game_winner", cadence: "weekly", winnerQuota: 4, gameWinnerSlots: [SLOT], minPlayers: 8 });
   });
 
   it("one night at a time", async () => {
@@ -316,6 +326,9 @@ describe("the official rules", () => {
     const withPrizes = await rules();
     expect(withPrizes).toContain("only at a scheduled game night that lists one");
     expect(withPrizes).toContain("up to the number the venue set");
+    expect(withPrizes).toContain("answered at least once in 2 of its 3 games");
+    expect(withPrizes).toContain("those who answered in more games first");
+    expect(withPrizes).toContain("if fewer people answer than the venue's minimum");
     expect(withPrizes).toContain("No prize is awarded if the winning team has not played 3 games to the end");
     expect(withPrizes).not.toContain("It does not count toward any prize.");
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");

@@ -47,6 +47,8 @@ import {
 } from "@/lib/pickemPrizes";
 import {
   CROWD_SOURCED_PRIZE_DEFINITION_ID,
+  NIGHT_PRIZE_LEAST_MIN_PLAYERS,
+  NIGHT_PRIZE_MIN_PLAYERS_MESSAGE,
   NIGHT_PRIZE_ONE_NIGHT_MESSAGE,
   NIGHT_PRIZE_UNAVAILABLE_MESSAGE,
   NIGHT_PRIZE_WIN_CONDITION_MESSAGE,
@@ -1812,7 +1814,7 @@ async function createSquaresReward(
 
 /**
  * A Crowd Sourced game night Prize (docs/crowd-sourced-plan.md Phase 14). The partner picks one night, the most winners
- * (winner_quota) and an optional minimum; how it is won and how it repeats follow from the night. Anything else is refused.
+ * (winner_quota) and a minimum, required (CR2.2); how it is won and how it repeats follow from the night. Anything else is refused.
  */
 async function createNightReward(
   definition: NonNullable<ReturnType<typeof getRewardDefinition>>,
@@ -1828,7 +1830,9 @@ async function createNightReward(
   const picked = validateGameWinnerSlots(gameSlots, params.gameWinnerSlots);
   if (!picked.ok) throw new RewardTermsError(picked.message);
   if (!isNightPrizeWinnerCount(params.winnerQuota)) throw new RewardTermsError(NIGHT_PRIZE_WINNERS_MESSAGE);
+  // Required, two a side at the least: without it one person with two phones wins every week (F18).
   const minPlayers = normalizeMinPlayersInput(params.minPlayers, "game_winner");
+  if (minPlayers === null || minPlayers < NIGHT_PRIZE_LEAST_MIN_PLAYERS) throw new RewardTermsError(NIGHT_PRIZE_MIN_PLAYERS_MESSAGE);
   const prize = normalizeRewardPrize(params.prize);
   const { slots, terms } = picked.value;
 

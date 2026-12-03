@@ -814,9 +814,9 @@ const describeNightReward = (
       ? `It starts at ${time}${recurring ? ` every ${REWARD_WEEKDAY_LABEL[pinned.weekday]}` : ""}. Be here and pick a team.`
       : checkScheduleLine(definition.gameName),
     fineprint: [
-      `Up to ${formatCount(quota)} ${quota === 1 ? "prize" : "prizes"}, first to sit down first.`,
-      `Play at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_FINISHED_GAMES} games. The team must finish all ${PRIZE_FINISHED_GAMES}.`,
-      minimum ? `At least ${minimum} players need to play.` : "",
+      `Up to ${formatCount(quota)} ${quota === 1 ? "prize" : "prizes"}, most games first, then first to sit down.`,
+      `Answer in at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_FINISHED_GAMES} games. The team must finish all ${PRIZE_FINISHED_GAMES}.`,
+      minimum ? `At least ${minimum} players need to answer.` : "",
     ]
       .filter(Boolean)
       .join(" "),

@@ -15,25 +15,36 @@ export interface FinishedNight {
   venueId: string;
   startsAt: number;
   result: NightResult;
+  /** How many different people answered in any of its games (CR2.2), deleted accounts included. */
+  players: number;
   members: PrizeMember[];
 }
 
 interface Row {
-  id: string; schedule_id: string; occurrence_date: string; venue_id: string; starts_ms: number; result: NightResult;
-  members: { user_id: string; team_id: string; games: number; live: boolean; joined_ms: number }[];
+  id: string; schedule_id: string; occurrence_date: string; venue_id: string; starts_ms: number; result: NightResult; players?: number;
+  members: { user_id: string; team_id: string; answered?: number; live: boolean; joined_ms: number }[];
 }
 
-/** Finished nights not yet checked for Prizes, oldest first: one bar's, or everybody's. */
+/**
+ * Finished nights not yet checked for Prizes, oldest first: one bar's, or everybody's. A database without CR2.2's
+ * function (20261202140000) is an error, so the nights stay unchecked: read as nobody answering, they would be lost.
+ */
 export const readUnpaidNights = async (venueId: string | null, limit: number): Promise<FinishedNight[]> =>
-  (await rpc<Row[]>("crowd_sourced_nights_unpaid", { p_venue_id: venueId, p_limit: limit })).map((row) => ({
-    id: row.id,
-    scheduleId: row.schedule_id,
-    date: row.occurrence_date,
-    venueId: row.venue_id,
-    startsAt: row.starts_ms,
-    result: row.result,
-    members: row.members.map((m) => ({ userId: m.user_id, team: m.team_id, games: m.games, live: m.live, joinedAtMs: m.joined_ms })),
-  }));
+  (await rpc<Row[]>("crowd_sourced_nights_unpaid", { p_venue_id: venueId, p_limit: limit })).map((row) => {
+    if (typeof row.players !== "number" || row.members.some((m) => typeof m.answered !== "number")) {
+      throw new Error("crowd_sourced_nights_unpaid is out of date: apply 20261202140000_crowd_sourced_night_prize_answers.sql");
+    }
+    return {
+      id: row.id,
+      scheduleId: row.schedule_id,
+      date: row.occurrence_date,
+      venueId: row.venue_id,
+      startsAt: row.starts_ms,
+      result: row.result,
+      players: row.players,
+      members: row.members.map((m) => ({ userId: m.user_id, team: m.team_id, answered: m.answered ?? 0, live: m.live, joinedAtMs: m.joined_ms })),
+    };
+  });
 
 export const markNightsChecked = (nightIds: string[]): Promise<number> =>
   rpc<number>("crowd_sourced_nights_prize_checked", { p_night_ids: nightIds });
