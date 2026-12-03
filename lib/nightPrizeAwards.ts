@@ -24,6 +24,9 @@ import type { ChallengeCampaign } from "@/types";
 
 const NIGHTS_PER_RUN = 20;
 
+/** The nights that use up a single night's Prize. */
+const SPENDS_A_SINGLE_PRIZE: ReadonlySet<string> = new Set(["played", "no_show"]);
+
 export type NightPrizeReport = { nights: number; awarded: number; errors: Array<{ scope: string; message: string }> };
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : "failed");
@@ -63,8 +66,10 @@ const payPrize = async (campaign: ChallengeCampaign, night: FinishedNight, now: 
     ...(decision.kind === "paid" ? { unpaid: decision.unpaid.length } : {}),
     ...(decision.kind === "below_minimum" ? { players: decision.players, minPlayers: campaign.minPlayers } : {}),
   });
-  // A single night's Prize is spent by it, won or not. Retired, never deleted: coupons already won stay.
-  if (!campaign.recurringType || campaign.recurringType === "none") {
+  // A single night's Prize is spent by a night that was held, won or not. Retired, never deleted: coupons already won stay.
+  // A cancelled one spends nothing: the partner moved it, and its new date has the Prize (F15). A schedule really
+  // cancelled retires its Prizes itself (lib/nightPrizeCascade.ts).
+  if ((!campaign.recurringType || campaign.recurringType === "none") && SPENDS_A_SINGLE_PRIZE.has(night.result.reason)) {
     await updateChallengeCampaign({ id: campaign.id, isActive: false, ...(winners[0] ? { winnerUserId: winners[0] } : {}) });
   }
   return awarded;

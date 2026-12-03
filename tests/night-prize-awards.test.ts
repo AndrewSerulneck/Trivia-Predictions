@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NightPayload } from "@/lib/crowdSourced/nights/live";
 import type { NightResult } from "@/lib/crowdSourced/nights/shapes";
+import { CROWD_SOURCED_NIGHT as NIGHT_RULES } from "@/lib/crowdSourced/rules";
 import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
 import type { ChallengeCampaign, OwnerSchedule } from "@/types";
-import { closeWorld, openWorld, query, serverNow, uid, world } from "./helpers/crowdSourcedServer";
+import { advanceClock, api, closeWorld, openWorld, query, serverNow, uid, world } from "./helpers/crowdSourcedServer";
 
 // Paying a Crowd Sourced game night's Prizes (docs/crowd-sourced-plan.md Phase 14): the real sweep on the real night SQL
 // and the real award_cycle_winner. Only the campaigns themselves are stubbed.
@@ -40,7 +42,8 @@ vi.mock("@/lib/challengeCampaigns", () => ({
 }));
 
 const { payNightPrizes } = await import("@/lib/nightPrizeAwards");
-const { changeNight, previewNightChange } = await import("@/lib/nightPrizeCascade");
+const { changeNight, previewNightChange, settleNightPrizeBeforeEnding } = await import("@/lib/nightPrizeCascade");
+const { cancelNightSchedule, updateNightSchedule } = await import("@/lib/crowdSourced/server/schedules");
 const { isScheduleChangeSettlementError } = await import("@/lib/rewardGameSlotCascade");
 
 const [NIGHT, SCHEDULE, PRIZE] = [uid(9101), uid(9001), uid(9201)];
@@ -216,6 +219,16 @@ describe("a single night's Prize", () => {
     expect(engine.updates).toEqual([{ id: PRIZE, isActive: false }]);
   });
 
+  it("isn't spent by a night that was cancelled: its new date has it (F15)", async () => {
+    prize({ recurringType: "none" });
+    await night({ result: result({ reason: "cancelled" }) });
+    expect(await payNightPrizes()).toMatchObject({ nights: 1, awarded: 0, errors: [] });
+    expect([engine.updates, await ledger(), await unchecked()]).toEqual([[], [], 0]);
+    await night({ id: uid(9120), date: "2026-12-17", start: START + 7 * 86_400_000, result: result({ reason: "no_show", winners: [], standings: [] }) });
+    await payNightPrizes();
+    expect(engine.updates, "a night nobody came to was still held").toEqual([{ id: PRIZE, isActive: false }]);
+  });
+
   it("is spent later if that couldn't be saved, without paying again", async () => {
     prize({ recurringType: "none" });
     await night();
@@ -367,5 +380,228 @@ describe("a partner's change to the night", () => {
     engine.failUpdate = true;
     const { value, report } = await changeNight(schedule(), null, write);
     expect([value, report.deactivated, report.errors]).toEqual(["written", [], [{ campaignId: PRIZE, message: "update down" }]]);
+  });
+});
+
+describe("a partner's change while players are there (CR2.1)", () => {
+  const [MIN, WEEK, NY] = [60_000, 7 * 86_400_000, "America/New_York"];
+  const UNDER_WAY = "This game night has a prize and is being played. Try again when it's over.";
+  let start = 0;
+  const iso = (ms: number): string => new Date(ms).toISOString();
+  const weekdayOf = (ms: number): string => new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: NY }).format(new Date(ms)).toLowerCase().slice(0, 3);
+  type Type = "none" | "weekly";
+
+  /** A night five minutes from now; with a Prize unless `more` is null. */
+  const open = async (type: Type, more: Partial<ChallengeCampaign> | null = {}): Promise<void> => {
+    start = Math.floor(((await serverNow()) + 5 * MIN) / 1000) * 1000;
+    await query(
+      `insert into crowd_sourced_schedules (id, venue_id, title, start_time, timezone, recurring_type, window_minutes)
+       values ($1, 'v1', 'Game night', to_timestamp($2::bigint / 1000.0), $3, $4, $5)`,
+      [SCHEDULE, start, NY, type, NIGHT_RULES.windowMinutes],
+    );
+    if (more) {
+      prize({ recurringType: type, createdAt: iso(start - 86_400_000), gameWinnerSlots: [{ scheduleId: SCHEDULE, weekday: weekdayOf(start) }] as ChallengeCampaign["gameWinnerSlots"], ...more });
+    }
+  };
+  const owner = (type: Type): OwnerSchedule => ({
+    id: SCHEDULE, venueId: "v1", title: "Game night", startTime: iso(start), endTime: iso(start + 90 * MIN), timezone: NY, recurringType: type,
+    recurringDays: [], windowMinutes: 90, isActive: true, gameType: "crowd_sourced", createdAt: "", updatedAt: "",
+  });
+  /** What PATCH /api/owner/schedule/[id] does once validated; `between` runs after the look and before the write. */
+  const edit = (type: Type, to: number, between?: () => Promise<unknown>, title = "Game night") =>
+    changeNight(owner(type), { startTime: iso(to), timezone: NY, recurringType: type, recurringDays: [] }, async (protect) => {
+      await between?.();
+      return updateNightSchedule(SCHEDULE, { title, startTimeIso: iso(to), timezone: NY, recurringType: type, recurringDays: [] }, protect);
+    });
+  const cancel = (type: Type, between?: () => Promise<unknown>) =>
+    changeNight(owner(type), null, async (protect) => {
+      await between?.();
+      return cancelNightSchedule(SCHEDULE, protect);
+    });
+  const refusal = async (change: Promise<unknown>): Promise<[boolean, string]> => {
+    const error = (await change.catch((e: unknown) => e)) as Error;
+    return [isScheduleChangeSettlementError(error), error?.message];
+  };
+  const stored = async () => (await query<{ start_ms: string; title: string; is_active: boolean }>(
+    `select floor(extract(epoch from start_time) * 1000)::bigint::text start_ms, title, is_active from crowd_sourced_schedules where id = $1`, [SCHEDULE]))[0];
+
+  const post = async (n: number, body: Record<string, unknown>) => {
+    const { POST } = await import("@/app/api/crowd-sourced/night/route");
+    const r = await POST(api.raw.post({ userId: uid(n), ...body }));
+    return { status: r.status, body: (await r.json()) as NightPayload & { code: string } };
+  };
+  const sit = (n: number) => post(n, { type: "sit", team: null });
+  const nightRow = async () =>
+    (await query<{ id: string; phase: string; version: number; result: NightResult | null }>(`select id, phase, version, result from crowd_sourced_nights order by starts_at desc, created_at desc`))[0];
+  const tick = async () => post(1, { type: "tick", nightId: (await nightRow()).id });
+  const pass = async (ms: number): Promise<void> => {
+    await advanceClock(ms);
+    await query(`update crowd_sourced_night_members set last_seen_at = public.test_now(), rate_calls = 0 where live`);
+    await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where live`);
+  };
+  /** Every game being played ends; the team `best` gets 500 and the other 100. */
+  const endGames = async (best: string): Promise<void> => {
+    const games = await query<{ id: string; a: string; state: { seats: unknown[] } }>(
+      `select g.id, n.regulars_team a, g.state from crowd_sourced_games g join crowd_sourced_night_games n on n.game_id = g.id where g.ended_at is null`);
+    for (const g of games) {
+      const first = g.a === best;
+      const summary = { phase: "complete", reason: "played", winners: [first ? "regulars" : "walk_ins"], scores: { regulars: first ? 500 : 100, walk_ins: first ? 100 : 500 },
+        closingPoints: { regulars: 10, walk_ins: 5 }, boardsFinished: 5, seats: g.state.seats };
+      await query(`update crowd_sourced_games set phase = 'complete', summary = $2, ended_at = public.test_now() where id = $1`, [g.id, JSON.stringify(summary)]);
+      await query(`update crowd_sourced_seats set live = false where game_id = $1`, [g.id]);
+    }
+  };
+  const nextRound = async () => {
+    let reply = await tick();
+    for (let i = 0; i < 6 && reply.body.night?.phase === "break"; i += 1) {
+      await pass(20_000);
+      reply = await tick();
+    }
+    return reply;
+  };
+  /** Players 1 and 2, a team each, the first round being played. Answers player 1's team. */
+  const begin = async (type: Type, more: Partial<ChallengeCampaign> | null = {}): Promise<string> => {
+    await open(type, more);
+    const mine = (await sit(1)).body.me?.team ?? "";
+    await sit(2);
+    await pass(5 * MIN);
+    await tick();
+    return mine;
+  };
+  /** Plays to the end from a round being played; `best` wins every game. */
+  const finish = async (best: string): Promise<void> => {
+    for (let i = 0; i < 4; i += 1) {
+      await endGames(best);
+      await pass(10 * MIN);
+      if ((await nextRound()).body.night?.phase === "over") return;
+    }
+  };
+
+  beforeEach(async () => {
+    for (const [key, value] of Object.entries({ CROWD_SOURCED_REHEARSAL_ENABLED: "", SESSION_SECRET: "", VENUE_PRESENCE_ENFORCEMENT: "", CROWD_SOURCED_AI_JUDGE_OFF: "true" })) {
+      vi.stubEnv(key, value);
+    }
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await query(`delete from crowd_sourced_boards`);
+    const { makeBoard } = await import("./helpers/crowdSourcedSim");
+    for (let i = 1; i <= 64; i += 1) {
+      const b = makeBoard(`b${i}`, [40, 25, 15, 8], { style: i % 2 ? "spicy" : "standard" });
+      await query(`insert into crowd_sourced_boards (id, question, style, topic, people, answers) values ($1, $2, $3, $4, $5, $6)`, [b.id, b.question, b.style, b.topic, b.people, JSON.stringify(b.answers)]);
+    }
+  });
+
+  it("the control: a whole night pays its winner", async () => {
+    const mine = await begin("weekly");
+    await finish(mine);
+    expect([(await nightRow()).result?.reason, await payNightPrizes()]).toEqual(["played", { nights: 1, awarded: 1, errors: [] }]);
+  });
+
+  it.each([
+    ["weekly, the last round, moved a week on", "weekly", 2, WEEK],
+    ["a one-off, the last round, moved a week on", "none", 2, WEEK],
+    ["weekly, the second round, two hours earlier from next week", "weekly", 1, -2 * 60 * MIN],
+  ] as const)("%s: refused, and the night plays on and pays (F14)", async (_name, type, rounds, by) => {
+    const mine = await begin(type);
+    for (let i = 0; i < rounds; i += 1) {
+      await endGames(mine);
+      await pass(10 * MIN);
+      await nextRound();
+    }
+    expect((await nightRow()).phase).toBe("playing");
+    expect(await refusal(edit(type, start + by))).toEqual([true, UNDER_WAY]);
+    expect([Number((await stored()).start_ms), engine.updates]).toEqual([start, []]);
+    await finish(mine);
+    const done = await nightRow();
+    expect([done.result?.reason, done.result?.standings.map((row) => row.finished)]).toEqual(["played", [3, 3]]);
+    expect(await payNightPrizes()).toMatchObject({ awarded: 1 });
+    expect(await ledger()).toEqual(["1"]);
+  });
+
+  it("a one-off moved a week after one team sat down: cancelled tonight, the Prize kept, next week's winners paid (F15)", async () => {
+    await open("none");
+    await sit(1);
+    await pass(25 * MIN);
+    await tick();
+    expect((await edit("none", start + WEEK)).report).toMatchObject({ deactivated: [], retiredForRecurrenceChange: [], errors: [] });
+    await tick();
+    expect((await nightRow()).result?.reason).toBe("cancelled");
+    await payNightPrizes();
+    expect([engine.updates, engine.prizes[0].isActive]).toEqual([[], true]);
+
+    await advanceClock(start + WEEK - 5 * MIN - (await serverNow()));
+    const mine = (await sit(1)).body.me?.team ?? "";
+    await sit(2);
+    await pass(5 * MIN);
+    await tick();
+    await finish(mine);
+    expect((await nightRow()).result?.reason).toBe("played");
+    expect(await payNightPrizes()).toMatchObject({ awarded: 1 });
+    expect([await ledger(), engine.updates]).toEqual([["1"], [{ id: PRIZE, isActive: false, winnerUserId: uid(1) }]]);
+  });
+
+  it("a round that starts after the look but before the write: the database refuses, and nothing is retired (F16)", async () => {
+    await open("weekly");
+    await sit(1);
+    await sit(2);
+    await pass(5 * MIN);
+    expect(await refusal(cancel("weekly", () => tick()))).toEqual([true, UNDER_WAY]);
+    expect([(await nightRow()).phase, (await stored()).is_active, engine.updates]).toEqual(["playing", true, []]);
+  });
+
+  it("a change that gets there first: the round being started reads the calendar again, and none begins", async () => {
+    await open("weekly");
+    await sit(1);
+    await sit(2);
+    await pass(5 * MIN);
+    world.beforeNightCommit = async () => {
+      await cancel("weekly");
+    };
+    expect((await tick()).body.night?.phase).toBe("over");
+    expect([(await nightRow()).result?.reason, (await query(`select 1 from crowd_sourced_night_games`)).length]).toEqual(["cancelled", 0]);
+    expect(engine.updates).toEqual([{ id: PRIZE, isActive: false }]);
+  });
+
+  it("only the title can change while it is played", async () => {
+    const mine = await begin("weekly");
+    await edit("weekly", start, undefined, "Quiz night");
+    expect([(await stored()).title, Number((await stored()).start_ms)]).toEqual(["Quiz night", start]);
+    await finish(mine);
+    expect(await payNightPrizes()).toMatchObject({ awarded: 1 });
+  });
+
+  it("without a Prize, a night being played can still be changed, as before", async () => {
+    await begin("weekly", null);
+    await edit("weekly", start + WEEK);
+    expect(Number((await stored()).start_ms)).toBe(start + WEEK);
+  });
+
+  it("another bar's night being played doesn't stop this one's change", async () => {
+    await open("weekly");
+    await query(`insert into crowd_sourced_schedules (id, venue_id, title, start_time, window_minutes) values ($1, 'v2', 'x', public.test_now(), 90)`, [uid(9002)]);
+    await query(`insert into crowd_sourced_nights (id, schedule_id, venue_id, occurrence_date, starts_at, ends_at, channel_key, version, phase, state)
+      values ($1, $2, 'v2', '2026-12-01', public.test_now(), public.test_now() + interval '90 minutes', 'k', 1, 'playing', '{}')`, [uid(9301), uid(9002)]);
+    await edit("weekly", start + 60 * MIN);
+    expect(Number((await stored()).start_ms)).toBe(start + 60 * MIN);
+  });
+
+  it("two changes at once both land, one after the other, and a waiting night hears of each", async () => {
+    await open("weekly");
+    await sit(1);
+    const before = (await nightRow()).version;
+    await Promise.all([edit("weekly", start + 60 * MIN), edit("weekly", start + 30 * MIN, undefined, "Quiz night")]);
+    expect((await nightRow()).version).toBe(before + 2);
+    expect([start + 30 * MIN, start + 60 * MIN]).toContain(Number((await stored()).start_ms));
+  });
+
+  it("ending the Prize: refused while its night is played; after the last game, its winners are paid first (F25)", async () => {
+    const mine = await begin("weekly");
+    expect(await refusal(settleNightPrizeBeforeEnding(PRIZE, ["v1"]))).toEqual([true, UNDER_WAY]);
+    expect(await ledger()).toEqual([]);
+    await finish(mine);
+    await settleNightPrizeBeforeEnding(PRIZE, ["v1"]);
+    expect(await ledger()).toEqual(["1"]);
+    engine.prizes[0].isActive = false; // archived, as deleteOwnerCompetition does next
+    expect(await payNightPrizes()).toMatchObject({ awarded: 0 });
+    expect(await ledger()).toEqual(["1"]);
   });
 });

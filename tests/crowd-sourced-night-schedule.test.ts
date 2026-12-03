@@ -5,6 +5,7 @@ import { CROWD_SOURCED_NIGHT as NIGHT } from "@/lib/crowdSourced/rules";
 vi.mock("server-only", () => ({}));
 const db = vi.hoisted(() => ({
   from: vi.fn(), rpc: vi.fn(), rows: [] as Record<string, unknown>[], log: [] as [string, ...unknown[]][], error: null as { message: string } | null,
+  underWay: false, refuse: false,
   auth: vi.fn(), prizes: [] as Record<string, unknown>[], retire: vi.fn(), pay: vi.fn(), cbList: vi.fn(), cbGet: vi.fn(), ltList: vi.fn(), announce: vi.fn(), send: vi.fn(), disable: vi.fn(),
 }));
 vi.mock("@/lib/supabaseAdmin", () => ({ supabaseAdmin: { from: db.from, rpc: db.rpc } }));
@@ -41,6 +42,15 @@ const builder = (table: string) => {
   }
   return Object.assign(chain, { single, maybeSingle: single });
 };
+/** The database's answers to the night functions: one being played, and a change it refuses under its lock. */
+const nightRpc = async (name: string, args: Record<string, unknown>) => {
+  db.log.push([`rpc.${name}`, args]);
+  if (name === "crowd_sourced_night_under_way") return { data: db.underWay, error: null };
+  if (name !== "crowd_sourced_schedule_change") return { data: null, error: null };
+  if (db.refuse && args.p_protect) return { data: { outcome: "under_way" }, error: null };
+  return { data: { outcome: "changed", schedule: { ...row(), ...((args.p_change as Record<string, unknown> | null) ?? { is_active: false }) } }, error: null };
+};
+const changes = () => db.log.filter(([name]) => name === "rpc.crowd_sourced_schedule_change").map(([, args]) => args as { p_change: Record<string, unknown> | null; p_protect: boolean });
 const asked = (verb: string) => db.log.filter(([name]) => name === `crowd_sourced_schedules.${verb}`).map(([, ...args]) => args);
 const on = (value = "true") => {
   vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", value);
@@ -55,8 +65,9 @@ const one = { params: Promise.resolve({ id: "n1" }) };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  Object.assign(db, { rows: [], log: [], error: null, prizes: [] });
+  Object.assign(db, { rows: [], log: [], error: null, prizes: [], underWay: false, refuse: false });
   db.from.mockImplementation(builder);
+  db.rpc.mockImplementation(nightRpc);
   db.auth.mockResolvedValue({ ownerId: "o1", venueIds: ["v1"] });
   db.cbList.mockResolvedValue([]);
   db.cbGet.mockResolvedValue(null);
@@ -130,11 +141,12 @@ describe("scheduling one", () => {
     db.rows = [row()];
     const patch = await PATCH(new Request("http://t", { method: "PATCH", body: JSON.stringify({ ...body, gameType: "live_trivia", startTime: "2026-12-10T21:00", endTime: "2026-12-10T22:00" }) }), one);
     expect([patch.status, ((await patch.json()) as { schedule: { gameType: string } }).schedule.gameType]).toEqual([200, "crowd_sourced"]);
-    expect(asked("update")[0][0]).toMatchObject({ start_time: "2026-12-11T02:00:00.000Z", window_minutes: NIGHT.windowMinutes });
+    expect(changes()[0]).toMatchObject({ p_change: { start_time: "2026-12-11T02:00:00.000Z", window_minutes: NIGHT.windowMinutes }, p_protect: false });
+    expect(asked("update")).toEqual([]);
     db.log = [];
     const gone = await DELETE(new Request("http://t"), one);
     expect([gone.status, await gone.json()]).toEqual([200, { ok: true, rewardNotice: null }]);
-    expect(asked("update")[0][0]).toMatchObject({ is_active: false });
+    expect(changes()).toEqual([{ p_schedule_id: "n1", p_change: null, p_protect: false }]);
     db.rows = [row({ venue_id: "v2" })];
     expect((await DELETE(new Request("http://t"), one)).status).toBe(403);
   });
@@ -145,7 +157,6 @@ describe("scheduling one", () => {
     beforeEach(() => {
       db.rows = [row({ recurring_type: "weekly", recurring_days: ["thu"] })];
       db.prizes = [{ id: "p1", name: "Crowd Sourced Challenge", rewardDefinitionId: "crowd_sourced_challenge", isActive: true, winnerUserId: null, gameWinnerSlots: [{ scheduleId: "n1", weekday: "thu" }] }];
-      db.rpc.mockResolvedValue({ data: false, error: null });
       db.pay.mockResolvedValue({ nights: 0, awarded: 0, errors: [] });
     });
 
@@ -164,14 +175,33 @@ describe("scheduling one", () => {
     });
 
     it("nothing changes while it is being played, or while it can't be paid", async () => {
-      db.rpc.mockResolvedValue({ data: true, error: null });
+      db.underWay = true;
       for (const res of [await DELETE(new Request("http://t"), one), await patch({ recurringDays: ["fri"] })]) {
         expect([res.status, await res.json()]).toEqual([409, { ok: false, error: "This game night has a prize and is being played. Try again when it's over." }]);
       }
-      db.rpc.mockResolvedValue({ data: false, error: null });
+      db.underWay = false;
       db.pay.mockResolvedValue({ nights: 1, awarded: 0, errors: [{ scope: "x", message: "y" }] });
       expect((await DELETE(new Request("http://t"), one)).status).toBe(409);
-      expect([asked("update"), db.retire.mock.calls]).toEqual([[], []]);
+      expect([changes(), db.retire.mock.calls]).toEqual([[], []]);
+    });
+
+    it("the database refuses too, if the night began after the look: nothing is retired (F16)", async () => {
+      db.refuse = true;
+      for (const res of [await DELETE(new Request("http://t"), one), await patch({ startTime: "2026-12-10T21:00", endTime: "2026-12-10T22:00" })]) {
+        expect([res.status, await res.json()]).toEqual([409, { ok: false, error: "This game night has a prize and is being played. Try again when it's over." }]);
+      }
+      expect(changes().map((c) => c.p_protect)).toEqual([true, true]);
+      expect(db.retire).not.toHaveBeenCalled();
+    });
+
+    it("its title can change while it is played; without a Prize, anything can (F14)", async () => {
+      db.underWay = true;
+      expect((await patch({ title: "Quiz night" })).status).toBe(200);
+      expect(changes()[0]).toMatchObject({ p_change: { title: "Quiz night" }, p_protect: true });
+      db.prizes = [];
+      db.log = [];
+      expect((await patch({ startTime: "2026-12-10T21:00", endTime: "2026-12-10T22:00" })).status).toBe(200);
+      expect(changes()[0].p_protect).toBe(false);
     });
 
     it("the partner is warned before either", async () => {
@@ -180,7 +210,7 @@ describe("scheduling one", () => {
       const edit = (more: Record<string, unknown>) => impact.POST(new Request("http://t", { method: "POST", body: JSON.stringify({ ...body, ...more }) }), one);
       expect(await notice(await edit({ recurringDays: ["fri"] }))).toBe("Also ends: Crowd Sourced Challenge.");
       expect(await notice(await edit({ recurringDays: ["thu"] }))).toBeNull();
-      expect([asked("update"), db.retire.mock.calls, db.pay.mock.calls]).toEqual([[], [], []]);
+      expect([changes(), db.retire.mock.calls, db.pay.mock.calls]).toEqual([[], [], []]);
     });
   });
 });

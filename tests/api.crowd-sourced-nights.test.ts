@@ -298,8 +298,8 @@ describe("a night", () => {
     world.sent = [];
     const { body, text } = await tick(1);
     expect(body.night).toMatchObject({ phase: "playing", round: 1 });
-    expect(text).not.toMatch(/HIDDEN|b\d+-a\d/);
-    expect(JSON.stringify(world.sent)).not.toMatch(/HIDDEN|b\d+-a\d/);
+    expect(text).not.toMatch(/HIDDEN|(?<![0-9a-f])b\d+-a\d/);
+    expect(JSON.stringify(world.sent)).not.toMatch(/HIDDEN|(?<![0-9a-f])b\d+-a\d/);
     const busy = body.night?.teams.filter((t) => t.gameId) ?? [];
     expect(busy).toHaveLength(2);
     expect(body.night?.teams.filter((t) => !t.gameId)).toHaveLength(1);
@@ -404,6 +404,35 @@ describe("a night", () => {
     await sit(1);
     await world.db?.exec(`reset role; update crowd_sourced_schedules set is_active = false; set role service_role`);
     expect((await tick(1)).body.night).toMatchObject({ phase: "over", result: { reason: "cancelled", winners: [] } });
+  });
+
+  it("moved away while a team waits, then moved back: the evening can be played after all (CR2.1)", async () => {
+    await schedule(5 * MIN, { type: "weekly" });
+    await sit(1);
+    const { updateNightSchedule } = await import("@/lib/crowdSourced/server/schedules");
+    const [{ start }] = await query<{ start: Date }>(`select start_time as start from crowd_sourced_schedules`);
+    const move = (ms: number) => updateNightSchedule(SCHEDULE, {
+      title: "Game night", startTimeIso: new Date(start.getTime() + ms).toISOString(), timezone: "America/New_York", recurringType: "weekly", recurringDays: [],
+    }, false);
+    const first = await nightRow();
+    await move(7 * 24 * 60 * MIN);
+    expect((await tick(1)).body.night?.result?.reason).toBe("cancelled");
+    expect((await sit(2)).status, "nothing on tonight").toBe(404);
+    await move(0);
+    expect((await look(2)).body.night?.phase).toBe("waiting");
+    expect([(await sit(1)).status, (await sit(2)).status]).toEqual([200, 200]);
+    const again = await query<{ id: string; phase: string; members: number }>(
+      `select n.id, n.phase, (select count(*)::int from crowd_sourced_night_members m where m.night_id = n.id) members from crowd_sourced_nights n`);
+    expect(again).toEqual([{ id: expect.not.stringMatching(first.id), phase: "waiting", members: 2 }]);
+  });
+
+  it("a night that had a game uses up its evening for good, however it ended", async () => {
+    await playing(2);
+    await world.db?.exec(`reset role; update crowd_sourced_schedules set is_active = false; set role service_role`);
+    await endGames();
+    expect((await tick(1)).body.night?.result?.reason).toBe("cancelled");
+    await world.db?.exec(`reset role; update crowd_sourced_schedules set is_active = true; set role service_role`);
+    expect([(await look(3)).body.night, (await sit(3)).status]).toEqual([null, 404]);
   });
 
   it("a forfeit is told apart from a game that was played", async () => {

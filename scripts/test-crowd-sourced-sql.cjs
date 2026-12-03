@@ -18,6 +18,7 @@ const CLEANUP = "supabase/migrations/20261130235000_crowd_sourced_cleanup.sql";
 const NEW_FACES = "supabase/migrations/20261201140000_crowd_sourced_new_faces.sql";
 const NIGHTS = "supabase/migrations/20261201150000_crowd_sourced_nights.sql";
 const PRIZES = "supabase/migrations/20261201170000_crowd_sourced_night_prizes.sql";
+const CHANGE = "supabase/migrations/20261202120000_crowd_sourced_schedule_change.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -63,6 +64,7 @@ const setup = async (db) => {
   await db.exec(read(NEW_FACES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(NIGHTS).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(PRIZES).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(CHANGE).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -854,6 +856,94 @@ async function run() {
       assert.deepEqual([(await one(`select count(*)::int c from crowd_sourced_nights`)).c, (await one(`select count(*)::int c from crowd_sourced_schedules`)).c], [0, 0]);
     }
 
+    // ── A partner's change to a night (CR2.1) ────────────────────────────────────────────────────────────────────
+    {
+      await db.exec(`insert into venues values ('c1', false)`);
+      await db.query(`insert into users values ($1, 'c1', 'changer', null)`, [id(621)]);
+      const S = id(721);
+      const N = id(722);
+      await db.query(`insert into crowd_sourced_schedules(id, venue_id, title, start_time, recurring_type, recurring_days, window_minutes)
+        values ($1, 'c1', 'Night', date_trunc('minute', public.test_now()), 'weekly', '{thu}', 90)`, [S]);
+      await db.exec(`set role service_role`);
+      const { start } = await one(`select start_time as start from crowd_sourced_schedules where id = $1`, [S]);
+      const T = start.getTime();
+      const was = { title: "Night", start_time: start.toISOString(), timezone: "America/New_York", recurring_type: "weekly", recurring_days: ["thu"], window_minutes: 90 };
+      const change = (more, protect = true, schedule = S) =>
+        call(db, "crowd_sourced_schedule_change", { p_schedule_id: schedule, p_change: more === null ? null : { ...was, ...more }, p_protect: protect });
+      const later = { start_time: new Date(T + 3_600_000).toISOString() };
+      const schedule = () => one(`select title, start_time, recurring_type, recurring_days, is_active from crowd_sourced_schedules where id = $1`, [S]);
+      const night = () => one(`select version, (state ->> 'version')::int as state_version, phase from crowd_sourced_nights where id = $1`, [N]);
+      const phase = (p) => db.query(`update crowd_sourced_nights set phase = $2 where id = $1`, [N, p]);
+      const state = { schema: 1, version: 1, seed: 1, phase: "waiting", startsAt: T, endsAt: T + 5_400_000, deadlineAt: T, round: 0, teams: [], members: [], games: [], result: null };
+      const open = (nightId, date = "2026-12-03") => call(db, "crowd_sourced_night_open", {
+        p_night_id: nightId, p_schedule_id: S, p_occurrence_date: date, p_starts_ms: T, p_ends_ms: T + 5_400_000, p_channel_key: "k".repeat(24), p_state: state });
+
+      assert.deepEqual(await change({}, true, id(799)), { outcome: "not_found" });
+      assert.equal(await open(N), N);
+
+      // Waiting: anything may change, and the night is told to read the calendar again.
+      const moved = await change(later);
+      assert.equal(moved.outcome, "changed");
+      assert.equal(Date.parse(moved.schedule.start_time), T + 3_600_000);
+      assert.deepEqual([moved.schedule.id, moved.schedule.window_minutes, moved.schedule.recurring_days, "reminded_date" in moved.schedule], [S, 90, ["thu"], false]);
+      assert.deepEqual(await night(), { version: 2, state_version: 2, phase: "waiting" }, "the column and the state, together");
+
+      // Being played, with a Prize: nothing changes, and nobody is told anything.
+      for (const p of ["playing", "break"]) {
+        await phase(p);
+        for (const what of [{ start_time: was.start_time }, { timezone: "America/Chicago" }, { recurring_type: "daily", recurring_days: [] }, { recurring_days: ["fri"] }, null]) {
+          assert.deepEqual(await change(what === null ? null : { ...later, ...what }), { outcome: "under_way" }, `${p} ${JSON.stringify(what)}`);
+        }
+        assert.deepEqual(await change({ ...later, start_time: new Date(T).toISOString() }, null), { outcome: "under_way" }, "no word is a Prize");
+        assert.equal((await night()).version, 2, p);
+      }
+      assert.deepEqual([Date.parse((await schedule()).start_time), (await schedule()).is_active], [T + 3_600_000, true]);
+      // Only the title may change.
+      assert.equal((await change({ ...later, title: "Quiz night" })).outcome, "changed");
+      assert.deepEqual([(await schedule()).title, (await night()).version], ["Quiz night", 3]);
+      // Without a Prize, the partner's word counts, as before.
+      assert.equal((await change({ ...later, title: "Quiz night", timezone: "America/Chicago" }, false)).outcome, "changed");
+      assert.deepEqual([(await night()).version, (await night()).state_version], [4, 4]);
+      await assert.rejects(change({ recurring_type: "monthly" }, false), /recurring_valid/);
+      assert.deepEqual([(await schedule()).recurring_type, (await night()).version], ["weekly", 4], "a bad change changes nothing");
+
+      // A night that is over neither stops a change nor is touched by one.
+      await db.query(`update crowd_sourced_nights set phase = 'over', ended_at = public.test_now(), result = '{"reason":"played","winners":[],"standings":[],"rounds":1}', version = 9 where id = $1`, [N]);
+      assert.equal((await change(was)).outcome, "changed");
+      assert.equal((await night()).version, 9);
+
+      // An evening isn't used up by a night that had no game.
+      const here = async () => (await call(db, "crowd_sourced_night_here", { p_user_id: id(621) })).done.map((d) => d.occurrence_date);
+      const end = (reason, endsInMs) => db.query(
+        `update crowd_sourced_nights set phase = 'over', ended_at = public.test_now(), result = jsonb_build_object('reason', $1::text, 'winners', '[]'::jsonb, 'standings', '[]'::jsonb, 'rounds', 0),
+           ends_at = public.test_now() + make_interval(secs => $2 / 1000.0) where occurrence_date = '2026-12-03'`, [reason, endsInMs]);
+      assert.deepEqual(await here(), ["2026-12-03"], "a night with a result of 'played' is over for good");
+      assert.equal(await open(id(723)), N);
+      await db.query(`update crowd_sourced_nights set phase = 'waiting', ended_at = null, result = null where id = $1`, [N]);
+      await db.query(`insert into crowd_sourced_night_members (night_id, member_id, user_id, venue_id, team_id) values ($1, 'm', $2, 'c1', 't1')`, [N, id(621)]);
+      for (const reason of ["cancelled", "no_show"]) {
+        await end(reason, 60_000);
+        assert.deepEqual(await here(), [], `${reason}, before its end: not done`);
+        await end(reason, -60_000);
+        assert.deepEqual(await here(), ["2026-12-03"], `${reason}, after its end: done`);
+      }
+      await end("cancelled", 60_000);
+      const again = await open(id(724));
+      assert.equal(again, id(724), "opened again, as a new night");
+      assert.deepEqual([(await rows(`select id from crowd_sourced_nights where occurrence_date = '2026-12-03'`)).length, (await rows(`select 1 from crowd_sourced_night_members`)).length], [1, 0]);
+      assert.equal(await open(id(725)), id(724), "and the second to walk in gets that one");
+      // One that had a game is over for good, however it ended.
+      await db.query(`insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, ended_at) values ($1, 'c1', 'CCHH', 'k', '{}', 1, 'abandoned', 'x', public.test_now())`, [id(726)]);
+      await db.query(`insert into crowd_sourced_night_games (game_id, night_id, round, regulars_team, walk_ins_team) values ($1, $2, 1, 't1', 't2')`, [id(726), id(724)]);
+      await db.query(`update crowd_sourced_nights set phase = 'over', ended_at = public.test_now(), result = '{"reason":"cancelled","winners":[],"standings":[],"rounds":1}' where id = $1`, [id(724)]);
+      assert.deepEqual([await here(), await open(id(727))], [["2026-12-03"], id(724)]);
+
+      // Cancelling: switched off, never deleted; then there is nothing to change.
+      assert.equal((await change(null)).outcome, "changed");
+      assert.deepEqual([(await schedule()).is_active, await change(null), await open(id(728), "2026-12-10")], [false, { outcome: "not_found" }, null]);
+      await db.exec(`reset role; delete from venues where id = 'c1'`);
+    }
+
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
     const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger", "schedules", "nights", "night_members", "night_games"].map((name) => `crowd_sourced_${name}`);
     for (const table of tables) {
@@ -867,7 +957,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
-    assert.equal(functions.length, 29);
+    assert.equal(functions.length, 30);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

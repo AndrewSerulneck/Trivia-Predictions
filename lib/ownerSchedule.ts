@@ -476,7 +476,8 @@ export async function updateOwnerSchedule(
     const current = existing.find((s) => s.id === id && s.gameType === gameType);
     if (!current) throw new Error("Schedule not found.");
     const change = { startTime: startTimeIso, timezone, recurringType, recurringDays };
-    const { value, report } = await changeNight(current, change, () => updateNightSchedule(id, { title, startTimeIso, timezone, recurringType, recurringDays }));
+    const { value, report } = await changeNight(current, change, (protect) =>
+      updateNightSchedule(id, { title, startTimeIso, timezone, recurringType, recurringDays }, protect));
     return { ...value, gameType, rewardCascade: report };
   }
 
@@ -583,7 +584,7 @@ export async function deleteOwnerSchedule(
 
   if (schedule.gameType === "crowd_sourced") {
     // A night under way hears of it on its next heartbeat: a round being played is finished, and no other starts.
-    const { report } = await changeNight(schedule, null, () => cancelNightSchedule(schedule.id));
+    const { report } = await changeNight(schedule, null, (protect) => cancelNightSchedule(schedule.id, protect));
     return { rewardCascade: report };
   }
 

@@ -24,6 +24,8 @@ interface World {
   rpcOverride: ((name: string, args: Record<string, unknown>) => { data: unknown; error: unknown } | null) | null;
   /** Runs just before a commit reaches the database: another phone getting there first. */
   beforeCommit: (() => Promise<void>) | null;
+  /** The same, for a game night's commit. */
+  beforeNightCommit: (() => Promise<void>) | null;
   calls: string[];
   /** One way to the database. Requests really overlap, as they do on the network. */
   latencyMs: number;
@@ -31,7 +33,7 @@ interface World {
   presence: { status: string; expires_at: string } | null;
 }
 
-export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
+export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
 
 const travel = async (): Promise<void> => {
   if (world.latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, world.latencyMs));
@@ -49,6 +51,11 @@ export const fakeAdmin = {
     if (name === "crowd_sourced_commit" && world.beforeCommit) {
       const hook = world.beforeCommit;
       world.beforeCommit = null;
+      await hook();
+    }
+    if (name === "crowd_sourced_night_commit" && world.beforeNightCommit) {
+      const hook = world.beforeNightCommit;
+      world.beforeNightCommit = null;
       await hook();
     }
     try {
@@ -87,7 +94,7 @@ export const PLAYABLE = [40, 25, 15, 8];
 export const openWorld = async (): Promise<void> => {
   const db = new PGlite();
   await sql.setup(db);
-  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
+  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
   await db.exec(`insert into venues values ('v1', false), ('v2', false), ('hidden', true)`);
   for (let n = 1; n < 40; n += 1) {
     await db.query(`insert into users values ($1, $2, $3, null)`, [uid(n), n < 20 ? "v1" : n < 30 ? "v2" : "hidden", `Player ${n}`]);

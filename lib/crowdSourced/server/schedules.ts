@@ -73,18 +73,33 @@ export const createNightSchedule = async (venueId: string, input: NightScheduleI
   return toSchedule(data);
 };
 
-export const updateNightSchedule = async (id: string, input: NightScheduleInput): Promise<CategoryBlitzSchedule> => {
-  const { data, error } = await table()
-    .update({ ...toColumns(input), updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("is_active", true)
-    .select(COLUMNS)
-    .single<Row>();
-  if (error) throw new Error(error.message || "Failed to update schedule.");
-  return toSchedule(data);
+/** What a change answers when it was refused: a night with a Prize is being played, and more than its title would change. */
+export const NIGHT_UNDER_WAY = "under_way" as const;
+export type NightUnderWay = typeof NIGHT_UNDER_WAY;
+
+type ChangeAnswer = { outcome: "changed"; schedule: Row } | { outcome: "under_way" } | { outcome: "not_found" };
+
+/**
+ * One call that checks and writes, under the schedule's lock (CR2.1). With `protect`, nothing is written while one of its
+ * nights is being played, unless only the title changes. Either way every open night is told to read the calendar again.
+ * `input` null cancels.
+ */
+const change = async (id: string, input: NightScheduleInput | null, protect: boolean): Promise<ChangeAnswer> => {
+  if (!supabaseAdmin) throw new Error("Supabase admin client is not configured.");
+  const { data, error } = await supabaseAdmin.rpc("crowd_sourced_schedule_change", {
+    p_schedule_id: id, p_change: input && toColumns(input), p_protect: protect,
+  });
+  if (error || !data) throw new Error(error?.message || "Failed to change schedule.");
+  return data as ChangeAnswer;
 };
 
-export const cancelNightSchedule = async (id: string): Promise<void> => {
-  const { error } = await table().update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", id);
-  if (error) throw new Error(error.message || "Failed to cancel schedule.");
+export const updateNightSchedule = async (id: string, input: NightScheduleInput, protect: boolean): Promise<CategoryBlitzSchedule | NightUnderWay> => {
+  const answer = await change(id, input, protect);
+  if (answer.outcome === "under_way") return NIGHT_UNDER_WAY;
+  if (answer.outcome !== "changed") throw new Error("Schedule not found.");
+  return toSchedule(answer.schedule);
 };
+
+/** Switched off, never deleted. One already gone stays gone. */
+export const cancelNightSchedule = async (id: string, protect: boolean): Promise<"cancelled" | NightUnderWay> =>
+  (await change(id, null, protect)).outcome === "under_way" ? NIGHT_UNDER_WAY : "cancelled";

@@ -9,6 +9,10 @@ Which finding each test shows: A, K2 = F15 · B, B2, C = F14 · D = F16 · V = F
 G = F21 · H = F22 · I = F23 · L, M, Q = F24 · X = F25 · O = F26 · W = F27 · CONTROL, N, P = nothing wrong (K is F15's
 same-date case: a night that is over).
 
+**CR2.1 (2026-12-02):** A, B, B2, C, D, K2 and X are now real tests (`tests/night-prize-awards.test.ts` "a partner's change while players are
+there", `tests/api.crowd-sourced-nights.test.ts`). After the fix the probes print: A paid next week, B/B2/C refused and paid, K2 sits again. The D
+and X probes here bypass the new paths (a raw update, a flag flip), so they still print the old outcome; the real tests use the real ones.
+
 The real start of each night is "now", so the date and weekday printed depend on the day they are run.
 
 ## nights.test.ts
