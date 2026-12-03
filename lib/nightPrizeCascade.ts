@@ -51,10 +51,14 @@ const keepsTiming = (schedule: OwnerSchedule, change: NightChange): boolean =>
   change.recurringType === schedule.recurringType &&
   JSON.stringify(change.recurringDays ?? []) === JSON.stringify(schedule.recurringDays ?? []);
 
-/** What a bar's finished nights owe, paid now. Throws if that couldn't be confirmed. */
+/**
+ * What a bar's finished nights owe, paid now. Throws if that couldn't be confirmed. A night at another bar that couldn't be
+ * ended doesn't count (F23); one whose bar couldn't be read does, as it may be this one.
+ */
 const payFirst = async (venueId: string): Promise<void> => {
   const paid = await payNightPrizes({ venueId });
-  if (paid?.errors.length) throw new ScheduleChangeSettlementError(paid.errors.map(({ scope, message }) => ({ campaignId: scope, message })));
+  const ours = (paid?.errors ?? []).filter((error) => !error.venueId || error.venueId === venueId);
+  if (ours.length) throw new ScheduleChangeSettlementError(ours.map(({ scope, message }) => ({ campaignId: scope, message })));
 };
 
 /** "Also ends: …", before the partner confirms. */

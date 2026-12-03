@@ -9,10 +9,14 @@ import type { CategoryBlitzSchedule } from "@/types";
 // A bar's Crowd Sourced game nights as the games a Prize can be pinned to: the counterpart of
 // lib/liveTriviaScheduleSlots.ts for crowd_sourced_schedules. Nothing is read while game nights are switched off.
 
+/** A single night that has begun can't be won by a Prize made now (F24); a repeating one has its next week. */
+const hasBegun = (schedule: CategoryBlitzSchedule, now: Date): boolean =>
+  (!schedule.recurringType || schedule.recurringType === "none") && !(Date.parse(schedule.startTime) > now.getTime());
+
 export const nightSlots = (schedules: readonly CategoryBlitzSchedule[], now: Date): RewardGameSlot[] =>
   enumerateGameSlots(
     schedules
-      .filter((schedule) => getCurrentOrNextScheduleWindow(schedule, now) !== null)
+      .filter((schedule) => !hasBegun(schedule, now) && getCurrentOrNextScheduleWindow(schedule, now) !== null)
       .map((schedule) => ({
         scheduleId: schedule.id,
         title: schedule.title,

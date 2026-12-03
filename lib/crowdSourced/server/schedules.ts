@@ -61,6 +61,27 @@ export const listNightSchedules = async (venueId?: string): Promise<CategoryBlit
   return ((data ?? []) as Row[]).map(toSchedule);
 };
 
+/** A schedule as the Prize sweep's hourly look needs it: whether it still runs, and whether a night of it is still owed. */
+export interface PrizeSchedule {
+  schedule: CategoryBlitzSchedule;
+  /** Nights not yet over, or over and not yet checked for Prizes. */
+  openNights: number;
+}
+
+/** These schedules, cancelled ones too, each with its open nights. One read; one that is gone isn't in the answer. */
+export const readPrizeSchedules = async (ids: readonly string[]): Promise<PrizeSchedule[]> => {
+  if (ids.length === 0) return [];
+  const { data, error } = await table()
+    .select(`${COLUMNS}, crowd_sourced_nights(id)`)
+    .in("id", [...new Set(ids)])
+    .or("ended_at.is.null,prize_checked_at.is.null", { referencedTable: "crowd_sourced_nights" });
+  if (error) throw new Error(error.message || "Failed to load schedules.");
+  return ((data ?? []) as unknown as (Row & { crowd_sourced_nights: { id: string }[] | null })[]).map((row) => ({
+    schedule: toSchedule(row),
+    openNights: row.crowd_sourced_nights?.length ?? 0,
+  }));
+};
+
 export const getNightSchedule = async (id: string): Promise<CategoryBlitzSchedule | null> => {
   const { data, error } = await table().select(COLUMNS).eq("id", id).eq("is_active", true).maybeSingle<Row>();
   if (error) throw new Error(error.message || "Failed to load schedule.");

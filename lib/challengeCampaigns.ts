@@ -2486,6 +2486,25 @@ export async function listActiveRankedPlaceCampaigns(venueIds?: readonly string[
   return (data ?? []).map((row) => mapCampaignRow(row));
 }
 
+/**
+ * Every active, unresolved prize of one definition, at every venue: a sweep's hourly look for prizes whose game has
+ * gone (lib/nightPrizeAwards.ts). One read, NOT listChallengeCampaigns(): that one caps at 200 rows across every venue.
+ * Throws on a read error, so a failed read is never taken for "none".
+ */
+export async function listActiveCampaignsForDefinition(definitionId: string): Promise<ChallengeCampaign[]> {
+  assertConfigured();
+  const { data, error } = await supabaseAdmin!
+    .from("challenge_campaigns")
+    .select(CAMPAIGN_SELECT_COLUMNS)
+    .eq("reward_definition_id", definitionId)
+    .eq("is_active", true)
+    .is("winner_user_id", null)
+    .order("created_at", { ascending: true })
+    .returns<ChallengeCampaignRow[]>();
+  if (error) throw new Error(error.message ?? "Failed to load prizes.");
+  return (data ?? []).map((row) => mapCampaignRow(row));
+}
+
 const CAMPAIGN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

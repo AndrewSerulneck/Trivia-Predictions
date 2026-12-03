@@ -17,6 +17,10 @@ and X probes here bypass the new paths (a raw update, a flag flip), so they stil
 `tests/api.crowd-sourced-nights.test.ts`). After the fix the U probes play on, and U3 ends after 170 s. The W probe here leaves the phone unseen
 for 5 minutes, longer than `seatWithinMs`, so it still sits out (as it should); the real W test locks it for one minute.
 
+**CR2.4 (2026-12-02):** V, I, L, M and Q are now real tests (`tests/night-prize-awards.test.ts` "one sweep that sees two nights…", "a night
+that can't be ended", "the wizard's nights" and "the hourly look"). After the fix V pays one person; I settles the other bar's night and the
+partner's change goes through; L and M are retired by the hourly look (these probes don't run it: it needs `hourly: true`); Q offers 1, 0, 0, 0.
+
 The real start of each night is "now", so the date and weekday printed depend on the day they are run.
 
 ## nights.test.ts

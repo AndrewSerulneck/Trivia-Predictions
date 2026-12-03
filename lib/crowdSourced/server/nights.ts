@@ -308,13 +308,35 @@ export const tick = async (userId: string, nightId: string): Promise<NightAnswer
   return applied.ok ? { ok: true, body: payloadOf(applied.loaded, applied.memberId) } : applied;
 };
 
-/** For Phase 14's sweep: nights nobody's phone closed. It ends them by the same rules, and starts nothing. */
-export const settleDueNights = async (limit = 20): Promise<{ due: number; settled: number }> => {
+/** A night that couldn't be ended. `venueId` null: not even its bar could be read. */
+export type UnsettledNight = { nightId: string; venueId: string | null; message: string };
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/**
+ * For Phase 14's sweep: nights nobody's phone closed. It ends them by the same rules, and starts nothing. One that can't
+ * be ended is reported with its bar and the rest go on (F23); it is tried again next run.
+ */
+export const settleDueNights = async (limit = 20): Promise<{ due: number; settled: number; failed: UnsettledNight[] }> => {
   const due = await readDueNights(NIGHT.overdueMinutes, limit);
   let settled = 0;
+  const failed: UnsettledNight[] = [];
   for (const nightId of due) {
-    const applied = await tickNight(nightId, null);
-    if (applied.ok && applied.loaded.night.state.phase === "over") settled += 1;
+    try {
+      const applied = await tickNight(nightId, null);
+      if (applied.ok && applied.loaded.night.state.phase === "over") settled += 1;
+      // Gone since it was listed: nothing left to end.
+      else if (!applied.ok && applied.code !== "no_night") failed.push({ nightId, venueId: await venueOf(nightId), message: applied.code });
+    } catch (error) {
+      failed.push({ nightId, venueId: await venueOf(nightId), message: messageOf(error) });
+    }
   }
-  return { due: due.length, settled };
+  for (const night of failed) console.error("[NightPrize] settle-failed", night);
+  // These come first every run: as many as the run takes would hold up every newer night.
+  if (failed.length > 0 && failed.length >= limit) console.error("[NightPrize] settle-stuck", { failed: failed.length, limit });
+  return { due: due.length, settled, failed };
 };
+
+/** One more read, only for a night that couldn't be ended. */
+const venueOf = async (nightId: string): Promise<string | null> =>
+  (await loadNight(nightId, null).catch(() => null))?.night.venueId ?? null;

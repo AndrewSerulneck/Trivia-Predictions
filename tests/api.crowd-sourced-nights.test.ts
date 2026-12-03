@@ -574,21 +574,21 @@ describe("nights nobody closed", () => {
     const { settleDueNights } = await import("@/lib/crowdSourced/server/nights");
     await playing(2);
     await endGames(() => [50, 20]);
-    expect(await settleDueNights()).toEqual({ due: 0, settled: 0 });
+    expect(await settleDueNights()).toEqual({ due: 0, settled: 0, failed: [] });
     await advanceClock((NIGHT.windowMinutes + NIGHT.overdueMinutes + 1) * MIN);
     // Even with the nights switched off since.
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
-    expect(await settleDueNights()).toEqual({ due: 1, settled: 1 });
+    expect(await settleDueNights()).toEqual({ due: 1, settled: 1, failed: [] });
     const row = await nightRow();
     expect(row).toMatchObject({ phase: "over", result: { reason: "played", winners: [row.state.games[0].teams[0]], rounds: 1 } });
-    expect(await settleDueNights()).toEqual({ due: 0, settled: 0 });
+    expect(await settleDueNights()).toEqual({ due: 0, settled: 0, failed: [] });
   });
 
   it("with a game still open: the game is closed first", async () => {
     const { settleDueNights } = await import("@/lib/crowdSourced/server/nights");
     await playing(2);
     await advanceClock((NIGHT.windowMinutes + NIGHT.overdueMinutes + 1) * MIN);
-    expect(await settleDueNights()).toEqual({ due: 1, settled: 1 });
+    expect(await settleDueNights()).toEqual({ due: 1, settled: 1, failed: [] });
     expect((await nightRow()).result).toMatchObject({ reason: "played" });
   });
 });
