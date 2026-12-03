@@ -253,6 +253,20 @@ describe("time", () => {
     expect(await at("m2")).toEqual([false, true]);
   });
 
+  it("a round held for a team that has just gone quiet: counts down to the new time and asks again then (CR2.3)", async () => {
+    await seated(view({ deadlineAt: NOW + 5_000 }));
+    const asked: number[] = [];
+    api.tick.mockImplementation(async () => {
+      asked.push(Date.now() - NOW);
+      return ok(payload(view({ version: 6, deadlineAt: NOW + 35_000 }), ME));
+    });
+    await wait(5_001);
+    expect(text()).toContain("Game 1 in 0:30");
+    await wait(30_000);
+    const besides = asked.filter((ms) => ms % HEARTBEAT_MS !== 1).map((ms) => Math.round(ms / 1000));
+    expect(besides, "besides its heartbeat, at each time, in seconds").toEqual([5, 35]);
+  });
+
   it("a clock that is wrong is the server's, not the phone's", async () => {
     world.now = payload(view({ deadlineAt: NOW + 65_000 }), ME, { serverNowMs: NOW + 60_000 });
     await open();

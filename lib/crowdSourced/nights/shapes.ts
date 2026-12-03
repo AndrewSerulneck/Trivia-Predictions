@@ -80,6 +80,10 @@ export interface NightState {
   readyAt: number | null;
   /** Rounds started. */
   round: number;
+  /** In a break: since when a team owed a game has been missing, from the first request that saw it. Absent in a night opened before CR2.3. */
+  missingSince?: number | null;
+  /** The round that waits for a team whose phones have just gone quiet, and until when. One a round. Absent: none. */
+  hold?: { round: number; until: number } | null;
   teams: NightTeam[];
   members: NightMember[];
   games: NightGame[];

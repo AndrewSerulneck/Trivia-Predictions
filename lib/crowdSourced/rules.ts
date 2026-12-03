@@ -95,8 +95,10 @@ export const CROWD_SOURCED_NIGHT = {
   settleMs: seconds(20),
   /** A player not heard from for this long isn't given a seat. Longer than "away": a trip to the bar isn't leaving. */
   seatWithinMs: seconds(180),
-  /** A team owed a game that doesn't come back within this is played without. */
+  /** Between rounds, a team owed a game that is missing this long, counted from when somebody first saw it missing, ends the night. */
   noShowMs: seconds(120),
+  /** A round due while a team owed a game has just gone quiet (seen within `seatWithinMs`) waits this long for it, once. */
+  holdMs: seconds(30),
   /** A game nobody in it has been heard from for this long is closed from outside. */
   deadGameMs: seconds(120),
   overdueMinutes: 30,

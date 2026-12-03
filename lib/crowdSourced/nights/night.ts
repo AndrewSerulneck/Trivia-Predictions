@@ -48,6 +48,8 @@ export const openNight = (input: { seed: number; startsAt: number; endsAt: numbe
   deadlineAt: input.startsAt,
   readyAt: null,
   round: 0,
+  missingSince: null,
+  hold: null,
   teams: [],
   members: [],
   games: [],
@@ -72,6 +74,13 @@ const seenWithin = (facts: NightFacts, member: NightMember, ms: number): boolean
 /** Somebody on it has the page open. */
 export const teamIsHere = (state: NightState, facts: NightFacts, team: string): boolean =>
   state.members.some((m) => m.team === team && seenWithin(facts, m, RULES.awayAfterMs));
+
+/** A team owed a game whose phones have all just gone quiet: locked, or a trip to the bar. */
+const nearlyHere = (state: NightState, facts: NightFacts): boolean =>
+  state.teams.some((t) =>
+    owedGames(state, t.id) > 0 &&
+    !teamIsHere(state, facts, t.id) &&
+    state.members.some((m) => m.team === t.id && seenWithin(facts, m, NIGHT.seatWithinMs)));
 
 const teamOf = (state: NightState, id: string): NightTeam | undefined => state.teams.find((t) => t.id === id);
 
@@ -173,6 +182,7 @@ const startRound = (state: NightState, facts: NightFacts): NightGame[] => {
   state.phaseStartedAt = facts.nowMs;
   state.deadlineAt = null;
   state.readyAt = null;
+  state.hold = null;
   return games;
 };
 
@@ -184,6 +194,35 @@ export const seatedIn = (state: NightState, facts: NightFacts, game: NightGame):
 const startTime = (state: NightState): number =>
   Math.max(state.phase === "waiting" ? state.startsAt : state.phaseStartedAt + NIGHT.breakMs, state.readyAt === null ? 0 : state.readyAt + NIGHT.settleMs);
 
+/**
+ * Since when a team has been missing, between rounds (F19). It counts only time somebody watched: a phone open on the night
+ * asks every 20 s, so a gap longer than the wait plus "away" had nobody here, and the count starts again from now.
+ */
+const missingSince = (state: NightState, ready: boolean, nowMs: number): number | null => {
+  // Always null when a round starts (it needs two teams), so each break begins with none.
+  if (ready) return null;
+  const since = state.missingSince ?? null;
+  return since === null || nowMs > since + NIGHT.noShowMs + RULES.awayAfterMs ? nowMs : since;
+};
+
+/** Written only when it differs, so a night stored without the field isn't rewritten for nothing. */
+const setMissing = (state: NightState, since: number | null): void => {
+  if ((state.missingSince ?? null) !== since) state.missingSince = since;
+};
+
+/**
+ * When the round that is due starts (F27): at its time, or, once a round, up to `holdMs` later for a team owed a game whose
+ * phones have just gone quiet. It starts the moment that team is back, and never waits past the end of the evening.
+ */
+const holdFor = (state: NightState, facts: NightFacts, at: number): number => {
+  const round = state.round + 1;
+  const hold = state.hold ?? null;
+  if (hold?.round === round) return hold.until < state.endsAt && nearlyHere(state, facts) ? Math.max(at, hold.until) : at;
+  if (at + NIGHT.holdMs >= state.endsAt || !nearlyHere(state, facts)) return at;
+  state.hold = { round, until: at + NIGHT.holdMs };
+  return state.hold.until;
+};
+
 const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
   const teams = candidates(state, facts);
   const ready = canPlay(teams);
@@ -193,17 +232,19 @@ const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
   }
   if (state.phase === "break") {
     const owed = state.teams.filter((t) => owedGames(state, t.id) > 0);
-    const gaveUp = !ready && facts.nowMs >= state.phaseStartedAt + NIGHT.noShowMs;
-    if (owed.length === 0 || gaveUp) {
+    const since = missingSince(state, ready, facts.nowMs);
+    setMissing(state, since);
+    if (owed.length === 0 || (since !== null && facts.nowMs >= since + NIGHT.noShowMs)) {
       finish(state, facts, "played");
       return [];
     }
   }
   if (ready !== (state.readyAt !== null)) state.readyAt = ready ? facts.nowMs : null;
   const at = startTime(state);
+  const startAt = ready && facts.nowMs >= at ? holdFor(state, facts, at) : at;
   // Nothing to count down to once the time has passed and there is nobody to play.
-  state.deadlineAt = ready || at > facts.nowMs ? at : null;
-  return ready && facts.nowMs >= at ? startRound(state, facts) : [];
+  state.deadlineAt = ready || at > facts.nowMs ? startAt : null;
+  return ready && facts.nowMs >= startAt ? startRound(state, facts) : [];
 };
 
 const endRound = (state: NightState, facts: NightFacts): void => {

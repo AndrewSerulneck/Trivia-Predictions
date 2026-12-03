@@ -13,6 +13,10 @@ same-date case: a night that is over).
 there", `tests/api.crowd-sourced-nights.test.ts`). After the fix the probes print: A paid next week, B/B2/C refused and paid, K2 sits again. The D
 and X probes here bypass the new paths (a raw update, a flag flip), so they still print the old outcome; the real tests use the real ones.
 
+**CR2.3 (2026-12-02):** U, U2, U3 and W are now real tests (`tests/lib.crowdSourced.night.test.ts` "a quiet room", and the same names in
+`tests/api.crowd-sourced-nights.test.ts`). After the fix the U probes play on, and U3 ends after 170 s. The W probe here leaves the phone unseen
+for 5 minutes, longer than `seatWithinMs`, so it still sits out (as it should); the real W test locks it for one minute.
+
 The real start of each night is "now", so the date and weekday printed depend on the day they are run.
 
 ## nights.test.ts

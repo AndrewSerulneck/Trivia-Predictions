@@ -485,6 +485,90 @@ describe("a night", () => {
   });
 });
 
+// CR2.3 (F19, F27): a quiet room, on the real routes and the real night SQL.
+describe("a quiet room", () => {
+  /** Only these players' phones have the page open. */
+  const seen = async (ns: number[]): Promise<void> => {
+    await query(`update crowd_sourced_night_members set last_seen_at = public.test_now(), rate_calls = 0 where live and user_id = any($1)`, [ns.map(uid)]);
+  };
+  const startMs = async (): Promise<number> =>
+    Number((await query<{ ms: string }>(`select (extract(epoch from start_time) * 1000)::bigint::text ms from crowd_sourced_schedules where id = $1`, [SCHEDULE]))[0].ms);
+  /** Two teams of one into the break after round 2. */
+  const secondBreak = async (): Promise<void> => {
+    await playing(2);
+    for (let round = 1; round <= 2; round += 1) {
+      await endGames();
+      await pass(10 * MIN);
+      if (round === 1) await nextRound(1);
+      else await tick(1);
+    }
+    expect(await nightRow()).toMatchObject({ phase: "break", state: { round: 2 } });
+  };
+
+  it("U: every phone away for 2 minutes 10 between rounds: the first back doesn't end the night, and it is played to the end", async () => {
+    await secondBreak();
+    await advanceClock(130_000);
+    expect((await tick(1)).body.night?.phase).toBe("break");
+    await advanceClock(1000);
+    expect((await tick(2)).body.night?.phase).toBe("break");
+    expect((await nextRound(1)).body.night).toMatchObject({ phase: "playing", round: 3 });
+    await endGames();
+    await tick(1);
+    expect(await nightRow()).toMatchObject({ phase: "over", result: { reason: "played", rounds: 3 } });
+    expect((await nightRow()).result?.standings.map((r) => r.games)).toEqual([3, 3]);
+  });
+
+  it("U3: one team really gone, the other watching: over two minutes after it was first seen missing", async () => {
+    await secondBreak();
+    let waited = 0;
+    while ((await nightRow()).phase === "break" && waited < 300_000) {
+      await advanceClock(10_000);
+      waited += 10_000;
+      await tick(1);
+    }
+    expect((await nightRow()).phase).toBe("over");
+    expect(waited).toBe(50_000 + NIGHT.noShowMs);
+  });
+
+  /** Four teams of one; player 4's phone locked a minute before the start. */
+  const quiet = async (): Promise<number> => {
+    await schedule(5 * MIN);
+    for (let n = 1; n <= 4; n += 1) await sit(n);
+    const start = await startMs();
+    await advanceClock(start - 60_000 - (await serverNow()));
+    await everyoneHere();
+    await advanceClock(60_000);
+    await seen([1, 2, 3]);
+    const reply = await tick(1);
+    expect(reply.body.night).toMatchObject({ phase: "waiting", deadlineAt: start + NIGHT.holdMs });
+    return start;
+  };
+  const inAGame = async (n: number): Promise<boolean> => {
+    const row = await nightRow();
+    const team = row.state.members.find((m) => row.state.members.indexOf(m) === n - 1)?.team;
+    return row.state.games.some((g) => g.teams.includes(team ?? ""));
+  };
+
+  it("W: the first round waits for a team whose phone is locked, and it plays when it's back", async () => {
+    await quiet();
+    await advanceClock(10_000);
+    await seen([1, 2, 3]);
+    expect((await tick(4)).body.night).toMatchObject({ phase: "playing", round: 1 });
+    expect(await inAGame(4)).toBe(true);
+    expect(await query(`select count(*)::int n from crowd_sourced_seats where user_id = $1`, [uid(4)])).toEqual([{ n: 1 }]);
+  });
+
+  it("W2: not back in 30 s: the round starts without it", async () => {
+    const start = await quiet();
+    await advanceClock(start + NIGHT.holdMs - (await serverNow()) - 1000);
+    await seen([1, 2, 3]);
+    expect((await tick(1)).body.night?.phase).toBe("waiting");
+    await advanceClock(1000);
+    expect((await tick(2)).body.night).toMatchObject({ phase: "playing", round: 1 });
+    expect(await inAGame(4)).toBe(false);
+  });
+});
+
 describe("nights nobody closed", () => {
   it("are ended by the server, which starts nothing", async () => {
     const { settleDueNights } = await import("@/lib/crowdSourced/server/nights");
