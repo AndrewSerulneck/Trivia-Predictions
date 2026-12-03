@@ -389,6 +389,43 @@ describe("turns", () => {
     expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.freeRetryMinMs);
     expect(g.turn({ kind: "none", degraded: true }).board.misses).toBe(1);
   });
+
+  describe("an answer nobody could check is shown to nobody else (CR1.3, F8)", () => {
+    const UNREAD: Verdict = { kind: "none", degraded: true };
+
+    it("a turn's miss", () => {
+      const g = started().toTurn();
+      const up = g.up ?? "";
+      g.submit(up, "TYPED first").judge(UNREAD).submit(up, "TYPED second").judge(UNREAD);
+      expect(g.board.turnResult).toMatchObject({ outcome: "miss", text: "TYPED second", unchecked: true });
+      expect(g.pub.board?.turnResult).toMatchObject({ outcome: "miss", text: null });
+      expect(JSON.stringify(g.pub)).not.toContain("TYPED");
+    });
+
+    it("but a 'no' the AI gave is shown", () => {
+      const g = started().toTurn();
+      g.submit(g.up ?? "", "TYPED seen").judge({ kind: "none" });
+      expect(g.pub.board?.turnResult).toMatchObject({ outcome: "miss", text: "TYPED seen" });
+    });
+
+    it("the Swing's miss", () => {
+      const g = started(3, 3).toSwing();
+      const up = g.up ?? "";
+      g.submit(up, "TYPED first").judge(UNREAD).submit(up, "TYPED second").judge(UNREAD);
+      expect(g.pub.board?.swingResult).toMatchObject({ outcome: "miss", text: null });
+      expect(JSON.stringify(g.pub)).not.toContain("TYPED");
+    });
+
+    it("the Tip-Off and Closing Time", () => {
+      const g = started().toTipOff();
+      const o = g.board.openers;
+      g.submit(o.regulars, "TYPED tip").submit(o.walk_ins, "TYPED off").judge(UNREAD, { kind: "none" });
+      expect(g.pub.board?.tipOffResult?.judged.map((j) => j.text)).toEqual([null, "TYPED off"]);
+      const c = toClosing(started()).next();
+      c.submit("r1", "TYPED unread").submit("w1", "TYPED read").submit("r2", "TYPED hit").submit("w2", "TYPED gone").judge(UNREAD, { kind: "none" }, 1, { kind: "unsafe" });
+      expect(c.pub.closing?.result?.judged.map((j) => j.text)).toEqual([null, "TYPED read", "TYPED hit", null]);
+    });
+  });
 });
 
 describe("Swing", () => {
@@ -485,6 +522,44 @@ describe("Closing Time", () => {
     expect(JSON.stringify(g.pub)).not.toContain("TYPED");
     expect(JSON.stringify(seatView(g.state, "r2", EMPTY_SUGGESTIONS))).not.toContain("TYPED");
     expect(seatView(g.state, "r1", EMPTY_SUGGESTIONS)).toMatchObject({ myAnswer: "TYPED mine", canSubmit: false });
+  });
+
+  describe("a made-up answer id (CR1.3, F7)", () => {
+    const closingWith = (ids: Record<string, string>): Game => {
+      const g = toClosing(started()).next();
+      for (const [seatId, submissionId] of Object.entries(ids)) {
+        g.send({ type: "submit", seatId, phaseKey: phaseKey(g.state), submissionId, text: `TYPED ${seatId}` });
+      }
+      return g;
+    };
+    const IDS = { r1: "__proto__", r2: "constructor", w1: "toString", w2: "plain" };
+    const VERDICTS: [string, Verdict][] = [
+      ["__proto__", { kind: "none" }], ["constructor", { kind: "match", answerId: "b6-a4" }],
+      ["toString", { kind: "match", answerId: "b6-a1" }], ["plain", { kind: "none" }],
+    ];
+
+    it("judges every answer by its own verdict", () => {
+      const g = closingWith(IDS);
+      g.send({ type: "verdict", judgingId: g.state.judging?.id ?? "", verdicts: Object.fromEntries(VERDICTS) });
+      expect(g.reason).toBeUndefined();
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+    });
+
+    it("and by the fallback when the judge never answered", () => {
+      const g = closingWith(IDS);
+      g.now = (g.state.deadlineAt ?? 0) + endGraceMs(g.phase);
+      g.send({ type: "deadline", phaseKey: phaseKey(g.state), fallback: Object.fromEntries(VERDICTS) });
+      expect(g.phase).toBe("closing_reveal");
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+    });
+
+    it("an id the fallback leaves out is a 'no' nobody checked, and takes nobody else's verdict", () => {
+      const g = closingWith(IDS);
+      g.now = (g.state.deadlineAt ?? 0) + endGraceMs(g.phase);
+      g.send({ type: "deadline", phaseKey: phaseKey(g.state), fallback: Object.fromEntries(VERDICTS.slice(1)) });
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+      expect(g.state.closing?.result?.judged.find((j) => j.id === "__proto__")).toMatchObject({ answerId: null, unchecked: true });
+    });
   });
 
   it("nobody answers: no points, and it still moves on", () => {

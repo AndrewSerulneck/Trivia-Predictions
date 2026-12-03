@@ -209,6 +209,31 @@ describe("who may do what", () => {
     for (const code of ["", "BCD", "BCDFG", "ABCD", "B'DF", "%%%%"]) expect((await api.join(3, code)).status).toBe(404);
     expect((await api.join(3, ` ${table.code.toLowerCase()} `)).status).toBe(200);
   });
+
+  it("takes only answer and idea ids a phone makes (CR1.3, F7)", async () => {
+    const { table, up, mate, phaseKey, turnKey } = await atFirstTurn();
+    for (const id of ["__proto__", "constructor.x", "a b", "x".repeat(65), "<script>", "ид"]) {
+      expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: id, text: "billfold" })).status, id).toBe(400);
+      expect((await api.suggest(mate, table.id, { id, turnKey, text: "billfold" })).status, id).toBe(400);
+    }
+    expect(ai.asked).toEqual([]);
+    // What `newId` makes, with and without `crypto.randomUUID`.
+    expect((await api.suggest(mate, table.id, { id: "mk3f9x2a-4fzq1b8c0d", turnKey, text: "billfold" })).status).toBe(200);
+    expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: crypto.randomUUID(), text: "billfold" })).status).toBe(200);
+  });
+
+  it("a made-up id can't wipe the AI's verdicts, nor earn a free retry every turn (CR1.3, F7)", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "closing");
+    const [board] = (await secretBoards(table.id)).slice(5);
+    ai.reply = { answerId: (board.answers as unknown as { id: string }[])[0].id, unsafe: false };
+    expect((await api.act(1, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: "__proto__", text: "nonsense" })).status).toBe(400);
+    await api.act(1, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: "a1", text: "nonsense" });
+    await api.act(2, table.id, { type: "submit", phaseKey: view.phaseKey, submissionId: "a2", text: "other words" });
+    const shown = await runUntil(table, (v) => v.phase === "closing_reveal");
+    expect(shown.closing?.result?.judged.every((j) => j.points > 0)).toBe(true);
+  });
 });
 
 describe("the lobby", () => {
@@ -653,6 +678,22 @@ describe("the AI judge in a game", () => {
     await say(up, table.id, phaseKey, "something vile");
     for (const text of [JSON.stringify(world.sent), (await api.view(rival, table.id)).text]) expect(text).not.toContain("vile");
     expect(await stored()).toEqual([{ answer_text: null, kind: "unsafe" }]);
+  });
+
+  it("with the AI off, a dodged crude word and an unchecked 'no' reach nobody else (CR1.3, F8)", async () => {
+    vi.stubEnv("CROWD_SOURCED_AI_JUDGE_OFF", "true");
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const view = await runUntil(table, (v) => v.phase === "closing");
+    world.sent = [];
+    await say(1, table.id, view.phaseKey, "f@ggot");
+    await say(2, table.id, view.phaseKey, "TYPED unread", "a2");
+    const shown = await runUntil(table, (v) => v.phase === "closing_reveal");
+    expect(shown.closing?.result?.judged.map((j) => j.text)).toEqual([null, null]);
+    for (const text of [JSON.stringify(world.sent), (await api.view(1, table.id)).text]) {
+      expect(text).not.toContain("f@ggot");
+      expect(text).not.toContain("TYPED unread");
+    }
   });
 
   it("asks once when both openers say the same", async () => {

@@ -33,6 +33,13 @@ export const readBody = async (request: Request): Promise<Record<string, unknown
 export const shortText = (value: unknown, max = 64): string =>
   typeof value === "string" && value.length <= max ? value.trim() : "";
 
+/**
+ * An answer or idea id: what `newId` makes (a UUID, or base-36 time and random joined by "-"). Anything else, such as
+ * "__proto__", is refused, so it can never become a key that poisons a map of verdicts (CR1.3, F7).
+ */
+export const clientId = (value: unknown): string =>
+  typeof value === "string" && /^[A-Za-z0-9-]{1,64}$/.test(value) ? value : "";
+
 export const badRequest = (): Failure => ({ ok: false, status: 400, code: "bad_event" });
 
 /** Null when the player may go on. Keyed on the player alone: a bar's guests share one address. */

@@ -65,6 +65,8 @@ export interface Submission {
 export interface JudgedSubmission extends Submission {
   answerId: string | null;
   unsafe: boolean;
+  /** A "no" from local matching alone: no AI read it for crude words, so only the player who typed it sees it. */
+  unchecked?: boolean;
 }
 
 export type Verdict =
@@ -105,6 +107,8 @@ export interface TurnResult {
   team: TeamId;
   outcome: TurnOutcome;
   text: string | null;
+  /** As on `JudgedSubmission`: the text stays on the server. */
+  unchecked?: boolean;
   answerId: string | null;
   cleared: boolean;
 }

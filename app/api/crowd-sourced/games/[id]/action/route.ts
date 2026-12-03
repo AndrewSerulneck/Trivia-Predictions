@@ -1,5 +1,5 @@
 import { isTeamId } from "@/lib/crowdSourced/live";
-import { badRequest, handle, readBody, shortText, UUID } from "@/lib/crowdSourced/server/http";
+import { badRequest, clientId, handle, readBody, shortText, UUID } from "@/lib/crowdSourced/server/http";
 import { act, type Action } from "@/lib/crowdSourced/server/service";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ const readAction = (body: Record<string, unknown>): Action | null => {
       return isTeamId(body.team) ? { type: "switch_team", team: body.team } : null;
     case "submit": {
       const phaseKey = shortText(body.phaseKey);
-      const submissionId = shortText(body.submissionId);
+      const submissionId = clientId(body.submissionId);
       // The engine trims the answer to its limit; this only refuses an absurd one.
       return phaseKey && submissionId && typeof body.text === "string"
         ? { type: "submit", phaseKey, submissionId, text: body.text }
