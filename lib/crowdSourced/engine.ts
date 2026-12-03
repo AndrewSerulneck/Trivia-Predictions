@@ -211,7 +211,14 @@ const teamIsGone = (d: Draft, team: TeamId, afterMs: number): boolean => {
   return seats.every((s) => !isHere(s)) && d.nowMs - Math.max(...seats.map((s) => s.lastSeenAt)) >= afterMs;
 };
 
-/** Ends the game if a team (or everyone) has gone. Returns true when it did. */
+/** An earlier event already found every seat of this team away (or left), and saved that. */
+const wasSeenMissing = (d: Draft, team: TeamId): boolean => teamSeats(d.before, team).every((s) => s.left || s.away);
+
+/**
+ * Ends the game if a team (or everyone) has gone. Returns true when it did. One team loses only when it was already seen
+ * missing: the first event that finds it gone just marks its seats away, which is saved and sent to every phone, so a
+ * phone that is really there (cut off with everyone else, say) answers before the next event can end the game.
+ */
 const endIfDeserted = (d: Draft): boolean => {
   const s = d.state;
   if (isOver(s) || s.seats.length === 0) return false;
@@ -221,7 +228,7 @@ const endIfDeserted = (d: Draft): boolean => {
     return gone;
   }
   const gone = TEAM_IDS.filter((team) => teamIsGone(d, team, RULES.forfeitAfterMs));
-  if (gone.length === 0) return false;
+  if (gone.length === 0 || (gone.length === 1 && !wasSeenMissing(d, gone[0]))) return false;
   s.judging = null;
   if (gone.length === 2) {
     enter(d, "abandoned", null, "abandoned");
