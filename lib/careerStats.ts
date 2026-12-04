@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readCareer, type CrowdSourcedCareer } from "@/lib/crowdSourced/server/points";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 type StatusCountMap = Record<string, number>;
@@ -45,6 +46,8 @@ export type CareerStatsSummary = {
     vsGlobalAverage: number;
     totalClaimedPoints: number;
   };
+  /** Absent while the game is switched off. */
+  crowdSourced?: CrowdSourcedCareer;
 };
 
 function toPct(numerator: number, denominator: number): number {
@@ -231,6 +234,7 @@ export async function getCareerStatsForUser(userId: string): Promise<CareerStats
     fantasyVenueFinalPoints,
     fantasyGlobalFinalPoints,
     fantasyClaimedPoints,
+    crowdSourced,
   ] = await Promise.all([
     countRows("trivia_answers", (query) => query.eq("user_id", normalizedUserId)),
     countRows("trivia_answers", (query) =>
@@ -259,6 +263,7 @@ export async function getCareerStatsForUser(userId: string): Promise<CareerStats
     sumNumberColumn("fantasy_entries", "reward_points", (query) =>
       query.eq("user_id", normalizedUserId).not("reward_claimed_at", "is", null)
     ),
+    readCareer(normalizedUserId),
   ]);
 
   const triviaIncorrect = Math.max(0, triviaTotalAnswered - triviaCorrect);
@@ -331,6 +336,7 @@ export async function getCareerStatsForUser(userId: string): Promise<CareerStats
       vsGlobalAverage: toFixed2(fantasyAverageScore - fantasyGlobalAverage),
       totalClaimedPoints: Math.max(0, Math.round(fantasyClaimedPoints)),
     },
+    ...(crowdSourced ? { crowdSourced } : {}),
   };
 }
 

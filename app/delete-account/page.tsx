@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { PLAYER_DELETE_ACCOUNT_PATH } from "@/lib/accountDeletionShared";
 import { gameHref } from "@/lib/domainSplit";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
@@ -59,6 +60,9 @@ export default function DeleteAccountInfoPage() {
             "If you won a prize, the record that the venue gave it out is kept with your name removed, so the venue's prize count stays correct.",
             "If a prize became a Square gift card, the venue's record of that gift card (its amount and status) is kept for the venue's books, with no link to you.",
             "Totals that count many players together, which do not identify anyone.",
+            ...(isCrowdSourcedEnabled()
+              ? ["Answers you typed in Crowd Sourced, with no link to you, so the same answer is judged the same way."]
+              : []),
           ]}
         />
         <p>Nothing else is kept. There is no waiting period: deletion happens when you confirm.</p>

@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { lobbyJoinUrl } from "@/lib/crowdSourced/lobby";
 import { JOIN_QR_URL } from "@/lib/joinQr";
-import { joinPathForScan, parseHightopQr, scanQr } from "@/lib/nativeQrScan";
+import { joinPathForScan, parseHightopQr, parseLobbyQr, scanLobbyQr, scanQr } from "@/lib/nativeQrScan";
 
 const read = (file: string): string => readFileSync(join(process.cwd(), file), "utf8");
 
@@ -59,6 +60,37 @@ describe("parseHightopQr", () => {
   it("builds the in-app path from the validated id only", () => {
     expect(joinPathForScan({ venueId: null })).toBe("/");
     expect(joinPathForScan({ venueId: "venue-1" })).toBe("/?v=venue-1");
+  });
+});
+
+describe("a Crowd Sourced lobby's QR", () => {
+  it("round-trips the code the lobby shows", () => {
+    expect(parseLobbyQr(lobbyJoinUrl("KRVT"))).toBe("KRVT");
+    expect(parseLobbyQr("https://hightopchallenge.com/crowd-sourced/?code=krvt&x=1")).toBe("KRVT");
+  });
+
+  it("takes nothing else", () => {
+    for (const text of [
+      "KRVT",
+      JOIN_QR_URL,
+      "http://play.hightopchallenge.com/crowd-sourced?code=KRVT",
+      "https://evil.example.com/crowd-sourced?code=KRVT",
+      "https://play.hightopchallenge.com/owner?code=KRVT",
+      "https://play.hightopchallenge.com/crowd-sourced",
+      "https://play.hightopchallenge.com/crowd-sourced?code=KRVTX",
+      "https://play.hightopchallenge.com/crowd-sourced?code=AEIO",
+    ]) {
+      expect(parseLobbyQr(text), text).toBeNull();
+    }
+    // The join scanner doesn't take a lobby's code either.
+    expect(parseHightopQr(lobbyJoinUrl("KRVT"))).toBeNull();
+  });
+
+  it("is read by the same scanner", async () => {
+    stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: lobbyJoinUrl("KRVT"), format: 0 }));
+    await expect(scanLobbyQr()).resolves.toEqual({ status: "scanned", code: "KRVT" });
+    stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: JOIN_QR_URL, format: 0 }));
+    await expect(scanLobbyQr()).resolves.toEqual({ status: "invalid" });
   });
 });
 

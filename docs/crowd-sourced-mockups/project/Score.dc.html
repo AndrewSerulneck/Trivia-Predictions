@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Score bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%; height: 64px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 8px; font-family: Nunito, system-ui, sans-serif; color: #F8FAFC">
+<div style="display: flex; flex-direction: column; gap: 1px; padding-bottom: 5px; border-bottom: 3px solid {{aLine}}">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #7DD3FC"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="#7DD3FC"></circle></svg><span>Regulars</span></div>
+<div style="font-size: 24px; line-height: 26px; font-weight: 900; font-variant-numeric: tabular-nums">{{a}}</div>
+</div>
+<div style="text-align: center; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; color: {{clockColor}}">{{clock}}</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-bottom: 5px; border-bottom: 3px solid {{bLine}}">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #FB923C"><span>Walk-Ins</span><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" transform="rotate(45 5 5)" fill="#FB923C"></rect></svg></div>
+<div style="font-size: 24px; line-height: 26px; font-weight: 900; font-variant-numeric: tabular-nums">{{b}}</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"a":{"editor":"int","default":48},"b":{"editor":"int","default":36},"clock":{"editor":null},"turn":{"editor":"enum","options":["a","b","both","none"],"default":"a"},"$preview":{"width":358,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const turn = this.props.turn ?? 'a', clock = this.props.clock ?? '0:22';
+    return { a: this.props.a ?? 48, b: this.props.b ?? 36, clock, clockColor: /^0:0[0-9]$/.test(clock) ? '#FBBF24' : '#F8FAFC',
+      aLine: turn === 'a' || turn === 'both' ? '#7DD3FC' : '#1E293B', bLine: turn === 'b' || turn === 'both' ? '#FB923C' : '#1E293B' };
+  }
+}
+</script>
+</body>
+</html>

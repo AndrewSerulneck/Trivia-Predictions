@@ -118,6 +118,7 @@ const VENUE_HUB_GAME_ORDER: VenueGameKey[] = [
   "squares",
   "bracket",
   "category-blitz",
+  "crowd-sourced",
   "speed-trivia",
   "nfl-pickem",
   "live_trivia",

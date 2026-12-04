@@ -6,6 +6,8 @@ import Link from "next/link";
 import { LogIn } from "lucide-react";
 import { ContactForm } from "@/components/info/ContactForm";
 import { GameShowcaseBlock, type GameShowcase } from "@/components/info/AnnotatedScreenshot";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { gameHref } from "@/lib/domainSplit";
 import { LEGAL_LINKS } from "@/lib/legalInfo";
 import { signupEntryPath } from "@/lib/selfServeSignup";
@@ -22,6 +24,26 @@ const JOIN_HREF = gameHref("/join");
 // NEXT_PUBLIC_SELF_SERVE_SIGNUP_ENABLED is on, else the legacy venue-lookup page
 // (which redirects to the wizard anyway once the flag flips).
 const SIGNUP_HREF = signupEntryPath();
+
+// Only while the game is on (docs/crowd-sourced-plan.md Phase 11).
+const CROWD_SOURCED_SHOWCASE: GameShowcase = {
+  name: "Crowd Sourced",
+  description:
+    "We ask a crowd of people a question. Two teams at your bar guess what most of them said. Guests start a game themselves, any time, with no host and no schedule.",
+  shots: [
+    {
+      src: "/info/crowd-sourced.png",
+      alt: "A Crowd Sourced practice question, with the crowd that gave the right answer on the stage",
+      width: 750,
+      height: 1200,
+      callouts: [
+        { x: 50, y: 46, label: "Survey questions", description: "Every question is asked of real people. Guests guess what most of them said." },
+        { x: 50, y: 62, label: "The crowd is the score", description: "The more people who gave an answer, the more it's worth." },
+        { x: 50, y: 86, label: "Cards teach the rules", description: `New players see how it works, then pick a team of up to ${CROWD_SOURCED_RULES.teamMax}.` },
+      ],
+    },
+  ],
+};
 
 const TRIVIA_SHOWCASES: GameShowcase[] = [
   {
@@ -89,6 +111,7 @@ const TRIVIA_SHOWCASES: GameShowcase[] = [
       },
     ],
   },
+  ...(isCrowdSourcedEnabled() ? [CROWD_SOURCED_SHOWCASE] : []),
 ];
 
 const SPORTS_SHOWCASES: GameShowcase[] = [

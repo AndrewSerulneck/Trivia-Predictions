@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPrizeStorySharePayload } from "@/lib/socialShare/storyPayloads";
-import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
+import { STORY_SHARE_GAMES, STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
 // Native-app plan Phase 9c: "Share my win" on every win screen. Static tripwire, like
 // tests/native-back-review-fixes.test.ts: a win screen that loses its button, a button that starts
@@ -19,6 +19,7 @@ const WIN_SCREENS: Array<{ file: string; match: RegExp }> = [
   { file: "components/nfl-pickem/NFLPickEmLeaderboard.tsx", match: /gameType="nfl-pickem"/ },
   { file: "components/fantasy/FantasyHome.tsx", match: /gameType="fantasy"/ },
   { file: "components/squares/SquaresGame.tsx", match: /<ShareWinButton gameType="squares"/ },
+  { file: "components/crowd-sourced/phases/FinishPhase.tsx", match: /wonBy\(game\) \? \(\s*<ShareWinButton\s+gameType="crowd-sourced"/ },
   { file: "components/bracket/BracketStandings.tsx", match: /<ShareWinButton gameType="bracket"/ },
 ];
 
@@ -67,6 +68,11 @@ describe("Phase 9c — Share my win", () => {
     expect(json).not.toContain("7783320001001234");
     expect(json).not.toContain("example.test");
     expect(payload.prize).toEqual({ headline: "$15", headlineKind: "amount", label: "GIFT CARD" });
+  });
+
+  it("every game's pictures have their own file name", () => {
+    const slugs = STORY_SHARE_GAME_TYPES.map((type) => STORY_SHARE_GAMES[type].fileSlug);
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 
   it("share analytics accept every game in the share registry (route and migration)", () => {

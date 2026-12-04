@@ -40,8 +40,9 @@ function isAdminRoute(pathname: string | null): boolean {
 // banner mounting z-[1600] over the keyboard would reopen that. Scoped to
 // this route only; the other game routes' ad behavior is deliberate and
 // unchanged (see docs/category-blitz-app-feel-plan.md Phase 5).
+// Crowd Sourced is the same kind of game: a typing screen with a clock, lobby to finish.
 function isAdExcludedRoute(pathname: string | null): boolean {
-  return Boolean(pathname?.startsWith("/category-blitz")) || isVenueDisplayPath(pathname); // display (TV): never ads
+  return Boolean(pathname?.startsWith("/category-blitz") || pathname?.startsWith("/crowd-sourced")) || isVenueDisplayPath(pathname); // display (TV): never ads
 }
 
 // The Bingo landscape board is a body-level portal that owns the whole display, and

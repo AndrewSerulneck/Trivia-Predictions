@@ -7,9 +7,11 @@ export type VenueGameKey =
   | "category-blitz"
   | "nfl-pickem"
   | "squares"
-  | "bracket";
+  | "bracket"
+  | "crowd-sourced";
 
 import { CATEGORY_BLITZ_RULES, CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
+import { CROWD_SOURCED_CARD_RULES, CROWD_SOURCED_CARDS } from "@/lib/crowdSourced/howToPlay";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS, SQUARES_MOMENT_POINTS } from "@/lib/seasonalPoints";
 
@@ -287,6 +289,15 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
       },
     ],
   },
+  {
+    key: "crowd-sourced",
+    title: "Crowd Sourced",
+    path: "/crowd-sourced",
+    cardClassName: "bg-fuchsia-950 text-white",
+    visibleOnVenueHome: true,
+    rules: CROWD_SOURCED_CARD_RULES,
+    steps: CROWD_SOURCED_CARDS.map(({ heading, body }) => ({ heading, body })),
+  },
 ];
 
 export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> = VENUE_GAME_CARDS.reduce(
@@ -297,10 +308,11 @@ export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> =
   {} as Record<VenueGameKey, VenueGameCardConfig>
 );
 
-// The seasonal cards (squares, bracket) show only inside their window with their flag on:
-// venueHomeCardState in lib/seasonalGames.ts.
+// The seasonal cards (squares, bracket) show only inside their window with their flag on, and Crowd Sourced only with
+// its flag on: venueHomeCardState in lib/seasonalGames.ts.
 export const VENUE_HOME_GAME_KEYS: VenueGameKey[] = [
   "category-blitz",
+  "crowd-sourced",
   "speed-trivia",
   "live_trivia",
   "bingo",
@@ -322,5 +334,6 @@ export function inferVenueGameKeyFromPath(pathname: string): VenueGameKey | null
   if (pathname.startsWith("/category-blitz")) return "category-blitz";
   if (pathname.startsWith("/squares")) return "squares";
   if (pathname.startsWith("/bracket")) return "bracket";
+  if (pathname.startsWith("/crowd-sourced")) return "crowd-sourced";
   return null;
 }

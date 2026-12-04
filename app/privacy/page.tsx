@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
 
 export const metadata: Metadata = {
@@ -30,6 +31,9 @@ export default function PrivacyPage() {
               <strong>Venue membership and game activity.</strong> Which venues you have joined, your points,
               leaderboard standing, answers, picks, bingo cards, fantasy lineups, prize progress and prizes won. Your
               username and points are visible to other players at the same venue on leaderboards.
+              {isCrowdSourcedEnabled()
+                ? " What you type in Crowd Sourced is shown to other players in that game. We delete the record of who typed what within two days."
+                : null}
             </>,
             <>
               <strong>Location.</strong> To confirm you are at a venue, the game asks your phone for its precise
@@ -124,12 +128,11 @@ export default function PrivacyPage() {
         <p>
           We use service providers who process data for us under their own terms: Supabase (database and sign-in),
           Vercel (hosting), Stripe (partner billing), Google (address search and maps for partners), Resend (email),
-          Meta (Instagram and Facebook, only for partners who connect an account), and Anthropic (to judge whether a Category Blitz answer fits its category and to screen answers for hateful
-          or explicit content before they appear on a venue screen; only the answers and their categories are sent,
-          never your username or account details). Venue partners who connect Square or Clover share
-          prize and redemption information with that provider. Phone notifications are delivered through Google Firebase
-          Cloud Messaging and Apple&apos;s notification service, which receive your phone&apos;s notification token and
-          the message text.
+          Meta (Instagram and Facebook, only for partners who connect an account), and OpenAI (to check answers typed in
+          Crowd Sourced; never your username or account details). We keep checked answers, without your name, so the
+          same answer is judged the same way. Venue partners who connect Square or Clover share prize and redemption
+          information with that provider. Phone notifications are delivered through Google Firebase Cloud Messaging and
+          Apple&apos;s notification service, which receive your phone&apos;s notification token and the message text.
         </p>
         <p>
           We show the venue where you play your username, points and prize redemptions so it can run the competition

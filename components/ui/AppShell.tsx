@@ -12,6 +12,7 @@ type AppShellProps = {
 const FULLSCREEN_PATHS = [
   "/trivia",
   "/category-blitz",
+  "/crowd-sourced",
   "/bingo",
   "/pickem",
   "/fantasy",
