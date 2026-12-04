@@ -109,7 +109,7 @@ with no host and no schedule.
 | D67 | Not added, because nothing would use them: an `AppBar` / `GameChrome` entry (the game has its own bar), a leaderboard filter (as Squares), a won/lost outcome in play analytics (no game sends one) | Phase 11 |
 | D68 | What players typed is erased a day after anyone was last there, at every bar, by one database call (`crowd_sourced_cleanup`) at the start of the existing hourly `signup-sweep` cron: no new cron, `vercel.json` untouched. It also closes unfinished games nobody has been in for a day; they pay nobody. Not behind the game's switch: typed text must go even if the game is turned off. Privacy page: "within two days" | Andrew, 2026-11-30 |
 | D69 | Settled in CR1.1: a game nobody has moved on for two minutes is called off and pays nobody (Andrew's OK). `unattendedAfterMs` is 5 s counted after the phase's own grace, **not the 15 s CR1 proposed**: at 15 s, simulated bar-wide drops of 25–40 s still gave the game away up to 5% of the time. A level Tip-Off goes to the answer that *arrived* first, and a retry gets back the clock the player had when they answered, however long saving took | CR1.1, 2026-12-01 |
-| D70 | Question *ideas* may come from a public list (`shawncrobinson/osu-cs361-w22-ffqa-service` `questions.jsonl`, the scraped ProtoQA questions). Each is reworded in our own words, never copied, and its answers come only from Andrew's own survey; the list's answers and counts are never used. 872 added as cs-201–cs-1072 (real people, religion, politics, dated and show-specific ones dropped) | Andrew, 2026-12-03 |
+| D70 | Question *ideas* may come from a public list (`shawncrobinson/osu-cs361-w22-ffqa-service` `questions.jsonl`, the scraped ProtoQA questions). 673 are reworded in our own words; 199 keep the original's better wording, with capitals, spelling and punctuation cleaned up and "Name something" (banned, §4) reworded (Andrew, same day: "you went a little too far rewording everything"). Answers come only from Andrew's own survey; the list's answers and counts are never used. 872 added as cs-201–cs-1072 (real people, religion, politics, dated and show-specific ones dropped) | Andrew, 2026-12-03 |
 
 ## 3. Phases
 
@@ -237,7 +237,7 @@ A new question must pass all of these. The first list failed 1, 2 and 3.
 ### Starter list and how Andrew fills it
 
 Readable list: `docs/crowd-sourced-questions.md`. Sheet: `data/crowd-sourced/starter-questions.csv` (Numbers, Excel or
-Google Sheets). 972 questions: cs-101–cs-200 (50 `standard`, 50 `spicy`, 14 topics; the first 35 rows are the ones to ask first), then cs-201–cs-1072 reworded from a public list (D70; 837 `standard`, 35 `spicy`).
+Google Sheets). 972 questions: cs-101–cs-200 (50 `standard`, 50 `spicy`, 14 topics; the first 35 rows are the ones to ask first), then cs-201–cs-1072 from a public list, mostly reworded (D70; 837 `standard`, 35 `spicy`).
 For each question fill in:
 - `total_people`: everyone who answered, including people whose answer isn't listed;
 - `answer_1` / `people_1` … `answer_8` / `people_8`: the answers and how many people gave each, matching ones grouped;
