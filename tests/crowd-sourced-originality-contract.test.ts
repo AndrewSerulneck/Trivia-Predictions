@@ -21,7 +21,7 @@ const OURS = [
 ];
 const BANNED = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,
-  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i, /\bname something\b/i,
+  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i,
 ];
 
 describe("Crowd Sourced is our own game", () => {

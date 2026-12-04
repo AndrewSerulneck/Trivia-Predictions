@@ -221,12 +221,12 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-390: What animal could a person outrun?
 - cs-391: Which bird makes the most noise?
 - cs-414: What animal do you expect to see on safari?
-- cs-461: What would you have to get used to if you were a zoo animal?
-- cs-490: What do people do to cows that the cows might object to?
+- cs-461: Name something you'd have to get used to if you were a zoo animal.
+- cs-490: Name something people do to cows that the cows might object to.
 - cs-537: What animal only eats plants?
 - cs-562: What animal is the most important to mankind?
 - cs-580: What's annoying about pigeons?
-- cs-647: What would you do if you were imitating a cat?
+- cs-647: Name something you'd do if you were imitating a cat.
 - cs-661: What creature has no legs?
 - cs-695: What does a puppy love to chew on?
 - cs-704: Name a circus animal that looks better in costume than it does naturally.
@@ -288,29 +288,29 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-326: What might a man tell his girlfriend he's waiting for before proposing?
 - cs-340: What do newlyweds hope their mother-in-law is like?
 - cs-352: What's romantic to ride with a date?
-- cs-355: What might be okay to lie to a partner about to spare their feelings?
+- cs-355: Name something it might be okay to lie to a partner about to spare their feelings.
 - cs-378: Name a reason a spouse might end up spending the night on the couch.
 - cs-379: What does she keep telling him to throw out?
 - cs-427: Tell me something many wives encourage their husbands to do as they get older.
 - cs-454: Why do couples decide to move in together?
-- cs-470: What might happen if you had bad luck on your honeymoon?
+- cs-470: Name something that might happen if you had bad luck on your honeymoon.
 - cs-471: What should a wedding guest never wear?
-- cs-476: What would a young man not want to talk to his girlfriend's father about?
-- cs-560: If you wanted to drive your husband crazy, what's something of his you might hide?
+- cs-476: Name something a young man wouldn't want to talk to his girlfriend's father about.
+- cs-560: If you wanted to drive your husband crazy, name something of his you might hide.
 - cs-561: What's something that could ruin a wedding if it got there late?
 - cs-566: Being unhappily married is like being trapped in what?
 - cs-568: For what occasion did your partner last look stunning?
 - cs-605: Where should a couple never fight?
 - cs-681: What's the first thing she does when she finds out she's pregnant?
 - cs-807: According to guys, what are women better at?
-- cs-808: If you could hypnotize your husband, what would you make him do for you?
-- cs-818: If a husband found out his wife had a bad day at work, what might he do to make her feel better?
+- cs-808: If you could hypnotize your husband, name something you'd make him do for you.
+- cs-818: If a husband found out his wife had a bad day at work, name something he might do to make her feel better.
 - cs-820: If you were dating someone 10 years older, what might you have different tastes in?
 - cs-880: Why might someone send you flowers?
 - cs-890: Name the gift women love men to give them.
 - cs-932: What pet name do people call their partner?
 - cs-947: If a groom were extremely nervous about getting married, what might he do at the altar?
-- cs-966: What might a demanding bride ask her maid of honor to do that could end their friendship?
+- cs-966: Name something a demanding bride might ask her maid of honor to do that could end their friendship.
 - cs-1011: Name an old-fashioned dance where you actually touch your partner.
 - cs-1032: What does a woman do more gracefully than her husband?
 - cs-1036: What do couples in love always have a favorite one of?
@@ -339,7 +339,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-405: Name an occasion when you're forced to pose for a family photo.
 - cs-407: What do parents ask the babysitter when they call to check in?
 - cs-408: What does the oldest kid get more of?
-- cs-412: What do kids monopolize from their parents around the house?
+- cs-412: Name something in the house that kids monopolize from their parents.
 - cs-426: Tell me something in a teenager's room they wouldn't want touched.
 - cs-432: How late does a kid sleep in on summer vacation?
 - cs-443: Besides the baby, what do you need to give a baby a bath?
@@ -377,7 +377,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-794: Tell me a type of work vehicle that's often made into a children's toy.
 - cs-799: What does Mom hear that tells her the kids are up to no good?
 - cs-816: Instead of their first name, what might a parent shout when calling for their child?
-- cs-822: What might a good neighborhood kid do for his elderly neighbor?
+- cs-822: Name something a good neighborhood kid might do for his elderly neighbor.
 - cs-833: What do parents say is too short?
 - cs-840: Name a specific person you'd ask to help you move if you were in a jam.
 - cs-868: Who would you want your daughter to grow up to be like?
@@ -406,7 +406,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 **First dates**
 
 - cs-275: What can ruin a perfectly good date?
-- cs-353: What's something distracting you shouldn't take with you on a date?
+- cs-353: Name something distracting you shouldn't take with you on a date.
 - cs-434: Where might a man take you on a first date that would keep him from getting a second date?
 - cs-452: What do your friends see and tell you, "Keep looking, you can do better"?
 - cs-722: Name the best place for single people to find each other.
@@ -414,7 +414,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-756: Name a place that's fun to take a date, but not to take a baby.
 - cs-763: Name a sign that your date isn't really into you.
 - cs-780: How do you get ready for a date?
-- cs-814: Early in dating someone, what shouldn't you do over and over unless the feelings are mutual?
+- cs-814: Early in dating someone, name something you shouldn't do repeatedly unless the feelings are mutual.
 - cs-922: Name an animal some people look like when they pucker up for a kiss.
 - cs-925: What do you bring on a date?
 - cs-944: For what reason might you suspect the person you're dating is in the mob?
@@ -501,7 +501,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 
 - cs-247: What do people have removed from their body?
 - cs-265: Name a part of his body a skinny guy might want to build up.
-- cs-332: Instead of magazines, what do you wish your dentist's waiting room had?
+- cs-332: Instead of magazines, name something you wish your dentist's waiting room had.
 - cs-344: What do you put off even though you feel better once it's done?
 - cs-350: What do you find in a hospital waiting room?
 - cs-370: What makes you itch?
@@ -600,7 +600,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-435: What do people use to cut their own hair?
 - cs-450: What always gets tangled?
 - cs-458: What do people wash more than they need to?
-- cs-487: What never works just when you need it the most?
+- cs-487: Name something that never works just when you need it the most.
 - cs-491: What has wax in it or on it?
 - cs-500: What's the first thing you do when you get home from work?
 - cs-503: What do people turn their basement into?
@@ -638,7 +638,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-884: What's in your house that you'd never find on a pirate ship?
 - cs-893: What keeps you company when you're home alone?
 - cs-904: What do you hate getting in the mail?
-- cs-951: If a bad magician yanked the tablecloth from a fully set table, what might hit the ground?
+- cs-951: If a bad magician yanked a tablecloth from a fully set table, name something that might hit the ground.
 - cs-952: What makes a huge mess if you spill it in the kitchen?
 - cs-955: What's the least private room in the house?
 - cs-984: What do you spend money on to make your place cozier?
@@ -709,7 +709,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-640: What are you scared to do by yourself?
 - cs-645: What do people try to squeeze themselves into?
 - cs-650: What means nothing when you get it, but makes you mad when you don't?
-- cs-653: What do you swear you're better at when no one's watching?
+- cs-653: Name something you swear you're better at when no one's watching.
 - cs-656: What does your friend brag is better than yours?
 - cs-684: Where would you hate to sit next to someone with an annoying laugh?
 - cs-713: What mistake do people make when taking pictures?
@@ -800,7 +800,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-202: Besides the actors, whose name rolls by in the movie credits?
 - cs-210: In old movies, how does the crowd get a bad act off the stage?
 - cs-221: Who's a character from The Lord of the Rings?
-- cs-234: What specifically would a superhero be useless without?
+- cs-234: Name something specific a superhero would be useless without.
 - cs-281: Name an unusual pet you'd expect a Hollywood star to own.
 - cs-291: What cartoon did you watch as a kid?
 - cs-313: Tell me something you might find in a bank robber's suitcase.
@@ -836,7 +836,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-858: What will they ask you to stop doing in a movie theater?
 - cs-886: What does a vampire hate?
 - cs-927: Real or made-up, who has a lot of muscles?
-- cs-956: What might a rock musician do during a concert that would look funny for a classical musician to do?
+- cs-956: Name something a rock musician might do during a concert that would look funny for a classical musician to do.
 - cs-962: What cartoon movie stars animals?
 - cs-974: What do action stars always jump off of?
 - cs-976: What from home do you wish movie theaters had?
@@ -869,7 +869,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-392: What section do you find in a bookstore?
 - cs-403: What do we get from Japan?
 - cs-445: Besides books, what do you find at a bookstore?
-- cs-525: What are people most tempted to shoplift?
+- cs-525: Name something specific that people are tempted to shoplift.
 - cs-546: Besides cotton, what are clothes made of?
 - cs-550: What time of day is the grocery store busiest?
 - cs-583: What do you wear that covers your ears?
@@ -908,7 +908,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-542: What do people race?
 - cs-567: Besides the Rose Bowl, what's a college bowl game?
 - cs-682: What part of your body gets tired when you swim?
-- cs-714: What would you see a person do while jogging for exercise, but never if they were being chased?
+- cs-714: Name something you'd see a person do while jogging for exercise, but never if they were being chased.
 - cs-724: Name a sport that should be part of the Olympics, but isn't.
 - cs-821: What do you need for a game of water polo?
 - cs-837: What does every pro boxer need?
@@ -967,7 +967,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-658: Why would you suddenly roll up your car window?
 - cs-671: What's plugged into the outlets in a hotel room?
 - cs-676: What do they ask to see when you cross a border?
-- cs-691: If you were staying overnight at a friend's and forgot your toothbrush, what might you do?
+- cs-691: If you were staying overnight at a friend's and forgot your toothbrush, name something you might do.
 - cs-718: What city is famous for its nightlife?
 - cs-721: Where do people go for peace and quiet?
 - cs-736: What country speaks French?
@@ -988,7 +988,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-875: What do people complain about on city streets?
 - cs-902: What country would an art student want to visit?
 - cs-908: What would ruin a cruise?
-- cs-939: When in Las Vegas, what might a wife do while her husband gambles?
+- cs-939: When in Las Vegas, name something a wife might do while her husband gambles.
 - cs-941: Before you visit a new city, what do you ask for recommendations on?
 - cs-954: Name a city where you'd expect to find beautiful people.
 - cs-961: Name an employee you'd find at a fancy hotel but not at a budget motel.
@@ -1041,7 +1041,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 
 **Work**
 
-- cs-209: If a businesswoman were retiring, what would she be thrilled to never have to wear again?
+- cs-209: If a businesswoman were retiring, name something she'd be thrilled to never have to wear again.
 - cs-224: Name a job, often shown on TV, that you've dreamed of having yourself.
 - cs-237: What's a job title you'd find at a big company?
 - cs-238: What do you borrow off a coworker's desk and never give back?
@@ -1101,7 +1101,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-989: Name an occupation where there's no sitting down on the job.
 - cs-1005: Name an inappropriate gift for your boss.
 - cs-1012: What does a firefighter have?
-- cs-1023: What would a rookie police officer be embarrassed to admit he misplaced?
+- cs-1023: Name something a rookie police officer would be embarrassed to admit he misplaced.
 - cs-1030: What about the boss do workers make fun of behind their back?
 - cs-1045: Name an occupation whose members have to be especially careful with their fingers.
 - cs-1064: What might a mail carrier keep on hand to deal with unfriendly dogs?
@@ -1110,25 +1110,25 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 
 **Animals**
 
-- cs-262: What might you see a squirrel doing with his nuts?
+- cs-262: Name something you might see a squirrel doing with his nuts.
 
 **Bad decisions**
 
-- cs-409: What do people get together a "foursome" to do?
+- cs-409: Name something people get together a "foursome" to do.
 - cs-416: Name a prop a stripper uses.
 
 **Bar life**
 
 - cs-744: Name someplace a man goes where he sucks in his gut to look better.
-- cs-825: What might a beautiful woman flirt with someone in order to get?
+- cs-825: Name something a beautiful woman might flirt with someone in order to get.
 
 **Bedroom**
 
 - cs-411: What do some people do clothed and others do naked?
 - cs-441: Late at night, what does she ask her husband to do for her?
-- cs-618: What would you do to prepare for a game of strip poker?
+- cs-618: Name something you'd do to prepare for a game of strip poker.
 - cs-669: On a hot day, what might someone do naked?
-- cs-743: What do you like better when it's bigger?
+- cs-743: Name something you like better when it's bigger.
 - cs-864: What do you have that you wish were bigger?
 - cs-937: According to guys, what do some women do way too fast?
 
@@ -1141,7 +1141,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-588: What usually stops once a couple gets married?
 - cs-649: What are you afraid to ask your partner to do?
 - cs-881: What do you think your partner should be paying you for?
-- cs-963: What might a woman stop maintaining once she's in a serious relationship?
+- cs-963: Name something a woman might stop maintaining once she's in a serious relationship.
 
 **Dating apps**
 
@@ -1160,7 +1160,7 @@ cs-201 to cs-1072: from a public question list, mostly reworded, some in their o
 - cs-497: What's a good excuse to get your date to come inside at the end of the night?
 - cs-510: Where should you never flirt with someone?
 - cs-688: Finish this: "I could never date someone who ___ too much."
-- cs-843: What might a man try to keep covered during a first date?
+- cs-843: Name something a man might try to keep covered during a first date.
 - cs-844: Name a way a man's voice might change when he's talking to his love interest.
 - cs-897: What does a picky woman always find wrong with her date?
 
