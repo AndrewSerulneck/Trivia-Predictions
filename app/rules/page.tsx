@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
 import { canScheduleCrowdSourced, isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_POINTS } from "@/lib/crowdSourced/points";
-import { PRIZE_FINISHED_GAMES, PRIZE_MEMBER_GAMES } from "@/lib/crowdSourcedPrizes";
+import { PRIZE_MEMBER_GAMES, PRIZE_TEAM_FINISHED, PRIZE_TEAM_GAMES } from "@/lib/crowdSourcedPrizes";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
 import { isBracketsEnabled, isSquaresEnabled, SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS } from "@/lib/seasonalPoints";
@@ -108,9 +108,10 @@ export default function RulesPage() {
               ...(canScheduleCrowdSourced()
                 ? [
                     "A prize can be won only at a scheduled game night that lists one. Any other game is for venue points only.",
-                    `At a game night, players pick their teams and the server picks the opponents. The team with the most points over its ${PRIZE_FINISHED_GAMES} games wins. A tie goes to the team with more Closing Time points; still tied, both win.`,
-                    `Each member of the winning team who answered at least once in ${PRIZE_MEMBER_GAMES} of its ${PRIZE_FINISHED_GAMES} games wins the prize, up to the number the venue set: those who answered in more games first, then in the order they sat down; two tied teams take turns. A player who leaves before answering in all ${PRIZE_FINISHED_GAMES} does not.`,
-                    `No prize is awarded if the winning team has not played ${PRIZE_FINISHED_GAMES} games to the end (a game the other team leaves does not count), if fewer people answer than the venue's minimum, or if the venue cancels the night.`,
+                    `At a game night, players pick their teams and the server picks the opponents. The team with the most points over its ${PRIZE_TEAM_GAMES} games wins. A tie goes to the team with more Closing Time points; still tied, both win.`,
+                    `A team played the whole night if it played its ${PRIZE_TEAM_GAMES} games, finished at least ${PRIZE_TEAM_FINISHED} of them, and left none.`,
+                    `Each member of the highest team that played the whole night who answered at least once in ${PRIZE_MEMBER_GAMES} of its ${PRIZE_TEAM_GAMES} games wins the prize, up to the number the venue set: those who answered in more games first, then in the order they sat down; two tied teams take turns. A player who leaves before answering in all ${PRIZE_TEAM_GAMES} does not.`,
+                    `No prize is awarded if no team played the whole night, if fewer people answer than the venue's minimum, or if the venue cancels the night.`,
                     "A game night's points do not count toward any other prize.",
                   ]
                 : ["Played for venue points only. It does not count toward any prize."]),

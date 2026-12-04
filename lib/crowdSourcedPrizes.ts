@@ -41,17 +41,21 @@ export const describeNightPrizeTerms = ({ night, recurring, maxWinners, minPlaye
   return `Everyone on the winning team gets this prize, up to ${maxWinners}${when}.${minimum}`;
 };
 
-/** A team wins a Prize only with this many games played to the end. A forfeit isn't one, so nobody can be handed a win. */
-export const PRIZE_FINISHED_GAMES = CROWD_SOURCED_NIGHT.gamesPerTeam;
-/** Somebody on the winning team collects only if they answered in at least this many of its games. */
+/** A team collects a Prize only if it played all its night's games (a late team didn't)... */
+export const PRIZE_TEAM_GAMES = CROWD_SOURCED_NIGHT.gamesPerTeam;
+/**
+ * ...finished this many of them, and walked out of none (CR2.5, D88). A game its opponents left, or both teams left (the
+ * Wi-Fi), isn't finished but costs it nothing: one walkout or one dropped game no longer leaves the bar without a winner.
+ */
+export const PRIZE_TEAM_FINISHED = 2;
+/** Somebody on the team collects only if they answered in at least this many of its games. */
 export const PRIZE_MEMBER_GAMES = 2;
 
 /** What the sweep needs of a night's `result`. */
 export type PrizeNight = {
   reason: string;
-  /** Team ids. More than one only when level on points and on Closing Time. */
-  winners: readonly string[];
-  standings: readonly { team: string; finished: number }[];
+  /** The night's own table, as `NightResult.standings` stores it. */
+  standings: readonly { team: string; place: number; games: number; finished: number; walkedOut?: number }[];
   /** How many different people answered in any of the night's games, extra ones and deleted accounts included. */
   players: number;
 };
@@ -74,12 +78,18 @@ export type PrizeDecision =
 
 /** Answered in enough of the night, and didn't walk out on it: leaving is fine once their games are done. */
 const isEligible = (member: PrizeMember): boolean =>
-  member.answered >= PRIZE_MEMBER_GAMES && (member.live || member.answered >= PRIZE_FINISHED_GAMES);
+  member.answered >= PRIZE_MEMBER_GAMES && (member.live || member.answered >= PRIZE_TEAM_GAMES);
+
+/** Played the whole night: all its games, enough of them to the end, and it left none. */
+const qualifies = (row: PrizeNight["standings"][number]): boolean =>
+  row.games >= PRIZE_TEAM_GAMES && row.finished >= PRIZE_TEAM_FINISHED && (row.walkedOut ?? 0) === 0;
 
 const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * Who a finished night pays. Below the partner's minimum (people who answered in any game) nobody wins. Most games
+ * Who a finished night pays: the best-placed teams that played the whole night, level teams together (CR2.5). A team that
+ * can't collect (it came late, or walked out of a game) doesn't block the one below it; the night's own winners, on the
+ * screens and Results, stay as they are. Below the partner's minimum (people who answered in any game) nobody wins. Most games
  * answered first, then the earliest seats (F21: sitting down early on another team reserves nothing); two winning teams
  * take turns, so when the prizes run out neither has had more than one extra. The order never depends on the rows'
  * order, so paying again pays the same people.
@@ -89,8 +99,9 @@ export const decideNightPrize = (
   members: readonly PrizeMember[],
   { maxWinners, minPlayers }: { maxWinners: number; minPlayers: number | null },
 ): PrizeDecision => {
-  const finished = (team: string): number => night.standings.find((standing) => standing.team === team)?.finished ?? 0;
-  const teams = [...new Set(night.winners)].filter((team) => finished(team) >= PRIZE_FINISHED_GAMES).sort(order);
+  const able = night.standings.filter(qualifies);
+  const best = Math.min(...able.map((row) => row.place));
+  const teams = [...new Set(able.filter((row) => row.place === best).map((row) => row.team))].sort(order);
   if (night.reason !== "played" || teams.length === 0) return { kind: "no_contest" };
 
   const { players } = night;

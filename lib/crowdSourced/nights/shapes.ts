@@ -54,6 +54,8 @@ export interface NightStanding {
   games: number;
   /** Of those, the ones played to the end. */
   finished: number;
+  /** Of those, the forfeits it didn't stay for. Not one both teams left. Absent in a night ended before CR2.5: read as 0. */
+  walkedOut?: number;
 }
 
 export interface NightResult {

@@ -50,7 +50,7 @@ import {
   normalizeSquaresMoments,
   squaresPrizeMomentOf,
 } from "@/lib/squaresPrizes";
-import { PRIZE_FINISHED_GAMES, PRIZE_MEMBER_GAMES } from "@/lib/crowdSourcedPrizes";
+import { PRIZE_MEMBER_GAMES, PRIZE_TEAM_FINISHED, PRIZE_TEAM_GAMES } from "@/lib/crowdSourcedPrizes";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import {
   describePickEmPrizePeriodWon,
@@ -815,7 +815,7 @@ const describeNightReward = (
       : checkScheduleLine(definition.gameName),
     fineprint: [
       `Up to ${formatCount(quota)} ${quota === 1 ? "prize" : "prizes"}, most games first, then first to sit down.`,
-      `Answer in at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_FINISHED_GAMES} games. The team must finish all ${PRIZE_FINISHED_GAMES}.`,
+      `Answer in at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_TEAM_GAMES} games. The team must finish ${PRIZE_TEAM_FINISHED} of its ${PRIZE_TEAM_GAMES} games and leave none.`,
       minimum ? `At least ${minimum} players need to answer.` : "",
     ]
       .filter(Boolean)

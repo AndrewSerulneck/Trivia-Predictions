@@ -193,7 +193,7 @@ describe("a finished night", () => {
 
   it("pays both teams of a tie", async () => {
     prize();
-    await night({ result: result({ winners: ["a", "b"] }) });
+    await night({ result: result({ winners: ["a", "b"], standings: result().standings.map((s) => ({ ...s, place: 1, total: 900, closing: 90 })) }) });
     await payNightPrizes();
     expect(await ledger()).toEqual(["1", "4", "2", "5", "3"]);
   });
@@ -203,7 +203,7 @@ describe("a finished night", () => {
     await night();
     expect(await payNightPrizes()).toMatchObject({ nights: 1, awarded: 0 });
     for (const [i, bad] of [result({ reason: "cancelled" }), result({ reason: "no_show", winners: [], standings: [] }),
-      result({ standings: result().standings.map((s) => ({ ...s, finished: 2 })) })].entries()) {
+      result({ standings: result().standings.map((s) => ({ ...s, finished: 2, walkedOut: 1 })) })].entries()) {
       engine.prizes[0].minPlayers = null;
       await night({ id: uid(9110 + i), date: `2026-12-${17 + 7 * i}`, start: START + (i + 1) * 7 * 86_400_000, result: bad, teams: {} });
       expect(await payNightPrizes()).toMatchObject({ nights: 1, awarded: 0, errors: [] });
@@ -621,8 +621,11 @@ describe("a partner's change while players are there (CR2.1)", () => {
     await query(`update crowd_sourced_night_members set last_seen_at = public.test_now(), rate_calls = 0 where live`);
     await query(`update crowd_sourced_seats set last_seen_at = public.test_now(), rate_calls = 0 where live`);
   };
-  /** Every game being played ends; the team `best` gets 500 and the other 100. Player n sent `answers(n)` answers (one each by default). */
-  const endGames = async (best: string, answers: (n: number) => number = () => 1): Promise<void> => {
+  /**
+   * Every game being played ends; the team `best` gets 500 and the other 100. Player n sent `answers(n)` answers (one each by default).
+   * `summary` replaces any of the summary's fields (`phase: "abandoned"`: both teams had gone).
+   */
+  const endGames = async (best: string, answers: (n: number) => number = () => 1, more: Record<string, unknown> = {}): Promise<void> => {
     const games = await query<{ id: string; a: string; state: { seats: { id: string }[] } }>(
       `select g.id, n.regulars_team a, g.state from crowd_sourced_games g join crowd_sourced_night_games n on n.game_id = g.id where g.ended_at is null`);
     for (const g of games) {
@@ -631,8 +634,9 @@ describe("a partner's change while players are there (CR2.1)", () => {
         .map((s) => [s.seat_id, Number(s.user_id.slice(-12))]));
       const seats = g.state.seats.map((seat) => ({ ...seat, answers: answers(users.get(seat.id) ?? 0) }));
       const summary = { phase: "complete", reason: "played", winners: [first ? "regulars" : "walk_ins"], scores: { regulars: first ? 500 : 100, walk_ins: first ? 100 : 500 },
-        closingPoints: { regulars: 10, walk_ins: 5 }, boardsFinished: 5, seats };
-      await query(`update crowd_sourced_games set phase = 'complete', summary = $2, ended_at = public.test_now() where id = $1`, [g.id, JSON.stringify(summary)]);
+        closingPoints: { regulars: 10, walk_ins: 5 }, boardsFinished: 5, seats, ...more };
+      await query(`update crowd_sourced_games set phase = $3, summary = $2, ended_at = public.test_now() where id = $1`,
+        [g.id, JSON.stringify(summary), String(summary.phase)]);
       await query(`update crowd_sourced_seats set live = false where game_id = $1`, [g.id]);
     }
   };
@@ -679,6 +683,38 @@ describe("a partner's change while players are there (CR2.1)", () => {
     const mine = await begin("weekly");
     await finish(mine);
     expect([(await nightRow()).result?.reason, await payNightPrizes()]).toEqual(["played", { nights: 1, awarded: 1, errors: [] }]);
+  });
+
+  it("J: the Wi-Fi drops for both teams in round 2: the winners of the other two are still paid (CR2.5, F20)", async () => {
+    const mine = await begin("weekly");
+    await endGames(mine);
+    await pass(10 * MIN);
+    await nextRound();
+    await endGames(mine, () => 0, { phase: "abandoned", reason: undefined, winners: [] });
+    await pass(MIN);
+    await nextRound();
+    await finish(mine);
+    const done = await nightRow();
+    expect([done.phase, done.result?.standings.map(({ team, games, finished, walkedOut }) => ({ team, games, finished, walkedOut }))]).toEqual(["over", [
+      { team: mine, games: 3, finished: 2, walkedOut: 0 }, { team: expect.any(String), games: 3, finished: 2, walkedOut: 0 }]]);
+    expect(await payNightPrizes()).toMatchObject({ nights: 1, awarded: 1, errors: [] });
+    expect(await ledger()).toEqual(["1"]);
+  });
+
+  it("T: the winners' last opponent walks out: the winners are paid, and the one who left isn't (CR2.5, F20)", async () => {
+    const mine = await begin("weekly");
+    for (let round = 1; round <= 2; round += 1) {
+      await endGames(mine);
+      await pass(10 * MIN);
+      await nextRound();
+    }
+    await endGames(mine, () => 1, { reason: "forfeit" });
+    await pass(10 * MIN);
+    await nextRound();
+    const done = await nightRow();
+    expect([done.phase, done.result?.standings.map(({ games, finished, walkedOut }) => [games, finished, walkedOut])]).toEqual(["over", [[3, 2, 0], [3, 2, 1]]]);
+    expect(await payNightPrizes()).toMatchObject({ awarded: 1 });
+    expect(await ledger()).toEqual(["1"]);
   });
 
   it.each([

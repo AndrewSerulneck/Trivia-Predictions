@@ -620,6 +620,15 @@ describe("the winner", () => {
     expect(table(game("a", ["t1", "t2"], [70, 60], { reason: "abandoned" }))).toMatchObject({ t1: { total: 70, finished: 0 }, t2: { total: 60 } });
   });
 
+  it("counts the games a team walked out of: not one it stayed for, nor one both left, nor an extra one (CR2.5)", () => {
+    expect(table(
+      game("a", ["t1", "t2"], [10, 90], { reason: "forfeit", stayed: "t2" }),
+      game("b", ["t3", "t1"], [50, 5], { reason: "forfeit", stayed: "t3" }),
+      game("c", ["t2", "t3"], [70, 60], { reason: "abandoned" }),
+    )).toMatchObject({ t1: { games: 2, finished: 0, walkedOut: 2 }, t2: { games: 2, walkedOut: 0 }, t3: { games: 2, walkedOut: 0 } });
+    expect(table(game("a", ["t1", "t2"], [10, 90], { reason: "forfeit", stayed: "t1", extraFor: "t2" })).t2.walkedOut).toBe(0);
+  });
+
   it("a team that never played can't win", () => {
     const w = seated(2);
     w.toStart();

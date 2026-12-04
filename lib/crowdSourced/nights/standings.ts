@@ -31,6 +31,7 @@ export const standings = (state: Pick<NightState, "games" | "teams">): NightStan
         closing: games.reduce((sum, g) => sum + (g.result?.closing[sideOf(g, id)] ?? 0), 0),
         games: games.length,
         finished: games.filter((g) => g.result?.reason === "played").length,
+        walkedOut: games.filter((g) => g.result?.reason === "forfeit" && g.result.stayed !== id).length,
       };
     })
     .sort((a, b) => b.total - a.total || b.closing - a.closing || a.name - b.name);
@@ -41,6 +42,7 @@ export const standings = (state: Pick<NightState, "games" | "teams">): NightStan
     closing: row.closing,
     games: row.games,
     finished: row.finished,
+    walkedOut: row.walkedOut,
   }));
 };
 

@@ -138,7 +138,7 @@ describe("what it says", () => {
     expect(describeReward(input({ minPlayers: 8 }), NOW)).toEqual({
       summary: "Be on the winning Crowd Sourced team on Thursday night and win a $25 gift card.",
       when: "It starts at 8:00 PM every Thursday. Be here and pick a team.",
-      fineprint: "Up to 5 prizes, most games first, then first to sit down. Answer in at least 2 of your team's 3 games. The team must finish all 3. At least 8 players need to answer.",
+      fineprint: "Up to 5 prizes, most games first, then first to sit down. Answer in at least 2 of your team's 3 games. The team must finish 2 of its 3 games and leave none. At least 8 players need to answer.",
       isCustom: false,
     });
     expect(describeReward(input({ winnerQuota: 1 }), NOW).fineprint).toMatch(/^Up to 1 prize, /);
@@ -326,10 +326,12 @@ describe("the official rules", () => {
     const withPrizes = await rules();
     expect(withPrizes).toContain("only at a scheduled game night that lists one");
     expect(withPrizes).toContain("up to the number the venue set");
-    expect(withPrizes).toContain("answered at least once in 2 of its 3 games");
+    expect(withPrizes).toContain("Each member of the highest team that played the whole night who answered at least once in 2 of its 3 games");
+    expect(withPrizes).toContain("A team played the whole night if it played its 3 games, finished at least 2 of them, and left none");
     expect(withPrizes).toContain("those who answered in more games first");
     expect(withPrizes).toContain("if fewer people answer than the venue's minimum");
-    expect(withPrizes).toContain("No prize is awarded if the winning team has not played 3 games to the end");
+    expect(withPrizes).toContain("No prize is awarded if no team played the whole night");
+    expect(withPrizes).not.toContain("games to the end");
     expect(withPrizes).not.toContain("It does not count toward any prize.");
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
     const without = await rules();

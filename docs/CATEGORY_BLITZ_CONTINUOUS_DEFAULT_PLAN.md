@@ -98,7 +98,7 @@ on the Saturday, is Sunday). Used by Category Blitz schedules, Crowd Sourced gam
    wall-clock start, same skip of occurrences before the stored start.
 2. **Must fail first**, in the function's own test file: daily at 11 PM and 11:30 PM, New York, Chicago, Denver and Los Angeles, seen at 12:05 AM on
    2027-03-15 → the window of 2027-03-14 is there; seen at 11:30 PM on 2027-03-13 → 2027-03-14 is there; on 2026-11-01 no date is there twice.
-   Phoenix as the control. Probe O in `docs/crowd-sourced-plan_CR2_PROBES.md` is a starting point.
+   Phoenix as the control. Probe O in `docs/crowd-sourced-plan_CR2_PROBES.md` is a starting point (deleted 2026-12-03; `git show 79332d22:docs/crowd-sourced-plan_CR2_PROBES.md`).
 
 ## Standing rules (moved from CLAUDE.md, 2026-11-03)
 
