@@ -5039,6 +5039,147 @@
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "teams-franchises"
+    },
+    {
+      "slug": "which-kansas-city-chiefs-tight-end-began-dating-taylor-swift-in-2023",
+      "question": "Which Kansas City Chiefs tight end began dating Taylor Swift in 2023?",
+      "answer": "Travis Kelce",
+      "acceptableAnswers": [
+        "Kelce"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-jamaican-sprinter-won-both-the-mens-100-meter-and-200-meter-gold-medals-at-the-2012",
+      "question": "Which Jamaican sprinter won both the men's 100-meter and 200-meter gold medals at the 2012 and 2016 Olympics?",
+      "answer": "Usain Bolt",
+      "acceptableAnswers": [
+        "Bolt"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-cyclists-seven-tour-de-france-wins-from-1999-through-2005-were-later-stripped-for",
+      "question": "Which cyclist's seven Tour de France wins from 1999 through 2005 were later stripped for doping?",
+      "answer": "Lance Armstrong",
+      "acceptableAnswers": [
+        "Armstrong"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "added-to-the-nfl-in-1994-the-option-to-run-or-pass-after-a-touchdown-is-worth-how-many",
+      "question": "Added to the NFL in 1994, the option to run or pass after a touchdown is worth how many points if successful?",
+      "answer": "2",
+      "acceptableAnswers": [
+        "Two",
+        "Two points",
+        "2 points"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "what-two-sport-athlete-played-for-the-kansas-city-royals-and-los-angeles-raiders-in-the",
+      "question": "What two-sport athlete played for the Kansas City Royals and Los Angeles Raiders in the late 1980s?",
+      "answer": "Bo Jackson",
+      "acceptableAnswers": [
+        "Jackson",
+        "Vincent Jackson"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "introduced-at-the-1970-world-cup-what-color-card-gives-a-soccer-player-a-caution",
+      "question": "Introduced at the 1970 World Cup, what color card gives a soccer player a caution?",
+      "answer": "Yellow",
+      "acceptableAnswers": [
+        "Yellow card"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "which-baseball-franchise-moved-from-new-york-to-san-francisco-in-1958",
+      "question": "Which baseball franchise moved from New York to San Francisco in 1958?",
+      "answer": "Giants",
+      "acceptableAnswers": [
+        "San Francisco Giants",
+        "New York Giants",
+        "SF Giants"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "what-city-hosted-the-1984-summer-olympics-boycotted-by-the-soviet-union",
+      "question": "What city hosted the 1984 Summer Olympics, boycotted by the Soviet Union?",
+      "answer": "Los Angeles",
+      "acceptableAnswers": [
+        "LA",
+        "L.A."
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-tennis-star-was-stabbed-by-a-spectator-during-a-match-in-1993",
+      "question": "Which tennis star was stabbed by a spectator during a match in 1993?",
+      "answer": "Monica Seles",
+      "acceptableAnswers": [
+        "Seles",
+        "Monika Seles"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "hard",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-french-soccer-star-was-sent-off-for-a-head-butt-in-the-2006-world-cup-final",
+      "question": "Which French soccer star was sent off for a head-butt in the 2006 World Cup final?",
+      "answer": "Zinedine Zidane",
+      "acceptableAnswers": [
+        "Zidane",
+        "Zizou"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "what-city-hosted-the-1968-olympics-where-tommie-smith-and-john-carlos-raised-gloved-fists",
+      "question": "What city hosted the 1968 Olympics, where Tommie Smith and John Carlos raised gloved fists on the medal podium?",
+      "answer": "Mexico City",
+      "acceptableAnswers": [
+        "Ciudad de México",
+        "CDMX"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "historical-moments"
     }
   ]
 }

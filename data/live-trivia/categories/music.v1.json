@@ -4712,6 +4712,176 @@
       "category": "Music",
       "difficulty": "medium",
       "subcategory": "band-lineups"
+    },
+    {
+      "slug": "in-journeys-dont-stop-believin-what-train-do-the-small-town-girl-and-city-boy-take",
+      "question": "In Journey's 'Don't Stop Believin',' what train do the small-town girl and city boy take?",
+      "answer": "Midnight train",
+      "acceptableAnswers": [
+        "The midnight train",
+        "Midnight"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "at-the-2009-vmas-kanye-west-interrupted-whose-acceptance-speech-to-praise-beyonc",
+      "question": "At the 2009 VMAs, Kanye West interrupted whose acceptance speech to praise Beyoncé?",
+      "answer": "Taylor Swift",
+      "acceptableAnswers": [
+        "Swift",
+        "Taylor"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-2014-mark-ronson-hit-features-bruno-mars-singing-dont-believe-me-just-watch",
+      "question": "What 2014 Mark Ronson hit features Bruno Mars singing 'Don't believe me, just watch'?",
+      "answer": "Uptown Funk",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "contemporary-pop-culture"
+    },
+    {
+      "slug": "what-band-released-the-black-album-in-1991-featuring-enter-sandman",
+      "question": "What band released the 'Black Album' in 1991, featuring 'Enter Sandman'?",
+      "answer": "Metallica",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "nick-joe-and-kevin-make-up-what-sibling-trio-that-released-the-album-in-2023",
+      "question": "Nick, Joe and Kevin make up what sibling trio that released 'The Album' in 2023?",
+      "answer": "Jonas Brothers",
+      "acceptableAnswers": [
+        "The Jonas Brothers"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "band-lineups"
+    },
+    {
+      "slug": "what-keyboard-instrument-does-alicia-keys-play-on-her-2001-breakthrough-hit-fallin",
+      "question": "What keyboard instrument does Alicia Keys play on her 2001 breakthrough hit 'Fallin''?",
+      "answer": "Piano",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "what-fleetwood-mac-album-pairs-go-your-own-way-with-dreams-and-the-chain",
+      "question": "What Fleetwood Mac album pairs 'Go Your Own Way' with 'Dreams' and 'The Chain'?",
+      "answer": "Rumours",
+      "acceptableAnswers": [
+        "Rumors"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "what-wind-instrument-did-clarence-clemons-play-on-bruce-springsteens-1984-hit-dancing-in",
+      "question": "What wind instrument did Clarence Clemons play on Bruce Springsteen's 1984 hit 'Dancing in the Dark'?",
+      "answer": "Saxophone",
+      "acceptableAnswers": [
+        "Sax",
+        "Tenor saxophone",
+        "Tenor sax"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "who-sang-the-star-spangled-banner-at-the-1991-super-bowl-in-a-white-tracksuit",
+      "question": "Who sang 'The Star-Spangled Banner' at the 1991 Super Bowl in a white tracksuit?",
+      "answer": "Whitney Houston",
+      "acceptableAnswers": [
+        "Houston",
+        "Whitney"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "in-johnny-cashs-folsom-prison-blues-he-shot-a-man-in-what-nevada-city-just-to-watch-him",
+      "question": "In Johnny Cash's 'Folsom Prison Blues,' he shot a man in what Nevada city 'just to watch him die'?",
+      "answer": "Reno",
+      "acceptableAnswers": [
+        "Reno, Nevada"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "what-singer-headlined-the-2023-super-bowl-halftime-show-while-pregnant-with-her-second",
+      "question": "What singer headlined the 2023 Super Bowl halftime show while pregnant with her second child?",
+      "answer": "Rihanna",
+      "acceptableAnswers": [
+        "Robyn Rihanna Fenty",
+        "Rihanna Fenty",
+        "Fenty"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-singer-born-abel-tesfaye-released-blinding-lights-on-his-2020-album-after-hours",
+      "question": "What singer, born Abel Tesfaye, released 'Blinding Lights' on his 2020 album 'After Hours'?",
+      "answer": "The Weeknd",
+      "acceptableAnswers": [
+        "Weeknd",
+        "The Weekend",
+        "Abel Tesfaye",
+        "Tesfaye"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "what-dance-music-genre-powered-donna-summers-1979-hit-hot-stuff",
+      "question": "What dance-music genre powered Donna Summer's 1979 hit 'Hot Stuff'?",
+      "answer": "Disco",
+      "acceptableAnswers": [
+        "Disco music"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "what-swedish-group-won-the-1974-eurovision-song-contest-with-waterloo",
+      "question": "What Swedish group won the 1974 Eurovision Song Contest with 'Waterloo'?",
+      "answer": "ABBA",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
     }
   ]
 }

@@ -4985,6 +4985,184 @@
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "television-history"
+    },
+    {
+      "slug": "which-reality-show-debuted-in-the-us-in-2000-with-the-motto-outwit-outplay-outlast",
+      "question": "Which reality show debuted in the U.S. in 2000 with the motto 'Outwit, Outplay, Outlast'?",
+      "answer": "Survivor",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "on-bewitched-samantha-cast-spells-by-twitching-what-part-of-her-face",
+      "question": "On 'Bewitched,' Samantha cast spells by twitching what part of her face?",
+      "answer": "Nose",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "what-animated-bear-began-swiping-picnic-baskets-on-the-huckleberry-hound-show-in-1958",
+      "question": "What animated bear began swiping picnic baskets on 'The Huckleberry Hound Show' in 1958?",
+      "answer": "Yogi Bear",
+      "acceptableAnswers": [
+        "Yogi"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "which-actor-played-dr-doug-ross-on-er-before-starring-in-oceans-eleven",
+      "question": "Which actor played Dr. Doug Ross on 'ER' before starring in 'Ocean's Eleven'?",
+      "answer": "George Clooney",
+      "acceptableAnswers": [
+        "Clooney"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "on-what-animated-sitcom-do-bob-and-linda-belcher-run-a-restaurant-with-their-children",
+      "question": "On what animated sitcom do Bob and Linda Belcher run a restaurant with their children Tina, Gene and Louise?",
+      "answer": "Bob's Burgers",
+      "acceptableAnswers": [
+        "Bobs Burgers"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "what-prime-time-soap-opera-turned-who-shot-jr-into-a-national-cliffhanger-in-1980",
+      "question": "What prime-time soap opera turned 'Who shot J.R.?' into a national cliffhanger in 1980?",
+      "answer": "Dallas",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "which-sitcom-about-the-once-wealthy-rose-family-swept-all-seven-major-comedy-emmy",
+      "question": "Which sitcom about the once-wealthy Rose family swept all seven major comedy Emmy categories in 2020?",
+      "answer": "Schitt's Creek",
+      "acceptableAnswers": [
+        "Schitts Creek"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-city-is-home-to-the-bar-where-everybody-knows-your-name-on-cheers",
+      "question": "What city is home to the bar where 'everybody knows your name' on 'Cheers'?",
+      "answer": "Boston",
+      "acceptableAnswers": [
+        "Boston, Massachusetts"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "which-network-helped-launch-modern-reality-tv-in-1992-with-the-real-world",
+      "question": "Which network helped launch modern reality TV in 1992 with 'The Real World'?",
+      "answer": "MTV",
+      "acceptableAnswers": [
+        "Music Television"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "which-late-night-host-began-his-30-year-run-on-the-tonight-show-in-1962",
+      "question": "Which late-night host began his 30-year run on 'The Tonight Show' in 1962?",
+      "answer": "Johnny Carson",
+      "acceptableAnswers": [
+        "Carson",
+        "John Carson"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "which-late-night-host-drove-around-singing-with-stars-in-carpool-karaoke-during-the-2010s",
+      "question": "Which late-night host drove around singing with stars in 'Carpool Karaoke' during the 2010s?",
+      "answer": "James Corden",
+      "acceptableAnswers": [
+        "Corden"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "in-2011-which-talk-show-host-ended-her-syndicated-daytime-show-after-25-seasons",
+      "question": "In 2011, which talk-show host ended her syndicated daytime show after 25 seasons?",
+      "answer": "Oprah Winfrey",
+      "acceptableAnswers": [
+        "Oprah",
+        "Winfrey"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "which-british-judge-sat-beside-howie-mandel-on-americas-got-talent-in-the-early-2020s",
+      "question": "Which British judge sat beside Howie Mandel on 'America's Got Talent' in the early 2020s?",
+      "answer": "Simon Cowell",
+      "acceptableAnswers": [
+        "Cowell"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "which-full-house-star-hosted-americas-funniest-home-videos-throughout-most-of-the-1990s",
+      "question": "Which 'Full House' star hosted 'America's Funniest Home Videos' throughout most of the 1990s?",
+      "answer": "Bob Saget",
+      "acceptableAnswers": [
+        "Saget",
+        "Robert Saget"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "which-tv-detective-played-by-peter-falk-often-came-back-with-just-one-more-thing",
+      "question": "Which TV detective, played by Peter Falk, often came back with 'just one more thing'?",
+      "answer": "Columbo",
+      "acceptableAnswers": [
+        "Lieutenant Columbo",
+        "Lt. Columbo"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
     }
   ]
 }
