@@ -13,7 +13,7 @@ and measured what is left of F2 (F13); **CR1.2 fixed F5 and F6** (its migration 
 **Phase 12 started 2026-12-03, part done:** batch A goes to `main` with the public switch off; rehearsal is on for hidden
 venues only. Device checklist: `docs/crowd-sourced-device-checklist.md`. Handoff:
 `docs/crowd-sourced-plan_PHASE_12_HANDOFF.md`.
-**Waiting on Andrew:** survey answers (0 of 100 questions answered; 8 to rehearse, 40 to launch), the playtest, and one
+**Waiting on Andrew:** survey answers (0 of 972 questions answered; 8 to rehearse, 40 to launch), the playtest, and one
 new player learning from the cards (§10). Questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
@@ -109,6 +109,7 @@ with no host and no schedule.
 | D67 | Not added, because nothing would use them: an `AppBar` / `GameChrome` entry (the game has its own bar), a leaderboard filter (as Squares), a won/lost outcome in play analytics (no game sends one) | Phase 11 |
 | D68 | What players typed is erased a day after anyone was last there, at every bar, by one database call (`crowd_sourced_cleanup`) at the start of the existing hourly `signup-sweep` cron: no new cron, `vercel.json` untouched. It also closes unfinished games nobody has been in for a day; they pay nobody. Not behind the game's switch: typed text must go even if the game is turned off. Privacy page: "within two days" | Andrew, 2026-11-30 |
 | D69 | Settled in CR1.1: a game nobody has moved on for two minutes is called off and pays nobody (Andrew's OK). `unattendedAfterMs` is 5 s counted after the phase's own grace, **not the 15 s CR1 proposed**: at 15 s, simulated bar-wide drops of 25–40 s still gave the game away up to 5% of the time. A level Tip-Off goes to the answer that *arrived* first, and a retry gets back the clock the player had when they answered, however long saving took | CR1.1, 2026-12-01 |
+| D70 | Question *ideas* may come from a public list (`shawncrobinson/osu-cs361-w22-ffqa-service` `questions.jsonl`, the scraped ProtoQA questions). Each is reworded in our own words, never copied, and its answers come only from Andrew's own survey; the list's answers and counts are never used. 872 added as cs-201–cs-1072 (real people, religion, politics, dated and show-specific ones dropped) | Andrew, 2026-12-03 |
 
 ## 3. Phases
 
@@ -214,7 +215,7 @@ every turn. Nobody can join after the first board starts, but a player who left 
 
 | Source | Use? | Why |
 |---|---|---|
-| ProtoQA and similar sets on Kaggle / GitHub / Hugging Face | **No** | ProtoQA's own card says its training and validation questions were scraped from Family Feud fan sites. Its small hidden test set used 100 crowd workers per question, but we haven't confirmed those questions are original or that the answers are public. A CC or MIT label on the copy doesn't clear the show's material, and rewording the prompt keeps the show's answers and counts. Any other set needs proof of who asked the people; "found on GitHub" isn't proof |
+| ProtoQA and similar sets on Kaggle / GitHub / Hugging Face | **No** | ProtoQA's own card says its training and validation questions were scraped from Family Feud fan sites. Its small hidden test set used 100 crowd workers per question, but we haven't confirmed those questions are original or that the answers are public. A CC or MIT label on the copy doesn't clear the show's material, and rewording the prompt keeps the show's answers and counts. Its *questions* may be reworded as ideas, with our own survey's answers (D70). Any other set needs proof of who asked the people; "found on GitHub" isn't proof |
 | YouGov | **Not without permission** | Its public license allows non-commercial use, restricts commercial use and bars adding its data to commercial AI datasets. Contact: legal@yougov.com. Read the current page before writing to them |
 | US government surveys (Census, BLS time use, CDC) | Yes, where one fits | Generally public domain. Keep the citation. Rarely fun, so a garnish |
 | Reddit and other communities | **Yes, through a form Andrew links to** | Don't copy comments. Commenters read each other's replies first, upvotes aren't people, and Reddit's API terms restrict commercial scraping. Follow each community's rules on surveys (r/SampleSize exists for them) |
@@ -236,7 +237,7 @@ A new question must pass all of these. The first list failed 1, 2 and 3.
 ### Starter list and how Andrew fills it
 
 Readable list: `docs/crowd-sourced-questions.md`. Sheet: `data/crowd-sourced/starter-questions.csv` (Numbers, Excel or
-Google Sheets). 100 questions, 50 `standard` and 50 `spicy`, 14 topics. The first 35 rows are the ones to ask first.
+Google Sheets). 972 questions: cs-101–cs-200 (50 `standard`, 50 `spicy`, 14 topics; the first 35 rows are the ones to ask first), then cs-201–cs-1072 reworded from a public list (D70; 837 `standard`, 35 `spicy`).
 For each question fill in:
 - `total_people`: everyone who answered, including people whose answer isn't listed;
 - `answer_1` / `people_1` … `answer_8` / `people_8`: the answers and how many people gave each, matching ones grouped;
