@@ -10,8 +10,11 @@ and measured what is left of F2 (F13); **CR1.2 fixed F5 and F6** (its migration 
 `feat/crowd-sourced` 2026-12-03). Every CR1 fix is done. Handoffs: `docs/crowd-sourced-plan_PHASE_CR1.5_HANDOFF.md`
 (latest), then CR1.3, CR1.2, CR1.4, CR1.1, CR1. Phases 13 and 14 (game nights, built off) and CR2 live on
 `feat/crowd-sourced-prize` (batch B).
-**Next:** Phase 12 (playtest and launch), waiting on 40 playable boards and Andrew's playtest. **Andrew:** survey answers any
-time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
+**Phase 12 started 2026-12-03, part done:** batch A goes to `main` with the public switch off; rehearsal is on for hidden
+venues only. Device checklist: `docs/crowd-sourced-device-checklist.md`. Handoff:
+`docs/crowd-sourced-plan_PHASE_12_HANDOFF.md`.
+**Waiting on Andrew:** survey answers (0 of 100 questions answered; 8 to rehearse, 40 to launch), the playtest, and one
+new player learning from the cards (§10). Questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
