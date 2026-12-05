@@ -6,8 +6,11 @@ person to person and on Reddit, to collect the answers (D91–D96 replace D9's "
 fun pop animation; and Andrew reads and edits all 972 questions (S0) before the link goes out. Then (D100): the questions
 go out in **tranches**. Tranche 1 is 50 questions, enough for the 40 rounds the game needs to go live; when it fills, those
 rounds go into the game and tranche 2 (100 questions) takes over, and so on. Nothing built yet.
-**Next: S0 step 0** (an agent proposes the tranches), **S1** (back end) and **S2** (mockups), which can run side by side; then Andrew's review (S0). The 972 questions and this plan are on
+**S0 step 0 done** (11 tranches proposed; `crowd-sourced-plan_PHASE_S0_HANDOFF.md`). **Next: S1** (back end) and **S2** (mockups), side by side, and Andrew's review (S0). The 972 questions and this plan are on
 `feat/crowd-sourced` (main merged in 2026-12-05), local, not pushed.
+**S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
+B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Waiting on Andrew's keep/change/cut**
+(look, each answer moment, the words). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
 
 **Status (2026-12-03): Phases 0, 2–11, 5.1, CR1 and CR1.1–CR1.5 done.** The game can be played start to finish and is wired into the
 site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
@@ -1307,6 +1310,8 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
 4. Copy drafts for Andrew, e.g. headline "What would most people say?", sub-line "Quick questions for a bar game. No
    sign-up.", end "Send it to 3 friends. See if they agree."
 5. Record his keep/change/cut as decisions. **Done when** Andrew approves the look, the animations and the words.
+6. **Built 2026-12-05, awaiting Andrew:** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ; source `docs/crowd-sourced-mockups/survey/project/`
+   (`Main.dc.html` holds every screen and moment; the other boards import it). Questions for him: S2 handoff §7.
 
 ### S3 — Survey page
 1. `app/ask/page.tsx` and `components/ask/`, Tailwind only, built from the approved S2 mockup. Keeps the `s` and `r`

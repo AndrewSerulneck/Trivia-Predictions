@@ -1,0 +1,124 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-05T18:00:00Z"
+  },
+  "title": "Survey page mockups (S2)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 Wine stage: play it",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "SlatePlay.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "B \u00b7 Night slate: play it",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "Milestones.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "A \u00b7 Starts at 22 answers (reach 25, then 30)",
+      "is_interactive": true,
+      "radius": 28
+    },
+    "AnswerMoments.dc.html": {
+      "x": 0,
+      "y": 1190,
+      "w": 2620,
+      "h": 1000,
+      "title": "Answer moments, 390 px (each replays)"
+    },
+    "OtherScreens.dc.html": {
+      "x": 0,
+      "y": 2310,
+      "w": 2620,
+      "h": 1000,
+      "title": "Other screens, 390 px"
+    },
+    "Narrow289.dc.html": {
+      "x": 0,
+      "y": 3430,
+      "w": 1685,
+      "h": 720,
+      "title": "Narrow phone, 289 \u00d7 568"
+    },
+    "LinkPreview.dc.html": {
+      "x": 0,
+      "y": 4500,
+      "w": 1200,
+      "h": 630,
+      "title": "Link preview picture, 1200 \u00d7 630"
+    },
+    "QrCard.dc.html": {
+      "x": 1280,
+      "y": 4500,
+      "w": 480,
+      "h": 672,
+      "title": "Bar QR card, 5 \u00d7 7 in"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "SlatePlay.dc.html",
+    "Milestones.dc.html",
+    "AnswerMoments.dc.html",
+    "OtherScreens.dc.html",
+    "Narrow289.dc.html",
+    "LinkPreview.dc.html",
+    "QrCard.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Survey page: tap through it",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "s1": {
+      "x": 1420,
+      "y": 0,
+      "w": 420,
+      "fill": "orange",
+      "text": "For Andrew\n\nTap A or B on your phone (Play). Type anything: the counts are made up and follow a fixed order (common, rare, common, first\u2026), so you see every moment in one sitting.\n\nPick one look: A (wine stage, like the game) or B (night slate, like the rest of the site).\n\nEvery answer moment lasts 0.7 s and never blocks the next question; tap the crowd to skip it. After 10: confetti of little people, then Send it to friends / 10 more.\n\nTell me keep / change / cut for: the look, each moment, and each line of copy."
+    },
+    "s2": {
+      "x": 1900,
+      "y": 0,
+      "w": 420,
+      "fill": "teal",
+      "text": "Copy drafts\n\nHeadline: What would most people say?\nSub: Quick questions for a bar game by Hightop Challenge. No sign-up.\nButton: I'm 18 or older\nCommon: You and 31 in 100 said that\nRare: You and only 2 in 100 said that\nFirst: First! / You're the first to say that\nSkip: Skipped.\nAfter 10: 10 done. / Send it to 3 friends. See if they agree.\nAll done: You've answered them all.\nOff: Back soon.\nError: Couldn't save. Try again."
+    },
+    "t2": {
+      "x": 0,
+      "y": 960,
+      "text": "Every screen and moment",
+      "kind": "title1",
+      "maxW": 2620
+    },
+    "t3": {
+      "x": 0,
+      "y": 4270,
+      "text": "Sharing pictures",
+      "kind": "title1",
+      "maxW": 1760
+    }
+  },
+  "designSystems": []
+}
