@@ -213,7 +213,14 @@ const teamIsGone = (d: Draft, team: TeamId, afterMs: number): boolean => {
   return seats.every((s) => !isHere(s)) && d.nowMs - Math.max(...seats.map((s) => s.lastSeenAt)) >= afterMs;
 };
 
-/** Ends the game if a team (or everyone) has gone. Returns true when it did. */
+/** An earlier event already found every seat of this team away (or left), and saved that. */
+const wasSeenMissing = (d: Draft, team: TeamId): boolean => teamSeats(d.before, team).every((s) => s.left || s.away);
+
+/**
+ * Ends the game if a team (or everyone) has gone. Returns true when it did. One team loses only when it was already seen
+ * missing: the first event that finds it gone just marks its seats away, which is saved and sent to every phone, so a
+ * phone that is really there (cut off with everyone else, say) answers before the next event can end the game.
+ */
 const endIfDeserted = (d: Draft): boolean => {
   const s = d.state;
   if (isOver(s) || s.seats.length === 0) return false;
@@ -223,7 +230,7 @@ const endIfDeserted = (d: Draft): boolean => {
     return gone;
   }
   const gone = TEAM_IDS.filter((team) => teamIsGone(d, team, RULES.forfeitAfterMs));
-  if (gone.length === 0) return false;
+  if (gone.length === 0 || (gone.length === 1 && !wasSeenMissing(d, gone[0]))) return false;
   s.judging = null;
   if (gone.length === 2) {
     enter(d, "abandoned", null, "abandoned");
@@ -372,7 +379,7 @@ const finishTurn = (
   d: Draft,
   seat: Seat,
   outcome: TurnOutcome,
-  judged: Pick<JudgedSubmission, "text" | "answerId" | "unsafe"> | null,
+  judged: Pick<JudgedSubmission, "text" | "answerId" | "unsafe" | "unchecked"> | null,
 ): void => {
   const b = need(d.state.board);
   // Answering already reset the count, in `submit`.
@@ -384,6 +391,7 @@ const finishTurn = (
     team: seat.team,
     outcome,
     text: judged && !judged.unsafe ? judged.text : null,
+    ...(judged?.unchecked ? { unchecked: true } : {}),
     answerId,
     cleared: b.revealed.length === boardAnswers(currentBoard(d.state)).length,
   };
@@ -550,12 +558,19 @@ const handOff = (d: Draft): void => {
   d.changed = true;
 };
 
+/** An answer's own verdict, never one inherited from `Object.prototype` ("constructor", "__proto__"; CR1.3, F7). */
+const verdictOf = (verdicts: Record<string, Verdict>, id: string): Verdict | undefined =>
+  Object.hasOwn(verdicts, id) ? verdicts[id] : undefined;
+
 const judge = (judging: Judging, board: Board, verdicts: Record<string, Verdict>): JudgedSubmission[] => {
   const onBoard = new Set(boardAnswers(board).map((a) => a.id));
   return judging.submissions.map((submission) => {
-    const verdict = verdicts[submission.id];
+    const verdict = verdictOf(verdicts, submission.id);
     const hit = verdict?.kind === "match" && onBoard.has(verdict.answerId);
-    return { ...submission, answerId: hit ? verdict.answerId : null, unsafe: verdict?.kind === "unsafe" };
+    const judged: JudgedSubmission = { ...submission, answerId: hit ? verdict.answerId : null, unsafe: verdict?.kind === "unsafe" };
+    // Only local matching said no, so no AI read it for crude words: its text goes to nobody else (CR1.3, F8).
+    if (verdict?.kind === "none" && verdict.degraded) judged.unchecked = true;
+    return judged;
   });
 };
 
@@ -581,7 +596,7 @@ const settle = (d: Draft, verdicts: Record<string, Verdict>): void => {
 
   const turn = need(b.swing ?? b.turn);
   const [answer] = judged;
-  const verdict = verdicts[answer.id];
+  const verdict = verdictOf(verdicts, answer.id);
   if (answer.answerId && b.revealed.some((r) => r.answerId === answer.answerId)) {
     if (turn.duplicates < RULES.duplicateRetries) return retry(d, judging, turn, "duplicate");
     return finishTurn(d, need(seatOf(s, turn.seatId)), "miss", { ...answer, answerId: null });
@@ -602,7 +617,7 @@ const isTeam = (value: unknown): value is TeamId => TEAM_IDS.some((team) => team
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const validVerdict = (value: unknown): boolean =>
+const validVerdict = (value: unknown): value is Verdict =>
   isRecord(value) &&
   (value.kind === "none" || value.kind === "unsafe" || (value.kind === "match" && typeof value.answerId === "string"));
 
@@ -729,7 +744,7 @@ const verdict: Handler<"verdict"> = (d, event) => {
   // All or nothing: a half-judged Tip-Off would reveal one side's answer early.
   const { verdicts } = event;
   if (!isRecord(verdicts)) return "bad_event";
-  if (!s.judging.submissions.every((x) => Object.prototype.hasOwnProperty.call(verdicts, x.id) && validVerdict(verdicts[x.id]))) {
+  if (!s.judging.submissions.every((x) => Object.hasOwn(verdicts, x.id) && validVerdict(verdicts[x.id]))) {
     return "bad_event";
   }
   settle(d, event.verdicts);
@@ -761,13 +776,14 @@ const deadline: Handler<"deadline"> = (d, event) => {
     }
     case "judging": {
       const fallback = isRecord(event.fallback) ? event.fallback : {};
-      const safe: Record<string, Verdict> = {};
+      // A Map, then own properties: an id such as "__proto__" can't set a prototype (CR1.3, F7).
+      const safe = new Map<string, Verdict>();
       for (const x of need(s.judging).submissions) {
-        const given = Object.prototype.hasOwnProperty.call(fallback, x.id) ? fallback[x.id] : null;
+        const given = Object.hasOwn(fallback, x.id) ? fallback[x.id] : null;
         // No verdict at all means the judge crashed: that is our failure, so it counts as a degraded "no".
-        safe[x.id] = given && validVerdict(given) ? given : { kind: "none", degraded: true };
+        safe.set(x.id, validVerdict(given) ? given : { kind: "none", degraded: true });
       }
-      settle(d, safe);
+      settle(d, Object.fromEntries(safe));
       break;
     }
     case "turn_result":

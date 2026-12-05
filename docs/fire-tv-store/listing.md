@@ -138,6 +138,28 @@ Test venue OK'd by Andrew on 2026-11-22: **Hightop Test Bar**, code `J6NK`, venu
 pasting, open `https://hightopchallenge.com/tv/J6NK` and check it still shows that display. Never put owner login
 details in this field.
 
+## Vega OS release (testing instructions)
+
+Same as above except the last paragraph (D43). Build 1.0.0 (1), package `com.hightopchallenge.tv`.
+
+```
+Hightop Challenge TV shows a venue's trivia game on the bar's TV; guests play on their phones.
+
+Quick look, no account needed:
+1. Open the app. The Connect screen appears.
+2. Press Up on the remote to highlight "Try demo", then press Select. A full trivia game plays on screen (question, answer, round break, champion), 15 seconds per screen.
+3. Press Back to return to the Connect screen.
+
+Connect to a real test venue:
+1. On the Connect screen, highlight the 4 code boxes and press Select. The on-screen keyboard opens.
+2. Type the display code J6NK. The TV opens the "Hightop Test Bar" display.
+3. Press the Menu (☰) button: "Change venue" returns to the Connect screen; "Reload" reloads the display.
+
+The Connect QR opens a sign-in page for existing Hightop Challenge partners only; it offers no sign-up, pricing or purchase. The "Get the app" QR on display screens is only for guests' phones. It opens our free player app, a mobile app that can't be installed on Fire TV and has no purchases. Option 1 needs a venue owner's signed-in phone, so please use the display code above.
+
+Other features: while the app is on screen it plays a silent audio track, meant to keep the bar's TV from going to the screensaver during a game. It stops when the app leaves the screen. If the network drops the app shows "Can't connect." and reconnects by itself when the network returns.
+```
+
 ## Files to upload
 
 | Console box | File |

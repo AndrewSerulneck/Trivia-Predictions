@@ -155,6 +155,8 @@ interface ApplyInput {
   gameId: string;
   /** Null: the server acting for itself. */
   userId: string | null;
+  /** False: this goes through even when the player's phone has sent too many requests. */
+  enforceLimit?: boolean;
   /**
    * Works out the event from the game as it is now. Called again if another phone got there first. `firstMs` is the
    * clock of the first call, when the request arrived.
@@ -177,11 +179,11 @@ const COMMIT_FAILURE: Partial<Record<CommitOutcome, Failure>> = {
 type Opened = { ok: true; game: LoadedGame; state: GameState } | Failure;
 
 /** The same questions before anything is read out of a game: is it there, switched on here, and this player's? */
-const opened = (load: Load): Opened => {
+const opened = (load: Load, enforceLimit: boolean): Opened => {
   if (!load.found) return fail(404, "no_game");
   if (!isCrowdSourcedOpenAt(load.member ? load.game : load)) return fail(404, "not_available");
   if (!load.member) return fail(403, "not_in_game");
-  if (load.game.limited) return fail(429, "limited");
+  if (enforceLimit && load.game.limited) return fail(429, "limited");
   return load.game.state ? { ok: true, game: load.game, state: load.game.state } : fail(404, "gone");
 };
 
@@ -192,8 +194,8 @@ const openAgain = async (gameId: string, first: LoadedGame | null, attempt: numb
   return read.ok && first ? { ...read, game: { ...read.game, seatId: first.seatId, seatVenueId: first.seatVenueId } } : read;
 };
 
-const openAs = async (gameId: string, userId: string | null): Promise<Opened> =>
-  opened(await loadGame(gameId, userId));
+const openAs = async (gameId: string, userId: string | null, enforceLimit = true): Promise<Opened> =>
+  opened(await loadGame(gameId, userId), enforceLimit);
 
 const apply = async (input: ApplyInput): Promise<Applied> => {
   const startedAt = Date.now();
@@ -201,7 +203,7 @@ const apply = async (input: ApplyInput): Promise<Applied> => {
   let what = "";
   let attempt = 0;
   for (; Date.now() - startedAt <= CAS_LIMIT_MS; attempt += 1) {
-    const read: Opened = attempt === 0 ? await openAs(input.gameId, input.userId) : await openAgain(input.gameId, first, attempt);
+    const read: Opened = attempt === 0 ? await openAs(input.gameId, input.userId, input.enforceLimit) : await openAgain(input.gameId, first, attempt);
     if (!read.ok) return read;
     const game: LoadedGame = read.game;
     const { state } = read;
@@ -407,9 +409,11 @@ export const act = async (userId: string, gameId: string, action: Action): Promi
   const applied = await apply({
     gameId,
     userId,
+    // Walking out must always work: a player who can't leave can't join another game.
+    enforceLimit: action.type !== "leave",
     change: async (game, state, firstMs) => {
       seatId = game.seatId ?? "";
-      // Walking out must always work, wherever the player is by then.
+      // Nor does leaving ask where the player is by then.
       if (!checked && action.type !== "leave") await requirePresence(userId, game.seatVenueId);
       checked = true;
       switch (action.type) {

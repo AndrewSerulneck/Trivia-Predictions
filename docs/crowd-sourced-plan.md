@@ -1,37 +1,43 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-02): Phases 0, 2–11, 5.1, CR1 and CR1.1 done.** The game can be played start to finish and is wired into the
+**Status (2026-12-03): Phases 0, 2–11, 5.1, CR1 and CR1.1–CR1.5 done.** The game can be played start to finish and is wired into the
 site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
 cleanup, D68) are applied and checked on production. The answer judge **passes its grading gate** (5.1), with little to
 spare on one mark. No questions loaded yet. Committed locally on `feat/crowd-sourced`, not pushed.
 **CR1 (code review) found 10 things to fix**, three of them wrong points (F1, F2, F5), none live. **CR1.1 fixed F1–F4**
-and measured what is left of F2 (F13). **CR1.2 fixed F5 and F6** (2026-12-01, `a8d317b7` on
-`feat/crowd-sourced-prize`; its migration is applied, and it must be carried to batch A's branch). CR1.4 is done on
-`feat/crowd-sourced-cr14`. **CR1.3 and CR1.5 await Andrew's OK** (§11). Handoffs:
-`docs/crowd-sourced-plan_PHASE_CR1.2_HANDOFF.md` (latest), then CR1.1, then CR1.
+and measured what is left of F2 (F13); **CR1.2 fixed F5 and F6** (its migration is applied); **CR1.3 fixed F7 and F8**
+(2026-12-02, no migration); **CR1.4 fixed F9 and F10**; **CR1.5 fixed F13** (2026-12-02, no migration; merged into
+`feat/crowd-sourced` 2026-12-03). Every CR1 fix is done. Handoffs: `docs/crowd-sourced-plan_PHASE_CR1.5_HANDOFF.md`
+(latest), then CR1.3, CR1.2, CR1.4, CR1.1, CR1. Phases 13 and 14 (game nights, built off) and CR2 live on
+`feat/crowd-sourced-prize` (batch B).
+**Phase 12 started 2026-12-03, part done:** batch A goes to `main` with the public switch off; rehearsal is on for hidden
+venues only. Device checklist: `docs/crowd-sourced-device-checklist.md`. Handoff:
+`docs/crowd-sourced-plan_PHASE_12_HANDOFF.md`.
 **Phases 13 and 14 (game nights, their Prize and Share to social, built off) done 2026-12-01** on `feat/crowd-sourced-prize`,
-which holds `feat/crowd-sourced-nights`. Their two migrations are applied (2026-12-02, below). Handoffs: `docs/crowd-sourced-plan_PHASE_14_HANDOFF.md` (latest), then 13.
+which holds `feat/crowd-sourced-nights`. Their two migrations are applied (2026-12-02, below). Handoffs: `docs/crowd-sourced-plan_PHASE_14_HANDOFF.md`, then 13.
 **Migrations: all applied (2026-12-02).** 13's, 14's and CR2.1's (`20261201150000`, `20261201170000`, `20261202120000`) went to production on
 Andrew's word, checked read-only there: four empty tables the public can't read, functions for the server only. Game nights stay off.
 **CR2.3 done 2026-12-02** (F19, F27: a quiet room no longer ends the night, and a team whose phones just went quiet is waited for 30 s),
-committed on `feat/crowd-sourced-prize`, not pushed. No migration. Handoff: `docs/crowd-sourced-plan_PHASE_CR2.3_HANDOFF.md` (latest).
+committed on `feat/crowd-sourced-prize`. No migration. Handoff: `docs/crowd-sourced-plan_PHASE_CR2.3_HANDOFF.md`.
 **CR2 (code review of 13 and 14) done 2026-12-01:** 14 things (F14–F27), seven of them important: Prizes lost, paid twice, or
 won by one person with two phones. None is live, because game nights are off. The fixes are CR2.1–CR2.5; all come
 before the prize switch goes on, and none holds up the game's launch. Handoff: `docs/crowd-sourced-plan_PHASE_CR2_HANDOFF.md`.
 **CR2.1 done 2026-12-02** (F14, F15, F16, F25: a partner's change, or ending the Prize, no longer costs players their Prize), committed on
-`feat/crowd-sourced-prize`, not pushed; its migration is applied (above). Handoff: `docs/crowd-sourced-plan_PHASE_CR2.1_HANDOFF.md`.
+`feat/crowd-sourced-prize`; its migration is applied (above). Handoff: `docs/crowd-sourced-plan_PHASE_CR2.1_HANDOFF.md`.
 **CR2.4 done 2026-12-02** (F17, F23, F24: a single night's Prize is paid once and ends with its night; one broken night no longer stops the
-others, nor partners at other bars), committed on `feat/crowd-sourced-prize`, not pushed. No migration. Handoff:
+others, nor partners at other bars), committed on `feat/crowd-sourced-prize`. No migration. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR2.4_HANDOFF.md`.
 **CR2.2 done 2026-12-02** (F18, F21, F22: only people who answered count, toward a member's games and toward the minimum; a Crowd Sourced
-Prize always has a minimum, 6 to start with, 4 at the least), committed on `feat/crowd-sourced-prize`, not pushed. Its migration
+Prize always has a minimum, 6 to start with, 4 at the least), committed on `feat/crowd-sourced-prize`. Its migration
 (`20261202140000`) is applied to production. Andrew chose (a) and (b) as recommended (D87, D88). Handoff:
 `docs/crowd-sourced-plan_PHASE_CR2.2_HANDOFF.md`.
 **CR2.5 done 2026-12-03** (F20, choice (a), D88: one walkout, a dropped game or a late team no longer leaves the bar without a Prize; the best-placed
-team that played the whole night is paid), committed on `feat/crowd-sourced-prize`, not pushed. No migration. **Batch B's fixes are all done.**
-Handoff: `docs/crowd-sourced-plan_PHASE_CR2.5_HANDOFF.md` (latest).
-**Next:** batch B's PR (13, 14, CR2, CR2.1–CR2.5), after batch A's (it needs batch A in `main`). Batch A waits on CR1.5 (Andrew's OK). **Andrew:** OK CR1.5;
-survey answers any time before launch; have one new player learn from the cards (§10); questions, style and scoring come later (D26, D27).
+team that played the whole night is paid), committed on `feat/crowd-sourced-prize`. No migration. **Batch B's fixes are all done.**
+Handoff: `docs/crowd-sourced-plan_PHASE_CR2.5_HANDOFF.md`.
+**Batch B (13, 14, CR2, CR2.1–CR2.5) goes to `main` 2026-12-05** with game nights and their Prize switched off; batch A
+merged as PR #74. CR2.6 is in `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md`.
+**Waiting on Andrew:** survey answers (0 of 100 questions answered; 8 to rehearse, 40 to launch), the playtest, and one
+new player learning from the cards (§10). Questions, style and scoring come later (D26, D27).
 
 ## 1. Summary for Andrew
 
@@ -168,10 +174,10 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR1 | Code review of Phases 2–11 (done 2026-11-30) | Agent | Opus 5.5 / high | Auth, points, concurrency | 11 |
 | CR1.1 | Nobody wins a game they came back to, or one the Wi-Fi ended; answers sent in time count (F1–F4). **Done 2026-12-01** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | CR1 |
 | CR1.2 | Same-opponents rule can't be dodged; unpaid games get paid (F5, F6). **Done 2026-12-01** | Agent | Opus 5.5 / high | Points migration | CR1 |
-| CR1.3 | Safe answer ids; word list harder to dodge (F7, F8) | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | **Andrew's OK** |
-| CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10) | Agent | Sonnet 5.5 / medium | Small, well specified | **Andrew's OK** |
-| CR1.5 | A team loses by absence only when it was seen missing twice (F13) | Agent | Opus 5.5 / high | Shared engine; decides who is paid | **Andrew's OK** (a real forfeit takes up to one question longer) |
-| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2–CR1.5, 40 boards |
+| CR1.3 | Safe answer ids; word list harder to dodge (F7, F8). **Done 2026-12-02** | Agent | Sonnet 5.5 / high | Well specified. High because a word list that blocks innocent answers spoils games | CR1 |
+| CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10). **Done 2026-12-01** | Agent | Sonnet 5.5 / medium | Small, well specified | CR1 |
+| CR1.5 | A team loses by absence only when it was seen missing twice (F13). **Done 2026-12-02** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | Andrew's OK (given 2026-12-02) |
+| 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2, CR1.3, CR1.5, 40 boards |
 | 13 | Scheduled game nights, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -439,8 +445,6 @@ a friendly team from playing badly on purpose.
 
 ## 10. Open questions for Andrew
 
-0. **CR1.3 and CR1.5:** OK to make the fixes? CR1.5 has a cost: when a team really has walked out with
-   its phones shut, the other team waits up to one question longer to be given the win.
 0. **Before launch:** ask one person who has never seen this kind of game to play from the cards alone, and tell an
    agent what confused them (Phase 9 step 4).
 0. ~~**CR2.5:** OK to make the fix?~~ **Done 2026-12-03.** Both choices were answered 2026-12-02 as recommended (D87, D88); kept here for the record:
@@ -683,8 +687,8 @@ no extra requests on Venue Home. Not here: Results page, Share to social, prizes
 ### CR1 — Review of Phases 2–11 (done 2026-11-30)
 Looked hardest at: hidden answers leaking, forged channel messages, double pay, seat and presence races, judge injection,
 stuck games, reconnect, cost per game, §4. Nothing is live, so nothing needed shipping early. Every finding marked
-*proven* was made to happen against the real code and the real SQL (PGlite); the tests that did it are in
-`docs/crowd-sourced-plan_CR1_PROBES.md`, with a list of which shows what.
+*proven* was made to happen against the real code and the real SQL (PGlite); the tests that did it were in
+`docs/crowd-sourced-plan_CR1_PROBES.md`, deleted once CR1.2 and CR1.3 had turned them into real tests (in git history).
 
 | # | Finding | Where | Origin | Severity | What happens | Fix | Phase |
 |---|---|---|---|---|---|---|---|
@@ -700,7 +704,7 @@ stuck games, reconnect, cost per game, §4. Nothing is live, so nothing needed s
 | F10 | "Reconnecting" can stay up though messages arrive; a channel that failed to open is never tried again | `components/crowd-sourced/useCrowdSourcedGame.ts:160-193`, `usePrivateChannel.ts:26,37` | introduced (7) | nit | By reading. One failed request shows it for up to 20 s; a rejected `setAuth()` leaves that phone polling every 10 s all game | A message clears it; reopen with growing waits | CR1.4 |
 | F11 | Lobby seats of people who closed the page aren't freed | `engine.ts` `join`, `20261130132017_crowd_sourced_games.sql` | by design | nit, no phase | Proven. A side full of people who left refuses a sixth ("full"), and they're carried into the game | Watch in Phase 12; the host can start a new lobby | – |
 | F12 | `signup-sweep`'s own comment said daily; it runs hourly | `app/api/cron/signup-sweep/route.ts` | pre-existing | nit | – | Fixed with D68 | – |
-| F13 | **Wrong points, rare.** What is left of F2: a bar-wide drop of about 25–35 s that starts early in a question can still give the game to the first phone back | `engine.ts` `endIfDeserted`, `welcomeBack` | introduced (3); found in CR1.1 | important, unlikely | Proven by simulation (`playThroughCutOff`, 600 games each): 1v1, 25–33 s: 4–8 of 600 (about 1%); 2v2 and 3v3: 0–2 of 600; under 22 s or over 36 s: none. The question's own clock covers the drop, so the phase isn't overdue when the first phone returns, while the other phone's last heartbeat was up to 20 s before the drop | A team forfeits only if an earlier event had already found it missing | CR1.5 |
+| F13 | **Wrong points, rare.** What is left of F2: a bar-wide drop of about 25–35 s that starts early in a question can still give the game to the first phone back | `engine.ts` `endIfDeserted`, `welcomeBack` | introduced (3); found in CR1.1 | important, unlikely | Proven by simulation (`playThroughCutOff`, 600 games each): 1v1, 25–33 s: 4–8 of 600 (about 1%); 2v2 and 3v3: 0–2 of 600; under 22 s or over 36 s: none. The question's own clock covers the drop, so the phase isn't overdue when the first phone returns, while the other phone's last heartbeat was up to 20 s before the drop | A team forfeits only if an earlier event had already found it missing | CR1.5 (fixed 2026-12-02) |
 
 **Checked and sound:** hidden answers (only `view.ts` builds what a phone sees; every response and message compared with the
 secret boards); private channels (phones can't send; a refused send is an error, not silence); double pay (ledger key, game
@@ -751,7 +755,8 @@ Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts`, `rules.ts`, `seat.ts` (`du
 7. If ten phones at 80 ms still lose answers, stop and say so in the handoff: the next step is an append-only answers
    table (a migration, its own phase), not a longer wait.
 
-### CR1.5 — A team must be seen missing twice (awaiting Andrew's OK)
+### CR1.5 — A team must be seen missing twice (done 2026-12-02)
+Results and measurements: `docs/crowd-sourced-plan_PHASE_CR1.5_HANDOFF.md`.
 Opus 5.5 / high. Files: `lib/crowdSourced/engine.ts` (`endIfDeserted`), `tests/lib.crowdSourced.engine.test.ts`,
 `tests/lib.crowdSourced.simulation.test.ts`, the two flow tests if their timing moves. No migration.
 1. **F13.** One team gone counts only if `d.before` (the state before this event) already had every one of its seats away
@@ -793,7 +798,8 @@ Existing migrations are read-only: copy the latest definition of each function a
 5. Apply by CLAUDE.md §Database changes: the code running live ignores the new fields, so the migration is safe before the
    deploy. Check grants after (`service_role` only). Run `npm run test:crowd-sourced-sql` and `test:account-deletion-sql`.
 
-### CR1.3 — Answer ids and the word list (awaiting Andrew's OK)
+### CR1.3 — Answer ids and the word list (done 2026-12-02)
+What was built and what changed: `docs/crowd-sourced-plan_PHASE_CR1.3_HANDOFF.md`.
 Sonnet 5.5 / high. Files: `app/api/crowd-sourced/games/[id]/action/route.ts` and the suggestion route, `server/http.ts`,
 `judge.ts`, `engine.ts`, `view.ts`, `types.ts`, `content/contentLine.ts`; tests for each. No migration. The AI prompt and
 model don't change, so the paid grading gate isn't rerun.
@@ -821,7 +827,11 @@ model don't change, so the paid grading gate isn't rerun.
 4. **Must fail first:** `engine.test.ts` (word list and `__proto__`) and `api.test.ts` C, C2 and H from the probes.
 5. Teammates' ideas keep only the word list: AI checks on ideas would triple the AI bill.
 
-### CR1.4 — Leaving and reconnecting (awaiting Andrew's OK)
+### CR1.4 — Leaving and reconnecting (done 2026-12-01)
+As built: both as written below. The library retries `CHANNEL_ERROR` and `TIMED_OUT` by itself (checked in the installed
+2.95.3 and against it in a browser), so only a channel that failed to open is tried again from our code. Details:
+`docs/crowd-sourced-plan_PHASE_CR1.4_HANDOFF.md`.
+
 Sonnet 5.5 / medium. No migration.
 1. **F9.** `service.ts` `opened(load)` takes whether to enforce the limit; `act` passes "no" for `leave` only. Must fail
    first: probe `api.test.ts` F (`rate_calls` 500, then leave → 200 and the seat is free). `submit`, `start`, `advance`

@@ -3786,6 +3786,64 @@
       "category": "Science & Tech",
       "difficulty": "medium",
       "subcategory": "chemistry-periodic-table"
+    },
+    {
+      "slug": "what-camera-brand-became-synonymous-with-instant-photos-that-develop-right-after-you-take",
+      "question": "What camera brand became synonymous with instant photos that develop right after you take them?",
+      "answer": "Polaroid",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "gadgets-and-consumer-tech"
+    },
+    {
+      "slug": "what-apollo-missions-oxygen-tank-explosion-inspired-the-movie-line-houston-we-have-a",
+      "question": "What Apollo mission's oxygen tank explosion inspired the movie line 'Houston, we have a problem'?",
+      "answer": "Apollo 13",
+      "acceptableAnswers": [
+        "13",
+        "Apollo XIII",
+        "Thirteen"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "space-exploration-and-astronauts"
+    },
+    {
+      "slug": "what-rodent-defends-itself-with-a-coat-of-sharp-quills",
+      "question": "What rodent defends itself with a coat of sharp quills?",
+      "answer": "Porcupine",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "animals-and-wildlife"
+    },
+    {
+      "slug": "what-supersonic-passenger-jet-flew-for-both-british-airways-and-air-france",
+      "question": "What supersonic passenger jet flew for both British Airways and Air France?",
+      "answer": "Concorde",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "cars-trains-and-aviation"
+    },
+    {
+      "slug": "who-co-founded-apple-with-steve-jobs-and-designed-the-apple-ii-computer",
+      "question": "Who co-founded Apple with Steve Jobs and designed the Apple II computer?",
+      "answer": "Steve Wozniak",
+      "acceptableAnswers": [
+        "Wozniak",
+        "Woz",
+        "Stephen Wozniak"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "hard",
+      "subcategory": "tech-companies-and-founders"
     }
   ]
 }

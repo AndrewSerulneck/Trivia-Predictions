@@ -4,7 +4,7 @@
 
 const LEADING_WORD = /^(a|an|the|my|your|their|his|her) (?=.)/;
 
-const singular = (word: string): string => {
+export const singular = (word: string): string => {
   if (word.length <= 3) return word;
   // "party" and "parties" meet at "partie", which also keeps "cookie" and "cookies" together.
   if (word.endsWith("ies")) return word.slice(0, -1);
@@ -16,8 +16,8 @@ const singular = (word: string): string => {
   return word;
 };
 
-/** Case, accents, punctuation and a leading article set aside; the words themselves left as typed. */
-export const foldAnswer = (text: string): string =>
+/** Case, accents and punctuation set aside, every word kept. */
+export const foldText = (text: string): string =>
   text
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
@@ -26,8 +26,10 @@ export const foldAnswer = (text: string): string =>
     .replace(/(\d),(?=\d{3})/g, "$1")
     .replace(/&/g, " and ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(LEADING_WORD, "");
+    .trim();
+
+/** Case, accents, punctuation and a leading article set aside; the words themselves left as typed. */
+export const foldAnswer = (text: string): string => foldText(text).replace(LEADING_WORD, "");
 
 /** The comparison key of an answer: folded, with simple plurals alike. Empty when the text has no letters or digits. */
 export const normalizeAnswer = (text: string): string => foldAnswer(text).split(" ").map(singular).join(" ");
