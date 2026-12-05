@@ -6,8 +6,14 @@ person to person and on Reddit, to collect the answers (D91–D96 replace D9's "
 fun pop animation; and Andrew reads and edits all 972 questions (S0) before the link goes out. Then (D100): the questions
 go out in **tranches**. Tranche 1 is 50 questions, enough for the 40 rounds the game needs to go live; when it fills, those
 rounds go into the game and tranche 2 (100 questions) takes over, and so on. Nothing built yet.
-**S0 step 0 done** (11 tranches proposed; `crowd-sourced-plan_PHASE_S0_HANDOFF.md`). **Next: S1** (back end) and **S2** (mockups), side by side, and Andrew's review (S0). The 972 questions and this plan are on
+**S0 step 0 done** (11 tranches proposed; `crowd-sourced-plan_PHASE_S0_HANDOFF.md`). The 972 questions and this plan are on
 `feat/crowd-sourced` (main merged in 2026-12-05), local, not pushed.
+**S1 done 2026-12-05 (survey back end):** question file, picker by tranche, `/api/ask` start/answer/next, defences, `/ask`
+open on both hosts, privacy line; all behind `CROWD_SURVEY_ENABLED`, which is not set anywhere, so nothing is reachable.
+Migration `20261205160000_crowd_survey.sql` **applied to production** and checked (three empty tables the public can't
+read). Committed on branch `feat/crowd-sourced-survey` (worktree `.claude/worktrees/crowd-sourced-survey`), which holds
+`feat/crowd-sourced` too; not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
+**Next:** Andrew's review (S0) and his OK on S2; then S3 (page) and S4 (admin), which can run side by side.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Waiting on Andrew's keep/change/cut**
 (look, each answer moment, the words). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -178,6 +184,10 @@ with real people (Phase 12).
 | D98 | Every answer gets a fun pop moment as a reward, so people keep going: the answer pops, little figures jump up for everyone who said the same thing, the number counts up, progress dots pop, and every 10 answers ends in a bigger celebration. Short (never slows the next question), tap to skip, light vibration where the phone supports it, Reduce Motion gets fades | Andrew, 2026-12-05 |
 | D99 | Andrew sees and edits every question before the link goes out (S0); S5 waits for his "questions are final". Until then rows can be deleted freely, since nothing has answers; after launch, mark `no` instead (D95) | Andrew, 2026-12-05 |
 | D100 | **Tranches** ("ask the questions in tranches so that we get batches of usable survey data for the game to go live, and then it keeps growing from there"). A `tranche` column in the sheet (1, 2, 3…). Tranche 1 = **50 questions** (the 40 rounds the launch gate needs plus 10 spare in case some answers come out too scattered), about 35 standard and 15 spicy (games draw about half spicy, but no more than 3 in 10 a person can be spicy, so 30% fills both at the same pace). Later tranches: **100 questions** each, a spread of topics. The survey asks only the open tranche, still in a random order for each person, weighted to fewer answers (D97). The next tranche opens to everyone when the current one has 90% of its answers, so the last stragglers don't slow things down; before that, a person who has done every open question gets the next tranche's, so nobody runs out. When a tranche is full, its rounds go into the game (S4's routine) and the game grows. S0's agent proposes the tranches; Andrew changes any number. Blank = the last tranche | Andrew, 2026-12-05; sizes and the 90% are planning defaults he can change |
+| D101 | Rate limits by address, looser than the plan's first draft because a bar's guests scanning one QR card share its Wi-Fi: **new people** 10 a minute and 150 a day per address; **"10 more"** 20 a minute. **No address limit on answers**: one person is held to 1.5 s between answers, 30 a minute and 200 a day inside the answer's own database call, so an address tops out at 150 × 200 answers a day without a limiter write on every answer (a third fewer writes) | S1, planning default Andrew can change |
+| D102 | A refused answer (too soon after the question, too soon after the last answer, or the hidden bot field filled) gets a plain `{ ok: true }` with **no counts**: a bot learns nothing, and counts are never given without a saved answer, so nobody can probe what others said. A repeat answer returns the counts of the person's **first** answer, never of the new text | S1 |
+| D103 | The questions served in a sitting travel as a signed token (`sitting`), not a database row: serving costs no write. It names the questions and when they were served, is signed for that one person, and lasts 24 hours | S1 |
+| D104 | While two tranches are open (the lower one past 90%), the lower one's questions take up to 5 places in each sitting, first, so its last answers come in while the next one starts; otherwise the next tranche's questions would crowd them out and it would never fill. A sitting is chosen first and ordered after (a standard question first), so a tranche whose last questions are all spicy still gets asked | S1 |
 
 ## 3. Phases
 
@@ -216,7 +226,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 | **S0** | Agent proposes the tranches (D100); Andrew reads and edits all 972 questions and the tranche numbers; then an agent checks the sheet, refreshes the readable list and commits | Agent, then Andrew, then agent | Sonnet 5.5 / medium | Picking tranche 1 (which 50 questions people will agree on, a spread of topics) is judgment, and a hand-edited spreadsheet breaks in quiet ways (shifted columns, duplicates, banned words); no code | Nothing (beside S1–S4) |
-| **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
+| **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
 | **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
 | **S3** | Survey page: build it with the reward animations, share button, link preview picture | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
@@ -1160,7 +1170,9 @@ strangers, presence, display and cost.
   sees only the share that gave theirs (D93). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
   answers (D97). No account, name, email or raw IP is kept. `CROWD_SURVEY_ENABLED` is read
   only in `lib/crowdSourced/flags.ts`. Survey questions come only from the sheet, through `survey-questions.json`. Survey
-  counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet.
+  counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet. The survey's tables are
+  reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; counts go
+  back only with a saved answer (D102). `tests/crowd-survey-contract.test.ts` pins this.
 
 ## 12. Planning notes for the next agent
 
@@ -1289,6 +1301,26 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
     done all of tranche 1 still gets 10, switch off → 404, `/ask` reachable signed out on both hosts and every other gate unchanged, no column
     that could hold an identifier, grants and SECURITY DEFINER contracts, a PGlite SQL test in the style of
     `scripts/test-crowd-sourced-sql.cjs` (two answers at once to one question count once each, a repeat counts once).
+
+**S1 as built (2026-12-05)** — what S3 and S4 build on. All POST, JSON only (`Content-Type: application/json`, else 415),
+`Cache-Control: private, no-store`, 404 `{ code: "not_available" }` while `CROWD_SURVEY_ENABLED` is off.
+- `POST /api/ask/start` `{ adult: true, s?, r?, website? }` → `{ ok, code, answered, questions: [{ id, question }], sitting }`
+  and, for someone new, the `tp_ask` cookie (httpOnly, `Path=/api/ask`, one year). `adult` is needed only from someone
+  new (400 `adult` without it); a returning cookie gets the same `code`. `s` and `r` are the page's `?s=` and `?r=`.
+  `questions` empty = "you've answered everything". `answered` counts the person's answers (not skips) for the 25/50/100
+  milestones. `website` is the hidden bot field: leave it empty.
+- `POST /api/ask/answer` `{ sitting, questionId, answer }` or `{ sitting, questionId, skip: true }` →
+  `{ ok: true, same, total }` (`same` counts this answer too: "You and {same − 1} …"; share in 100 = same / total),
+  `{ ok: true, skipped: true }`, or a quiet `{ ok: true }` with no counts (refused, D102: show the pop without a number).
+  Errors: 400 `length` (empty, no letters or digits, over 60), 400 `unknown_question`, 400 `stale` (sitting expired or not
+  this person's: call `next`), 401 `start` (no cookie or unknown person: call `start`), 429 `limited`, 503 `unavailable`.
+  Retrying the same question is safe: a repeat returns the first answer's counts.
+- `POST /api/ask/next` `{}` → `{ ok, answered, questions, sitting }`; 401 `start` without a known cookie.
+- Code: `lib/crowdSourced/survey/` (pure: `rules.ts`, `pick.ts`, `questions.ts`), `lib/crowdSourced/server/survey.ts` (the
+  only database access and the only reader of `survey-questions.json`), `surveyHttp.ts` (cookie, HMAC, sitting token,
+  door), `surveyService.ts` (the three routes). Tables: `crowd_survey_respondents` (`status` `ok`/`dropped` is S4's
+  switch; a dropped person's answers are saved but not counted toward `people`), `crowd_survey_answers` (skips are rows
+  with `skipped`, no text), `crowd_survey_progress`. S4 reads them paged through new functions in its own migration.
 
 ### S2 — Survey page mockups
 1. One private Artifact, phone size, checked at 390 px and 289 px, no text under 12 px, Nunito. Screens: welcome with
