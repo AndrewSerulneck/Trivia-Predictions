@@ -13,6 +13,7 @@ const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.tes
 
 const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
 const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_admin.sql");
+const WINDOW_MIGRATION = read("supabase/migrations/20261205200000_crowd_survey_window.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
   ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
@@ -38,7 +39,7 @@ describe("the database", () => {
   });
 
   it("keeps nothing that names a person, and nothing for the browser", () => {
-    const sql = `${MIGRATION}${ADMIN_MIGRATION}`.replace(/--.*$/gm, "");
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
     expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
   });
@@ -51,7 +52,9 @@ describe("the admin panel and the export (S4)", () => {
     expect(containing(/server\/surveyAdmin"/)).toEqual(["app/api/admin/crowd-survey/route.ts"]);
     expect(containing(/server\/surveyExport"/)).toEqual([]);
     // Nothing the admin side runs can delete or rewrite an answer.
-    expect(ADMIN_MIGRATION.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
+    for (const sql of [ADMIN_MIGRATION, WINDOW_MIGRATION]) {
+      expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
+    }
   });
 
   it("never writes the sheet", () => {

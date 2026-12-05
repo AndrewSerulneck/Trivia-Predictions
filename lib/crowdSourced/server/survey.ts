@@ -4,13 +4,16 @@ import { randomInt } from "node:crypto";
 import publishedQuestions from "@/data/crowd-sourced/survey-questions.json";
 import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
 import { rpc } from "@/lib/crowdSourced/server/store";
-import type { SurveyAnswerPage, SurveyChain, SurveySource, SurveyStatusChange } from "@/lib/crowdSourced/survey/adminTypes";
+import type {
+  SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
+} from "@/lib/crowdSourced/survey/adminTypes";
 import type { SurveyCounts } from "@/lib/crowdSourced/survey/pick";
 import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 
 // The survey page's only database access (docs/crowd-sourced-plan.md S1, S4). Every call is one function in
-// 20261205160000_crowd_survey.sql or 20261205180000_crowd_survey_admin.sql; nothing here decides anything. The questions
+// 20261205160000_crowd_survey.sql, 20261205180000_crowd_survey_admin.sql or 20261205200000_crowd_survey_window.sql;
+// nothing here decides anything. The questions
 // come only from the sheet, through survey-questions.json (`npm run crowd-sourced:survey-questions`); this is the one
 // file that reads it.
 
@@ -146,3 +149,18 @@ export const writeSurveyStatus = (change: SurveyStatusChange): Promise<{ matched
     p_source: "source" in change ? change.source : null,
     p_by_source: !("code" in change),
   });
+
+/** Everyone who arrived in a time window (CR3.2). One call, however many people. */
+export const writeSurveyWindowStatus = (change: SurveyWindowChange): Promise<SurveyWindowResult> =>
+  rpc<SurveyWindowResult>("crowd_survey_set_status_window", {
+    p_status: change.status,
+    p_from: change.from,
+    p_to: change.to,
+    p_source: change.anySource ? null : change.source,
+    p_any_source: change.anySource,
+    p_dry_run: change.preview,
+  });
+
+/** Arrivals per hour, for the last `hours`: only the people who arrived then are read. */
+export const readSurveyArrivals = async (hours: number): Promise<SurveyArrivalHour[]> =>
+  (await rpc<SurveyArrivalHour[] | null>("crowd_survey_arrivals", { p_hours: hours })) ?? [];

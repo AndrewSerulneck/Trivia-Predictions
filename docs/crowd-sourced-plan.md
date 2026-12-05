@@ -27,7 +27,10 @@ rounds lost after a drop (F30), privacy words and the survey key (F31, F32), Bot
 awaiting Andrew's OK. Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
 **CR3.1 done 2026-12-05** (F28, F33): at most 2,000 answers and 60 new people a day from one address (D109). No
 migration. BotID Basic is free; not added, waiting on Andrew's yes. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
-**Next:** CR3.2–CR3.4 (Andrew's OK), then S5.
+**CR3.2 done 2026-12-05** (F29): drop or restore everyone who arrived in a time window (any tag, no tag or one tag),
+counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migration `20261205200000_crowd_survey_window.sql`
+**applied to production** and checked. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.2_HANDOFF.md`.
+**Next:** CR3.3–CR3.4 (Andrew's OK), then S5.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -251,7 +254,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100). **Done 2026-12-05** (migration applied) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
 | **CR3** | Code review of S1–S4. **Done 2026-12-05** (F28–F33) | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
 | CR3.1 | Address limit on answers; BotID price (F28, F33). **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
-| CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29) | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
+| CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29). **Done 2026-12-05** | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
 | CR3.3 | A tranche in the game stays in the build (F30) | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
 | CR3.4 | Privacy words; survey key (F31, F32) | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
@@ -384,7 +387,9 @@ Answers from the survey page are counted separately (S4) and are **never typed i
 4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
 
 **Survey page answers into rounds, each time a tranche fills (D100, D108).** The admin's "Crowd Survey" page says "Tranche N
-is full: add its rounds". First drop any junk there (a person or a link tag). Then, from the main checkout
+is full: add its rounds". First drop any junk there (a person, a link tag, or a flood by arrival time: tap the hour it
+began under "Arrivals per hour", widen From/To to cover it, pick the tag, Drop; the count shows before anything
+changes). Then, from the main checkout
 (`S=data/crowd-sourced/raw/survey-latest.csv`):
 1. `npm run crowd-sourced:survey-export` (reads production only; writes every counted answer to `$S`, never committed).
 2. Optional: `npm run crowd-sourced:suggest -- --survey=$S --write` (paid, cents); change each `proposed` merge in
@@ -1461,7 +1466,7 @@ into rounds, the page's weight on a slow phone.
 
 **Done 2026-12-05.** Reviewed `d948e39d..c49fca5d` on `feat/crowd-sourced` (S1–S4, 67 files). Nothing is live (the
 survey switch is off everywhere), so nothing needed reporting at once. Five findings worth fixing, one to investigate;
-all are phases below, **awaiting Andrew's OK** (CR3.1 done 2026-12-05). They block S5 (going live), not anything else. Handoff:
+all are phases below, **awaiting Andrew's OK** (CR3.1 and CR3.2 done 2026-12-05). They block S5 (going live), not anything else. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
 
 Checked and fine: one visitor never sees another's answer (counts only, D102; a repeat returns the first answer's
@@ -1503,7 +1508,14 @@ Basic adds 2.3 KB gzipped plus Vercel's challenge script (not measured). Not add
 6. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit; handoff `crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
 
 ### CR3.2 — Drop a flood in bulk (F29)
-Awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, applied under CLAUDE.md §Database changes.
+**Done 2026-12-05**, as below. Migration `20261205200000_crowd_survey_window.sql` applied to production and checked
+(service role runs both functions, anon refused, an 8-day window refused, no row changed). Built: `POST
+/api/admin/crowd-survey` `{ status, from, to, source?, preview? }` → `{ window: { matched, changed } }` (`source` left out =
+any tag, `null` = no tag); a body with `from`, `to` or `preview` is never read as a one-person or whole-tag change. The
+panel's "Arrivals per hour" (newest first, empty hours left out; tap one to fill From/To) and From/To/Tag with Drop and
+Restore, each counting first ("28 people arrived then. Drop them?"). Hours are whole UTC hours shown in the browser's
+time. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.2_HANDOFF.md`.
+Was: awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, applied under CLAUDE.md §Database changes.
 1. Migration: `crowd_survey_set_status_window(p_status text, p_from timestamptz, p_to timestamptz, p_source text,
    p_any_source boolean, p_dry_run boolean)` → `{ matched, changed }`: everyone whose `created_at` is in `[p_from, p_to)`
    (and whose `source` is `p_source`, null = no tag, unless `p_any_source`). Same row-lock and `people`-difference logic as

@@ -27,6 +27,10 @@ export const SURVEY_RULES = {
   codeAlphabet: "23456789ABCDEFGHJKMNPQRSTUVWXYZ",
   /** The `s` link tag, kept as given when it fits; anything else is dropped. */
   sourceMax: 32,
+  /** Admin: the longest time window dropped or restored at once (CR3.2; the database refuses more). */
+  windowMaxDays: 7,
+  /** Admin: arrivals per hour shown, for spotting when a flood began (CR3.2). */
+  arrivalsHours: 48,
   /** The cookie that stops repeat answers: one year, sent only to /api/ask. */
   cookieName: "tp_ask",
   cookieMaxAgeSeconds: 365 * 24 * 60 * 60,

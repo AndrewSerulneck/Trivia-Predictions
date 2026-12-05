@@ -228,6 +228,76 @@ describe("dropping and restoring", () => {
   });
 });
 
+describe("a flood, by when it arrived (CR3.2, F29)", () => {
+  /** Two real people, then three bots with no tag and one from the bar an hour later, then one more real person. */
+  const flood = async (): Promise<{ from: string; to: string }> => {
+    await person(1);
+    await say(1, first.id, "Beer");
+    await sql.advanceClock(db(), 3_600_000);
+    const from = new Date(Date.parse(String((await db().query<{ t: string }>("select public.test_now() as t")).rows[0].t))).toISOString();
+    for (const n of [21, 22, 23]) await person(n);
+    await person(24, "bar");
+    for (const n of [21, 22, 23, 24]) await say(n, first.id, "Junk");
+    await sql.advanceClock(db(), 3_600_000);
+    const to = new Date(Date.parse(String((await db().query<{ t: string }>("select public.test_now() as t")).rows[0].t))).toISOString();
+    await person(2, null, 1);
+    await say(2, first.id, "Beer");
+    return { from, to };
+  };
+  const dropped = async () => (await read<SurveyOverview>("", "overview")).dropped;
+
+  it("counts first and changes nothing, then drops only who arrived then", async () => {
+    const { from, to } = await flood();
+    expect(await change({ status: "dropped", from, to, source: null, preview: true }))
+      .toMatchObject({ status: 200, body: { window: { matched: 3, changed: 3 } } });
+    expect(await dropped()).toBe(0);
+    expect((await read<SurveyOverview>("", "overview")).tranches[0].answers).toBe(6);
+
+    expect(await change({ status: "dropped", from, to, source: null })).toMatchObject({ status: 200, body: { window: { matched: 3, changed: 3 } } });
+    const after = await read<SurveyOverview>("", "overview");
+    expect(after).toMatchObject({ people: 3, dropped: 3 });
+    expect(after.tranches[0].answers).toBe(3);
+
+    // No `source`: every tag.
+    expect(await change({ status: "ok", from, to, preview: true })).toMatchObject({ body: { window: { matched: 4, changed: 3 } } });
+    expect(await change({ status: "ok", from, to })).toMatchObject({ body: { window: { changed: 3 } } });
+    expect(await dropped()).toBe(0);
+    expect(await change({ status: "dropped", from, to, source: "bar" })).toMatchObject({ body: { window: { matched: 1, changed: 1 } } });
+  });
+
+  it("shows arrivals per hour, oldest first", async () => {
+    await flood();
+    const { arrivals } = await read<SurveyOverview>("", "overview");
+    expect(arrivals.reduce((n, h) => n + h.ok + h.dropped, 0)).toBe(6);
+    expect(arrivals.map((h) => Date.parse(h.at))).toEqual(arrivals.map((h) => Date.parse(h.at)).sort((a, b) => a - b));
+    expect(world.calls.filter((c) => c.name === "crowd_survey_arrivals")).toHaveLength(1);
+  });
+
+  it("refuses a window it can't read, a backwards one, or one over 7 days", async () => {
+    const { from, to } = await flood();
+    const week = new Date(Date.parse(from) + 7 * 86_400_000 + 1000).toISOString();
+    for (const body of [
+      { status: "dropped", from, to: "soon" }, { status: "dropped", from: to, to: from }, { status: "dropped", from, to: week },
+      { status: "dropped", from }, { status: "gone", from, to }, { status: "dropped", from, to, source: 5 },
+      { status: "dropped", from: 5, to }, { status: "dropped", from, to, preview: "yes" },
+    ]) {
+      expect((await change(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await dropped()).toBe(0);
+  });
+
+  it("never reads a preview, or a half-given window, as a whole-tag drop", async () => {
+    await flood();
+    for (const body of [
+      { status: "dropped", source: "bar", preview: true }, { status: "dropped", source: null, preview: false },
+      { status: "dropped", source: null, from: new Date().toISOString() }, { status: "dropped", code: codes.get(21), to: new Date().toISOString() },
+    ]) {
+      expect((await change(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await dropped()).toBe(0);
+  });
+});
+
 describe("the export", () => {
   const sheetFor = () => readSheet(formatCsv([
     readSheet(`id,style,topic,question,total_people,sources,collected_on,${Array.from({ length: 8 }, (_, i) => `answer_${i + 1},people_${i + 1}`).join(",")}\n`).header,

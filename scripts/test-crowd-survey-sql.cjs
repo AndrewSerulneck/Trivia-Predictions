@@ -12,6 +12,7 @@ const path = require("node:path");
 
 const SURVEY = "supabase/migrations/20261205160000_crowd_survey.sql";
 const ADMIN = "supabase/migrations/20261205180000_crowd_survey_admin.sql";
+const WINDOW = "supabase/migrations/20261205200000_crowd_survey_window.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 // `test_clock` is a clock a test can move: the migration is applied with clock_timestamp() pointing at it.
@@ -24,7 +25,7 @@ const SCHEMA = `
 
 const setup = async (db) => {
   await db.exec(SCHEMA);
-  for (const file of [SURVEY, ADMIN]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
+  for (const file of [SURVEY, ADMIN, WINDOW]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -74,6 +75,7 @@ async function run() {
       "crowd_survey_start(text,text[],text,text)", "crowd_survey_answer(text,text,text,text,boolean,boolean,integer,integer,integer)",
       "crowd_survey_counts()", "crowd_survey_overview(integer,integer)", "crowd_survey_grouped(text[])",
       "crowd_survey_question_answers(text,integer,integer)", "crowd_survey_set_status(text,text,text,boolean)",
+      "crowd_survey_set_status_window(text,timestamptz,timestamptz,text,boolean,boolean)", "crowd_survey_arrivals(integer)",
     ];
     for (const fn of functions) {
       for (const role of ["anon", "authenticated", "public"]) {
@@ -167,6 +169,7 @@ async function run() {
     assert.deepEqual(columns.filter((c) => /(^|_)(ip|email|name|user|account|auth|phone|address|agent|device|location)(_|$)/i.test(c)), []);
 
     await adminChecks(db, { rows, one, start, answer, gap, hash });
+    await windowChecks(db, { rows, one, start, answer, gap });
 
     console.log("crowd survey SQL: all checks passed");
   } finally {
@@ -256,6 +259,116 @@ async function adminChecks(db, { rows, start, answer, gap, hash }) {
   assert.deepEqual(await set("dropped", { code: "ZZZZZZ" }), { matched: false, changed: 0 });
   assert.deepEqual(await set("dropped", {}), { matched: false, changed: 0 }, "no code and no source drops nobody");
   await assert.rejects(set("deleted", { code: "AAAAAA" }), /bad status/);
+}
+
+/**
+ * CR3.2 (F29): a flood dropped in one go by when it arrived, and arrivals per hour to see when it began. Three bots arrive
+ * untagged inside the window, like real people who came by a friend's link; two real untagged people arrive outside it.
+ */
+async function windowChecks(db, { rows, one, start, answer, gap }) {
+  await db.exec("truncate crowd_survey_answers, crowd_survey_progress, crowd_survey_respondents");
+  const counts = () => call(db, "crowd_survey_counts");
+  const now = async () => (await one("select public.test_now() as t")).t;
+  const arrivedAt = async (code) => (await one("select created_at from crowd_survey_respondents where code = $1", [code])).created_at;
+  const statuses = async () =>
+    Object.fromEntries((await rows("select code, status from crowd_survey_respondents order by code")).map((r) => [r.code, r.status]));
+  const window = (status, from, to, { source = null, anySource = false, dryRun = false } = {}) =>
+    call(db, "crowd_survey_set_status_window", {
+      p_status: status, p_from: from, p_to: to, p_source: source, p_any_source: anySource, p_dry_run: dryRun,
+    });
+  const arrivals = (hours = 48) => call(db, "crowd_survey_arrivals", { p_hours: hours });
+  const hour = 3_600_000;
+  // Ten past a whole hour, so the hour buckets below can't split on the wall clock.
+  await db.query("update test_clock set ahead = date_trunc('hour', clock_timestamp()) + interval '70 minutes' - clock_timestamp()");
+
+  // Real people: one before the flood, one after.
+  await start(1, ["AAAAAA"]);
+  await gap();
+  await answer(1, "cs-201", "Beer");
+  await advanceClock(db, hour);
+
+  const from = await now();
+  await start(21, ["BBBBBB"]);
+  await start(22, ["CCCCCC"]);
+  await start(23, ["DDDDDD"]);
+  await start(24, ["EEEEEE"], null, "bar");
+  await gap();
+  for (const n of [21, 22, 23, 24]) await answer(n, "cs-201", "Junk");
+  await gap();
+  for (const n of [21, 22]) await answer(n, "cs-202", "Junk");
+  await answer(23, "cs-202", null);
+  await advanceClock(db, hour);
+
+  await start(2, ["FFFFFF"], "AAAAAA");
+  const to = await arrivedAt("FFFFFF");
+  await gap();
+  await answer(2, "cs-201", "Beer");
+  assert.deepEqual(await counts(), { "cs-201": 6, "cs-202": 2 });
+
+  // Arrivals per hour: three hours, who arrived when.
+  const before = await arrivals();
+  assert.deepEqual(before.map((h) => [h.ok, h.dropped]), [[1, 0], [4, 0], [1, 0]]);
+  assert.ok(before.every((h) => /^\d{4}-\d\d-\d\dT\d\d:00:00/.test(h.at)), "whole hours");
+  assert.ok(Date.parse(before[0].at) < Date.parse(before[1].at), "oldest first");
+
+  // A dry run counts and changes nothing. The end of the window is left out: the real person arrived at exactly `to`.
+  const all = await statuses();
+  assert.deepEqual(await window("dropped", from, to, { dryRun: true }), { matched: 3, changed: 3 });
+  assert.deepEqual(await window("dropped", from, to, { anySource: true, dryRun: true }), { matched: 4, changed: 4 });
+  assert.deepEqual(await statuses(), all);
+  assert.deepEqual(await counts(), { "cs-201": 6, "cs-202": 2 });
+
+  // Untagged arrivals in the window: only the three bots; `people` falls by exactly their answers (a skip never counted).
+  assert.deepEqual(await window("dropped", from, to), { matched: 3, changed: 3 });
+  assert.deepEqual(await counts(), { "cs-201": 3, "cs-202": 0 });
+  assert.deepEqual(await statuses(), { AAAAAA: "ok", BBBBBB: "dropped", CCCCCC: "dropped", DDDDDD: "dropped", EEEEEE: "ok", FFFFFF: "ok" });
+  assert.deepEqual(await window("dropped", from, to), { matched: 3, changed: 0 }, "a second time changes nothing");
+  assert.deepEqual(await counts(), { "cs-201": 3, "cs-202": 0 });
+  assert.equal((await rows("select * from crowd_survey_answers")).length, 9, "nothing is deleted");
+  assert.deepEqual((await arrivals()).map((h) => [h.ok, h.dropped]), [[1, 0], [1, 3], [1, 0]]);
+
+  // A dry run for restoring counts only those it would restore.
+  assert.deepEqual(await window("ok", from, to, { anySource: true, dryRun: true }), { matched: 4, changed: 3 });
+
+  // An answer landing around the drop counts once: before it (counted, then taken off), after it (never counted), or
+  // racing it (PGlite runs the two one after the other, in either order).
+  await window("ok", from, to);
+  await gap();
+  await answer(21, "cs-203", "Before");
+  assert.equal((await counts())["cs-203"], 1);
+  await gap();
+  const [raced] = await Promise.all([answer(23, "cs-203", "Racing"), window("dropped", from, to)]);
+  assert.equal(raced.status, "saved");
+  await gap();
+  await answer(22, "cs-203", "After");
+  assert.equal((await counts())["cs-203"], 0);
+  assert.deepEqual(await window("ok", from, to), { matched: 3, changed: 3 });
+  assert.deepEqual(await counts(), { "cs-201": 6, "cs-202": 2, "cs-203": 3 }, "restore puts back exactly theirs, each once");
+
+  // One link tag in the window.
+  assert.deepEqual(await window("dropped", from, to, { source: "bar" }), { matched: 1, changed: 1 });
+  assert.equal((await statuses()).EEEEEE, "dropped");
+  assert.deepEqual(await window("ok", from, to, { source: "bar" }), { matched: 1, changed: 1 });
+  assert.deepEqual(await window("dropped", from, to, { source: "reddit" }), { matched: 0, changed: 0 });
+
+  // The start of the window is in: from the first bot's arrival exactly.
+  assert.deepEqual(await window("dropped", await arrivedAt("BBBBBB"), to, { dryRun: true }), { matched: 3, changed: 3 });
+
+  // Refused: a bad status, an empty or backwards window, more than 7 days, a missing time.
+  const day = 86_400_000;
+  const at = (ms) => new Date(Date.parse(from) + ms).toISOString();
+  await assert.rejects(window("deleted", from, to), /bad status/);
+  await assert.rejects(window("dropped", to, from), /bad window/);
+  await assert.rejects(window("dropped", from, from), /bad window/);
+  await assert.rejects(window("dropped", null, to), /bad window/);
+  await assert.rejects(window("dropped", at(0), at(7 * day + 1000)), /at most 7 days/);
+  assert.deepEqual(await window("dropped", at(0), at(7 * day), { dryRun: true }), { matched: 4, changed: 4 });
+
+  // Only the last hours, and never more than a week of them.
+  await advanceClock(db, 46 * hour);
+  assert.equal((await arrivals()).length, 2, "the first hour has left the 48");
+  assert.equal((await arrivals(1)).length, 0);
+  assert.equal((await arrivals(100_000)).length, 3, "capped at a week");
 }
 
 if (require.main === module) {

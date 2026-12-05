@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAdminAuth } from "@/lib/adminAuth";
 import type { AdminResult } from "@/lib/crowdSourced/server/admin";
 import {
-  changeSurveyStatus, getSurveyAnswers, getSurveyOverview, getSurveyRoundsReady, getSurveyTranche, parseStatusChange,
+  changeSurveyStatus, changeSurveyWindow, getSurveyAnswers, getSurveyOverview, getSurveyRoundsReady, getSurveyTranche,
+  parseStatusChange, parseWindowChange,
 } from "@/lib/crowdSourced/server/surveyAdmin";
 
 // Admin panel for the survey page (lib/crowdSourced/server/surveyAdmin.ts). Admin-only and deliberately NOT behind the
@@ -30,7 +31,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireAdminAuth(request);
   if (!auth.ok) return reply({ ok: false, error: auth.error }, auth.status);
-  const change = parseStatusChange(await request.json().catch(() => null));
+  const body: unknown = await request.json().catch(() => null);
+  // Everyone who arrived in a time window (a preview only counts), or one person, or one whole link tag.
+  const window = parseWindowChange(body);
+  if (window) return send("window", await changeSurveyWindow(window, auth.adminUsername));
+  const change = parseStatusChange(body);
   if (!change) return reply({ ok: false, error: "Nothing to change." }, 400);
   return send("changed", await changeSurveyStatus(change, auth.adminUsername));
 }

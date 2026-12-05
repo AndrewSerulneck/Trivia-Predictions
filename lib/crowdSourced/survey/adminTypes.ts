@@ -19,6 +19,14 @@ export interface SurveyChain {
   depth: number;
 }
 
+/** People who arrived in one whole hour (UTC), by whether they count now. */
+export interface SurveyArrivalHour {
+  /** The hour's start, ISO. */
+  at: string;
+  ok: number;
+  dropped: number;
+}
+
 export interface SurveyTranche extends TrancheProgress {
   /** A full tranche whose rounds aren't in the game yet. */
   addRounds: boolean;
@@ -34,6 +42,8 @@ export interface SurveyOverview {
   /** People who count, by how many passes of the link brought them. */
   generations: { generation: number; people: number }[];
   chains: SurveyChain[];
+  /** The last 48 hours' arrivals, oldest first; empty hours left out. */
+  arrivals: SurveyArrivalHour[];
 }
 
 export interface SurveyQuestionProgress {
@@ -68,3 +78,22 @@ export interface SurveyAnswerPage {
 
 /** Drop or restore one person by their code, or everyone who came by one link tag. */
 export type SurveyStatusChange = { status: "ok" | "dropped" } & ({ code: string } | { source: string | null });
+
+/**
+ * Drop or restore everyone who arrived in [from, to) (ISO times, at most 7 days), with one link tag (`source`, null = no
+ * tag) or any (`anySource`). A preview counts and changes nothing.
+ */
+export interface SurveyWindowChange {
+  status: "ok" | "dropped";
+  from: string;
+  to: string;
+  anySource: boolean;
+  source: string | null;
+  preview: boolean;
+}
+
+/** Who arrived in the window, and how many changed (or would, in a preview). */
+export interface SurveyWindowResult {
+  matched: number;
+  changed: number;
+}
