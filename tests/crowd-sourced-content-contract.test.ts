@@ -12,14 +12,23 @@ const files = (dir: string): string[] =>
     : [];
 
 describe("hidden answers stay on the server", () => {
+  const code = ["app", "components", "lib", "types", "proxy.ts"]
+    .flatMap((root) => (root.endsWith(".ts") ? [root] : files(root)))
+    .filter((f) => /\.(tsx?|jsx?|cjs|mjs)$/.test(f));
+  // An import, require, dynamic import or file read: any quoted path into the folder. Comments don't quote it.
+  const paths = (f: string): string[] => [...readFileSync(f, "utf8").matchAll(/["'`]([^"'`\n]*data\/crowd-sourced\/[^"'`\n]*)["'`]/g)].map((m) => m[1]);
+
   it("nothing the app ships imports the sheet or boards.json", () => {
-    const code = ["app", "components", "lib", "types", "proxy.ts"]
-      .flatMap((root) => (root.endsWith(".ts") ? [root] : files(root)))
-      .filter((f) => /\.(tsx?|jsx?|cjs|mjs)$/.test(f));
     expect(code.length).toBeGreaterThan(100);
-    // An import, require, dynamic import or file read: any quoted path into the folder. Comments don't quote it.
-    const importers = code.filter((f) => /["'`][^"'`\n]*data\/crowd-sourced\/[^"'`\n]*["'`]/.test(readFileSync(f, "utf8")));
-    expect(importers).toEqual([]);
+    // The one exception: the survey page's questions (S1), which hold no answers, read only by server code.
+    expect(code.filter((f) => paths(f).length)).toEqual(["lib/crowdSourced/server/survey.ts"]);
+    expect(paths("lib/crowdSourced/server/survey.ts")).toEqual(["@/data/crowd-sourced/survey-questions.json"]);
+    expect(readFileSync("lib/crowdSourced/server/survey.ts", "utf8")).toMatch(/^import "server-only";/);
+  });
+
+  it("the survey's question file holds questions and nothing else", () => {
+    const questions = JSON.parse(readFileSync("data/crowd-sourced/survey-questions.json", "utf8")) as object[];
+    for (const q of questions) expect(Object.keys(q)).toEqual(["id", "question", "style", "tranche"]);
   });
 });
 

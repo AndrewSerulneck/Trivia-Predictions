@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/LegalPage";
-import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { isCrowdSourcedEnabled, isCrowdSurveyEnabled } from "@/lib/crowdSourced/flags";
 import { LEGAL_ENTITY_NAME, SUPPORT_EMAIL } from "@/lib/legalInfo";
 
 export const metadata: Metadata = {
@@ -68,6 +68,18 @@ export default function PrivacyPage() {
           ]}
         />
       </LegalSection>
+
+      {isCrowdSurveyEnabled() ? (
+        <LegalSection heading="Survey page">
+          <p>
+            Our survey page at hightopchallenge.com/ask collects answers for a bar game. It is for people 18 or older and
+            needs no sign-up. We keep your answers without your name or account. A cookie stops the same browser
+            answering a question twice; we store only a coded form of it. To stop abuse, a coded form of your IP address
+            is kept for one day, never with your answers. Nobody else sees what you typed: after you answer, you see only
+            how many people gave the same answer.
+          </p>
+        </LegalSection>
+      ) : null}
 
       <LegalSection heading="Venue partners: what we collect">
         <LegalList

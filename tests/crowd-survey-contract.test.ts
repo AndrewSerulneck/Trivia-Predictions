@@ -1,0 +1,73 @@
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { serializeSurveyQuestions, surveyQuestionsFromSheet } from "@/lib/crowdSourced/survey/questions";
+
+// How the survey page's back end is wired (docs/crowd-sourced-plan.md S1). Behaviour: tests/api.ask.test.ts.
+const read = (file: string): string => readFileSync(file, "utf8");
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const code = ["app", "components", "lib"].flatMap(files).filter((f) => /\.(tsx?|cjs|mjs)$/.test(f));
+const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.test(read(f))).sort();
+
+const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
+const ROUTES = files("app/api/ask").sort();
+const SURVEY_CODE = [
+  ...ROUTES, ...files("app/ask"), ...files("lib/crowdSourced/survey"),
+  "lib/crowdSourced/server/survey.ts", "lib/crowdSourced/server/surveyHttp.ts", "lib/crowdSourced/server/surveyService.ts",
+];
+
+describe("the published questions", () => {
+  it("are exactly what the sheet gives: an edit that isn't published fails here (npm run crowd-sourced:survey-questions)", () => {
+    const built = surveyQuestionsFromSheet(read("data/crowd-sourced/starter-questions.csv"));
+    expect(built.problems).toEqual([]);
+    expect(read("data/crowd-sourced/survey-questions.json")).toBe(serializeSurveyQuestions(built.questions));
+    expect(built.questions.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the database", () => {
+  it("passes its own checks", { timeout: 60_000 }, () => {
+    expect(execFileSync("node", ["scripts/test-crowd-survey-sql.cjs"], { encoding: "utf8" })).toContain("all checks passed");
+  });
+
+  it("is reached only from lib/crowdSourced/server/survey.ts", () => {
+    expect(containing(/["'`]crowd_survey_\w+["'`]/)).toEqual(["lib/crowdSourced/server/survey.ts"]);
+  });
+
+  it("keeps nothing that names a person, and nothing for the browser", () => {
+    const sql = MIGRATION.replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
+    expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
+  });
+});
+
+describe("the routes", () => {
+  it("all go through one door: their own switch, JSON only, never cached", () => {
+    expect(ROUTES).toEqual(["app/api/ask/answer/route.ts", "app/api/ask/next/route.ts", "app/api/ask/start/route.ts"]);
+    for (const file of ROUTES) {
+      const text = read(file);
+      expect(text, file).toContain('export const dynamic = "force-dynamic"');
+      expect(text.match(/export const (GET|POST|PUT|PATCH|DELETE)\b/g), file).toEqual(["export const POST"]);
+      expect(text.match(/\bhandleSurvey\(request, /g), file).toHaveLength(1);
+      expect(text, file).not.toMatch(/supabaseAdmin|server\/store|server\/survey"|NextResponse|new Response/);
+    }
+  });
+
+  it("read their switch in one place", () => {
+    expect(containing(/CROWD_SURVEY_ENABLED/)).toEqual(["lib/crowdSourced/flags.ts"]);
+    expect(containing(/isCrowdSurveyEnabled\(\)/)).toEqual(["app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/server/surveyHttp.ts"]);
+  });
+
+  it("never name the unreleased game (D96)", () => {
+    for (const file of SURVEY_CODE) expect(read(file), file).not.toMatch(/Crowd Sourced/i);
+  });
+
+  it("never send another person's answer: only counts go back", () => {
+    const service = read("lib/crowdSourced/server/surveyService.ts");
+    const bodies = [...service.matchAll(/respond\(\d{3}, ([^;]*)\)/g)].map((m) => m[1]);
+    expect(bodies.length).toBeGreaterThan(5);
+    for (const body of bodies) expect(body).not.toMatch(/\banswer\b|normalized|\.answers?\b/);
+  });
+});

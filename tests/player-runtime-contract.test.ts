@@ -68,7 +68,10 @@ describe("isPlayerRuntimePath", () => {
   });
 
   it("pins the non-player prefixes", () => {
-    expect([...NON_PLAYER_PATH_PREFIXES]).toEqual(["/owner", "/admin"]);
+    // /ask is the public survey page (docs/crowd-sourced-plan.md S1): no ads or player runtime there.
+    expect([...NON_PLAYER_PATH_PREFIXES]).toEqual(["/owner", "/admin", "/ask"]);
+    expect(isPlayerRuntimePath("/ask")).toBe(false);
+    expect(isPlayerRuntimePath("/asking")).toBe(true);
   });
 });
 

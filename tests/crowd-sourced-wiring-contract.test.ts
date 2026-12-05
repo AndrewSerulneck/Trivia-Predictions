@@ -169,3 +169,20 @@ describe("what players typed", () => {
     expect(read("supabase/migrations/20261201140000_crowd_sourced_new_faces.sql")).toContain("interval '1 day'");
   });
 });
+
+// The survey page, /ask and /api/ask (docs/crowd-sourced-plan.md S1), is EXEMPT from the game's switch on purpose: it
+// collects the game's answers before launch, under its own switch (CROWD_SURVEY_ENABLED, D96), and never names the game,
+// so with the game off it still gives nothing away. tests/crowd-survey-contract.test.ts pins the rest.
+describe("the survey page", () => {
+  it("follows its own switch, never the game's, and names nothing", async () => {
+    for (const file of ["app/ask/layout.tsx", "lib/crowdSourced/server/surveyHttp.ts", "lib/crowdSourced/server/surveyService.ts"]) {
+      expect(read(file), file).not.toMatch(/isCrowdSourced(Enabled|Reachable|OpenAt)|NEXT_PUBLIC_CROWD_SOURCED/);
+    }
+    vi.stubEnv("CROWD_SURVEY_ENABLED", "true");
+    const on = (await privacyPage()).replace(/\s+/g, " ");
+    expect(on).toContain("Survey page");
+    expect(on.replace("Crowd Sourced; never your username or account details", "")).not.toContain("Crowd Sourced");
+    vi.stubEnv("CROWD_SURVEY_ENABLED", "");
+    expect(await privacyPage()).not.toContain("Survey page");
+  });
+});

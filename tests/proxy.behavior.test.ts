@@ -242,3 +242,35 @@ describe("proxy: the native app is player-only (Phase 3B.1)", () => {
     );
   });
 });
+
+// The public survey page (docs/crowd-sourced-plan.md S1): /ask is open signed out on both hosts and never bounced; only
+// /ask and what's below it. The shared link is https://hightopchallenge.com/ask.
+describe("proxy: the survey page", () => {
+  const split = (on: boolean): void => {
+    if (!on) return;
+    process.env.NEXT_PUBLIC_DOMAIN_SPLIT_ENABLED = "true";
+    process.env.NEXT_PUBLIC_APEX_HOST = "hightopchallenge.com";
+    process.env.NEXT_PUBLIC_PLAY_HOST = "play.hightopchallenge.com";
+  };
+
+  for (const on of [false, true]) {
+    it(`passes /ask through signed out on both hosts (split ${on ? "on" : "off"})`, () => {
+      split(on);
+      for (const host of ["hightopchallenge.com", "www.hightopchallenge.com", "play.hightopchallenge.com"]) {
+        for (const path of ["/ask", "/ask?s=bar&r=ABC234", "/api/ask/start"]) {
+          const res = proxy(makeRequest(path, { host }));
+          expect(isPassThrough(res), `${host}${path}`).toBe(true);
+          expect(res.headers.get("location"), `${host}${path}`).toBeNull();
+        }
+      }
+    });
+  }
+
+  it("opens nothing else: lookalikes still need a session", () => {
+    for (const path of ["/asking", "/askme", "/venue/abc/ask"]) {
+      const res = proxy(makeRequest(path));
+      expect(res.status, path).toBe(307);
+      expect(res.headers.get("location"), path).toMatch(/^https:\/\/hightopchallenge\.com\/(\?|$)/);
+    }
+  });
+});
