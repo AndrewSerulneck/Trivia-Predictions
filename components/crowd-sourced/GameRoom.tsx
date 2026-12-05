@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
@@ -15,12 +15,14 @@ import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
 
 interface GameRoomProps extends CrowdSourcedGameInput {
   notice: string | null;
-  /** Plays again with the same people. Says why when it can't. */
-  onRematch: (team: TeamId, names: ReadonlySet<string>) => Promise<string | null>;
+  /** Plays again with the same people. Says why when it can't. Null on a game night, which says who plays next. */
+  onRematch: ((team: TeamId, names: ReadonlySet<string>) => Promise<string | null>) | null;
+  /** The game has been played to its end. */
+  onOver?: () => void;
 }
 
 /** A game this player sits in: its lobby, then the game. */
-export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
+export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps) => {
   const { game, award, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState(notice);
@@ -45,6 +47,14 @@ export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
   }, []);
   const { onGone } = input;
   const toLobby = useCallback(() => onGone(null), [onGone]);
+  const ended = game.view.phase === "complete";
+  const tellOver = useRef(onOver);
+  useEffect(() => {
+    tellOver.current = onOver;
+  });
+  useEffect(() => {
+    if (ended) tellOver.current?.();
+  }, [ended]);
   const stay = useCallback(() => setLeaving(false), []);
 
   const status = offline ? "Reconnecting…" : message;
@@ -53,7 +63,7 @@ export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
   );
 
   if (game.view.phase !== "lobby") {
-    const over = game.view.phase === "complete";
+    const over = ended;
     const team = game.me?.team ?? "regulars";
     return (
       <>
@@ -67,7 +77,7 @@ export const GameRoom = ({ notice, onRematch, ...input }: GameRoomProps) => {
           onBack={over ? toLobby : askToLeave}
           onSubmit={submit}
           onSuggest={suggest}
-          onRematch={() => onRematch(team, new Set(Object.values(game.people).map((p) => p.name)))}
+          onRematch={onRematch ? () => onRematch(team, new Set(Object.values(game.people).map((p) => p.name))) : null}
           onLobby={toLobby}
         />
         {over ? null : sheet}

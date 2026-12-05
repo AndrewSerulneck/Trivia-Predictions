@@ -4,6 +4,7 @@ import {
   attachLeaderboardSnapshotsToCampaigns,
   createChallengeCampaign,
   deleteChallengeCampaign,
+  getChallengeCampaignDefinitionId,
   getChallengeCampaignOwnership,
   getChallengeCampaignRedemptionCounts,
   listChallengeCampaigns,
@@ -11,6 +12,8 @@ import {
   type DeleteChallengeCampaignResult,
 } from "@/lib/challengeCampaigns";
 import { datetimeLocalValueToUtcIso } from "@/lib/categoryBlitzScheduleTime";
+import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
+import { settleNightPrizeBeforeEnding } from "@/lib/nightPrizeCascade";
 import { attachRewardDescriptions } from "@/lib/rewards";
 import { getOwnerCompetitionTemplate } from "@/lib/ownerCompetitionTemplates";
 import type { OwnerAuthContext } from "@/lib/requireOwnerAuth";
@@ -215,6 +218,11 @@ export async function deleteOwnerCompetition(
   if (!ownership) return { ok: false, reason: "not_found" };
   if (ownership.createdByOwnerId !== auth.ownerId) return { ok: false, reason: "forbidden" };
   if (!ownsAllVenues(auth, ownership.venueIds)) return { ok: false, reason: "forbidden" };
+  // A game night's Prize: refused while its night is being played, and what it owes is paid first (Crowd Sourced CR2.1,
+  // F25). Throws a ScheduleChangeSettlementError, which the route answers 409. Every other Prize: unchanged.
+  if ((await getChallengeCampaignDefinitionId(id)) === CROWD_SOURCED_PRIZE_DEFINITION_ID) {
+    await settleNightPrizeBeforeEnding(id, ownership.venueIds);
+  }
   const result = await deleteChallengeCampaign(id, { mode });
   return { ok: true, result };
 }

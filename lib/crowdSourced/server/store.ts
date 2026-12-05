@@ -15,7 +15,7 @@ export class StoreUnavailable extends Error {}
 /** Requests one seat may make a minute, counted on the write that marks it present. A busy player makes about 30. */
 export const SEAT_RATE = { max: 120, seconds: 60 } as const;
 
-const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
+export const rpc = async <T>(name: string, args: Record<string, unknown>): Promise<T> => {
   if (!supabaseAdmin) throw new StoreUnavailable("supabase is not configured");
   const { data, error } = (await supabaseAdmin.rpc(name, args)) as { data: T; error: RpcErrorLike | null };
   if (error) {
@@ -56,12 +56,12 @@ interface LoadRow {
 }
 
 /** The boards never change after Start, so they're stored once, apart from what every commit rewrites. */
-const split = (state: GameState): { stored: StoredState; content: Content } => {
+export const split = (state: GameState): { stored: StoredState; content: Content } => {
   const { boards, closingBoards, ...stored } = state;
   return { stored, content: { boards, closingBoards } };
 };
 
-const rate = { p_rate_max: SEAT_RATE.max, p_rate_seconds: SEAT_RATE.seconds };
+export const rate = { p_rate_max: SEAT_RATE.max, p_rate_seconds: SEAT_RATE.seconds };
 
 /** With a user, also marks them present. Without, reads for the server itself. */
 export const loadGame = async (gameId: string, userId: string | null): Promise<Load> => {

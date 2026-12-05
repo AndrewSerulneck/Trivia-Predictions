@@ -50,6 +50,7 @@ import {
   normalizeSquaresMoments,
   squaresPrizeMomentOf,
 } from "@/lib/squaresPrizes";
+import { PRIZE_MEMBER_GAMES, PRIZE_TEAM_FINISHED, PRIZE_TEAM_GAMES } from "@/lib/crowdSourcedPrizes";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import {
   describePickEmPrizePeriodWon,
@@ -786,6 +787,43 @@ const describePickEmReward = (
   };
 };
 
+// ── Crowd Sourced game nights ───────────────────────────────────────────────
+
+type NightTemplates = Extract<RewardDefinition["description"], { calendar: "game_night" }>;
+
+/** Null without its night pinned: the stored `rules` stand in. A time is shown only if the night is still what it was. */
+const describeNightReward = (
+  definition: RewardDefinition,
+  templates: NightTemplates,
+  input: RewardDescriptionInput,
+  prize: string,
+): RewardDescription | null => {
+  const pinned = normalizeGameWinnerSlots(input.gameWinnerSlots ?? null)?.[0];
+  if (!pinned) return null;
+  const recurring = input.recurringType !== "none";
+  const current = input.schedule?.slots.find((slot) => slotKey(slot) === slotKey(pinned) && slot.recurring === recurring) ?? null;
+  const time = current?.timeLabel ?? "";
+  const quota = Math.max(1, Math.round(Number(input.winnerQuota) || 1));
+  const minimum = minPlayersOf(input);
+  return {
+    summary:
+      !recurring && current?.dateLabel
+        ? fill(templates.oneOff, { prize, date: current.dateLabel })
+        : fill(templates.recurring, { prize, nights: describeNights([pinned.weekday], time ? [time] : []) }),
+    when: time
+      ? `It starts at ${time}${recurring ? ` every ${REWARD_WEEKDAY_LABEL[pinned.weekday]}` : ""}. Be here and pick a team.`
+      : checkScheduleLine(definition.gameName),
+    fineprint: [
+      `Up to ${formatCount(quota)} ${quota === 1 ? "prize" : "prizes"}, most games first, then first to sit down.`,
+      `Answer in at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_TEAM_GAMES} games. The team must finish ${PRIZE_TEAM_FINISHED} of its ${PRIZE_TEAM_GAMES} games and leave none.`,
+      minimum ? `At least ${minimum} players need to answer.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    isCustom: false,
+  };
+};
+
 /**
  * "Next contest starts Thu, Oct 9." — only when this cycle's quota is filled on a
  * recurring reward that will actually run again: never for a paused reward
@@ -842,6 +880,10 @@ export function describeReward(input: RewardDescriptionInput, now: Date): Reward
   }
   if (templates.calendar === "pickem_window") {
     return describePickEmReward(templates, input, prize) ?? legacyDescription(input);
+  }
+
+  if (templates.calendar === "game_night") {
+    return describeNightReward(definition, templates, input, prize) ?? legacyDescription(input);
   }
 
   const scheduled = describeScheduleReward(definition, templates, input, prize);
@@ -926,6 +968,10 @@ export function describeRewardWin(input: RewardDescriptionInput, win: RewardWinF
     const limit = Number(input.pickemPickLimit);
     if (!tier || !Number.isInteger(limit) || limit < 1) return null;
     return fill(templates.wonTier, { ...vars, correct: formatCount(tier.correct), limit: formatCount(limit) });
+  }
+  if (templates.calendar === "game_night") {
+    const date = formatInstantDate(cycleStart, zone);
+    return date ? fill(templates.won, { date }) : null;
   }
   if (input.winCondition === "ranked_places") {
     // The coupon's own place; without it there is nothing true to say, so "Won from: …" stays.

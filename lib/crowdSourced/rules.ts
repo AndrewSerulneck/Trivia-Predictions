@@ -81,3 +81,25 @@ export const CROWD_SOURCED_TEAMS = {
   regulars: { name: "Regulars" },
   walk_ins: { name: "Walk-Ins" },
 } as const;
+
+/** A scheduled game night (§9). */
+export const CROWD_SOURCED_NIGHT = {
+  gamesPerTeam: 3,
+  teamsMax: 12,
+  /** No round starts later than this after the scheduled start. Three teams need five rounds. */
+  windowMinutes: 90,
+  opensBeforeMs: seconds(600),
+  /** Between rounds: the standings are up. */
+  breakMs: seconds(45),
+  /** Once there are two teams, how long everyone else has to sit down. */
+  settleMs: seconds(20),
+  /** A player not heard from for this long isn't given a seat. Longer than "away": a trip to the bar isn't leaving. */
+  seatWithinMs: seconds(180),
+  /** Between rounds, a team owed a game that is missing this long, counted from when somebody first saw it missing, ends the night. */
+  noShowMs: seconds(120),
+  /** A round due while a team owed a game has just gone quiet (seen within `seatWithinMs`) waits this long for it, once. */
+  holdMs: seconds(30),
+  /** A game nobody in it has been heard from for this long is closed from outside. */
+  deadGameMs: seconds(120),
+  overdueMinutes: 30,
+} as const;

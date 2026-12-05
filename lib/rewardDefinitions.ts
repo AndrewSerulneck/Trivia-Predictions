@@ -20,6 +20,8 @@ import type {
   RewardPrizeKind,
 } from "@/types";
 import { BRACKET_PRIZE_DEFINITION_ID, isBracketPrizeOffered } from "@/lib/bracketPrizes";
+import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
 import { PICKEM_PRIZE_DEFINITION_ID, isPickEmPrizeOffered } from "@/lib/pickemPrizes";
 import { SQUARES_PRIZE_DEFINITION_ID, isSquaresPrizeOffered } from "@/lib/squaresPrizes";
 import { BRACKET_GAME_NAME, SQUARES_EVENT_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
@@ -29,7 +31,8 @@ export type RewardDefinitionId =
   | "nfl_pickem_challenge"
   | typeof SQUARES_PRIZE_DEFINITION_ID
   | typeof BRACKET_PRIZE_DEFINITION_ID
-  | typeof PICKEM_PRIZE_DEFINITION_ID;
+  | typeof PICKEM_PRIZE_DEFINITION_ID
+  | typeof CROWD_SOURCED_PRIZE_DEFINITION_ID;
 
 /**
  * The Live Trivia Challenge's definition id. Its two sweeps (game winner, weekly places) pay ONLY
@@ -138,6 +141,14 @@ export type RewardDescriptionTemplates =
       wonMostRight: string;
       wonTarget: string;
       wonTier: string;
+    }
+  | {
+      /** Crowd Sourced: the winning team of one scheduled game night (lib/crowdSourcedPrizes.ts). */
+      calendar: "game_night";
+      recurring: string;
+      oneOff: string;
+      /** Prize-wallet coupon. */
+      won: string;
     };
 
 export type RewardDefinition = {
@@ -350,6 +361,33 @@ export const REWARD_DEFINITIONS: readonly RewardDefinition[] = [
       wonTier: "You got {correct} of {limit} {scope} picks right {when}",
     },
   },
+  {
+    // Crowd Sourced game nights (docs/crowd-sourced-plan.md Phase 14). One scheduled night, one Prize for each member of
+    // the winning team up to the partner's maximum (winner_quota); never a pick-up game (D8), never points (D7). Paid
+    // only by lib/nightPrizeAwards.ts. Offered only while game nights are on.
+    id: CROWD_SOURCED_PRIZE_DEFINITION_ID,
+    name: "Crowd Sourced Challenge",
+    gameName: "Crowd Sourced",
+    gameType: "crowd-sourced",
+    challengeMode: "progress",
+    requiresScheduledGame: "crowd_sourced",
+    requirementTemplate: "Be on the winning team",
+    supportsGameWinner: true,
+    gameWinnerRequirement: "Be on the winning team",
+    supportsRankedPlaces: false,
+    rankedPlacesRequirement: null,
+    thresholdOptions: [],
+    defaultThreshold: 1,
+    thresholdStep: 1,
+    accent: "crowd",
+    glyph: "🙋",
+    description: {
+      calendar: "game_night",
+      recurring: "Be on the winning Crowd Sourced team on {nights} and win {prize}.",
+      oneOff: "Be on the winning Crowd Sourced team on {date} and win {prize}.",
+      won: "Your team won Crowd Sourced on {date}",
+    },
+  },
 ] as const;
 
 /**
@@ -370,7 +408,8 @@ export const PICKEM_PRIZE_PARTNER_COPY = {
 /**
  * The definitions the Create Prize wizard offers today. Every definition is always readable
  * (getRewardDefinition — old prizes must still describe themselves); this only hides a seasonal
- * one out of season: Squares or March Madness while its flag is off or after its card window.
+ * one out of season: Squares or March Madness while its flag is off or after its card window, Crowd Sourced while game
+ * nights are off.
  */
 export function offeredRewardDefinitions(now: Date = new Date()): RewardDefinition[] {
   return REWARD_DEFINITIONS.filter((definition) =>
@@ -380,7 +419,9 @@ export function offeredRewardDefinitions(now: Date = new Date()): RewardDefiniti
         ? isBracketPrizeOffered(now)
         : definition.id === PICKEM_PRIZE_DEFINITION_ID
           ? isPickEmPrizeOffered()
-          : true,
+          : definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID
+            ? canScheduleCrowdSourced()
+            : true,
   );
 }
 
