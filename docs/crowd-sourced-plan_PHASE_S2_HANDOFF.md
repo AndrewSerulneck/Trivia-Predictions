@@ -80,7 +80,8 @@ nothing under 12 px (smallest is 13 px for "3 of 10" and "Privacy"); Nunito only
 ### 7. Open questions for Andrew
 1. Look A (wine stage) or B (night slate)?
 2. Each moment: keep / change / cut (common, rare, first, skip, every 10, 25/50/100).
-3. Words: "What would most people say?" · "Quick questions for a bar game by Hightop Challenge. No sign-up." · "I'm 18 or
+3. Words (welcome headline and sub-line decided, D105: "Give the answer you think is most common." / "Help build our next
+   game by answering survey questions."; the rest still open): "I'm 18 or
    older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say
    that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" ·
    "You've answered them all." · "Back soon." · "Couldn't save. Try again."
