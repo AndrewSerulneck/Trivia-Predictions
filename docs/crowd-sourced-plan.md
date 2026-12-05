@@ -6,7 +6,7 @@ person to person and on Reddit, to collect the answers (D91–D96 replace D9's "
 fun pop animation; and Andrew reads and edits all 972 questions (S0) before the link goes out. Then (D100): the questions
 go out in **tranches**. Tranche 1 is 50 questions, enough for the 40 rounds the game needs to go live; when it fills, those
 rounds go into the game and tranche 2 (100 questions) takes over, and so on. Nothing built yet.
-**Next: S0 step 0** (an agent proposes the tranches), **S1** (back end) and **S2** (mockups), which can run side by side; then Andrew's review (S0). The 972 questions and this plan are on
+**S0 step 0 done** (11 tranches proposed; `crowd-sourced-plan_PHASE_S0_HANDOFF.md`). **Next: S1** (back end) and **S2** (mockups), side by side, and Andrew's review (S0). The 972 questions and this plan are on
 `feat/crowd-sourced` (main merged in 2026-12-05), local, not pushed.
 
 **Status (2026-12-03): Phases 0, 2–11, 5.1, CR1 and CR1.1–CR1.5 done.** The game can be played start to finish and is wired into the
