@@ -33,7 +33,9 @@ counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migrat
 **CR3.3 done 2026-12-05** (F30): a tranche whose survey rounds are in `boards.json` stays in the build after a drop;
 `--write` with `--survey` never removes a survey round unless `--allow-removed`. Script only, no migration. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3.3_HANDOFF.md`.
-**Next:** S5 (Andrew's OK to go live).
+**S5 (2026-12-05):** sharing kit `docs/crowd-sourced-survey-sharing.md`, bar card `docs/crowd-sourced-survey-kit/`
+(`npm run crowd-sourced:qr-card`); batch C shipping, survey switch on. Handoff: `docs/crowd-sourced-plan_PHASE_S5_HANDOFF.md`.
+**Next:** Andrew shares the link; S6 two weeks after.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -1569,6 +1571,9 @@ Was: awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, appli
    check it in admin, then drop that respondent.
 4. Hand over to Andrew: send to the first 10, then post. Write the handoff with the date the link went out (S6 counts
    from it).
+
+**S5 as built (2026-12-05).** SurveyCircle dropped (it needs its code on a last page we don't have) and SurveySwap left
+out (student exchange). Reddit refuses automated reading, so its rules are Andrew's to check in each sidebar.
 
 ### S6 — Two-week check
 1. 14 days after the link went out: answers so far and per day, the date at this pace when tranche 1 is full (D100) and

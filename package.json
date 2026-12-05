@@ -54,6 +54,7 @@
     "crowd-sourced:suggest": "node --env-file=.env.local --import tsx scripts/crowd-sourced-build-boards.cjs --suggest",
     "crowd-sourced:import": "node --env-file=.env.local --conditions react-server --import tsx scripts/crowd-sourced-build-boards.cjs --import",
     "crowd-sourced:survey-questions": "node --import tsx scripts/crowd-sourced-survey-questions.cjs",
+    "crowd-sourced:qr-card": "node scripts/render-ask-qr-card.cjs",
     "crowd-sourced:survey-export": "node --env-file=.env.local --conditions react-server --import tsx scripts/crowd-sourced-survey-export.cjs",
     "test:crowd-survey-sql": "node scripts/test-crowd-survey-sql.cjs",
     "crowd-sourced:judge-gate": "node --env-file=.env.local --import tsx scripts/crowd-sourced-judge-gate.cjs",
