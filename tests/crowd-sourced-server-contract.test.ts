@@ -171,7 +171,9 @@ describe("the crowd's animation", () => {
   it("is loaded only by this game", () => {
     expect(shipped.length).toBeGreaterThan(9);
     const users = code.filter((f) => read(f).includes("components/crowd-sourced/fx/"));
-    expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual([]);
+    // And the bar's TV, which loads it only when it has a game to show (Phase 15, D92).
+    expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual(["components/venue-screen/CrowdSourcedTvScreen.tsx"]);
+    expect(read("components/venue-screen/VenueScreenClient.tsx")).toMatch(/dynamic\(\(\) => import\("@\/components\/venue-screen\/CrowdSourcedTvScreen"\)/);
     // From the TV's effects it takes the frame timer and nothing else.
     for (const f of fx) expect([...read(f).matchAll(/from "(@\/components\/venue-screen[^"]*)"/g)].map((m) => m[1]).filter((x) => !x.endsWith("/fxQuality")), f).toEqual([]);
   });
@@ -214,7 +216,10 @@ describe("hidden answers", () => {
   });
 
   it("what a player sees is built only by view.ts", () => {
-    expect(containing(/\b(publicView|seatView)\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
+    expect(containing(/\bseatView\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
+    // The bar's TV gets the public view and nothing more (Phase 15, D89).
+    expect(containing(/\bpublicView\(/)).toEqual(["lib/crowdSourced/server/service.ts", "lib/crowdSourced/server/tv.ts"]);
+    expect(read("lib/crowdSourced/server/tv.ts")).not.toMatch(/seatView|suggestions|channel_?[kK]ey|\.\.\.(game|row)\b(?!\.)/);
     // The stored state goes to the engine, the store and the views, and into no answer or message.
     expect(read("lib/crowdSourced/server/service.ts")).not.toMatch(/body: \{[^}]*\bstate\b|\.\.\.state\b(?!\.)|\.\.\.game\b(?!, suggestions)/);
   });

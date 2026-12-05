@@ -15,7 +15,7 @@ import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { selectBoards } from "@/lib/crowdSourced/selectBoards";
 import { judgeDeps } from "@/lib/crowdSourced/server/judging";
 import {
-  commitGame, createGameRow, findGame, loadGame, readLobbies, readStartData, saveSuggestions, touchGame,
+  commitGame, createGameRow, findGame, loadGame, readLobbies, readStartData, saveSuggestions, setShowOnTv, touchGame,
   type CommitOutcome, type Load, type LoadedGame, type Lobbies, type SeatChange,
 } from "@/lib/crowdSourced/server/store";
 import { payGame } from "@/lib/crowdSourced/server/points";
@@ -95,7 +95,8 @@ const payloadOf = (
   game: LoadedGame,
   state: GameState,
   seatId: string | null,
-  extra: Pick<GamePayload, "changed" | "reason">,
+  /** `showOnTv`: what was saved just now, newer than the read. */
+  extra: Pick<GamePayload, "changed" | "reason"> & Partial<Pick<GamePayload, "showOnTv">>,
 ): GamePayload => {
   const me = seatId ? seatView(state, seatId, game.suggestions ?? EMPTY_SUGGESTIONS) : null;
   return {
@@ -108,6 +109,7 @@ const payloadOf = (
       game: gameChannel(game.channelKey),
       team: me && state.phase !== "lobby" ? teamChannel(game.teamChannelKeys[me.team]) : null,
     },
+    showOnTv: game.showOnTv,
     ...extra,
   };
 };
@@ -438,6 +440,21 @@ export const act = async (userId: string, gameId: string, action: Action): Promi
     },
   });
   return finish(gameId, seatId || null, applied);
+};
+
+/**
+ * Whoever opened the lobby puts the game on the bar's TV or keeps it off (docs/crowd-sourced-plan.md D90). Only before
+ * it starts. Not a move in the game, so the engine isn't asked and nobody else's phone is told.
+ */
+export const showOnTv = async (userId: string, gameId: string, show: boolean): Promise<Result<GamePayload>> => {
+  const read = await openAs(gameId, userId);
+  if (!read.ok) return read;
+  const { game, state } = read;
+  if (!game.seatId || state.hostSeatId !== game.seatId) return fail(403, "not_host");
+  if (state.phase !== "lobby") return fail(409, "started");
+  await requirePresence(userId, game.seatVenueId);
+  if (game.showOnTv !== show && !(await setShowOnTv(gameId, show))) return fail(409, "over");
+  return { ok: true, body: payloadOf(gameId, game, state, game.seatId, { changed: game.showOnTv !== show, showOnTv: show }) };
 };
 
 export const suggest = async (

@@ -1,3 +1,4 @@
+import { tvPollMs } from "@/lib/crowdSourced/tv";
 import { isTvCarouselSlideId, type TvCarouselSlideId } from "@/lib/tvCarousel";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
@@ -7,9 +8,11 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel`: idle with every carousel slide filled (NFL Sunday board)
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
+ * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
  */
 export type VenueScreenDebugMode =
   | VenueScreenState["mode"]
+  | "crowd-sourced-night"
   | "pregame-hour"
   | "carousel"
   | "carousel-weeknight"
@@ -31,6 +34,8 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "live-trivia",
   "live-trivia-pregame",
   "category-blitz",
+  "crowd-sourced",
+  "crowd-sourced-night",
   "idle",
   "pregame-hour",
   "carousel",
@@ -39,7 +44,8 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
 ];
 
 /**
- * Launch content (docs/fire-tv-app-plan.md D21, D26): every display shows Live Trivia and the idle carousel only.
+ * Launch content (docs/fire-tv-app-plan.md D21, D21a, D26): every display shows Live Trivia, the idle carousel and, where
+ * its own switches allow, Crowd Sourced (docs/crowd-sourced-plan.md Phase 15).
  * Category Blitz, Super Bowl Squares and March Madness stay built but off, on the TV app and the Silk Display URL
  * alike, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes on the
  * Prizes slide. Reserved phase R2 turns this on, only when Andrew says go.
@@ -92,6 +98,8 @@ export function getVenueScreenPollIntervalMs(state: VenueScreenState): number {
   if (state.mode === "category-blitz") {
     return state.categoryBlitz.phase === "round" ? 1_000 : 4_000;
   }
+  // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase.
+  if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced);
   // Squares re-reads the board server-side at most every 15 s, so polling faster only repeats it.
   if (state.mode === "squares") return 15_000;
   // March Madness results land at most every couple of minutes (the bracket sync's pace).

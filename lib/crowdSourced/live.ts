@@ -48,6 +48,8 @@ export interface GamePayload extends GameBroadcast {
   me: SeatView | null;
   /** The game's channel, and once the game has started this player's team's. Teams can change until then. */
   channels: { game: string; team: string | null };
+  /** The bar's TV may show this game (Phase 15). Only the host changes it, in the lobby. */
+  showOnTv: boolean;
   /** False when the request changed nothing; `reason` says why. */
   changed: boolean;
   reason?: RejectReason | "blocked";

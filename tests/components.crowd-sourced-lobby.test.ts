@@ -64,10 +64,11 @@ const join = (seatId: string, team: TeamId): GameEvent => ({ type: "join", seatI
 const lobbyOf = (...seats: [string, TeamId][]): GameState =>
   run(createGame({ seed: 1, nowMs: NOW }), ...seats.map(([id, team]) => join(id, team)));
 
-const payload = (state: GameState, seatId = "me"): GamePayload => ({
+const payload = (state: GameState, seatId = "me", showOnTv = true): GamePayload => ({
   ok: true,
   gameId: "g1",
   code: "KRVT",
+  showOnTv,
   view: publicView(state),
   people: Object.fromEntries(state.seats.map((s) => [s.id, { name: NAMES[s.id] }])),
   serverNowMs: NOW,
@@ -82,8 +83,8 @@ const ok = <T>(body: T) => ({ ok: true as const, body });
 const refuse = (code: string, extra: object = {}) => ({ ok: false as const, status: 409, code, payload: { code }, ...extra });
 
 const server = (state: GameState | null, mine = false) => {
-  const world = { state, mine };
-  const current = () => payload(world.state as GameState);
+  const world = { state, mine, tv: true };
+  const current = () => payload(world.state as GameState, "me", world.tv);
   const api = {
     lobbies: vi.fn(async () =>
       ok<LobbiesPayload>({
@@ -102,8 +103,9 @@ const server = (state: GameState | null, mine = false) => {
       return ok(current());
     }),
     view: vi.fn(async () => ok(current())),
-    act: vi.fn(async (_id: string, action: { type: string; team?: TeamId }) => {
+    act: vi.fn(async (_id: string, action: { type: string; team?: TeamId; show?: boolean }) => {
       const seatId = "me";
+      if (action.type === "tv") world.tv = action.show === true;
       if (action.type === "switch_team") world.state = run(world.state as GameState, { type: "switch_team", seatId, team: action.team as TeamId });
       if (action.type === "leave") {
         world.state = run(world.state as GameState, { type: "leave", seatId });
@@ -197,6 +199,26 @@ describe("getting in", () => {
     expect(screen.getAllByLabelText("Code K R V T").length).toBeGreaterThan(0);
     expect(screen.getByTitle("QR code to join")).toBeTruthy();
     expect(button("Both teams need a player").disabled).toBe(true);
+  });
+
+  it("whoever opened the lobby can keep the game off the bar's TV (Phase 15); nobody else sees the switch", async () => {
+    const { api } = server(null);
+    await show(api);
+    await tap("Start a game");
+    await tap(/^Regulars:/);
+    const tv = screen.getByRole("switch", { name: "Show on TV" });
+    expect(tv.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(tv);
+    await flush();
+    expect(api.act).toHaveBeenCalledWith("g1", { type: "tv", show: false });
+    expect(screen.getByRole("switch", { name: "Show on TV" }).getAttribute("aria-checked")).toBe("false");
+    cleanup();
+
+    const joiner = server(null);
+    await show(joiner.api);
+    await tap(/bigmike’s game/);
+    await tap(/^Walk-Ins:/);
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("takes a typed code, keeping only letters a code can hold", async () => {

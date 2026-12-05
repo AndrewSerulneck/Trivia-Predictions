@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
@@ -20,6 +21,7 @@ import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGo
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
+import { tvScreenKey } from "@/lib/crowdSourced/tv";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -33,6 +35,10 @@ import {
   type VenueScreenDebugMode,
   type VenueScreenPreviewSlide,
 } from "@/lib/venueScreenTiming";
+
+// Crowd Sourced brings the crowd's own engine: loaded only by a TV that has a game to show (docs/crowd-sourced-plan.md
+// Phase 15), never by the others.
+const CrowdSourcedTvScreen = dynamic(() => import("@/components/venue-screen/CrowdSourcedTvScreen"), { ssr: false });
 
 type VenueScreenClientProps = {
   venueId: string;
@@ -126,6 +132,8 @@ function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScr
       ? "Live Trivia"
       : state.mode === "category-blitz"
         ? "Category Blitz"
+        : state.mode === "crowd-sourced"
+        ? "Crowd Sourced"
         : state.mode === "squares"
           ? SQUARES_GAME_NAME
           : state.mode === "bracket"
@@ -234,6 +242,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
   if (state.mode === "category-blitz") {
     return `cb:${state.categoryBlitz.phase}:${state.categoryBlitz.roundId ?? "x"}`;
   }
+  if (state.mode === "crowd-sourced") return tvScreenKey(state.crowdSourced);
   if (state.mode === "squares") return `sq:${state.squares.phase}`;
   if (state.mode === "bracket") return `br:${state.bracket.key}`;
   return "idle";
@@ -407,8 +416,9 @@ export function VenueScreenClient({
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} />
-            {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered). */}
-            {introPlaying || state.mode === "idle" || state.mode === "live-trivia-pregame" || showsCornerQr ? null : (
+            {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered), and off
+                Crowd Sourced, whose crowd is the stage. */}
+            {state.mode === "crowd-sourced" ? null : introPlaying || state.mode === "idle" || state.mode === "live-trivia-pregame" || showsCornerQr ? null : (
               <StageTwinkles />
             )}
             <div
@@ -425,6 +435,11 @@ export function VenueScreenClient({
                     <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
                   ) : null}
                   {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+                </ScreenTransition>
+              ) : null}
+              {state.mode === "crowd-sourced" ? (
+                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "squares" ? (

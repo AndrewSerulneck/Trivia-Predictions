@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, secretBoards, seatPlayers, serverNow, startGame, uid, world,
+} from "./helpers/crowdSourcedServer";
+import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
+import { getCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
+import { tvFinish, tvPollMs, tvScreenKey, tvWords, type CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
+import type { PublicView } from "@/lib/crowdSourced/view";
+
+// Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15): the real read on the real SQL.
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabaseAdmin", async () => ({ supabaseAdmin: (await import("./helpers/crowdSourcedServer")).fakeAdmin }));
+
+const game = async (venue = "v1"): Promise<CrowdSourcedTvGame | null> => {
+  const tv = await getCrowdSourcedTv(venue);
+  if (tv && tv.kind !== "game") throw new Error("expected a game");
+  return tv;
+};
+
+beforeEach(async () => {
+  vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "true");
+  vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
+  vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "");
+  vi.stubEnv("SESSION_SECRET", "");
+  vi.stubEnv("VENUE_PRESENCE_ENFORCEMENT", "");
+  vi.stubEnv("CROWD_SOURCED_AI_JUDGE_OFF", "true");
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await openWorld();
+});
+afterEach(async () => {
+  await closeWorld();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("which game the TV shows", () => {
+  it("none before a game starts, and never another bar's", async () => {
+    const table = await seatPlayers([1], [2]);
+    expect(await game()).toBeNull();
+    await startGame(table);
+    expect((await game())?.gameId).toBe(table.id);
+    expect(await game("v2")).toBeNull();
+  });
+
+  it("the oldest started game keeps the screen until it is done", async () => {
+    const first = await seatPlayers([1], [2]);
+    const second = await seatPlayers([3], [4]);
+    await startGame(second);
+    await advanceClock(1_000);
+    await startGame(first);
+    await passTime(first, 1_000);
+    await passTime(second, 0);
+    expect((await game())?.gameId).toBe(second.id);
+  });
+
+  it("not a game everybody walked away from", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    await advanceClock(TV.seenWithinMs - 1_000);
+    expect((await game())?.gameId).toBe(table.id);
+    await advanceClock(2_000);
+    expect(await game()).toBeNull();
+  });
+
+  it("a finished game keeps the screen for its result, then lets it go", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    await runUntil(table, (v) => v.phase === "complete");
+    await query(`update crowd_sourced_seats set live = false where game_id = $1`, [table.id]);
+    const over = await game();
+    expect(over?.view.phase).toBe("complete");
+    expect(tvFinish(over as CrowdSourcedTvGame).title).toMatch(/win|Dead even/);
+    await advanceClock(TV.finalMs + 1_000);
+    expect(await game()).toBeNull();
+  });
+
+  it("a game called off is never shown", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    await query(`update crowd_sourced_games set phase = 'abandoned', ended_at = public.test_now() where id = $1`, [table.id]);
+    expect(await game()).toBeNull();
+  });
+});
+
+describe("Show on TV", () => {
+  it("is on unless the host turns it off, in the lobby", async () => {
+    const table = await seatPlayers([1], [2]);
+    expect((await api.view(1, table.id)).body.showOnTv).toBe(true);
+    expect((await api.act(2, table.id, { type: "tv", show: false })).body.code).toBe("not_host");
+    const off = await api.act(1, table.id, { type: "tv", show: false });
+    expect(off.status).toBe(200);
+    expect(off.body.showOnTv).toBe(false);
+    expect((await api.view(2, table.id)).body.showOnTv).toBe(false);
+    await startGame(table);
+    expect(await game()).toBeNull();
+    expect((await api.act(1, table.id, { type: "tv", show: true })).body.code).toBe("started");
+  });
+
+  it("is refused without a yes or no", async () => {
+    const table = await seatPlayers([1], [2]);
+    expect((await api.act(1, table.id, { type: "tv", show: "yes" })).status).toBe(400);
+  });
+});
+
+describe("what the TV is told", () => {
+  it("the public view and names only: no hidden answer, source, code or channel", async () => {
+    const table = await seatPlayers([1, 3], [2]);
+    await startGame(table);
+    const tv = await game();
+    const sent = JSON.stringify(tv);
+    for (const board of await secretBoards(table.id)) {
+      for (const answer of board.answers) expect(sent).not.toContain(`"${answer.label}"`);
+    }
+    const [row] = await query<{ code: string; channel_key: string }>(`select code, channel_key from crowd_sourced_games where id = $1`, [table.id]);
+    expect(sent).not.toContain(row.code);
+    expect(sent).not.toContain(row.channel_key);
+    expect(sent).not.toMatch(/SECRETSOURCE|suggestions|seed/);
+    expect(Object.values(tv?.people ?? {}).map((p) => p.name).sort()).toEqual(["Player 1", "Player 2", "Player 3"]);
+  });
+
+  it("marks nobody present and changes nothing", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const before = await query(`select g.version, s.last_seen_at from crowd_sourced_games g join crowd_sourced_seats s on s.game_id = g.id order by s.seat_id`);
+    await advanceClock(5_000);
+    await game();
+    expect(await query(`select g.version, s.last_seen_at from crowd_sourced_games g join crowd_sourced_seats s on s.game_id = g.id order by s.seat_id`)).toEqual(before);
+  });
+
+  it("speaks to the room, never to one player", async () => {
+    const table = await seatPlayers([1, 3], [2, 4]);
+    await startGame(table);
+    const seen: string[] = [];
+    let view: PublicView = (await api.view(1, table.id)).body.view;
+    for (let guard = 0; guard < 120 && view.phase !== "complete"; guard += 1) {
+      const tv = await game();
+      if (tv) {
+        const words = tvWords(tv);
+        if (words) seen.push(words.headline, words.sub);
+        expect(tvScreenKey(tv)).not.toContain(tv.view.phaseKey);
+        expect(tvPollMs(tv)).toBeGreaterThanOrEqual(TV.pollMs);
+      }
+      view = await runUntil(table, (v) => v.version > view.version);
+    }
+    expect(seen.length).toBeGreaterThan(20);
+    for (const line of seen) expect(line).not.toMatch(/\b(you|your|you’re|You|Your|You’re)\b|Locked in/);
+  });
+});
+
+describe("the switches", () => {
+  it("off everywhere: the TV reads nothing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    const table = await seatPlayers([1], [2]).catch(() => null);
+    expect(table).toBeTruthy();
+    world.calls = [];
+    expect(await getCrowdSourcedTv("v1")).toBeNull();
+    expect(world.calls).toEqual([]);
+  });
+
+  it("a hidden bar shows it only on rehearsal, like its phones", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "true");
+    const table = await seatPlayers([30], [31]);
+    await startGame(table);
+    expect((await game("hidden"))?.gameId).toBe(table.id);
+    vi.stubEnv("CROWD_SOURCED_REHEARSAL_ENABLED", "");
+    expect(await game("hidden")).toBeNull();
+  });
+});
+
+describe("a game night", () => {
+  const MIN = 60_000;
+  const schedule = async (startInMs: number): Promise<void> => {
+    const start = Math.floor(((await serverNow()) + startInMs) / 1000) * 1000;
+    await world.db?.exec(`reset role`);
+    await query(
+      `insert into crowd_sourced_schedules (id, venue_id, title, start_time, timezone, recurring_type, window_minutes)
+       values ($1, 'v1', 'Game night', to_timestamp($2::bigint / 1000.0), 'America/New_York', 'none', $3)`,
+      [uid(9001), start, NIGHT.windowMinutes],
+    );
+    await world.db?.exec(`set role service_role`);
+  };
+  const sit = async (n: number): Promise<void> => {
+    const { POST } = await import("@/app/api/crowd-sourced/night/route");
+    await POST(api.raw.post({ userId: uid(n), type: "sit", team: null }));
+  };
+
+  it("comes first, as names and totals; only with the prize switch", async () => {
+    const pickup = await seatPlayers([1], [2]);
+    await startGame(pickup);
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "true");
+    await schedule(5 * MIN);
+    await sit(5);
+    await sit(6);
+    const tv = await getCrowdSourcedTv("v1");
+    expect(tv?.kind).toBe("night");
+    if (tv?.kind !== "night") return;
+    expect(tv.phase).toBe("waiting");
+    expect(tv.teams.map((t) => t.players)).toEqual([["Player 5"], ["Player 6"]]);
+    expect(JSON.stringify(tv)).not.toMatch(/memberId|gameId|seed|channel/);
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
+    expect((await game())?.gameId).toBe(pickup.id);
+  });
+});

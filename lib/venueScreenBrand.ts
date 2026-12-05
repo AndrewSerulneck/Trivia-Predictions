@@ -13,7 +13,7 @@
 // (The screen previously used emerald for Category Blitz, which did not match
 // the brand's Blitz identity — these tokens are the source of truth now.)
 
-export type VenueScreenMode = "live-trivia" | "category-blitz" | "squares" | "bracket" | "idle";
+export type VenueScreenMode = "live-trivia" | "category-blitz" | "crowd-sourced" | "squares" | "bracket" | "idle";
 
 /**
  * Shared framer-motion easing curve for the venue TV's Tv*.tsx panels — a
@@ -93,6 +93,19 @@ const CATEGORY_BLITZ_THEME: VenueScreenTheme = {
   accentBorder: "rgba(240,171,252,0.28)",
 };
 
+// Crowd Sourced: the game's wine stage and one lime accent (docs/crowd-sourced-plan.md D20).
+const CROWD_SOURCED_THEME: VenueScreenTheme = {
+  stageGradient:
+    "radial-gradient(120% 90% at 8% 0%, rgba(92,20,64,0.55), transparent 50%), radial-gradient(120% 90% at 100% 100%, rgba(92,20,64,0.40), transparent 46%), linear-gradient(135deg, #020617 0%, #1a0714 48%, #0a0310 100%)",
+  ambientA: "rgba(92,20,64,0.50)",
+  ambientB: "rgba(190,242,100,0.10)",
+  accent: "#BEF264",
+  accentSoft: "#FFF1C9",
+  glow: "#BEF264",
+  accentTint: "rgba(190,242,100,0.12)",
+  accentBorder: "rgba(190,242,100,0.30)",
+};
+
 const IDLE_THEME: VenueScreenTheme = {
   stageGradient:
     "radial-gradient(120% 90% at 12% 0%, rgba(6,182,212,0.20), transparent 48%), radial-gradient(120% 90% at 100% 100%, rgba(245,158,11,0.16), transparent 46%), linear-gradient(135deg, #020617 0%, #0a1428 52%, #020617 100%)",
@@ -133,6 +146,7 @@ const BRACKET_THEME: VenueScreenTheme = {
 const THEMES: Record<VenueScreenMode, VenueScreenTheme> = {
   "live-trivia": LIVE_TRIVIA_THEME,
   "category-blitz": CATEGORY_BLITZ_THEME,
+  "crowd-sourced": CROWD_SOURCED_THEME,
   squares: SQUARES_THEME,
   bracket: BRACKET_THEME,
   idle: IDLE_THEME,
