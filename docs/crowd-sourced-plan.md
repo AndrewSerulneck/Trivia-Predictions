@@ -14,6 +14,9 @@ Migration `20261205160000_crowd_survey.sql` **applied to production** and checke
 read). Committed on `feat/crowd-sourced` (built on `feat/crowd-sourced-survey`, then fast-forwarded); not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
 **S0 done 2026-12-05:** Andrew made no edits and said the questions are final; sheet checked (D99 met).
 **S2 done 2026-12-05:** Andrew chose look A (wine stage) and kept every moment and word (D106, D107).
+**S3 done 2026-12-05 (the survey page):** `/ask` built from look A with every moment and word, share button and link
+preview picture; checked in a browser against the real routes and SQL; not on a real phone yet. Committed on
+`feat/crowd-sourced`, not pushed; still behind the switch. Handoff: `docs/crowd-sourced-plan_PHASE_S3_HANDOFF.md`.
 **Next:** S3 (survey page build). S4 (admin) can start now.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
@@ -232,7 +235,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S0** | Agent proposes the tranches (D100); Andrew reads and edits all 972 questions and the tranche numbers; then an agent checks the sheet, refreshes the readable list and commits | Agent, then Andrew, then agent | Sonnet 5.5 / medium | Picking tranche 1 (which 50 questions people will agree on, a spread of topics) is judgment, and a hand-edited spreadsheet breaks in quiet ways (shifted columns, duplicates, banned words); no code | Nothing (beside S1–S4) |
 | **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
 | **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK. **Done 2026-12-05** (look A, D106, D107) | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
-| **S3** | Survey page: build it with the reward animations, share button, link preview picture | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
+| **S3** | Survey page: build it with the reward animations, share button, link preview picture. **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
 | **CR3** | Code review of S1–S4 | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3 and its fixes; S0 done |
@@ -1369,6 +1372,13 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
 6. **Tests:** whole flow with mocked routes, skip, each reward moment fires once per answer and can be skipped, 10 more, share fallback, the text-size floor contract, 289 px, no ads,
    signed out on both hosts. Browser-test from a scratchpad clone with no `.env.local`. Measure the page's JavaScript
    (target under 60 KB gzipped beyond the shared bundle).
+
+**S3 as built (2026-12-05).** `app/ask/page.tsx` (static) over `components/ask/`; words and the counts-to-words rule in
+`lib/crowdSourced/survey/page.ts`. It waits 1.6 s between sends, because the server quietly drops anything sooner.
+`/ask` has no site shell, no sign-in redirect and no app banner. Link preview:
+`public/brand/web/ask-link-preview-v1.png` (`npm run brand:ask-preview`; new art, new file name). 11.2 KB gzipped of
+JavaScript beyond the shared bundle. Cost: a visit calls no function; a sitting is 11 requests. Choices made and what is
+unverified: S3 handoff.
 
 ### S4 — Admin progress and into rounds
 1. **Admin** (desktop admin, beside the game's panel, D65): each tranche's progress (answers against its total, which

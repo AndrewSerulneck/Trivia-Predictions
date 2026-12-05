@@ -392,6 +392,30 @@ export const VENUE_LOCATION = {
   editAction: "mt-3 h-[48px] min-h-[48px] w-full rounded-xl bg-ht-cyan-400 px-4 text-sm font-black text-slate-950 transition hover:bg-ht-cyan-300 active:bg-ht-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ht-cyan-500 disabled:opacity-60",
 } as const;
 
+/**
+ * The public survey page (/ask): the S2 mockup's look A, "wine stage" (docs/crowd-sourced-plan.md S3, D106). The `!`s
+ * beat the dark app's element-level button and input styles in app/globals.css.
+ */
+export const SURVEY_THEME = {
+  page:    "bg-[#2A0A20] text-[#FFF8E7]",
+  panel:   "!border-0 !rounded-[20px] bg-[#22081A]",
+  muted:   "text-[#E7C9D8]",
+  accent:  "text-[#BEF264]",
+  error:   "text-[#FCA5A5]",
+  field:   "!rounded-[14px] !border !border-[#FFF8E73D] bg-[#FFF8E712] text-[#FFF8E7] placeholder:!text-[#FFF8E78C] focus:!border-[#FFF8E73D] focus:!shadow-none focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#BEF264]",
+  primary: "!border-0 bg-[#BEF264] text-[#1A2E05] !font-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8E7]",
+  outline: "!border !border-[#FFF8E73D] bg-transparent text-[#FFF8E7] !font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BEF264]",
+  quiet:   "!border-0 bg-transparent text-[#E7C9D8] !font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BEF264]",
+  dot:     { off: "bg-[#FFF8E73D]", answered: "bg-[#BEF264]", skipped: "bg-[#E7C9D8]" },
+  toast:   "bg-slate-50 text-slate-900",
+  ring:    "border-[#BEF264]",
+  /** Canvas colours (components/ask/scene.ts). */
+  canvas:  {
+    top: "#5C1440", bottom: "#22081A", figures: ["#8C4A70", "#7A3B5E", "#9A5A7E"], lit: "#BEF264", you: "#FFFFFF",
+    cream: "#FFF1C9", pink: "#F9A8D4", beam: "255,241,201",
+  },
+} as const;
+
 /** Partner Results uses the existing brand cyan palette, with neutral supporting details.
  * See design-system/hightop-challenge-design-system/project/colors_and_type.css. */
 export const RESULTS_THEME = {

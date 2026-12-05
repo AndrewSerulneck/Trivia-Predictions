@@ -91,6 +91,10 @@ export function AuthNavigationGuard() {
     if (isVenueScreenPath(currentPath) || isVenueDisplayPath(currentPath)) {
       return;
     }
+    // The public survey page (docs/crowd-sourced-plan.md S3): a signed-in player who opens the link stays on it.
+    if (currentPath === "/ask") {
+      return;
+    }
     // Admin is protected by dedicated admin auth; never apply venue/session redirects here.
     if (currentPath.startsWith("/admin")) {
       return;

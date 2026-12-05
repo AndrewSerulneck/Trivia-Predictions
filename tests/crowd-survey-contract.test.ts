@@ -14,7 +14,7 @@ const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.tes
 const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
-  ...ROUTES, ...files("app/ask"), ...files("lib/crowdSourced/survey"),
+  ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
   "lib/crowdSourced/server/survey.ts", "lib/crowdSourced/server/surveyHttp.ts", "lib/crowdSourced/server/surveyService.ts",
 ];
 
@@ -69,5 +69,41 @@ describe("the routes", () => {
     const bodies = [...service.matchAll(/respond\(\d{3}, ([^;]*)\)/g)].map((m) => m[1]);
     expect(bodies.length).toBeGreaterThan(5);
     for (const body of bodies) expect(body).not.toMatch(/\banswer\b|normalized|\.answers?\b/);
+  });
+});
+
+// S3: the page itself.
+describe("the page", () => {
+  it("takes its questions from the server only", () => {
+    for (const file of [...files("components/ask"), "app/ask/page.tsx", "lib/crowdSourced/survey/page.ts"]) {
+      expect(read(file), file).not.toMatch(/server\/|survey-questions|data\/crowd-sourced|supabase/);
+    }
+  });
+
+  it("has a link preview picture of the right size, with a name that can be cached forever", async () => {
+    const { metadata } = await import("@/app/ask/page");
+    expect(metadata.title).toEqual({ absolute: "Type the first thing that pops into your head!" });
+    expect(metadata.description).toBe("Help build our next game by answering survey questions.");
+    const [picture] = metadata.openGraph?.images as { url: string; width: number; height: number }[];
+    expect(picture.url).toMatch(/^\/brand\/web\/ask-link-preview-v\d+\.png$/);
+    const png = readFileSync(`public${picture.url}`);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([picture.width, picture.height]);
+    expect([picture.width, picture.height]).toEqual([1200, 630]);
+  });
+
+  it("is nobody's but its own: no site shell, no sign-in redirect, no app banner", async () => {
+    expect(read("components/ui/AppShell.tsx")).toMatch(/\n  "\/ask",\n/);
+    for (const file of ["components/auth/AuthNavigationGuard.tsx", "components/auth/LoginStuckStateBreaker.tsx"]) {
+      expect(read(file), file).toContain('currentPath === "/ask"');
+    }
+    const { isPlayerPromotionPath } = await import("@/lib/appStorePromotion");
+    expect(isPlayerPromotionPath("/ask")).toBe(false);
+    expect(isPlayerPromotionPath("/asking")).toBe(true);
+  });
+
+  it("is linked from nowhere else in the site, so never from inside the app", () => {
+    const own = new Set([...files("app/ask"), ...files("components/ask"), "lib/crowdSourced/survey/page.ts"]);
+    const links = code.filter((f) => !own.has(f) && /(href=|push\(|replace\(|marketingHref\(|gameHref\()\s*["'`{]*\/ask["'`?/]/.test(read(f)));
+    expect(links).toEqual([]);
   });
 });

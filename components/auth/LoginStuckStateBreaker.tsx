@@ -25,6 +25,10 @@ export function LoginStuckStateBreaker() {
       if (isVenueScreenPath(currentPath) || isVenueDisplayPath(currentPath)) {
         return;
       }
+      // The public survey page (docs/crowd-sourced-plan.md S3) isn't part of signing in.
+      if (currentPath === "/ask") {
+        return;
+      }
       // Never force redirect while user is on join/login routes.
       if (currentPath === "/" || currentPath === "/join" || currentPath.startsWith("/coming-soon")) {
         return;

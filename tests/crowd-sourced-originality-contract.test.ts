@@ -19,7 +19,7 @@ const OURS = [
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
   // The survey page (S1): its routes, page and scripts, and the questions it publishes.
-  "app/api/ask", "app/ask", "scripts/crowd-sourced-survey-questions.cjs", "scripts/test-crowd-survey-sql.cjs",
+  "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/crowd-sourced-survey-questions.cjs", "scripts/test-crowd-survey-sql.cjs",
   "data/crowd-sourced/survey-questions.json",
 ];
 const BANNED = [
