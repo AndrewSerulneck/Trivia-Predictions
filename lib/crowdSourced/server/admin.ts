@@ -77,6 +77,18 @@ const readOverview = async (nowMs: number): Promise<CrowdSourcedAdminOverview> =
   };
 };
 
+/** Which of these questions are rounds in the game now, counted from at least `people` people (the survey panel). */
+export const countRoundsInGame = async (ids: readonly string[], people: number): Promise<Set<string>> => {
+  const found = new Set<string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const rows = ok(
+      await db().from("crowd_sourced_boards").select("id").eq("active", true).gte("people", people).in("id", ids.slice(i, i + 200)),
+    ) as { id: string }[];
+    for (const row of rows) found.add(row.id);
+  }
+  return found;
+};
+
 export type AdminResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
 const guarded = async <T>(work: () => Promise<AdminResult<T>>): Promise<AdminResult<T>> => {

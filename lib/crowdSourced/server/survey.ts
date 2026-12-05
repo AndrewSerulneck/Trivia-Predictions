@@ -2,14 +2,17 @@ import "server-only";
 
 import { randomInt } from "node:crypto";
 import publishedQuestions from "@/data/crowd-sourced/survey-questions.json";
+import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
 import { rpc } from "@/lib/crowdSourced/server/store";
+import type { SurveyAnswerPage, SurveyChain, SurveySource, SurveyStatusChange } from "@/lib/crowdSourced/survey/adminTypes";
 import type { SurveyCounts } from "@/lib/crowdSourced/survey/pick";
 import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 
-// The survey page's only database access (docs/crowd-sourced-plan.md S1). Every call is one function in
-// 20261205160000_crowd_survey.sql; nothing here decides anything. The questions come only from the sheet, through
-// survey-questions.json (`npm run crowd-sourced:survey-questions`); this is the one file that reads it.
+// The survey page's only database access (docs/crowd-sourced-plan.md S1, S4). Every call is one function in
+// 20261205160000_crowd_survey.sql or 20261205180000_crowd_survey_admin.sql; nothing here decides anything. The questions
+// come only from the sheet, through survey-questions.json (`npm run crowd-sourced:survey-questions`); this is the one
+// file that reads it.
 
 export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = publishedQuestions as SurveyQuestion[];
 
@@ -90,4 +93,56 @@ export const saveAnswer = async (input: {
     p_min_gap_ms: RULES.minAnswerMs,
     p_minute_max: RULES.respondentPerMinute,
     p_day_max: RULES.respondentPerDay,
+  });
+
+// ── Admin and export (S4) ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** People per question, read now: the admin and the export must see a drop at once, not the picker's cached counts. */
+export const readSurveyCountsNow = async (): Promise<SurveyCounts> =>
+  (await rpc<Record<string, number> | null>("crowd_survey_counts", {})) ?? {};
+
+export interface SurveyTotals {
+  ok: number;
+  dropped: number;
+  firstAt: string | null;
+  recent: number;
+  sources: SurveySource[];
+  generations: { generation: number; people: number }[];
+  chains: SurveyChain[];
+}
+
+const CHAINS_SHOWN = 10;
+const SOURCES_SHOWN = 100;
+
+export const readSurveyTotals = (): Promise<SurveyTotals> =>
+  rpc<SurveyTotals>("crowd_survey_overview", { p_chains: CHAINS_SHOWN, p_sources: SOURCES_SHOWN });
+
+/** The database takes at most 100 questions a call; half that keeps each answer small. */
+const GROUPED_AT_ONCE = 50;
+
+/** Counting people's answers to these questions, a batch at a time, never the whole table at once. */
+export const readSurveyGroups = async (questionIds: readonly string[]): Promise<SurveyGroups> => {
+  let groups: SurveyGroups = {};
+  for (let i = 0; i < questionIds.length; i += GROUPED_AT_ONCE) {
+    const batch = await rpc<SurveyGroups>("crowd_survey_grouped", { p_question_ids: questionIds.slice(i, i + GROUPED_AT_ONCE) });
+    groups = { ...groups, ...batch };
+  }
+  return groups;
+};
+
+export const readSurveyAnswerPage = async (questionId: string, page: number, pageSize: number): Promise<SurveyAnswerPage> => {
+  const found = await rpc<Omit<SurveyAnswerPage, "pageSize">>("crowd_survey_question_answers", {
+    p_question_id: questionId,
+    p_offset: (page - 1) * pageSize,
+    p_limit: pageSize,
+  });
+  return { ...found, pageSize };
+};
+
+export const writeSurveyStatus = (change: SurveyStatusChange): Promise<{ matched: boolean; changed: number }> =>
+  rpc<{ matched: boolean; changed: number }>("crowd_survey_set_status", {
+    p_status: change.status,
+    p_code: "code" in change ? change.code : null,
+    p_source: "source" in change ? change.source : null,
+    p_by_source: !("code" in change),
   });
