@@ -1,8 +1,10 @@
 # Crowd Sourced: survey questions
 
-Ask the first 35 first. They cover four games. Type results into [starter-questions.csv](../data/crowd-sourced/starter-questions.csv).
+All 972 questions (887 standard, 85 spicy). This page is for reading. To change a question, edit
+[starter-questions.csv](../data/crowd-sourced/starter-questions.csv); this page is refreshed from it (plan §13, S0).
 
-Ask each person for **one short answer** per question, and don't show them anyone else's.
+The survey page asks every question in a random order for each person until 100 people have answered it, so the
+groupings below no longer set an order.
 
 ## Ask these first
 
