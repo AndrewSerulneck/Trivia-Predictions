@@ -98,6 +98,10 @@ export const answerSurvey = async (request: Request, { body, key, now }: SurveyR
   // Sooner than a person could read the question: refused, quietly, with nothing to learn from.
   if (!skip && now - sitting.at < RULES.minAnswerMs) return respond(200, { ok: true });
 
+  // Last before the save, so a request that could save nothing doesn't use the address's day (D109).
+  const stop = await limited(request, ["crowdSurveyAnswerIpDay"]);
+  if (stop) return stop;
+
   const saved = await saveAnswer({ hash, questionId, answer, normalized, flagged: answer !== null && checkContent(answer) === "blocked" });
   switch (saved.status) {
     case "unknown":

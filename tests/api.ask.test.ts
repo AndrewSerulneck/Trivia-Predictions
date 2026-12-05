@@ -11,14 +11,21 @@ const sql = require("../scripts/test-crowd-survey-sql.cjs") as {
   advanceClock: (db: PGlite, ms: number) => Promise<unknown>;
 };
 
-const world = { db: null as PGlite | null, limited: false, calls: [] as string[] };
+// `claims`: the limiter's ledger, rows per hashed address and bucket. Windows don't expire here.
+const world = { db: null as PGlite | null, limited: false, calls: [] as string[], claims: new Map<string, number>() };
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabaseAdmin", () => ({
   supabaseAdmin: {
     rpc: async (name: string, args: Record<string, unknown>) => {
       world.calls.push(name);
-      if (name === "claim_signup_attempt") return { data: [{ allowed: !world.limited, retry_after_seconds: 30 }], error: null };
+      if (name === "claim_signup_attempt") {
+        const hash = String(args.p_ip_hash);
+        const used = world.claims.get(hash) ?? 0;
+        const allowed = !world.limited && used < Number(args.p_max);
+        if (allowed) world.claims.set(hash, used + 1);
+        return { data: [{ allowed, retry_after_seconds: allowed ? 0 : 30 }], error: null };
+      }
       try {
         const data = await sql.call(world.db as PGlite, name, JSON.parse(JSON.stringify(args)) as Record<string, unknown>);
         return { data: JSON.parse(JSON.stringify(data)), error: null };
@@ -33,6 +40,7 @@ const { POST: start } = await import("@/app/api/ask/start/route");
 const { POST: answerRoute } = await import("@/app/api/ask/answer/route");
 const { POST: next } = await import("@/app/api/ask/next/route");
 const { forgetSurveyCounts, SURVEY_QUESTIONS } = await import("@/lib/crowdSourced/server/survey");
+const { hashRequesterIp } = await import("@/lib/rateLimit");
 
 let clock = Date.parse("2026-12-10T20:00:00Z");
 const tick = async (ms: number): Promise<void> => {
@@ -40,25 +48,28 @@ const tick = async (ms: number): Promise<void> => {
   await sql.advanceClock(world.db as PGlite, ms);
 };
 
-const post = (body: unknown, cookie?: string, contentType = "application/json"): Request =>
+const ADDRESS = "203.0.113.9";
+const OTHER_ADDRESS = "198.51.100.4";
+const post = (body: unknown, cookie?: string, contentType = "application/json", address = ADDRESS): Request =>
   new Request("https://hightopchallenge.com/api/ask/x", {
     method: "POST",
-    headers: { "content-type": contentType, "x-forwarded-for": "203.0.113.9", ...(cookie ? { cookie: `tp_ask=${cookie}` } : {}) },
+    headers: { "content-type": contentType, "x-forwarded-for": address, ...(cookie ? { cookie: `tp_ask=${cookie}` } : {}) },
     body: JSON.stringify(body),
   });
 
 interface Served { ok: boolean; code: string; answered: number; questions: { id: string; question: string }[]; sitting: string }
 
 /** A new person: their cookie and first sitting. */
-const newPerson = async (body: Record<string, unknown> = {}): Promise<{ cookie: string; served: Served }> => {
-  const response = await start(post({ adult: true, ...body }));
+const newPerson = async (body: Record<string, unknown> = {}, address = ADDRESS): Promise<{ cookie: string; served: Served }> => {
+  const response = await start(post({ adult: true, ...body }, undefined, "application/json", address));
   expect(response.status).toBe(200);
   const cookie = /tp_ask=([^;]+)/.exec(response.headers.get("set-cookie") ?? "")?.[1] ?? "";
   return { cookie, served: (await response.json()) as Served };
 };
 
-const answer = async (cookie: string, sitting: string, questionId: string, text: string | null, extra: object = {}) => {
-  const response = await answerRoute(post({ sitting, questionId, ...(text === null ? { skip: true } : { answer: text }), ...extra }, cookie));
+const answer = async (cookie: string, sitting: string, questionId: string, text: string | null, extra: object = {}, address = ADDRESS) => {
+  const body = { sitting, questionId, ...(text === null ? { skip: true } : { answer: text }), ...extra };
+  const response = await answerRoute(post(body, cookie, "application/json", address));
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 };
 
@@ -77,6 +88,7 @@ beforeEach(async () => {
   vi.spyOn(Date, "now").mockImplementation(() => clock);
   world.limited = false;
   world.calls = [];
+  world.claims.clear();
   forgetSurveyCounts();
   await world.db?.exec("truncate crowd_survey_answers, crowd_survey_progress, crowd_survey_respondents");
 });
@@ -169,6 +181,51 @@ describe("start", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toBeNull();
     expect(await rows("select * from crowd_survey_respondents")).toEqual([]);
+  });
+});
+
+// CR3.1 (F28): one address can't fill a tranche on its own. D109.
+describe("limits by address", () => {
+  const spend = (bucket: "crowdSurveyAnswerIpDay" | "crowdSurveyStartIpDay", used: number): void => {
+    world.claims.set(hashRequesterIp(bucket, ADDRESS), used);
+  };
+
+  it("takes 2,000 answers and skips a day from one address, and a second address still saves", async () => {
+    const a = await newPerson();
+    const b = await newPerson({}, OTHER_ADDRESS);
+    spend("crowdSurveyAnswerIpDay", 1_999);
+    await tick(2000);
+    expect((await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "Last one")).body).toMatchObject({ ok: true, total: 1 });
+    await tick(2000);
+    const limited = { status: 429, body: { ok: false, code: "limited" } };
+    expect(await answer(a.cookie, a.served.sitting, a.served.questions[1].id, "Too many")).toEqual(limited);
+    expect(await answer(a.cookie, a.served.sitting, a.served.questions[2].id, null)).toEqual(limited);
+    expect((await answer(b.cookie, b.served.sitting, b.served.questions[0].id, "Elsewhere", {}, OTHER_ADDRESS)).status).toBe(200);
+    expect(await rows("select answer from crowd_survey_answers order by answer")).toEqual([{ answer: "Elsewhere" }, { answer: "Last one" }]);
+  });
+
+  it("a request that saves nothing doesn't use the address's budget", async () => {
+    const a = await newPerson();
+    const [first] = a.served.questions;
+    spend("crowdSurveyAnswerIpDay", 1_999);
+    // Too soon after it was served.
+    await answer(a.cookie, a.served.sitting, first.id, "Fast");
+    await tick(2000);
+    expect((await answer(a.cookie, a.served.sitting, first.id, "")).body).toEqual({ ok: false, code: "length" });
+    expect((await answer(a.cookie, a.served.sitting, "cs-99999", "Hi")).body).toEqual({ ok: false, code: "unknown_question" });
+    expect((await answer(a.cookie, "nonsense", first.id, "Hi")).body).toEqual({ ok: false, code: "stale" });
+    await answer(a.cookie, a.served.sitting, first.id, "Hi", { website: "x" });
+    expect(await answer(a.cookie, a.served.sitting, first.id, "Real")).toMatchObject({ status: 200, body: { ok: true, total: 1 } });
+  });
+
+  it("makes at most 60 new people a day from one address", async () => {
+    spend("crowdSurveyStartIpDay", 59);
+    await newPerson();
+    const response = await start(post({ adult: true }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(await rows("select * from crowd_survey_respondents")).toHaveLength(1);
+    await newPerson({}, OTHER_ADDRESS);
   });
 });
 

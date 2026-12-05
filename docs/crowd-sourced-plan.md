@@ -25,7 +25,9 @@ Migration `20261205180000_crowd_survey_admin.sql` **applied to production** and 
 **CR3 done 2026-12-05 (review of S1–S4):** five fixes and one check, all before going live: a bot flood (F28, F29),
 rounds lost after a drop (F30), privacy words and the survey key (F31, F32), BotID's price (F33). Phases CR3.1–CR3.4,
 awaiting Andrew's OK. Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
-**Next:** CR3.1–CR3.4 (Andrew's OK), then S5.
+**CR3.1 done 2026-12-05** (F28, F33): at most 2,000 answers and 60 new people a day from one address (D109). No
+migration. BotID Basic is free; not added, waiting on Andrew's yes. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
+**Next:** CR3.2–CR3.4 (Andrew's OK), then S5.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -196,7 +198,7 @@ with real people (Phase 12).
 | D98 | Every answer gets a fun pop moment as a reward, so people keep going: the answer pops, little figures jump up for everyone who said the same thing, the number counts up, progress dots pop, and every 10 answers ends in a bigger celebration. Short (never slows the next question), tap to skip, light vibration where the phone supports it, Reduce Motion gets fades | Andrew, 2026-12-05 |
 | D99 | Andrew sees and edits every question before the link goes out (S0); S5 waits for his "questions are final". Until then rows can be deleted freely, since nothing has answers; after launch, mark `no` instead (D95) | Andrew, 2026-12-05 |
 | D100 | **Tranches** ("ask the questions in tranches so that we get batches of usable survey data for the game to go live, and then it keeps growing from there"). A `tranche` column in the sheet (1, 2, 3…). Tranche 1 = **50 questions** (the 40 rounds the launch gate needs plus 10 spare in case some answers come out too scattered), about 35 standard and 15 spicy (games draw about half spicy, but no more than 3 in 10 a person can be spicy, so 30% fills both at the same pace). Later tranches: **100 questions** each, a spread of topics. The survey asks only the open tranche, still in a random order for each person, weighted to fewer answers (D97). The next tranche opens to everyone when the current one has 90% of its answers, so the last stragglers don't slow things down; before that, a person who has done every open question gets the next tranche's, so nobody runs out. When a tranche is full, its rounds go into the game (S4's routine) and the game grows. S0's agent proposes the tranches; Andrew changes any number. Blank = the last tranche | Andrew, 2026-12-05; sizes and the 90% are planning defaults he can change |
-| D101 | Rate limits by address, looser than the plan's first draft because a bar's guests scanning one QR card share its Wi-Fi: **new people** 10 a minute and 150 a day per address; **"10 more"** 20 a minute. **No address limit on answers**: one person is held to 1.5 s between answers, 30 a minute and 200 a day inside the answer's own database call, so an address tops out at 150 × 200 answers a day without a limiter write on every answer (a third fewer writes) | S1, planning default Andrew can change |
+| D101 | Rate limits by address, looser than the plan's first draft because a bar's guests scanning one QR card share its Wi-Fi: **new people** 10 a minute and ~~150~~ 60 a day (D109) per address; **"10 more"** 20 a minute. ~~**No address limit on answers**~~ (replaced by D109): one person is held to 1.5 s between answers, 30 a minute and 200 a day inside the answer's own database call, so an address tops out at 150 × 200 answers a day without a limiter write on every answer (a third fewer writes) | S1, planning default Andrew can change |
 | D102 | A refused answer (too soon after the question, too soon after the last answer, or the hidden bot field filled) gets a plain `{ ok: true }` with **no counts**: a bot learns nothing, and counts are never given without a saved answer, so nobody can probe what others said. A repeat answer returns the counts of the person's **first** answer, never of the new text | S1 |
 | D103 | The questions served in a sitting travel as a signed token (`sitting`), not a database row: serving costs no write. It names the questions and when they were served, is signed for that one person, and lasts 24 hours | S1 |
 | D104 | While two tranches are open (the lower one past 90%), the lower one's questions take up to 5 places in each sitting, first, so its last answers come in while the next one starts; otherwise the next tranche's questions would crowd them out and it would never fill. A sitting is chosen first and ordered after (a standard question first), so a tranche whose last questions are all spicy still gets asked | S1 |
@@ -204,6 +206,7 @@ with real people (Phase 12).
 | D106 | Survey page look: **A, wine stage** (the game's look: wine background, crowd of little people, lime `#BEF264`). Look B (night slate) stays in the mockup for reference only; S3 builds A | Andrew, 2026-12-05 |
 | D107 | Survey answer moments and words kept exactly as in the S2 mockup ("keep everything"). Moments: common (matching figures jump in lime, number counts up), rare (≤ 3 in 100: spotlight, rest dimmed), first (burst, "First!"), skip (shrug), every 10 (burst of figures into the end screen), 25/50/100 (big number with a ring; "50 answers." on the end screen). Words: "I'm 18 or older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" · "You've answered them all." · "Back soon." · "Couldn't save. Try again." Under 20 answers to a question: "You and 3 others so far"; from 20, scaled to "in 100". Link preview and QR card use the page headline (D105). Timings as the mockup: 0.7 s per answer, tap skips, next box ready at once; Reduce Motion gets fades and the number only | Andrew, 2026-12-05 |
 | D108 | Survey answers go into rounds only for **full** tranches (every question at 100). The open tranche's part-answered questions would otherwise become rounds from a handful of people. `--tranches=1,2` names tranches to take early (e.g. for a rehearsal) | S4, planning default Andrew can change |
+| D109 | Rate limits by address, tightened after CR3 (F28): **answers and skips 2,000 a day** per address (a busy bar's Wi-Fi: 40 people × 50), **new people 60 a day** (was 150); 10 a minute and "10 more" 20 a minute unchanged. One address can add at most 40% of tranche 1 a day, not 30,000 answers. Costs one more limiter write per answer, deleted within about a day | CR3.1; Andrew's go 2026-12-05 |
 
 ## 3. Phases
 
@@ -247,7 +250,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S3** | Survey page: build it with the reward animations, share button, link preview picture. **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100). **Done 2026-12-05** (migration applied) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
 | **CR3** | Code review of S1–S4. **Done 2026-12-05** (F28–F33) | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
-| CR3.1 | Address limit on answers; BotID price (F28, F33) | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
+| CR3.1 | Address limit on answers; BotID price (F28, F33). **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
 | CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29) | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
 | CR3.3 | A tranche in the game stays in the build (F30) | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
 | CR3.4 | Privacy words; survey key (F31, F32) | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
@@ -514,17 +517,18 @@ matching until midnight UTC.
 **Baseline:** record real calls, messages and AI cost per game in Phase 12 and compare after two weeks.
 
 **Survey page (S1–S6), estimated.** Per person, one sitting of 10: one page view (static, about 150 KB), one start call,
-10 answer calls (one database call each: save and count), no AI, no cron, no polling. The picker reads per-question
+10 answer calls (two database calls each since D109: the address limit, then save and count), no AI, no cron, no polling. The picker reads per-question
 counts (about 1,000 small rows) at most once a minute per server instance, never per visitor.
 
 | People who answer | Function calls | Database writes | Rows kept | Bandwidth |
 |---|---|---|---|---|
-| 1,000 | ~12 k | ~22 k | ~11 k (~2 MB) | ~0.2 GB |
-| 10,000 | ~120 k | ~220 k | ~110 k (~20 MB) | ~2 GB |
-| 100,000 (it goes viral) | ~1.2 M | ~2.2 M | ~1.1 M (~200 MB) | ~20 GB |
+| 1,000 | ~12 k | ~32 k | ~11 k (~2 MB) | ~0.2 GB |
+| 10,000 | ~120 k | ~320 k | ~110 k (~20 MB) | ~2 GB |
+| 100,000 (it goes viral) | ~1.2 M | ~3.2 M | ~1.1 M (~200 MB) | ~20 GB |
 
 Pennies up to 10,000 people. At 100,000, check the database size and the month's function count against the plans'
-included amounts (S6 does). A bot flood is capped by the rate limits in S1. Paid panel, only after D94's yes: roughly
+included amounts (S6 does). A bot flood is capped by the rate limits (S1, tightened by D109). D109's limiter rows are in the writes, not in rows
+kept: they're deleted within about a day. Paid panel, only after D94's yes: roughly
 $100–150 to fill 40 rounds (about 100 people doing 25 questions each); S6 reads the current rates.
 **Every question to 100 people (D97):** 972 × 100 ≈ 97,000 answers, roughly 6,500 people at 15 answers each: the
 10,000 row above, still pennies. Filling all of it with a paid panel at that rate would be about $4,000–6,000; S6 only
@@ -1457,7 +1461,7 @@ into rounds, the page's weight on a slow phone.
 
 **Done 2026-12-05.** Reviewed `d948e39d..c49fca5d` on `feat/crowd-sourced` (S1–S4, 67 files). Nothing is live (the
 survey switch is off everywhere), so nothing needed reporting at once. Five findings worth fixing, one to investigate;
-all are phases below, **awaiting Andrew's OK**. They block S5 (going live), not anything else. Handoff:
+all are phases below, **awaiting Andrew's OK** (CR3.1 done 2026-12-05). They block S5 (going live), not anything else. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
 
 Checked and fine: one visitor never sees another's answer (counts only, D102; a repeat returns the first answer's
@@ -1480,7 +1484,9 @@ visit costs no function call. Survey tests: 128 pass.
 | F33 | BotID price unknown (S1 didn't check) | – | – | plausible, unverified | Its Basic check may be free on this plan; Deep Analysis is paid | Investigate step in CR3.1 | CR3.1 |
 
 ### CR3.1 — Address limits on answers (F28, F33)
-Awaiting Andrew's OK. Changes D101's numbers; record the new ones as D109. Branch `feat/crowd-sourced`, no migration.
+**Done 2026-12-05** (D109), as below; no migration. BotID: Basic free on all plans, Deep Analysis $1 per 1,000 checks;
+Basic adds 2.3 KB gzipped plus Vercel's challenge script (not measured). Not added: Andrew's yes needed. Handoff:
+`docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
 1. `lib/rateLimit.ts`: add `crowdSurveyAnswerIpDay: { windowSeconds: 86_400, max: 2_000 }` (a busy bar's Wi-Fi: 40
    people × 50 answers) and lower `crowdSurveyStartIpDay` 150 → 60. One bucket on answers, not two: the minute is already
    held by 10 starts a minute × 30 answers a person.
@@ -1551,7 +1557,7 @@ Awaiting Andrew's OK. Branch `feat/crowd-sourced`, no migration.
 1. 14 days after the link went out: answers so far and per day, the date at this pace when tranche 1 is full (D100) and
    when every question reaches 100 (D97), the spread inside the open tranche; rounds ready (standard and spicy) against 40 and 64; people per source; chain depth
    (did "send it on" work, and at which generation did it stop?); where people stop (answers per sitting); usage against
-   §8's survey table.
+   §8's survey table; 429s on `/api/ask` in Vercel's logs (real people sharing a bar's or phone carrier's address, D109).
 2. If tranche 1 won't be full within 4 weeks of launch (D94): read Prolific's and CloudResearch Connect's current prices,
    propose a capped run for tranche 1's gap (questions, people, dollars) and wait for Andrew's yes. Say when Phase 12 can start.
 3. Suggest questions to mark `ask = no` (people don't agree on an answer, or many skip it) as a list; Andrew decides.
