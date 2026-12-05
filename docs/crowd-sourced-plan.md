@@ -34,7 +34,8 @@ counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migrat
 `--write` with `--survey` never removes a survey round unless `--allow-removed`. Script only, no migration. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3.3_HANDOFF.md`.
 **S5 (2026-12-05):** sharing kit `docs/crowd-sourced-survey-sharing.md`, bar card `docs/crowd-sourced-survey-kit/`
-(`npm run crowd-sourced:qr-card`); batch C shipping, survey switch on. Handoff: `docs/crowd-sourced-plan_PHASE_S5_HANDOFF.md`.
+(`npm run crowd-sourced:qr-card`); **live** at https://hightopchallenge.com/ask (PR #77,
+`2caaebcf`, `CROWD_SURVEY_ENABLED=true`). Handoff: `docs/crowd-sourced-plan_PHASE_S5_HANDOFF.md`.
 **Next:** Andrew shares the link; S6 two weeks after.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
