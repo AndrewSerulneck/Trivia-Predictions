@@ -12,7 +12,8 @@ rounds go into the game and tranche 2 (100 questions) takes over, and so on. Not
 open on both hosts, privacy line; all behind `CROWD_SURVEY_ENABLED`, which is not set anywhere, so nothing is reachable.
 Migration `20261205160000_crowd_survey.sql` **applied to production** and checked (three empty tables the public can't
 read). Committed on `feat/crowd-sourced` (built on `feat/crowd-sourced-survey`, then fast-forwarded); not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
-**Next:** Andrew's review (S0) and his OK on S2; then S3 (page) and S4 (admin), which can run side by side.
+**S0 done 2026-12-05:** Andrew made no edits and said the questions are final; sheet checked (D99 met).
+**Next:** Andrew's OK on S2; then S3 (page). S4 (admin) can start now.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Waiting on Andrew's keep/change/cut**
 (look, each answer moment, the words). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.

@@ -16,3 +16,13 @@ questions are final.
   readable list, this note and the plan's status line belong to this step.
 - The one-off script that assigned tranches was not kept; the sheet is the record. The list rewrite for step 2 follows
   the current page's layout.
+
+## Step 2: done 2026-12-05
+
+**For Andrew:** the questions are final (you made no edits). Nothing changed or went live.
+
+**For the next agent:** no sheet or list changes; `survey-questions.json` already up to date. Checked: 972 rows, no
+broken columns, duplicate ids or duplicate wording; none over 120 characters; none of §4's banned phrases; readable list
+matches the sheet; no `ask = no`. Tranche 1: 50, 15 spicy (30%), 20 topics, none over 4. 30 crowd/survey test files
+(955 tests) pass. The board build's "question is long" notes (over about 90 characters) are warnings, left as is.
+Branch `feat/crowd-sourced`, not pushed. Next: S4 now; S3 after Andrew's OK on the S2 mockups.
