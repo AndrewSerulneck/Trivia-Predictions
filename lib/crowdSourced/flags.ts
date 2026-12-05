@@ -16,3 +16,14 @@ export const isCrowdSourcedReachable = (): boolean => isCrowdSourcedEnabled() ||
 
 export const isCrowdSourcedOpenAt = (venue: { hidden: boolean }): boolean =>
   isCrowdSourcedEnabled() || (isCrowdSourcedRehearsalEnabled() && venue.hidden);
+
+/**
+ * Off (the default): no game night, Prize or Share to social entry anywhere a partner or player can see (D7). Inlined at
+ * build time: flipping it needs a redeploy. It does nothing where the game itself is off.
+ */
+export const isCrowdSourcedPrizesEnabled = (): boolean => truthy(process.env.NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED);
+
+/** Partners may schedule game nights. Never on rehearsal alone: the partner pages can't read that switch. */
+export const canScheduleCrowdSourced = (): boolean => isCrowdSourcedPrizesEnabled() && isCrowdSourcedEnabled();
+
+export const areNightsOpenAt = (venue: { hidden: boolean }): boolean => isCrowdSourcedPrizesEnabled() && isCrowdSourcedOpenAt(venue);

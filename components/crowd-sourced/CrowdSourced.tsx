@@ -7,6 +7,7 @@ import { Screen } from "@/components/crowd-sourced/Screen";
 import { CrowdSourcedCardArt } from "@/components/crowd-sourced/tutorial/CardArt";
 import { GameLandingExperience } from "@/components/venue/GameLandingExperience";
 import { createCrowdSourcedApi } from "@/lib/crowdSourced/client";
+import { isCrowdSourcedPrizesEnabled } from "@/lib/crowdSourced/flags";
 import { getUserId, getVenueId } from "@/lib/storage";
 
 /** The panel that plays any moment. Left out of a production build. */
@@ -14,6 +15,9 @@ const DevMoments =
   process.env.NODE_ENV === "development"
     ? dynamic(() => import("@/components/crowd-sourced/fx/DevMoments").then((m) => m.DevMoments), { ssr: false })
     : null;
+
+/** Not in the page at all while game nights are switched off. */
+const NightScreens = isCrowdSourcedPrizesEnabled() ? dynamic(() => import("@/components/crowd-sourced/night/NightScreens").then((m) => m.NightScreens), { ssr: false }) : null;
 
 const cardArt = (stepIndex: number) => <CrowdSourcedCardArt stepIndex={stepIndex} />;
 
@@ -57,7 +61,11 @@ export const CrowdSourced = ({ initialCode, devMoments = false }: { initialCode:
     >
       {/* Edge to edge, past the wrapper's padding; and its larger inherited text, since these screens set their own sizes. */}
       <div className="fixed inset-0 overflow-hidden bg-slate-950 text-[1rem]">
-        <CrowdSourcedScreens api={api} initialCode={initialCode} />
+        {NightScreens && userId ? (
+          <NightScreens api={api} userId={userId} initialCode={initialCode} />
+        ) : (
+          <CrowdSourcedScreens api={api} initialCode={initialCode} />
+        )}
       </div>
     </GameLandingExperience>
   );

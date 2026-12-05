@@ -204,7 +204,7 @@ describe("push: the native shells", () => {
 
 describe("push: invitations that land on Venue Home (away-mode plan, Phase C2)", () => {
   it("no automatic push assumes the player is at the bar", () => {
-    for (const file of ["lib/push/venueNews.ts", "lib/push/gameReminders.ts"]) {
+    for (const file of ["lib/push/venueNews.ts", "lib/push/gameReminders.ts", "lib/push/nightReminders.ts"]) {
       const code = read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
       expect(code, file).not.toMatch(/Tap to/i);
     }
@@ -216,6 +216,7 @@ describe("push: invitations that land on Venue Home (away-mode plan, Phase C2)",
     expect(news.slice(news.indexOf("export const announceNewGame"))).toMatch(/panel: "games"/);
     expect(news.slice(news.indexOf("export const announceNewPrize"))).toMatch(/panel: "prizes"/);
     expect(read("lib/push/gameReminders.ts")).toMatch(/const path = venuePushPath\(occurrence\.venueId, "games"\);/);
+    expect(read("lib/push/nightReminders.ts")).toMatch(/const path = venuePushPath\(evening\.venueId, "games"\);/);
     expect(filesMatching(/`\/venue\/\$\{encodeURIComponent\(/).filter((file) => file.startsWith("lib/push/"))).toEqual([
       "lib/push/venueMessages.ts",
     ]);

@@ -32,6 +32,7 @@ const OWN_DEFINITION_CHECK: Record<string, RegExp> = {
   "lib/squaresPrizeAwards.ts": /campaign\.rewardDefinitionId === SQUARES_PRIZE_DEFINITION_ID/,
   "lib/bracketPrizeAwards.ts": /campaign\.rewardDefinitionId === BRACKET_PRIZE_DEFINITION_ID/,
   "lib/pickemPrizeAwards.ts": /campaign\.rewardDefinitionId === PICKEM_PRIZE_DEFINITION_ID/,
+  "lib/nightPrizeAwards.ts": /campaign\.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID/,
 };
 
 /**

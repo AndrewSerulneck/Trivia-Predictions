@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   getChallengeCampaignOwnership: vi.fn(),
   deleteChallengeCampaign: vi.fn(),
   getChallengeCampaignRedemptionCounts: vi.fn(),
+  getChallengeCampaignDefinitionId: vi.fn(),
+  settleNightPrizeBeforeEnding: vi.fn(),
 }));
 
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: mocks.requireOwnerAuth }));
@@ -22,7 +24,10 @@ vi.mock("@/lib/challengeCampaigns", () => ({
   getChallengeCampaignOwnership: mocks.getChallengeCampaignOwnership,
   deleteChallengeCampaign: mocks.deleteChallengeCampaign,
   getChallengeCampaignRedemptionCounts: mocks.getChallengeCampaignRedemptionCounts,
+  getChallengeCampaignDefinitionId: mocks.getChallengeCampaignDefinitionId,
 }));
+// A game night's Prize on the real night SQL is tests/night-prize-awards.test.ts.
+vi.mock("@/lib/nightPrizeCascade", () => ({ settleNightPrizeBeforeEnding: mocks.settleNightPrizeBeforeEnding }));
 
 import { GET, POST } from "@/app/api/owner/competitions/route";
 import { GET as GET_ONE, DELETE } from "@/app/api/owner/competitions/[id]/route";
@@ -81,6 +86,9 @@ beforeEach(() => {
   mocks.getChallengeCampaignOwnership.mockReset();
   mocks.deleteChallengeCampaign.mockReset();
   mocks.getChallengeCampaignRedemptionCounts.mockReset();
+  mocks.getChallengeCampaignDefinitionId.mockReset();
+  mocks.settleNightPrizeBeforeEnding.mockReset();
+  mocks.getChallengeCampaignDefinitionId.mockResolvedValue(null);
 
   mocks.deleteChallengeCampaign.mockResolvedValue({
     outcome: "archived",
@@ -332,6 +340,36 @@ describe("DELETE /api/owner/competitions/[id]", () => {
     );
     expect(res.status).toBe(403);
     expect(mocks.deleteChallengeCampaign).not.toHaveBeenCalled();
+  });
+
+  describe("a Crowd Sourced game night's Prize (CR2.1, F25)", () => {
+    const remove = () =>
+      DELETE(new Request("http://localhost/api/owner/competitions/camp-1", { method: "DELETE" }), paramsFor("camp-1"));
+    beforeEach(() => {
+      mocks.getChallengeCampaignOwnership.mockResolvedValue({ id: "camp-1", createdByOwnerId: "owner-1", venueIds: ["venue-1"] });
+      mocks.getChallengeCampaignDefinitionId.mockResolvedValue("crowd_sourced_challenge");
+    });
+
+    it("is settled first, then ended", async () => {
+      mocks.settleNightPrizeBeforeEnding.mockResolvedValue(undefined);
+      expect((await remove()).status).toBe(200);
+      expect(mocks.settleNightPrizeBeforeEnding).toHaveBeenCalledWith("camp-1", ["venue-1"]);
+      expect(mocks.settleNightPrizeBeforeEnding.mock.invocationCallOrder[0]).toBeLessThan(mocks.deleteChallengeCampaign.mock.invocationCallOrder[0]);
+    });
+
+    it("is refused, with the partner's words, while its night is played or what it owes can't be paid", async () => {
+      const refusal = Object.assign(new Error("This game night has a prize and is being played. Try again when it's over."), { name: "ScheduleChangeSettlementError" });
+      mocks.settleNightPrizeBeforeEnding.mockRejectedValue(refusal);
+      const res = await remove();
+      expect([res.status, await res.json()]).toEqual([409, { ok: false, error: refusal.message }]);
+      expect(mocks.deleteChallengeCampaign).not.toHaveBeenCalled();
+    });
+
+    it("other Prizes are ended as before", async () => {
+      mocks.getChallengeCampaignDefinitionId.mockResolvedValue("live_trivia_challenge");
+      expect((await remove()).status).toBe(200);
+      expect(mocks.settleNightPrizeBeforeEnding).not.toHaveBeenCalled();
+    });
   });
 });
 

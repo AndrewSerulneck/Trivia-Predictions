@@ -184,6 +184,7 @@ export type ChallengeGameType =
   | "nfl-pickem"
   | "squares"
   | "bracket"
+  | "crowd-sourced"
   | "unknown";
 
 /**
@@ -203,6 +204,7 @@ const REWARD_DEFINITION_GAME_TYPE: Record<RewardDefinitionGameType, ChallengeGam
   "nfl-pickem": "nfl-pickem",
   squares: "squares",
   bracket: "bracket",
+  "crowd-sourced": "crowd-sourced",
 };
 
 /**
@@ -435,6 +437,14 @@ export const CHALLENGE_ICON_STYLE: Record<
     cardAccent: "rgba(253,186,116,0.2)",
     ctaTextColor: "#431407",
   },
+  // Wine and lime, matching the Crowd Sourced tile.
+  "crowd-sourced": {
+    badgeBg: "linear-gradient(145deg, #22081a, #4a0d2b, #7a1b4a)",
+    borderColor: "rgba(190,242,100,0.45)",
+    barGradient: "linear-gradient(90deg, #a3e635, #bef264)",
+    cardAccent: "rgba(190,242,100,0.2)",
+    ctaTextColor: "#1a2e05",
+  },
   unknown: {
     badgeBg: "linear-gradient(145deg, #0f766e, #0891b2, #22d3ee)",
     borderColor: "rgba(34,211,238,0.45)",
@@ -457,6 +467,7 @@ const CHALLENGE_GAME_TYPE_TO_VENUE_GAME_KEY: Record<ChallengeGameType, VenueGame
   "nfl-pickem": "nfl-pickem",
   squares: "squares",
   bracket: "bracket",
+  "crowd-sourced": "crowd-sourced",
   unknown: null,
 };
 

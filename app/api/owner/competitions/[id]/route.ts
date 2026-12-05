@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
+import { isScheduleChangeSettlementError } from "@/lib/rewardGameSlotCascade";
 import {
   deleteOwnerCompetition,
   getOwnerCompetitionRedemptionCounts,
@@ -70,6 +71,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // this says what actually happened to the reward and its coupons.
     return NextResponse.json({ ok: true, ...result.result });
   } catch (error) {
+    // A game night's Prize while its night is being played, or what it owes couldn't be paid first: nothing changed.
+    if (isScheduleChangeSettlementError(error)) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 409 });
+    }
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : "Failed to delete competition." },
       { status: 500 },

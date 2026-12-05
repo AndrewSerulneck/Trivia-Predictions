@@ -259,6 +259,7 @@ export const GAME_THEME = {
     secondary: "!border !border-slate-700 !rounded-[14px] bg-slate-800 text-slate-50",
     inactive:  "!border-0 !rounded-2xl bg-slate-800 text-slate-300",
     card:      "!border !border-slate-800 !rounded-2xl bg-slate-900 text-slate-50",
+    cardMine:  "ring-2 ring-lime-300",
     column:    "!border-2 !rounded-[20px] text-slate-50",
     columnIdle:"!border-slate-800 bg-[#0b1120]",
     mySeat:    "bg-lime-300/20",

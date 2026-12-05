@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeScreen } from "@/components/crowd-sourced/CodeScreen";
 import { GameRoom } from "@/components/crowd-sourced/GameRoom";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
@@ -26,7 +26,7 @@ type Where =
   | { name: "game"; game: GamePayload };
 
 /** Which screen a player is on: the open games, a code, picking a side, or their game. */
-export const CrowdSourcedScreens = ({ api, initialCode }: { api: CrowdSourcedApi; initialCode: string | null }) => {
+export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSourcedApi; initialCode: string | null; offer?: ReactNode }) => {
   const [where, setWhere] = useState<Where>({ name: "loading" });
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,6 +151,7 @@ export const CrowdSourcedScreens = ({ api, initialCode }: { api: CrowdSourcedApi
         <StartScreen
           lobbies={open.lobbies}
           notice={notice ?? listProblem}
+          offer={offer}
           onStart={() => go({ name: "pick", code: null })}
           onOpen={(code) => go({ name: "pick", code })}
           onCode={() => go({ name: "code" })}

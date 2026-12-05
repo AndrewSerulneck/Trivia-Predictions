@@ -420,7 +420,8 @@ weekly prizes. Tap a game for scores, player counts, full prize details and the 
   rule in `lib/results/rewardPlacement.ts` if it has rewards). Nothing under `components/owner/results/` or
   the generic `lib/results/*` core may name a competition id (`tests/results-registry-contract.test.ts`).
   Checklist: `AGENTS.md` "Add a competition to Results". Registered: Live Trivia and Super Bowl Squares (`squares`,
-  2026-10-19, no breakdown, inert while its flag is off); Category Blitz stays out unless Andrew says otherwise.
+  2026-10-19, no breakdown, inert while its flag is off), March Madness and
+  Crowd Sourced game nights (`crowd_sourced`, no breakdown, inert while game nights are off); Category Blitz stays out unless Andrew says otherwise.
 - **Routes** (all through `withOwnerVenue`, `lib/ownerHistoryRoute.ts`: owner auth + the venue is theirs BEFORE
   any read; `no-store`): `GET /api/owner/results` (timeline page), `…/results/games/[competition]/[gameKey]`
   (standings), `…/breakdown?entry=`. The reward detail keeps `GET /api/owner/history/rewards/[rewardId]`

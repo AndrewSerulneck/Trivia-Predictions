@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ALLOWED_PROMO_SOUND_LICENCES, PROMO_MUSIC, PROMO_SOUNDS } from "@/lib/promo/promoSounds";
 import { PROMO_SYNTHS } from "@/lib/promo/promoSynth";
-import { SUPPORTED_OWNER_SCHEDULE_GAME_TYPES } from "@/lib/ownerSchedule";
+import { supportedOwnerScheduleGameTypes } from "@/lib/ownerSchedule";
 import { PROMO_TEMPLATES, promoGameForPrizeGameType, promoGameForSchedule } from "@/lib/promo/promoTemplates";
 import { REWARD_DEFINITIONS } from "@/lib/rewardDefinitions";
 
@@ -13,8 +13,12 @@ import { REWARD_DEFINITIONS } from "@/lib/rewardDefinitions";
 // nothing here. If this fails: add one entry to lib/promo/promoTemplates.ts.
 
 describe("Share to social design coverage", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("every schedulable game has a design", () => {
-    const missing = SUPPORTED_OWNER_SCHEDULE_GAME_TYPES.filter((gameType) => promoGameForSchedule(gameType) === null);
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "true");
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "true");
+    const missing = supportedOwnerScheduleGameTypes().filter((gameType) => promoGameForSchedule(gameType) === null);
     expect(missing).toEqual([]);
   });
 

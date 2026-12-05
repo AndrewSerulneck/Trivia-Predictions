@@ -9,9 +9,11 @@ const resolveGameWinnerRewards = vi.hoisted(() => vi.fn());
 const resolveRankedPlaceRewards = vi.hoisted(() => vi.fn());
 const isCronAuthorized = vi.hoisted(() => vi.fn(() => true));
 const sendLiveGameStartPushes = vi.hoisted(() => vi.fn());
+const payNightPrizes = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/liveTriviaWinnerRewards", () => ({ resolveGameWinnerRewards }));
 vi.mock("@/lib/liveTriviaRankedRewards", () => ({ resolveRankedPlaceRewards }));
+vi.mock("@/lib/nightPrizeAwards", () => ({ payNightPrizes }));
 vi.mock("@/lib/cronAuth", () => ({ isCronAuthorized }));
 vi.mock("@/lib/push/gameReminders", () => ({ sendLiveGameStartPushes }));
 
@@ -27,6 +29,7 @@ beforeEach(() => {
   resolveGameWinnerRewards.mockResolvedValue(gameReport);
   resolveRankedPlaceRewards.mockResolvedValue(rankedReport);
   sendLiveGameStartPushes.mockResolvedValue(pushReport);
+  payNightPrizes.mockReset().mockResolvedValue(null);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -38,6 +41,25 @@ describe("resolve-live-trivia-winners cron", () => {
     expect(resolveGameWinnerRewards).not.toHaveBeenCalled();
     expect(resolveRankedPlaceRewards).not.toHaveBeenCalled();
     expect(sendLiveGameStartPushes).not.toHaveBeenCalled();
+    expect(payNightPrizes).not.toHaveBeenCalled();
+  });
+
+  it("pays Crowd Sourced game nights at every bar, and says nothing of them while they are switched off", async () => {
+    expect(await (await GET(request())).json()).not.toHaveProperty("nightPrizes");
+    const paid = { nights: 1, awarded: 3, errors: [] };
+    payNightPrizes.mockResolvedValue(paid);
+    const body = await (await GET(request())).json();
+    expect([body.ok, body.nightPrizes]).toEqual([true, paid]);
+    expect(payNightPrizes.mock.calls[1][0]).toEqual({ now: new Date(resolveGameWinnerRewards.mock.lastCall?.[0]) });
+  });
+
+  it("a game-night sweep that fails stops nothing else, and is reported", async () => {
+    payNightPrizes.mockRejectedValue(new Error("nights down"));
+    const res = await POST(request());
+    expect([res.status, await res.json()]).toEqual([
+      500,
+      { ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport, nightPrizes: { error: "nights down" } },
+    ]);
   });
 
   it("runs both sweeps on the same clock, game winners first, and keeps the old top-level shape", async () => {

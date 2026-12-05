@@ -737,6 +737,19 @@ describe("everybody at once", () => {
 });
 
 describe("suggestions", () => {
+  it("an idea isn't an answer; a wrong answer is (what a game night's Prize counts, CR2.2)", async () => {
+    const { table, up, mate, turnKey, phaseKey } = await atFirstTurn();
+    const answers = async (): Promise<Record<number, number>> => {
+      const [{ state }] = await query<{ state: { seats: { id: string; answers?: number }[] } }>(`select state from crowd_sourced_games where id = $1`, [table.id]);
+      return Object.fromEntries(table.players.map((p) => [p.n, state.seats.find((s) => s.id === p.seatId)?.answers ?? 0]));
+    };
+    const before = await answers();
+    expect((await api.suggest(mate, table.id, { id: "g1", turnKey, text: "an idea" })).status).toBe(200);
+    expect(await answers()).toEqual(before);
+    expect((await api.act(up, table.id, { type: "submit", phaseKey, submissionId: "w1", text: "zzzz" })).status).toBe(200);
+    expect(await answers()).toEqual({ ...before, [up]: before[up] + 1 });
+  });
+
   it("reach the team and nobody else", async () => {
     const { table, up, mate, rival, turnKey } = await atFirstTurn();
     world.sent = [];

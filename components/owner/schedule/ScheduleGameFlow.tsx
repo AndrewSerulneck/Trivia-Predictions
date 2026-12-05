@@ -18,6 +18,7 @@ import { useDiscardGuard } from "@/components/owner/sheet/DiscardGuard";
 import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
 import { SlideSteps } from "@/components/owner/sheet/SlideSteps";
 import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
+import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
 import { formatScheduleTime, GAME_LABELS } from "@/lib/ownerScheduleDisplay";
 import {
   buildScheduleRequest,
@@ -52,8 +53,8 @@ import type { OwnerSchedule } from "@/types";
 // Review screen jumps back to a step the same way, and Back / Done there pop
 // straight back to Review.
 
-// Read once at module load, like the old page did (a NEXT_PUBLIC_ flag inlined at build).
-const GAME_OPTIONS = scheduleGameOptions(isContinuousDefaultEnabled());
+// Read once at module load, like the old page did (NEXT_PUBLIC_ flags inlined at build).
+const GAME_OPTIONS = scheduleGameOptions(isContinuousDefaultEnabled(), canScheduleCrowdSourced());
 
 export type ScheduleChange = {
   /** What to tell the partner, e.g. "Live Trivia scheduled: Oct 3, 8:00 PM". */

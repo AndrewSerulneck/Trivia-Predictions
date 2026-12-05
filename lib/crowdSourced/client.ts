@@ -32,8 +32,9 @@ export const newId = (): string =>
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-export const createCrowdSourcedApi = (userId: string, send: typeof fetch = (input, init) => fetch(input, init)) => {
-  const request = async <T>(path: string, body?: Record<string, unknown>): Promise<ApiResult<T>> => {
+/** One request in this player's name. */
+export const requester = (userId: string, send: typeof fetch = (input, init) => fetch(input, init)) =>
+  async <T>(path: string, body?: Record<string, unknown>): Promise<ApiResult<T>> => {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -64,6 +65,8 @@ export const createCrowdSourcedApi = (userId: string, send: typeof fetch = (inpu
     }
   };
 
+export const createCrowdSourcedApi = (userId: string, send?: typeof fetch) => {
+  const request = requester(userId, send);
   const game = (gameId: string): string => `games/${encodeURIComponent(gameId)}`;
 
   return {

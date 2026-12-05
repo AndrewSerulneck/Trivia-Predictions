@@ -24,6 +24,8 @@ interface World {
   rpcOverride: ((name: string, args: Record<string, unknown>) => { data: unknown; error: unknown } | null) | null;
   /** Runs just before a commit reaches the database: another phone getting there first. */
   beforeCommit: (() => Promise<void>) | null;
+  /** The same, for a game night's commit. */
+  beforeNightCommit: (() => Promise<void>) | null;
   calls: string[];
   /** One way to the database. Requests really overlap, as they do on the network. */
   latencyMs: number;
@@ -31,7 +33,7 @@ interface World {
   presence: { status: string; expires_at: string } | null;
 }
 
-export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
+export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
 
 const travel = async (): Promise<void> => {
   if (world.latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, world.latencyMs));
@@ -51,6 +53,11 @@ export const fakeAdmin = {
       world.beforeCommit = null;
       await hook();
     }
+    if (name === "crowd_sourced_night_commit" && world.beforeNightCommit) {
+      const hook = world.beforeNightCommit;
+      world.beforeNightCommit = null;
+      await hook();
+    }
     try {
       // As PostgREST does: everything crosses as JSON.
       const plain = JSON.parse(JSON.stringify(args ?? {})) as Record<string, unknown>;
@@ -68,12 +75,44 @@ export const fakeAdmin = {
     },
   }),
   removeChannel: async () => "ok",
-  // lib/venuePresence.ts, when enforcement is on.
+  // lib/venuePresence.ts, when enforcement is on; and readPrizeSchedules' one read, as PostgREST would answer it.
   from: (table: string) => {
+    if (table === "crowd_sourced_schedules") return prizeSchedules();
     const answer = { data: table === "venue_presence_sessions" ? world.presence : null, error: null };
     const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => answer, upsert: async () => answer, insert: async () => answer };
     return chain;
   },
+};
+
+/**
+ * `select(…, crowd_sourced_nights(id)).in("id", ids).or("ended_at.is.null,prize_checked_at.is.null", { referencedTable })`:
+ * the schedules asked for, each with only its open nights embedded. Anything else is refused, so a changed query fails here.
+ */
+const prizeSchedules = () => {
+  let ids: string[] = [];
+  const asked: string[] = [];
+  const chain = {
+    select: (columns: string) => { asked.push(`select ${columns}`); return chain; },
+    in: (column: string, values: string[]) => { asked.push(`in ${column}`); ids = values; return chain; },
+    or: (filter: string, options?: { referencedTable?: string }) => { asked.push(`or ${filter} ${options?.referencedTable}`); return chain; },
+    then: <R>(resolve: (answer: { data: unknown; error: unknown }) => R) => {
+      world.calls.push("from:crowd_sourced_schedules");
+      const expected = ["in id", "or ended_at.is.null,prize_checked_at.is.null crowd_sourced_nights"];
+      if (!asked[0]?.endsWith(", crowd_sourced_nights(id)") || JSON.stringify(asked.slice(1)) !== JSON.stringify(expected)) {
+        return Promise.resolve(resolve({ data: null, error: { message: `unexpected query: ${asked.join(" | ")}` } }));
+      }
+      return (world.db as PGlite).query(
+        `select s.id, s.venue_id, s.title, s.start_time, s.timezone, s.recurring_type, s.recurring_days, s.window_minutes, s.is_active,
+           s.created_at, s.updated_at,
+           coalesce(jsonb_agg(jsonb_build_object('id', n.id)) filter (where n.id is not null), '[]'::jsonb) crowd_sourced_nights
+         from crowd_sourced_schedules s
+         left join crowd_sourced_nights n on n.schedule_id = s.id and (n.ended_at is null or n.prize_checked_at is null)
+         where s.id = any($1::uuid[]) group by s.id`,
+        [ids],
+      ).then(({ rows }) => resolve({ data: JSON.parse(JSON.stringify(rows)), error: null }));
+    },
+  };
+  return chain;
 };
 
 export const uid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -87,7 +126,7 @@ export const PLAYABLE = [40, 25, 15, 8];
 export const openWorld = async (): Promise<void> => {
   const db = new PGlite();
   await sql.setup(db);
-  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
+  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
   await db.exec(`insert into venues values ('v1', false), ('v2', false), ('hidden', true)`);
   for (let n = 1; n < 40; n += 1) {
     await db.query(`insert into users values ($1, $2, $3, null)`, [uid(n), n < 20 ? "v1" : n < 30 ? "v2" : "hidden", `Player ${n}`]);
@@ -202,6 +241,7 @@ export const routeFetch = (async (input: string, init?: RequestInit) => {
   const [first, second, third] = new URL(request.url).pathname.replace("/api/crowd-sourced/", "").split("/");
   const method = init?.method === "POST" ? "POST" : "GET";
   const route = async (): Promise<[Record<string, unknown>, Record<string, string>]> => {
+    if (first === "night") return [await import("@/app/api/crowd-sourced/night/route"), {}];
     if (first === "lobbies" && !second) return [await import("@/app/api/crowd-sourced/lobbies/route"), {}];
     if (first === "lobbies") return [await import("@/app/api/crowd-sourced/lobbies/[code]/join/route"), { code: second }];
     if (!third) return [await import("@/app/api/crowd-sourced/games/[id]/route"), { id: second }];
