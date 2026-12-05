@@ -103,7 +103,7 @@
       "y": 0,
       "w": 420,
       "fill": "teal",
-      "text": "Copy drafts\n\nHeadline: Give the answer you think is most common. (Andrew)\nSub: Help build our next game by answering survey questions. (Andrew)\nButton: I'm 18 or older\nCommon: You and 31 in 100 said that\nRare: You and only 2 in 100 said that\nFirst: First! / You're the first to say that\nSkip: Skipped.\nAfter 10: 10 done. / Send it to 3 friends. See if they agree.\nAll done: You've answered them all.\nOff: Back soon.\nError: Couldn't save. Try again."
+      "text": "Copy drafts\n\nHeadline: Type the first thing that pops into your head! (Andrew)\nSub: Help build our next game by answering survey questions. (Andrew)\nButton: I'm 18 or older\nCommon: You and 31 in 100 said that\nRare: You and only 2 in 100 said that\nFirst: First! / You're the first to say that\nSkip: Skipped.\nAfter 10: 10 done. / Send it to 3 friends. See if they agree.\nAll done: You've answered them all.\nOff: Back soon.\nError: Couldn't save. Try again."
     },
     "t2": {
       "x": 0,
