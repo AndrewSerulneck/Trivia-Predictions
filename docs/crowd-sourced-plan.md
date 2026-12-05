@@ -14,7 +14,12 @@ Migration `20261205160000_crowd_survey.sql` **applied to production** and checke
 read). Committed on `feat/crowd-sourced` (built on `feat/crowd-sourced-survey`, then fast-forwarded); not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
 **S0 done 2026-12-05:** Andrew made no edits and said the questions are final; sheet checked (D99 met).
 **S2 done 2026-12-05:** Andrew chose look A (wine stage) and kept every moment and word (D106, D107).
-**Next:** S3 (survey page build). S4 (admin) can start now.
+**S4 done 2026-12-05 (admin and into rounds):** desktop admin "Crowd Survey" (tranche progress, rounds ready, link tags,
+chains, drop or restore), the survey export, and `crowd-sourced:build -- --survey=<file>` (full tranches only, D108).
+Migration `20261205180000_crowd_survey_admin.sql` **applied to production** and checked. Committed on
+`feat/crowd-sourced-survey-admin`; **not yet merged into `feat/crowd-sourced`** (S3 was being built there at the same
+time), not pushed. Handoff: `docs/crowd-sourced-plan_PHASE_S4_HANDOFF.md`.
+**Next:** S3 (survey page build), then merge S4's branch, then CR3.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -192,6 +197,7 @@ with real people (Phase 12).
 | D105 | Survey welcome words: headline "Type the first thing that pops into your head!", sub-line "Help build our next game by answering survey questions." (replace "What would most people say?" and "Quick questions for a bar game by Hightop Challenge. No sign-up."). The headline also goes on the link preview picture and the bar QR card | Andrew, 2026-12-05 |
 | D106 | Survey page look: **A, wine stage** (the game's look: wine background, crowd of little people, lime `#BEF264`). Look B (night slate) stays in the mockup for reference only; S3 builds A | Andrew, 2026-12-05 |
 | D107 | Survey answer moments and words kept exactly as in the S2 mockup ("keep everything"). Moments: common (matching figures jump in lime, number counts up), rare (≤ 3 in 100: spotlight, rest dimmed), first (burst, "First!"), skip (shrug), every 10 (burst of figures into the end screen), 25/50/100 (big number with a ring; "50 answers." on the end screen). Words: "I'm 18 or older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" · "You've answered them all." · "Back soon." · "Couldn't save. Try again." Under 20 answers to a question: "You and 3 others so far"; from 20, scaled to "in 100". Link preview and QR card use the page headline (D105). Timings as the mockup: 0.7 s per answer, tap skips, next box ready at once; Reduce Motion gets fades and the number only | Andrew, 2026-12-05 |
+| D108 | Survey answers go into rounds only for **full** tranches (every question at 100). The open tranche's part-answered questions would otherwise become rounds from a handful of people. `--tranches=1,2` names tranches to take early (e.g. for a rehearsal) | S4, planning default Andrew can change |
 
 ## 3. Phases
 
@@ -233,7 +239,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
 | **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK. **Done 2026-12-05** (look A, D106, D107) | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
 | **S3** | Survey page: build it with the reward animations, share button, link preview picture | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
-| **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
+| **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100). **Done 2026-12-05** (migration applied; branch not yet merged) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
 | **CR3** | Code review of S1–S4 | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3 and its fixes; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
@@ -363,6 +369,21 @@ Answers from the survey page are counted separately (S4) and are **never typed i
    before step 1.
 3. `npm run crowd-sourced:build`: read every board. List any answer to leave off under `rejected` in `groupings.json`.
 4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
+
+**Survey page answers into rounds, each time a tranche fills (D100, D108).** The admin's "Crowd Survey" page says "Tranche N
+is full: add its rounds". First drop any junk there (a person or a link tag). Then, from the main checkout
+(`S=data/crowd-sourced/raw/survey-latest.csv`):
+1. `npm run crowd-sourced:survey-export` (reads production only; writes every counted answer to `$S`, never committed).
+2. Optional: `npm run crowd-sourced:suggest -- --survey=$S --write` (paid, cents); change each `proposed` merge in
+   `groupings.json` to `approved` or `rejected`.
+3. `npm run crowd-sourced:build -- --survey=$S`: read every board; put any answer to leave off under `rejected`.
+4. `npm run crowd-sourced:build -- --survey=$S --write`, and commit `boards.json` (with `groupings.json`).
+5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.
+
+The survey's counts are added to the sheet's in memory (`total_people` = sheet + survey; `sources` gains "survey page"); the
+sheet is never written, and building twice gives the same file. Answers that failed the word list count in the total and
+never appear. **Every later build needs `--survey` too:** without it the script refuses to `--write` over survey rounds.
+Questions of a full tranche that don't make a playable round stay out (S6 lists them).
 
 ### What makes a board playable
 
@@ -498,6 +519,9 @@ $100–150 to fill 40 rounds (about 100 people doing 25 questions each); S6 read
 **Every question to 100 people (D97):** 972 × 100 ≈ 97,000 answers, roughly 6,500 people at 15 answers each: the
 10,000 row above, still pennies. Filling all of it with a paid panel at that rate would be about $4,000–6,000; S6 only
 ever proposes the part free sharing leaves, with a cap.
+**Added by S4 (estimated):** nothing runs on a timer. Opening the survey admin: three to eight small reads. "Count
+rounds" and the export: one read per 50 answered questions (at most 20, about 1 MB at the full 97,000 answers). One partial
+index adds a very small write to each answer.
 **Tranches (D100):** tranche 1 is 50 × 100 = 5,000 answers, about 330 people at 15 each; that's what the game needs to go
 live. Each later tranche is 10,000 answers, about 670 people. A paid run for tranche 1 alone, at the rate above, would be
 roughly $200–300; S6 proposes only the gap.
@@ -1177,6 +1201,10 @@ strangers, presence, display and cost.
   counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet. The survey's tables are
   reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; counts go
   back only with a saved answer (D102). `tests/crowd-survey-contract.test.ts` pins this.
+- **Survey admin and export (S4):** nothing is deleted; the one change is a person's `status`, only through
+  `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
+  whole table. Flagged text reaches only the admin's per-question list, never the export or a round. The export holds no
+  link between one person's answers (columns are packed). Only full tranches go into rounds unless named (D108).
 
 ## 12. Planning notes for the next agent
 
@@ -1390,6 +1418,19 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
    import (ask Andrew first). A tranche's questions that don't make a playable round stay out; S6 lists them.
 5. **Tests:** people conserved, dropped respondents left out, flagged answers in totals only, running twice is
    identical, a question with sheet and survey answers adds both, the sheet is never written.
+
+**S4 as built (2026-12-05).**
+- Admin: `components/admin/sections/CrowdSurveySection.tsx` ("Crowd Survey", desktop only) over `/api/admin/crowd-survey`
+  (`lib/crowdSourced/server/surveyAdmin.ts`). Works while the survey is off.
+- "Full by" = what's still missing up to and including that tranche, at the last 7 days' pace (fewer if newer).
+- "Add its rounds" shows for a full tranche until at least half its questions are active rounds built from 100 or more.
+- "Count rounds" uses the survey's answers alone, by `buildBoards`' rules: the sheet and `groupings.json` aren't on the
+  server, so a real build can differ by a round or two.
+- Dropping a link tag drops the people who have it now; later arrivals count. Restoring a tag restores everyone in it,
+  including someone dropped one at a time.
+- Chains start at anyone who arrived without a code (not only Andrew's first 10); the 10 biggest are shown.
+- Build: `lib/crowdSourced/content/survey.ts` (`addSurvey`, `rawFromGroups`, `surveyCsv`); export:
+  `lib/crowdSourced/server/surveyExport.ts`, `scripts/crowd-sourced-survey-export.cjs`.
 
 ### CR3 — Review of S1–S4
 Follow CLAUDE.md's review rule: findings table and remedial phases `CR3.1…` here. Look hardest at: a bot flood and

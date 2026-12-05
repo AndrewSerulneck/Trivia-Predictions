@@ -21,6 +21,8 @@ const OURS = [
   // The survey page (S1): its routes, page and scripts, and the questions it publishes.
   "app/api/ask", "app/ask", "scripts/crowd-sourced-survey-questions.cjs", "scripts/test-crowd-survey-sql.cjs",
   "data/crowd-sourced/survey-questions.json",
+  // The survey's admin panel and export (S4).
+  "app/api/admin/crowd-survey", "components/admin/sections/CrowdSurveySection.tsx", "scripts/crowd-sourced-survey-export.cjs",
 ];
 const BANNED = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,

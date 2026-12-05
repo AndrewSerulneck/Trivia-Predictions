@@ -11,6 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const SURVEY = "supabase/migrations/20261205160000_crowd_survey.sql";
+const ADMIN = "supabase/migrations/20261205180000_crowd_survey_admin.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 // `test_clock` is a clock a test can move: the migration is applied with clock_timestamp() pointing at it.
@@ -23,7 +24,7 @@ const SCHEMA = `
 
 const setup = async (db) => {
   await db.exec(SCHEMA);
-  await db.exec(read(SURVEY).replaceAll("clock_timestamp()", "public.test_now()"));
+  for (const file of [SURVEY, ADMIN]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -69,7 +70,12 @@ async function run() {
       const { has } = await one(`select has_table_privilege('service_role', $1, 'select,insert,update,delete') as has`, [`public.${table}`]);
       assert.equal(has, true, `service_role on ${table}`);
     }
-    for (const fn of ["crowd_survey_start(text,text[],text,text)", "crowd_survey_answer(text,text,text,text,boolean,boolean,integer,integer,integer)", "crowd_survey_counts()"]) {
+    const functions = [
+      "crowd_survey_start(text,text[],text,text)", "crowd_survey_answer(text,text,text,text,boolean,boolean,integer,integer,integer)",
+      "crowd_survey_counts()", "crowd_survey_overview(integer,integer)", "crowd_survey_grouped(text[])",
+      "crowd_survey_question_answers(text,integer,integer)", "crowd_survey_set_status(text,text,text,boolean)",
+    ];
+    for (const fn of functions) {
       for (const role of ["anon", "authenticated", "public"]) {
         if (role === "public") {
           const { acl } = await one(`select proacl::text as acl from pg_proc where oid = $1::regprocedure`, [`public.${fn}`]);
@@ -160,10 +166,96 @@ async function run() {
     const columns = (await rows(`select column_name from information_schema.columns where table_name like 'crowd_survey_%'`)).map((c) => c.column_name);
     assert.deepEqual(columns.filter((c) => /(^|_)(ip|email|name|user|account|auth|phone|address|agent|device|location)(_|$)/i.test(c)), []);
 
+    await adminChecks(db, { rows, one, start, answer, gap, hash });
+
     console.log("crowd survey SQL: all checks passed");
   } finally {
     await db.close();
   }
+}
+
+/** S4's functions, from an empty survey. */
+async function adminChecks(db, { rows, start, answer, gap, hash }) {
+  await db.exec("truncate crowd_survey_answers, crowd_survey_progress, crowd_survey_respondents");
+  const overview = () => call(db, "crowd_survey_overview", { p_chains: 10, p_sources: 100 });
+  const grouped = (ids) => call(db, "crowd_survey_grouped", { p_question_ids: ids });
+  const counts = () => call(db, "crowd_survey_counts");
+  const set = (status, { code = null, source = null, bySource = false }) =>
+    call(db, "crowd_survey_set_status", { p_status: status, p_code: code, p_source: source, p_by_source: bySource });
+
+  assert.deepEqual(await overview(), { ok: 0, dropped: 0, firstAt: null, recent: 0, sources: [], generations: [], chains: [] });
+
+  // A → B → C is one chain; D → E another, shorter; F alone. Sources: two from reddit, one bar, three none.
+  await start(1, ["AAAAAA"], null, "reddit");
+  await start(2, ["BBBBBB"], "AAAAAA");
+  await start(3, ["CCCCCC"], "BBBBBB");
+  await start(4, ["DDDDDD"], null, "bar");
+  await start(5, ["EEEEEE"], "DDDDDD", "reddit");
+  await start(6, ["FFFFFF"]);
+  await gap();
+  for (const [n, text] of [[1, "Beer"], [2, "beer"], [3, "Beer"], [4, "Wine"], [5, "Beer"]]) await answer(n, "cs-201", text);
+  await answer(6, "cs-201", "Rude", { flagged: true });
+  await gap();
+  await answer(1, "cs-202", "Keys");
+  await answer(2, "cs-202", null);
+
+  const first = await overview();
+  assert.equal(first.ok, 6);
+  assert.equal(first.recent, 7, "answers, not skips");
+  assert.deepEqual(first.generations, [{ generation: 0, people: 3 }, { generation: 1, people: 2 }, { generation: 2, people: 1 }]);
+  assert.deepEqual(first.chains, [
+    { code: "AAAAAA", source: "reddit", people: 2, depth: 2 },
+    { code: "DDDDDD", source: "bar", people: 1, depth: 1 },
+  ]);
+  assert.deepEqual(first.sources, [
+    { source: null, ok: 3, dropped: 0 }, { source: "reddit", ok: 2, dropped: 0 }, { source: "bar", ok: 1, dropped: 0 },
+  ]);
+
+  // Grouped: exact spellings counted, flagged text only as a number, skips nowhere.
+  assert.deepEqual(await grouped(["cs-201", "cs-202", "cs-999"]), {
+    "cs-201": { flagged: 1, answers: [["Beer", 3], ["Wine", 1], ["beer", 1]] },
+    "cs-202": { flagged: 0, answers: [["Keys", 1]] },
+  });
+  assert.deepEqual(await grouped([]), {});
+  await assert.rejects(grouped(Array.from({ length: 101 }, (_, i) => `cs-${200 + i}`)), /at most 100/);
+
+  // Pages, newest first, no hash.
+  const page = await call(db, "crowd_survey_question_answers", { p_question_id: "cs-201", p_offset: 0, p_limit: 4 });
+  const rest = await call(db, "crowd_survey_question_answers", { p_question_id: "cs-201", p_offset: 4, p_limit: 4 });
+  assert.equal(page.total, 6);
+  assert.deepEqual([page.rows.length, rest.rows.length], [4, 2]);
+  assert.equal(new Set([...page.rows, ...rest.rows].map((r) => r.code)).size, 6);
+  assert.deepEqual(Object.keys(page.rows[0]).sort(), ["answer", "at", "code", "flagged", "source", "status"]);
+  assert.ok(!JSON.stringify([page, rest, first]).includes(hash(1)), "no hash leaves the database");
+
+  // Drop one person: nothing deleted, `people` down by exactly theirs; a second time changes nothing; restore puts it back.
+  assert.deepEqual(await counts(), { "cs-201": 6, "cs-202": 1 });
+  assert.deepEqual(await set("dropped", { code: "AAAAAA" }), { matched: true, changed: 1 });
+  assert.deepEqual(await counts(), { "cs-201": 5, "cs-202": 0 });
+  assert.deepEqual(await set("dropped", { code: "AAAAAA" }), { matched: true, changed: 0 });
+  assert.deepEqual(await counts(), { "cs-201": 5, "cs-202": 0 });
+  assert.deepEqual((await grouped(["cs-202"])), {}, "a dropped person is left out");
+  assert.equal((await rows("select * from crowd_survey_answers")).length, 8, "nothing is deleted");
+  const without = await overview();
+  assert.deepEqual([without.ok, without.dropped, without.recent], [5, 1, 5]);
+  assert.deepEqual(without.chains[0], { code: "AAAAAA", source: "reddit", people: 2, depth: 2 }, "their friends still count");
+  // Someone new can't be counted into a question while dropped.
+  await gap();
+  await answer(1, "cs-203", "Socks");
+  assert.equal((await counts())["cs-203"], undefined);
+  assert.deepEqual(await set("ok", { code: "AAAAAA" }), { matched: true, changed: 1 });
+  assert.deepEqual(await counts(), { "cs-201": 6, "cs-202": 1, "cs-203": 1 });
+
+  // A whole link tag, and "no tag"; one already dropped isn't counted off twice.
+  await set("dropped", { code: "EEEEEE" });
+  assert.deepEqual(await set("dropped", { source: "reddit", bySource: true }), { matched: true, changed: 1 });
+  assert.deepEqual(await counts(), { "cs-201": 4, "cs-202": 0, "cs-203": 0 });
+  assert.deepEqual(await set("ok", { source: "reddit", bySource: true }), { matched: true, changed: 2 });
+  assert.deepEqual(await set("dropped", { source: null, bySource: true }), { matched: true, changed: 3 });
+  assert.equal((await counts())["cs-201"], 3);
+  assert.deepEqual(await set("dropped", { code: "ZZZZZZ" }), { matched: false, changed: 0 });
+  assert.deepEqual(await set("dropped", {}), { matched: false, changed: 0 }, "no code and no source drops nobody");
+  await assert.rejects(set("deleted", { code: "AAAAAA" }), /bad status/);
 }
 
 if (require.main === module) {

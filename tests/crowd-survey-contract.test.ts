@@ -12,6 +12,7 @@ const code = ["app", "components", "lib"].flatMap(files).filter((f) => /\.(tsx?|
 const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.test(read(f))).sort();
 
 const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
+const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_admin.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
   ...ROUTES, ...files("app/ask"), ...files("lib/crowdSourced/survey"),
@@ -37,9 +38,26 @@ describe("the database", () => {
   });
 
   it("keeps nothing that names a person, and nothing for the browser", () => {
-    const sql = MIGRATION.replace(/--.*$/gm, "");
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
     expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
+  });
+});
+
+describe("the admin panel and the export (S4)", () => {
+  it("only an admin reaches them, and only a person's status can change", () => {
+    const route = read("app/api/admin/crowd-survey/route.ts");
+    expect(route.match(/requireAdminAuth\(request\)/g)).toHaveLength(2);
+    expect(containing(/server\/surveyAdmin"/)).toEqual(["app/api/admin/crowd-survey/route.ts"]);
+    expect(containing(/server\/surveyExport"/)).toEqual([]);
+    // Nothing the admin side runs can delete or rewrite an answer.
+    expect(ADMIN_MIGRATION.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
+  });
+
+  it("never writes the sheet", () => {
+    for (const file of ["scripts/crowd-sourced-build-boards.cjs", "scripts/crowd-sourced-survey-export.cjs"]) {
+      expect(read(file), file).not.toMatch(/writeFileSync\(sheetPath|writeFileSync\([^,]*starter-questions\.csv/);
+    }
   });
 });
 
@@ -57,7 +75,9 @@ describe("the routes", () => {
 
   it("read their switch in one place", () => {
     expect(containing(/CROWD_SURVEY_ENABLED/)).toEqual(["lib/crowdSourced/flags.ts"]);
-    expect(containing(/isCrowdSurveyEnabled\(\)/)).toEqual(["app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/server/surveyHttp.ts"]);
+    expect(containing(/isCrowdSurveyEnabled\(\)/)).toEqual([
+      "app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/server/surveyAdmin.ts", "lib/crowdSourced/server/surveyHttp.ts",
+    ]);
   });
 
   it("never name the unreleased game (D96)", () => {
