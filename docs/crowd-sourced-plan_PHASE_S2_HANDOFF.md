@@ -1,4 +1,24 @@
-# Crowd Sourced survey: Phase S2 handoff (mockups built, awaiting Andrew, 2026-12-05)
+# Crowd Sourced survey: Phase S2 handoff (done, 2026-12-05)
+
+## Update: S2 approved (2026-12-05)
+
+**For Andrew:** S2 is finished. You chose look A (wine stage) and kept every moment and every line of words; recorded
+as D106 and D107 in the plan. Nothing is live; no code, database or setting changed. Next is S3, building the real page.
+
+**For the next agent (S3, Sonnet 5.5 / high):**
+- Build **look A only** (`look="wine"` in `Main.dc.html`); B stays on the canvas for reference, never build it (D106).
+- Moments, timings and words exactly as the mockup and D107. Open questions from §7 are settled: under 20 answers to
+  a question show "You and N others so far"; from 20 scale to "in 100"; rare = ≤ 3 in 100; the link preview and QR card
+  carry the page headline (D105). Nothing in §7 needs asking again.
+- No canvas comments were left (checked 2026-12-05). The mockup was not changed in this step.
+- Branch `feat/crowd-sourced` (worktree `.claude/worktrees/crowd-sourced`), local, not pushed; batch C ships at S5.
+- S3 needs S1 (done) and S2 (done). First steps: read plan §13 S3, `Main.dc.html` (wine paths), then check whether
+  `components/crowd-sourced/fx/draw.ts`'s figure can be imported without the game engine (§5 below).
+
+---
+
+The rest of this note is the original handoff, written before Andrew answered.
+
 
 ## For Andrew
 

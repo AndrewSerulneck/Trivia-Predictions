@@ -13,10 +13,11 @@ open on both hosts, privacy line; all behind `CROWD_SURVEY_ENABLED`, which is no
 Migration `20261205160000_crowd_survey.sql` **applied to production** and checked (three empty tables the public can't
 read). Committed on `feat/crowd-sourced` (built on `feat/crowd-sourced-survey`, then fast-forwarded); not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
 **S0 done 2026-12-05:** Andrew made no edits and said the questions are final; sheet checked (D99 met).
-**Next:** Andrew's OK on S2; then S3 (page). S4 (admin) can start now.
+**S2 done 2026-12-05:** Andrew chose look A (wine stage) and kept every moment and word (D106, D107).
+**Next:** S3 (survey page build). S4 (admin) can start now.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
-B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Waiting on Andrew's keep/change/cut**
-(look, each answer moment, the words). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
+B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
+(D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
 
 **Status (2026-12-03): Phases 0, 2–11, 5.1, CR1 and CR1.1–CR1.5 done.** The game can be played start to finish and is wired into the
 site, all behind one switch, which is off, so nobody sees anything. All seven migrations (Phases 4, 5, 10, 11 and the
@@ -189,6 +190,8 @@ with real people (Phase 12).
 | D103 | The questions served in a sitting travel as a signed token (`sitting`), not a database row: serving costs no write. It names the questions and when they were served, is signed for that one person, and lasts 24 hours | S1 |
 | D104 | While two tranches are open (the lower one past 90%), the lower one's questions take up to 5 places in each sitting, first, so its last answers come in while the next one starts; otherwise the next tranche's questions would crowd them out and it would never fill. A sitting is chosen first and ordered after (a standard question first), so a tranche whose last questions are all spicy still gets asked | S1 |
 | D105 | Survey welcome words: headline "Type the first thing that pops into your head!", sub-line "Help build our next game by answering survey questions." (replace "What would most people say?" and "Quick questions for a bar game by Hightop Challenge. No sign-up."). The headline also goes on the link preview picture and the bar QR card | Andrew, 2026-12-05 |
+| D106 | Survey page look: **A, wine stage** (the game's look: wine background, crowd of little people, lime `#BEF264`). Look B (night slate) stays in the mockup for reference only; S3 builds A | Andrew, 2026-12-05 |
+| D107 | Survey answer moments and words kept exactly as in the S2 mockup ("keep everything"). Moments: common (matching figures jump in lime, number counts up), rare (≤ 3 in 100: spotlight, rest dimmed), first (burst, "First!"), skip (shrug), every 10 (burst of figures into the end screen), 25/50/100 (big number with a ring; "50 answers." on the end screen). Words: "I'm 18 or older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" · "You've answered them all." · "Back soon." · "Couldn't save. Try again." Under 20 answers to a question: "You and 3 others so far"; from 20, scaled to "in 100". Link preview and QR card use the page headline (D105). Timings as the mockup: 0.7 s per answer, tap skips, next box ready at once; Reduce Motion gets fades and the number only | Andrew, 2026-12-05 |
 
 ## 3. Phases
 
@@ -228,7 +231,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 | **S0** | Agent proposes the tranches (D100); Andrew reads and edits all 972 questions and the tranche numbers; then an agent checks the sheet, refreshes the readable list and commits | Agent, then Andrew, then agent | Sonnet 5.5 / medium | Picking tranche 1 (which 50 questions people will agree on, a spread of topics) is judgment, and a hand-edited spreadsheet breaks in quiet ways (shifted columns, duplicates, banned words); no code | Nothing (beside S1–S4) |
 | **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
-| **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
+| **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK. **Done 2026-12-05** (look A, D106, D107) | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
 | **S3** | Survey page: build it with the reward animations, share button, link preview picture | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
 | **CR3** | Code review of S1–S4 | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
@@ -1343,7 +1346,7 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
 4. Copy drafts for Andrew, e.g. headline "What would most people say?", sub-line "Quick questions for a bar game. No
    sign-up.", end "Send it to 3 friends. See if they agree."
 5. Record his keep/change/cut as decisions. **Done when** Andrew approves the look, the animations and the words.
-6. **Built 2026-12-05, awaiting Andrew:** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ; source `docs/crowd-sourced-mockups/survey/project/`
+6. **Approved 2026-12-05 (D106, D107): build look A.** Built: https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ; source `docs/crowd-sourced-mockups/survey/project/`
    (`Main.dc.html` holds every screen and moment; the other boards import it). Questions for him: S2 handoff §7.
 
 ### S3 — Survey page
