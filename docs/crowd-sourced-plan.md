@@ -23,8 +23,8 @@ Migration `20261205180000_crowd_survey_admin.sql` **applied to production** and 
 `docs/crowd-sourced-plan_PHASE_S4_HANDOFF.md`.
 **S3 and S4 are both on `feat/crowd-sourced`** (S4's branch merged 2026-12-05), local, not pushed.
 **CR3 done 2026-12-05 (review of S1–S4):** five fixes and one check, all before going live: a bot flood (F28, F29),
-rounds lost after a drop (F30), privacy words and the survey key (F31, F32), BotID's price (F33). Phases CR3.1–CR3.4,
-awaiting Andrew's OK. Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
+rounds lost after a drop (F30), privacy words and the survey key (F31, F32), BotID's price (F33). **CR3.4 done 2026-12-05**
+(F31, F32; local commit). Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`; CR3.4: `docs/crowd-sourced-plan_PHASE_CR3.4_HANDOFF.md`.
 **CR3.1 done 2026-12-05** (F28, F33): at most 2,000 answers and 60 new people a day from one address (D109). No
 migration. BotID Basic is free; not added, waiting on Andrew's yes. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
 **CR3.2 done 2026-12-05** (F29): drop or restore everyone who arrived in a time window (any tag, no tag or one tag),
@@ -33,7 +33,7 @@ counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migrat
 **CR3.3 done 2026-12-05** (F30): a tranche whose survey rounds are in `boards.json` stays in the build after a drop;
 `--write` with `--survey` never removes a survey round unless `--allow-removed`. Script only, no migration. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3.3_HANDOFF.md`.
-**Next:** CR3.4 (Andrew's OK), then S5.
+**Next:** S5 (Andrew's OK to go live).
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -259,7 +259,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR3.1 | Address limit on answers; BotID price (F28, F33). **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
 | CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29). **Done 2026-12-05** | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
 | CR3.3 | A tranche in the game stays in the build (F30). **Done 2026-12-05** | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
-| CR3.4 | Privacy words; survey key (F31, F32) | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
+| CR3.4 | Privacy words; survey key (F31, F32). **Done 2026-12-05** | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
 
@@ -1471,7 +1471,7 @@ into rounds, the page's weight on a slow phone.
 
 **Done 2026-12-05.** Reviewed `d948e39d..c49fca5d` on `feat/crowd-sourced` (S1–S4, 67 files). Nothing is live (the
 survey switch is off everywhere), so nothing needed reporting at once. Five findings worth fixing, one to investigate;
-all are phases below, **awaiting Andrew's OK** (CR3.1 and CR3.2 done 2026-12-05). They block S5 (going live), not anything else. Handoff:
+all are phases below (CR3.1–CR3.4 done 2026-12-05). They block S5 (going live), not anything else. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
 
 Checked and fine: one visitor never sees another's answer (counts only, D102; a repeat returns the first answer's
@@ -1547,7 +1547,7 @@ Was: awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, appli
    `--write` without `--allow-removed` never removes a survey round.
 
 ### CR3.4 — Privacy words and the survey key (F31, F32)
-Awaiting Andrew's OK. Branch `feat/crowd-sourced`, no migration.
+**Done 2026-12-05.** Branch `feat/crowd-sourced`, no migration. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.4_HANDOFF.md`.
 1. `app/privacy/page.tsx`: replace "Nobody else sees what you typed: after you answer, you see only how many people gave
    the same answer." with "Other visitors never see what you typed; after you answer, you see only how many people gave
    the same answer. Answers many people give may appear in our game, never with who gave them." `LEGAL_LAST_UPDATED`

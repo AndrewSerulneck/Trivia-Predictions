@@ -17,11 +17,14 @@ const CODE = /^[2-9A-HJKMNP-Z]{6}$/;
 const SOURCE = /^[a-z0-9][a-z0-9_-]*$/;
 const QUESTION_ID = /^cs-\d{3,6}$/;
 
-const secret = (): string | null => {
-  const value = process.env.SESSION_SECRET?.trim();
+// Never change CROWD_SURVEY_SECRET (or SESSION_SECRET) while the survey runs: every respondent becomes new.
+export const surveySecret = (
+  env: Partial<Record<"CROWD_SURVEY_SECRET" | "SESSION_SECRET" | "NODE_ENV", string>> = process.env,
+): string | null => {
+  const value = env.CROWD_SURVEY_SECRET?.trim() || env.SESSION_SECRET?.trim();
   if (value) return value;
   // Production always has it (checked 2026-12-05 with `vercel env ls`); without it nothing is saved.
-  return process.env.NODE_ENV === "production" ? null : "crowd-survey-dev-secret";
+  return env.NODE_ENV === "production" ? null : "crowd-survey-dev-secret";
 };
 
 const hmac = (key: string, text: string): Buffer => createHmac("sha256", key).update(text).digest();
@@ -110,9 +113,9 @@ export const handleSurvey = async (request: Request, run: (input: SurveyRequest)
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
     return respond(415, { ok: false, code: "json_only" });
   }
-  const key = secret();
+  const key = surveySecret();
   if (!key) {
-    console.error("[CrowdSurvey] SESSION_SECRET is not set");
+    console.error("[CrowdSurvey] CROWD_SURVEY_SECRET or SESSION_SECRET is not set");
     return respond(503, { ok: false, code: "unavailable" });
   }
   try {

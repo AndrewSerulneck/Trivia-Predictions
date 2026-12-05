@@ -75,8 +75,9 @@ export default function PrivacyPage() {
             Our survey page at hightopchallenge.com/ask collects answers for a bar game. It is for people 18 or older and
             needs no sign-up. We keep your answers without your name or account. A cookie stops the same browser
             answering a question twice; we store only a coded form of it. To stop abuse, a coded form of your IP address
-            is kept for one day, never with your answers. Nobody else sees what you typed: after you answer, you see only
-            how many people gave the same answer.
+            is kept for one day, never with your answers. Other visitors never see what you typed; after you answer, you
+            see only how many people gave the same answer. Answers many people give may appear in our game, never with
+            who gave them.
           </p>
         </LegalSection>
       ) : null}
