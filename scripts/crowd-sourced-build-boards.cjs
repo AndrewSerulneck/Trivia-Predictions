@@ -24,6 +24,8 @@
  * Survey page answers (npm run crowd-sourced:survey-export first), added to the sheet's counts. The file is the whole
  * set, so running it again gives the same boards. Only full tranches go in, unless --tranches names them:
  *   npm run crowd-sourced:build -- --survey=data/crowd-sourced/raw/survey-latest.csv [--tranches=1,2] [--write]
+ *   A tranche whose survey rounds are already in boards.json stays in, full or not. --write never removes a survey
+ *   round unless --allow-removed is added.
  *   (--survey works with crowd-sourced:status and crowd-sourced:suggest too)
  *
  * boards.json → the database the game plays from (production; ask Andrew before --write):
@@ -42,12 +44,13 @@ const { mergeRaw, proposeSheet, readRawList, readRawTable } = require("@/lib/cro
 const { SUGGEST_MODEL, runSuggestions, suggestPlan } = require("@/lib/crowdSourced/content/suggest");
 const { addSurvey, fromSurvey } = require("@/lib/crowdSourced/content/survey");
 const { trancheStates } = require("@/lib/crowdSourced/survey/pick");
+const { SURVEY_RULES: RULES } = require("@/lib/crowdSourced/survey/rules");
 const { surveyQuestionsFromSheet } = require("@/lib/crowdSourced/survey/questions");
 
 const parseArgs = (argv) => {
   const args = {
     write: false, status: false, suggest: false, import: false, raw: [], question: "", source: "", collectedOn: "",
-    survey: "", tranches: "",
+    survey: "", tranches: "", allowRemoved: false,
     dir: path.join(__dirname, "..", "data", "crowd-sourced"), maxDollars: 0.25,
   };
   const values = { "--question": "question", "--source": "source", "--collected-on": "collectedOn", "--dir": "dir", "--survey": "survey", "--tranches": "tranches" };
@@ -58,6 +61,7 @@ const parseArgs = (argv) => {
     else if (raw === "--status") args.status = true;
     else if (raw === "--suggest") args.suggest = true;
     else if (raw === "--import") args.import = true;
+    else if (raw === "--allow-removed") args.allowRemoved = true;
     else if (flag === "--raw" && value) args.raw.push(value);
     else if (flag === "--max-dollars" && Number(value) > 0) args.maxDollars = Number(value);
     else if (values[flag] && value) args[values[flag]] = value;
@@ -69,6 +73,7 @@ const parseArgs = (argv) => {
   // --raw fills the sheet's empty rows; --survey adds to its counts without writing it.
   if (args.survey && args.raw.length) throw new Error("--survey and --raw can't be used together.");
   if (args.tranches && !(args.survey && /^\d+(,\d+)*$/.test(args.tranches))) throw new Error("--tranches is a list like 1,2, with --survey.");
+  if (args.allowRemoved && !args.survey) throw new Error("--allow-removed goes with --survey.");
   return args;
 };
 
@@ -99,9 +104,10 @@ const readRaw = (args, sheet) => {
 
 /**
  * The sheet's rows with the survey export's people added, for the tranches that are full (every question at the target),
- * or the ones named. An unfilled tranche's few answers would otherwise become rounds.
+ * or the ones named. An unfilled tranche's few answers would otherwise become rounds. A tranche already in the game
+ * (a survey round of it in boards.json) stays in after a drop takes it below full (F30).
  */
-const withSurvey = (args, sheet, sheetText) => {
+const withSurvey = (args, sheet, sheetText, published) => {
   const { answers, ignored } = readRawTable(fs.readFileSync(args.survey, "utf8"), sheet);
   if (ignored.filter(Boolean).length) console.log(`Survey columns ignored (not a usable row): ${ignored.join(", ")}`);
   const asked = surveyQuestionsFromSheet(sheetText);
@@ -111,7 +117,15 @@ const withSurvey = (args, sheet, sheetText) => {
   const named = args.tranches ? args.tranches.split(",").map(Number) : null;
   const unknown = (named ?? []).filter((n) => !states.some((s) => s.tranche === n));
   if (unknown.length) throw new Error(`No tranche ${unknown.join(", ")}.`);
-  const used = new Set(states.filter((s) => (named ? named.includes(s.tranche) : s.full)).map((s) => s.tranche));
+  const inGame = new Set(published.filter(fromSurvey).map((b) => b.id));
+  const kept = new Set(asked.questions.filter((q) => inGame.has(q.id)).map((q) => q.tranche));
+  const used = new Set(states.filter((s) => (named ? named.includes(s.tranche) : s.full || kept.has(s.tranche))).map((s) => s.tranche));
+  for (const s of states.filter((t) => !named && !t.full && kept.has(t.tranche))) {
+    const short = asked.questions
+      .filter((q) => q.tranche === s.tranche && (counts[q.id] ?? 0) < RULES.peopleTarget)
+      .map((q) => `${q.id} at ${counts[q.id] ?? 0}`);
+    console.log(`tranche ${s.tranche} kept: its rounds are in the game (${short.join(", ")})`);
+  }
   const ids = new Set(asked.questions.filter((q) => used.has(q.tranche)).map((q) => q.id));
   const included = Object.fromEntries(Object.entries(answers).filter(([id]) => ids.has(id)));
   const people = Object.values(included).reduce((sum, list) => sum + list.length, 0);
@@ -180,7 +194,8 @@ const main = async () => {
   if (args.question && !sheet.rows.some((r) => r.id === args.question)) throw new Error(`No question ${args.question}.`);
 
   // The sheet itself is only read: with --survey, its rows plus the survey's people exist in memory alone.
-  if (args.survey) sheet.rows = withSurvey(args, sheet, fs.readFileSync(sheetPath, "utf8"));
+  const published = JSON.parse(readIf(boardsPath, "[]"));
+  if (args.survey) sheet.rows = withSurvey(args, sheet, fs.readFileSync(sheetPath, "utf8"), published);
   const raw = args.raw.length ? readRaw(args, sheet) : null;
   if (raw?.ignored.length) console.log(`Columns ignored: ${raw.ignored.join(", ")}`);
   if (args.suggest) return suggest(args, sheet, groupings, raw, groupingsPath);
@@ -209,7 +224,6 @@ const main = async () => {
   for (const warning of build.warnings) console.log(warning);
   if (args.status) return;
 
-  const published = JSON.parse(readIf(boardsPath, "[]"));
   const changes = boardChanges(published, build.boards);
   for (const [name, ids] of Object.entries(changes)) if (ids.length) console.log(`${name}: ${ids.join(", ")}`);
   if (!args.write) console.log("Dry run. Read every board above, then add --write to publish boards.json.");
@@ -218,6 +232,11 @@ const main = async () => {
     const lost = args.survey ? [] : published.filter((b) => fromSurvey(b) && (changes.removed.includes(b.id) || changes.changed.includes(b.id)));
     if (lost.length) {
       throw new Error(`Nothing was written: ${lost.length} round(s) hold survey answers. Add --survey=data/crowd-sourced/raw/survey-latest.csv.`);
+    }
+    // With the export, a survey round leaves the game only when Andrew says so (F30).
+    const removed = args.survey && !args.allowRemoved ? published.filter((b) => fromSurvey(b) && changes.removed.includes(b.id)) : [];
+    if (removed.length) {
+      throw new Error(`Nothing was written: ${removed.length} survey round(s) would leave the game: ${removed.map((b) => b.id).join(", ")}. Add --allow-removed if they should.`);
     }
     fs.writeFileSync(boardsPath, serializeBoards(build.boards));
     console.log(`Saved ${build.boards.length} board(s) to ${boardsPath}.`);

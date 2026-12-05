@@ -117,4 +117,30 @@ describe("the script with --survey", () => {
     // A dry run still shows what would go.
     expect(run(dir)).toContain("removed: cs-901, cs-902");
   }, 60_000);
+
+  it("keeps a tranche in the game after a drop takes a question below 100 (F30)", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100), "cs-903": grouped(8) });
+    run(dir, survey(dir), "--write");
+    // Andrew drops spammers: cs-902 falls to 98, so tranche 1 is no longer full.
+    writeFileSync(path.join(dir, "survey.csv"), surveyCsv(rawFromGroups({ "cs-901": grouped(100), "cs-902": grouped(98), "cs-903": grouped(8) })));
+    const out = run(dir, survey(dir), "--write");
+    expect(out).toContain("tranche 1 kept: its rounds are in the game (cs-902 at 98)");
+    expect(out).toContain("Survey: tranche 1, 198 answer(s) added.");
+    expect(out).toContain("left out: tranche 2 (8% full)");
+    expect(published(dir).map((b) => [b.id, b.people])).toEqual([["cs-901", 110], ["cs-902", 98]]);
+  }, 60_000);
+
+  it("never removes a survey round on --write without --allow-removed", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100), "cs-903": grouped(8) });
+    run(dir, survey(dir), "--write");
+    const before = readFileSync(path.join(dir, "boards.json"), "utf8");
+    // Naming tranche 2 only would take tranche 1's rounds out.
+    const result = fail(dir, survey(dir), "--tranches=2", "--write");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("2 survey round(s) would leave the game: cs-901, cs-902");
+    expect(readFileSync(path.join(dir, "boards.json"), "utf8")).toBe(before);
+    run(dir, survey(dir), "--tranches=2", "--write", "--allow-removed");
+    expect(published(dir).map((b) => b.id)).toEqual(["cs-903"]);
+    expect(fail(dir, "--allow-removed").stderr).toContain("--allow-removed goes with --survey");
+  }, 60_000);
 });

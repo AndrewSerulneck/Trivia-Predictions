@@ -30,7 +30,10 @@ migration. BotID Basic is free; not added, waiting on Andrew's yes. Handoff: `do
 **CR3.2 done 2026-12-05** (F29): drop or restore everyone who arrived in a time window (any tag, no tag or one tag),
 counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migration `20261205200000_crowd_survey_window.sql`
 **applied to production** and checked. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.2_HANDOFF.md`.
-**Next:** CR3.3–CR3.4 (Andrew's OK), then S5.
+**CR3.3 done 2026-12-05** (F30): a tranche whose survey rounds are in `boards.json` stays in the build after a drop;
+`--write` with `--survey` never removes a survey round unless `--allow-removed`. Script only, no migration. Handoff:
+`docs/crowd-sourced-plan_PHASE_CR3.3_HANDOFF.md`.
+**Next:** CR3.4 (Andrew's OK), then S5.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -255,7 +258,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **CR3** | Code review of S1–S4. **Done 2026-12-05** (F28–F33) | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
 | CR3.1 | Address limit on answers; BotID price (F28, F33). **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
 | CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29). **Done 2026-12-05** | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
-| CR3.3 | A tranche in the game stays in the build (F30) | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
+| CR3.3 | A tranche in the game stays in the build (F30). **Done 2026-12-05** | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
 | CR3.4 | Privacy words; survey key (F31, F32) | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
@@ -395,7 +398,9 @@ changes). Then, from the main checkout
 2. Optional: `npm run crowd-sourced:suggest -- --survey=$S --write` (paid, cents); change each `proposed` merge in
    `groupings.json` to `approved` or `rejected`.
 3. `npm run crowd-sourced:build -- --survey=$S`: read every board; put any answer to leave off under `rejected`.
-4. `npm run crowd-sourced:build -- --survey=$S --write`, and commit `boards.json` (with `groupings.json`).
+4. `npm run crowd-sourced:build -- --survey=$S --write`, and commit `boards.json` (with `groupings.json`). A tranche
+   already in the game stays in even if a drop took a question below 100 ("tranche 1 kept: … (cs-xxx at 98)"). `--write`
+   refuses to take a survey round out of the game; add `--allow-removed` only when Andrew wants it out (F30).
 5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.
 
 The survey's counts are added to the sheet's in memory (`total_people` = sheet + survey; `sources` gains "survey page"); the
@@ -1531,7 +1536,7 @@ Was: awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, appli
 4. Contracts: `tests/security-definer-execute-contract.test.ts`, grants. Model: Opus 5.5 / high.
 
 ### CR3.3 — A tranche in the game stays in the build (F30)
-Awaiting Andrew's OK. Branch `feat/crowd-sourced`, no migration.
+**Done 2026-12-05** (Andrew's OK given). Branch `feat/crowd-sourced`, no migration.
 1. `withSurvey` in `scripts/crowd-sourced-build-boards.cjs`: `used` = tranches named by `--tranches`, else full ones
    **plus** any tranche with a question whose published board in `boards.json` has `fromSurvey`. Print "tranche 1 kept:
    its rounds are in the game (cs-xxx at 98)".
