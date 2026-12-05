@@ -11,8 +11,7 @@ rounds go into the game and tranche 2 (100 questions) takes over, and so on. Not
 **S1 done 2026-12-05 (survey back end):** question file, picker by tranche, `/api/ask` start/answer/next, defences, `/ask`
 open on both hosts, privacy line; all behind `CROWD_SURVEY_ENABLED`, which is not set anywhere, so nothing is reachable.
 Migration `20261205160000_crowd_survey.sql` **applied to production** and checked (three empty tables the public can't
-read). Committed on branch `feat/crowd-sourced-survey` (worktree `.claude/worktrees/crowd-sourced-survey`), which holds
-`feat/crowd-sourced` too; not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
+read). Committed on `feat/crowd-sourced` (built on `feat/crowd-sourced-survey`, then fast-forwarded); not pushed. Decisions D101–D104. Handoff: `docs/crowd-sourced-plan_PHASE_S1_HANDOFF.md`.
 **Next:** Andrew's review (S0) and his OK on S2; then S3 (page) and S4 (admin), which can run side by side.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Waiting on Andrew's keep/change/cut**

@@ -18,10 +18,10 @@ keep/change/cut on the S2 mockups.
   turning the switch on (S5).
 
 ### 2. Starting state
-- Branch `feat/crowd-sourced-survey`, worktree `.claude/worktrees/crowd-sourced-survey`. It was cut from
-  `feat/crowd-sourced` at `1309391b` and has `feat/crowd-sourced` merged in (S0 step 0 `d948e39d`, S2 `cec596ac`). Two
-  commits of mine on top: the S1 code, then the `ask` column + republished question file + docs. **Not pushed.** Merge it
-  into `feat/crowd-sourced` (fast-forward is possible if nothing new landed there) before S3/S4 start, or branch from it.
+- Built on branch `feat/crowd-sourced-survey` (worktree `.claude/worktrees/crowd-sourced-survey`), then
+  **`feat/crowd-sourced` was fast-forwarded to it**, so both branches hold S0 step 0, S1 and S2, and the main checkout's
+  links to the sheet and plan (which point into `.claude/worktrees/crowd-sourced/`) show the `ask` column. Continue on
+  `feat/crowd-sourced`; the survey branch can be deleted. **Not pushed.**
 - Migration `supabase/migrations/20261205160000_crowd_survey.sql` **applied to production 2026-12-05** with
   `supabase db push`. Checked read-only after: three tables exist with 0 rows; the server's `crowd_survey_counts()` returns
   `{}`; the anon key is refused on all three tables and on `crowd_survey_counts` and `crowd_survey_start` (42501).
@@ -90,7 +90,7 @@ keep/change/cut on the S2 mockups.
 - None for S1. The defaults in D101 are his to change.
 
 ### 8. Recommended first steps
-- S4 (can start now, Sonnet 5.5 / high): merge this branch into `feat/crowd-sourced` first; read plan §13 S4 and "S1 as
-  built"; add its own migration for paged admin reads (never a whole-table read).
+- S4 (can start now, Sonnet 5.5 / high): on `feat/crowd-sourced`; read plan §13 S4 and "S1 as built"; add its own
+  migration for paged admin reads (never a whole-table read).
 - S3 (after Andrew approves S2, Sonnet 5.5 / high): build `app/ask/page.tsx` under the existing `app/ask/layout.tsx`, using
   the API shapes in "S1 as built"; send the page's `?s=`/`?r=` as `s`/`r` to `start`.
