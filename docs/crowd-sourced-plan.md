@@ -22,7 +22,10 @@ chains, drop or restore), the survey export, and `crowd-sourced:build -- --surve
 Migration `20261205180000_crowd_survey_admin.sql` **applied to production** and checked. Handoff:
 `docs/crowd-sourced-plan_PHASE_S4_HANDOFF.md`.
 **S3 and S4 are both on `feat/crowd-sourced`** (S4's branch merged 2026-12-05), local, not pushed.
-**Next:** CR3 (review of S1–S4).
+**CR3 done 2026-12-05 (review of S1–S4):** five fixes and one check, all before going live: a bot flood (F28, F29),
+rounds lost after a drop (F30), privacy words and the survey key (F31, F32), BotID's price (F33). Phases CR3.1–CR3.4,
+awaiting Andrew's OK. Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
+**Next:** CR3.1–CR3.4 (Andrew's OK), then S5.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
 (D106, D107). Handoff: `docs/crowd-sourced-plan_PHASE_S2_HANDOFF.md`.
@@ -243,8 +246,12 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S2** | Survey page mockups, phone size, with the answer animations moving (D98), for Andrew's OK. **Done 2026-12-05** (look A, D106, D107) | Agent, then Andrew | Opus 5.5 / medium | The look and the reward moment decide whether people keep going and pass it on; one small page, so medium | Nothing (beside S1) |
 | **S3** | Survey page: build it with the reward animations, share button, link preview picture. **Done 2026-12-05** | Agent | Sonnet 5.5 / high | Well specified by S2; high because the animations must feel good yet stay light on cheap phones | S1, S2 approved |
 | **S4** | Admin progress page by tranche; survey answers into rounds when a tranche fills (D100). **Done 2026-12-05** (migration applied) | Agent | Sonnet 5.5 / high | Well specified; high because these counts become the game's rounds and must never be counted twice | S1 |
-| **CR3** | Code review of S1–S4 | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
-| **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3 and its fixes; S0 done |
+| **CR3** | Code review of S1–S4. **Done 2026-12-05** (F28–F33) | Agent | Opus 5.5 / high | Public write path, spam, privacy, double counting | S3, S4 |
+| CR3.1 | Address limit on answers; BotID price (F28, F33) | Agent | Sonnet 5.5 / high | Two files, fully specified; high because it's the public write path's main defence | Andrew's OK |
+| CR3.2 | Drop a flood in bulk by arrival time; arrivals per hour (F29) | Agent | Opus 5.5 / high | Migration; changes whose answers count | Andrew's OK |
+| CR3.3 | A tranche in the game stays in the build (F30) | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
+| CR3.4 | Privacy words; survey key (F31, F32) | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
+| **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
 
 **Batches** (one PR each): **A** = 0–11 (with 5.1), CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes,
@@ -1447,6 +1454,84 @@ Follow CLAUDE.md's review rule: findings table and remedial phases `CR3.1…` he
 what it costs, one person answering many times, anything that lets one visitor see another's answer, stored
 identifiers, the proxy gate (only `/ask` opened), the referral code (guessable? forged generations?), double counting
 into rounds, the page's weight on a slow phone.
+
+**Done 2026-12-05.** Reviewed `d948e39d..c49fca5d` on `feat/crowd-sourced` (S1–S4, 67 files). Nothing is live (the
+survey switch is off everywhere), so nothing needed reporting at once. Five findings worth fixing, one to investigate;
+all are phases below, **awaiting Andrew's OK**. They block S5 (going live), not anything else. Handoff:
+`docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`.
+
+Checked and fine: one visitor never sees another's answer (counts only, D102; a repeat returns the first answer's
+counts, so guessing costs a new person per guess); flagged text is never sent back; the database holds only an HMAC of
+the cookie and salted address hashes kept a day (the limiter's, pruned by the hourly sweep); `proxy.ts` opens `/ask` and
+below only (`/asking`, `/venue/x/ask` still gated, tested); `/api/ask` is JSON only, so another site can't post to it;
+share codes are random (31⁶ ≈ 887 million), a bad `r` is ignored; the 1.6 s page wait always clears the 1.5 s database
+gap, so a real person's answer is never quietly dropped; one person's answers are serialised by a row lock, so a repeat
+or two tabs count once; a drop racing an answer moves `people` exactly once; the export and `--survey` build are the
+whole set each time and never written into the sheet, so a rebuild can't double count; 11.2 KB of page JavaScript; a
+visit costs no function call. Survey tests: 128 pass.
+
+| # | Finding | Where | Origin | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F28 | **Bot flood.** Answers have no address limit (D101), so one address can add 150 people a day, each giving 200 answers | `lib/crowdSourced/server/surveyService.ts:77` (`answerSurvey` calls no limiter), `lib/rateLimit.ts:183` | introduced (S1) | important | One laptop with a 20-line script: 10 new people a minute, each answering every 1.5 s. Tranche 1 (5,000 answers) is full of junk in about 20 minutes, 30,000 answers a day. Those questions stop being asked to real people, and junk would become rounds. Money cost is small (one function call and one database call per answer); the harm is the data. Bots can also send a real person's public `r` code, so their junk sits inside a real chain and inflates S6's chain depth | Add an address bucket on answers (one a day) and lower new people per address per day; read BotID's current price and add its Basic check to `start` only if free | CR3.1 |
+| F29 | **A flood can't be undone in bulk.** Admin drops one share code or one whole link tag | `lib/crowdSourced/server/surveyAdmin.ts:101` (`parseStatusChange`), `crowd_survey_set_status` in `20261205180000_crowd_survey_admin.sql` | introduced (S4) | important | Bots arrive with no tag, like every real person who came by a friend's link (`shareLink` carries only `r`). Dropping "no tag" drops every real chain; dropping by code means hundreds of clicks. Andrew can't see when a flood began either | Drop or restore everyone who arrived in a time window (optionally one tag), with a count shown first; arrivals per hour for the last two days in the overview | CR3.2 |
+| F30 | **Rounds vanish after a drop.** `--survey` takes only tranches that are full now | `scripts/crowd-sourced-build-boards.cjs:114` (`used`), `:218` (`lost` guard skipped with `--survey`) | introduced (S4) | important | Tranche 1 fills, its rounds go into the game. Andrew drops 3 spammers; one question falls to 98. Next time a tranche fills he runs the routine: tranche 1 is "not full", all its rounds leave `boards.json` (one "left out" line), and the import switches them off | A tranche whose survey rounds are already in `boards.json` stays in; with `--survey`, refuse `--write` when a published survey round would be removed, unless `--allow-removed` | CR3.3 |
+| F31 | Privacy text says "Nobody else sees what you typed" | `app/privacy/page.tsx:78` | introduced (S1) | nit | Untrue: Hightop's admin reads every answer, and answers many people give appear in the game | Reword (below) | CR3.4 |
+| F32 | The respondent key is `SESSION_SECRET`, the players' session key | `lib/crowdSourced/server/surveyHttp.ts:21` | introduced (S1) | nit | Rotating it (say, after a session leak) makes every survey person new, so everyone can answer every question again: double counted | Read `CROWD_SURVEY_SECRET` first, falling back to `SESSION_SECRET` (today's behaviour); note in §6 never to change the survey key while the survey runs | CR3.4 |
+| F33 | BotID price unknown (S1 didn't check) | – | – | plausible, unverified | Its Basic check may be free on this plan; Deep Analysis is paid | Investigate step in CR3.1 | CR3.1 |
+
+### CR3.1 — Address limits on answers (F28, F33)
+Awaiting Andrew's OK. Changes D101's numbers; record the new ones as D109. Branch `feat/crowd-sourced`, no migration.
+1. `lib/rateLimit.ts`: add `crowdSurveyAnswerIpDay: { windowSeconds: 86_400, max: 2_000 }` (a busy bar's Wi-Fi: 40
+   people × 50 answers) and lower `crowdSurveyStartIpDay` 150 → 60. One bucket on answers, not two: the minute is already
+   held by 10 starts a minute × 30 answers a person.
+2. `answerSurvey`: call `limited(request, ["crowdSurveyAnswerIpDay"])` after the sitting, id and length checks and before
+   `saveAnswer`, so bad requests don't use the budget. 429 `limited` as today (the page shows "Couldn't save").
+3. **Cost (tell Andrew):** one more small database call per answer (~20–40 ms), one limiter row each, deleted within a
+   day. At every question full (97,200 answers) that is ~97,000 short-lived rows: cents. Effect: one address can add at
+   most 2,000 answers a day (40% of tranche 1), not 30,000.
+4. **BotID (F33):** read Vercel's current BotID pricing page and say what Basic and Deep Analysis cost on Andrew's plan.
+   If Basic is free, propose adding it to `POST /api/ask/start` only (it needs `initBotId` in
+   `instrumentation-client.ts`, which every page loads: measure the added JavaScript). Don't add it without his yes.
+5. **Tests that must fail first** (`tests/api.ask.test.ts`): 2,001st answer from one address in a day → 429 while a
+   second address still saves; a 400 `length` request doesn't use the budget; the 61st new person from one address → 429.
+6. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit; handoff `crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
+
+### CR3.2 — Drop a flood in bulk (F29)
+Awaiting Andrew's OK. Branch `feat/crowd-sourced`; one new migration, applied under CLAUDE.md §Database changes.
+1. Migration: `crowd_survey_set_status_window(p_status text, p_from timestamptz, p_to timestamptz, p_source text,
+   p_any_source boolean, p_dry_run boolean)` → `{ matched, changed }`: everyone whose `created_at` is in `[p_from, p_to)`
+   (and whose `source` is `p_source`, null = no tag, unless `p_any_source`). Same row-lock and `people`-difference logic as
+   `crowd_survey_set_status` (copy it; don't change the old function). Dry run counts and changes nothing. Window at most
+   7 days. Index `crowd_survey_respondents (created_at)`. SECURITY DEFINER: revoke from `public, anon, authenticated`,
+   grant `service_role`. Add arrivals per hour for the last 48 hours to `crowd_survey_overview` as a new function
+   `crowd_survey_arrivals(p_hours integer)` (don't redefine the overview).
+2. `surveyAdmin.ts` + route: `POST { status, from, to, source? }` with `preview: true` first; the panel shows "N people
+   arrived then. Drop them?" before it acts. Arrivals per hour as a plain list or small bars in "Crowd Survey".
+3. **Tests that must fail first:** a PGlite test in `scripts/test-crowd-survey-sql.cjs`: 3 people inside the window, 2
+   untagged real people outside → only the 3 dropped, `people` falls by exactly their answers, restore puts it back;
+   dry run changes nothing; an answer landing during the drop counts once. Route test: preview doesn't write.
+4. Contracts: `tests/security-definer-execute-contract.test.ts`, grants. Model: Opus 5.5 / high.
+
+### CR3.3 — A tranche in the game stays in the build (F30)
+Awaiting Andrew's OK. Branch `feat/crowd-sourced`, no migration.
+1. `withSurvey` in `scripts/crowd-sourced-build-boards.cjs`: `used` = tranches named by `--tranches`, else full ones
+   **plus** any tranche with a question whose published board in `boards.json` has `fromSurvey`. Print "tranche 1 kept:
+   its rounds are in the game (cs-xxx at 98)".
+2. The `lost` guard applies with `--survey` too: refuse `--write` if a published survey round would be removed, unless
+   `--allow-removed` (for when Andrew really wants it out).
+3. **Test that must fail first** (`tests/scripts.crowd-survey-rounds.test.ts`): `boards.json` holds tranche 1's survey
+   rounds; the export has one tranche 1 question at 98 → today the build removes them; after the fix they stay and
+   `--write` without `--allow-removed` never removes a survey round.
+
+### CR3.4 — Privacy words and the survey key (F31, F32)
+Awaiting Andrew's OK. Branch `feat/crowd-sourced`, no migration.
+1. `app/privacy/page.tsx`: replace "Nobody else sees what you typed: after you answer, you see only how many people gave
+   the same answer." with "Other visitors never see what you typed; after you answer, you see only how many people gave
+   the same answer. Answers many people give may appear in our game, never with who gave them." `LEGAL_LAST_UPDATED`
+   stays (not yet live).
+2. `surveyHttp.ts` `secret()`: `CROWD_SURVEY_SECRET` first, then `SESSION_SECRET` (so today's hashes don't change). Don't
+   add the variable to Vercel. One line in §6 and in the S5 runbook: never change the survey's key while it runs.
+3. Test: with `CROWD_SURVEY_SECRET` set, the hash uses it; without, it equals today's.
 
 ### S5 — Sharing kit and go live
 1. Re-read the current rules of every place in "Where to share"; record allowed or not, the title format, minimums, and
