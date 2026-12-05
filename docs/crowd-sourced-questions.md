@@ -3,8 +3,9 @@
 All 972 questions (887 standard, 85 spicy). This page is for reading. To change a question, edit
 [starter-questions.csv](../data/crowd-sourced/starter-questions.csv); this page is refreshed from it (plan §13, S0).
 
-The survey page asks every question in a random order for each person until 100 people have answered it, so the
-groupings below no longer set an order.
+The survey page asks the questions in tranches (plan D100): tranche 1 (50 questions) first, enough for the game to go
+live, then 100 at a time. Inside a tranche each person gets a random order. Until the tranches are proposed (S0), the
+groupings below set no order.
 
 ## Ask these first
 
