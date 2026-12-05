@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#BEF264}a:hover{color:#D9F99D}
+@keyframes htPopA{0%{transform:scale(.8);opacity:0}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes htPopB{0%{transform:scale(.8);opacity:0}55%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes htDotA{0%{transform:scale(0)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
+@keyframes htDotB{0%{transform:scale(0)}60%{transform:scale(1.7)}100%{transform:scale(1)}}
+@keyframes htQInA{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes htQInB{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes htFadeA{0%{opacity:0}100%{opacity:1}}
+@keyframes htFadeB{0%{opacity:0}100%{opacity:1}}
+@keyframes htBig{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes htRing{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+input::placeholder{color:currentColor;opacity:.55}
+input:focus{outline:2px solid #BEF264;outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:2px solid #BEF264;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; width: {{w}}px; height: {{h}}px; overflow: hidden; background: {{c.bg}}; color: {{c.text}}; font-family: Nunito, system-ui, sans-serif; box-sizing: border-box; padding: {{pad}}px; display: flex; flex-direction: column; gap: {{gap}}px">
+
+<sc-if value="{{ isQ }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 24px; flex-shrink: 0">
+<div style="display: flex; gap: 6px; align-items: center" role="img" aria-label="{{progressText}}">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="10">
+<span style="display: block; width: {{dotSize}}px; height: {{dotSize}}px; border-radius: 50%; background: {{d.bg}}; animation: {{d.anim}}"></span>
+</sc-for>
+</div>
+<span style="font-size: 13px; font-weight: 700; color: {{c.muted}}; font-variant-numeric: tabular-nums">{{progressText}}</span>
+</div>
+</sc-if>
+
+<button type="button" onClick="{{tapMoment}}" aria-label="{{crowdLabel}}" style="position: relative; display: block; flex-shrink: 0; width: 100%; height: {{panelH}}px; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: {{c.panel}}; cursor: pointer">
+<canvas ref="{{crowdRef}}" aria-hidden="true" style="display: block; width: {{panelW}}px; height: {{panelH}}px"></canvas>
+<sc-if value="{{ showFirst }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: {{firstSize}}px; font-weight: 900; color: #BEF264; letter-spacing: -0.01em; animation: {{firstAnim}}">First!</span>
+</sc-if>
+</button>
+
+<sc-if value="{{ isQ }}" hint-placeholder-val="{{ true }}">
+<div style="min-height: {{lineH}}px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center">
+<sc-if value="{{ hasLast }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 2px; animation: {{lineAnim}}">
+<sc-if value="{{ showChip }}" hint-placeholder-val="{{ true }}">
+<span style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: {{chipSize}}px; font-weight: 900; color: #BEF264">“{{lastText}}”</span>
+</sc-if>
+<sc-if value="{{ isCommon }}" hint-placeholder-val="{{ true }}">
+<span style="font-size: {{lineSize}}px; font-weight: 700">You and <span style="font-weight: 900; color: #BEF264; font-variant-numeric: tabular-nums">{{shownNum}}</span> in 100 said that</span>
+</sc-if>
+<sc-if value="{{ isRare }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: {{lineSize}}px; font-weight: 700">You and only <span style="font-weight: 900; color: #BEF264; font-variant-numeric: tabular-nums">{{shownNum}}</span> in 100 said that</span>
+</sc-if>
+<sc-if value="{{ isFirst }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: {{lineSize}}px; font-weight: 700">You're the first to say that</span>
+</sc-if>
+<sc-if value="{{ isSkip }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: {{lineSize}}px; font-weight: 700; color: {{c.muted}}">Skipped.</span>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<form onSubmit="{{submit}}" style="display: flex; flex-direction: column; gap: {{gap}}px; margin: 0; flex-grow: 1">
+<h1 style="margin: 0; font-size: {{qSize}}px; line-height: 1.2; font-weight: 900; letter-spacing: -0.01em; animation: {{qAnim}}">{{question}}</h1>
+<label for="ht-answer" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Your answer</label>
+<input id="ht-answer" ref="{{inputRef}}" value="{{answer}}" onChange="{{onType}}" placeholder="Your answer" style="box-sizing: border-box; width: 100%; height: {{btnH}}px; padding: 0 16px; border-radius: 14px; border: 1px solid {{c.line}}; background: {{c.field}}; color: {{c.text}}; font-family: Nunito, system-ui, sans-serif; font-size: 18px; font-weight: 700">
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; font-weight: 700; color: #FCA5A5">Couldn't save. Try again.</span>
+</sc-if>
+<div style="display: flex; gap: 10px; align-items: center">
+<button type="submit" style="flex-grow: 1; height: {{btnH}}px; border: 0; border-radius: 14px; background: #BEF264; color: #1A2E05; font-family: Nunito, system-ui, sans-serif; font-size: 17px; font-weight: 900; cursor: pointer; opacity: {{submitOpacity}}">{{submitLabel}}</button>
+<button type="button" onClick="{{skip}}" style="height: {{btnH}}px; padding: 0 18px; border: 0; border-radius: 14px; background: transparent; color: {{c.muted}}; font-family: Nunito, system-ui, sans-serif; font-size: 16px; font-weight: 800; cursor: pointer">Skip</button>
+</div>
+</form>
+</sc-if>
+
+<sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: {{gap}}px; flex-grow: 1; justify-content: flex-end">
+<h1 style="margin: 0; font-size: {{titleSize}}px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em">What would most people say?</h1>
+<p style="margin: 0; font-size: {{bodySize}}px; line-height: 1.4; font-weight: 600; color: {{c.muted}}">Quick questions for a bar game by Hightop Challenge. No sign-up.</p>
+<button type="button" onClick="{{enter}}" style="height: {{btnH}}px; border: 0; border-radius: 14px; background: #BEF264; color: #1A2E05; font-family: Nunito, system-ui, sans-serif; font-size: 17px; font-weight: 900; cursor: pointer">I'm 18 or older</button>
+<a href="https://hightopchallenge.com/privacy" style="align-self: center; font-size: 13px; font-weight: 700; color: {{c.muted}}">Privacy</a>
+</div>
+</sc-if>
+
+<sc-if value="{{ isEnd }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: {{gap}}px; flex-grow: 1; justify-content: flex-end">
+<h1 style="margin: 0; font-size: {{titleSize}}px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em; animation: {{qAnim}}">{{endTitle}}</h1>
+<p style="margin: 0; font-size: {{bodySize}}px; line-height: 1.4; font-weight: 600; color: {{c.muted}}">Send it to 3 friends. See if they agree.</p>
+<button type="button" onClick="{{share}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: {{bigBtnH}}px; border: 0; border-radius: 16px; background: #BEF264; color: #1A2E05; font-family: Nunito, system-ui, sans-serif; font-size: 19px; font-weight: 900; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+Send it to friends</button>
+<button type="button" onClick="{{more}}" style="height: {{btnH}}px; border: 1px solid {{c.line}}; border-radius: 14px; background: transparent; color: {{c.text}}; font-family: Nunito, system-ui, sans-serif; font-size: 17px; font-weight: 800; cursor: pointer">10 more</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: {{gap}}px; flex-grow: 1; justify-content: flex-end">
+<h1 style="margin: 0; font-size: {{titleSize}}px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em">You've answered them all.</h1>
+<button type="button" onClick="{{share}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: {{bigBtnH}}px; border: 0; border-radius: 16px; background: #BEF264; color: #1A2E05; font-family: Nunito, system-ui, sans-serif; font-size: 19px; font-weight: 900; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 8l5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+Send it to friends</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: {{gap}}px; flex-grow: 1; justify-content: flex-end; padding-bottom: 24px">
+<h1 style="margin: 0; font-size: {{titleSize}}px; line-height: 1.08; font-weight: 900; letter-spacing: -0.02em">Back soon.</h1>
+</div>
+</sc-if>
+
+<sc-if value="{{ toastOn }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; background: #F8FAFC; color: #0F172A; font-size: 15px; font-weight: 800; animation: htFadeA 160ms ease-out">Copied.</div>
+</sc-if>
+
+<sc-if value="{{ overlayOn }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{dismiss}}" aria-label="Skip" style="position: absolute; inset: 0; padding: 0; border: 0; background: transparent; cursor: pointer">
+<canvas ref="{{fxRef}}" aria-hidden="true" style="position: absolute; inset: 0; display: block; width: {{w}}px; height: {{h}}px"></canvas>
+<sc-if value="{{ milestoneOn }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 50%; top: 38%; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; border: 6px solid #BEF264; box-sizing: border-box; animation: htRing 900ms ease-out forwards"></span>
+<span style="position: absolute; left: 0; right: 0; top: 38%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 0; animation: htBig 500ms ease-out both">
+<span style="font-size: 104px; line-height: 1; font-weight: 900; color: #BEF264; font-variant-numeric: tabular-nums">{{milestoneNum}}</span>
+<span style="font-size: 20px; font-weight: 900; color: {{c.text}}">answers</span>
+</span>
+</sc-if>
+</button>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"look":{"editor":"enum","options":["wine","slate"],"default":"wine"},"screen":{"editor":"enum","options":["play","welcome","question","common","rare","first","skip","ten","m25","end50","done","off","error"],"default":"play"},"startAt":{"editor":"int","default":0,"min":0,"max":99},"loop":{"editor":"boolean","default":false},"w":{"editor":null},"h":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.crowdRef = (el) => { this.cv = el; if (el) this.kick(); };
+    this.fxRef = (el) => { this.fx = el; if (el) this.kick(); };
+    this.inputRef = (el) => { this.input = el; };
+    this.tick = (t) => this.frame(t);
+    this.raf = 0; this.timers = []; this.moment = null; this.fxRun = null; this.mid = 0;
+    this.state = this.initial();
+  }
+
+  qs() {
+    return [
+      ['You get home at 2 a.m. starving. What are you eating?', "You're halfway to the airport. What did you forget?", "What's the first lie out of everybody's mouth on a date?", "What's in everybody's junk drawer?", 'What song makes a whole bar stop talking and sing?', "You spot your ex in the grocery store. What's the move?", "What's your excuse for not texting back?", 'What do you do the second your team scores?', 'What do you buy online after four drinks?', 'Company is coming in ten minutes. What are you hiding?'],
+      ['The bartender cuts somebody off. What did they just do?', "You're calling in sick, but you're not sick. What do you say you have?", 'Your date goes to the bathroom. What do you do first?', 'What does a coworker microwave that makes everybody hate them?', 'Your team loses by one. Whose fault is it?', "It's 2 a.m. and your phone lights up. What does the text say?", 'What leaves the hotel in your suitcase?', 'The bar closes in ten minutes. What do you order?', 'Your phone is at 1%. What do you use it for?', "What's always the first thing gone at a potluck?"]
+    ];
+  }
+  // Made-up results, in a fixed order so one sitting shows every moment.
+  outcomes() { return [['common', 31], ['rare', 2], ['common', 18], ['first', 0], ['common', 24], ['rare', 3], ['common', 27], ['common', 44], ['first', 0], ['common', 22]]; }
+  sample() { return ['Pizza', 'My charger', "I'm not like this", 'Batteries', 'Sweet Caroline', 'Hide', "Didn't see it", 'Jump up', 'A boat', 'Laundry']; }
+
+  initial() {
+    const s = this.props.screen || 'play';
+    const base = { phase: 'q', sitting: 0, i: 0, done: this.num(this.props.startAt, 0), dots: ['', '', '', '', '', '', '', '', '', ''], answer: '', last: null, shown: 0, overlay: '', milestone: 0, toast: false, error: false, qv: 0 };
+    const answered = (n) => { const d = base.dots.slice(); for (let k = 0; k < n; k++) d[k] = 'a'; return d; };
+    if (s === 'play' || s === 'welcome') return { ...base, phase: 'welcome' };
+    if (s === 'question') return { ...base, i: 2, dots: answered(2), last: { kind: 'common', text: 'My charger', same: 31, id: 0 }, shown: 31 };
+    if (s === 'common') return { ...base, i: 1, dots: answered(1), pending: { kind: 'common', text: 'Pizza', same: 31 } };
+    if (s === 'rare') return { ...base, i: 2, dots: answered(2), pending: { kind: 'rare', text: 'My charger', same: 2 } };
+    if (s === 'first') return { ...base, i: 4, dots: answered(4), pending: { kind: 'first', text: 'Batteries', same: 0 } };
+    if (s === 'skip') { const d = answered(5); d[5] = 's'; return { ...base, i: 6, dots: d, pending: { kind: 'skip', text: '', same: 0 } }; }
+    if (s === 'ten') return { ...base, phase: 'end', done: 10, dots: answered(10), pendingOverlay: 'ten' };
+    if (s === 'm25') return { ...base, i: 5, sitting: 2, done: 25, dots: answered(5), last: { kind: 'common', text: 'Sweet Caroline', same: 24, id: 0 }, shown: 24, pendingOverlay: 'm25' };
+    if (s === 'end50') return { ...base, phase: 'end', done: 50, dots: answered(10), pendingOverlay: 'ten' };
+    if (s === 'done') return { ...base, phase: 'done', done: 40 };
+    if (s === 'off') return { ...base, phase: 'off' };
+    if (s === 'error') return { ...base, i: 3, dots: answered(3), answer: 'Batteries', error: true, last: { kind: 'common', text: "I'm not like this", same: 18, id: 0 }, shown: 18 };
+    return { ...base, phase: 'welcome' };
+  }
+
+  num(v, d) { const n = Number(v); return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? n : d; }
+  dims() { return { w: this.num(this.props.w, 390), h: this.num(this.props.h, 844) }; }
+  k() { return Math.min(1, this.dims().w / 390); }
+  pad() { return Math.round(20 * this.k()); }
+  panel() {
+    const { w, h } = this.dims(), ph = this.state.phase;
+    const big = ph === 'welcome' || ph === 'end' || ph === 'done' || ph === 'off';
+    return { pw: w - 2 * this.pad(), ph: Math.round(h * (big ? 0.42 : 0.24)) };
+  }
+  colors() {
+    if (this.props.look === 'slate') return { bg: '#020617', panel: '#0F172A', top: '#1E293B', bot: '#0F172A', text: '#F1F5F9', muted: '#A5B4C8', line: 'rgba(255,255,255,0.16)', field: '#0F172A', dotOff: 'rgba(241,245,249,0.22)', figs: ['#334155', '#3B4A5E', '#475569'], cream: '#E2E8F0', beam: '226,232,240' };
+    return { bg: '#2A0A20', panel: '#22081A', top: '#5C1440', bot: '#22081A', text: '#FFF8E7', muted: '#E7C9D8', line: 'rgba(255,248,231,0.24)', field: 'rgba(255,248,231,0.07)', dotOff: 'rgba(255,248,231,0.24)', figs: ['#8C4A70', '#7A3B5E', '#9A5A7E'], cream: '#FFF1C9', beam: '255,241,201' };
+  }
+
+  componentDidMount() {
+    this.reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.play();
+    if (this.props.loop === true || this.props.loop === 'true') this.every = setInterval(() => { this.setState(this.initial(), () => this.play()); }, 2600);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); this.raf = 0; clearInterval(this.every); this.timers.forEach(clearTimeout); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+
+  play() {
+    const st = this.state;
+    if (st.pending) { const p = st.pending; this.setState({ pending: null }); this.startMoment(p.kind, p.text, p.same); }
+    else if (st.phase === 'welcome') this.startCrowd('intro', 900);
+    else if (st.phase === 'end' && !st.pendingOverlay) this.startCrowd('all', 0);
+    else if (st.phase === 'done') this.startCrowd('all', 0);
+    else this.startCrowd(st.last && st.last.kind !== 'skip' ? 'hold' : 'none', 0);
+    if (st.pendingOverlay) { const o = st.pendingOverlay; this.setState({ pendingOverlay: null }); this.startOverlay(o, st.done); }
+  }
+
+  startCrowd(kind, dur) { this.moment = { kind, same: kind === 'intro' ? 26 : (this.state.last ? this.state.last.same : 0), t0: performance.now(), dur, seed: this.mid }; this.kick(); }
+  startMoment(kind, text, same) {
+    this.mid += 1;
+    this.setState({ last: { kind, text, same, id: this.mid }, shown: kind === 'skip' ? 0 : 0 });
+    this.moment = { kind, same, t0: performance.now(), dur: 700, seed: this.mid };
+    this.kick();
+  }
+  startOverlay(kind, num) {
+    this.setState({ overlay: kind, milestone: kind === 'm25' ? (num || 25) : 0 });
+    if (kind === 'ten') this.startCrowd('all', 1200);
+    this.fxRun = { kind, t0: performance.now(), dur: kind === 'ten' ? 1400 : 1100, parts: this.parts(kind === 'ten' ? 70 : 36) };
+    this.kick();
+    if (this.reduce) this.later(() => this.setState({ overlay: '' }), kind === 'ten' ? 500 : 900);
+  }
+  parts(n) {
+    const { w, h } = this.dims(), k = this.k(); let s = 7 + this.mid * 13;
+    const r = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    const cols = ['#BEF264', '#BEF264', this.colors().cream, '#F9A8D4'];
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ x: w * (0.1 + 0.8 * r()), y: h + 20, vx: (r() - 0.5) * 520 * k, vy: -(900 + r() * 650) * Math.max(0.75, h / 844), rot: (r() - 0.5) * 9, col: cols[i % 4], sc: 2.2 + r() * 1.6, d: r() * 220 });
+    return out;
+  }
+
+  kick() { if (!this.raf) this.raf = requestAnimationFrame(this.tick); }
+  frame(now) {
+    this.raf = 0;
+    let again = false;
+    const m = this.moment;
+    if (this.cv) { this.drawCrowd(now); if (m && !this.reduce && now - m.t0 < m.dur + 80) again = true; }
+    if (m && (m.kind === 'common' || m.kind === 'rare')) {
+      const q = Math.min(1, (now - m.t0) / (this.reduce ? 1 : 450));
+      const v = Math.round(m.same * (1 - Math.pow(1 - q, 3)));
+      if (v !== this.state.shown) this.setState({ shown: v });
+      if (q < 1) again = true;
+    }
+    const f = this.fxRun;
+    if (f && this.state.overlay) {
+      if (this.fx && !this.reduce) this.drawFx(now);
+      if (now - f.t0 < f.dur) again = true;
+      else { this.fxRun = null; this.setState({ overlay: '', milestone: 0 }); if (this.state.phase === 'end') this.startCrowd('all', 0); }
+    }
+    if (again) this.kick();
+  }
+
+  fit(cv, w, h) {
+    const d = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return c;
+  }
+
+  crowd(W, H) {
+    if (this.pts && this.ptsW === W && this.ptsH === H) return this.pts;
+    const pts = [], cols = 25, rows = 4, pitch = (W - 20) / (cols - 0.5), S = pitch / 7.6;
+    for (let r = 0; r < rows; r++) for (let cI = 0; cI < cols; cI++) {
+      const i = r * cols + cI, jit = ((i * 73) % 7) - 3, sc = S * (0.78 + 0.22 * r / 3);
+      pts.push({ i, x: 10 + pitch * (cI + (r % 2 ? 0.5 : 0)) + jit * 0.4, y: H - 8 - (3 - r) * Math.min(26 * S / 1.8, (H * 0.5) / 3.2), sc });
+    }
+    this.pts = pts; this.ptsW = W; this.ptsH = H; return pts;
+  }
+  litSet(same, seed, kind) {
+    const YOU = 87, set = new Map();
+    if (kind === 'none' || kind === 'skip') return set;
+    if (kind === 'all') { for (let i = 0; i < 100; i++) set.set(i, (((i * 37) % 100) / 100) * 600); return set; }
+    if (kind !== 'intro') set.set(YOU, 0);
+    const order = []; for (let i = 0; i < 100; i++) if (i !== YOU) order.push(i);
+    order.sort((a, b) => ((a * 37 + seed * 17) % 101) - ((b * 37 + seed * 17) % 101));
+    const n = Math.min(99, same);
+    for (let j = 0; j < n; j++) set.set(order[j], 60 + (j / Math.max(1, n)) * (kind === 'intro' ? 600 : 260));
+    return set;
+  }
+
+  drawCrowd(now) {
+    const { pw, ph } = this.panel(), c = this.fit(this.cv, pw, ph), col = this.colors();
+    const m = this.moment || { kind: 'none', same: 0, t0: 0, dur: 0, seed: 0 };
+    const t = now - m.t0, kind = m.kind === 'hold' ? (this.state.last ? this.state.last.kind : 'none') : m.kind;
+    const settled = m.kind === 'hold' || this.reduce || m.dur === 0;
+    const bg = c.createRadialGradient(pw / 2, ph * 0.2, 8, pw / 2, ph * 0.2, pw * 0.85);
+    bg.addColorStop(0, col.top); bg.addColorStop(1, col.bot); c.fillStyle = bg; c.fillRect(0, 0, pw, ph);
+    const pts = this.crowd(pw, ph), lit = this.litSet(m.same, m.seed, kind), YOU = 87;
+    const ease = (x) => Math.max(0, Math.min(1, x));
+    if (kind === 'rare' && lit.size) {
+      let sx = 0, n = 0; pts.forEach((p) => { if (lit.has(p.i)) { sx += p.x; n++; } });
+      const x = sx / n, a = settled ? 1 : ease(t / 300);
+      const g = c.createLinearGradient(0, 0, 0, ph); g.addColorStop(0, 'rgba(' + col.beam + ',' + 0.34 * a + ')'); g.addColorStop(1, 'rgba(' + col.beam + ',0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x - 6, 0); c.lineTo(x + 6, 0); c.lineTo(x + pw * 0.16, ph); c.lineTo(x - pw * 0.16, ph); c.closePath(); c.fill();
+    }
+    let youPt = null;
+    pts.forEach((p) => {
+      const d = lit.get(p.i);
+      let color = col.figs[p.i % 3], arms = '', dy = 0, alpha = 1;
+      if (kind === 'rare' && d === undefined) alpha = settled ? 0.4 : 1 - 0.6 * ease(t / 300);
+      if (kind === 'skip' && !settled && t < 650) arms = 'shrug';
+      if (d !== undefined) {
+        const q = settled ? 1 : (t - d) / 320;
+        if (q >= 0) {
+          color = p.i === YOU && kind !== 'all' ? '#FFFFFF' : '#BEF264';
+          if (this.reduce) alpha = 1;
+          const jumps = kind === 'common' || kind === 'first' || kind === 'all' || kind === 'intro';
+          if (!settled && jumps && q < 1) { dy = Math.sin(Math.PI * q) * (p.i === YOU && kind === 'first' ? 16 : kind === 'intro' ? 5 : 10) * p.sc / 1.8; arms = kind === 'intro' ? '' : 'up'; }
+        }
+      }
+      if (p.i === YOU) youPt = p;
+      c.globalAlpha = alpha; this.person(c, p.x, p.y - dy, p.sc, color, arms); c.globalAlpha = 1;
+    });
+    if (kind === 'first' && youPt && !settled && t < 700) {
+      const q = ease(t / 650), r = 8 + 46 * (1 - Math.pow(1 - q, 2));
+      for (let j = 0; j < 14; j++) {
+        const a = (j / 14) * Math.PI * 2;
+        c.fillStyle = j % 2 ? '#BEF264' : col.cream; c.globalAlpha = 1 - q;
+        c.beginPath(); c.arc(youPt.x + Math.cos(a) * r, youPt.y - 10 * youPt.sc / 1.8 + Math.sin(a) * r * 0.8, 2.6, 0, 6.3); c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+  }
+
+  drawFx(now) {
+    const { w, h } = this.dims(), f = this.fxRun, c = this.fit(this.fx, w, h);
+    const t = (now - f.t0) / 1000, g = 1500 * Math.max(0.75, h / 844);
+    f.parts.forEach((p) => {
+      const tt = t - p.d / 1000; if (tt < 0) return;
+      const x = p.x + p.vx * tt, y = p.y + p.vy * tt + 0.5 * g * tt * tt;
+      c.save(); c.translate(x, y); c.rotate(p.rot * tt); c.globalAlpha = Math.max(0, 1 - Math.max(0, (t * 1000 - f.dur + 350) / 350));
+      this.person(c, 0, 0, p.sc, p.col, 'up'); c.restore();
+    });
+  }
+
+  person(c, x, y, s, color, arms) {
+    c.save(); c.translate(x, y); c.scale(s / 1.8 * 1.8, s / 1.8 * 1.8);
+    c.fillStyle = color; c.strokeStyle = color; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, -9, 2.7, 0, 6.3); c.fill();
+    c.beginPath(); c.moveTo(-3.4, 0); c.lineTo(-3.4, -3); c.quadraticCurveTo(-3.4, -6, 0, -6); c.quadraticCurveTo(3.4, -6, 3.4, -3); c.lineTo(3.4, 0); c.closePath(); c.fill();
+    if (arms) {
+      c.lineWidth = 1.5; c.beginPath();
+      if (arms === 'up') { c.moveTo(-2.5, -4); c.lineTo(-5.5, -12); c.moveTo(2.5, -4); c.lineTo(5.5, -12); }
+      else { c.moveTo(-2.5, -4); c.lineTo(-6.5, -5); c.lineTo(-7.5, -8); c.moveTo(2.5, -4); c.lineTo(6.5, -5); c.lineTo(7.5, -8); }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  advance(mark, kind, text, same) {
+    const st = this.state, dots = st.dots.slice(); dots[st.i] = mark;
+    const done = st.done + (mark === 'a' ? 1 : 0), last10 = st.i === 9;
+    const hit = mark === 'a' && (done === 25 || done === 50 || done === 100);
+    this.setState({ dots, done, answer: '', error: false, i: last10 ? st.i : st.i + 1, phase: last10 ? 'end' : 'q', qv: st.qv + 1 }, () => {
+      if (last10) { this.mid += 1; this.setState({ last: null }); this.startOverlay('ten'); return; }
+      this.startMoment(kind, text, same);
+      if (hit) this.startOverlay('m25', done);
+      if (this.input && !this.props.screen) this.input.focus();
+    });
+  }
+
+  renderVals() {
+    const st = this.state, { w, h } = this.dims(), k = this.k(), col = this.colors(), { pw, ph } = this.panel();
+    const oc = this.outcomes(), qs = this.qs()[st.sitting % 2], last = st.last, alt = (n) => (n % 2 ? 'A' : 'B');
+    const motion = (name, ms, n) => (this.reduce ? 'htFade' + alt(n) + ' ' + Math.min(ms, 200) + 'ms ease-out both' : name + alt(n) + ' ' + ms + 'ms ease-out both');
+    const kind = last ? last.kind : '';
+    const ended = st.phase === 'end';
+    const dn = st.done;
+    return {
+      w, h, c: col, pad: this.pad(), gap: Math.round(14 * k), panelW: pw, panelH: ph,
+      lineH: Math.round(58 * Math.max(0.85, k)), dotSize: Math.round(9 * Math.max(0.85, k)),
+      qSize: Math.round(26 * Math.max(0.8, k)), titleSize: Math.round(38 * Math.max(0.78, k)), bodySize: Math.round(17 * Math.max(0.88, k)),
+      chipSize: Math.round(22 * Math.max(0.82, k)), lineSize: Math.round(16 * Math.max(0.88, k)), firstSize: Math.round(36 * Math.max(0.8, k)),
+      btnH: Math.round(54 * Math.max(0.85, k)), bigBtnH: Math.round(62 * Math.max(0.85, k)),
+      isQ: st.phase === 'q', isWelcome: st.phase === 'welcome', isEnd: ended, isDone: st.phase === 'done', isOff: st.phase === 'off',
+      progressText: (st.i + 1) + ' of 10',
+      dots: st.dots.map((d, j) => ({ bg: d === 'a' ? '#BEF264' : d === 's' ? col.muted : col.dotOff, anim: d && j === st.i - 1 ? motion('htDot', 320, st.qv) : 'none' })),
+      question: qs[st.i], qAnim: motion('htQIn', 260, st.qv),
+      answer: st.answer, onType: (e) => this.setState({ answer: e.target.value.slice(0, 60) }),
+      submitOpacity: st.answer.trim() ? 1 : 0.55, submitLabel: st.error ? 'Try again' : 'Submit', isError: st.error,
+      hasLast: !!last, showChip: !!last && kind !== 'skip' && !!last.text, lastText: last ? last.text : '',
+      isCommon: kind === 'common', isRare: kind === 'rare', isFirst: kind === 'first', isSkip: kind === 'skip',
+      showFirst: st.phase === 'q' && kind === 'first', firstAnim: motion('htPop', 380, last ? last.id : 0),
+      lineAnim: motion('htPop', 260, last ? last.id : 0), shownNum: st.shown,
+      crowdLabel: last && kind !== 'skip' ? (kind === 'first' ? 'You are the first to say that. Tap to skip.' : 'You and ' + last.same + ' in 100 said that. Tap to skip.') : 'A crowd of 100 people',
+      endTitle: dn === 50 || dn === 100 ? dn + ' answers.' : '10 done.',
+      overlayOn: !!st.overlay, milestoneOn: st.overlay === 'm25', milestoneNum: st.milestone || 25,
+      toastOn: st.toast,
+      tapMoment: () => { if (this.moment) this.moment.t0 = -1e9; if (last) this.setState({ shown: last.same }); this.kick(); },
+      dismiss: () => { if (this.fxRun) this.fxRun.t0 = -1e9; this.setState({ overlay: '', milestone: 0 }); this.kick(); },
+      enter: () => { this.setState({ phase: 'q', qv: st.qv + 1 }, () => { this.startCrowd('none', 0); if (this.input && !this.props.screen) this.input.focus(); }); },
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const text = st.answer.trim(); if (!text) return;
+        if (st.error) { this.setState({ error: false }); }
+        const [kd, n] = oc[st.i];
+        this.advance('a', kd, text, n);
+      },
+      skip: () => this.advance('s', 'skip', '', 0),
+      more: () => { this.setState({ phase: 'q', sitting: st.sitting + 1, i: 0, dots: ['', '', '', '', '', '', '', '', '', ''], last: null, shown: 0, qv: st.qv + 1 }, () => this.startCrowd('none', 0)); },
+      share: () => { this.setState({ toast: true }); this.later(() => this.setState({ toast: false }), 1600); },
+      crowdRef: this.crowdRef, fxRef: this.fxRef, inputRef: this.inputRef
+    };
+  }
+}
+</script>
+</body>
+</html>
