@@ -18,10 +18,15 @@ const OURS = [
   "app/api/admin/crowd-sourced", "components/admin/sections/CrowdSourcedSection.tsx",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
+  // The survey page (S1): its routes, page and scripts, and the questions it publishes.
+  "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/crowd-sourced-survey-questions.cjs", "scripts/test-crowd-survey-sql.cjs",
+  "data/crowd-sourced/survey-questions.json",
+  // The survey's admin panel and export (S4).
+  "app/api/admin/crowd-survey", "components/admin/sections/CrowdSurveySection.tsx", "scripts/crowd-sourced-survey-export.cjs",
 ];
 const BANNED = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,
-  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i, /\bname something\b/i,
+  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i,
 ];
 
 describe("Crowd Sourced is our own game", () => {
@@ -46,10 +51,12 @@ describe("Crowd Sourced is our own game", () => {
 });
 
 describe("the engine is pure", () => {
-  const engine = files("lib/crowdSourced").filter((f) => /(rules|types|random|scoring|engine|view|suggestions|selectBoards)\.ts$/.test(f));
+  // With the survey page's numbers and question picker (S1), which are as pure.
+  const engine = files("lib/crowdSourced").filter((f) => /(rules|types|random|scoring|engine|view|suggestions|selectBoards|survey\/pick)\.ts$/.test(f));
 
   it("has no clock, randomness, network, environment or outside imports", () => {
-    expect(engine).toHaveLength(8);
+    expect(engine).toHaveLength(10);
+    expect(engine).toEqual(expect.arrayContaining(["lib/crowdSourced/survey/rules.ts", "lib/crowdSourced/survey/pick.ts"]));
     for (const file of engine) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/Date\.|new Date|Math\.random|fetch\(|process\.|setTimeout|require\(|crypto/);

@@ -29,6 +29,7 @@ export type AdminSection =
   | "username-moderation"
   | "category-blitz"
   | "crowd-sourced"
+  | "crowd-survey"
   | "llm-cost"
   | "partner-billing"
   | "squares"
@@ -69,6 +70,7 @@ export const ADMIN_SECTION_OPTIONS: AdminSectionOption[] = [
   { id: "game-settings",         label: "Game Settings",         slug: "game-settings",         status: { label: "Ready", tone: "live" } },
   { id: "category-blitz",        label: "Category Blitz",        slug: "category-blitz",        status: { label: "Ready", tone: "live" } },
   { id: "crowd-sourced",         label: "Crowd Sourced",         slug: "crowd-sourced",         status: { label: "Ready", tone: "live" } },
+  { id: "crowd-survey",          label: "Crowd Survey",          slug: "crowd-survey",          status: { label: "Ready", tone: "live" } },
   { id: "squares",               label: "Squares",               slug: "squares",               status: { label: "Ready", tone: "live" } },
   { id: "brackets",              label: "Brackets",              slug: "brackets",              status: { label: "Ready", tone: "live" } },
   { id: "llm-cost",              label: "LLM Cost",              slug: "llm-cost",              status: { label: "Ready", tone: "live" } },
@@ -90,7 +92,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     label: "Prizes & Events",
-    items: ADMIN_SECTION_OPTIONS.filter((opt) => ["challenge-campaigns", "live-trivia", "live-trivia-inventory", "category-blitz", "crowd-sourced", "squares", "brackets"].includes(opt.id)),
+    items: ADMIN_SECTION_OPTIONS.filter((opt) => ["challenge-campaigns", "live-trivia", "live-trivia-inventory", "category-blitz", "crowd-sourced", "crowd-survey", "squares", "brackets"].includes(opt.id)),
   },
   {
     label: "Operations",
@@ -128,6 +130,7 @@ export const MIGRATED_SECTIONS: ReadonlySet<AdminSection> = new Set([
   "ads-create",
   "category-blitz",
   "crowd-sourced",
+  "crowd-survey",
   "llm-cost",
   "partner-billing",
   "squares",

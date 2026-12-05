@@ -22,9 +22,9 @@
 /**
  * Path prefixes that are NOT player surfaces. A prefix matches the path itself
  * and anything below it — `/owner` and `/owner/dashboard`, but never
- * `/ownership`.
+ * `/ownership`. `/ask` is the public survey page (docs/crowd-sourced-plan.md S1): no ads, no player runtime.
  */
-export const NON_PLAYER_PATH_PREFIXES = ["/owner", "/admin"] as const;
+export const NON_PLAYER_PATH_PREFIXES = ["/owner", "/admin", "/ask"] as const;
 
 /**
  * Venue display (TV) paths: `/venue/<id>/screen` (and anything below it), `/tv` and `/tv/<code>`, and the
