@@ -118,7 +118,16 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
   );
 }
 
-function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScreenTheme }) {
+// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip.
+function VenueTitle({
+  state,
+  theme,
+  compact = false,
+}: {
+  state: VenueScreenState;
+  theme: VenueScreenTheme;
+  compact?: boolean;
+}) {
   const reduceMotion = useReducedMotion();
   const { accent, accentSoft } = theme;
   const modeLabel =
@@ -133,9 +142,9 @@ function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScr
             : state.mode;
   return (
     <>
-      <header className="flex w-full items-center justify-between gap-8 px-8 py-6 lg:px-10">
+      <header className={`flex w-full items-center justify-between gap-8 px-8 lg:px-10 ${compact ? "py-3" : "py-6"}`}>
         <div className="flex min-w-0 items-center gap-6">
-          <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl">
+          <div className={`relative shrink-0 overflow-hidden rounded-2xl ${compact ? "size-14" : "size-24"}`}>
             <img src="/brand/web/htc-logo-192.webp" alt="" className="size-full object-contain" />
             <ShineSweep periodMs={45_000} delayMs={6_000} />
           </div>
@@ -147,7 +156,7 @@ function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScr
               Hightop Challenge
             </p>
             <h1
-              className="-mx-12 -mb-6 -mt-4 truncate px-12 py-6 text-5xl font-black leading-none text-white lg:text-6xl"
+              className={`-mx-12 -mb-6 -mt-4 truncate px-12 py-6 font-black leading-none text-white ${compact ? "text-4xl lg:text-4xl" : "text-5xl lg:text-6xl"}`}
               style={{ textShadow: `0 0 44px ${accent}55` }}
             >
               {state.venue.displayName ?? state.venue.name}
@@ -415,7 +424,7 @@ export function VenueScreenClient({
               className="flex h-full flex-col will-change-transform"
               style={{ transform: screenTransform }}
             >
-              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} /> : null}
+              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
               state.mode === "category-blitz" ? (

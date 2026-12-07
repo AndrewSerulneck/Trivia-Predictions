@@ -11,8 +11,9 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * <TvLetterReveal />  — Category Blitz, round start.
  *
  * The called letter slams into the middle of the screen, holds, then
- * travels to its resting slot while the twelve category prompts cascade
- * in beside it. Keyed on the letter (plus round), so the slam replays
+ * travels to its resting slot while the category prompts (six per round
+ * since 2026-12-06; a round started with twelve still renders) cascade in
+ * beside it, big enough to read from across a bar. Keyed on the letter (plus round), so the slam replays
  * exactly once per round and a cold mount behaves like a prop change.
  *
  * Authored via Claude Web UI (Prompt D), integrated into the venue screen.
@@ -37,8 +38,6 @@ export type TvLetterRevealProps = {
   updatedAtMs: number;
   /** Distinguishes rounds that reuse the same letter. */
   roundId?: string | number;
-  roundNumber?: number;
-  totalRounds?: number;
   totalSeconds?: number;
 };
 
@@ -50,23 +49,47 @@ const BRAND = {
   glow: SCREEN_COLORS.fuchsia300,
   amber: SCREEN_COLORS.amber500,
   amberLight: SCREEN_COLORS.amber400,
-  red: "#ef4444",
-  slate: "#94a3b8",
 };
 
 const SEGMENTS = 44;
 
-/* Geometry. The letter's resting slot and the screen centre, so the
-   slam can be expressed as a transform on the element that already
-   lives in its final position — no portals, no measuring, no layout
-   thrash on a set-top box. Tuned to this component's own 1920x1080
-   layout below; update REST if the padding or letter card size changes. */
-const REST = { x: 376, y: 566 };
-const CENTER = { x: 960, y: 540 };
+/* Board geometry, in the canvas's own pixels (2304 wide; the panel under the compact
+   header is ~1188 tall). One place so the slam's travel can't drift from the layout. */
+export const BOARD = {
+  padTop: 24,
+  padX: 64,
+  padBottom: 28,
+  letterTile: 580,
+  letterGlyph: 440,
+  gap: 56,
+  timer: 400,
+  timerDigits: 200,
+  /** Category text, canvas px. The smallest the plan allows is 80 (≈ 67 TV px at 1080p). */
+  categoryPx: { short: 88, long: 80, crowded: 48 },
+  /** Up to this many characters a name stays on one line at the larger size. */
+  shortNameChars: 28,
+  /** A round with more rows than this (one started before 2026-12-06) goes into two columns. */
+  singleColumnMax: 6,
+};
+
+/* The letter's resting centre and the panel centre, so the slam can be expressed as a transform
+   on the element that already lives in its final position — no portals, no measuring, no layout
+   thrash on a set-top box. Update PANEL_HEIGHT if the compact header's height changes. */
+const PANEL_WIDTH = 2304;
+const PANEL_HEIGHT = 1188;
+const REST = { x: BOARD.padX + BOARD.letterTile / 2, y: BOARD.padTop + BOARD.letterTile / 2 };
+const CENTER = { x: PANEL_WIDTH / 2, y: PANEL_HEIGHT / 2 };
 const TRAVEL = { x: CENTER.x - REST.x, y: CENTER.y - REST.y };
 
+/** Category text size: bigger when every name fits one line, never below 80 for a six-category round. */
+export function categoryFontPx(categories: readonly string[]): number {
+  if (categories.length > BOARD.singleColumnMax) return BOARD.categoryPx.crowded;
+  const longest = categories.reduce((max, c) => Math.max(max, c.length), 0);
+  return longest <= BOARD.shortNameChars ? BOARD.categoryPx.short : BOARD.categoryPx.long;
+}
+
+/** One accent: the last 10 s turn amber. */
 function urgency(seconds: number) {
-  if (seconds <= 5) return { main: BRAND.red, glow: "#fca5a5" };
   if (seconds <= 10) return { main: BRAND.amber, glow: BRAND.amberLight };
   return { main: BRAND.light, glow: BRAND.mid };
 }
@@ -78,8 +101,6 @@ export function TvLetterReveal({
   nowMs,
   updatedAtMs,
   roundId,
-  roundNumber,
-  totalRounds,
   totalSeconds,
 }: TvLetterRevealProps) {
   const reduceMotion = useReducedMotion();
@@ -113,6 +134,8 @@ export function TvLetterReveal({
   const active = Math.ceil(Math.min(1, live / total) * SEGMENTS);
 
   const list = useMemo(() => categories.slice(0, 12), [categories]);
+  const crowded = list.length > BOARD.singleColumnMax;
+  const fontPx = categoryFontPx(list);
 
   const SLAM = 1.72; // full duration of the hero move
   const CASCADE_AT = reduceMotion ? 0 : SLAM - 0.28;
@@ -158,60 +181,17 @@ export function TvLetterReveal({
       {/* Last 5 s: the stage edge breathes in the timer's colour. */}
       {live > 0 && live <= 5 ? <EdgeGlow color={tone.main} /> : null}
 
-      <AutoScaleToFit className="relative" style={{ padding: "54px 96px 56px" }}>
-        {/* ---- Header ---- */}
-        <div className="flex items-start justify-between" style={{ gap: 48 }}>
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, ease: EASE }}
-          >
-            <div className="flex items-center" style={{ gap: 16 }}>
-              <span
-                style={{ width: 14, height: 14, borderRadius: 999, background: BRAND.light, boxShadow: `0 0 22px ${BRAND.mid}` }}
-              />
-              <span
-                style={{
-                  fontSize: 28,
-                  fontWeight: 800,
-                  letterSpacing: "0.34em",
-                  textTransform: "uppercase",
-                  color: BRAND.light,
-                }}
-              >
-                Category Blitz
-              </span>
-            </div>
-            <h1 style={{ fontSize: 76, fontWeight: 900, lineHeight: 1, letterSpacing: "-0.03em", marginTop: 12 }}>
-              Twelve categories. One letter.
-            </h1>
-            {roundNumber != null && (
-              <div
-                style={{
-                  fontSize: 26,
-                  fontWeight: 800,
-                  letterSpacing: "0.3em",
-                  textTransform: "uppercase",
-                  color: BRAND.slate,
-                  marginTop: 12,
-                }}
-              >
-                Round {roundNumber}
-                {totalRounds ? ` of ${totalRounds}` : ""}
-              </div>
-            )}
-          </motion.div>
-
-          <TimerRing active={active} shown={shown} tone={tone} reduceMotion={!!reduceMotion} revealKey={revealKey} />
-        </div>
-
-        {/* ---- Body: hero letter + category grid ---- */}
-        <div className="flex items-start" style={{ gap: 72, marginTop: 34 }}>
+      <AutoScaleToFit
+        className="relative flex"
+        style={{ padding: `${BOARD.padTop}px ${BOARD.padX}px ${BOARD.padBottom}px`, gap: BOARD.gap }}
+      >
+        {/* ---- Left: the letter, then the clock ---- */}
+        <div className="flex shrink-0 flex-col items-center justify-between" style={{ width: BOARD.letterTile }}>
           {/* Hero letter. Lives in its resting slot; the slam is a
               transform sequence that starts it at screen centre. */}
           <motion.div
             className="relative shrink-0"
-            style={{ width: 460, height: 460, zIndex: 40 }}
+            style={{ width: BOARD.letterTile, height: BOARD.letterTile, zIndex: 40 }}
             initial={reduceMotion ? false : { x: TRAVEL.x, y: TRAVEL.y, scale: 6.5, opacity: 0, filter: "blur(24px)" }}
             animate={{
               x: [TRAVEL.x, TRAVEL.x, TRAVEL.x, 0],
@@ -225,15 +205,15 @@ export function TvLetterReveal({
             <div
               className="flex h-full w-full items-center justify-center"
               style={{
-                borderRadius: 44,
+                borderRadius: 56,
                 background: `linear-gradient(155deg, rgba(217,70,239,0.20), rgba(2,6,23,0.9))`,
-                border: `2px solid ${BRAND.deep}`,
+                border: `3px solid ${BRAND.deep}`,
                 boxShadow: `0 0 120px rgba(217,70,239,0.35), inset 0 0 90px rgba(124,58,237,0.16)`,
               }}
             >
               <span
                 style={{
-                  fontSize: 340,
+                  fontSize: BOARD.letterGlyph,
                   fontWeight: 900,
                   lineHeight: 1,
                   letterSpacing: "-0.06em",
@@ -244,84 +224,85 @@ export function TvLetterReveal({
                 {glyph}
               </span>
             </div>
-            <div
-              className="absolute inset-x-0 text-center"
-              style={{
-                bottom: -56,
-                fontSize: 26,
-                fontWeight: 800,
-                letterSpacing: "0.36em",
-                textTransform: "uppercase",
-                color: BRAND.slate,
-              }}
-            >
-              Your letter
-            </div>
           </motion.div>
 
-          {/* Category prompts */}
-          <motion.ol
-            className="grid flex-1"
-            // minmax(0, 1fr) rather than 1fr: a bare `1fr` track floors at the
-            // item's MIN-CONTENT width, so one long category name used to push
-            // the whole grid past the canvas (the originally reported clipping
-            // — see docs/venue-tv-display-content-fit-plan.md Phase 0). With the
-            // floor removed the cell can shrink and the name wraps instead.
-            style={{
-              gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-              gap: 14,
-              listStyle: "none",
-              margin: 0,
-              padding: 0,
-            }}
-            initial={reduceMotion ? false : "hidden"}
-            animate={reduceMotion ? undefined : "show"}
-            variants={{ hidden: {}, show: { transition: { delayChildren: CASCADE_AT, staggerChildren: 0.055 } } }}
-          >
-            {list.map((c, i) => (
-              <motion.li
-                key={`${i}-${c}`}
-                className="flex items-center"
-                style={{
-                  gap: 22,
-                  padding: "14px 26px",
-                  minHeight: 92,
-                  borderRadius: 16,
-                  background: "rgba(15,23,42,0.6)",
-                  border: "1px solid rgba(240,171,252,0.18)",
-                  boxShadow: `inset 3px 0 0 0 rgba(217,70,239,0.55)`,
-                }}
-                variants={
-                  reduceMotion
-                    ? undefined
-                    : {
-                        hidden: { opacity: 0, x: 60, filter: "blur(8px)" },
-                        show: { opacity: 1, x: 0, filter: "blur(0px)", transition: { duration: 0.46, ease: EASE } },
-                      }
-                }
-              >
-                <span style={{ fontSize: 30, fontWeight: 900, color: BRAND.light, fontVariantNumeric: "tabular-nums", minWidth: 44 }}>
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span
-                  style={{
-                    fontSize: 36,
-                    fontWeight: 700,
-                    letterSpacing: "-0.01em",
-                    lineHeight: 1.12,
-                    // Wrap long names (and break a single unbroken monster word)
-                    // instead of truncating them — a category the players can't
-                    // read is worse than a two-line row, and the extra height is
-                    // absorbed by AutoScaleToFit.
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {c}
-                </span>
-              </motion.li>
-            ))}
-          </motion.ol>
+          <TimerRing active={active} shown={shown} tone={tone} reduceMotion={!!reduceMotion} revealKey={revealKey} />
         </div>
+
+        {/* ---- Right: the category prompts, one column of six ---- */}
+        <motion.ol
+          className="grid min-w-0 flex-1"
+          // minmax(0, 1fr) rather than 1fr: a bare `1fr` track floors at the
+          // item's MIN-CONTENT width, so one long category name used to push
+          // the whole grid past the canvas (the originally reported clipping
+          // — see docs/venue-tv-display-content-fit-plan.md Phase 0). With the
+          // floor removed the cell can shrink and the name wraps instead.
+          style={{
+            gridTemplateColumns: crowded ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)",
+            gridTemplateRows: `repeat(${crowded ? Math.ceil(list.length / 2) : Math.max(list.length, 1)}, minmax(0, 1fr))`,
+            gridAutoFlow: crowded ? "column" : "row",
+            gap: crowded ? 14 : 12,
+            listStyle: "none",
+            margin: 0,
+            padding: 0,
+          }}
+          initial={reduceMotion ? false : "hidden"}
+          animate={reduceMotion ? undefined : "show"}
+          variants={{ hidden: {}, show: { transition: { delayChildren: CASCADE_AT, staggerChildren: 0.055 } } }}
+        >
+          {list.map((c, i) => (
+            <motion.li
+              key={`${i}-${c}`}
+              className="flex items-center"
+              style={{
+                gap: 32,
+                padding: crowded ? "10px 26px" : "6px 40px",
+                borderRadius: 24,
+                // Opaque dark card, near-white text: no tinted text on a tinted card.
+                background: "rgba(2,6,23,0.88)",
+                border: "2px solid rgba(240,171,252,0.22)",
+                boxShadow: `inset 8px 0 0 0 ${BRAND.mid}`,
+              }}
+              variants={
+                reduceMotion
+                  ? undefined
+                  : {
+                      hidden: { opacity: 0, x: 60, filter: "blur(8px)" },
+                      show: { opacity: 1, x: 0, filter: "blur(0px)", transition: { duration: 0.46, ease: EASE } },
+                    }
+              }
+            >
+              <span
+                style={{
+                  fontSize: Math.round(fontPx * 0.72),
+                  fontWeight: 900,
+                  color: BRAND.light,
+                  fontVariantNumeric: "tabular-nums",
+                  minWidth: Math.round(fontPx * 0.72),
+                  textAlign: "center",
+                }}
+              >
+                {i + 1}
+              </span>
+              <span
+                style={{
+                  fontSize: fontPx,
+                  fontWeight: 800,
+                  letterSpacing: "-0.015em",
+                  lineHeight: 1.05,
+                  color: "#ffffff",
+                  // Wrap long names (and break a single unbroken monster word)
+                  // instead of truncating them — a category the players can't
+                  // read is worse than a two-line row, and the extra height is
+                  // absorbed by AutoScaleToFit.
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {c}
+              </span>
+            </motion.li>
+          ))}
+        </motion.ol>
       </AutoScaleToFit>
     </div>
   );
@@ -342,12 +323,12 @@ function TimerRing({
   reduceMotion: boolean;
   revealKey: string;
 }) {
-  const size = 268;
+  const size = BOARD.timer;
   const c = size / 2;
-  const rInner = 96;
-  const rOuter = 118;
+  const rInner = 148;
+  const rOuter = 186;
   // Last 5 s: the ring beats like a pulse (transform only; reduced motion holds still).
-  const critical = tone.main === BRAND.red && !reduceMotion && shown > 0;
+  const critical = shown > 0 && shown <= 5 && !reduceMotion;
 
   return (
     <motion.div
@@ -374,10 +355,10 @@ function TimerRing({
               x2={c + rOuter * Math.cos(a)}
               y2={c + rOuter * Math.sin(a)}
               stroke={on ? tone.main : "rgba(148,163,184,0.15)"}
-              strokeWidth={9}
+              strokeWidth={13}
               strokeLinecap="round"
               style={{
-                filter: on ? `drop-shadow(0 0 9px ${tone.glow})` : "none",
+                filter: on ? `drop-shadow(0 0 12px ${tone.glow})` : "none",
                 transition: reduceMotion ? "none" : "stroke 320ms linear",
               }}
             />
@@ -391,7 +372,7 @@ function TimerRing({
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.3, ease: EASE }}
           style={{
-            fontSize: 118,
+            fontSize: BOARD.timerDigits,
             fontWeight: 900,
             lineHeight: 1,
             color: tone.main,
@@ -401,9 +382,6 @@ function TimerRing({
         >
           {shown}
         </motion.span>
-        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: "0.34em", textTransform: "uppercase", color: "#94a3b8" }}>
-          Seconds
-        </span>
       </div>
       </motion.div>
     </motion.div>

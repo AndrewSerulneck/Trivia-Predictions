@@ -244,6 +244,14 @@ const FIXTURES = [
     state: categoryBlitzState({ phase: "round", letter: "E", categories: NEAR_WORST_CATEGORIES }),
   },
   {
+    // Since 2026-12-06 a round is SIX categories. The 12-category fixtures around this one stay: they are a round that
+    // started before the six-category deploy, which must still fit (in two columns).
+    name: "category-blitz:round-six-longest-real-categories",
+    debugMode: "category-blitz",
+    marker: "BodyOfWaterSuchAsALakeOrSea",
+    state: categoryBlitzState({ phase: "round", letter: "S", categories: LONGEST_CATEGORIES.slice(0, 6) }),
+  },
+  {
     name: "category-blitz:round-four-line-synthetic",
     debugMode: "category-blitz",
     marker: "categorynumber1",

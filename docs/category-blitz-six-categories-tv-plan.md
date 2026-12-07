@@ -1,7 +1,8 @@
 # Category Blitz — 6 categories, 1 minute, big on the TV
 
-**Status (2026-12-06):** Phase 1 done — committed locally on `feat/category-blitz-six-tv` (not pushed; migration
-written, not applied). Handoff: `docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`. **Next: Phase 2.**
+**Status (2026-12-06):** Phases 1–2 done — committed locally on `feat/category-blitz-six-tv` (not pushed; migration
+written, not applied). Handoffs: `docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`,
+`docs/category-blitz-six-categories-tv-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (TV results / break screen).
 
 ## Summary for Andrew
 
@@ -45,7 +46,7 @@ costing 1.5¢ in all (0.15¢ each). Doubling the round rate is under 1¢ a week 
 | Phase | What | Model / effort | Why |
 |---|---|---|---|
 | 1 | Game rules: 6 categories, 60 s, D2 break; phone count + copy; migration (not applied yet) | **Opus 5.5 / high** | Shared engine, timing, scoring, live data row; must not break a round in progress |
-| 2 | TV round board: 6 categories, ~2× larger, quiet chrome | **Sonnet 5.5 / high** | Well-specified UI, but visual judgment, animation and fit rules on a shared screen |
+| 2 | TV round board: 6 categories, ~2× larger, quiet chrome — **done 2026-12-06** | **Sonnet 5.5 / high** | Well-specified UI, but visual judgment, animation and fit rules on a shared screen |
 | 3 | TV results / break screen: larger, top 5 only | **Sonnet 5.5 / medium** | Well-specified UI in one component |
 | CR1 | Code review of Phases 1–3 (`/code-review high`) | **Opus 5.5 / high** | Timing + data change; findings become remedial phases |
 | 4 | Ship: one PR, merge, then apply the data change, check production | **Opus 5.5 / medium** | Production data change whose order matters |

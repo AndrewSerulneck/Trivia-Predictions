@@ -46,8 +46,9 @@ describe("Category Blitz venue screen components", () => {
       React.createElement(CategoryBlitzScreen, { state, nowMs: state.updatedAt })
     );
 
-    expect(html).toContain("Category Blitz");
-    expect(html).toContain("Your letter");
+    // The board has no headline or labels (six-categories plan, Phase 2): the letter and the rows explain themselves.
+    expect(html).not.toContain("Twelve categories");
+    expect(html).not.toContain("Your letter");
     expect(html).toContain("M");
     expect(html).toContain("Movies");
     expect(html).toContain("Music");
