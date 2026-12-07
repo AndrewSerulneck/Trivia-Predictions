@@ -110,4 +110,20 @@ describe("Category Blitz: 6 categories, 1 minute", () => {
     expect(sql).toMatch(/set round_duration_seconds = 60,\s*intermission_seconds = 120/);
     expect(sql).toMatch(/where venue_id = 'hc-cbz-live'\s*and round_duration_seconds = 180/);
   });
+
+  it("tutorial answers use categories from the board art, and taglines are not text-sm (CR1.2)", () => {
+    const art = read("components/venue/CategoryBlitzTutorialArt.tsx");
+    const cats = (block: string) => [...block.matchAll(/"([A-Za-z ]+)"/g)].map((m) => m[1]);
+    const board = art.match(/CB_CATEGORIES = \[([\s\S]*?)\]/)?.[1] ?? "";
+    const answers = [...(art.match(/CB_ANSWERS = \[([\s\S]*?)\] as const/)?.[1] ?? "").matchAll(/cat: "([^"]+)"/g)].map((m) => m[1]);
+    expect(answers.length).toBe(6);
+    for (const cat of answers) expect(cats(board), cat).toContain(cat);
+    const game = read("components/category-blitz/CategoryBlitzGame.tsx");
+    expect(game).not.toMatch(/text-sm[^\n]*\{CATEGORY_BLITZ_TAGLINE\}/);
+  });
+
+  it("no category text is longer than 45 characters, so a TV row wraps at most twice (CR1.2)", () => {
+    const pool = JSON.parse(read("data/category-blitz/category-pool.json")) as { categories: { text: string }[] };
+    for (const c of pool.categories) expect(c.text.length, c.text).toBeLessThanOrEqual(45);
+  });
 });

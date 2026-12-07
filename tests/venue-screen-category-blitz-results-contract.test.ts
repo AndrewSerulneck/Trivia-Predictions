@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -52,5 +53,24 @@ describe("TV Category Blitz results board", () => {
   it("titles the break by phase", () => {
     expect(render("results")).toContain("Round results");
     expect(render("next")).toContain("Next round");
+  });
+
+  // CR1.2 (F3): 1-4 players keep the five-row size, top-aligned, instead of stretching to fill the panel.
+  it("rows have a fixed height from RESULTS_BOARD and never flex-grow", () => {
+    expect(RESULTS_BOARD.rowHeight).toBeGreaterThan(150);
+    const source = readFileSync("components/venue-screen/TvBlitzResults.tsx", "utf8");
+    expect(source).not.toMatch(/min-h-0 flex-1 items-center/);
+    const one = renderToStaticMarkup(
+      React.createElement(TvBlitzResults, {
+        leaderboard: [{ id: "solo", name: "solo", score: 5 }],
+        letter: "M",
+        secondsRemaining: 118,
+        phase: "results",
+        nowMs: 0,
+        updatedAtMs: 0,
+        roundId: "r1",
+      }),
+    );
+    expect(one).toContain(`height:${RESULTS_BOARD.rowHeight}px`);
   });
 });

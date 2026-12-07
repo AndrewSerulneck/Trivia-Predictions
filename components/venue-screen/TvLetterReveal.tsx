@@ -237,9 +237,11 @@ export function TvLetterReveal({
           // the whole grid past the canvas (the originally reported clipping
           // — see docs/venue-tv-display-content-fit-plan.md Phase 0). With the
           // floor removed the cell can shrink and the name wraps instead.
+          // Columns only: ROWS floor at min-content so a wrapped row grows the
+          // grid and AutoScaleToFit shrinks the board, not overlaps (CR1 F2).
           style={{
             gridTemplateColumns: crowded ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)",
-            gridTemplateRows: `repeat(${crowded ? Math.ceil(list.length / 2) : Math.max(list.length, 1)}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${crowded ? Math.ceil(list.length / 2) : Math.max(list.length, 1)}, minmax(min-content, 1fr))`,
             gridAutoFlow: crowded ? "column" : "row",
             gap: crowded ? 14 : 12,
             listStyle: "none",

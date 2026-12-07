@@ -26,7 +26,7 @@ const CB_ANSWERS = [
   { cat: "Color", val: "Aqua...", filled: false, typing: true },
   { cat: "Food", val: "", filled: false, typing: false },
   { cat: "Movie", val: "Avatar", filled: true, typing: false },
-  { cat: "Musician", val: "Adele", filled: true, typing: false },
+  { cat: "Sport", val: "Archery", filled: true, typing: false },
 ] as const;
 
 const CB_CATEGORY_COLORS = [

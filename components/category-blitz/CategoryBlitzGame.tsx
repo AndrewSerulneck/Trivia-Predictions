@@ -693,7 +693,7 @@ function ContinuousWaitScreen({
             </p>
           </>
         )}
-        <p className="mt-3 text-sm text-emerald-100/80">{CATEGORY_BLITZ_TAGLINE}</p>
+        <p className="mt-3 text-footnote text-emerald-100/80">{CATEGORY_BLITZ_TAGLINE}</p>
         <HowToPlayButton onClick={() => setRulesOpen(true)} />
       </div>
       <CategoryBlitzRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
@@ -815,7 +815,7 @@ function LobbyScreen({
               <p className="mt-1 font-black tabular-nums text-emerald-300 text-[2.8rem] leading-none">
                 {formatIdleCountdown(countdownSeconds)}
               </p>
-              <p className="mt-3 text-sm text-slate-400">{CATEGORY_BLITZ_TAGLINE}</p>
+              <p className="mt-3 text-footnote text-slate-400">{CATEGORY_BLITZ_TAGLINE}</p>
             </>
           ) : (
             <>

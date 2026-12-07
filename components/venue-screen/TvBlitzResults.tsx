@@ -63,11 +63,18 @@ export type TvBlitzResultsProps = {
 };
 
 /** All board geometry, in canvas px (2304x1296 canvas; the panel under the slim header is 2304x1188). */
+const RESULTS_PANEL_HEIGHT = 1188;
+const RESULTS_PAD_Y = 40;
+const RESULTS_ROWS = 5;
+const RESULTS_ROW_GAP = 16;
+
 export const RESULTS_BOARD = {
-  rows: 5,
-  padding: "40px 72px",
+  rows: RESULTS_ROWS,
+  padding: `${RESULTS_PAD_Y}px 72px`,
   gap: 64,
-  rowGap: 16,
+  rowGap: RESULTS_ROW_GAP,
+  /** Fixed row height: 1-4 players keep the five-row size, top-aligned (CR1 F3). */
+  rowHeight: (RESULTS_PANEL_HEIGHT - 2 * RESULTS_PAD_Y - (RESULTS_ROWS - 1) * RESULTS_ROW_GAP) / RESULTS_ROWS,
   leftWidth: 620,
   titlePx: 76,
   digitsPx: 220,
@@ -243,7 +250,7 @@ export function TvBlitzResults({
             ) : (
               /* Keyed on the letter, not the phase: results → next must not
                  re-cascade, but a new round must. */
-              <motion.div key={`board-${letter}`} className="flex h-full flex-col" style={{ gap: B.rowGap }} initial={false}>
+              <motion.div key={`board-${letter}`} className="flex h-full flex-col overflow-hidden" style={{ gap: B.rowGap }} initial={false}>
                 <AnimatePresence initial={false}>
                   {ranked.map((entry, i) => {
                     const podium = i < 3 ? PODIUM[i] : null;
@@ -253,8 +260,9 @@ export function TvBlitzResults({
                         key={entry.id}
                         ref={i === 0 ? winnerRowRef : undefined}
                         layout={!reduceMotion}
-                        className={i === 0 ? "relative flex min-h-0 flex-1 items-center overflow-hidden" : "flex min-h-0 flex-1 items-center"}
+                        className={i === 0 ? "relative flex shrink-0 items-center overflow-hidden" : "flex shrink-0 items-center"}
                         style={{
+                          height: B.rowHeight,
                           gap: 28,
                           padding: "0 40px",
                           borderRadius: 24,

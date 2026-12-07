@@ -43,7 +43,7 @@ describe("TV Category Blitz round board", () => {
   it("lays six categories in one column and renders their numbers and names", () => {
     const html = render(SIX);
     expect(html).toContain("grid-template-columns:minmax(0, 1fr);");
-    expect(html).toContain("grid-template-rows:repeat(6, minmax(0, 1fr))");
+    expect(html).toContain("grid-template-rows:repeat(6, minmax(min-content, 1fr))");
     expect(html).toContain("A species of bird");
     expect(html).toContain("A type of tree");
     expect((html.match(/<li /g) ?? []).length).toBe(6);
@@ -83,5 +83,11 @@ describe("TV Category Blitz round board", () => {
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toContain('compact={state.mode === "category-blitz"}');
     expect(client).toContain('compact ? "size-14" : "size-24"');
+  });
+
+  // CR1.2 (F2): a row that wraps grows the grid so AutoScaleToFit shrinks the board, not overlaps the next row.
+  it("row tracks floor at min-content, never minmax(0, 1fr)", () => {
+    expect(render(SIX)).not.toContain("minmax(0, 1fr))");
+    expect(render(["x".repeat(70), ...SIX.slice(1)])).toContain("minmax(min-content, 1fr)");
   });
 });
