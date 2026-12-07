@@ -15,7 +15,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const MIGRATION = "supabase/migrations/20261207144209_catchphrase.sql";
+// Phase 2's engine (drive, peek, bank pick, bank layout). scripts/test-catchphrase-engine-sql.cjs tests it.
+const ENGINE_MIGRATION = "supabase/migrations/20261207150621_catchphrase_engine.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+
+/** lib/catchphraseNormalize.ts buildLayout for a one-word phrase of `letters` letters. */
+const oneWordLayout = (letters) => [{ word: Array.from({ length: letters }, (_, i) => ({ kind: "letter", i })) }];
 
 const SCHEMA = `
   create role anon; create role authenticated; create role service_role bypassrls;
@@ -33,10 +38,10 @@ const SCHEMA = `
 
 const setup = async (db) => {
   await db.exec(SCHEMA);
-  await db.exec(read(MIGRATION).replaceAll("now()", "public.test_now()"));
+  for (const file of [MIGRATION, ENGINE_MIGRATION]) await db.exec(read(file).replaceAll("now()", "public.test_now()"));
 };
 
-module.exports = { setup, MIGRATION };
+module.exports = { setup, MIGRATION, ENGINE_MIGRATION, oneWordLayout };
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const T0 = Date.parse("2026-12-07T20:00:00Z");
@@ -139,9 +144,9 @@ async function run() {
     // ── Bank rules ───────────────────────────────────────────────────────────────────────────────────────────────
     const bank = (slug, answer, status = "active", letters = answer.length) =>
       db.query(
-        `insert into catchphrase_bank (slug, category, phrase, answer_normalized, letter_count, word_count, status)
-         values ($1, 'Phrase', $2, $2, $3, 1, $4)`,
-        [slug, answer, letters, status]
+        `insert into catchphrase_bank (slug, category, phrase, answer_normalized, letter_count, word_count, status, layout)
+         values ($1, 'Phrase', $2, $2, $3, 1, $4, $5)`,
+        [slug, answer, letters, status, JSON.stringify(oneWordLayout(letters))]
       );
     await bank("made-up-one", "MADEUPONE");
     await assert.rejects(bank("made-up-two", "MADEUPONE"), /catchphrase_bank_active_answer_key/, "two live puzzles can't share an answer");

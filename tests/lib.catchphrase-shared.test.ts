@@ -189,6 +189,7 @@ describe("sync plan (never deletes)", () => {
     letter_count: normalizeGuess(phrase).length,
     word_count: phrase.split(" ").length,
     status,
+    layout: buildLayout(phrase),
   });
 
   it("adds, updates and retires; leaves bank-only rows alone", () => {

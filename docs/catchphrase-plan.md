@@ -1,8 +1,9 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phase 1 done** (committed locally on `feat/catchphrase`, worktree
-`.claude/worktrees/catchphrase`; not pushed; migration `20261207144209_catchphrase.sql` **not applied**, by plan).
-Handoff: `docs/catchphrase-plan_PHASE_1_HANDOFF.md`. **Next: Phase 2** (engine); Phase C1 (content) can run in parallel.
+**Status (2026-12-07):** **Phases 1–2 done** (committed locally on `feat/catchphrase`, worktree
+`.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
+`20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
+`docs/catchphrase-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (phone game); Phase C1 (content) can run in parallel.
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -259,6 +260,18 @@ unless it's a non-peek game-page call.
 Verify: unit tests for clock/public builder (property test: for every fixture puzzle and every second in
 `[t0−5s, endsAt+5s]`, the public payload never contains a letter whose position isn't due), route tests with mocked
 `supabaseAdmin` (pattern: existing `tests/api.*` files), plus lint and typecheck.
+
+**As built (Phase 2):** the lifecycle runs in SQL, not TypeScript: `catchphrase_drive(venue, user, shuffle)` (migration
+`20261207150621_catchphrase_engine.sql`) does one step per call on the database's clock under a per-venue advisory lock,
+picks the bank puzzle (`catchphrase_pick_bank`: 30-day no-repeat, else least recently shown), writes the puzzle and its
+secrets in one transaction, bumps `broadcast_step`, and returns a snapshot plus the events this call won and overdue
+credits. `catchphrase_peek` is the read-only snapshot. So `pickBankPuzzle`/`createPuzzle` live in SQL; TypeScript only
+supplies the crypto-random shuffle (`randomShuffle`), broadcasts, and repairs credits. One RPC per kick or GET. The bank
+gained a `layout` column (written by the sync script). `puzzle_ended` comes from bumping `broadcast_step` to the letter
+count; the row is marked `unsolved` only when its card ends, so a guess that reached the database before `ends_at` is
+still judged by its own `now()`. Broadcast payloads carry a whole public puzzle (`{ puzzle }`), not separate fields; the
+state reply has `serverNowMs` (database-aligned) and no `serverReceivedAtMs`. `"catchphrase"` counts only toward a Prize
+that names it; whether "every game" Prizes include it is a Phase 5 question for Andrew.
 
 ## Phase 3 — Phone game UI and keyboard (Sonnet 5.5 / high)
 

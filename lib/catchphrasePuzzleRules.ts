@@ -10,7 +10,7 @@ import {
   MAX_WORDS,
   MIN_LETTERS,
 } from "@/lib/catchphraseShared";
-import { buildLayout, layoutLetterCount, normalizeGuess } from "@/lib/catchphraseNormalize";
+import { buildLayout, layoutLetterCount, normalizeGuess, type CatchphraseLayout } from "@/lib/catchphraseNormalize";
 
 export type CatchphrasePuzzleStatus = "active" | "retired";
 
@@ -32,6 +32,8 @@ export type CatchphrasePuzzleRow = {
   letter_count: number;
   word_count: number;
   status: CatchphrasePuzzleStatus;
+  /** The board (buildLayout): word lengths and punctuation. The driver copies it onto each puzzle it starts. */
+  layout: CatchphraseLayout;
   fixture: boolean;
 };
 
@@ -137,6 +139,7 @@ export const validateCatchphrasePuzzles = (list: unknown[]): CatchphraseValidati
       letter_count: normalizeGuess(phrase).length,
       word_count: phrase.split(" ").length,
       status: (raw.status as CatchphrasePuzzleStatus | undefined) ?? "active",
+      layout: buildLayout(phrase),
       fixture: raw.fixture === true,
     });
   });
@@ -154,6 +157,7 @@ export const CATCHPHRASE_BANK_COLUMNS = [
   "letter_count",
   "word_count",
   "status",
+  "layout",
 ] as const;
 
 type BankColumn = (typeof CATCHPHRASE_BANK_COLUMNS)[number];
@@ -167,6 +171,14 @@ export type CatchphraseSyncCounts = {
   /** In the bank but not in the file: left exactly as they are (the sync never deletes). */
   notInFile: number;
 };
+
+/** JSON with object keys sorted, so a jsonb value read back from Postgres (which reorders keys) compares equal. */
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
 
 /**
  * What a sync would do, given the bank's current rows and the file's valid puzzles. Pure. Only ever adds or updates;
@@ -189,13 +201,14 @@ export const planCatchphraseSync = (
       letter_count: puzzle.letter_count,
       word_count: puzzle.word_count,
       status: puzzle.status,
+      layout: puzzle.layout,
       source: "writer-repo",
     };
     const current = bySlug.get(puzzle.slug);
     if (!current) {
       counts.added += 1;
       upserts.push(row);
-    } else if (CATCHPHRASE_BANK_COLUMNS.some((column) => current[column] !== row[column])) {
+    } else if (CATCHPHRASE_BANK_COLUMNS.some((column) => stableJson(current[column]) !== stableJson(row[column]))) {
       if (current.status === "active" && row.status === "retired") counts.retired += 1;
       else counts.changed += 1;
       upserts.push(row);

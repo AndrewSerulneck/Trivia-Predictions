@@ -205,6 +205,9 @@ const REWARD_DEFINITION_GAME_TYPE: Record<RewardDefinitionGameType, ChallengeGam
   squares: "squares",
   bracket: "bracket",
   "crowd-sourced": "crowd-sourced",
+  // docs/catchphrase-plan.md Phase 5 gives Catchphrase its own hub member (name, art, tagline). Until then a
+  // Catchphrase Prize shows as a generic game, which only happens once the game's switch is on.
+  catchphrase: "unknown",
 };
 
 /**

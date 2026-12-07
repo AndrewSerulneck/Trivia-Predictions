@@ -329,7 +329,9 @@ export function resolveRewardPrize(row: RewardPrizeSourceRow): {
 // game (squares_prizes migration 20261019131139), and "bracket" a March Madness prize's
 // (bracket_prizes migration 20261019213121); their venue points are seasonal credits that never
 // accrue to a campaign, so neither is part of the "every game" default below. Nor is "crowd-sourced"
-// (a game night Prize's own game): its points never count toward a prize.
+// (a game night Prize's own game): its points never count toward a prize. "catchphrase" counts only for a Prize
+// that names it (docs/catchphrase-plan.md D14); whether "every game" should include it is Andrew's call in Phase 5,
+// so it stays out of the default until then (an existing Prize's rules don't change under it).
 const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "pickem",
   "fantasy",
@@ -340,10 +342,11 @@ const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "squares",
   "bracket",
   "crowd-sourced",
+  "catchphrase",
 ];
 /** What an empty / unrecognised game_types means: every year-round game (as before Squares). */
 const ALL_GAMES_DEFAULT: Array<Exclude<ChallengeGameType, "trivia">> = VALID_GAME_TYPES.filter(
-  (type) => type !== "squares" && type !== "bracket" && type !== "crowd-sourced",
+  (type) => type !== "squares" && type !== "bracket" && type !== "crowd-sourced" && type !== "catchphrase",
 );
 const VALID_DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const VALID_IMAGE_FITS: ChallengeImageFitMode[] = ["cover", "contain"];

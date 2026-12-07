@@ -41,6 +41,19 @@ export const STALE_MATCH_MS = 10 * 60_000;
 /** A puzzle shown at a venue is not shown there again for this many days (when the bank allows). */
 export const NO_REPEAT_DAYS = 30;
 
+/**
+ * How long past a card's end a look-only reader (TV, venue home) keeps showing it while waiting for a game page to
+ * start the next puzzle. Past this, nobody is driving the room and it reads idle. Covers the phones' 0–1.5 s kick
+ * jitter, a slow network and one missed kick.
+ */
+export const DRIVE_GRACE_MS = 15_000;
+
+/** A solve still unpaid this long after it happened is paid by the next drive (credit repair). Mirrored in SQL. */
+export const CREDIT_REPAIR_AFTER_MS = 30_000;
+
+/** Players listed in a match's standings. */
+export const STANDINGS_LIMIT = 10;
+
 // ── Puzzle content limits (keep a puzzle ≤ 200 s and its longest word on a 289 px phone) ─────────────────────────
 
 export const MIN_LETTERS = 8;
