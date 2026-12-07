@@ -1,10 +1,10 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–6 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–6 and CR1 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_6_HANDOFF.md`. **Next: CR1** (code review). The 25-connection race test is written but
-**not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
+`docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`. CR1 found 7 issues → **remedial phases CR1.1–CR1.4, awaiting Andrew's
+OK**; Phase 7 waits for CR1.1–CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
 (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -168,6 +168,10 @@ Eliminations are private (never broadcast). The player's own state comes from th
 | **5** | Venue integration: game tile + theme, tutorial cards, Prizes game type in wizards, Share to social design, analytics, ads suppression | Sonnet 5.5 | high | Many registries, each with a contract test; mechanical but wide |
 | **6** | Edge cases + test suite: SQL tests, race test, simulation, Playwright | Sonnet 5.5 | high | Test design needs judgment; fixtures/boilerplate can go to Haiku 5.5 / medium |
 | **CR1** | Code review of Phases 1–6 → remedial phases | Opus 5.5 | high | Review of security + concurrency code |
+| **CR1.1** | SQL fixes in the unapplied migrations: late guess keeps the puzzle open (F1); only a player of this venue drives it (F3); leaderboard index (F2) | Opus 5.5 | high | Migration + who may drive a room (security); race-sensitive RPCs |
+| **CR1.2** | Catchphrase points on the today / week / month / year leaderboards (F2) | Sonnet 5.5 | medium | One well-specified source in an existing pattern, plus a test |
+| **CR1.3** | Order phone replies by database read time, not reply-leave time (F7) | Sonnet 5.5 | medium | Small pure merge rule shared by phone and TV; test-first |
+| **CR1.4** | Nits: sync answer-collision check (F4), arrow functions (F5), Tailwind comment (F6) | Haiku 5.5 | low | Mechanical edits plus one pure-function test |
 | **7** | Ship: apply migration, preview device check, PR/CI/merge, sync puzzles, flag on, real-TV + phone check, usage counter baseline | Sonnet 5.5 | medium | Runbook steps; migration is additive and already reviewed |
 | **8** | Usage/cost compare ~7 days after launch | Haiku 5.5 | low | Read counters, compare to the estimate, report |
 
@@ -451,6 +455,96 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 
 `/code-review high` over the branch diff. Findings become remedial phases CR1.1, CR1.2, … in this plan (CLAUDE.md
 §Code review findings), each awaiting Andrew's OK, except a live security hole (none possible pre-launch).
+
+**Done 2026-12-07** (Opus 5.5 / high) over `origin/main...feat/catchphrase` at `6846e568` (123 files). Every finding
+below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
+migrations unapplied), so none is a live hole. Handoff: `docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`.
+**Remedial phases CR1.1–CR1.4: awaiting Andrew's OK.** Phase 7 waits for CR1.1–CR1.3; CR1.4 may ride along or wait.
+
+### CR1 findings
+
+| # | Finding | file:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | A guess at or after `ends_at` marks the puzzle `unsolved`, so the driver never sends `puzzle_ended` (it requires `status = 'open'`) | `supabase/migrations/20261207144209_catchphrase.sql:296-298`; `…150621_catchphrase_engine.sql:312` | Introduced | Medium | Someone guesses half a second after the last letter's moment, before any kick. The guess returns `closed` and marks the row unsolved. The next drive skips `puzzle_ended`, so nothing is broadcast; the TV waits for its 10 s poll and can miss most or all of the 8 s "No one got it" card. Phones catch up only through kicks. | In `catchphrase_submit_guess`, return `closed` **without** the `update … set status = 'unsolved'`. The driver already marks it unsolved when the card ends (engine line 318), which is what the plan's "As built (Phase 2)" says. | CR1.1 |
+| F2 | Catchphrase points count on the all-time board only, not on today / week / month / year | `lib/leaderboard.ts:157-385` (`getSourceLeaderboardForVenue`) | Introduced | Medium | A player wins 3 puzzles tonight for 60 points. Their all-time rank rises, but "Today" and "This week" show no Catchphrase points and may leave them off. The plan says points count toward the venue leaderboard. Prize progress is separate and unaffected. | Add a Catchphrase source, "all" only like Crowd Sourced, read only while the switch is on: `catchphrase_puzzles` `winner_user_id, points_awarded` for the venue, `status = 'solved'`, credited, time-filtered on `solved_at`. Partial index in CR1.1. | CR1.1 (index), CR1.2 |
+| F3 | Any signed-in player can drive any venue's room, not just their own | `lib/catchphraseRoute.ts:47-51`; `…150621_catchphrase_engine.sql:253-262` (`catchphrase_drive`) | Introduced | Medium-high | With `VENUE_PRESENCE_ENFORCEMENT` off (the code default), a player of venue A calls `GET /api/catchphrase/state?venueId=B` every 20 s. Venue B's room runs matches no one there plays; B's TV gets the go-live takeover, holds the screen ahead of the 60→15-minute Live Trivia pre-game, and never sleeps (against D1). The variable is set on Vercel for all three environments; its value was not read, so whether this is reachable in production is unknown. The fix is cheap either way. | In `catchphrase_drive`, before the advisory lock: if `p_user_id` is null or `users.venue_id` is not `p_venue_id`, return the read-only snapshot without driving (the same check the solve RPC makes). No extra round trip. | CR1.1 |
+| F4 | The puzzle sync can stop halfway: it upserts in 200-row chunks with no transaction, and the planner never checks answers against the partial unique index `catchphrase_bank_active_answer_key` | `scripts/sync-catchphrase-puzzles.cjs:94-98`; `lib/catchphrasePuzzleRules.ts:187-221` | Nit | Low | The bank has active `old-x` (HAPPYHOUR), no longer in the file; the file adds active `happy-hour` with the same answer. Validation passes, chunk 1 commits, chunk 2 fails on the unique index; the bank is half-synced. Swapping answers between two slugs in one file fails the same way. | In `planCatchphraseSync`, refuse (before any write) when a file row's active answer equals the active answer of a **different** slug in the bank. Message: retire the old slug in one sync, add the new one in the next. | CR1.4 |
+| F5 | New code uses `function` declarations; CLAUDE.md asks for arrow functions | `components/venue-screen/useCatchphraseTvChannel.ts:12`; `components/venue-screen/CatchphraseScreen.tsx:149`; `lib/venueScreen.ts:512,522` | Nit | Low | Style rule only. (`lib/venueScreen.ts` already uses `function` throughout, so convert only the two new ones.) | Rewrite as `export const … = (…) => …`. | CR1.4 |
+| F6 | The new `catchphrase-flip` keyframe was inserted between the stinger fail-safe's comment and its keyframe | `tailwind.config.ts:215-223` | Nit | Low | Someone editing the stinger fail-safe reads the comment as describing `catchphrase-flip`. | Move `catchphrase-flip` above the comment. | CR1.4 |
+| F7 | A guess reply can be dropped by the phone as "older" because the stamp used to order replies (`serverNowMs`) is taken as a reply **leaves**, after its broadcasts, not when its data was read | `lib/catchphraseLive.ts:33`; `lib/catchphrase.ts:29-30`; `lib/catchphraseRealtime.ts:143-144` | Introduced (flagged in the Phase 6 handoff) | Low; verified in code, rare in practice | A kick reads the room just before a wrong guess commits, then spends ~300 ms broadcasting, so its reply's stamp is later than the guess reply's. If the network delivers the kick's reply first, the guess reply is dropped as older; the player doesn't see "Out this round." until the next read (≤ ~10 s), and a second Submit returns `eliminated`. Needs two replies to arrive out of order. Also the likely cause of the flaky Phase 3 phone-server test. | Add `snapshotAtMs` (the database's `now()` when the snapshot was read, i.e. `snapshot.nowMs`) to `CatchphrasePublicState`; order replies by it in `mergeCatchphraseState`; keep `serverNowMs` only as the clock sample. | CR1.3 |
+
+### CR1 remedial phase details
+
+All on branch `feat/catchphrase`, worktree `.claude/worktrees/catchphrase`. Commit locally after each; **don't push**
+(one PR in Phase 7). The two migrations are **not applied**, so CR1.1 edits them in place, as Phase 1 planned ("CR1
+fixes can fold into the same file"). Before editing, run `supabase migration list` from the worktree and confirm
+`20261207144209` and `20261207150621` are still local-only; if either shows as applied on production, stop and write a
+new migration instead. Proof for every phase: `npm run test`, `npm run lint`, `npx tsc --noEmit`, plus the commands
+named below.
+
+#### CR1.1 — SQL fixes (Opus 5.5 / high). Awaiting Andrew's OK.
+
+1. **F1.** `scripts/test-catchphrase-sql.cjs:270-271` currently pins the bug (`"and a late guess closes it"`). Change
+   that test first so it **fails**: after a late guess returns `{ outcome: "closed" }`, the row's status is still
+   `open`, and the next `catchphrase_drive` for that venue returns a `puzzle_ended` event for that puzzle. Run
+   `npm run test:catchphrase-sql` and see it fail. Then in `20261207144209_catchphrase.sql`, in
+   `catchphrase_submit_guess`, delete the `update catchphrase_puzzles set status = 'unsolved' …` line in the
+   `v_now >= v_puzzle.ends_at` branch (keep the `return … 'closed'`). Fix the comment above the function if it
+   mentions marking unsolved. Check the engine's other `status <> 'open'` / `status = 'open'` checks still make sense.
+2. **F3.** Add an SQL test: a user whose `users.venue_id` is `v2` calls `catchphrase_drive('v1', user, shuffle)` → no
+   `catchphrase_matches` row is created for `v1`, and the reply is a snapshot like `catchphrase_peek`'s. Also: a null
+   user drives nothing. See both fail. Then in `20261207150621_catchphrase_engine.sql`, in `catchphrase_drive`, after
+   the venue/shuffle checks and **before** `pg_advisory_xact_lock`, add: if `p_user_id is null or not exists (select 1
+   from users u where u.id = p_user_id and u.venue_id = p_venue_id)` then `return
+   public.catchphrase_snapshot_at(p_venue_id, p_user_id, now())` (check that `lib/catchphrase.ts` `driveCatchphrase`
+   parses a reply with no `events` as zero events; `parseEvents(raw.events)`). Update `mayDrive`'s comment in
+   `lib/catchphraseRoute.ts` to say the database also checks the player's venue. Add a route test in
+   `tests/api.catchphrase.test.ts` if the mock makes it cheap; the SQL test is the one that matters.
+3. **F2 index.** In `20261207144209_catchphrase.sql`, add
+   `create index catchphrase_puzzles_venue_solved_idx on public.catchphrase_puzzles (venue_id, solved_at) where
+   status = 'solved';` (an index needs no grant).
+4. Run `npm run test:catchphrase-sql`, `npm run test`, lint, typecheck. Run `npm run catchphrase:simulate` once and
+   confirm the 8-phone numbers in the Phase 6 handoff haven't moved (the venue check adds no request).
+
+#### CR1.2 — Catchphrase on the timed leaderboards (Sonnet 5.5 / medium). Awaiting Andrew's OK. After CR1.1.
+
+1. In `tests/lib.leaderboard.test.ts` (it already covers the Crowd Sourced source), add a case: switch on, a solved, credited Catchphrase puzzle
+   today with `points_awarded: 12` for user X at the venue → X has 12 points on the `today` board. And: switch off →
+   `catchphrase_puzzles` is never read. See it fail.
+2. In `lib/leaderboard.ts`, next to `crowdSourcedPromise`: `catchphrasePromise = game === "all" &&
+   isCatchphraseEnabled() ? withTimedLeaderboardQuery(…from("catchphrase_puzzles").select("winner_user_id,
+   points_awarded").eq("venue_id", venueId).eq("status", "solved").not("points_credited_at", "is", null)
+   .gt("points_awarded", 0).limit(MAX_POINT_ROWS_PER_SOURCE)…applyTimeRange(query, "solved_at")) : null`. Add it to
+   the `Promise.all` and add `winner_user_id`'s points with `addPoints`. Cost: one bounded indexed read per timed
+   leaderboard load, only with the switch on.
+3. Out of scope: a "Catchphrase" entry in the game filter (ask Andrew if he wants one).
+
+#### CR1.3 — Order replies by read time (Sonnet 5.5 / medium). Awaiting Andrew's OK.
+
+1. In `tests/lib.catchphrase-live.test.ts`, add: `prev` = a kick reply (`snapshotAtMs: 1000, serverNowMs: 1400`, not
+   eliminated); `next` = a guess reply for the same puzzle (`snapshotAtMs: 1200, serverNowMs: 1300`,
+   `viewer.eliminated: true`) → merged state is eliminated. And the reverse (next read earlier than prev) → prev kept.
+   See the first fail.
+2. Add `snapshotAtMs: number` to `CatchphrasePublicState` (`types/index.ts`), set from `snapshot.nowMs` in
+   `lib/catchphrasePublic.ts` `toPublicState`. In `mergeCatchphraseState`, compare `snapshotAtMs` (treat a missing
+   value as 0 for old payloads) instead of `serverNowMs`. Keep `serverNowMs` as the clock sample everywhere else.
+   Check the broadcast merge path in `lib/catchphraseLive.ts` (line ~121) and the TV's `lib/venueScreenCatchphrase.ts`
+   use the same rule.
+3. Run the Catchphrase test files six times in a row (`npx vitest run tests/*catchphrase* --repeat`-style loop) to see
+   if the Phase 3 phone-server flake is gone; record the result.
+
+#### CR1.4 — Nits (Haiku 5.5 / low). Awaiting Andrew's OK.
+
+1. **F4.** Test first in `tests/lib.catchphrase-shared.test.ts` (it already tests `planCatchphraseSync`): bank has active `old-x`
+   with answer `HAPPYHOUR`; the file adds active `happy-hour` with the same answer → the plan is refused, with a
+   message naming both slugs. Then add that check to `planCatchphraseSync` (return a refusal the script prints before
+   any write; the script exits 1 with "Nothing synced.").
+2. **F5.** Rewrite `useCatchphraseTvChannel` (`components/venue-screen/useCatchphraseTvChannel.ts`),
+   `CatchphraseScreen` (`components/venue-screen/CatchphraseScreen.tsx`), and `catchphraseCouldShow` /
+   `getCatchphraseScreenInput` (`lib/venueScreen.ts`) as `export const … = (…) => …`. Watch for hoisting: an arrow
+   const used before its definition in the same file breaks.
+3. **F6.** In `tailwind.config.ts`, move the `catchphrase-flip` keyframe above the `// TvIntroStinger's no-JS fail-safe`
+   comment.
 
 ## Phase 7 — Ship (Sonnet 5.5 / medium)
 
