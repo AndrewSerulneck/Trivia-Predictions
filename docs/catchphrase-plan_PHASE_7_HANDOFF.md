@@ -4,7 +4,7 @@ Written 2026-12-07 by Claude Opus 5.5 (the plan names Sonnet 5.5 / medium; the s
 
 ## Summary for Andrew
 
-**Catchphrase is live for everyone** (2026-12-07, 2:33 pm ET). **It has not been played yet**: the database had no
+**Catchphrase is live for everyone** (2026-12-07, 1:33 pm ET). **It has not been played yet**: the database had no
 matches at launch, so the phone, app and TV checks never ran. **Needs you:** play a few rounds at one venue with the
 TV on. After that evening, an agent records the usage numbers.
 
