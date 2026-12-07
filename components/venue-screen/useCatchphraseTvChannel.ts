@@ -9,10 +9,10 @@ import { subscribeCatchphraseChannel } from "@/lib/catchphraseTransport";
  * It only listens: it never kicks or drives (the sleep rule). `connected` tells the poll loop how often to poll: a
  * slow safety poll while the channel is up, the 2 s fallback while it isn't (or can't be, e.g. no websocket).
  */
-export function useCatchphraseTvChannel(
+export const useCatchphraseTvChannel = (
   channelName: string | null,
   onEvent: (event: CatchphraseEvent, payload: unknown) => void,
-): MutableRefObject<boolean> {
+): MutableRefObject<boolean> => {
   const connected = useRef(false);
   const handler = useRef(onEvent);
   useEffect(() => {
@@ -36,4 +36,4 @@ export function useCatchphraseTvChannel(
   }, [channelName]);
 
   return connected;
-}
+};

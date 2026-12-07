@@ -1,10 +1,10 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–6, C1, CR1–CR1.3 done; Phase 7 in progress.** Both migrations **applied to
-production** 2026-12-07; **400 puzzles synced** (bank: 400 active); `NEXT_PUBLIC_CATCHPHRASE_ENABLED=true` set for
-**Preview (`feat/catchphrase`) only**; branch pushed, PR open. **Waiting on Andrew's device check on the preview**, then
-merge and the Production switch. Progress: `docs/catchphrase-plan_PHASE_7_HANDOFF.md`. **CR1.4 awaiting Andrew's OK**
-(not in this PR). More 3–5 word puzzles being written in the writer repo (Andrew, 2026-12-07); second sync after his review.
+**Status (2026-12-07):** **LIVE for everyone** (PR #82 merged, Production switch on). **Phases 1–7, C1, CR1–CR1.4
+done.** Phase 7 closed by Andrew ("wrap this up") with the phone/app/TV play check waived and no first-evening usage
+yet (0 matches played at close); both fold into **Phase 8 (~2026-12-14)**. Handoff:
+`docs/catchphrase-plan_PHASE_CR1.4_HANDOFF.md`. More 3–5 word puzzles in the writer repo await Andrew's review, then a
+second sync.
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -459,7 +459,7 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
 migrations unapplied), so none is a live hole. Handoff: `docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`.
 **CR1.1 and CR1.2 done 2026-12-07** (handoffs `docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`, `…CR1.2…`).
-**CR1.3 done 2026-12-07.** **CR1.4: awaiting Andrew's OK**; it may ride along with Phase 7 or wait.
+**CR1.3 done 2026-12-07.** **CR1.4 done 2026-12-07** (Andrew's OK, with Phase 7's close).
 
 ### CR1 findings
 
@@ -550,7 +550,7 @@ stamp). Handoff: `docs/catchphrase-plan_PHASE_CR1.3_HANDOFF.md`.
 3. Run the Catchphrase test files six times in a row (`npx vitest run tests/*catchphrase* --repeat`-style loop) to see
    if the Phase 3 phone-server flake is gone; record the result.
 
-#### CR1.4 — Nits (Haiku 5.5 / low). Awaiting Andrew's OK.
+#### CR1.4 — Nits (Haiku 5.5 / low). Done 2026-12-07.
 
 1. **F4.** Test first in `tests/lib.catchphrase-shared.test.ts` (it already tests `planCatchphraseSync`): bank has active `old-x`
    with answer `HAPPYHOUR`; the file adds active `happy-hour` with the same answer → the plan is refused, with a
@@ -580,7 +580,9 @@ stamp). Handoff: `docs/catchphrase-plan_PHASE_CR1.3_HANDOFF.md`.
 ## Phase 8 — Usage and cost compare (Haiku 5.5 / low), ~7 days after launch
 
 Read the Catchphrase usage counters and Supabase Realtime message usage, compare with the estimate below, and report
-material differences to Andrew.
+material differences to Andrew. **Also carries Phase 7's waived items:** first-evening usage (compare
+(state+peek+kick+guess) ÷ rooms ÷ hours with 2,800; row counts in `catchphrase_matches` / `catchphrase_puzzles` as the
+durable fallback) and, if Andrew wants it, the phone/app/TV play check. If still 0 matches, say so and stop.
 
 ---
 

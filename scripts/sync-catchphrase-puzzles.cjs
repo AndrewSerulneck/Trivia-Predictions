@@ -84,7 +84,11 @@ const main = async () => {
 
   const { createClient } = require("@supabase/supabase-js");
   const supabase = createClient(url, key, { auth: { persistSession: false } });
-  const { upserts, counts } = planCatchphraseSync(await readBank(supabase), puzzles);
+  const { upserts, counts, refused: clash } = planCatchphraseSync(await readBank(supabase), puzzles);
+  if (clash) {
+    console.error(`✗ ${clash}. Nothing synced.`);
+    process.exit(1);
+  }
   const summary = `added ${counts.added}, changed ${counts.changed}, retired ${counts.retired}, unchanged ${counts.unchanged}, in the bank but not the file (left alone) ${counts.notInFile}`;
   if (dryRun) {
     console.log(`Dry run — would upsert ${upserts.length}: ${summary}.`);
