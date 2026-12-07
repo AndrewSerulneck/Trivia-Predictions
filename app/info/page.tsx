@@ -98,7 +98,7 @@ const TRIVIA_SHOWCASES: GameShowcase[] = [
   {
     name: "Category Blitz",
     description:
-      "A fast-paced word game that gets the whole bar involved. One letter, twelve categories, three minutes — guests race to name something in every category that starts with that letter, and only unique answers score points.",
+      "A fast-paced word game that gets the whole bar involved. One letter, six categories, one minute — guests race to name something in every category that starts with that letter, and only unique answers score points.",
     shots: [
       {
         src: "/info/category-blitz.png",
@@ -106,7 +106,7 @@ const TRIVIA_SHOWCASES: GameShowcase[] = [
         width: 750,
         height: 1484,
         callouts: [
-          { x: 20, y: 6, label: "A new letter every round", description: "Each round there is a new letter and the goal is to fill all 12 categories with a word that starts with that letter. " },
+          { x: 20, y: 6, label: "A new letter every round", description: "Each round there is a new letter and the goal is to fill all 6 categories with a word that starts with that letter. " },
           { x: 82, y: 6, label: "Race the clock", description: "A countdown timer keeps every round high-energy — and rewards the users that think the fastest." },
           { x: 50, y: 30, label: "Users join anytime", description: "This game runs constantly on loop — meaning guests can join anytime." },
         ],

@@ -37,6 +37,7 @@ import TimerUrgency from "@/components/category-blitz/TimerUrgency";
 import SubmitLockAnimation from "@/components/category-blitz/SubmitLockAnimation";
 import IntermissionStatus from "@/components/category-blitz/IntermissionStatus";
 import { CategoryBlitzRulesSheet, HowToPlayButton } from "@/components/category-blitz/CategoryBlitzRulesSheet";
+import { CATEGORY_BLITZ_TAGLINE } from "@/lib/categoryBlitzHowToPlay";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import SessionCompleteFireworks from "@/components/category-blitz/SessionCompleteFireworks";
 import { useAnimationTrigger } from "@/components/animations/AnimationTriggerProvider";
@@ -692,7 +693,7 @@ function ContinuousWaitScreen({
             </p>
           </>
         )}
-        <p className="mt-3 text-sm text-emerald-100/80">One letter · 12 categories · 3 minutes</p>
+        <p className="mt-3 text-footnote text-emerald-100/80">{CATEGORY_BLITZ_TAGLINE}</p>
         <HowToPlayButton onClick={() => setRulesOpen(true)} />
       </div>
       <CategoryBlitzRulesSheet open={rulesOpen} onClose={() => setRulesOpen(false)} />
@@ -814,7 +815,7 @@ function LobbyScreen({
               <p className="mt-1 font-black tabular-nums text-emerald-300 text-[2.8rem] leading-none">
                 {formatIdleCountdown(countdownSeconds)}
               </p>
-              <p className="mt-3 text-sm text-slate-400">One letter · 12 categories · 3 minutes</p>
+              <p className="mt-3 text-footnote text-slate-400">{CATEGORY_BLITZ_TAGLINE}</p>
             </>
           ) : (
             <>
@@ -1630,7 +1631,7 @@ export const AnsweringScreen = memo(function AnsweringScreen({
   const theme = GAME_THEME[MODE_CONFIG[mode].themeKey];
   const activeRingClass = mode === "reverse" ? "ring-fuchsia-300/55" : "ring-emerald-300/55";
   const venuePresence = useVenuePresence();
-  const [answers, setAnswers] = useState<string[]>(() => Array(12).fill(""));
+  const [answers, setAnswers] = useState<string[]>(() => Array(categories.length).fill(""));
   const [activeAnswerIndex, setActiveAnswerIndex] = useState<number | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -1642,8 +1643,8 @@ export const AnsweringScreen = memo(function AnsweringScreen({
   // dropped tab doesn't lose an answer that was typed but never manually
   // submitted — each field autosaves shortly after the user stops typing,
   // reusing the same per-category upsert the final submit already uses.
-  const autosaveTimersRef = useRef<Array<number | null>>(Array(12).fill(null));
-  const lastAutosavedRef = useRef<string[]>(Array(12).fill(""));
+  const autosaveTimersRef = useRef<Array<number | null>>(Array(categories.length).fill(null));
+  const lastAutosavedRef = useRef<string[]>(Array(categories.length).fill(""));
 
   // Framer Motion layout projection is only needed for the 450 ms reveal →
   // gameplay FLIP. Left in place it costs the entire round: every element with
@@ -1703,7 +1704,7 @@ export const AnsweringScreen = memo(function AnsweringScreen({
   useEffect(() => () => onEditingChange?.(false), [onEditingChange]);
 
   const isExpired = timeRemaining <= 0;
-  const isUrgent = timeRemaining > 0 && timeRemaining <= 30;
+  const isUrgent = timeRemaining > 0 && timeRemaining <= 10;
   const totalFilled = answers.filter((a) => a.trim().length > 0).length;
 
   const autosaveAnswer = useCallback(
@@ -2014,7 +2015,7 @@ export const AnsweringScreen = memo(function AnsweringScreen({
     >
       <span role="status" className="sr-only">{submitState === "submitting" ? "Submitting answers…" : ""}</span>
       {submitState === "submitting" && (
-        <SubmitLockAnimation answersCount={totalFilled} />
+        <SubmitLockAnimation answersCount={totalFilled} maxRows={categories.length} />
       )}
       {compactChrome ? null : (
         <motion.div
@@ -2912,6 +2913,7 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
             </div>
           ) : (
             <AnsweringScreen
+              key={round.id}
               letter={round.letter}
               categories={round.categories}
               roundId={round.id}

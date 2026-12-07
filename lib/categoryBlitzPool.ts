@@ -2,14 +2,17 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import letterIndexData from "@/data/category-blitz/category-letter-index.json";
-import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
+import { ROUND_CATEGORY_COUNT, isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
 import type { CategoryBlitzMode } from "@/types";
 
 const LETTER_CATEGORIES: Record<string, string[]> = letterIndexData.letters;
 const USABLE_LETTERS: string[] = letterIndexData.usableLetters;
 const B_LETTER_CATEGORIES: Record<string, string[]> = letterIndexData.bLetters;
 const B_USABLE_LETTERS: string[] = letterIndexData.bUsableLetters;
-const ROUND_CATEGORY_COUNT = letterIndexData.setSize;
+// A letter is usable only with a full vetted set (D3: setSize / bSetSize, 12);
+// a round draws ROUND_CATEGORY_COUNT of them (lib/categoryBlitzShared.ts).
+const LETTER_SET_SIZE: number = letterIndexData.setSize;
+const B_LETTER_SET_SIZE: number = letterIndexData.bSetSize;
 
 // In-memory cache of shuffled pools per venue
 // Key: venueId, Value: shuffled categories for each letter
@@ -40,8 +43,8 @@ export type ResolvedContinuousConfig = {
 // override row runs on these values. They mirror the DB column defaults so a
 // defaulted venue behaves identically to one that saved a fresh config with no
 // customization. An empty `categoryPool` means "all categories".
-export const CONTINUOUS_DEFAULT_ROUND_DURATION_SECONDS = 180;
-export const CONTINUOUS_DEFAULT_INTERMISSION_SECONDS = 180;
+export const CONTINUOUS_DEFAULT_ROUND_DURATION_SECONDS = 60;
+export const CONTINUOUS_DEFAULT_INTERMISSION_SECONDS = 120;
 export const CONTINUOUS_DEFAULT_MODE_SELECTION: "random" = "random";
 export const CONTINUOUS_DEFAULT_MIN_CATEGORIES_PER_LETTER = 12;
 
@@ -240,7 +243,7 @@ export function initializeVenuePool(venueId: string, categoryPool: string[] = []
       ? letterPool.filter((cat) => effectivePool.includes(cat))
       : letterPool;
     
-    if (availableCategories.length >= ROUND_CATEGORY_COUNT) {
+    if (availableCategories.length >= LETTER_SET_SIZE) {
       pool.set(letter, shuffle(availableCategories));
     }
   }
@@ -284,7 +287,7 @@ export function assembleBoardFromPool(
     ? letterPool.filter((cat) => effectivePool.includes(cat))
     : letterPool;
   
-  if (availableCategories.length < ROUND_CATEGORY_COUNT) {
+  if (availableCategories.length < LETTER_SET_SIZE) {
     return [];
   }
   
@@ -302,14 +305,18 @@ function letterPoolFor(
   return categoryPool.length > 0 ? letterPool.filter((cat) => categoryPool.includes(cat)) : letterPool;
 }
 
-/** A random letter that can fill a whole board from this index, and that board — or null if none can. */
+/**
+ * A random letter with a full vetted set (`minSetSize`) in this index, and a
+ * board of ROUND_CATEGORY_COUNT drawn from it — or null if no letter qualifies.
+ */
 function randomBoardFrom(
   usableLetters: string[],
   letterCategories: Record<string, string[]>,
   categoryPool: string[],
+  minSetSize: number,
 ): { letter: string; categories: string[] } | null {
   const candidates = usableLetters.filter(
-    (letter) => letterPoolFor(letter, letterCategories, categoryPool).length >= ROUND_CATEGORY_COUNT,
+    (letter) => letterPoolFor(letter, letterCategories, categoryPool).length >= minSetSize,
   );
   if (candidates.length === 0) return null;
   const letter = candidates[Math.floor(Math.random() * candidates.length)];
@@ -333,10 +340,10 @@ export function assembleContinuousBoard(
   categoryPool: string[] = [],
 ): { letter: string; categories: string[] } | null {
   if (mode === "reverse") {
-    const blendIn = randomBoardFrom(B_USABLE_LETTERS, B_LETTER_CATEGORIES, categoryPool);
+    const blendIn = randomBoardFrom(B_USABLE_LETTERS, B_LETTER_CATEGORIES, categoryPool, B_LETTER_SET_SIZE);
     if (blendIn) return blendIn;
   }
-  return randomBoardFrom(USABLE_LETTERS, LETTER_CATEGORIES, categoryPool);
+  return randomBoardFrom(USABLE_LETTERS, LETTER_CATEGORIES, categoryPool, LETTER_SET_SIZE);
 }
 
 /**

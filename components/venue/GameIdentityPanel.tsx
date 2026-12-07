@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { MIN_TEXT_PX } from "@/lib/textSizeFloor";
 import { VENUE_GAME_CARD_BY_KEY, type VenueGameKey, type GameOnboardingStep } from "@/lib/venueGameCards";
-import { CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
+import { CATEGORY_BLITZ_TUTORIAL_CARDS, ROUND_LENGTH_LABEL } from "@/lib/categoryBlitzHowToPlay";
+import { ROUND_CATEGORY_COUNT } from "@/lib/categoryBlitzShared";
 import { CategoryBlitzTutorialArt } from "@/components/venue/CategoryBlitzTutorialArt";
 
 export const GAME_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
@@ -58,7 +59,7 @@ export const GAME_IDENTITY_SUBTITLE: Record<VenueGameKey, string> = {
   bingo: "Track player-stat squares in real time.",
   pickem: "Pick winners and climb your venue league.",
   fantasy: "Build and challenge lineups head to head.",
-  "category-blitz": "Live word game — one letter, 12 categories, 3 minutes.",
+  "category-blitz": `Live word game — one letter, ${ROUND_CATEGORY_COUNT} categories, ${ROUND_LENGTH_LABEL}.`,
   "nfl-pickem": "Pick the most NFL winners each week. That's it.",
   squares: "One board per venue. Match the score to win.",
   bracket: "Pick every game. Beat everyone at your venue.",

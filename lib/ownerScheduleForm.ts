@@ -190,7 +190,18 @@ export type ScheduleFormState = {
   timezone: string;
   recurringType: CategoryBlitzRecurringType;
   recurringDays: string[];
+  /** Edit only: the stored rounds and length, so an untouched rounds field keeps the stored length. */
+  originalRounds?: number;
+  originalWindowMinutes?: number;
 };
+
+/** The saved length: the stored one while rounds are unchanged from the prefill, else derived from rounds. */
+export const scheduleDurationMinutes = (
+  form: Pick<ScheduleFormState, "gameType" | "rounds" | "originalRounds" | "originalWindowMinutes">,
+): number =>
+  form.originalWindowMinutes != null && form.originalRounds === safeRounds(form.rounds)
+    ? form.originalWindowMinutes
+    : durationMinutesFor(form.gameType, safeRounds(form.rounds));
 
 export const initialScheduleFormState = ({
   gameOptions,
@@ -208,15 +219,20 @@ export const initialScheduleFormState = ({
   recurringDays: [],
 });
 
-export const scheduleFormStateFromSchedule = (schedule: OwnerSchedule): ScheduleFormState => ({
-  gameType: schedule.gameType,
-  title: schedule.title,
-  startTime: utcIsoToDatetimeLocalValue(schedule.startTime, schedule.timezone),
-  rounds: roundsFromWindowMinutesFor(schedule.gameType, schedule.windowMinutes),
-  timezone: schedule.timezone,
-  recurringType: schedule.recurringType ?? "none",
-  recurringDays: schedule.recurringDays ?? [],
-});
+export const scheduleFormStateFromSchedule = (schedule: OwnerSchedule): ScheduleFormState => {
+  const rounds = roundsFromWindowMinutesFor(schedule.gameType, schedule.windowMinutes);
+  return {
+    gameType: schedule.gameType,
+    title: schedule.title,
+    startTime: utcIsoToDatetimeLocalValue(schedule.startTime, schedule.timezone),
+    rounds,
+    timezone: schedule.timezone,
+    recurringType: schedule.recurringType ?? "none",
+    recurringDays: schedule.recurringDays ?? [],
+    originalRounds: rounds,
+    originalWindowMinutes: schedule.windowMinutes,
+  };
+};
 
 export const safeRounds = (rounds: number): number => Math.max(1, Math.floor(rounds) || 1);
 
@@ -325,7 +341,7 @@ export const buildScheduleRequest = ({
 
   try {
     const startIso = datetimeLocalValueToUtcIso(form.startTime, form.timezone);
-    const endIso = new Date(Date.parse(startIso) + durationMinutesFor(form.gameType, rounds) * 60_000).toISOString();
+    const endIso = new Date(Date.parse(startIso) + scheduleDurationMinutes(form) * 60_000).toISOString();
     const endTime = utcIsoToDatetimeLocalValue(endIso, form.timezone);
 
     if (editingId) {

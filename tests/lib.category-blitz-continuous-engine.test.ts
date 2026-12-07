@@ -149,6 +149,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 import letterIndexData from "@/data/category-blitz/category-letter-index.json";
+import { ROUND_CATEGORY_COUNT } from "@/lib/categoryBlitzShared";
 import {
   driveContinuousCategoryBlitz,
   driveVenueCategoryBlitz,
@@ -550,7 +551,7 @@ describe("startContinuousRound — every 5th round is Majority Rules (Phase 1)",
   it("a Majority Rules round draws its letter and every category from the Blend In! index", async () => {
     const round = await driveNextRound(4);
     expect(letterIndexData.bUsableLetters).toContain(round.letter);
-    expect(round.categories).toHaveLength(letterIndexData.setSize);
+    expect(round.categories).toHaveLength(ROUND_CATEGORY_COUNT);
     for (const category of round.categories) {
       expect(B_LETTERS[round.letter]).toContain(category);
     }
@@ -571,7 +572,8 @@ describe("startContinuousRound — every 5th round is Majority Rules (Phase 1)",
 // 01:55:05 so the next one is due. If no round fits and the last one is scored,
 // the engine ends the session there and then.
 describe("driveVenueCategoryBlitz — the session's frozen end caps the fit (Phase 13.4)", () => {
-  const DRIVE_NOW = new Date("2026-07-15T01:59:00.000Z");
+  // 30 s before 02:00: no room for a 60 s round.
+  const DRIVE_NOW = new Date("2026-07-15T01:59:30.000Z");
   const scoredRound = (venueId: string): Row =>
     continuousRound(venueId, {
       session_id: `sched-session-${venueId}`,
@@ -592,7 +594,7 @@ describe("driveVenueCategoryBlitz — the session's frozen end caps the fit (Pha
     delete process.env.NEXT_PUBLIC_CATEGORY_BLITZ_CONTINUOUS_DEFAULT;
   });
 
-  it("window extended to 02:30, frozen end 02:00, 01:59: no new round, the session ends", async () => {
+  it("window extended to 02:30, frozen end 02:00, 01:59:30: no new round, the session ends", async () => {
     store.category_blitz_schedules = [activeScheduleRow("venue-1", { window_minutes: 150 })];
     store.category_blitz_sessions = [scheduledSession("venue-1", { scheduled_end_at: "2026-07-15T02:00:00.000Z" })];
     store.category_blitz_rounds = [scoredRound("venue-1")];
