@@ -6,6 +6,7 @@ import { VENUE_GAME_CARD_BY_KEY, type VenueGameKey, type GameOnboardingStep } fr
 import { CATEGORY_BLITZ_TUTORIAL_CARDS, ROUND_LENGTH_LABEL } from "@/lib/categoryBlitzHowToPlay";
 import { ROUND_CATEGORY_COUNT } from "@/lib/categoryBlitzShared";
 import { CategoryBlitzTutorialArt } from "@/components/venue/CategoryBlitzTutorialArt";
+import { CATCHPHRASE_TAGLINE } from "@/lib/catchphraseHowToPlay";
 
 export const GAME_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
   "speed-trivia":
@@ -28,6 +29,8 @@ export const GAME_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
     "bg-[linear-gradient(132deg,#ea580c_0%,#c2410c_50%,#431407_100%)]",
   "crowd-sourced":
     "bg-[linear-gradient(160deg,#5c1440_0%,#3a0b28_55%,#22081a_100%)]",
+  catchphrase:
+    "bg-[linear-gradient(160deg,#312e81_0%,#1e1b4b_55%,#0b0a1f_100%)]",
 };
 
 export const GAME_PAGE_THEME_BY_KEY: Record<VenueGameKey, string> = {
@@ -51,6 +54,8 @@ export const GAME_PAGE_THEME_BY_KEY: Record<VenueGameKey, string> = {
     "bg-[linear-gradient(132deg,rgba(234,88,12,0.2)_0%,rgba(194,65,12,0.22)_50%,rgba(67,20,7,0.3)_100%)] border-orange-300/40",
   "crowd-sourced":
     "bg-[linear-gradient(160deg,rgba(92,20,64,0.28)_0%,rgba(58,11,40,0.3)_55%,rgba(34,8,26,0.36)_100%)] border-lime-300/40",
+  catchphrase:
+    "bg-[linear-gradient(160deg,rgba(49,46,129,0.28)_0%,rgba(30,27,75,0.3)_55%,rgba(11,10,31,0.36)_100%)] border-amber-300/40",
 };
 
 export const GAME_IDENTITY_SUBTITLE: Record<VenueGameKey, string> = {
@@ -64,6 +69,7 @@ export const GAME_IDENTITY_SUBTITLE: Record<VenueGameKey, string> = {
   squares: "One board per venue. Match the score to win.",
   bracket: "Pick every game. Beat everyone at your venue.",
   "crowd-sourced": "Two teams. Guess what most people said.",
+  catchphrase: CATCHPHRASE_TAGLINE,
 };
 
 function normalizeRule(rule: string): string {
@@ -786,6 +792,7 @@ const GAME_STEP_ACCENT: Record<VenueGameKey, string> = {
   squares: "text-emerald-200",
   bracket: "text-orange-200",
   "crowd-sourced": "text-lime-300",
+  catchphrase: "text-amber-300",
 };
 
 const GAME_STEP_DOT_ACTIVE: Record<VenueGameKey, string> = {
@@ -799,6 +806,7 @@ const GAME_STEP_DOT_ACTIVE: Record<VenueGameKey, string> = {
   squares: "bg-emerald-200",
   bracket: "bg-orange-200",
   "crowd-sourced": "bg-lime-300",
+  catchphrase: "bg-amber-300",
 };
 
 function renderBody(body: string | string[] | undefined) {
@@ -829,6 +837,7 @@ const STATEMENT_LAYOUT_GAMES: ReadonlySet<VenueGameKey> = new Set<VenueGameKey>(
   "squares",
   "bracket",
   "crowd-sourced",
+  "catchphrase",
 ]);
 
 export const usesStatementTutorialLayout = (gameKey: VenueGameKey): boolean => STATEMENT_LAYOUT_GAMES.has(gameKey);

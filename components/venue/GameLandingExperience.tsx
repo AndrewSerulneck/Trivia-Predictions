@@ -94,6 +94,7 @@ function analyticsGameType(gameKey: VenueGameKey): GameAnalyticsType {
   if (gameKey === "squares") return "squares";
   if (gameKey === "bracket") return "bracket";
   if (gameKey === "crowd-sourced") return "crowd-sourced";
+  if (gameKey === "catchphrase") return "catchphrase";
   return "speed-trivia";
 }
 

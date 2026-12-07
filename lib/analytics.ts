@@ -1,5 +1,6 @@
 "use client";
 
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { getUserId, getVenueId } from "@/lib/storage";
 import type {
@@ -25,7 +26,8 @@ export type GameAnalyticsType =
   | "category-blitz"
   | "squares"
   | "bracket"
-  | "crowd-sourced";
+  | "crowd-sourced"
+  | "catchphrase";
 export type GameOutcome = "won" | "lost" | "abandoned";
 export type StoryShareAnalyticsEventName =
   | "story_share_opened"
@@ -570,6 +572,7 @@ export function gameTypeForPath(pathname: string | null): GameAnalyticsType | nu
   if (pathname.startsWith("/bracket")) return "bracket";
   // Off, the address is a "not found" page: not a game.
   if (pathname.startsWith("/crowd-sourced")) return isCrowdSourcedEnabled() ? "crowd-sourced" : null;
+  if (pathname.startsWith("/catchphrase")) return isCatchphraseEnabled() ? "catchphrase" : null;
   return null;
 }
 
