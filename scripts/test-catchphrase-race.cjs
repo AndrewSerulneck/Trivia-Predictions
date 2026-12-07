@@ -96,6 +96,9 @@ async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = co
     await q(`insert into venues values ('v1'), ('v-drive')`);
     const players = Array.from({ length: PLAYERS }, (_, i) => id(i + 1));
     for (const [i, player] of players.entries()) await q(`insert into users (id, venue_id, username) values ($1, 'v1', $2)`, [player, `player${i}`]);
+    // Only a player of the venue drives its room (CR1.1 F3); one player's many phones is the worst case for the lock.
+    const DRIVER = id(900);
+    await q(`insert into users (id, venue_id, username) values ($1, 'v-drive', 'driver')`, [DRIVER]);
     for (let n = 0; n < 12; n += 1) {
       const answer = `BANKPHRAS${String.fromCharCode(65 + n)}`;
       await q(
@@ -158,7 +161,7 @@ async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = co
     // 5. Many phones open an empty room at once: one match, one puzzle, one puzzle_started.
     const advisory = "select pg_advisory_xact_lock(hashtextextended('catchphrase:' || $1, 0))";
     const drive = () =>
-      together(advisory, ["v-drive"], clients.map((client) => () => call(client, "catchphrase_drive", ["v-drive", null, SHUFFLE])));
+      together(advisory, ["v-drive"], clients.map((client) => () => call(client, "catchphrase_drive", ["v-drive", DRIVER, SHUFFLE])));
     const events = (replies, type) => replies.flatMap((r) => r.events).filter((e) => e.type === type);
     const opened = await drive();
     assert.equal(events(opened, "match_started").length, 1);

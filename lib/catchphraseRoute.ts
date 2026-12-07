@@ -42,7 +42,8 @@ export const catchphrasePlayer = (request: Request, claimed: unknown): { userId:
 
 /**
  * Driving a room is playing, so it needs a player and, with VENUE_PRESENCE_ENFORCEMENT on, that player at the bar (as
- * Category Blitz's sessions GET). Anyone else only looks. One read-only presence row; no telemetry.
+ * Category Blitz's sessions GET). Anyone else only looks. One read-only presence row; no telemetry. The database also
+ * checks the player belongs to this venue (catchphrase_drive peeks for anyone else), so this needs no venue read.
  */
 export const mayDrive = async (userId: string | null, venueId: string): Promise<boolean> => {
   if (!userId) return false;

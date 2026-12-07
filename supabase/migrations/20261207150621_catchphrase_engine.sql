@@ -198,6 +198,8 @@ grant execute on function public.catchphrase_peek(text, uuid) to service_role;
 
 -- ── 5. Drive ─────────────────────────────────────────────────────────────────────────────────────────────────────
 -- Called only by the open game page (GET /api/catchphrase/state without peek, and POST /api/catchphrase/kick).
+-- Only a player whose users.venue_id is p_venue_id drives; for anyone else (or a null p_user_id) it is a peek: the
+-- snapshot with no events or repair, and nothing written.
 -- p_shuffle is a crypto-random permutation of 0..19 from lib/catchphrase.ts; a new puzzle's reveal order is its
 -- entries below the puzzle's letter count, in order (the relative order of a subset of a uniform permutation is
 -- uniform). Returns the snapshot plus:
@@ -256,6 +258,12 @@ begin
   end if;
   if not public.catchphrase_is_reveal_order(p_shuffle, v_max_letters) then
     raise exception 'catchphrase_drive: p_shuffle must be a permutation of 0..%', v_max_letters - 1;
+  end if;
+
+  -- Driving is playing: only a player of this venue moves its room (the check catchphrase_submit_guess makes).
+  -- Anyone else, and no player (the TV), gets the read-only snapshot, as catchphrase_peek would give.
+  if p_user_id is null or not exists (select 1 from users u where u.id = p_user_id and u.venue_id = p_venue_id) then
+    return public.catchphrase_snapshot_at(p_venue_id, p_user_id, v_now);
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('catchphrase:' || p_venue_id, 0));

@@ -3,8 +3,9 @@
 **Status (2026-12-07):** **Phases 1–6 and CR1 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`. CR1 found 7 issues → **remedial phases CR1.1–CR1.4, awaiting Andrew's
-OK**; Phase 7 waits for CR1.1–CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
+`docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
+2026-12-07** (SQL fixes F1, F3 and the F2 index, folded into the unapplied migrations); **CR1.2–CR1.4 awaiting Andrew's
+OK**; Phase 7 waits for CR1.2–CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
 (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -459,7 +460,8 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 **Done 2026-12-07** (Opus 5.5 / high) over `origin/main...feat/catchphrase` at `6846e568` (123 files). Every finding
 below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
 migrations unapplied), so none is a live hole. Handoff: `docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`.
-**Remedial phases CR1.1–CR1.4: awaiting Andrew's OK.** Phase 7 waits for CR1.1–CR1.3; CR1.4 may ride along or wait.
+**CR1.1 done 2026-12-07** (handoff `docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`). **CR1.2–CR1.4: awaiting
+Andrew's OK.** Phase 7 waits for CR1.2–CR1.3; CR1.4 may ride along or wait.
 
 ### CR1 findings
 
@@ -482,7 +484,17 @@ fixes can fold into the same file"). Before editing, run `supabase migration lis
 new migration instead. Proof for every phase: `npm run test`, `npm run lint`, `npx tsc --noEmit`, plus the commands
 named below.
 
-#### CR1.1 — SQL fixes (Opus 5.5 / high). Awaiting Andrew's OK.
+#### CR1.1 — SQL fixes (Opus 5.5 / high). **Done 2026-12-07.**
+
+**As built:** F1 — `catchphrase_submit_guess` returns `closed` past `ends_at` without writing; the driver alone marks
+the puzzle unsolved. F3 — `catchphrase_drive` returns `catchphrase_snapshot_at` (no `events`, no `repair`, nothing
+written) unless `p_user_id` is a `users` row with `venue_id = p_venue_id`; the check sits after the venue and shuffle
+checks and before the advisory lock. F2 — partial index `catchphrase_puzzles_venue_solved_idx (venue_id, solved_at)
+where status = 'solved'`. Tests: `scripts/test-catchphrase-sql.cjs` (late guess keeps `open`; outsider and null
+drives equal a peek and move nothing; the next local drive broadcasts `puzzle_ended`; a fresh venue stays empty for
+outsiders and starts for its own player). The engine test and the 25-connection race script now drive as a player of
+the venue. Simulation unchanged (8 phones: 2.59 kicks per boundary, 2,820 requests per venue-hour).
+
 
 1. **F1.** `scripts/test-catchphrase-sql.cjs:270-271` currently pins the bug (`"and a late guess closes it"`). Change
    that test first so it **fails**: after a late guess returns `{ outcome: "closed" }`, the row's status is still
@@ -506,7 +518,7 @@ named below.
 4. Run `npm run test:catchphrase-sql`, `npm run test`, lint, typecheck. Run `npm run catchphrase:simulate` once and
    confirm the 8-phone numbers in the Phase 6 handoff haven't moved (the venue check adds no request).
 
-#### CR1.2 — Catchphrase on the timed leaderboards (Sonnet 5.5 / medium). Awaiting Andrew's OK. After CR1.1.
+#### CR1.2 — Catchphrase on the timed leaderboards (Sonnet 5.5 / medium). Awaiting Andrew's OK. (CR1.1, its index, is done.)
 
 1. In `tests/lib.leaderboard.test.ts` (it already covers the Crowd Sourced source), add a case: switch on, a solved, credited Catchphrase puzzle
    today with `points_awarded: 12` for user X at the venue → X has 12 points on the `today` board. And: switch off →

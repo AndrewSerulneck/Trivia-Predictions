@@ -55,6 +55,8 @@ const TABLES = [
 ];
 const GUESS_FN = "public.catchphrase_submit_guess(uuid, uuid, text, text)";
 const CREDIT_FN = "public.catchphrase_credit_points(uuid, integer)";
+/** catchphrase_drive's p_shuffle: any permutation of 0..19 (lib/catchphrase.ts randomShuffle). */
+const SHUFFLE = Array.from({ length: 20 }, (_, k) => k);
 
 async function run() {
   const { PGlite } = require(process.env.CATCHPHRASE_PGLITE_MODULE || "@electric-sql/pglite");
@@ -268,10 +270,27 @@ async function run() {
     const end3 = T0 + 300_000 + 100_000;
     await setClock(end3);
     assert.deepEqual(await guess(p3, P3, "v1", ANSWER), { outcome: "closed" }, "at ends_at the puzzle is over");
-    assert.equal((await puzzleRow(p3)).status, "unsolved", "and a late guess closes it");
+    // CR1.1 F1: a late guess only answers; the driver ends the puzzle, so the room still hears puzzle_ended.
+    assert.equal((await puzzleRow(p3)).status, "open", "a late guess leaves the puzzle for the driver to end");
     assert.deepEqual(await guess(p3, P4, "v1", ANSWER), { outcome: "closed" });
     assert.equal(await attempts(p3), 0);
     assert.deepEqual(await credit(p3, 10), { outcome: "not_solved" });
+    // CR1.1 F3: a player of another venue, or no player, only looks: no step taken, no events.
+    const drive = async (venue, user) =>
+      (await as("service_role", `select public.catchphrase_drive($1, $2, $3::integer[]) as r`, [venue, user, SHUFFLE]))[0].r;
+    const peek = async (venue, user) =>
+      (await as("service_role", `select public.catchphrase_peek($1, $2) as r`, [venue, user]))[0].r;
+    for (const outsider of [P6, null]) {
+      assert.deepEqual(await drive("v1", outsider), await peek("v1", outsider), `drive as ${outsider} is a peek`);
+    }
+    assert.equal((await puzzleRow(p3)).broadcast_step, 0, "the outsiders moved nothing");
+    const ended = await drive("v1", P1);
+    assert.deepEqual(
+      ended.events.filter((e) => e.type === "puzzle_ended"),
+      [{ type: "puzzle_ended", puzzle_id: p3 }],
+      "the next drive by a player here broadcasts the end"
+    );
+    assert.equal((await puzzleRow(p3)).status, "open", "still open until the card is over");
 
     // ── Every letter's moment: hidden = L − floor(elapsed / 10 s) ────────────────────────────────────────────────
     const p4 = await newPuzzle(m1, "v1", T0 + 500_000, 4);
@@ -293,6 +312,21 @@ async function run() {
     assert.equal(await attempts(q1), 0, "the player's guesses go with them");
     assert.deepEqual(await credit(q1, 17), { outcome: "no_winner", points: 0 });
     assert.deepEqual(await credit(q1, 17), { outcome: "already_credited", points: 0 }, "repair stops");
+
+    // ── CR1.1 F3: only a player of the venue starts its room ─────────────────────────────────────────────────────
+    await db.exec(`insert into venues values ('v3')`);
+    const P7 = id(7);
+    await db.query(`insert into users (id, venue_id, username) values ($1, 'v3', 'player7')`, [P7]);
+    const v3Matches = async () => (await one(`select count(*)::int n from catchphrase_matches where venue_id = 'v3'`)).n;
+    for (const outsider of [P1, null]) {
+      const reply = await drive("v3", outsider);
+      assert.equal(reply.events, undefined, `drive as ${outsider}: no events`);
+      assert.deepEqual(reply, await peek("v3", outsider), `drive as ${outsider} is a peek`);
+    }
+    assert.equal(await v3Matches(), 0, "an empty room stays empty for outsiders");
+    const opened = await drive("v3", P7);
+    assert.deepEqual(opened.events.map((e) => e.type), ["match_started", "puzzle_started"], "its own player starts it");
+    assert.equal(await v3Matches(), 1);
 
     // ── Deleting a venue takes its rooms with it ─────────────────────────────────────────────────────────────────
     await db.query(`delete from venues where id = 'v2'`);

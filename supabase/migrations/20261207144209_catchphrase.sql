@@ -136,6 +136,9 @@ create index catchphrase_puzzles_uncredited_idx on public.catchphrase_puzzles (s
 -- The SET NULL on player deletion.
 create index catchphrase_puzzles_winner_idx on public.catchphrase_puzzles (winner_user_id)
   where winner_user_id is not null;
+-- The today / week / month / year leaderboards (lib/leaderboard.ts): one venue's solves in a time range.
+create index catchphrase_puzzles_venue_solved_idx on public.catchphrase_puzzles (venue_id, solved_at)
+  where status = 'solved';
 
 alter table public.catchphrase_puzzles enable row level security;
 alter table public.catchphrase_puzzles force row level security;
@@ -208,7 +211,8 @@ grant select, insert, update, delete on table public.catchphrase_attempts to ser
 --   apply Prize campaign points, which are not idempotent; catchphrase_credit_points is.)
 --   eliminated      — the player already guessed wrong on this puzzle; nothing recorded.
 --   already_solved  — someone else won first: winner_user_id, winner_username (null if since deleted).
---   closed          — the puzzle ended unsolved (the last letter appeared). A late guess marks it unsolved.
+--   closed          — the puzzle ended unsolved (the last letter appeared). A late guess changes nothing: the
+--                     driver marks it unsolved when its card is over.
 --   not_started     — the puzzle's clock hasn't started (it is queued behind the previous puzzle's card).
 --   invalid         — not A–Z, or the wrong number of letters. No strike: a full board is the client's job.
 --   not_found       — no such puzzle or player at this venue.
@@ -293,8 +297,8 @@ begin
   if v_now < v_puzzle.started_at then
     return jsonb_build_object('outcome', 'not_started');
   end if;
+  -- Answer only: catchphrase_drive ends the puzzle (and broadcasts puzzle_ended) on its own schedule.
   if v_now >= v_puzzle.ends_at then
-    update catchphrase_puzzles set status = 'unsolved' where id = p_puzzle_id;
     return jsonb_build_object('outcome', 'closed');
   end if;
 

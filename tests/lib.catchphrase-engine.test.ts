@@ -76,11 +76,14 @@ describe("engine SQL (PGlite)", () => {
     "public.catchphrase_epoch_ms(timestamptz)",
   ];
   const IDENTITY = Array.from({ length: MAX_LETTERS }, (_, k) => k);
+  // Only a player of the venue drives it (CR1.1 F3); everyone else peeks.
+  const DRIVER = "00000000-0000-4000-8000-000000000001";
 
   beforeAll(async () => {
     db = new PGlite();
     await sqlHarness.setup(db);
     await db.exec(`insert into venues values ('v1');`);
+    await db.query(`insert into users (id, venue_id, username) values ($1, 'v1', 'driver')`, [DRIVER]);
     const phrase = "Purple walrus parade";
     await db.query(
       `insert into catchphrase_bank (slug, category, phrase, answer_normalized, letter_count, word_count, layout)
@@ -137,8 +140,8 @@ describe("engine SQL (PGlite)", () => {
   it("a new puzzle's reveal order is the shuffle's entries below its letter count, in order", async () => {
     const shuffle = [19, 3, 17, 0, 18, 5, 16, 1, 15, 2, 14, 4, 13, 6, 12, 7, 11, 8, 10, 9];
     const { rows } = await db.query<{ r: { events: { type: string; puzzle_id?: string }[] } }>(
-      `select public.catchphrase_drive('v1', null, $1::integer[]) r`,
-      [shuffle],
+      `select public.catchphrase_drive('v1', $2, $1::integer[]) r`,
+      [shuffle, DRIVER],
     );
     expect(rows[0].r.events.map((e) => e.type)).toEqual(["match_started", "puzzle_started"]);
     const puzzleId = rows[0].r.events[1].puzzle_id;
