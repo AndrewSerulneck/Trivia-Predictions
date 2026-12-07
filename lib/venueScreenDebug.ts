@@ -1,8 +1,85 @@
+import { buildLayout } from "@/lib/catchphraseNormalize";
+import {
+  catchphraseChannelName,
+  MATCH_STANDINGS_MS,
+  PUZZLES_PER_MATCH,
+  REVEAL_INTERVAL_MS,
+  SOLVED_HOLD_MS,
+} from "@/lib/catchphraseShared";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
 import type { VenueScreenDebugMode } from "@/lib/venueScreenTiming";
+
+// A made-up phrase (never a real puzzle: this repo is public, plan D8). 14 letters.
+const DEBUG_CATCHPHRASE = "Tile Board Check!";
+const DEBUG_CATCHPHRASE_ANSWER = "TILEBOARDCHECK";
+const DEBUG_CATCHPHRASE_ORDER = [3, 9, 0, 12, 6, 1, 13, 4, 10, 7, 2, 11, 5, 8];
+
+/** `?mode=catchphrase` (puzzle 3 of 5, 6 letters shown), `catchphrase-solved` (its answer card), `catchphrase-standings`. */
+function debugCatchphrase(
+  state: VenueScreenState,
+  mode: "catchphrase" | "catchphrase-solved" | "catchphrase-standings",
+  nowMs: number,
+): VenueScreenState {
+  const letterCount = DEBUG_CATCHPHRASE_ANSWER.length;
+  const shown = 6;
+  const open = mode === "catchphrase";
+  const startedAtMs = nowMs - shown * REVEAL_INTERVAL_MS - 4_000;
+  const closedAtMs = open ? null : nowMs - 2_000;
+  const revealed = DEBUG_CATCHPHRASE_ORDER.slice(0, open ? shown : letterCount).map((position) => ({
+    position,
+    letter: DEBUG_CATCHPHRASE_ANSWER[position],
+  }));
+  const hidden = letterCount - shown;
+  const index = mode === "catchphrase-standings" ? PUZZLES_PER_MATCH : 3;
+  return {
+    ok: true,
+    mode: "catchphrase",
+    venue: state.venue,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: null,
+    catchphrase: {
+      phase: open ? "open" : mode === "catchphrase-solved" ? "hold" : "standings",
+      phaseEndsAtMs: open
+        ? startedAtMs + (shown + 1) * REVEAL_INTERVAL_MS
+        : mode === "catchphrase-solved"
+          ? (closedAtMs ?? nowMs) + SOLVED_HOLD_MS
+          : (closedAtMs ?? nowMs) + SOLVED_HOLD_MS + MATCH_STANDINGS_MS,
+      live: true,
+      matchId: "debug-match",
+      puzzlesPerMatch: PUZZLES_PER_MATCH,
+      puzzle: {
+        id: `debug-puzzle-${index}`,
+        index,
+        category: "Phrase",
+        layout: buildLayout(DEBUG_CATCHPHRASE),
+        letterCount,
+        startedAtMs,
+        endsAtMs: startedAtMs + letterCount * REVEAL_INTERVAL_MS,
+        revealIntervalMs: REVEAL_INTERVAL_MS,
+        status: open ? "open" : "solved",
+        step: revealed.length,
+        revealed,
+        cluesAtClose: open ? null : shown,
+        phrase: open ? null : DEBUG_CATCHPHRASE,
+        closedAtMs,
+        winner: open ? null : { name: "trivia_ace", isMe: false, points: 10 + hidden, hiddenAtSolve: hidden },
+      },
+      standings: [
+        { name: "trivia_ace", solves: 2, points: 31, isMe: false },
+        { name: "wordsmith42", solves: 1, points: 16, isMe: false },
+        { name: "barstool_bob", solves: 1, points: 12, isMe: false },
+      ],
+      viewer: null,
+      realtimeChannel: catchphraseChannelName("debug"),
+      serverNowMs: nowMs,
+    },
+    updatedAt: nowMs,
+  };
+}
 
 export function applyVenueScreenDebugMode(
   state: VenueScreenState,
@@ -68,6 +145,10 @@ export function applyVenueScreenDebugMode(
       },
       updatedAt: nowMs,
     };
+  }
+
+  if (mode === "catchphrase" || mode === "catchphrase-solved" || mode === "catchphrase-standings") {
+    return debugCatchphrase(state, mode, nowMs);
   }
 
   if (mode === "category-blitz") {

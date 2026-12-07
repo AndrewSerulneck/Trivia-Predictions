@@ -1,10 +1,10 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–3 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–3 and 4.1 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_3_HANDOFF.md`. **Next: Phase 4.1** (TV mode); **C1 done**, 400 puzzles awaiting Andrew's
-review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
+`docs/catchphrase-plan_PHASE_4.1_HANDOFF.md`. **Next: Phase 4.2** (TV visuals); **C1 done**, 400 puzzles awaiting
+Andrew's review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -42,6 +42,7 @@ one step. No app store release is needed unless Phase 3 finds the phone apps' ke
 | D14 | **Prize-eligible:** new `ChallengeGameType` `"catchphrase"`, so partner Prizes can count its points. That makes it a prize challenge, so it needs a Share to social design (`docs/partner-social-promo-plan.md` rule). | Spec ("rewards flow") |
 | D15 | **No cron, no server timer.** Reveal state is *derived* from the server clock on every read; 10 s pushes come from jittered client "kicks" that the server de-duplicates (the Category Blitz round-boundary pattern). Vercel cron can't run every 10 s anyway. | Plan (cost) |
 | D16 | **TV listens on Realtime** plus a slow safety poll during a puzzle, instead of the 1 s poll Live Trivia uses (≈ 360 vs 3,600 requests per TV-hour). | Plan (cost) |
+| D17 | **Catchphrase sits after Category Blitz** on the TV. D9 didn't place Category Blitz (off on every display, D21); a round already in play keeps the screen, as the older rule. Revisit only at reserved phase R2. | Phase 4.1 |
 
 ## Open questions for Andrew
 
@@ -346,6 +347,19 @@ store release.
 - Check that the Fire TV apps (Fire OS WebView and Vega) hold a Supabase Realtime websocket. If one can't, it falls
   back to the 2 s poll automatically. Record which.
 - Tests: selector precedence table test, debug-fixture test, contract that display paths still load no player runtime.
+
+**As built (Phase 4.1):** `VenueScreenState` mode `"catchphrase"` carries a `CatchphrasePublicState` built by
+`toPublicState` with no viewer. Precedence (D17): Live Trivia > pre-game's last 15 min > Category Blitz (off, D21)
+> Catchphrase > pre-game 60→15 min > Squares > Bracket > idle. The peek runs only with the switch on and when Catchphrase
+could win (`catchphraseCouldShow`: no Live Trivia game, not the pre-game's last 15 minutes), chained after the Live
+Trivia read, so a 1 s Live Trivia poll never pays for it; a failed peek falls back to the screen it would otherwise show.
+Poll pace in Catchphrase mode: 10 s with the channel up, 2 s without. The TV merges polls and broadcasts with the
+phone's pure rules (`lib/venueScreenCatchphrase.ts` over `lib/catchphraseLive.ts`) and listens via
+`subscribeCatchphraseChannel` (extracted from the phone transport). It never listens on a `?mode=` fixture or the Try
+demo. Fixtures: `?mode=catchphrase`, `catchphrase-solved`, `catchphrase-standings`. The go-live takeover fires on idle /
+pre-game → Catchphrase. `components/venue-screen/CatchphraseScreen.tsx` is a **plain placeholder** for 4.2.
+Fire TV websocket: **unverified** (no device run in 4.1); the 2 s fallback covers a TV that can't connect. Check in
+Phase 7.
 
 ## Phase 4.2 — TV visuals (Sonnet 5.5 / medium)
 

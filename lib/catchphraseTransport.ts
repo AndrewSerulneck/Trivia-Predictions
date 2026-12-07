@@ -52,6 +52,29 @@ const send = async <T extends { ok: true }>(url: string, body?: Record<string, u
   }
 };
 
+/**
+ * Listens to a room's channel (phones and the TV). Returns the way to stop. Carries only what the server broadcast:
+ * letters already due, and the phrase once a puzzle is over.
+ */
+export const subscribeCatchphraseChannel: CatchphraseTransport["subscribe"] = (channelName, onEvent, onStatus) => {
+  const client = supabase;
+  if (!client) return () => {};
+  let active = true;
+  let channel = client.channel(channelName);
+  for (const event of CATCHPHRASE_EVENTS) {
+    channel = channel.on("broadcast", { event }, (message) => {
+      if (active) onEvent(event, message.payload);
+    });
+  }
+  channel.subscribe((status) => {
+    if (active) onStatus(status === "SUBSCRIBED");
+  });
+  return () => {
+    active = false;
+    void client.removeChannel(channel);
+  };
+};
+
 export const createCatchphraseTransport = (venueId: string, userId: string): CatchphraseTransport => ({
   load: () =>
     send<Extract<CatchphraseStateReply, { ok: true }>>(
@@ -60,22 +83,5 @@ export const createCatchphraseTransport = (venueId: string, userId: string): Cat
   kick: () => send<Extract<CatchphraseStateReply, { ok: true }>>("/api/catchphrase/kick", { venueId, userId }),
   guess: (puzzleId, guess) =>
     send<Extract<CatchphraseGuessReply, { ok: true }>>("/api/catchphrase/guess", { venueId, userId, puzzleId, guess }),
-  subscribe: (channelName, onEvent, onStatus) => {
-    const client = supabase;
-    if (!client) return () => {};
-    let active = true;
-    let channel = client.channel(channelName);
-    for (const event of CATCHPHRASE_EVENTS) {
-      channel = channel.on("broadcast", { event }, (message) => {
-        if (active) onEvent(event, message.payload);
-      });
-    }
-    channel.subscribe((status) => {
-      if (active) onStatus(status === "SUBSCRIBED");
-    });
-    return () => {
-      active = false;
-      void client.removeChannel(channel);
-    };
-  },
+  subscribe: subscribeCatchphraseChannel,
 });

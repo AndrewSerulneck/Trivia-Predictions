@@ -13,7 +13,7 @@
 // (The screen previously used emerald for Category Blitz, which did not match
 // the brand's Blitz identity — these tokens are the source of truth now.)
 
-export type VenueScreenMode = "live-trivia" | "category-blitz" | "squares" | "bracket" | "idle";
+export type VenueScreenMode = "live-trivia" | "category-blitz" | "catchphrase" | "squares" | "bracket" | "idle";
 
 /**
  * Shared framer-motion easing curve for the venue TV's Tv*.tsx panels — a
@@ -130,9 +130,23 @@ const BRACKET_THEME: VenueScreenTheme = {
   accentBorder: "rgba(253,186,116,0.30)",
 };
 
+// Catchphrase: night indigo with warm amber tiles, as on the phone (GAME_THEME.catchphrase; our own look, plan D11).
+const CATCHPHRASE_THEME: VenueScreenTheme = {
+  stageGradient:
+    "radial-gradient(120% 90% at 8% 0%, rgba(99,102,241,0.28), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(252,211,77,0.14), transparent 44%), linear-gradient(135deg, #020617 0%, #0f0f2e 48%, #050b1c 100%)",
+  ambientA: "rgba(99,102,241,0.28)",
+  ambientB: "rgba(252,211,77,0.14)",
+  accent: SCREEN_COLORS.amber300,
+  accentSoft: SCREEN_COLORS.violet400,
+  glow: SCREEN_COLORS.amber400,
+  accentTint: "rgba(252,211,77,0.12)",
+  accentBorder: "rgba(252,211,77,0.30)",
+};
+
 const THEMES: Record<VenueScreenMode, VenueScreenTheme> = {
   "live-trivia": LIVE_TRIVIA_THEME,
   "category-blitz": CATEGORY_BLITZ_THEME,
+  catchphrase: CATCHPHRASE_THEME,
   squares: SQUARES_THEME,
   bracket: BRACKET_THEME,
   idle: IDLE_THEME,

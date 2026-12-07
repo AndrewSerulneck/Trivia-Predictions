@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
+import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
 import { CategoryBlitzScreen } from "@/components/venue-screen/CategoryBlitzScreen";
 import { IdleVenueScreen } from "@/components/venue-screen/IdleVenueScreen";
@@ -19,10 +20,18 @@ import { TvAppCorner } from "@/components/venue-screen/TvAppDock";
 import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGoLiveTakeover";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
+import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import type { CatchphraseEvent } from "@/lib/catchphraseLive";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import {
+  applyVenueScreenCatchphraseEvent,
+  mergeVenueScreenPoll,
+  venueScreenCatchphraseChannel,
+} from "@/lib/venueScreenCatchphrase";
 import { KeepAwakeReadout } from "@/components/venue-screen/KeepAwakeReadout";
 import { useKeepScreenAwake } from "@/lib/useKeepScreenAwake";
 import {
@@ -135,7 +144,9 @@ function VenueTitle({
       ? "Live Trivia"
       : state.mode === "category-blitz"
         ? "Category Blitz"
-        : state.mode === "squares"
+        : state.mode === "catchphrase"
+          ? CATCHPHRASE_NAME
+          : state.mode === "squares"
           ? SQUARES_GAME_NAME
           : state.mode === "bracket"
             ? BRACKET_GAME_NAME
@@ -243,6 +254,11 @@ function getScreenTransitionKey(state: VenueScreenState): string {
   if (state.mode === "category-blitz") {
     return `cb:${state.categoryBlitz.phase}:${state.categoryBlitz.roundId ?? "x"}`;
   }
+  if (state.mode === "catchphrase") {
+    // One cross-fade per puzzle and one into the standings; reveals and the answer card change inside the panel.
+    const room = state.catchphrase;
+    return room.phase === "standings" ? `cp:standings:${room.matchId ?? "x"}` : `cp:${room.puzzle?.id ?? "x"}`;
+  }
   if (state.mode === "squares") return `sq:${state.squares.phase}`;
   if (state.mode === "bracket") return `br:${state.bracket.key}`;
   return "idle";
@@ -251,6 +267,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
 function modeToGameLabel(mode: VenueScreenState["mode"]): GameLabel | null {
   if (mode === "live-trivia") return "Live Trivia";
   if (mode === "category-blitz") return "Category Blitz";
+  if (mode === "catchphrase") return CATCHPHRASE_NAME;
   return null;
 }
 
@@ -287,6 +304,14 @@ export function VenueScreenClient({
   // TvGoLiveTakeover for why that fully replaces the original design's
   // Date.now()-based staleness guard).
   const [liveTakeover, setLiveTakeover] = useState<{ key: number; gameLabel: GameLabel } | null>(null);
+  // Catchphrase: listen to the room while it's on screen (never on a fixture or the Try demo). The TV never kicks.
+  const onCatchphraseEvent = useCallback((event: CatchphraseEvent, payload: unknown) => {
+    setState((prev) => applyVenueScreenCatchphraseEvent(prev, event, payload));
+  }, []);
+  const catchphraseConnected = useCatchphraseTvChannel(
+    venueScreenCatchphraseChannel(state, { poll, debug: debugMode !== null }),
+    onCatchphraseEvent,
+  );
 
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
@@ -349,7 +374,8 @@ export function VenueScreenClient({
         previousMode = json.mode;
         currentState = json;
         failures = 0;
-        setState(json);
+        // A Catchphrase reply never takes back a letter a broadcast already showed.
+        setState((prev) => mergeVenueScreenPoll(prev, json));
         setError(null);
         setFailureCount(0);
         setNowMs(Date.now());
@@ -372,7 +398,7 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(currentState);
+              : getVenueScreenPollIntervalMs(currentState, { realtimeConnected: catchphraseConnected.current });
           schedule(nextDelayMs);
         }
       }
@@ -385,7 +411,7 @@ export function VenueScreenClient({
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [debugMode, initialState, poll, venueId]);
+  }, [catchphraseConnected, debugMode, initialState, poll, venueId]);
 
   const themeMode: VenueScreenMode = state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode;
   const theme = getVenueScreenTheme(themeMode, {
@@ -434,6 +460,11 @@ export function VenueScreenClient({
                     <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
                   ) : null}
                   {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+                </ScreenTransition>
+              ) : null}
+              {state.mode === "catchphrase" ? (
+                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+                  <CatchphraseScreen state={state} accent={theme.accent} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "squares" ? (
