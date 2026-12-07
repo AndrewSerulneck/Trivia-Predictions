@@ -51,6 +51,7 @@ export const room = (extra: Partial<CatchphrasePublicState> = {}): CatchphrasePu
   viewer: { eliminated: false, solved: false, matchPoints: 0 },
   realtimeChannel: "catchphrase:test",
   serverNowMs: T0,
+  snapshotAtMs: T0,
   ...extra,
 });
 

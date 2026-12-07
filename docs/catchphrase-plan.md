@@ -3,9 +3,9 @@
 **Status (2026-12-07):** **Phases 1–6 and CR1 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_CR1.2_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
+`docs/catchphrase-plan_PHASE_CR1.3_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
 2026-12-07** (SQL fixes F1, F3 and the F2 index, folded into the unapplied migrations); **CR1.2 done 2026-12-07** (timed leaderboards);
-**CR1.3–CR1.4 awaiting Andrew's OK**; Phase 7 waits for CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
+**CR1.3 done 2026-12-07** (replies ordered by read time); **CR1.4 awaiting Andrew's OK**; Phase 7 can start. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
 (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -461,7 +461,7 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
 migrations unapplied), so none is a live hole. Handoff: `docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`.
 **CR1.1 and CR1.2 done 2026-12-07** (handoffs `docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`, `…CR1.2…`).
-**CR1.3–CR1.4: awaiting Andrew's OK.** Phase 7 waits for CR1.3; CR1.4 may ride along or wait.
+**CR1.3 done 2026-12-07.** **CR1.4: awaiting Andrew's OK**; it may ride along with Phase 7 or wait.
 
 ### CR1 findings
 
@@ -534,7 +534,11 @@ Catchphrase table directly" now allows exactly that one read (no answer columns)
    leaderboard load, only with the switch on.
 3. Out of scope: a "Catchphrase" entry in the game filter (ask Andrew if he wants one).
 
-#### CR1.3 — Order replies by read time (Sonnet 5.5 / medium). Awaiting Andrew's OK.
+#### CR1.3 — Order replies by read time (Sonnet 5.5 / medium). **Done 2026-12-07.**
+
+**As built:** as written below, plus: the `puzzle_started` broadcast carries `snapshotAtMs`, and a reply showing an
+earlier puzzle than the one on screen is ignored (a read that overlaps a new puzzle being saved can carry a later
+stamp). Handoff: `docs/catchphrase-plan_PHASE_CR1.3_HANDOFF.md`.
 
 1. In `tests/lib.catchphrase-live.test.ts`, add: `prev` = a kick reply (`snapshotAtMs: 1000, serverNowMs: 1400`, not
    eliminated); `next` = a guess reply for the same puzzle (`snapshotAtMs: 1200, serverNowMs: 1300`,

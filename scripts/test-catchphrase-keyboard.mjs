@@ -52,6 +52,7 @@ const room = (shown) => {
     viewer: { eliminated: false, solved: false, matchPoints: 0 },
     realtimeChannel: "catchphrase:keyboard-check",
     serverNowMs: now,
+    snapshotAtMs: now,
   };
 };
 

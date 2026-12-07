@@ -97,6 +97,7 @@ export const createDevTransport = (): CatchphraseTransport => {
       viewer: { eliminated: room.guessed && room.solvedAtMs === null, solved: room.solvedAtMs !== null, matchPoints: mine },
       realtimeChannel: "dev",
       serverNowMs: now,
+      snapshotAtMs: now,
     };
   };
 

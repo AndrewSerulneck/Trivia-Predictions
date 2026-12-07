@@ -247,6 +247,7 @@ export const toPublicState = (
     puzzlesPerMatch: PUZZLES_PER_MATCH,
     realtimeChannel: catchphraseChannelName(roomId),
     serverNowMs,
+    snapshotAtMs: snapshot.nowMs,
   };
   if (phase === "idle" || !latest || !snapshot.match) {
     return {
@@ -294,7 +295,7 @@ export type CatchphraseBroadcastEvent =
 const findPuzzle = (snapshot: CatchphraseSnapshot, puzzleId: string): CatchphraseSnapshotPuzzle | null =>
   snapshot.puzzles.find((p) => p.id === puzzleId) ?? null;
 
-/** `puzzle_started`: { matchId, puzzle (blank board), serverNowMs }. */
+/** `puzzle_started`: { matchId, puzzle (blank board), serverNowMs, snapshotAtMs }. */
 export const puzzleStartedPayload = (
   snapshot: CatchphraseSnapshot,
   puzzleId: string,
@@ -302,7 +303,7 @@ export const puzzleStartedPayload = (
 ): Record<string, unknown> | null => {
   const puzzle = findPuzzle(snapshot, puzzleId);
   if (!puzzle || !snapshot.match || effectiveStatus(puzzle, snapshot.nowMs) !== "open") return null;
-  return { matchId: snapshot.match.id, puzzle: toPublicPuzzle(puzzle, snapshot.nowMs, null), serverNowMs };
+  return { matchId: snapshot.match.id, puzzle: toPublicPuzzle(puzzle, snapshot.nowMs, null), serverNowMs, snapshotAtMs: snapshot.nowMs };
 };
 
 /**

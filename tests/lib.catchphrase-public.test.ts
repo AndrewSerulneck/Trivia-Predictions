@@ -230,6 +230,7 @@ describe("state shape", () => {
       viewer: null,
       realtimeChannel: catchphraseChannelName("v1"),
       serverNowMs: T0,
+      snapshotAtMs: T0,
     });
   });
 

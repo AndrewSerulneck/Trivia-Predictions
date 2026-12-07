@@ -76,6 +76,7 @@ function debugCatchphrase(
       viewer: null,
       realtimeChannel: catchphraseChannelName("debug"),
       serverNowMs: nowMs,
+      snapshotAtMs: nowMs,
     },
     updatedAt: nowMs,
   };

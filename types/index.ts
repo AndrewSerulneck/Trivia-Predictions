@@ -991,6 +991,8 @@ export type CatchphrasePublicState = {
   realtimeChannel: string;
   /** The server's clock (ms epoch) as the reply leaves, for the phone's clock offset. */
   serverNowMs: number;
+  /** The database's clock when this was read. Orders replies. */
+  snapshotAtMs: number;
 };
 
 export type CatchphraseGuessOutcome =

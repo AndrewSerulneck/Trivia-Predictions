@@ -29,11 +29,13 @@ export const mergeCatchphraseState = (
   next: CatchphrasePublicState,
 ): CatchphrasePublicState => {
   if (!prev) return next;
-  // An older reply overtaken on the way here.
-  if (next.serverNowMs < prev.serverNowMs) return prev;
+  // An older reply overtaken on the way here. By when each was read, not when it left: a kick broadcasts before replying.
+  if ((next.snapshotAtMs ?? 0) < (prev.snapshotAtMs ?? 0)) return prev;
   const was = prev.puzzle;
   const is = next.puzzle;
-  if (!was || !is || was.id !== is.id) return next;
+  if (!was || !is) return next;
+  // Read while the next puzzle was still being saved.
+  if (was.id !== is.id) return is.startedAtMs < was.startedAtMs ? prev : next;
 
   // Same puzzle: out stays out, solved stays solved, a letter shown stays shown, a closed puzzle stays closed.
   const viewer = next.viewer
@@ -119,6 +121,7 @@ export const applyCatchphraseEvent = (
       standings: sameMatch ? state.standings : [],
       viewer: viewerForNewPuzzle(state, sameMatch),
       serverNowMs: Math.max(state.serverNowMs, Number(body.serverNowMs) || 0),
+      snapshotAtMs: Math.max(state.snapshotAtMs ?? 0, Number(body.snapshotAtMs) || 0),
     };
   }
 
