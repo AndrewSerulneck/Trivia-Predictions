@@ -8,9 +8,12 @@ export type VenueGameKey =
   | "nfl-pickem"
   | "squares"
   | "bracket"
-  | "crowd-sourced";
+  | "crowd-sourced"
+  | "catchphrase";
 
 import { CATEGORY_BLITZ_RULES, CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
+import { CATCHPHRASE_RULES, CATCHPHRASE_TUTORIAL_CARDS } from "@/lib/catchphraseHowToPlay";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import { CROWD_SOURCED_CARD_RULES, CROWD_SOURCED_CARDS } from "@/lib/crowdSourced/howToPlay";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS, SQUARES_MOMENT_POINTS } from "@/lib/seasonalPoints";
@@ -298,6 +301,15 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
     rules: CROWD_SOURCED_CARD_RULES,
     steps: CROWD_SOURCED_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
+  {
+    key: "catchphrase",
+    title: CATCHPHRASE_NAME,
+    path: "/catchphrase",
+    cardClassName: "bg-indigo-950 text-white",
+    visibleOnVenueHome: false, // not in VENUE_HOME_GAME_KEYS until its Venue Home button ships (plan Phase 5)
+    rules: CATCHPHRASE_RULES,
+    steps: CATCHPHRASE_TUTORIAL_CARDS.map(({ heading, body }) => ({ heading, body })),
+  },
 ];
 
 export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> = VENUE_GAME_CARDS.reduce(
@@ -335,5 +347,6 @@ export function inferVenueGameKeyFromPath(pathname: string): VenueGameKey | null
   if (pathname.startsWith("/squares")) return "squares";
   if (pathname.startsWith("/bracket")) return "bracket";
   if (pathname.startsWith("/crowd-sourced")) return "crowd-sourced";
+  if (pathname.startsWith("/catchphrase")) return "catchphrase";
   return null;
 }

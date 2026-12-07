@@ -213,6 +213,10 @@ const config: Config = {
         },
         "ask-ring": { "0%": { transform: "scale(0.3)", opacity: "0.9" }, "100%": { transform: "scale(1.9)", opacity: "0" } },
         // TvIntroStinger's no-JS fail-safe (STINGER_COVER_FAILSAFE_MS in components/venue-screen/stingerTimeline.ts).
+        "catchphrase-flip": {
+          "0%": { transform: "rotateX(90deg)" },
+          "100%": { transform: "rotateX(0deg)" },
+        },
         "stinger-cover-failsafe": {
           "0%": { opacity: "1" },
           "100%": { opacity: "0", visibility: "hidden" },
@@ -238,6 +242,7 @@ const config: Config = {
         "coupon-flash": "coupon-flash 0.5s ease-out forwards",
         "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 7s forwards",
         "ask-pop": "ask-pop 0.26s ease-out both",
+        "catchphrase-flip": "catchphrase-flip 0.28s ease-out both",
         "ask-pop-big": "ask-pop 0.38s ease-out both",
         "ask-dot": "ask-dot 0.32s ease-out both",
         "ask-in": "ask-in 0.26s ease-out both",

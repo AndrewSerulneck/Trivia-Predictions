@@ -288,6 +288,27 @@ export const GAME_THEME = {
     stageText: "text-[#FFF8E7]",
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
   },
+  /**
+   * Catchphrase: night indigo, warm amber tiles (docs/catchphrase-plan.md D11: our own look). Dark only.
+   * `!` beats the global bare-button styles.
+   */
+  catchphrase: {
+    pageBg:    "bg-slate-950",
+    accent:    "text-amber-300",
+    primary:   "!border-0 !rounded-2xl bg-amber-300 text-slate-950",
+    inactive:  "!border-0 !rounded-2xl bg-slate-800 text-slate-300",
+    panel:     "rounded-2xl bg-slate-900",
+    sub:       "text-slate-300",
+    blank:     "border-2 border-indigo-400/50 bg-indigo-950 text-slate-50",
+    typed:     "border-2 border-slate-300 bg-slate-900 text-slate-50",
+    revealed:  "border-2 border-amber-300 bg-amber-300 text-slate-950",
+    won:       "border-2 border-emerald-300 bg-emerald-300 text-slate-950",
+    cursor:    "ring-2 ring-amber-300 ring-offset-1 ring-offset-slate-950",
+    ringTrack: "stroke-slate-700",
+    ringFill:  "stroke-amber-300",
+    mine:      "bg-amber-300/15 text-amber-200",
+    out:       "rounded-2xl bg-slate-800 text-slate-50",
+  },
   /** Predictions — "The Oracle": slate-950→deep navy→sky */
   predictions: {
     gradient:  "from-slate-950 via-[#1e3a5f] to-sky-700",

@@ -3,6 +3,8 @@ import Image from "next/image";
 import { BRACKET_TEASER_SUBTITLE, BRACKET_TITLE_LINES, SQUARES_TITLE_LINES, type VenueGameKey } from "@/lib/venueGameCards";
 import type { LiveTriviaPayloadFailureReason } from "@/lib/liveTriviaClientState";
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
+import { CATCHPHRASE_TAGLINE } from "@/lib/catchphraseHowToPlay";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type {
   RewardPrizeKind,
   RewardMenuItem,
@@ -113,6 +115,7 @@ export const GAME_TITLE_LINES_BY_KEY: Record<VenueGameKey, string[]> = {
   squares: SQUARES_TITLE_LINES,
   bracket: BRACKET_TITLE_LINES,
   "crowd-sourced": ["Crowd", "Sourced"],
+  catchphrase: [CATCHPHRASE_NAME, ""],
 };
 
 // Plain sentences, not pre-split lines — the tile lets these wrap naturally so
@@ -128,6 +131,7 @@ export const VENUE_HUB_TILE_SUBTITLE_BY_KEY: Record<VenueGameKey, string> = {
   squares: "Claim your squares for the big game. Match the score to win.",
   bracket: "Fill out your bracket and take on the whole bar.",
   "crowd-sourced": "Two teams. Guess what most people said.",
+  catchphrase: CATCHPHRASE_TAGLINE,
 };
 
 // A seasonal tile's subtitle while it is a teaser (lib/seasonalGames.ts: before its game opens).

@@ -1,10 +1,10 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–2 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–3 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (phone game); **C1 done**, 400 puzzles awaiting Andrew's review
-(`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
+`docs/catchphrase-plan_PHASE_3_HANDOFF.md`. **Next: Phase 4.1** (TV mode); **C1 done**, 400 puzzles awaiting Andrew's
+review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -318,6 +318,15 @@ Keyboard mechanics (`TileKeyboardInput`):
 Verify: unit tests for the board model; Playwright from a scratchpad clone with mocked routes (CLAUDE.md §Manual
 testing) at 390×844 and 289 px, with WebKit iPhone emulation, typing, backspace across revealed tiles, a reveal landing
 on the cursor, and paste.
+
+**As built (Phase 3):** as above, with these differences. The hidden field's value is diffed **during** composition too
+(only the reset waits), because ignoring it would leave the tiles empty while an Android keyboard composes a word. The
+keyboard frame is `components/crowd-sourced/useGameFrame.ts` (the compact form of Category Blitz's handling). The screen
+is dark only (only four screens have a light theme). Merge rules for replies and broadcasts are pure, in
+`lib/catchphraseLive.ts` (Phase 4.1 can reuse them); requests are in `lib/catchphraseTransport.ts`. Pulled forward from
+Phase 5 because the page needs them: the `catchphrase` game key, card and a **placeholder** tile theme (not on Venue
+Home), the play-session type, the auth guard and app shell entries, and no bottom banner ad. No `native/` change, so no
+store release.
 
 ## Phase 4.1 — TV mode, precedence, Realtime (Opus 5.5 / medium)
 

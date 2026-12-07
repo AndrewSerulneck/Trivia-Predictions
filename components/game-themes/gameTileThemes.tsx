@@ -456,6 +456,30 @@ const crowdSourced: GameTileTheme = {
   renderTitle: (lines) => twoLines(lines, `${BIG} text-lime-300`, `mt-0.5 ${MEDIUM} text-[#FFF8E7]`),
 };
 
+// A plain first look: the Venue Home button itself ships in docs/catchphrase-plan.md Phase 5.
+const catchphrase: GameTileTheme = {
+  surfaceClass: "bg-[#1E1B4B]",
+  // Two rows of tiles, some filled in.
+  art: (
+    <Art>
+      <g fill="#312E81" stroke="#818CF8" strokeWidth="2">
+        <rect x="246" y="48" width="30" height="38" rx="5" />
+        <rect x="314" y="48" width="30" height="38" rx="5" />
+        <rect x="212" y="94" width="30" height="38" rx="5" />
+        <rect x="280" y="94" width="30" height="38" rx="5" />
+      </g>
+      <g fill="#FCD34D">
+        <rect x="212" y="48" width="30" height="38" rx="5" />
+        <rect x="280" y="48" width="30" height="38" rx="5" />
+        <rect x="246" y="94" width="30" height="38" rx="5" />
+        <rect x="314" y="94" width="30" height="38" rx="5" />
+      </g>
+    </Art>
+  ),
+  splitTitle: false,
+  renderTitle: (lines) => twoLines(lines, "text-[clamp(20px,7.4cqw,30px)] text-amber-300", `${SMALL} text-white`),
+};
+
 export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
   live_trivia: liveTrivia,
   "speed-trivia": speedTrivia,
@@ -467,4 +491,5 @@ export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
   squares,
   bracket,
   "crowd-sourced": crowdSourced,
+  catchphrase,
 };
