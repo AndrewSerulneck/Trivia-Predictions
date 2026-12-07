@@ -39,6 +39,12 @@ If Andrew names a model, use it. If the exact model is unknown, state the family
 inventing a version. An agent that can't run the named model uses the nearest equivalent and says so in its handoff.
 Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
 
+## Catchphrase — in progress
+
+Plan: `docs/catchphrase-plan.md` (branch `feat/catchphrase`). Standing rule: hidden letters leave the server only via
+`lib/catchphrasePublic.ts`; solves only via `catchphrase_submit_guess`; points only via `catchphrase_credit_points`;
+real puzzles live only in the private writer repo (this repo is public). Full rules: the plan's §Standing rules.
+
 ## Venue Location usability — live
 
 Plan: `docs/venue-location-usability-plan.md`; Phases 0–3 and follow-ups accepted by Andrew on 2026-11-05.

@@ -51,6 +51,11 @@ const HANDLED_OTHERWISE: Record<string, RegExp> = {
   challenge_cycle_winners: /update challenge_cycle_winners\s+set winner_user_id = null/,
   // A "resolved" marker; its FK is dropped by the same migration, so nothing nulls it.
   challenge_campaigns: /./,
+  // Catchphrase (docs/catchphrase-plan.md Phase 1): the puzzle is the room's shared record, so the FK's own SET NULL
+  // IS the handling — the puzzle stays solved with its winner blanked (keep the slot, lose the name, as for
+  // challenge_cycle_winners). Deleting it would break a live match's puzzle sequence; it holds nothing else personal,
+  // and the player's guesses (catchphrase_attempts) cascade. Proven in npm run test:catchphrase-sql.
+  catchphrase_puzzles: /./,
 };
 
 describe("delete_player_account", () => {

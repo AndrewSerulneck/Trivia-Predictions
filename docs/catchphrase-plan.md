@@ -1,0 +1,446 @@
+# Catchphrase — race-to-solve phrase game (plan)
+
+**Status (2026-12-07):** **Phase 1 done** (committed locally on `feat/catchphrase`, worktree
+`.claude/worktrees/catchphrase`; not pushed; migration `20261207144209_catchphrase.sql` **not applied**, by plan).
+Handoff: `docs/catchphrase-plan_PHASE_1_HANDOFF.md`. **Next: Phase 2** (engine); Phase C1 (content) can run in parallel.
+Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
+
+## Summary for Andrew
+
+A new group game for phones and venue TVs. Each puzzle shows a category and blank tiles (one per letter; spaces and
+punctuation already shown). **Every 10 seconds one random letter appears**, on every phone and the TV at once. Players
+type straight into the tiles with their phone keyboard. **First correct answer wins the puzzle.** A wrong answer knocks
+that player out of that puzzle only; they can still watch. A match is **5 puzzles**; the winner of each puzzle gets
+**10 points + 1 per letter still hidden**. Points count toward the venue leaderboard and partner Prizes.
+
+It runs on its own like Category Blitz. No partner setup is needed, and it sleeps when nobody is playing. It shows on
+venue TVs at launch (Live Trivia still takes priority). It ships behind an on/off switch, so it can be turned off in
+one step. No app store release is needed unless Phase 3 finds the phone apps' keyboard setting must change.
+
+**One change to your answer:** puzzles are kept in a JSON file as you chose, but in the **private** writer repo
+(`hightop-question-writer`), not this one. This repo is **public** on GitHub, so anyone could look up every answer.
+
+## Decisions (do not re-ask)
+
+| # | Decision | Source |
+|---|---|---|
+| D1 | **Continuous**, like Category Blitz: a match starts only when a player's open game page drives it; it sleeps when idle. The TV and venue home only *peek* and never start anything. | Andrew, 2026-12-07 |
+| D2 | **Race-to-submit, no freeze.** Letters keep revealing for everyone; no buzz-in, no pauses. | Andrew (spec) |
+| D3 | **One strike per puzzle.** A wrong guess locks that player out until the puzzle ends; they keep watching. Next puzzle they play again. | Andrew (spec) |
+| D4 | **Exact letters.** The guess must match every letter after normalizing (upper-case, accents stripped, non-letters ignored). No typo tolerance. | Andrew, 2026-12-07 |
+| D5 | **Scoring: 10 + 1 per hidden letter** at the moment of the solve, measured on the **database's clock** inside the solve RPC. Constants in `lib/catchphraseScoring.ts`. | Andrew, 2026-12-07 |
+| D6 | **Points always awarded, solo too.** Andrew accepted that a lone player can farm by waiting. | Andrew, 2026-12-07 |
+| D7 | **5 puzzles per match**, ~8 s winner/answer card between puzzles, ~30 s standings after puzzle 5, then a new match only if a game page drives one. | Andrew, 2026-12-07 |
+| D8 | **Puzzles: canonical JSON written by ChatGPT/Codex**, checked by a validator, synced to a server-only table. **The JSON lives in the private writer repo**, never in this public repo (test fixtures use made-up phrases). | Andrew, 2026-12-07 + this plan (repo is public) |
+| D9 | **On venue TVs at launch**, with its own switch (not `VENUE_SCREEN_RESERVED_GAMES_ENABLED`, which keeps Category Blitz off). Precedence: Live Trivia game > Live Trivia pre-game's last 15 min > Catchphrase puzzle in play > rest of pre-game > idle carousel. | Andrew, 2026-12-07 |
+| D10 | **On-screen name "Catchphrase"**, from one constant `CATCHPHRASE_NAME` (`lib/catchphraseShared.ts`). Internal id `catchphrase` everywhere (tables, routes, game keys), and it stays if the name changes. | Andrew, 2026-12-07 |
+| D11 | **Original look and words.** No Wheel of Fortune name, art, sounds, layout or terms ("Toss-Up", "Puzzle Board", etc.). | Plan |
+| D12 | **Feature flag `NEXT_PUBLIC_CATCHPHRASE_ENABLED`** (default off = fully inert: no venue tile, no TV mode, API returns 404). Same convention as `NEXT_PUBLIC_DOMAIN_SPLIT_ENABLED`. Launch = flip on. | Plan |
+| D13 | **Per-venue rooms** at launch (no global pooled room). | Plan |
+| D14 | **Prize-eligible:** new `ChallengeGameType` `"catchphrase"`, so partner Prizes can count its points. That makes it a prize challenge, so it needs a Share to social design (`docs/partner-social-promo-plan.md` rule). | Spec ("rewards flow") |
+| D15 | **No cron, no server timer.** Reveal state is *derived* from the server clock on every read; 10 s pushes come from jittered client "kicks" that the server de-duplicates (the Category Blitz round-boundary pattern). Vercel cron can't run every 10 s anyway. | Plan (cost) |
+| D16 | **TV listens on Realtime** plus a slow safety poll during a puzzle, instead of the 1 s poll Live Trivia uses (≈ 360 vs 3,600 requests per TV-hour). | Plan (cost) |
+
+## Open questions for Andrew
+
+- **O1 — name.** "Catch Phrase" is a Hasbro party-game trademark, and "Catchphrase" is a long-running TV game show
+  (ITV, and a US version). A different game with no shared look is probably fine, but get a quick trademark check
+  before the name goes on store listings, merch or ads. Renaming costs one constant plus the tile and promo art.
+  Doesn't block building.
+- **O2 — content volume (Phase C1).** Default: **400 puzzles** for launch (≈ 80 matches before a venue sees a repeat
+  under the 30-day no-repeat rule). Say if you want more or fewer.
+
+## How it works (architecture)
+
+### Timeline (all server clock; `lib/catchphraseClock.ts`, pure)
+
+For a puzzle with `L` letters, started at `t0`:
+- `revealedCount(now) = clamp(floor((now − t0) / 10 000), 0, L)`. Positions revealed = `reveal_order[0 .. count−1]`.
+- **First letter appears at `t0 + 10 s`**; the board starts fully blank.
+- **Ends unsolved at `endsAt = t0 + L × 10 s`** (the moment the last letter appears). A solve is accepted only while
+  `db now() < endsAt` and the puzzle is still open.
+- After a solve or end: winner/answer card for `SOLVED_HOLD_MS = 8 000`; then the next puzzle's `t0`. After puzzle 5:
+  `MATCH_STANDINGS_MS = 30 000`, then a new match **only when a game page drives** (D1).
+- Content limits keep a puzzle ≤ 200 s: 8–20 letters, ≤ 5 words, longest word ≤ 11 letters (fits 289 px phones).
+
+Puzzle lifecycle is advanced lazily by `driveCatchphrase(roomId, now)`. It is called from the game page's GET and the
+kick POST, never from peeks. Each step is a conditional insert/update (unique `(match_id, puzzle_index)`), so
+concurrent drivers can't double-create. If nothing has driven a room for 10 minutes, the next drive marks the match
+`abandoned` and starts fresh.
+
+### What never leaves the server
+
+- `phrase`, `answer_normalized` and `reveal_order` live in **`catchphrase_puzzle_secrets`** (and the bank table). Both
+  are service-role only, with no `anon`/`authenticated` grants. They are split from the public puzzle row, so a
+  careless `select *` can't leak them.
+- **Only `lib/catchphrasePublic.ts`** builds client payloads (phone, TV, broadcast). It emits the board layout (word
+  lengths, punctuation) plus only the positions already due by the clock. The full phrase goes out only once the
+  puzzle is solved or ended. A contract test enforces this.
+- The Realtime channel is public but carries only already-due letters. Its name is hashed like Category Blitz's
+  (`catchphraseChannelName`).
+
+### Kick → broadcast protocol (D15)
+
+1. Each phone knows `t0` and the server clock offset (from `serverNowMs`, as `nextDieClockSample` does for Category
+   Blitz). At each boundary `t0 + k·10 s` it waits a random 0–1 500 ms. If `letters_revealed` with `step ≥ k` has
+   arrived by then, it does nothing; otherwise it sends `POST /api/catchphrase/kick`.
+2. The server drives the room, computes `due = revealedCount(now)`, and runs
+   `update catchphrase_puzzles set broadcast_step = due where id = … and broadcast_step < due returning id`. Only the
+   request that wins that update broadcasts.
+3. The broadcast carries the **full list of revealed positions** (≤ 20 entries), not a delta, so a missed or
+   out-of-order message can't corrupt a board.
+
+Events on `catchphrase:<hash>`:
+
+| Event | Payload |
+|---|---|
+| `puzzle_started` | matchId, puzzleId, index (1–5), category, layout, startedAt, endsAt, revealIntervalMs, serverNowMs |
+| `letters_revealed` | puzzleId, step, revealed: `[{position, letter}]` |
+| `puzzle_solved` | puzzleId, winner display name, phrase, points, hiddenAtSolve |
+| `puzzle_ended` | puzzleId, phrase (unsolved) |
+| `match_complete` | matchId, standings (top 10: name, solves, points) |
+
+Eliminations are private (never broadcast). The player's own state comes from their GET.
+
+### API routes (all behind the D12 flag; session-bound user via `readSession` / `isSessionEnforced`, as the Category Blitz sessions route does)
+
+- `GET /api/catchphrase/state?venueId=&userId=[&peek=1]`. Without `peek`, and with live venue presence
+  (`isVenuePresenceLive`): drives, then returns public state + `viewer` (`eliminated`, `isWinner`, match points) +
+  `serverReceivedAtMs`/`serverNowMs` + `realtimeChannel`. With `peek=1`, or not at the bar: look-only, never drives.
+  `Cache-Control: no-store` while a puzzle is open.
+- `POST /api/catchphrase/kick {venueId}`: needs a session cookie and drives. It returns nothing a GET wouldn't.
+- `POST /api/catchphrase/guess {venueId, puzzleId, guess}`: needs session + `maybeRequireActiveVenuePresence`, and
+  calls the solve RPC. Results: `solved` (points) · `wrong` (eliminated) · `already_solved` (winner name) · `closed` ·
+  `eliminated` · `stale` (with fresh state). Sending the same guess twice returns the stored outcome.
+
+### Database (Phase 1 migration; follow `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`)
+
+- `catchphrase_bank`: `id, slug unique, category, phrase, answer_normalized, letter_count, word_count, status
+  ('active'|'retired'), source, created_at, updated_at`.
+- `catchphrase_matches`: `id, venue_id → venues, status ('active'|'complete'|'abandoned'), started_at,
+  last_driven_at, completed_at`. Partial unique index: one `active` per venue.
+- `catchphrase_puzzles` (public-safe columns): `id, match_id, venue_id, puzzle_index 1..5, bank_id, category,
+  layout jsonb, letter_count, started_at, ends_at, broadcast_step, status ('open'|'solved'|'unsolved'),
+  winner_user_id → users ON DELETE SET NULL, solved_at, hidden_at_solve, base_points, points_awarded,
+  points_credited_at`. Unique `(match_id, puzzle_index)`.
+- `catchphrase_puzzle_secrets`: `puzzle_id PK → catchphrase_puzzles ON DELETE CASCADE, phrase,
+  answer_normalized, reveal_order int[]`.
+- `catchphrase_attempts`: `id, puzzle_id, user_id → users ON DELETE CASCADE, venue_id, guess_normalized,
+  is_correct, created_at`. **Unique `(puzzle_id, user_id)`**: one attempt per player per puzzle, which makes the
+  one-strike rule hold.
+- RPC **`catchphrase_submit_guess(p_puzzle_id, p_user_id, p_venue_id, p_guess_normalized)`**: SECURITY DEFINER;
+  `revoke all … from public, anon, authenticated; grant execute … to service_role`. In one transaction:
+  `select … for update` the puzzle row (this serializes simultaneous submissions), then return the existing
+  attempt's outcome if there is one. Otherwise: `status <> 'open'` → `already_solved`/`closed`; `now() >= ends_at`
+  → `closed` (and mark the puzzle `unsolved`); wrong → insert attempt → `wrong`; right → insert attempt, set
+  `status='solved'`, `winner_user_id`, `solved_at = now()`,
+  `hidden_at_solve = L − revealedCount(now())`, `base_points = 10 + hidden_at_solve` → `solved`.
+- RPC **`catchphrase_credit_points(p_puzzle_id, p_final_points)`**: same grants. Idempotent: credits only when
+  `points_credited_at is null`, sets `points_awarded`, and runs `update users set points = points + p_final_points`
+  in the **same** statement batch. It is atomic, unlike Live Trivia's read-then-write. Flow: submit → (TS)
+  `applyChallengeCampaignPoints({gameType:'catchphrase', basePoints})` → credit(finalPoints). A drive repairs any
+  solved puzzle whose credit is > 30 s overdue by crediting `base_points` (campaign multiplier skipped on that rare
+  path; log it).
+- Add `'catchphrase'` to the `game_sessions_type_valid` and `challenge_campaigns_game_types_valid` checks (find
+  the latest migration that redefines each and copy its full list).
+- **As built (Phase 1):** the solve RPC also returns `not_started` (clock before `started_at`), `invalid` (not A–Z or
+  wrong length; no strike) and `not_found` (puzzle or player not at this venue; the player's `users.venue_id` must equal
+  `p_venue_id`). A player's later call gets their stored `solved`/`wrong` with `"repeat": true`; **only the call
+  without `repeat` may apply campaign points** (not idempotent). The credit RPC returns `credited` /
+  `already_credited` / `no_winner` (winner deleted → paid 0, repair stops) / `not_solved` / `not_found`, and raises on
+  points outside 0–1000. `ends_at` is held to `started_at + letter_count × 10 s` by a CHECK.
+
+## Phases
+
+| Phase | What | Model | Effort | Reason |
+|---|---|---|---|---|
+| **1** | Schema, grants, RPCs, bank sync script, flag, standing rules | Opus 5.5 | high | Security boundary (what leaks), atomic race RPCs, points: costly to get wrong |
+| **C1** | Puzzle content: writer-repo prompt + validator + 400 puzzles | Sonnet 5.5 (prompt, validator, sync run) · writing runs in **Codex / ChatGPT** in the writer repo (model: Codex's current default; exact version unknown) | medium | Well-specified content task; trivia AI must be OpenAI (CLAUDE.md) |
+| **2** | Engine: clock, lifecycle driver, kick/broadcast, API routes, points + campaigns | Opus 5.5 | high | Shared engine spanning many files, concurrency, money-like points |
+| **3** | Phone game: tile board, native keyboard, eliminated/solved/standings states | Sonnet 5.5 | high | Well-specified UI, but mobile keyboard/IME/viewport handling is fiddly |
+| **4.1** | TV: new screen mode, precedence in `selectVenueScreenState`, Realtime on the TV, poll pacing | Opus 5.5 | medium | Shared TV selector and display rules; small but high blast radius |
+| **4.2** | TV visuals: board, tile flips, next-letter countdown, winner callout, standings | Sonnet 5.5 | medium | Well-specified UI inside existing TV primitives |
+| **5** | Venue integration: game tile + theme, tutorial cards, Prizes game type in wizards, Share to social design, analytics, ads suppression | Sonnet 5.5 | high | Many registries, each with a contract test; mechanical but wide |
+| **6** | Edge cases + test suite: SQL tests, race test, simulation, Playwright | Sonnet 5.5 | high | Test design needs judgment; fixtures/boilerplate can go to Haiku 5.5 / medium |
+| **CR1** | Code review of Phases 1–6 → remedial phases | Opus 5.5 | high | Review of security + concurrency code |
+| **7** | Ship: apply migration, preview device check, PR/CI/merge, sync puzzles, flag on, real-TV + phone check, usage counter baseline | Sonnet 5.5 | medium | Runbook steps; migration is additive and already reviewed |
+| **8** | Usage/cost compare ~7 days after launch | Haiku 5.5 | low | Read counters, compare to the estimate, report |
+
+**Branch and batching:** one branch `feat/catchphrase` off `main`. Use a separate worktree so the root checkout's
+unrelated uncommitted work stays put: `git worktree add ../Trivia-Predictions-catchphrase -b feat/catchphrase main`,
+then `npm ci` there. Commit locally after every phase; **push once, in Phase 7** (one PR for 1–6 + CR1 fixes). Phase
+C1's content commits go to the private writer repo.
+
+---
+
+## Phase 1 — Schema, security, RPCs, bank sync (Opus 5.5 / high)
+
+**Goal:** tables, grants and the two RPCs exactly as in "Database" above, proven in PGlite; the flag; the sync
+script; standing rules recorded. **Out of scope:** the engine (Phase 2), UI, real content (C1). **Do not apply the
+migration to production in this phase**: it goes out in Phase 7 so CR1 fixes can fold into the same file. If a
+later phase needs it live early, it's additive and safe to apply per §Database changes.
+
+Files:
+- `supabase/migrations/<ts>_catchphrase.sql`: everything in "Database". RLS enabled on every table, with no policies
+  for `anon`/`authenticated` (the browser never reads these tables). `grant … to service_role` on each table.
+- `lib/catchphraseShared.ts`: `CATCHPHRASE_NAME`, timing constants, `catchphraseChannelName(roomId)` (hashed, as
+  `categoryBlitzChannelName`), `isCatchphraseEnabled()` reading `NEXT_PUBLIC_CATCHPHRASE_ENABLED`.
+- `lib/catchphraseNormalize.ts`: `normalizeGuess` (NFD, strip diacritics, upper-case, keep A–Z only) and
+  `buildLayout(phrase)` → `[{word:[{kind:'letter',i}|{kind:'punct',ch}]}]`. Pure; shared by sync, engine and UI.
+- `lib/catchphraseScoring.ts`: `BASE_POINTS = 10`, `POINTS_PER_HIDDEN = 1`, `basePointsFor(hidden)`. The SQL mirrors
+  it; a test pins both.
+- `scripts/validate-catchphrase-puzzles.cjs`: limits (8–20 letters, ≤ 5 words, word ≤ 11, ASCII letters plus
+  `' - & . , ! ? :` only, no digits), duplicate `answer_normalized`, allowed categories, unique slugs.
+- `scripts/sync-catchphrase-puzzles.cjs` (`npm run catchphrase:sync -- --file <path>`, `node --env-file=.env.local`).
+  It reads the private repo's JSON, validates, and upserts the bank by slug. It **never deletes**: a puzzle missing
+  from the file is left alone, and `status:"retired"` retires it. `--dry-run` prints counts.
+- `tests/fixtures/catchphrase-puzzles.json`: ~30 **made-up** puzzles marked `"fixture": true`. The sync script refuses
+  any row marked `fixture`.
+- `scripts/test-catchphrase-sql.cjs` + `npm run test:catchphrase-sql` (PGlite, the pattern of
+  `scripts/test-pickem-points-sql.cjs`). It covers: first correct solve wins; a later correct guess →
+  `already_solved`; wrong → `wrong` and a retry → `eliminated`; a guess at/after `ends_at` → `closed`; a repeated
+  identical guess returns the stored outcome; credit pays once; `hidden_at_solve` is computed from `now()`;
+  `anon`/`authenticated` can't execute either RPC or read any table.
+- Add a **Feature rules** row to `CLAUDE.md` and `AGENTS.md`: `Catchphrase | docs/catchphrase-plan.md | Hidden
+  letters leave the server only via lib/catchphrasePublic.ts; solves only via catchphrase_submit_guess`. CLAUDE.md is
+  currently dirty in the root checkout with someone else's edits, so edit it in the worktree only.
+- Read first: `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`, `tests/supabase-migration-grants-contract.test.ts`,
+  `tests/security-definer-execute-contract.test.ts`, `tests/lib.venue-fk-cascade-guard.test.ts`,
+  `tests/lib.auth-users-fk-guard.test.ts`, and the player account deletion SQL (`npm run test:account-deletion-sql`).
+  New FKs to `users`/`venues` must satisfy those guards (decide cascade vs set-null per the guard's rules and record
+  why).
+
+Verify: `npm run test`, `npm run test:catchphrase-sql`, `npm run lint`, `npx tsc --noEmit`, validator green on
+fixtures, and `supabase migration list` shows only this migration as new (not applied).
+
+## Phase C1 — Puzzle content (Sonnet 5.5 / medium; writing in Codex / ChatGPT)
+
+**Goal:** 400 validated puzzles in the private writer repo, reviewed by Andrew. **Out of scope:** syncing to
+production (Phase 7). Can run in parallel with Phases 2–6.
+
+- In `AndrewSerulneck/hightop-question-writer`: add `catchphrase/puzzles.json` (`{slug, category, phrase, status}`),
+  `catchphrase/WRITING_RULES.md` and a Codex prompt.
+- **Bar:** the Live Trivia *recall* bar (`lib/question-variety/factRules.cjs`). Players must produce the exact phrase,
+  so it must be **widely known to the average American**: common sayings, famous titles, well-known places and people,
+  everyday things. No niche references, nothing offensive, and no answers that are Wheel of Fortune trademarks or
+  catchphrases.
+- **Starting categories** (Andrew may edit): Phrase, Thing, Place, Person, Food & Drink, Movie, TV Show, Song, Sports,
+  Around the House, Bar Talk. Aim for an even spread; 8–20 letters; mostly 2–4 words.
+- Copy the validator from Phase 1 (or call it via a path) and run it in the writer repo; zero errors before review.
+- Andrew reviews the list (Google Sheet or the JSON); remove what he flags. Record counts in the handoff.
+
+## Phase 2 — Engine, API, Realtime, points (Opus 5.5 / high)
+
+**Goal:** a working server game, phone-agnostic. **Out of scope:** UI; TV mode (4.1).
+
+Files:
+- `lib/catchphraseClock.ts` (pure): `revealedCount`, `endsAt`, `nextBoundaryMs`, `hiddenAt`, and phase derivation
+  (`open` / `hold` / `standings` / `idle`).
+- `lib/catchphrase.ts` (`server-only`): `driveCatchphrase(roomId, now)`, `peekCatchphrase(roomId, now)`,
+  `pickBankPuzzle(venueId)` (exclude bank ids shown at this venue in the last 30 days with one bounded indexed read;
+  else least-recently-used), `createPuzzle` (crypto-random `reveal_order` via `crypto.getRandomValues`), stale-match
+  abandon, credit repair.
+- `lib/catchphrasePublic.ts`: the only payload builder (D-rule). `toPublicPuzzle(puzzle, secrets, now)` emits revealed
+  letters for due positions only, and the phrase only when `status <> 'open'`.
+- `lib/catchphraseBroadcast.ts`: `broadcastCatchphrase(roomId, event, payload)` via `broadcastOnChannel` (await it).
+- `lib/catchphraseGuess.ts`: normalize → RPC → campaign points → credit → broadcast `puzzle_solved`.
+- `app/api/catchphrase/state/route.ts`, `kick/route.ts`, `guess/route.ts` (contracts above). Every route returns
+  404 when the flag is off.
+- `types/index.ts`: `CatchphrasePublicState`, `CatchphrasePuzzlePublic`, `CatchphraseLayout`,
+  `CatchphraseGuessResult`, and `ChallengeGameType` += `"catchphrase"` (the DB check was added in Phase 1).
+- Usage counter `lib/catchphraseUsageCounter.ts` (pattern: `lib/venueScreenUsageCounter.ts`): log counts of
+  state/kick/guess requests and broadcasts per room-hour, so Phase 8 has a baseline. Log only; no paid metrics
+  (no Observability Plus).
+
+Key rules: server time only (`Date.now()` in routes; `now()` in SQL). The client's clock never decides anything.
+`hidden_at_solve` comes from SQL. A kick or GET for a room with no active match and no driver doesn't create anything
+unless it's a non-peek game-page call.
+
+Verify: unit tests for clock/public builder (property test: for every fixture puzzle and every second in
+`[t0−5s, endsAt+5s]`, the public payload never contains a letter whose position isn't due), route tests with mocked
+`supabaseAdmin` (pattern: existing `tests/api.*` files), plus lint and typecheck.
+
+## Phase 3 — Phone game UI and keyboard (Sonnet 5.5 / high)
+
+**Goal:** `/catchphrase` playable on phones (Safari iOS, Chrome Android, both native app WebViews). **Out of scope:**
+venue tile (Phase 5).
+
+Files:
+- `app/catchphrase/page.tsx`: inside `GameLandingExperience`, with tutorial cards via `TutorialStatementPanel`. Add
+  the game to `STATEMENT_LAYOUT_GAMES` in `components/venue/GameIdentityPanel.tsx`; copy has one home,
+  `lib/catchphraseHowToPlay.ts`. Check at 350 px and 289 px (`tests/tutorial-statement-layout-contract.test.ts`).
+- `lib/catchphraseRealtime.ts` (client hook, modelled on `lib/categoryBlitzRealtime.ts` but much smaller): load
+  state, subscribe to the channel, server clock offset, jittered kicks, re-fetch on `visibilitychange`/`online`/
+  channel re-subscribe, 20 s safety poll (3 s while the channel is down).
+- `lib/catchphraseBoard.ts` (pure, unit-tested): cell model, `nextEditable`, `prevEditable`, `applyReveal` (a revealed
+  letter **replaces** whatever the player typed there; if the cursor sat there it moves to the next editable cell),
+  `isComplete`, `toGuess`.
+- `components/catchphrase/`: `CatchphraseGame.tsx`, `CatchphraseBoard.tsx`, `TileKeyboardInput.tsx`,
+  `NextLetterRing.tsx`, `EliminatedBanner.tsx` ("Out this round."), `SolvedCard.tsx`, `MatchStandings.tsx`.
+
+Keyboard mechanics (`TileKeyboardInput`):
+- **One visually hidden `<input>`** stays focused while the board is tapped (no per-tile inputs). Attributes:
+  `autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck={false} inputMode="text"
+  enterKeyHint="go"`, and 16 px+ computed font size so iOS doesn't zoom (visually hidden still counts).
+- Read **`input` events and diff the value** rather than `keydown`. Android Gboard sends keyCode 229 and composition
+  events, so handle `compositionend` and ignore mid-composition values. Non-letters are dropped. Backspace on an
+  empty value (`deleteContentBackward`) clears the previous editable cell. Paste fills cells in order.
+- Tapping a tile moves the cursor there (only editable tiles; revealed tiles and punctuation are skipped).
+- **Submit** is enabled only when every editable tile is filled. An incomplete board is never sent and never costs a
+  strike. Enter/Go submits. A confirm step is not needed (one strike is the stakes; keep copy minimal).
+- Viewport: reuse Category Blitz's `visualViewport` resize/scroll handling in `CategoryBlitzGame.tsx` (frame geometry
+  helpers). Keep board + Submit above the keyboard on iOS and Android, with no layout jump on each reveal. Board
+  wraps by whole words; tile size steps down for long words to fit 289 px.
+- States: playing · eliminated (board keeps updating, input disabled, banner) · solved-by-me · solved-by-other ·
+  ended-unsolved · standings · waiting-for-next. Reduce Motion: no tile flips, instant fills.
+- Rules: Tailwind tokens only (light + dark), no text < 12 px, Nunito, `HightopLoader` only, `ExitBackButton` via the
+  shell, minimal copy (product copy rule).
+- **Native app:** read `docs/native-app-store-plan.md` §Standing rules. If keyboard resize needs a Capacitor
+  Keyboard plugin config change under `native/`, that is a shell change → automatic store release (CLAUDE.md). Prefer
+  a pure web fix and record which it was.
+- Dev-only fixture driver (`NODE_ENV !== "production"`) that fakes reveals for Playwright and local feel testing.
+  Never shipped in production bundles; pinned by a test.
+
+Verify: unit tests for the board model; Playwright from a scratchpad clone with mocked routes (CLAUDE.md §Manual
+testing) at 390×844 and 289 px, with WebKit iPhone emulation, typing, backspace across revealed tiles, a reveal landing
+on the cursor, and paste.
+
+## Phase 4.1 — TV mode, precedence, Realtime (Opus 5.5 / medium)
+
+**Goal:** `VenueScreenState` gains `mode: "catchphrase"` and the TV follows a puzzle within ~1 s.
+
+- Read first: §Standing rules of `docs/live-trivia-pregame-and-display-cleanup-plan.md` (precedence lives only in
+  `selectVenueScreenState`; no player runtime on display paths) and of
+  `docs/venue-display-hype-and-intro-stinger-plan.md` (game moments only via `useFx`/`useFxMoment` keys; nothing
+  replays on a poll tick).
+- `lib/venueScreen.ts`: `getVenueScreenState` adds one `peekCatchphrase` read when the flag is on; the selector
+  applies the D9 precedence. A Catchphrase payload uses `lib/catchphrasePublic.ts`.
+- `lib/venueScreenTiming.ts`: poll 10 s while the TV's Realtime channel is subscribed, 2 s if it isn't (fallback),
+  20 s idle as today. `isGoLiveTransition` includes `catchphrase`. Add `catchphrase` debug fixtures to `?mode=`.
+- `components/venue-screen/VenueScreenClient.tsx`: subscribe to the room's channel only in `catchphrase` mode and
+  merge events into state. The TV **never kicks**: it only peeks (sleep rule). Clock-derived reveals still show on
+  its polls if no phone kicks.
+- Check that the Fire TV apps (Fire OS WebView and Vega) hold a Supabase Realtime websocket. If one can't, it falls
+  back to the 2 s poll automatically. Record which.
+- Tests: selector precedence table test, debug-fixture test, contract that display paths still load no player runtime.
+
+## Phase 4.2 — TV visuals (Sonnet 5.5 / medium)
+
+- `components/venue-screen/CatchphraseScreen.tsx` + `TvCatchphraseBoard.tsx` inside `TvSlideCanvas` /
+  `AutoScaleToFit`; brand tokens `lib/venueScreenBrand.ts`. Category banner; big tile board (readable across a bar);
+  tile flip on reveal (keyed `useFx` moment per step); thin 10 s next-letter ring; winner callout ("<name> got it" +
+  phrase + points); unsolved answer card; 30 s match standings; join QR (`AppDownloadQr` / join QR per existing TV
+  slides). Inline styles allowed only here (CLAUDE.md exception). Reduce motion respected. Run
+  `npm run test:venue-screen-overflow` on long phrases.
+
+## Phase 5 — Venue integration (Sonnet 5.5 / high)
+
+- `lib/venueGameCards.ts`: entry `catchphrase` (path `/catchphrase`, `VENUE_HOME_GAME_KEYS`, path detection), shown
+  only when the flag is on; "LIVE" badge via one `peek=1` read on venue home load (no polling).
+- `components/game-themes/gameTileThemes.ts`: one `GAME_TILE_THEMES` entry, vector art, no logos, original look
+  (D11). Read `docs/game-themes-plan.md` §Standing rules.
+- `lib/promo/promoTemplates.ts` + `PROMO_THEMES`: `PromoGameId` `"catchphrase"` and a Share to social design (rule in
+  `docs/partner-social-promo-plan.md`); `promoGameForPrizeGameType` maps it.
+- Prizes: offer `catchphrase` wherever a Prize picks a game type (`lib/rewardDefinitions.ts`, `lib/rewardGameSlots.ts`
+  / wizard steps). Read `docs/rewards-system-plan.md` §Standing rules first. Screens say **Prize**, never "Reward".
+- Analytics: `startGameSession` game type `catchphrase` (constraint added in Phase 1); `lib/pageNames.ts`.
+- Ads: no popup ad may open while a puzzle is open on `/catchphrase` (check `lib/adPlacements.ts` /
+  `lib/adSlotRegistry.ts`; mirror how Category Blitz rounds are protected, or add the rule).
+- Native app: `/catchphrase` is a player path, so it opens in the app; nothing to add beyond confirming
+  `tests/native-app-contract.test.ts` passes.
+- Not in scope (ask Andrew later): `/info` marketing copy, partner Results page entry, career stats.
+
+## Phase 6 — Edge cases and test suite (Sonnet 5.5 / high)
+
+Add or extend tests so each edge case below has one:
+
+| Edge case | Expected behaviour | Test |
+|---|---|---|
+| Late joiner mid-puzzle | GET returns current layout + all due letters; can guess at once | route test |
+| Network drop / app backgrounded | On re-subscribe, `visibilitychange` or `online` → GET; full revealed list replaces local | hook test (fake timers) |
+| Missed or out-of-order broadcast | Full-list payload; `step` lower than local ignored | board/hook test |
+| Simultaneous correct guesses | Row lock: first committed wins; others `already_solved` + winner | PGlite sequential + **real-Postgres race** (below) |
+| Correct guess as last letter lands | Accepted iff DB `now() < ends_at` | SQL test with fixed clock |
+| Guess for an old puzzle id | `stale` + fresh state | route test |
+| Retry after timeout (same guess) | Stored outcome returned, no second strike | SQL test |
+| Eliminated player reloads / second device / second tab | `viewer.eliminated` from the attempts row | route test |
+| Typing over revealed tiles | Not editable; cursor skips; reveal overwrites a typed letter | board test |
+| Incomplete board | Submit disabled; never sent | component test |
+| Keyboard resize / rotation | Board + Submit visible; no jump on reveal | Playwright (iPhone + Pixel emulation) + device check in Phase 7 |
+| Kick storm (30 phones) | ≤ ~2 server broadcasts per step | simulation |
+| Nobody on the page | Nothing created; TV shows idle once match is stale | peek contract test |
+| Room idle > 10 min | Next drive abandons and starts fresh | engine test |
+| Credit crashed mid-way | Repair credits base points once | engine + SQL test |
+| Bank nearly exhausted at a venue | Falls back to least-recently-used | engine test |
+| Flag off | No tile, no TV mode, routes 404 | contract test |
+| Player deleted mid-match | FK set-null / cascade per guard; match continues | SQL test |
+
+- `scripts/test-catchphrase-race.cjs` (`npm run test:catchphrase-race`): 25 concurrent `pg` connections each call
+  `catchphrase_submit_guess` with the right answer against a **throwaway local Postgres** (`initdb` in the
+  scratchpad, or Docker), never Supabase. Exactly one `solved`. If no local Postgres is available, say so in the
+  handoff and mark this "unverified"; PGlite is single-connection and can't race.
+- `scripts/simulate-catchphrase.cjs` (`npm run catchphrase:simulate`): fake clock, N fake clients, kicks with jitter;
+  prints broadcasts per step and requests per match (feeds the cost check).
+- `tests/catchphrase-contract.test.ts`: only `lib/catchphrasePublic.ts` reads `catchphrase_puzzle_secrets`
+  columns; no route imports secrets directly; no `vercel.json` cron for catchphrase; on-screen name only via
+  `CATCHPHRASE_NAME`; peeks never call `driveCatchphrase`; fixtures never synced.
+- Fixture/boilerplate generation may be handed to Haiku 5.5 / medium; record it in the handoff.
+
+## CR1 — Code review (Opus 5.5 / high)
+
+`/code-review high` over the branch diff. Findings become remedial phases CR1.1, CR1.2, … in this plan (CLAUDE.md
+§Code review findings), each awaiting Andrew's OK, except a live security hole (none possible pre-launch).
+
+## Phase 7 — Ship (Sonnet 5.5 / medium)
+
+1. `supabase migration list` + `supabase db push --dry-run` show **only** the Catchphrase migration(s); push; check
+   on production without writing (tables exist, grants: `anon` can't select; RPC execute denied to `authenticated`).
+2. `npm run catchphrase:sync -- --file ../hightop-question-writer/catchphrase/puzzles.json --dry-run`, then for real.
+   Record counts.
+3. Set `NEXT_PUBLIC_CATCHPHRASE_ENABLED=true` for **Preview** only (`vercel env add`). Push with `[preview]` in the
+   commit message (preview builds are opt-in). Device check on the preview with a God Mode account at a test venue:
+   iPhone Safari, Android Chrome, both native apps (keyboard!), and a Fire TV on the Display URL. **Preview shares
+   the production database**, so this writes real rows/points at the test venue only.
+4. PR → `gh pr checks <n> --watch` once → merge (auto-merge when green and verified).
+5. Set the flag for **Production** and redeploy (a `NEXT_PUBLIC_*` var needs a build). Real-TV check at one venue.
+6. Record the usage-counter baseline for the first evening. Handoff + plan status. Tell Andrew it's live.
+
+## Phase 8 — Usage and cost compare (Haiku 5.5 / low), ~7 days after launch
+
+Read the Catchphrase usage counters and Supabase Realtime message usage, compare with the estimate below, and report
+material differences to Andrew.
+
+---
+
+## Cost estimate (D15, D16; measure in Phase 7, compare in Phase 8)
+
+Assumptions per active venue-hour: 8 players + 1 TV, ~8.5 matches/hour, ~7 reveals before a solve, so ~46 broadcast
+events per match.
+- **Realtime messages:** 46 × 9 recipients × 8.5 ≈ **3,500 / venue-hour**.
+- **Vercel requests:** kicks ~1.3/step (~50/match) + guesses (~20/match) + phone safety polls (8 × 3/min) + TV polls
+  (6/min) ≈ **1,900 / venue-hour**. Polling every second, as Live Trivia's TV does, would be 3,600/hour for the TV
+  alone.
+- **Database:** each state/kick = 2–3 single-row indexed reads; each kick at most one conditional update; each guess
+  one RPC. No whole-table reads; the 30-day no-repeat check is one indexed read per puzzle created.
+- **At 50 venues × 2 h/night × 30 nights (3,000 venue-hours/month):** ≈ 10.5 M Realtime messages and ≈ 5.7 M
+  function requests. Check the Supabase plan's included Realtime messages before launch (overage list price was
+  about $2.50 per million; **verify current pricing**). Rough order: **$10–30/month** at that volume, near zero today.
+  Unknown until measured; Phase 7 records the baseline.
+- No cron, no paid AI at runtime (content is written offline in Codex). Puzzle writing cost is on Andrew's ChatGPT
+  plan.
+
+## Standing rules (Catchphrase)
+
+- Hidden letters, the phrase and `reveal_order` reach a client only via `lib/catchphrasePublic.ts`, only once due by
+  the server clock (phrase: only after the puzzle closes). Secrets live in `catchphrase_puzzle_secrets` /
+  `catchphrase_bank`, service-role only. (`tests/catchphrase-contract.test.ts`)
+- Reveal timing is derived from the server clock (`lib/catchphraseClock.ts`). Never a client clock, never a cron, never
+  a stored per-step timer.
+- A solve happens only via `catchphrase_submit_guess`; points move only via `catchphrase_credit_points`. Never a plain
+  `users.points` update.
+- Only the open game page drives (`GET /api/catchphrase/state` without `peek`, and `kick`). Venue home and the TV
+  only peek.
+- Puzzle content is canonical in the **private** writer repo (`catchphrase/puzzles.json`). Never commit real phrases
+  to this public repo. Sync only adds or retires; it never deletes.
+- On-screen name only via `CATCHPHRASE_NAME`; internal id `catchphrase` never changes. Original look; no Wheel of
+  Fortune names, terms, art or sounds.

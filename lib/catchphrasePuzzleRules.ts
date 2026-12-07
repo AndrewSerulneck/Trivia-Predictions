@@ -1,0 +1,208 @@
+// Catchphrase content rules (docs/catchphrase-plan.md Phase 1 / C1). Pure: used by
+// scripts/validate-catchphrase-puzzles.cjs, scripts/sync-catchphrase-puzzles.cjs and their tests. The puzzle file itself
+// lives in the PRIVATE writer repo (`hightop-question-writer/catchphrase/puzzles.json`), never in this public repo.
+
+import {
+  ALLOWED_PUNCTUATION,
+  CATCHPHRASE_CATEGORIES,
+  MAX_LETTERS,
+  MAX_WORD_LETTERS,
+  MAX_WORDS,
+  MIN_LETTERS,
+} from "@/lib/catchphraseShared";
+import { buildLayout, layoutLetterCount, normalizeGuess } from "@/lib/catchphraseNormalize";
+
+export type CatchphrasePuzzleStatus = "active" | "retired";
+
+/** A puzzle as written in the content file. `fixture` marks made-up test rows; the sync refuses them. */
+export type CatchphrasePuzzleInput = {
+  slug: string;
+  category: string;
+  phrase: string;
+  status?: CatchphrasePuzzleStatus;
+  fixture?: boolean;
+};
+
+/** A valid puzzle, with the columns `catchphrase_bank` stores. */
+export type CatchphrasePuzzleRow = {
+  slug: string;
+  category: string;
+  phrase: string;
+  answer_normalized: string;
+  letter_count: number;
+  word_count: number;
+  status: CatchphrasePuzzleStatus;
+  fixture: boolean;
+};
+
+export type CatchphraseValidation = { errors: string[]; puzzles: CatchphrasePuzzleRow[] };
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_SLUG_LENGTH = 80;
+const ALLOWED_CHAR_RE = new RegExp(`^[A-Za-z ${ALLOWED_PUNCTUATION.map((c) => `\\${c}`).join("")}]+$`);
+const CATEGORIES = new Set<string>(CATCHPHRASE_CATEGORIES);
+
+/** The file's puzzle list: a bare array, or `{ "puzzles": [...] }`. */
+export const puzzleListOf = (parsed: unknown): unknown[] | null => {
+  if (Array.isArray(parsed)) return parsed;
+  if (parsed && typeof parsed === "object" && Array.isArray((parsed as { puzzles?: unknown }).puzzles)) {
+    return (parsed as { puzzles: unknown[] }).puzzles;
+  }
+  return null;
+};
+
+/** Errors for one puzzle (empty = valid). `label` prefixes each message. */
+const puzzleErrors = (raw: Record<string, unknown>, label: string): string[] => {
+  const errors: string[] = [];
+  const slug = raw.slug;
+  const category = raw.category;
+  const phrase = raw.phrase;
+  const status = raw.status ?? "active";
+
+  if (typeof slug !== "string" || !SLUG_RE.test(slug) || slug.length > MAX_SLUG_LENGTH) {
+    errors.push(`${label}: slug must be lower-case letters/digits joined by single hyphens, ≤ ${MAX_SLUG_LENGTH}`);
+  }
+  if (typeof category !== "string" || !CATEGORIES.has(category)) {
+    errors.push(`${label}: category must be one of ${CATCHPHRASE_CATEGORIES.join(", ")}`);
+  }
+  if (status !== "active" && status !== "retired") errors.push(`${label}: status must be "active" or "retired"`);
+  if ("fixture" in raw && typeof raw.fixture !== "boolean") errors.push(`${label}: fixture must be true or false`);
+
+  if (typeof phrase !== "string" || phrase.length === 0) {
+    errors.push(`${label}: phrase is required`);
+    return errors;
+  }
+  if (phrase !== phrase.trim() || /\s{2,}/.test(phrase) || /[^\S ]/.test(phrase)) {
+    errors.push(`${label}: phrase must have single spaces and no leading/trailing space`);
+  }
+  if (/\d/.test(phrase)) errors.push(`${label}: no digits (spell numbers out)`);
+  if (!ALLOWED_CHAR_RE.test(phrase)) {
+    errors.push(`${label}: only A–Z letters, spaces and ${ALLOWED_PUNCTUATION.join(" ")} are allowed`);
+    return errors;
+  }
+
+  const letters = normalizeGuess(phrase).length;
+  const words = phrase.split(" ");
+  const longest = Math.max(...words.map((w) => normalizeGuess(w).length));
+  if (letters < MIN_LETTERS || letters > MAX_LETTERS) {
+    errors.push(`${label}: ${letters} letters; must be ${MIN_LETTERS}–${MAX_LETTERS}`);
+  }
+  if (words.length > MAX_WORDS) errors.push(`${label}: ${words.length} words; at most ${MAX_WORDS}`);
+  if (longest > MAX_WORD_LETTERS) errors.push(`${label}: a word has ${longest} letters; at most ${MAX_WORD_LETTERS}`);
+  if (layoutLetterCount(buildLayout(phrase)) !== letters) errors.push(`${label}: board and answer don't line up`);
+  return errors;
+};
+
+/**
+ * Checks a whole content file's puzzle list: each puzzle's rules, plus unique slugs and unique answers (two phrases
+ * that normalize alike are the same puzzle to a player). Returns every error at once and the rows that are valid.
+ */
+export const validateCatchphrasePuzzles = (list: unknown[]): CatchphraseValidation => {
+  const errors: string[] = [];
+  const puzzles: CatchphrasePuzzleRow[] = [];
+  const slugs = new Map<string, number>();
+  const answers = new Map<string, string>();
+
+  list.forEach((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      errors.push(`#${index + 1}: not an object`);
+      return;
+    }
+    const raw = item as Record<string, unknown>;
+    const label = typeof raw.slug === "string" && raw.slug ? raw.slug : `#${index + 1}`;
+    const own = puzzleErrors(raw, label);
+
+    if (typeof raw.slug === "string") {
+      const seen = slugs.get(raw.slug);
+      if (seen !== undefined) own.push(`${label}: duplicate slug (also #${seen})`);
+      else slugs.set(raw.slug, index + 1);
+    }
+    if (typeof raw.phrase === "string") {
+      const answer = normalizeGuess(raw.phrase);
+      const seen = answers.get(answer);
+      if (answer && seen !== undefined) own.push(`${label}: same answer as ${seen}`);
+      else if (answer) answers.set(answer, label);
+    }
+
+    if (own.length > 0) {
+      errors.push(...own);
+      return;
+    }
+    const phrase = raw.phrase as string;
+    puzzles.push({
+      slug: raw.slug as string,
+      category: raw.category as string,
+      phrase,
+      answer_normalized: normalizeGuess(phrase),
+      letter_count: normalizeGuess(phrase).length,
+      word_count: phrase.split(" ").length,
+      status: (raw.status as CatchphrasePuzzleStatus | undefined) ?? "active",
+      fixture: raw.fixture === true,
+    });
+  });
+
+  return { errors, puzzles };
+};
+
+// ── Sync plan (scripts/sync-catchphrase-puzzles.cjs) ────────────────────────────────────────────────────────────
+
+/** The bank columns the content file owns. `slug` is the key; the bank's own id, source and timestamps are not here. */
+export const CATCHPHRASE_BANK_COLUMNS = [
+  "category",
+  "phrase",
+  "answer_normalized",
+  "letter_count",
+  "word_count",
+  "status",
+] as const;
+
+type BankColumn = (typeof CATCHPHRASE_BANK_COLUMNS)[number];
+export type CatchphraseBankRow = { slug: string } & Pick<CatchphrasePuzzleRow, BankColumn>;
+export type CatchphraseBankUpsert = CatchphraseBankRow & { source: "writer-repo" };
+export type CatchphraseSyncCounts = {
+  added: number;
+  changed: number;
+  retired: number;
+  unchanged: number;
+  /** In the bank but not in the file: left exactly as they are (the sync never deletes). */
+  notInFile: number;
+};
+
+/**
+ * What a sync would do, given the bank's current rows and the file's valid puzzles. Pure. Only ever adds or updates;
+ * a bank row missing from the file is counted, never touched. Retiring is an update to `status: "retired"`.
+ */
+export const planCatchphraseSync = (
+  existing: CatchphraseBankRow[],
+  puzzles: CatchphrasePuzzleRow[],
+): { upserts: CatchphraseBankUpsert[]; counts: CatchphraseSyncCounts } => {
+  const bySlug = new Map(existing.map((row) => [row.slug, row]));
+  const inFile = new Set(puzzles.map((p) => p.slug));
+  const upserts: CatchphraseBankUpsert[] = [];
+  const counts: CatchphraseSyncCounts = { added: 0, changed: 0, retired: 0, unchanged: 0, notInFile: 0 };
+  for (const puzzle of puzzles) {
+    const row: CatchphraseBankUpsert = {
+      slug: puzzle.slug,
+      category: puzzle.category,
+      phrase: puzzle.phrase,
+      answer_normalized: puzzle.answer_normalized,
+      letter_count: puzzle.letter_count,
+      word_count: puzzle.word_count,
+      status: puzzle.status,
+      source: "writer-repo",
+    };
+    const current = bySlug.get(puzzle.slug);
+    if (!current) {
+      counts.added += 1;
+      upserts.push(row);
+    } else if (CATCHPHRASE_BANK_COLUMNS.some((column) => current[column] !== row[column])) {
+      if (current.status === "active" && row.status === "retired") counts.retired += 1;
+      else counts.changed += 1;
+      upserts.push(row);
+    } else {
+      counts.unchanged += 1;
+    }
+  }
+  for (const slug of bySlug.keys()) if (!inFile.has(slug)) counts.notInFile += 1;
+  return { upserts, counts };
+};
