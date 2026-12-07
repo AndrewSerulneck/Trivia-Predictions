@@ -1,10 +1,9 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–6, C1, CR1–CR1.3 done; Phase 7 in progress.** Both migrations **applied to
-production** 2026-12-07; **400 puzzles synced** (bank: 400 active); `NEXT_PUBLIC_CATCHPHRASE_ENABLED=true` set for
-**Preview (`feat/catchphrase`) only**; branch pushed, PR open. **Waiting on Andrew's device check on the preview**, then
-merge and the Production switch. Progress: `docs/catchphrase-plan_PHASE_7_HANDOFF.md`. **CR1.4 awaiting Andrew's OK**
-(not in this PR). More 3–5 word puzzles being written in the writer repo (Andrew, 2026-12-07); second sync after his review.
+**Status (2026-12-07):** **LIVE for everyone** (PR #82 merged, Production switch on). Phases 1–6, C1, CR1–CR1.3 done.
+**Phase 7 left:** play check on a real TV and phones (not yet played at all) and the first evening's usage:
+`docs/catchphrase-plan_PHASE_7_HANDOFF.md`. **CR1.4 awaiting Andrew's OK.** More 3–5 word puzzles being written in the
+writer repo (Andrew, 2026-12-07); second sync after his review.
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew

@@ -1,14 +1,14 @@
-# Catchphrase — Phase 7 handoff (ship) — IN PROGRESS
+# Catchphrase — Phase 7 handoff (ship) — LIVE, checks left
 
 Written 2026-12-07 by Claude Opus 5.5 (the plan names Sonnet 5.5 / medium; the session was already on Opus).
 
 ## Summary for Andrew
 
-The game's database is set up on the live site, and the first 400 puzzles are loaded. Players can't see any of it yet:
-the game is switched on only in a test version (the preview) of this branch. **What's needed from you:** play it on the
-preview on an iPhone, an Android phone, both phone apps and a Fire TV, then say it's OK. After that the PR is merged
-and the game is switched on for everyone. More 3–5 word puzzles are being written; they need your review before a
-second load. Small tidy-ups (CR1.4) still need your OK and are not in this PR.
+**Catchphrase is live for everyone** (2026-12-07, 2:33 pm ET). **It has not been played yet**: the database had no
+matches at launch, so the phone, app and TV checks never ran. **Needs you:** play a few rounds at one venue with the
+TV on. After that evening, an agent records the usage numbers.
+
+**To switch it off:** in Vercel, set `NEXT_PUBLIC_CATCHPHRASE_ENABLED` (Production) to `false`, then redeploy.
 
 ## For the next agent
 
@@ -59,15 +59,26 @@ Finish Phase 7 (`docs/catchphrase-plan.md` §"Phase 7 — Ship"): steps 3 (devic
 - Before the push: `npx tsc --noEmit` OK, `npm run lint` OK, `npm run test` 682 files / 9,612 tests passed (13 skipped).
 - **Not yet verified:** the game on a real database and Realtime on devices (step 3), CI on the PR.
 
-### 7. Waiting on Andrew
-- Device check on the preview with a God Mode account at a test venue: iPhone Safari, Android Chrome, both native apps
-  (keyboard), Fire TV on the Display URL. Preview shares the production database, so it writes real rows at that venue.
-- OK for CR1.4. Review of the new 3–5 word puzzles in the writer repo's `catchphrase/REVIEW.md`.
+### 7. Steps 4–6, done 2026-12-07 (Claude Sonnet 5.5). Replaces §2's PR / Vercel state and the old next steps
+- **Merged:** PR #82, merge commit `73872c72`, 18:33:49 UTC (CI green on head `a9d7982e`, level with main).
+- **Flag:** `NEXT_PUBLIC_CATCHPHRASE_ENABLED=true` added for Production *before* the merge, so the merge's build
+  carried it (no extra redeploy). Production deployment `hightop-challenge-pod8uof94` Ready.
+- **Checked without writing:** `GET play.hightopchallenge.com/api/catchphrase/state?peek=1&venueId=zz-no-such-venue`
+  → 200, `phase: "idle"`; without `venueId` → 400 (404 would mean off); `/catchphrase` with no cookies → 307 to `/`.
+- **Baseline at launch:** `catchphrase_bank` 400; `catchphrase_matches` 0; `catchphrase_puzzles` 0.
+- **Step 3 never ran** (0 matches in the shared database). Unverified: real database + Realtime play, phone keyboards,
+  both native apps, TV.
 
-### 8. Next steps
-1. After Andrew's device OK: `gh pr checks <n> --watch` once, merge.
-2. `vercel env add NEXT_PUBLIC_CATCHPHRASE_ENABLED production` (value `true`); a production redeploy is needed
-   (`NEXT_PUBLIC_*`). Real-TV check at one venue.
-3. Record the first evening's usage-counter baseline (plan §"Cost estimate"; simulated 2,800 requests / venue-hour).
-4. Finish this note, update the plan status, tell Andrew it's live.
-Model / effort: Sonnet 5.5 / medium (plan).
+### 8. Left in Phase 7
+1. Andrew: play at one venue with a real TV; iPhone, Android, both apps.
+2. First evening's usage: Vercel runtime logs, `[catchphrase] minutes=… rooms=… state=… peek=… kick=… guess=…
+   broadcast=…` (`lib/catchphraseUsageCounter.ts`). Compare (state+peek+kick+guess) ÷ rooms ÷ hours with 2,800.
+   **Read the logs the same night or next morning** (short retention). A line is written only when a request arrives
+   10+ minutes into a window, so play longer than 10 minutes. Row counts in the tables above are the durable fallback.
+3. Mark Phase 7 done in the plan.
+
+Also waiting: OK for CR1.4; review of the new 3–5 word puzzles (writer repo `catchphrase/REVIEW.md`), then a second sync.
+
+This note and the plan status are committed locally on `feat/catchphrase` after the merge, **not pushed**: carry them
+in the next Catchphrase PR. The main checkout holds an old untracked `docs/catchphrase-plan.md` ("Nothing built"); the
+merged one on `origin/main` is the real plan.
