@@ -212,11 +212,11 @@ const config: Config = {
           "100%": { transform: "scale(1)", opacity: "1" },
         },
         "ask-ring": { "0%": { transform: "scale(0.3)", opacity: "0.9" }, "100%": { transform: "scale(1.9)", opacity: "0" } },
-        // TvIntroStinger's no-JS fail-safe (STINGER_COVER_FAILSAFE_MS in components/venue-screen/stingerTimeline.ts).
         "catchphrase-flip": {
           "0%": { transform: "rotateX(90deg)" },
           "100%": { transform: "rotateX(0deg)" },
         },
+        // TvIntroStinger's no-JS fail-safe (STINGER_COVER_FAILSAFE_MS in components/venue-screen/stingerTimeline.ts).
         "stinger-cover-failsafe": {
           "0%": { opacity: "1" },
           "100%": { opacity: "0", visibility: "hidden" },

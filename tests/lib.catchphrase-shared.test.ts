@@ -208,6 +208,14 @@ describe("sync plan (never deletes)", () => {
     expect(upserts.every((u) => u.source === "writer-repo")).toBe(true);
   });
 
+  it("refuses, before any write, a file answer that clashes with a different active slug", () => {
+    const file = validateCatchphrasePuzzles([{ slug: "happy-hour", category: "Thing", phrase: "Happy hour" }]).puzzles;
+    const plan = planCatchphraseSync([bankRow("old-x", "Happy hour")], file);
+    expect(plan.upserts).toEqual([]);
+    expect(plan.refused).toMatch(/happy-hour.*old-x/);
+    expect(planCatchphraseSync([bankRow("old-x", "Happy hour", "retired")], file).refused).toBeUndefined();
+  });
+
   it("has no delete anywhere in the sync script", () => {
     expect(read("scripts/sync-catchphrase-puzzles.cjs")).not.toMatch(/\.delete\(|delete from/i);
   });

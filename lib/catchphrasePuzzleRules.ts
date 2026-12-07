@@ -187,8 +187,16 @@ const stableJson = (value: unknown): string =>
 export const planCatchphraseSync = (
   existing: CatchphraseBankRow[],
   puzzles: CatchphrasePuzzleRow[],
-): { upserts: CatchphraseBankUpsert[]; counts: CatchphraseSyncCounts } => {
+): { upserts: CatchphraseBankUpsert[]; counts: CatchphraseSyncCounts; refused?: string } => {
   const bySlug = new Map(existing.map((row) => [row.slug, row]));
+  // The bank allows one active row per answer; the upsert is chunked with no transaction, so refuse a clash up front.
+  const activeAnswerSlug = new Map(
+    existing.filter((row) => row.status === "active").map((row) => [row.answer_normalized, row.slug]),
+  );
+  const clashes = puzzles.flatMap((puzzle) => {
+    const other = puzzle.status === "active" ? activeAnswerSlug.get(puzzle.answer_normalized) : undefined;
+    return other && other !== puzzle.slug ? [`${puzzle.slug} has the same answer as active ${other} in the bank`] : [];
+  });
   const inFile = new Set(puzzles.map((p) => p.slug));
   const upserts: CatchphraseBankUpsert[] = [];
   const counts: CatchphraseSyncCounts = { added: 0, changed: 0, retired: 0, unchanged: 0, notInFile: 0 };
@@ -217,5 +225,12 @@ export const planCatchphraseSync = (
     }
   }
   for (const slug of bySlug.keys()) if (!inFile.has(slug)) counts.notInFile += 1;
+  if (clashes.length > 0) {
+    return {
+      upserts: [],
+      counts,
+      refused: `${clashes.join("; ")}. Retire the old slug in one sync, add the new one in the next`,
+    };
+  }
   return { upserts, counts };
 };

@@ -146,7 +146,7 @@ const Standings = ({ standings }: { standings: CatchphraseStanding[] }) => (
   </div>
 );
 
-export function CatchphraseScreen({ state }: { state: CatchphraseState }) {
+export const CatchphraseScreen = ({ state }: { state: CatchphraseState }) => {
   const room = state.catchphrase;
   const puzzle = room.puzzle;
   if (!puzzle) return null;
@@ -196,4 +196,4 @@ export function CatchphraseScreen({ state }: { state: CatchphraseState }) {
       </div>
     </section>
   );
-}
+};

@@ -509,17 +509,17 @@ export function getLiveTriviaPregame(liveTrivia: LiveShowdownState, nowMs: numbe
 }
 
 /** Whether a Catchphrase match could take the screen: not during a Live Trivia game or the pre-game's last stretch. */
-export function catchphraseCouldShow(liveTrivia: LiveShowdownState, nowMs: number): boolean {
+export const catchphraseCouldShow = (liveTrivia: LiveShowdownState, nowMs: number): boolean => {
   if (liveTrivia.isGameActive) return false;
   const pregame = getLiveTriviaPregame(liveTrivia, nowMs);
   return !pregame || Date.parse(pregame.startsAt) - nowMs > LIVE_TRIVIA_PREGAME_PRIORITY_MS;
-}
+};
 
 /**
  * The venue's Catchphrase room as the TV sees it (no viewer), or null when nothing is in play. Look-only: the TV
  * never drives a room (D1, the sleep rule), so a TV left on doesn't keep a match going. A room is the venue (D13).
  */
-async function getCatchphraseScreenInput(venueId: string): Promise<CatchphrasePublicState | null> {
+const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePublicState | null> => {
   const read = await peekCatchphrase(venueId, null);
   const state = toCatchphrasePublicState(read.snapshot, {
     roomId: venueId,
@@ -527,7 +527,7 @@ async function getCatchphraseScreenInput(venueId: string): Promise<CatchphrasePu
     serverNowMs: catchphraseServerNowMs(read),
   });
   return state.live ? state : null;
-}
+};
 
 // Display precedence (one place only): Live Trivia active, incl. final standings >
 // pre-game's last 15 minutes > Category Blitz (only while someone is playing) >
