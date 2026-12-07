@@ -26,7 +26,7 @@ Migration `20261205180000_crowd_survey_admin.sql` **applied to production** and 
 rounds lost after a drop (F30), privacy words and the survey key (F31, F32), BotID's price (F33). **CR3.4 done 2026-12-05**
 (F31, F32; local commit). Handoff: `docs/crowd-sourced-plan_PHASE_CR3_HANDOFF.md`; CR3.4: `docs/crowd-sourced-plan_PHASE_CR3.4_HANDOFF.md`.
 **CR3.1 done 2026-12-05** (F28, F33): at most 2,000 answers and 60 new people a day from one address (D109). No
-migration. BotID Basic is free; not added, waiting on Andrew's yes. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
+migration. **BotID Basic added 2026-12-06** on Andrew's yes (free; new arrivals at `/api/ask/start` only). Handoff: `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
 **CR3.2 done 2026-12-05** (F29): drop or restore everyone who arrived in a time window (any tag, no tag or one tag),
 counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migration `20261205200000_crowd_survey_window.sql`
 **applied to production** and checked. Handoff: `docs/crowd-sourced-plan_PHASE_CR3.2_HANDOFF.md`.
@@ -34,7 +34,8 @@ counted first; arrivals per hour for the last 48 hours in "Crowd Survey". Migrat
 `--write` with `--survey` never removes a survey round unless `--allow-removed`. Script only, no migration. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3.3_HANDOFF.md`.
 **S5 (2026-12-05):** sharing kit `docs/crowd-sourced-survey-sharing.md`, bar card `docs/crowd-sourced-survey-kit/`
-(`npm run crowd-sourced:qr-card`); batch C shipping, survey switch on. Handoff: `docs/crowd-sourced-plan_PHASE_S5_HANDOFF.md`.
+(`npm run crowd-sourced:qr-card`); **live** at https://hightopchallenge.com/ask (PR #77,
+`2caaebcf`, `CROWD_SURVEY_ENABLED=true`). Handoff: `docs/crowd-sourced-plan_PHASE_S5_HANDOFF.md`.
 **Next:** Andrew shares the link; S6 two weeks after.
 **S2 mockups ready for Andrew (2026-12-05):** https://claude.ai/artifact/8Pda7fSTwq6WAZidw2G9ZZ (private to him; two looks, A wine stage and
 B night slate, playable on a phone); source in `docs/crowd-sourced-mockups/survey/project/`. **Approved 2026-12-05:** look A, everything kept
@@ -250,7 +251,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR2.3 | A quiet room doesn't end the night, nor leave a team out (F19, F27). **Done 2026-12-02** | Agent | Opus 5.5 / high | Shared night engine; decides who can win | Andrew's OK (given 2026-12-02) |
 | CR2.4 | The sweep: never two Prizes for one, never stuck, old Prizes end (F17, F23, F24). **Done 2026-12-02** | Agent | Opus 5.5 / high | Prize money path | Andrew's OK (given 2026-12-02) |
 | CR2.5 | What a team must have played to win the Prize (F20). **Done 2026-12-03** | Agent | Opus 5.5 / high | Decides who gets a Prize | Choice (a) and go given (D88) |
-| 15 | **Reserved:** TV board | Agent | Opus 5.5 / high | Shared display engine | 12, Andrew says go |
+| 15 | TV board. **Done 2026-12-05** on `feat/crowd-sourced-tv` (batch B, not pushed; migration `20261205130000` applied); see that branch's `docs/crowd-sourced-plan_PHASE_15_HANDOFF.md` | Agent | Opus 5.5 / high | Shared display engine | Andrew said go 2026-12-05 |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 | **S0** | Agent proposes the tranches (D100); Andrew reads and edits all 972 questions and the tranche numbers; then an agent checks the sheet, refreshes the readable list and commits | Agent, then Andrew, then agent | Sonnet 5.5 / medium | Picking tranche 1 (which 50 questions people will agree on, a spread of topics) is judgment, and a hand-edited spreadsheet breaks in quiet ways (shifted columns, duplicates, banned words); no code | Nothing (beside S1–S4) |
 | **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
@@ -1497,7 +1498,7 @@ visit costs no function call. Survey tests: 128 pass.
 
 ### CR3.1 — Address limits on answers (F28, F33)
 **Done 2026-12-05** (D109), as below; no migration. BotID: Basic free on all plans, Deep Analysis $1 per 1,000 checks;
-Basic adds 2.3 KB gzipped plus Vercel's challenge script (not measured). Not added: Andrew's yes needed. Handoff:
+Basic adds 2.3 KB gzipped plus Vercel's challenge script (not measured). **Added 2026-12-06 (Andrew: "yes, add BotID"):** `instrumentation-client.ts` protects `POST /api/ask/start`; `startSurvey` checks only a new person, before the limiter; a bot gets the honeypot's empty answer (D102); if BotID errors the person goes on and D109's limits still hold. Tests in `tests/api.ask.test.ts`. Unverified until deployed: a real phone on the live site isn't reported as a bot. Handoff:
 `docs/crowd-sourced-plan_PHASE_CR3.1_HANDOFF.md`.
 1. `lib/rateLimit.ts`: add `crowdSurveyAnswerIpDay: { windowSeconds: 86_400, max: 2_000 }` (a busy bar's Wi-Fi: 40
    people × 50 answers) and lower `crowdSurveyStartIpDay` 150 → 60. One bucket on answers, not two: the minute is already
