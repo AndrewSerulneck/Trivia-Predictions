@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // (select/eq/in/update + count:exact,head:true + maybeSingle), with real
 // mutation semantics so assertions can read back DB state after scoreRound
 // runs. No upsert support — nothing on this call path uses it (submissions/
-// participants are seeded as fixtures, not written via submitAnswer).
+// participants are seeded as fixtures). `upsert` is the one submitAnswer
+// uses: insert-or-replace on round_id + user_id + category_index.
 type Row = Record<string, unknown>;
 type FakeState = Record<string, Row[]>;
 
@@ -23,12 +24,14 @@ function makeBuilder(state: FakeState, table: string) {
   const filters: [string, string, unknown][] = [];
   let countMode: { count?: string; head?: boolean } | null = null;
   let pendingUpdate: Row | null = null;
+  let upserted: Row | null = null;
 
   function currentRows(): Row[] {
     return (state[table] ?? []).filter((r) => matchRow(r, filters));
   }
 
   async function exec(): Promise<{ rows: Row[]; count: number | null }> {
+    if (upserted) return { rows: [upserted], count: null };
     if (countMode) {
       return { rows: [], count: currentRows().length };
     }
@@ -55,6 +58,28 @@ function makeBuilder(state: FakeState, table: string) {
     },
     update(patch: Row) {
       pendingUpdate = patch;
+      return builder;
+    },
+    upsert(row: Row) {
+      const rows = (state[table] ??= []);
+      const existing = rows.find(
+        (r) => r.round_id === row.round_id && r.user_id === row.user_id && r.category_index === row.category_index
+      );
+      if (existing) {
+        Object.assign(existing, row);
+        upserted = existing;
+      } else {
+        upserted = {
+          id: `sub-${rows.length + 1}`,
+          is_unique: null,
+          is_valid: null,
+          invalid_reason: null,
+          points_awarded: 0,
+          submitted_at: new Date().toISOString(),
+          ...row,
+        };
+        rows.push(upserted);
+      }
       return builder;
     },
     async maybeSingle() {
@@ -107,7 +132,7 @@ vi.mock("@/lib/llmCostTracker", () => ({
   trackAnthropicUsage: mocks.trackAnthropicUsage,
 }));
 
-import { scoreRound } from "@/lib/categoryBlitz";
+import { scoreRound, submitAnswer } from "@/lib/categoryBlitz";
 
 // Answers every validate/moderate LLM call with all-clear (valid=true /
 // safe=true) by index, regardless of which prompt fired — this harness pins
@@ -449,5 +474,110 @@ describe("scoreRound — a 12-category round from before the 6-category deploy",
     expect(state.category_blitz_submissions.find((s) => s.id === "old-1")?.points_awarded).toBe(2);
     expect(state.category_blitz_submissions.find((s) => s.id === "old-2")?.points_awarded).toBe(2);
     expect(results.results[11].answers.map((a) => a.userId).sort()).toEqual(["u1", "u2"]);
+  });
+});
+
+// docs/category-blitz-six-categories-tv-plan.md CR1.1 (F1): a round's board is
+// its own `categories`. An answer for an index past the board (a crafted
+// request: the app only shows the board) is rejected on submit and, if one is
+// already stored, scores nothing.
+describe("Category Blitz — answers only for categories on the board (CR1.1)", () => {
+  const SIX = ["Animals", "Food", "Cities", "Sports", "Brands", "Movies"];
+  const players = (sessionId: string): Row[] =>
+    ["u1", "u2", "u3"].map((user_id) => ({ session_id: sessionId, user_id, venue_id: ROOM_VENUE_ID }));
+
+  it("reverse round, 6 categories: an answer at index 8 scores 0 and adds nothing to the totals; index 2 scores as usual", async () => {
+    const state: FakeState = {
+      category_blitz_rounds: [makeRound({ id: "round-r6", session_id: "sess-r6", mode: "reverse", categories: SIX })],
+      category_blitz_sessions: [{ id: "sess-r6", cumulative_totals: {} }],
+      category_blitz_session_participants: players("sess-r6"),
+      category_blitz_submissions: [
+        makeSubmission({ id: "on-1", round_id: "round-r6", user_id: "u1", venue_id: "venue-alpha", category_index: 2, answer: "Toronto", normalized_answer: "toronto" }),
+        makeSubmission({ id: "on-2", round_id: "round-r6", user_id: "u2", venue_id: "venue-alpha", category_index: 2, answer: "Toronto", normalized_answer: "toronto" }),
+        makeSubmission({ id: "off-1", round_id: "round-r6", user_id: "u1", venue_id: "venue-alpha", category_index: 8, answer: "Tapir", normalized_answer: "tapir" }),
+        makeSubmission({ id: "off-2", round_id: "round-r6", user_id: "u2", venue_id: "venue-alpha", category_index: 8, answer: "Tapir", normalized_answer: "tapir" }),
+        makeSubmission({ id: "off-3", round_id: "round-r6", user_id: "u3", venue_id: "venue-alpha", category_index: 8, answer: "Tapir", normalized_answer: "tapir" }),
+      ],
+      users: [{ id: "u1", points: 0 }, { id: "u2", points: 0 }, { id: "u3", points: 0 }],
+    };
+    mocks.from.mockImplementation(makeFakeDb(state));
+
+    const results = await scoreRound("round-r6");
+
+    const subs = state.category_blitz_submissions;
+    expect(subs.find((s) => s.id === "on-1")?.points_awarded).toBe(2);
+    expect(subs.find((s) => s.id === "on-2")?.points_awarded).toBe(2);
+    for (const id of ["off-1", "off-2", "off-3"]) {
+      const row = subs.find((s) => s.id === id);
+      expect(row?.points_awarded).toBe(0);
+      expect(row?.is_valid).toBe(false);
+      expect(row?.invalid_reason).toBe("not_on_board");
+    }
+    // Totals hold only the on-board points; u3 (off-board only) earned nothing.
+    expect(state.users.find((u) => u.id === "u1")?.points).toBe(2);
+    expect(state.users.find((u) => u.id === "u3")?.points).toBe(0);
+    const totals = state.category_blitz_sessions[0].cumulative_totals as Record<string, number>;
+    expect(totals.u1).toBe(2);
+    expect(totals.u3 ?? 0).toBe(0);
+    expect(results.results).toHaveLength(6);
+    // The off-board answer is never sent to the moderator.
+    const prompts = mocks.anthropicCreate.mock.calls.map((args: unknown[]) => JSON.stringify(args[0]));
+    expect(prompts.some((p: string) => p.includes("Tapir"))).toBe(false);
+  });
+
+  it("standard round, 6 categories: an answer at index 8 scores 0 and is not sent to the judge", async () => {
+    const state: FakeState = {
+      category_blitz_rounds: [makeRound({ id: "round-s6", session_id: "sess-s6", categories: SIX })],
+      category_blitz_sessions: [{ id: "sess-s6", cumulative_totals: {} }],
+      category_blitz_session_participants: players("sess-s6"),
+      category_blitz_submissions: [
+        makeSubmission({ id: "on-s", round_id: "round-s6", user_id: "u1", venue_id: "venue-alpha", category_index: 2, answer: "Toronto", normalized_answer: "toronto" }),
+        makeSubmission({ id: "off-s", round_id: "round-s6", user_id: "u2", venue_id: "venue-alpha", category_index: 8, answer: "Tapir", normalized_answer: "tapir" }),
+      ],
+      users: [{ id: "u1", points: 0 }, { id: "u2", points: 0 }, { id: "u3", points: 0 }],
+    };
+    mocks.from.mockImplementation(makeFakeDb(state));
+
+    await scoreRound("round-s6");
+
+    const subs = state.category_blitz_submissions;
+    expect(subs.find((s) => s.id === "on-s")?.points_awarded).toBe(2);
+    const off = subs.find((s) => s.id === "off-s");
+    expect(off?.points_awarded).toBe(0);
+    expect(off?.is_valid).toBe(false);
+    expect(off?.invalid_reason).toBe("not_on_board");
+    expect(state.users.find((u) => u.id === "u2")?.points).toBe(0);
+    const prompts = mocks.anthropicCreate.mock.calls.map((args: unknown[]) => JSON.stringify(args[0]));
+    expect(prompts.some((p: string) => p.includes("Tapir"))).toBe(false);
+  });
+
+  const activeRound = (categories: string[]): Row =>
+    makeRound({
+      id: "round-live",
+      categories,
+      ends_at: new Date(Date.now() + 30_000).toISOString(),
+    });
+
+  it("submitAnswer rejects index 6 in a 6-category round", async () => {
+    const state: FakeState = { category_blitz_rounds: [activeRound(SIX)], category_blitz_submissions: [] };
+    mocks.from.mockImplementation(makeFakeDb(state));
+
+    await expect(
+      submitAnswer({ roundId: "round-live", userId: "u1", venueId: "venue-alpha", categoryIndex: 6, answer: "Tapir" })
+    ).rejects.toThrow("This category isn't on the board.");
+    expect(state.category_blitz_submissions).toHaveLength(0);
+  });
+
+  it("submitAnswer accepts index 5 in a 6-category round and index 11 in a 12-category round started before the deploy", async () => {
+    const state: FakeState = { category_blitz_rounds: [activeRound(SIX)], category_blitz_submissions: [] };
+    mocks.from.mockImplementation(makeFakeDb(state));
+    const six = await submitAnswer({ roundId: "round-live", userId: "u1", venueId: "venue-alpha", categoryIndex: 5, answer: "Titanic" });
+    expect(six.categoryIndex).toBe(5);
+
+    const oldState: FakeState = { category_blitz_rounds: [activeRound(CATEGORIES)], category_blitz_submissions: [] };
+    mocks.from.mockImplementation(makeFakeDb(oldState));
+    const twelve = await submitAnswer({ roundId: "round-live", userId: "u1", venueId: "venue-alpha", categoryIndex: 11, answer: "Tiger" });
+    expect(twelve.categoryIndex).toBe(11);
+    expect(oldState.category_blitz_submissions).toHaveLength(1);
   });
 });

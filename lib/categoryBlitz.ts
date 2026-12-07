@@ -1234,6 +1234,8 @@ export async function registerSessionPresence(params: {
 
 // ── Submission ────────────────────────────────────────────────────────────────
 
+export const CATEGORY_NOT_ON_BOARD = "This category isn't on the board.";
+
 export async function submitAnswer(params: {
   roundId: string;
   userId: string;
@@ -1248,14 +1250,19 @@ export async function submitAnswer(params: {
   // Validate round is still active.
   const { data: round, error: roundErr } = await supabaseAdmin!
     .from("category_blitz_rounds")
-    .select("id, session_id, status, started_at, ends_at")
+    .select("id, session_id, status, started_at, ends_at, categories")
     .eq("id", roundId)
-    .maybeSingle<{ id: string; session_id: string; status: string; started_at: string; ends_at: string }>();
+    .maybeSingle<{ id: string; session_id: string; status: string; started_at: string; ends_at: string; categories: unknown }>();
 
   if (roundErr || !round) throw new Error("Round not found.");
   if (round.status !== "active") throw new Error("This round is no longer accepting answers.");
   if (new Date(round.ends_at).getTime() + SUBMISSION_GRACE_MS < Date.now()) {
     throw new Error("The round timer has expired.");
+  }
+  // The board is the round's own list, not a constant: a 12-category round
+  // started before the 6-category deploy still takes indices 6–11 (CR1.1, F1).
+  if (!Array.isArray(round.categories) || categoryIndex >= round.categories.length) {
+    throw new Error(CATEGORY_NOT_ON_BOARD);
   }
 
   const trimmed = answer.trim();
@@ -1420,7 +1427,14 @@ export async function scoreRound(roundId: string): Promise<CategoryBlitzRoundRes
     .eq("round_id", roundId);
 
   if (subErr) throw new Error(subErr.message || "Failed to load submissions.");
-  const submissions: SubmissionRow[] = submissionRows ?? [];
+  const categories: string[] = Array.isArray(round.categories) ? round.categories : [];
+  // Only answers for a category on this round's board are scored. Anything else
+  // (a crafted request past the board; submitAnswer rejects it now) is written
+  // 0 points and never reaches the judge, moderator or totals (CR1.1, F1).
+  const allSubmissions: SubmissionRow[] = submissionRows ?? [];
+  const isOnBoard = (s: SubmissionRow) => s.category_index >= 0 && s.category_index < categories.length;
+  const submissions = allSubmissions.filter(isOnBoard);
+  const offBoardIds = allSubmissions.filter((s) => !isOnBoard(s)).map((s) => s.id);
 
   // Group by category_index, then by normalized_answer to find duplicates.
   const byCategory = new Map<number, SubmissionRow[]>();
@@ -1436,8 +1450,6 @@ export async function scoreRound(roundId: string): Promise<CategoryBlitzRoundRes
   for (const sub of submissions) {
     letterOkMap.set(sub.id, answerStartsWithLetter(sub.answer, round.letter));
   }
-
-  const categories: string[] = Array.isArray(round.categories) ? round.categories : [];
 
   // Per-submission scoring verdicts. Both modes fill this identically-shaped
   // array so the persist / award / complete steps below stay mode-agnostic.
@@ -1575,14 +1587,18 @@ export async function scoreRound(roundId: string): Promise<CategoryBlitzRoundRes
   }
 
   // Persist uniqueness, validity, explanation, and points on each submission row.
-  await Promise.all(
-    updates.map(({ id, is_unique, is_valid, invalid_reason, points_awarded }) =>
+  const offBoardUpdate = { is_unique: false, is_valid: false, invalid_reason: "not_on_board", points_awarded: 0 };
+  await Promise.all([
+    ...updates.map(({ id, is_unique, is_valid, invalid_reason, points_awarded }) =>
       supabaseAdmin!
         .from("category_blitz_submissions")
         .update({ is_unique, is_valid, invalid_reason, points_awarded })
         .eq("id", id)
-    )
-  );
+    ),
+    ...(offBoardIds.length > 0
+      ? [supabaseAdmin!.from("category_blitz_submissions").update(offBoardUpdate).in("id", offBoardIds)]
+      : []),
+  ]);
 
   // Tally points per user and award. Attribution uses each submission's OWN
   // venue_id (the player's real venue, set at submit time from the client's
