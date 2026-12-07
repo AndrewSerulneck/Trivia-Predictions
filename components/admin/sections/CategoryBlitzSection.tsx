@@ -259,6 +259,7 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
   // Tracks the schedule's stored duration while editing, so we can warn before
   // silently changing it if the round-count reconstruction doesn't match exactly.
   const [editingOriginalWindowMinutes, setEditingOriginalWindowMinutes] = useState<number | null>(null);
+  const [editingOriginalRounds, setEditingOriginalRounds] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const mountedRef = useRef(true);
 
@@ -306,6 +307,7 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
     setShowForm(false);
     setEditingId(null);
     setEditingOriginalWindowMinutes(null);
+    setEditingOriginalRounds(null);
     setMsg(null);
     resetForm();
   }, [venueId, resetForm]);
@@ -313,6 +315,7 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
   const cancelEdit = useCallback(() => {
     setEditingId(null);
     setEditingOriginalWindowMinutes(null);
+    setEditingOriginalRounds(null);
     setMsg(null);
     resetForm();
   }, [resetForm]);
@@ -323,7 +326,9 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
     setTitle(schedule.title);
     setTimezone(schedule.timezone);
     setStartTime(utcIsoToDatetimeLocalValue(schedule.startTime, schedule.timezone));
-    setRounds(roundsFromWindowMinutes(schedule.windowMinutes));
+    const prefilledRounds = roundsFromWindowMinutes(schedule.windowMinutes);
+    setRounds(prefilledRounds);
+    setEditingOriginalRounds(prefilledRounds);
     setRecurringType(schedule.recurringType ?? "none");
     setRecurringDays(schedule.recurringDays ?? []);
     setEditingOriginalWindowMinutes(schedule.windowMinutes);
@@ -353,7 +358,9 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
   /** Derive the end datetime-local value from start time + round count, in the selected timezone. */
   const computeEndTime = (): string => {
     const startUtcMs = Date.parse(datetimeLocalValueToUtcIso(startTime, timezone));
-    const endUtcIso = new Date(startUtcMs + gameDurationMinutes(rounds) * 60_000).toISOString();
+    const keepStored = editingId != null && editingOriginalWindowMinutes != null && rounds === editingOriginalRounds;
+    const minutes = keepStored ? editingOriginalWindowMinutes : gameDurationMinutes(rounds);
+    const endUtcIso = new Date(startUtcMs + minutes * 60_000).toISOString();
     return utcIsoToDatetimeLocalValue(endUtcIso, timezone);
   };
 
@@ -393,12 +400,11 @@ function SchedulesPanel({ venueId }: { venueId: string }) {
   const handleUpdate = async () => {
     if (!editingId || !validateForm()) return;
 
-    // roundsFromWindowMinutes is a lossy inverse of gameDurationMinutes — if the
-    // stored duration doesn't exactly fit the rounds*3+(rounds-1)*7 formula (e.g.
-    // a schedule from before round-based scheduling existed), saving would
-    // silently reinterpret and change its length. Confirm with the admin first.
+    // roundsFromWindowMinutes is a lossy inverse of gameDurationMinutes, so an
+    // untouched rounds field keeps the stored length; a changed one is confirmed.
     const newWindowMinutes = gameDurationMinutes(rounds);
-    if (editingOriginalWindowMinutes != null && newWindowMinutes !== editingOriginalWindowMinutes) {
+    const roundsChanged = rounds !== editingOriginalRounds;
+    if (editingOriginalWindowMinutes != null && roundsChanged && newWindowMinutes !== editingOriginalWindowMinutes) {
       const proceed = confirm(
         `This schedule's duration will change from ${formatDuration(editingOriginalWindowMinutes)} to ${formatDuration(newWindowMinutes)} to match ${rounds} round${rounds === 1 ? "" : "s"}. Continue?`
       );
