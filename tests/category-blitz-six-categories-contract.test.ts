@@ -108,7 +108,9 @@ describe("Category Blitz: 6 categories, 1 minute", () => {
     expect(sql).toMatch(/alter column round_duration_seconds set default 60/);
     expect(sql).toMatch(/alter column intermission_seconds set default 120/);
     expect(sql).toMatch(/set round_duration_seconds = 60,\s*intermission_seconds = 120/);
-    expect(sql).toMatch(/where venue_id = 'hc-cbz-live'\s*and round_duration_seconds = 180/);
+    expect(sql).toMatch(/where venue_id = 'hc-cbz-live'\s*and round_duration_seconds = 180\s*and intermission_seconds = 180/);
+    // CR1.3 (F5): the undo's guard matches too, so it never resets a hand-set break.
+    expect(read(`supabase/migrations/${file}`)).toMatch(/and round_duration_seconds = 60 and intermission_seconds = 120/);
   });
 
   it("tutorial answers use categories from the board art, and taglines are not text-sm (CR1.2)", () => {

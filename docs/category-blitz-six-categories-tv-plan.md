@@ -1,11 +1,11 @@
 # Category Blitz — 6 categories, 1 minute, big on the TV
 
-**Status (2026-12-06):** Phases 1–3, CR1, CR1.1 and **CR1.2 done** — committed locally on `feat/category-blitz-six-tv`
+**Status (2026-12-06):** Phases 1–3, CR1, CR1.1, CR1.2 and **CR1.3 done** — committed locally on `feat/category-blitz-six-tv`
 (not pushed; migration written, not applied). CR1 found 8 issues (F1–F8, §CR1 findings); CR1.1 fixed F1 (Andrew OK'd
 the CR1 fixes 2026-12-06). Handoffs: `docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`, `…_PHASE_2_HANDOFF.md`,
 `…_PHASE_3_HANDOFF.md`, `…_PHASE_CR1_HANDOFF.md`, `docs/category-blitz-six-categories-tv-plan_PHASE_CR1.1_HANDOFF.md`,
-`docs/category-blitz-six-categories-tv-plan_PHASE_CR1.2_HANDOFF.md`.
-**Next: CR1.3** (migration guard), then CR1.4, then Phase 4 ships the batch.
+`docs/category-blitz-six-categories-tv-plan_PHASE_CR1.2_HANDOFF.md`, `docs/category-blitz-six-categories-tv-plan_PHASE_CR1.3_HANDOFF.md`.
+**Next: CR1.4**, then Phase 4 ships the batch.
 
 ## Summary for Andrew
 
@@ -54,7 +54,7 @@ costing 1.5¢ in all (0.15¢ each). Doubling the round rate is under 1¢ a week 
 | CR1 | Code review of Phases 1–3 (`/code-review high`) — **done 2026-12-06** | **Opus 5.5 / high** | Timing + data change; findings become remedial phases |
 | CR1.1 | F1: reject answers for a category not on the round's board; scoring skips them — **done 2026-12-06** | **Opus 5.5 / high** | Points path and a cheat route; must keep 12-category rounds in progress working |
 | CR1.2 | F2, F3, F6, F8: TV board rows grow instead of overlapping; results rows keep a fixed height; tutorial art; tagline size — **done 2026-12-06** | **Sonnet 5.5 / medium** | Well-specified UI with a screenshot check |
-| CR1.3 | F5: migration guard matches its comment (unapplied file) | **Opus 5.5 / low** | Data change → top model (CLAUDE.md); a one-line SQL edit, so low effort |
+| CR1.3 | F5: migration guard matches its comment (unapplied file) — **done 2026-12-06** | **Opus 5.5 / low** | Data change → top model (CLAUDE.md); a one-line SQL edit, so low effort |
 | CR1.4 | F4: editing a saved schedule keeps its length unless rounds change | **Sonnet 5.5 / medium** | Small form logic in two places, with tests |
 | 4 | Ship: one PR, merge, then apply the data change, check production | **Opus 5.5 / medium** | Production data change whose order matters |
 | 5 | Real-TV legibility check (Andrew at a bar TV; agent prepares and records) | **Sonnet 5.5 / low** | Checklist work; the judgment is Andrew's eyes |

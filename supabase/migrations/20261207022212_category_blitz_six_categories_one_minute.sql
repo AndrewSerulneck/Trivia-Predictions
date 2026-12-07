@@ -10,7 +10,7 @@
 --     alter column intermission_seconds set default 180;
 --   update public.category_blitz_continuous_config
 --     set round_duration_seconds = 180, intermission_seconds = 180, updated_at = now()
---     where venue_id = 'hc-cbz-live' and round_duration_seconds = 60;
+--     where venue_id = 'hc-cbz-live' and round_duration_seconds = 60 and intermission_seconds = 120;
 
 -- Defaults for future override rows match code
 -- (CONTINUOUS_DEFAULT_ROUND_DURATION_SECONDS / _INTERMISSION_SECONDS).
@@ -25,4 +25,5 @@ update public.category_blitz_continuous_config
       intermission_seconds = 120,
       updated_at = now()
   where venue_id = 'hc-cbz-live'
-    and round_duration_seconds = 180;
+    and round_duration_seconds = 180
+    and intermission_seconds = 180;
