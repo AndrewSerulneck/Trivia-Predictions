@@ -71,8 +71,8 @@ describe("Category Blitz venue screen components", () => {
       React.createElement(CategoryBlitzIntermissionScreen, { state, nowMs: state.updatedAt })
     );
 
-    expect(html).toContain("Next round up");
-    expect(html).toContain("Starting in");
+    expect(html).toContain("Next round");
+    expect(html).not.toContain("Starting in");
     expect(html).toContain("casey");
     expect(html).toContain("30");
     expect(html).toContain("morgan");
@@ -90,7 +90,6 @@ describe("Category Blitz venue screen components", () => {
     );
 
     expect(html).toContain("Round results");
-    expect(html).toContain("Category Blitz");
     expect(html).toContain("casey");
     expect(html).toContain("44");
   });

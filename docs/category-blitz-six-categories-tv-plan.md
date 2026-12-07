@@ -1,8 +1,9 @@
 # Category Blitz — 6 categories, 1 minute, big on the TV
 
-**Status (2026-12-06):** Phases 1–2 done — committed locally on `feat/category-blitz-six-tv` (not pushed; migration
+**Status (2026-12-06):** Phases 1–3 done — committed locally on `feat/category-blitz-six-tv` (not pushed; migration
 written, not applied). Handoffs: `docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`,
-`docs/category-blitz-six-categories-tv-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (TV results / break screen).
+`docs/category-blitz-six-categories-tv-plan_PHASE_2_HANDOFF.md`, `docs/category-blitz-six-categories-tv-plan_PHASE_3_HANDOFF.md`.
+**Next: CR1** (code review of Phases 1–3).
 
 ## Summary for Andrew
 
