@@ -1,9 +1,11 @@
 # Category Blitz — 6 categories, 1 minute, big on the TV
 
-**Status (2026-12-06):** Phases 1–3 done — committed locally on `feat/category-blitz-six-tv` (not pushed; migration
-written, not applied). Handoffs: `docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`,
-`docs/category-blitz-six-categories-tv-plan_PHASE_2_HANDOFF.md`, `docs/category-blitz-six-categories-tv-plan_PHASE_3_HANDOFF.md`.
-**Next: CR1** (code review of Phases 1–3).
+**Status (2026-12-06):** Phases 1–3 and CR1 done — committed locally on `feat/category-blitz-six-tv` (not pushed;
+migration written, not applied). CR1 found 8 issues (F1–F8, §CR1 findings) → remedial phases **CR1.1–CR1.4, awaiting
+Andrew's OK**. CR1.1 (F1, extra points) must land before Phase 4 ships. Handoffs:
+`docs/category-blitz-six-categories-tv-plan_PHASE_1_HANDOFF.md`, `…_PHASE_2_HANDOFF.md`, `…_PHASE_3_HANDOFF.md`,
+`docs/category-blitz-six-categories-tv-plan_PHASE_CR1_HANDOFF.md`.
+**Next: CR1.1** (reject answers for categories not on the board), once Andrew OKs.
 
 ## Summary for Andrew
 
@@ -49,7 +51,11 @@ costing 1.5¢ in all (0.15¢ each). Doubling the round rate is under 1¢ a week 
 | 1 | Game rules: 6 categories, 60 s, D2 break; phone count + copy; migration (not applied yet) | **Opus 5.5 / high** | Shared engine, timing, scoring, live data row; must not break a round in progress |
 | 2 | TV round board: 6 categories, ~2× larger, quiet chrome — **done 2026-12-06** | **Sonnet 5.5 / high** | Well-specified UI, but visual judgment, animation and fit rules on a shared screen |
 | 3 | TV results / break screen: larger, top 5 only | **Sonnet 5.5 / medium** | Well-specified UI in one component |
-| CR1 | Code review of Phases 1–3 (`/code-review high`) | **Opus 5.5 / high** | Timing + data change; findings become remedial phases |
+| CR1 | Code review of Phases 1–3 (`/code-review high`) — **done 2026-12-06** | **Opus 5.5 / high** | Timing + data change; findings become remedial phases |
+| CR1.1 | F1: reject answers for a category not on the round's board; scoring skips them | **Opus 5.5 / high** | Points path and a cheat route; must keep 12-category rounds in progress working |
+| CR1.2 | F2, F3, F6, F8: TV board rows grow instead of overlapping; results rows keep a fixed height; tutorial art; tagline size | **Sonnet 5.5 / medium** | Well-specified UI with a screenshot check |
+| CR1.3 | F5: migration guard matches its comment (unapplied file) | **Opus 5.5 / low** | Data change → top model (CLAUDE.md); a one-line SQL edit, so low effort |
+| CR1.4 | F4: editing a saved schedule keeps its length unless rounds change | **Sonnet 5.5 / medium** | Small form logic in two places, with tests |
 | 4 | Ship: one PR, merge, then apply the data change, check production | **Opus 5.5 / medium** | Production data change whose order matters |
 | 5 | Real-TV legibility check (Andrew at a bar TV; agent prepares and records) | **Sonnet 5.5 / low** | Checklist work; the judgment is Andrew's eyes |
 | 6 | Close-out: standing rules, CLAUDE.md row text, memory | **Haiku 5.5 / low** | Docs only |
@@ -147,6 +153,81 @@ that a viewer can't read at distance. Same screenshot stop condition as Phase 2,
 continuous engine's next-round timing with the new interval, TV fit. Each finding becomes a remedial phase here
 (CR1.1, …) per CLAUDE.md; doing them waits for Andrew's OK unless it's a live-harm finding.
 
+#### CR1 findings (2026-12-06, `/code-review high` on `origin/main..0d3b4e5d`, each checked by hand)
+
+Nothing here is live: the branch isn't pushed, so no finding is causing harm today. The focus items came out clean:
+a round in progress across the deploy keeps its stored `ends_at`; the next round starts `scoredAt + intermission`
+(`lib/categoryBlitzShared.ts:150`), so the migration landing mid-round gives that round its old length and then a
+120 s break; the reveal gap is Phase 1's (≈1.1 s cascade + the die).
+
+| # | Finding | File:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | Answers for a category that isn't on the board are saved and scored. The route allows `categoryIndex` 0–11; a round now has 6 (0–5). `scoreRound` scores every submission, labelling a missing category `Category N`. | `app/api/category-blitz/rounds/[id]/submit/route.ts:27`, `lib/categoryBlitz.ts:1237`, `:1485`, `:1543`, `:1569` | Introduced (Phase 1: indices 6–11 were real categories before) | **High** (wrong points, needs a crafted request) | In a Majority Rules (reverse) round a player POSTs answers for indices 6–11; each safe answer on the letter earns `reverseRoundPoints` plus alliteration, into the session total and challenge points. In standard rounds a missing judge verdict defaults to valid (`verdict?.valid ?? true`). | `submitAnswer` selects `categories` and throws "This category isn't on the board." when `categoryIndex >= round.categories.length` (route maps it to 400); `scoreRound` gives 0 points and `is_valid=false` to any submission whose index has no category. The route's 0–11 check stays as a cheap outer bound. | CR1.1 |
+| F2 | TV board rows are a fixed `minmax(0,1fr)` share of the height, so a row that wraps to 3 lines overlaps the next row, and `AutoScaleToFit` never sees an overflow to shrink. | `components/venue-screen/TvLetterReveal.tsx:242` | Introduced (Phase 2) | Low (no pool name is that long today: longest is 40 chars → 2 lines, ~10 px spare per Phase 2) | A future category over ~60 chars, or a Fire TV webview rendering Nunito wider (fallback font), wraps a 40-char name to 3 lines; the text spills over the row below. | Rows `minmax(min-content, 1fr)` (or `auto` with the ol `flex-1`) so a tall row makes the grid taller and `AutoScaleToFit` shrinks the whole board; add a pool contract test that no `category-pool.json` text exceeds 45 chars. | CR1.2 |
+| F3 | With fewer than 5 players the results rows stretch to fill the panel (`flex-1` on each row). | `components/venue-screen/TvBlitzResults.tsx:256` | Introduced (Phase 3) | Medium (small bars are the common case: ≈2.3 rounds a day) | 1 player → one card ~1100 canvas px tall; 2 players → two ~550 px cards. | Each row `flex: 0 0 auto` with `height: (panel − 4 × rowGap) / 5` from `RESULTS_BOARD` (export a `rowHeight`), so 1–5 rows keep the 5-row size, top-aligned. | CR1.2 |
+| F4 | Editing a saved Category Blitz schedule prefills rounds from the stored window under the new 1 + 2 min timing, and saving rewrites the window. The owner flow has no confirm (admin has one). | `lib/categoryBlitzShared.ts:268`, `lib/ownerScheduleForm.ts:215`, `components/admin/sections/CategoryBlitzSection.tsx:326`, `:397` (stale `rounds*3+(rounds-1)*7` comment) | Introduced (Phase 1 timing) | Low (production, 2026-12-06: all 31 `category_blitz_schedules` rows are `is_active=false`) | A partner reopens a saved 3-round, 15-minute schedule: the form shows 6 rounds; saving untouched writes 16 minutes. | Keep the stored `windowMinutes` when the rounds field is unchanged from its prefill (owner `scheduleFormStateFromSchedule` carries `originalRounds` + `originalWindowMinutes`; save uses the original window when `rounds === originalRounds`); same in admin `handleUpdate`; fix the stale comment. | CR1.4 |
+| F5 | The migration says hand-set values are left alone, but its guard checks only `round_duration_seconds = 180`, so a hand-set `intermission_seconds` would be overwritten. | `supabase/migrations/20261207022212_category_blitz_six_categories_one_minute.sql:25` | Introduced (Phase 1) | Nit (production row is 180 / 180 today, the only row in the table) | Someone sets the global room's break to 300 s before Phase 4; the migration silently resets it to 120. | Add `and intermission_seconds = 180` to the `where`. The file is unapplied and unpushed, so edit it in place. | CR1.3 |
+| F6 | Tutorial answering art still shows "Musician: Adele"; the board art beside it now ends in Sport. | `components/venue/CategoryBlitzTutorialArt.tsx:29` | Introduced (Phase 1) | Nit | How-to-play card 2 shows Sport, card 3 shows Musician. | Last `CB_ANSWERS` entry → `{ cat: "Sport", val: "Archery", … }`. | CR1.2 |
+| F7 | The letter slam's centre uses a hard-coded `PANEL_HEIGHT = 1188` (header assumed 108 canvas px). | `components/venue-screen/TvLetterReveal.tsx:79` | Introduced (Phase 2, by design) | Nit — **plausible, unverified** | If the compact header renders taller/shorter on a Fire TV webview, the slam starts off-centre from its rings. | No phase: add "letter slam lands centred" to Phase 5's real-TV checklist; fix only if seen. | — (Phase 5) |
+| F8 | The tagline lines this branch edited keep `text-sm`, which CLAUDE.md bans inside a venue game. | `components/category-blitz/CategoryBlitzGame.tsx:696`, `:818` | Pre-existing class on lines this branch edited | Nit | Tagline renders larger than intended in the venue game. | `text-sm` → `text-footnote` on both lines. | CR1.2 |
+
+#### Phase details — CR1.1 (Opus 5.5 / high): answers only for categories on the board
+
+**Test first (must fail before the fix):** in `tests/lib.category-blitz-score-round.test.ts`, seed a 6-category
+reverse round with a submission at `category_index: 8` (safe, on the letter) and one at index 2; after `scoreRound`
+the index-8 row has `points_awarded: 0` and adds nothing to the session total, index 2 scores as today. Same for a
+standard round (index 8 → 0, not sent to the judge). Add a `submitAnswer` test (fake builder needs `upsert`, or a
+route test in `tests/api.category-blitz-*`): 6-category round + index 6 → rejected 400; a **12-category round** (one
+started before the deploy) + index 11 → accepted.
+1. `lib/categoryBlitz.ts` `submitAnswer` (~1249): add `categories` to the round select; after the status checks,
+   `if (!Array.isArray(round.categories) || categoryIndex >= round.categories.length) throw new Error("This category isn't on the board.");`
+2. `app/api/category-blitz/rounds/[id]/submit/route.ts`: map that message to 400 (the status ladder at ~73). Keep the
+   0–11 check.
+3. `scoreRound` (~1425): drop submissions with no `categories[sub.category_index]` from `byCategory`, moderation and
+   validation, and write them `is_unique=false, is_valid=false, invalid_reason='not_on_board', points_awarded=0`.
+   Check `submissionReason` / the results reader handle that reason (or reuse an existing reason).
+4. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit "CR1.1 (F1)". Handoff `…_PHASE_CR1.1_HANDOFF.md`.
+
+#### Phase details — CR1.2 (Sonnet 5.5 / medium): TV fit and small copy fixes
+
+**Tests first:** `tests/venue-screen-category-blitz-results-contract.test.ts` pins that rows don't use `flex-1`
+and `RESULTS_BOARD` exports a fixed row height (fails today); a new `tests/category-blitz-pool-length-contract.test.ts`
+pins every `category-pool.json` `text` ≤ 45 chars; `tests/venue-screen-category-blitz-board-contract.test.ts` pins
+that the rows template isn't `minmax(0, 1fr)`; the six-categories contract test pins the tutorial answers' categories
+are a subset of `CB_CATEGORIES` and no `text-sm` on the tagline lines.
+1. F3 `TvBlitzResults.tsx`: fixed-height rows (see table), board top-aligned.
+2. F2 `TvLetterReveal.tsx`: `gridTemplateRows` → `repeat(n, minmax(min-content, 1fr))`; confirm a forced
+   3-line row (a 70-char fixture) now shrinks the board via `AutoScaleToFit` instead of overlapping.
+3. F6 tutorial art; F8 `text-footnote`.
+4. Screenshot loop from a scratchpad clone with mocked routes (Phase 2 handoff §6 / Phase 3 handoff §6 describe the
+   scripts): results with 1, 2 and 5 players; board with the six longest names and with a 70-char fixture; 1920×1080
+   and 1280×720. Pass: rows don't stretch; nothing overlaps; fit = 1 for real names. Never Andrew's :3000, never the
+   shared DB.
+5. Tests, lint, tsc; commit "CR1.2 (F2, F3, F6, F8)"; handoff.
+
+#### Phase details — CR1.3 (Opus 5.5 / low): migration guard
+
+**Test first:** extend `tests/category-blitz-six-categories-contract.test.ts` to read the migration file and require
+`intermission_seconds = 180` in the update's `where` (fails today). Then add `and intermission_seconds = 180` to
+`supabase/migrations/20261207022212_category_blitz_six_categories_one_minute.sql` and make the undo SQL's guard
+match (`… and round_duration_seconds = 60 and intermission_seconds = 120`). It is unapplied: confirm with
+`supabase migration list` that it is still local-only before editing; if it has been applied, write a new migration
+instead. Do not apply it (Phase 4 does). Commit "CR1.3 (F5)".
+
+#### Phase details — CR1.4 (Sonnet 5.5 / medium): schedule edit keeps its length
+
+**Test first:** in `tests/lib.category-blitz-schedules.test.ts` (or a new `tests/lib.owner-schedule-form.test.ts`),
+a Category Blitz schedule with `windowMinutes: 15` → `scheduleFormStateFromSchedule` then the save payload with
+rounds untouched keeps `windowMinutes: 15` (fails today: 16). Changing rounds to 2 → `gameDurationMinutes(2)` = 4.
+1. `lib/ownerScheduleForm.ts`: carry `originalRounds` and `originalWindowMinutes` in the edit state; the save path
+   (find where `durationMinutesFor` / `gameDurationMinutes` builds the window) uses the original window when
+   `rounds === originalRounds`.
+2. `components/admin/sections/CategoryBlitzSection.tsx` `handleUpdate` (~393): same rule (skip the confirm when
+   rounds are unchanged); fix the stale comment at ~397.
+3. Tests, lint, tsc; commit "CR1.4 (F4)"; handoff.
+
+CR1.1–CR1.4 are one batch with Phases 1–3: push once after them (Phase 4).
+
 ### Phase 4 — Ship (Opus 5.5 / medium)
 
 1. Push `feat/category-blitz-six-tv`, open one PR, `gh pr checks <n> --watch`, merge when green.
@@ -160,7 +241,8 @@ continuous engine's next-round timing with the new interval, TV fit. Each findin
 
 Use `docs/tv-display-physical-device-checklist.md`. Devices: Fire TV app on Fire OS and on Vega, and the Display
 URL in a TV browser. Andrew reads the board from the back of the room (~20–25 ft) during a live round and the
-results screen. Pass = every category and the timer readable without squinting. Anything unreadable becomes a
+results screen. Pass = every category and the timer readable without squinting, and the letter slam lands centred
+on its rings (CR1 F7). Anything unreadable becomes a
 Phase 5.x fix with the measured distance.
 
 ### Phase 6 — Close-out (Haiku 5.5 / low)
