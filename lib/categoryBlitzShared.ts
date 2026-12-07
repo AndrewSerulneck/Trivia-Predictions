@@ -52,11 +52,20 @@ const channelHash = (input: string): string => fnv1aHash(input).toString(36);
 export const categoryBlitzChannelName = (venueId: string): string =>
   `category-blitz-session:${channelHash(venueId)}`;
 
+/**
+ * Categories drawn per round (D1, docs/category-blitz-six-categories-tv-plan.md).
+ * A letter stays usable only with the index's full `setSize` (12) vetted
+ * categories (D3); a round draws this many of them. Clients size the board from
+ * the round's own `categories.length`, never from this constant, so a round
+ * started under an older count still renders.
+ */
+export const ROUND_CATEGORY_COUNT = 6;
+
 /** Seconds of active play per round. */
-export const ROUND_DURATION_SECONDS = 180;
+export const ROUND_DURATION_SECONDS = 60;
 
 /** Seconds between one round's start and the next (play time + intermission). */
-export const ROUND_INTERVAL_SECONDS = 360;
+export const ROUND_INTERVAL_SECONDS = 180;
 
 /** Seconds of intermission between rounds (derived, not a separate source of truth). */
 export const INTERMISSION_SECONDS = ROUND_INTERVAL_SECONDS - ROUND_DURATION_SECONDS;

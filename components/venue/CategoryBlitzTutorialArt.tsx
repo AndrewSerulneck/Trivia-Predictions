@@ -17,13 +17,7 @@ const CB_CATEGORIES = [
   "Color",
   "Food",
   "Movie",
-  "Musician",
-  "Name",
   "Sport",
-  "TV Show",
-  "Vehicle",
-  "Video Game",
-  "Website",
 ] as const;
 
 const CB_ANSWERS = [
@@ -64,7 +58,7 @@ const BoardArt = () => (
     </div>
     <div className="flex items-center justify-center">
       <span className="rounded-full border border-pink-300/30 bg-pink-500/10 px-3 py-1 text-caption font-semibold text-pink-200/80">
-        3:00 to fill all 12
+        1:00 to fill all 6
       </span>
     </div>
   </div>
@@ -150,7 +144,7 @@ const TimerArt = () => (
       </div>
     </div>
     <span className="rounded-xl border-2 border-amber-300/60 bg-black/30 px-4 py-1 font-mono text-3xl font-black text-amber-100 [text-shadow:0_0_14px_rgba(251,191,36,0.45)]">
-      3:00
+      1:00
     </span>
   </div>
 );

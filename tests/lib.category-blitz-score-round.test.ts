@@ -416,3 +416,38 @@ describe("scoreRound — alliteration bonus (+1, both modes)", () => {
     expect(results.totals.find((t) => t.userId === "u1")?.points).toBe(4);
   });
 });
+
+// docs/category-blitz-six-categories-tv-plan.md Phase 1: rounds now draw 6
+// categories in 60 s, but a round started before that deploy (12 categories,
+// 180 s — makeRound's defaults) must still score every category it has.
+describe("scoreRound — a 12-category round from before the 6-category deploy", () => {
+  it("scores an answer in its 12th category and returns all 12 categories", async () => {
+    const state: FakeState = {
+      category_blitz_rounds: [makeRound({ id: "round-old", session_id: "sess-old" })],
+      category_blitz_sessions: [{ id: "sess-old", cumulative_totals: {} }],
+      category_blitz_session_participants: [
+        { session_id: "sess-old", user_id: "u1", venue_id: ROOM_VENUE_ID },
+        { session_id: "sess-old", user_id: "u2", venue_id: ROOM_VENUE_ID },
+        { session_id: "sess-old", user_id: "u3", venue_id: ROOM_VENUE_ID },
+      ],
+      category_blitz_submissions: [
+        makeSubmission({ id: "old-1", round_id: "round-old", user_id: "u1", venue_id: "venue-alpha", category_index: 11, answer: "Tiger", normalized_answer: "tiger" }),
+        makeSubmission({ id: "old-2", round_id: "round-old", user_id: "u2", venue_id: "venue-alpha", category_index: 11, answer: "Turtle", normalized_answer: "turtle" }),
+        makeSubmission({ id: "old-3", round_id: "round-old", user_id: "u3", venue_id: "venue-alpha", category_index: 0, answer: "Toad", normalized_answer: "toad" }),
+      ],
+      users: [
+        { id: "u1", points: 0 },
+        { id: "u2", points: 0 },
+        { id: "u3", points: 0 },
+      ],
+    };
+    mocks.from.mockImplementation(makeFakeDb(state));
+
+    const results = await scoreRound("round-old");
+
+    expect(results.results).toHaveLength(12);
+    expect(state.category_blitz_submissions.find((s) => s.id === "old-1")?.points_awarded).toBe(2);
+    expect(state.category_blitz_submissions.find((s) => s.id === "old-2")?.points_awarded).toBe(2);
+    expect(results.results[11].answers.map((a) => a.userId).sort()).toEqual(["u1", "u2"]);
+  });
+});

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { datetimeLocalValueToUtcIso, utcIsoToDatetimeLocalValue } from "@/lib/categoryBlitzScheduleTime";
-import { gameDurationMinutes, isContinuousDefaultEnabled, roundsFromWindowMinutes } from "@/lib/categoryBlitzShared";
+import { INTERMISSION_SECONDS, ROUND_DURATION_SECONDS, gameDurationMinutes, isContinuousDefaultEnabled, roundsFromWindowMinutes } from "@/lib/categoryBlitzShared";
 import type { Venue, CategoryBlitzSchedule, CategoryBlitzSession, CategoryBlitzRecurringType } from "@/types";
 
 const TIMEZONES = [
@@ -753,7 +753,7 @@ function ScheduleEditor({
         <div className="sm:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
           <p className="text-xs font-semibold text-emerald-800">
             {safeRounds} round{safeRounds === 1 ? "" : "s"} · {formatDuration(durationMinutes)} total
-            {safeRounds > 1 ? ` (3 min/round, 7 min between rounds)` : ""}
+            {safeRounds > 1 ? ` (${ROUND_DURATION_SECONDS / 60} min/round, ${INTERMISSION_SECONDS / 60} min between rounds)` : ""}
           </p>
           {endsAtLabel ? (
             <p className="mt-0.5 text-caption text-emerald-700">Game will end at {endsAtLabel} ({timezone})</p>

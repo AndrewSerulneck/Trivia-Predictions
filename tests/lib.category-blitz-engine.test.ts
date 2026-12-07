@@ -262,7 +262,7 @@ describe("Category Blitz recurring schedule engine", () => {
   // docs/category-blitz-letter-die-plan.md Phase 12.1b: the cron's "does another
   // round fit?" is the shared roundFitsWindow at the session's own round length,
   // like driveVenueCategoryBlitz. Two minutes before the window ends (00:00Z), a
-  // 30 s test-mode round fits and a 180 s round doesn't. A round still in play
+  // 30 s test-mode round fits; 45 s before it, a 60 s round doesn't. A round still in play
   // means the engine stops right after reading it, so the latest-round read is
   // the sign the fit check passed.
   it("12.1b a test-mode session is judged at the test-mode round length", async () => {
@@ -276,12 +276,12 @@ describe("Category Blitz recurring schedule engine", () => {
     expect(mocks.latestRoundReads).toBe(1);
   });
 
-  it("12.1b a real session two minutes before the end: no room for a 180 s round", async () => {
+  it("12.1b a real session 45 s before the end: no room for a 60 s round", async () => {
     mocks.listAllActiveSchedules.mockResolvedValue([makeSchedule()]);
     mocks.activeSessionsByVenue.set("venue-1", makeSession({ status: "active", test_mode: false }));
-    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:57:50.000Z", scored_at: null };
+    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:59:05.000Z", scored_at: null };
 
-    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:58:00.000Z"));
+    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:15.000Z"));
 
     expect(result.errors).toEqual([]);
     expect(result.started).toEqual([]);
@@ -321,9 +321,9 @@ describe("Category Blitz recurring schedule engine", () => {
   it("13.4 an extended window: no round that would run past the frozen end", async () => {
     mocks.listAllActiveSchedules.mockResolvedValue([makeSchedule({ windowMinutes: 90 })]);
     mocks.activeSessionsByVenue.set("venue-1", makeSession({ status: "active", scheduled_end_at: "2026-07-02T00:00:00.000Z" }));
-    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:58:50.000Z", scored_at: null };
+    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:59:20.000Z", scored_at: null };
 
-    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:00.000Z"));
+    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:30.000Z"));
 
     expect(result.errors).toEqual([]);
     expect(result.started).toEqual([]);
@@ -333,9 +333,9 @@ describe("Category Blitz recurring schedule engine", () => {
   it("13.4 a shortened window: the live end still wins", async () => {
     mocks.listAllActiveSchedules.mockResolvedValue([makeSchedule()]);
     mocks.activeSessionsByVenue.set("venue-1", makeSession({ status: "active", scheduled_end_at: "2026-07-02T00:30:00.000Z" }));
-    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:58:50.000Z", scored_at: null };
+    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:59:20.000Z", scored_at: null };
 
-    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:00.000Z"));
+    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:30.000Z"));
 
     expect(result.errors).toEqual([]);
     expect(mocks.latestRoundReads).toBe(0);
@@ -344,9 +344,9 @@ describe("Category Blitz recurring schedule engine", () => {
   it("13.4 no frozen end: the live end only", async () => {
     mocks.listAllActiveSchedules.mockResolvedValue([makeSchedule({ windowMinutes: 90 })]);
     mocks.activeSessionsByVenue.set("venue-1", makeSession({ status: "active", scheduled_end_at: null }));
-    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:58:50.000Z", scored_at: null };
+    mocks.latestRound = { status: "active", started_at: "2026-07-01T23:59:20.000Z", scored_at: null };
 
-    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:00.000Z"));
+    const result = await runCategoryBlitzEngine(new Date("2026-07-01T23:59:30.000Z"));
 
     expect(result.errors).toEqual([]);
     expect(mocks.latestRoundReads).toBe(1);

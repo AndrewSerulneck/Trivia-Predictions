@@ -341,7 +341,7 @@ const DevAnimationPanel = () => {
             )}
 
             {demo === "submitLock" && (
-              <SubmitLockAnimation answersCount={4} onComplete={() => undefined} />
+              <SubmitLockAnimation answersCount={4} maxRows={6} onComplete={() => undefined} />
             )}
 
             {demo === "timerUrgency" && (
