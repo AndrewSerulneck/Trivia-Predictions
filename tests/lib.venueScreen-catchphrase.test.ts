@@ -376,6 +376,7 @@ describe("contract: the TV only peeks and only listens (sleep rule, D1)", () => 
       "components/venue-screen/VenueScreenClient.tsx",
       "components/venue-screen/useCatchphraseTvChannel.ts",
       "components/venue-screen/CatchphraseScreen.tsx",
+      "components/venue-screen/TvCatchphraseBoard.tsx",
       "lib/venueScreenCatchphrase.ts",
     ]) {
       const src = read(path);

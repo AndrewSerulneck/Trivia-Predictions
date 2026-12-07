@@ -151,7 +151,76 @@ const FINAL_LEADERBOARD = [
   { rank: 6, username: "Riley", points: 10 },
 ];
 
+// Catchphrase at its content limits (20 letters, an 11-letter word, 5 words). Made-up phrases only (public repo).
+function catchphraseState({ phrase, phase = "open", winnerName = null, standings = [] }) {
+  let next = 0;
+  const letters = phrase.replace(/[^a-z]/gi, "").toUpperCase();
+  const layout = phrase.split(" ").map((word) => ({
+    word: [...word].map((ch) => (/[a-z]/i.test(ch) ? { kind: "letter", i: next++ } : { kind: "punct", ch })),
+  }));
+  const open = phase === "open";
+  const now = Date.now();
+  return {
+    ok: true,
+    mode: "catchphrase",
+    venue: VENUE,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: null,
+    catchphrase: {
+      phase,
+      phaseEndsAtMs: now + 8_000,
+      live: true,
+      matchId: "verify-match",
+      puzzlesPerMatch: 5,
+      puzzle: {
+        id: "verify-puzzle",
+        index: 5,
+        category: "Around the House",
+        layout,
+        letterCount: letters.length,
+        startedAtMs: now - 2_000,
+        endsAtMs: now + 200_000,
+        revealIntervalMs: 10_000,
+        status: open ? "open" : "solved",
+        step: letters.length,
+        revealed: [...letters].map((letter, position) => ({ position, letter })),
+        cluesAtClose: open ? null : 6,
+        phrase: open ? null : phrase,
+        closedAtMs: open ? null : now,
+        winner: winnerName ? { name: winnerName, isMe: false, points: 24, hiddenAtSolve: 14 } : null,
+      },
+      standings,
+      viewer: null,
+      realtimeChannel: "catchphrase:verify",
+      serverNowMs: now,
+    },
+    updatedAt: now,
+  };
+}
+
+const CATCHPHRASE_FIXTURES = [
+  { name: "catchphrase:three-lines", marker: "Nextletter", state: catchphraseState({ phrase: "Wobbled Pretend Gizmos" }) },
+  { name: "catchphrase:longest-word", marker: "Nextletter", state: catchphraseState({ phrase: "Marshmallow-y Ox & Ax!" }) },
+  { name: "catchphrase:five-words", marker: "Nextletter", state: catchphraseState({ phrase: "Gigantic, Odd: Tin Elk Pans?" }) },
+  {
+    name: "catchphrase:solved-long-name",
+    marker: "gotit",
+    state: catchphraseState({ phrase: "Wobbled Pretend Gizmos", phase: "hold", winnerName: "AnExtraordinarilyLongUsernameThatGoesOn" }),
+  },
+  {
+    name: "catchphrase:standings-ten",
+    marker: "Standings",
+    state: catchphraseState({
+      phrase: "Wobbled Pretend Gizmos",
+      phase: "standings",
+      standings: Array.from({ length: 10 }, (_, i) => ({ name: `AVeryLongPlayerName_${i}`, solves: 1, points: 100 - i, isMe: false })),
+    }),
+  },
+].map((fixture) => ({ ...fixture, debugMode: "catchphrase", clearOfQr: true }));
+
 const FIXTURES = [
+  ...CATCHPHRASE_FIXTURES,
   {
     name: "idle",
     debugMode: "idle",
@@ -372,6 +441,25 @@ async function measureOverflow(page, slack) {
   );
 }
 
+// Nothing with words or a tile may reach into the corner "Get the app" dock.
+async function underQr(page) {
+  return page.evaluate(() => {
+    const dock = document.querySelector('[data-testid="tv-app-dock"]');
+    if (!dock) return "no QR on screen";
+    const qr = dock.getBoundingClientRect();
+    const content = document.querySelectorAll(
+      'main.bg-slate-950 [data-tile], main.bg-slate-950 section p, main.bg-slate-950 section li, [data-testid="tv-catchphrase-ring"]'
+    );
+    for (const el of content) {
+      const r = el.getBoundingClientRect();
+      if (r.right > qr.left && r.left < qr.right && r.bottom > qr.top && r.top < qr.bottom) {
+        return (el.textContent || el.tagName).trim().slice(0, 60);
+      }
+    }
+    return null;
+  });
+}
+
 async function run() {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT } });
@@ -429,6 +517,9 @@ async function run() {
             ? ` — worst offender <${result.worst.tag} class="${result.worst.className}"> "${result.worst.text}" (overRight=${result.worst.overRight}px overBottom=${result.worst.overBottom}px)`
             : "")
       );
+    } else if (fixture.clearOfQr && (await underQr(page))) {
+      failures += 1;
+      console.error(`[FAIL] ${fixture.name}: under the QR: ${await underQr(page)}`);
     } else {
       console.log(`[OK] ${fixture.name}`);
     }

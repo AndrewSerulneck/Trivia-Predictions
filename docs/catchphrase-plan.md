@@ -1,9 +1,9 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–3 and 4.1 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–4.2 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_4.1_HANDOFF.md`. **Next: Phase 4.2** (TV visuals); **C1 done**, 400 puzzles awaiting
+`docs/catchphrase-plan_PHASE_4.2_HANDOFF.md`. **Next: Phase 5** (venue integration); **C1 done**, 400 puzzles awaiting
 Andrew's review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -369,6 +369,13 @@ Phase 7.
   phrase + points); unsolved answer card; 30 s match standings; join QR (`AppDownloadQr` / join QR per existing TV
   slides). Inline styles allowed only here (CLAUDE.md exception). Reduce motion respected. Run
   `npm run test:venue-screen-overflow` on long phrases.
+
+**As built (Phase 4.2):** `CatchphraseScreen.tsx` + `TvCatchphraseBoard.tsx`, drawn at the stage's own size with
+`AutoScaleToFit` (no `TvSlideCanvas`). The full board is the answer, so the winner card says only "<name> got it +N" and
+an unsolved one "No one got it". The "Get the app" QR (`TvAppCorner`) is on every Catchphrase screen (puzzle, card,
+standings), twinkles off; the D16 list in the display plan says so. Tile flips are the phone's CSS keyframe, gated by
+`useFxMoment("catchphrase:<puzzle>:<letters>")`: a framer entrance is cancelled by `ScreenTransition`'s
+`initial={false}`. The winner confetti ends above the QR.
 
 ## Phase 5 — Venue integration (Sonnet 5.5 / high)
 

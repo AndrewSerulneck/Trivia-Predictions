@@ -420,9 +420,11 @@ export function VenueScreenClient({
   });
   const transitionKey = getScreenTransitionKey(state);
   // D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
-  // a reveal). The round break caps its list at seven rows and the final strip ends above the QR (checked at 1920×1080).
+  // a reveal), and on every Catchphrase screen, so a newcomer can join the puzzle in play. The round break caps its list
+  // at seven rows, the final strip ends above the QR, and Catchphrase keeps its bottom-right band empty.
   const showsCornerQr =
-    state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final");
+    state.mode === "catchphrase" ||
+    (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
   const screenTransform =
     state.mode === "idle" ||
     state.mode === "squares" ||
@@ -464,7 +466,7 @@ export function VenueScreenClient({
               ) : null}
               {state.mode === "catchphrase" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  <CatchphraseScreen state={state} accent={theme.accent} />
+                  <CatchphraseScreen state={state} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "squares" ? (
