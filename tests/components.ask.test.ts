@@ -276,7 +276,7 @@ describe("every ten", () => {
     fireEvent.click(burst() as HTMLElement);
     expect(burst()).toBeNull();
     serve("next", sitting(201));
-    fireEvent.click(button("10 more"));
+    fireEvent.click(button("Answer 10 more questions!"));
     await pass(0);
     expect(heading()).toBe("Question 201?");
     expect(screen.getByText("1 of 10")).toBeTruthy();
@@ -291,7 +291,7 @@ describe("every ten", () => {
     await pass(1_500);
     expect(burst()).toBeNull();
     serve("next", "lost", sitting(201, 2, 0));
-    fireEvent.click(button("10 more"));
+    fireEvent.click(button("Answer 10 more questions!"));
     await pass(0);
     fireEvent.click(button("Try again"));
     await pass(0);
