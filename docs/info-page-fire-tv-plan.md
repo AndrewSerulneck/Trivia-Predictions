@@ -1,9 +1,9 @@
 # /info page: lead with Fire TV — plan
 
-**Status:** Plan written 2026-12-06. Andrew answered the four setup questions (D1–D4). **Phase 1 done 2026-12-06**
-(committed locally on `feat/info-fire-tv`, not pushed) — handoff `docs/info-page-fire-tv-plan_PHASE_1_HANDOFF.md`.
-**Next: Phase 2**, which still needs Andrew's OK of the draft copy below (or his edits). Handoff notes go next to this
-file as `docs/info-page-fire-tv-plan_PHASE_<N>_HANDOFF.md`.
+**Status:** Plan written 2026-12-06. Andrew answered the four setup questions (D1–D4) and OK'd the draft copy
+(2026-12-06). **Phase 1 done** (`..._PHASE_1_HANDOFF.md`). **Phase 2 done 2026-12-06** — new hero, `TvShowcase`, contract test
+(`..._PHASE_2_HANDOFF.md`); both committed locally on `feat/info-fire-tv`, not pushed. **Next: Phase 3.** Handoff notes go
+next to this file as `docs/info-page-fire-tv-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
 
@@ -171,10 +171,14 @@ Kept short on purpose (CLAUDE.md: product copy must be minimal).
    `FIRE_TV_APPSTORE_URL`; no "Firestick"/"FireStick"; no "No hardware required"; the hero no longer contains
    "Turn Slow Nights Into" (quote callout may); the TV section names only D6-allowed screens (no "Bingo",
    "Category Blitz", "Squares", "March Madness" inside `TvShowcase.tsx`). Write it first and watch it fail.
+   *(As built: the "no No hardware required" assertion is an `it.todo` until Phase 3 removes those lines; the Amazon
+   badge is `h-14`, not 48 px, because the root font is 13 px on small phones.)*
 5. Check at 289, 350, 390, 768, 1440 px widths.
 
 ### Phase 3 — Consistency pass (Sonnet 5.5 / medium)
 
+First turn the `it.todo` in `tests/info-fire-tv-contract.test.ts` into a real "No hardware required appears nowhere"
+assertion. Also check the header nav at 768–1024 px: it already wraps there and "On TV" makes it tighter (Phase 2 handoff §5).
 Apply "Phase 3 replacements" from the draft copy to `FEATURES`, `HOW_IT_WORKS`, `SEMANTIC_QA`, the pricing bullet
 list, the desktop nav, the phone menu and the footer "Platform" column. Then read the whole page top to bottom for any
 other line that says or implies "phones only" and list each one in the handoff with what you did. Don't touch the
@@ -224,8 +228,8 @@ anything else that changed in that window (other launches, season) so the compar
 - The `/info` TV section advertises only TV screens that are switched on in production (D6). When Fire TV plan R2
   turns more on, run R2 here.
 - Write "Amazon Fire TV", "Fire TV Stick", "Amazon Appstore", "Hightop Challenge TV". Never "Firestick".
-- Amazon's badge is shown whole and unaltered, per `public/brand/stores/README.md`; the Square badge keeps its 40 px
-  clear space.
+- Amazon's badge is shown whole and unaltered, per `public/brand/stores/README.md` (at least 40 px high on every phone,
+  so `h-14`; the root font is 13 px on small phones); the Square badge keeps its 40 px clear space.
 - The Appstore URL lives only in `lib/tvApp.ts`.
 - No Fire TV Stick price on the page (D5).
 - Pinned by `tests/info-fire-tv-contract.test.ts`.

@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LogIn } from "lucide-react";
+import { LogIn, Tv } from "lucide-react";
 import { ContactForm } from "@/components/info/ContactForm";
+import { TvShowcase } from "@/components/info/TvShowcase";
 import { GameShowcaseBlock, type GameShowcase } from "@/components/info/AnnotatedScreenshot";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { gameHref } from "@/lib/domainSplit";
 import { LEGAL_LINKS } from "@/lib/legalInfo";
+import { FIRE_TV_APPSTORE_URL, FIRE_TV_APP_NAME } from "@/lib/tvApp";
 import { signupEntryPath } from "@/lib/selfServeSignup";
 import { AppStoreDownloadSection } from "@/components/native/AppStorePromotion";
 
@@ -519,12 +521,12 @@ export default function InfoPage() {
 
           <div className="relative mx-auto max-w-4xl lg:max-w-6xl px-5 py-24 text-center">
             <div className="mb-6 inline-block rounded-full border border-cyan-400/30 bg-cyan-400/8 px-4 py-1.5 text-xs font-black uppercase tracking-widest text-cyan-300">
-              Venue Entertainment Platform
+              On your TVs. On their phones.
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-tight tracking-tight mb-6">
-              Turn Slow Nights Into
+              Turn Your TVs Into
               <br />
-              <span className="htm-grad">Game Nights</span>
+              <span className="htm-grad">Game Night</span>
             </h1>
             <div className="flex flex-col gap-4 justify-center items-center mb-10">
               {/* Row 1: Play and Become a Partner side by side */}
@@ -552,23 +554,16 @@ export default function InfoPage() {
                   Get Your Venue Started
                 </a>
               </div>
-              {/* Row 2: See the Games + Partner Login (Phase 3B.2) */}
+              {/* Row 2: See It on TV + Partner Login (Phase 3B.2) */}
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <a
-                  href="#games"
+                  href="#tv"
                   className="group inline-flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-8 py-4 text-base font-black text-slate-950 htm-btn-glow shadow-lg shadow-amber-400/25 hover:shadow-amber-400/40 transition-all"
                 >
                   <span className="flex items-center justify-center w-7 h-7 rounded-full bg-slate-950/20">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
-                      <line x1="8" y1="6" x2="21" y2="6"></line>
-                      <line x1="8" y1="12" x2="21" y2="12"></line>
-                      <line x1="8" y1="18" x2="21" y2="18"></line>
-                      <line x1="3" y1="6" x2="3.01" y2="6"></line>
-                      <line x1="3" y1="12" x2="3.01" y2="12"></line>
-                      <line x1="3" y1="18" x2="3.01" y2="18"></line>
-                    </svg>
+                    <Tv aria-hidden className="h-3.5 w-3.5 text-slate-950" />
                   </span>
-                  See the Games
+                  See It on TV
                 </a>
                 <a
                   href="/owner/login"
@@ -580,9 +575,29 @@ export default function InfoPage() {
               </div>
             </div>
             <p className="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto mb-4 leading-relaxed">
-              Digital games that can only be accessed at your bar, played on your guests&apos; phones.
-             
+              Trivia and sports games on your bar&apos;s TVs. Guests play on their phones — only at your bar.
             </p>
+            {/* Amazon's official badge, shown whole (never cropped/recoloured/re-worded), linked only to the app's listing,
+                h-14 (>= 40 px even on the smallest phones, whose root font is 13 px) with >= 12 px clear on every side
+                (public/brand/stores/README.md). */}
+            <div className="mt-6 flex flex-col items-center gap-4">
+              <a
+                href={FIRE_TV_APPSTORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Get ${FIRE_TV_APP_NAME} on the Amazon Appstore`}
+                className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
+              >
+                <Image
+                  src="/brand/stores/amazon-appstore.png"
+                  alt="Available at Amazon Appstore"
+                  width={572}
+                  height={168}
+                  className="h-14 w-auto"
+                />
+              </a>
+              <p className="text-sm text-slate-300">Works with Amazon Fire TV.</p>
+            </div>
             {/* Square's official badge, shown whole (never cropped/recoloured/re-worded) with >= 40 px clear space (my-10 = 40 px). */}
             <div className="my-10 flex justify-center">
               <Image
@@ -597,7 +612,7 @@ export default function InfoPage() {
           </div>
 
           <a
-            href="#overview"
+            href="#tv"
             className="absolute bottom-8 inset-x-0 mx-auto flex w-fit max-w-full flex-col items-center gap-2 px-5 text-center text-sm font-semibold text-slate-300 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
           >
             <span>Explore what you can do with Hightop Challenge</span>
@@ -606,6 +621,9 @@ export default function InfoPage() {
             </svg>
           </a>
         </section>
+
+        {/* ── ON YOUR TVS ── */}
+        <TvShowcase />
 
         {/* ── SEMANTIC QA ── */}
         <CollapsibleSection
@@ -886,6 +904,9 @@ export default function InfoPage() {
                 ))}
               </nav>
             </div>
+            <p className="mt-6 text-center text-xs text-slate-500">
+              Amazon, Fire TV and Amazon Appstore are trademarks of Amazon.com, Inc. or its affiliates.
+            </p>
           </div>
         </footer>
 

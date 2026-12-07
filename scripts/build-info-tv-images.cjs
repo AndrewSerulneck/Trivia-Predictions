@@ -11,9 +11,7 @@ const MAP = {
 };
 (async () => {
   for (const [name, file] of Object.entries(MAP)) {
-    for (const w of [1280, 960]) {
-      const out = path.join(OUT, w === 1280 ? `${name}.webp` : `${name}-960.webp`);
-      await sharp(path.join(SRC, file)).resize(w).webp({ quality: 78 }).toFile(out);
-    }
+    // One size, 1280 px: /info serves it as-is (components/info/TvShowcase.tsx), so no image-optimizer cost.
+    await sharp(path.join(SRC, file)).resize(1280).webp({ quality: 78 }).toFile(path.join(OUT, `${name}.webp`));
   }
 })();
