@@ -1,9 +1,9 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–4.2 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–5 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_4.2_HANDOFF.md`. **Next: Phase 5** (venue integration); **C1 done**, 400 puzzles awaiting
+`docs/catchphrase-plan_PHASE_5_HANDOFF.md`. **Next: Phase 6** (edge cases and tests); **C1 done**, 400 puzzles awaiting
 Andrew's review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -43,6 +43,7 @@ one step. No app store release is needed unless Phase 3 finds the phone apps' ke
 | D15 | **No cron, no server timer.** Reveal state is *derived* from the server clock on every read; 10 s pushes come from jittered client "kicks" that the server de-duplicates (the Category Blitz round-boundary pattern). Vercel cron can't run every 10 s anyway. | Plan (cost) |
 | D16 | **TV listens on Realtime** plus a slow safety poll during a puzzle, instead of the 1 s poll Live Trivia uses (≈ 360 vs 3,600 requests per TV-hour). | Plan (cost) |
 | D17 | **Catchphrase sits after Category Blitz** on the TV. D9 didn't place Category Blitz (off on every display, D21); a round already in play keeps the screen, as the older rule. Revisit only at reserved phase R2. | Phase 4.1 |
+| D18 | **"Every game" Prizes do not count Catchphrase points.** Only a Prize that names it does. Name stays "Catchphrase" (O1 open); 400 puzzles (O2). | Andrew, 2026-12-07 ("go with default answers") |
 
 ## Open questions for Andrew
 
@@ -393,6 +394,15 @@ standings), twinkles off; the D16 list in the display plan says so. Tile flips a
 - Native app: `/catchphrase` is a player path, so it opens in the app; nothing to add beyond confirming
   `tests/native-app-contract.test.ts` passes.
 - Not in scope (ask Andrew later): `/info` marketing copy, partner Results page entry, career stats.
+
+**As built (Phase 5):** as above. The Prize is `catchphrase_challenge` (`lib/catchphrasePrizes.ts`): a points target only
+(100 / 250 / 500 / 1,000, default 250, steps of 10), every day, week (from Monday), month or year; no one-time form, no
+game winner, no places. It takes the ordinary points-target path in `createReward`, judged as a game played every day,
+so no migration was needed. New description shape `calendar: "any_time"`. A daily win is never pinned to another game on
+Results. Venue Home: button after Category Blitz and Crowd Sourced, LIVE from one `peek=1` read per visit. Share to
+social: its own design, offered while the switch is on. Popup ads already couldn't open on `/catchphrase`
+(`resolvePageKey`), now pinned. `lib/rewardGameSlots.ts` needed nothing. Pinned by
+`tests/catchphrase-wiring-contract.test.ts`.
 
 ## Phase 6 — Edge cases and test suite (Sonnet 5.5 / high)
 

@@ -6,7 +6,7 @@ import { tileSizeFor } from "@/components/catchphrase/CatchphraseBoard";
 import { gameTypeForPath } from "@/lib/analytics";
 import { buildLayout } from "@/lib/catchphraseNormalize";
 import { MAX_WORD_LETTERS } from "@/lib/catchphraseShared";
-import { inferVenueGameKeyFromPath, VENUE_HOME_GAME_KEYS } from "@/lib/venueGameCards";
+import { inferVenueGameKeyFromPath } from "@/lib/venueGameCards";
 
 // Catchphrase's phone game (docs/catchphrase-plan.md Phase 3): what must stay true of its wiring.
 
@@ -50,9 +50,6 @@ describe("the switch", () => {
     expect(inferVenueGameKeyFromPath("/catchphrase")).toBe("catchphrase");
   });
 
-  it("has no Venue Home button yet (Phase 5)", () => {
-    expect(VENUE_HOME_GAME_KEYS).not.toContain("catchphrase");
-  });
 });
 
 describe("the page is treated as a typing game", () => {

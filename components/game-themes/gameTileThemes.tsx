@@ -456,28 +456,48 @@ const crowdSourced: GameTileTheme = {
   renderTitle: (lines) => twoLines(lines, `${BIG} text-lime-300`, `mt-0.5 ${MEDIUM} text-[#FFF8E7]`),
 };
 
-// A plain first look: the Venue Home button itself ships in docs/catchphrase-plan.md Phase 5.
+// A speech bubble holding a half-solved phrase: amber tiles are letters already showing. Our own look
+// (docs/catchphrase-plan.md D11). One long word, so its size is set to fit the title column on one line.
+const CATCHPHRASE_ROWS: readonly { y: number; x: number; filled: readonly boolean[] }[] = [
+  { y: 52, x: 224, filled: [true, false, true, true, false] },
+  { y: 86, x: 236, filled: [false, true, false, true] },
+];
+
 const catchphrase: GameTileTheme = {
-  surfaceClass: "bg-[#1E1B4B]",
-  // Two rows of tiles, some filled in.
+  surfaceClass: "bg-[linear-gradient(145deg,#0F0B2E_0%,#1E1B4B_55%,#3730A3_100%)]",
   art: (
     <Art>
-      <g fill="#312E81" stroke="#818CF8" strokeWidth="2">
-        <rect x="246" y="48" width="30" height="38" rx="5" />
-        <rect x="314" y="48" width="30" height="38" rx="5" />
-        <rect x="212" y="94" width="30" height="38" rx="5" />
-        <rect x="280" y="94" width="30" height="38" rx="5" />
-      </g>
+      <path
+        d="M226 36h116a14 14 0 0 1 14 14v62a14 14 0 0 1-14 14h-60l-28 26 5-26h-33a14 14 0 0 1-14-14V50a14 14 0 0 1 14-14z"
+        fill="#312E81"
+        stroke="#818CF8"
+        strokeWidth="3"
+      />
+      {CATCHPHRASE_ROWS.map(({ y, x, filled }) =>
+        filled.map((shown, index) => (
+          <rect
+            key={`${y}-${index}`}
+            x={x + index * 25}
+            y={y}
+            width="20"
+            height="27"
+            rx="4"
+            fill={shown ? "#FCD34D" : "#1E1B4B"}
+            stroke={shown ? "#FCD34D" : "#A5B4FC"}
+            strokeWidth="2"
+          />
+        )),
+      )}
       <g fill="#FCD34D">
-        <rect x="212" y="48" width="30" height="38" rx="5" />
-        <rect x="280" y="48" width="30" height="38" rx="5" />
-        <rect x="246" y="94" width="30" height="38" rx="5" />
-        <rect x="314" y="94" width="30" height="38" rx="5" />
+        <circle cx="222" cy="150" r="3" />
+        <circle cx="338" cy="148" r="4" />
+        <circle cx="352" cy="18" r="3" />
       </g>
     </Art>
   ),
   splitTitle: false,
-  renderTitle: (lines) => twoLines(lines, "text-[clamp(20px,7.4cqw,30px)] text-amber-300", `${SMALL} text-white`),
+  renderTitle: (lines) =>
+    twoLines(lines, "text-[clamp(18px,6.5cqw,30px)] text-amber-300 [text-shadow:0_3px_0_#92400E]", `${SMALL} text-white`),
 };
 
 export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {

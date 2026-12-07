@@ -306,7 +306,7 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
     title: CATCHPHRASE_NAME,
     path: "/catchphrase",
     cardClassName: "bg-indigo-950 text-white",
-    visibleOnVenueHome: false, // not in VENUE_HOME_GAME_KEYS until its Venue Home button ships (plan Phase 5)
+    visibleOnVenueHome: true,
     rules: CATCHPHRASE_RULES,
     steps: CATCHPHRASE_TUTORIAL_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
@@ -320,11 +320,12 @@ export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> =
   {} as Record<VenueGameKey, VenueGameCardConfig>
 );
 
-// The seasonal cards (squares, bracket) show only inside their window with their flag on, and Crowd Sourced only with
-// its flag on: venueHomeCardState in lib/seasonalGames.ts.
+// The seasonal cards (squares, bracket) show only inside their window with their flag on, and Crowd Sourced and
+// Catchphrase only with their flags on: venueHomeCardState in lib/seasonalGames.ts.
 export const VENUE_HOME_GAME_KEYS: VenueGameKey[] = [
   "category-blitz",
   "crowd-sourced",
+  "catchphrase",
   "speed-trivia",
   "live_trivia",
   "bingo",

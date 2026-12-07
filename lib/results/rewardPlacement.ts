@@ -48,6 +48,7 @@ import {
   bracketPrizeKeyOfCycle,
 } from "@/lib/bracketPrizes";
 import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
+import { CATCHPHRASE_PRIZE_DEFINITION_ID } from "@/lib/catchphrasePrizes";
 import { SQUARES_MOMENT_LABELS } from "@/lib/squaresView";
 import type { ResultsGameRow, ResultsRewardAttach, ResultsRewardItem, ResultsRewardWinner } from "@/lib/results/types";
 import type { ChallengeCampaign } from "@/types";
@@ -265,7 +266,8 @@ const placeCycle = (
 
   if (recurring === "daily" && cycleDate) {
     const date = minDate(cycleDate, happenedDate);
-    const games = gamesByDate.get(date) ?? [];
+    // Catchphrase has no games on this page, so its day is never pinned to the one game that happens to be there.
+    const games = campaign.rewardDefinitionId === CATCHPHRASE_PRIZE_DEFINITION_ID ? [] : gamesByDate.get(date) ?? [];
     return games.length === 1 ? { date, attach: gameAttach(games[0]), label: null } : dayPlacement(date);
   }
 

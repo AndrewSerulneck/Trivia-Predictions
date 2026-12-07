@@ -215,6 +215,8 @@ another:
    third shape, `calendar: "super_bowl_squares"`, is the Squares prize's (one
    prize per chosen moment — docs/squares-and-brackets-plan.md Phase 4); a
    seasonal definition is hidden out of season by `offeredRewardDefinitions`.
+   `calendar: "any_time"` is a points target in a game with no schedule
+   (Catchphrase, `lib/catchphrasePrizes.ts`).
 2. **Only if `requiresScheduledGame` points at a game with no existing lookup
    yet**, add a schedule lookup in `lib/rewards.ts` (mirror
    `getVenueLiveTriviaSchedules`) and wire it into

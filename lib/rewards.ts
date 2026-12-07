@@ -23,6 +23,14 @@ import {
   type BracketPrizeKey,
 } from "@/lib/bracketPrizes";
 import { listCurrentBracketTournaments } from "@/lib/bracketsStore";
+import {
+  CATCHPHRASE_PRIZE_CADENCES,
+  CATCHPHRASE_PRIZE_DAYS,
+  CATCHPHRASE_PRIZE_DEFINITION_ID,
+  CATCHPHRASE_PRIZE_SCHEDULE_SHAPES,
+  CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE,
+} from "@/lib/catchphrasePrizes";
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { SEASONAL_GAME_WINDOWS } from "@/lib/seasonalGames";
 import {
   SQUARES_PRIZE_DEFINITION_ID,
@@ -173,6 +181,7 @@ export const REWARD_SQUARES_WIN_CONDITION_MESSAGE = `A ${SQUARES_GAME_NAME} priz
 // (the partner chose nothing wrong, the bracket simply started).
 /** Crowd Sourced: no game night is scheduled (or they are switched off). */
 export const REWARD_NIGHT_UNAVAILABLE_MESSAGE = NIGHT_PRIZE_UNAVAILABLE_MESSAGE;
+export const REWARD_CATCHPHRASE_UNAVAILABLE_MESSAGE = CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE;
 
 export const REWARD_BRACKET_UNAVAILABLE_MESSAGE = BRACKET_PRIZE_UNAVAILABLE_MESSAGE;
 export const REWARD_BRACKET_LOCKED_MESSAGE = BRACKET_PRIZE_LOCKED_MESSAGE;
@@ -1104,6 +1113,24 @@ export async function resolveRewardCreationContext(
     };
   }
 
+  // ── Catchphrase branch ────────────────────────────────────────────────────
+  // Gated on the game's switch only: it has no schedule (it runs whenever a player opens it), so the terms sentence is
+  // judged against a game played every day. No reads.
+  if (definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID) {
+    const on = isCatchphraseEnabled();
+    return {
+      definitionId: definition.id,
+      scheduled: on,
+      hasRecurringSchedule: on,
+      scheduleDays: on ? [...CATCHPHRASE_PRIZE_DAYS] : [],
+      timezone: null,
+      allowedCadences: on ? [...CATCHPHRASE_PRIZE_CADENCES] : [],
+      scheduleShapes: on ? [...CATCHPHRASE_PRIZE_SCHEDULE_SHAPES] : [],
+      gameSlots: [],
+      nflSeason: null,
+    };
+  }
+
   // ── Crowd Sourced branch ──────────────────────────────────────────────────
   // Gated on a scheduled game night (none while they are switched off). Pinned to one night: no terms sentence.
   if (definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID) {
@@ -1478,7 +1505,9 @@ export async function createReward(params: CreateRewardParams): Promise<Challeng
         ? REWARD_BRACKET_UNAVAILABLE_MESSAGE
         : definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID
           ? REWARD_NIGHT_UNAVAILABLE_MESSAGE
-          : REWARD_REQUIRES_SCHEDULED_GAME_MESSAGE;
+          : definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID
+            ? REWARD_CATCHPHRASE_UNAVAILABLE_MESSAGE
+            : REWARD_REQUIRES_SCHEDULED_GAME_MESSAGE;
 
   const venueId = String(params.venueId ?? "").trim();
   if (!venueId) throw new Error(unavailableMessage);
@@ -1492,6 +1521,10 @@ export async function createReward(params: CreateRewardParams): Promise<Challeng
   }
   if (isBracketReward) return createBracketReward(definition, params, venueId, context.bracket ?? null);
   if (definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID) return createNightReward(definition, params, venueId, context.gameSlots);
+  // Catchphrase takes the ordinary points-target path below; only its one-time form has nothing to mean.
+  if (definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID && !context.allowedCadences.includes(params.cadence)) {
+    throw new Error(REWARD_UNSUPPORTED_CADENCE_MESSAGE);
+  }
 
   const winCondition: ChallengeWinCondition =
     params.winCondition === "game_winner" || params.winCondition === "ranked_places"

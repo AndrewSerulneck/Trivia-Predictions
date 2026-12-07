@@ -4,7 +4,7 @@ import { BRACKET_TEASER_SUBTITLE, BRACKET_TITLE_LINES, SQUARES_TITLE_LINES, type
 import type { LiveTriviaPayloadFailureReason } from "@/lib/liveTriviaClientState";
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
 import { CATCHPHRASE_TAGLINE } from "@/lib/catchphraseHowToPlay";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { CATCHPHRASE_NAME, isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import type {
   RewardPrizeKind,
   RewardMenuItem,
@@ -189,6 +189,7 @@ export type ChallengeGameType =
   | "squares"
   | "bracket"
   | "crowd-sourced"
+  | "catchphrase"
   | "unknown";
 
 /**
@@ -209,9 +210,7 @@ const REWARD_DEFINITION_GAME_TYPE: Record<RewardDefinitionGameType, ChallengeGam
   squares: "squares",
   bracket: "bracket",
   "crowd-sourced": "crowd-sourced",
-  // docs/catchphrase-plan.md Phase 5 gives Catchphrase its own hub member (name, art, tagline). Until then a
-  // Catchphrase Prize shows as a generic game, which only happens once the game's switch is on.
-  catchphrase: "unknown",
+  catchphrase: "catchphrase",
 };
 
 /**
@@ -353,6 +352,8 @@ export function challengeGameTypeToVenueGameKey(gameType: ChallengeGameType): Ve
 export function rewardPlayVenueGameKey(name: string, rewardDefinitionId?: string | null): VenueGameKey | null {
   const { gameType, fromDefinition } = resolveChallengeGameType(name, rewardDefinitionId);
   if (!fromDefinition) return null;
+  // Switched off, Catchphrase has no page to go to, whatever Prizes are left behind.
+  if (gameType === "catchphrase" && !isCatchphraseEnabled()) return null;
   return challengeGameTypeToVenueGameKey(gameType);
 }
 
@@ -452,6 +453,14 @@ export const CHALLENGE_ICON_STYLE: Record<
     cardAccent: "rgba(190,242,100,0.2)",
     ctaTextColor: "#1a2e05",
   },
+  // Night indigo and amber, matching the Catchphrase tile.
+  catchphrase: {
+    badgeBg: "linear-gradient(145deg, #0f0b2e, #1e1b4b, #4338ca)",
+    borderColor: "rgba(252,211,77,0.5)",
+    barGradient: "linear-gradient(90deg, #f59e0b, #fcd34d)",
+    cardAccent: "rgba(252,211,77,0.2)",
+    ctaTextColor: "#1e1b4b",
+  },
   unknown: {
     badgeBg: "linear-gradient(145deg, #0f766e, #0891b2, #22d3ee)",
     borderColor: "rgba(34,211,238,0.45)",
@@ -475,6 +484,7 @@ const CHALLENGE_GAME_TYPE_TO_VENUE_GAME_KEY: Record<ChallengeGameType, VenueGame
   squares: "squares",
   bracket: "bracket",
   "crowd-sourced": "crowd-sourced",
+  catchphrase: "catchphrase",
   unknown: null,
 };
 

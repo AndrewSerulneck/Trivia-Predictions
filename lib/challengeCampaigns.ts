@@ -330,8 +330,8 @@ export function resolveRewardPrize(row: RewardPrizeSourceRow): {
 // (bracket_prizes migration 20261019213121); their venue points are seasonal credits that never
 // accrue to a campaign, so neither is part of the "every game" default below. Nor is "crowd-sourced"
 // (a game night Prize's own game): its points never count toward a prize. "catchphrase" counts only for a Prize
-// that names it (docs/catchphrase-plan.md D14); whether "every game" should include it is Andrew's call in Phase 5,
-// so it stays out of the default until then (an existing Prize's rules don't change under it).
+// that names it (docs/catchphrase-plan.md D14, D18): it is not part of "every game", so no existing Prize's rules
+// change under it.
 const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "pickem",
   "fantasy",

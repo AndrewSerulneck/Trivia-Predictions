@@ -86,6 +86,9 @@ describe("two phones play a whole match", () => {
       expect(watcher.state?.phaseEndsAtMs).toBe(typist.state?.phaseEndsAtMs);
 
       const { answer } = await answerOf(typist.puzzle().id);
+      // Typing takes a moment. With the database clock frozen, a reply could otherwise read a millisecond older than
+      // the one before it, and the phone drops older replies.
+      await advance(1_000);
       if (index === 1) {
         const miss = await watcher.take(watcher.transport.guess(watcher.puzzle().id, wrongFor(answer)));
         expect(miss.ok && "outcome" in miss && miss.outcome).toBe("wrong");
