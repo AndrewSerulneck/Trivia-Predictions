@@ -38,16 +38,13 @@ and the contact form isn't stored anywhere (it only sends email), so it can't be
   `lib/fireTvApp.ts` as the plan first said).
 - This handoff.
 
-## Where it stopped (2026-12-06 ~23:25 EST) — PR #80 open, NOT merged
+## Red CI shard, fixed (2026-12-07 ~04:25 UTC)
 
-- Pushed `feat/info-fire-tv`; PR #80. CI: build, lint, test (1) and (3) pass. **test (2) fails, twice (rerun too)**, on
-  three tests in `tests/api.crowd-sourced.test.ts` ("the points": "nor by seating someone who stays and never
-  answers", "…leaves right after Start (F5)", "are paid again when a third player answered…"): the third game of the
-  same two people pays `20 win` / `5 finish` instead of `0 same_opponents`. It fails locally too, alone, on this branch,
-  which differs from `origin/main` only by the /info files. `main` CI was green at 2026-12-07 01:02 UTC; the failures
-  appeared at ~04:00 UTC, so it looks clock-dependent (the "that day" window in `lib/crowdSourced/points.ts`
-  crossing a day boundary mid-test). Unverified: not investigated further; not caused by this PR.
-- The `validate` job fails only because test (2) failed.
-- Next step: fix or pin the clock in that test (belongs to the Crowd Sourced plan), or re-run CI after the day
-  boundary passes, then `gh pr checks 80 --watch` and merge. After merging: confirm
-  `https://hightopchallenge.com/info` shows the new hero and TV section.
+- CI test (2) failed on three "the points" tests in `tests/api.crowd-sourced.test.ts`: the third game of the same two
+  people paid `20 win` / `5 finish` instead of `0 same_opponents`. Cause: the test's fake clock (`test_now()` =
+  real time + `test_clock.ahead`, `scripts/test-crowd-sourced-sql.cjs`) starts at the real time, and the three games
+  run about an hour on it. Run near midnight America/New_York (~04:00–05:00 UTC), the third game fell on a new
+  bar-day and was paid again. The game code is right; only the test was clock-dependent.
+- Fix: a `beforeEach` in that `describe("the points")` moves the clock to the next noon New York time. The file passed
+  85/85 locally at 04:25 UTC, the hour that used to fail. Crowd Sourced plan owners: nothing else to do.
+- Then pushed, CI green, PR #80 merged; checked `https://hightopchallenge.com/info` live.

@@ -846,7 +846,14 @@ describe("heartbeats", () => {
 });
 
 describe("the points", () => {
-  const points = async (n: number): Promise<number> => (await query<{ points: number }>(`select points from users where id = $1`, [uid(n)]))[0].points;
+  // Pay is per day on the bar's clock (America/New_York here). Start at the next local noon so a run near midnight can't
+  // cross into a new day mid-test and pay a repeat game again.
+  beforeEach(async () => {
+    await query(`update test_clock set ahead = (
+      ((date_trunc('day', clock_timestamp() at time zone 'America/New_York') + interval '1 day 12 hours') at time zone 'America/New_York')
+      - clock_timestamp())`);
+  });
+  const points =async (n: number): Promise<number> => (await query<{ points: number }>(`select points from users where id = $1`, [uid(n)]))[0].points;
   const ledger = async (id: string): Promise<string[]> =>
     (await query<{ user_id: string; points: number; reason: string }>(`select user_id, points, reason from crowd_sourced_points_ledger where game_id = $1 order by user_id`, [id]))
       .map((r) => `${Number(r.user_id.slice(-3))}: ${r.points} ${r.reason}`);
