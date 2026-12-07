@@ -15,6 +15,14 @@ const sql = require("../scripts/test-crowd-survey-sql.cjs") as {
 const world = { db: null as PGlite | null, limited: false, calls: [] as string[], claims: new Map<string, number>() };
 
 vi.mock("server-only", () => ({}));
+// BotID (CR3.1, F33): human unless a test says otherwise.
+const bot = { verdict: "human" as "human" | "bot" | "error" };
+vi.mock("botid/server", () => ({
+  checkBotId: async () => {
+    if (bot.verdict === "error") throw new Error("VERCEL_OIDC_TOKEN is not set");
+    return { isBot: bot.verdict === "bot", isHuman: bot.verdict === "human", isVerifiedBot: false, bypassed: false };
+  },
+}));
 vi.mock("@/lib/supabaseAdmin", () => ({
   supabaseAdmin: {
     rpc: async (name: string, args: Record<string, unknown>) => {
@@ -401,3 +409,28 @@ describe("next", () => {
     expect(world.calls.filter((c) => c === "crowd_survey_counts")).toHaveLength(1);
   });
 });
+
+describe("BotID on arrival (CR3.1, F33)", () => {
+  afterEach(() => {
+    bot.verdict = "human";
+  });
+
+  it("a bot gets no questions and nobody is made", async () => {
+    bot.verdict = "bot";
+    const response = await start(post({ adult: true }));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Served;
+    expect(body.questions).toEqual([]);
+    expect(response.headers.get("set-cookie")).toBeNull();
+    const made = await (world.db as PGlite).query<{ n: number }>("select count(*)::int as n from crowd_survey_respondents");
+    expect(made.rows[0].n).toBe(0);
+    expect(world.calls).toEqual([]);
+  });
+
+  it("BotID failing lets a person in", async () => {
+    bot.verdict = "error";
+    const body = (await (await start(post({ adult: true }))).json()) as Served;
+    expect(body.questions.length).toBeGreaterThan(0);
+  });
+});
+
