@@ -243,3 +243,37 @@ describe("the TV slideshow", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+// Phase 4: metadata and structured data (app/info/layout.tsx).
+describe("/info metadata and structured data (plan Phase 4)", () => {
+  it("title and descriptions name TVs, Fire TV, phones and bars, within length limits", async () => {
+    const { metadata } = await import("@/app/info/layout");
+    const title = String(metadata.title);
+    const description = String(metadata.description);
+    const ogDescription = String(metadata.openGraph?.description);
+    const twitterDescription = String(metadata.twitter?.description);
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(title).toContain("TVs");
+    for (const text of [description, ogDescription, twitterDescription]) {
+      expect(text).toContain("Fire TV");
+      expect(text).toContain("phones");
+      expect(text).not.toMatch(/browser-based/i);
+    }
+    expect(description.length).toBeLessThanOrEqual(155);
+  });
+
+  it("JSON-LD parses and includes the Fire TV app", async () => {
+    const { default: InfoLayout } = await import("@/app/info/layout");
+    const { container } = render(createElement(InfoLayout, null, null));
+    const blocks = Array.from(container.querySelectorAll('script[type="application/ld+json"]')).map((node) =>
+      JSON.parse(node.textContent ?? "null"),
+    );
+    const webApp = blocks.find((block) => block["@type"] === "WebApplication");
+    const tvApp = blocks.find((block) => block["@type"] === "SoftwareApplication");
+    expect(webApp.featureList).toContain("Venue TV display on Amazon Fire TV");
+    expect(webApp.featureList).not.toContain("Browser-based play with no app download");
+    expect(tvApp.name).toBe(FIRE_TV_APP_NAME);
+    expect(tvApp.url).toBe(FIRE_TV_APPSTORE_URL);
+    expect(tvApp).not.toHaveProperty("offers");
+  });
+});

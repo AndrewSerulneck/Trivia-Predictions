@@ -2,7 +2,7 @@
 
 **Status:** Plan written 2026-12-06. Andrew answered the four setup questions (D1–D4) and OK'd the draft copy
 (2026-12-06). **Phase 1 done** (`..._PHASE_1_HANDOFF.md`). **Phase 2 done 2026-12-06** — new hero, `TvShowcase`, contract test
-(`..._PHASE_2_HANDOFF.md`); both **Phase 3 done 2026-12-06** — consistency pass; header link row now from 1280 px (`..._PHASE_3_HANDOFF.md`). All committed locally on `feat/info-fire-tv`, not pushed. **Next: Phase 4.** Handoff notes go
+(`..._PHASE_2_HANDOFF.md`); both **Phase 3 done 2026-12-06** — consistency pass; header link row now from 1280 px (`..._PHASE_3_HANDOFF.md`). **Phase 4 done 2026-12-06** — metadata and JSON-LD (`..._PHASE_4_HANDOFF.md`). All committed locally on `feat/info-fire-tv`, not pushed. **Next: Phase 5.** Handoff notes go
 next to this file as `docs/info-page-fire-tv-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
