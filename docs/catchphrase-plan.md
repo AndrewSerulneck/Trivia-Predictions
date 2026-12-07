@@ -3,7 +3,8 @@
 **Status (2026-12-07):** **Phases 1–2 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (phone game); Phase C1 (content) can run in parallel.
+`docs/catchphrase-plan_PHASE_2_HANDOFF.md`. **Next: Phase 3** (phone game); **C1 done**, 400 puzzles awaiting Andrew's review
+(`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
