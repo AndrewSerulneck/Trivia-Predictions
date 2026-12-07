@@ -38,8 +38,12 @@ describe("answers stay on the server", () => {
     expect(filesWith(/from\s+["']@\/lib\/catchphrasePuzzleRules["']/)).toEqual([]);
   });
 
-  it("no code reads a Catchphrase table directly: everything goes through the database functions", () => {
-    expect(filesWith(/\.from\(\s*["'`]catchphrase_/)).toEqual([]);
+  it("no code reads a Catchphrase table directly, except the leaderboard's winners and points", () => {
+    expect(filesWith(/\.from\(\s*["'`]catchphrase_/)).toEqual(["lib/leaderboard.ts"]);
+    const reads = (CODE.get("lib/leaderboard.ts") as string).match(/\.from\(\s*["'`]catchphrase_\w+["'`]\)\s*\.select\([^)]*\)/g);
+    expect(reads?.map((found) => found.replace(/\s+/g, ""))).toEqual([
+      '.from("catchphrase_puzzles").select("winner_user_id,points_awarded")',
+    ]);
   });
 
   it("the modules that hold answers are server-only, and no route handles them itself", () => {

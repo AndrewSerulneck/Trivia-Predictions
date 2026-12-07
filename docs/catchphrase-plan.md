@@ -3,9 +3,9 @@
 **Status (2026-12-07):** **Phases 1–6 and CR1 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
-2026-12-07** (SQL fixes F1, F3 and the F2 index, folded into the unapplied migrations); **CR1.2–CR1.4 awaiting Andrew's
-OK**; Phase 7 waits for CR1.2–CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
+`docs/catchphrase-plan_PHASE_CR1.2_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
+2026-12-07** (SQL fixes F1, F3 and the F2 index, folded into the unapplied migrations); **CR1.2 done 2026-12-07** (timed leaderboards);
+**CR1.3–CR1.4 awaiting Andrew's OK**; Phase 7 waits for CR1.3. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
 (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -460,8 +460,8 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 **Done 2026-12-07** (Opus 5.5 / high) over `origin/main...feat/catchphrase` at `6846e568` (123 files). Every finding
 below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
 migrations unapplied), so none is a live hole. Handoff: `docs/catchphrase-plan_PHASE_CR1_HANDOFF.md`.
-**CR1.1 done 2026-12-07** (handoff `docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`). **CR1.2–CR1.4: awaiting
-Andrew's OK.** Phase 7 waits for CR1.2–CR1.3; CR1.4 may ride along or wait.
+**CR1.1 and CR1.2 done 2026-12-07** (handoffs `docs/catchphrase-plan_PHASE_CR1.1_HANDOFF.md`, `…CR1.2…`).
+**CR1.3–CR1.4: awaiting Andrew's OK.** Phase 7 waits for CR1.3; CR1.4 may ride along or wait.
 
 ### CR1 findings
 
@@ -518,7 +518,10 @@ the venue. Simulation unchanged (8 phones: 2.59 kicks per boundary, 2,820 reques
 4. Run `npm run test:catchphrase-sql`, `npm run test`, lint, typecheck. Run `npm run catchphrase:simulate` once and
    confirm the 8-phone numbers in the Phase 6 handoff haven't moved (the venue check adds no request).
 
-#### CR1.2 — Catchphrase on the timed leaderboards (Sonnet 5.5 / medium). Awaiting Andrew's OK. (CR1.1, its index, is done.)
+#### CR1.2 — Catchphrase on the timed leaderboards (Sonnet 5.5 / medium). **Done 2026-12-07.**
+
+**As built:** `catchphrasePromise` in `lib/leaderboard.ts`, as written below. The Phase 6 contract test "no code reads a
+Catchphrase table directly" now allows exactly that one read (no answer columns). No game-filter entry.
 
 1. In `tests/lib.leaderboard.test.ts` (it already covers the Crowd Sourced source), add a case: switch on, a solved, credited Catchphrase puzzle
    today with `points_awarded: 12` for user X at the venue → X has 12 points on the `today` board. And: switch off →
@@ -605,6 +608,8 @@ events per match.
 - Hidden letters, the phrase and `reveal_order` reach a client only via `lib/catchphrasePublic.ts`, only once due by
   the server clock (phrase: only after the puzzle closes). Secrets live in `catchphrase_puzzle_secrets` /
   `catchphrase_bank`, service-role only. (`tests/catchphrase-contract.test.ts`)
+- Catchphrase tables are read through the database functions. The one exception: `lib/leaderboard.ts` reads
+  `winner_user_id, points_awarded` from `catchphrase_puzzles`.
 - Reveal timing is derived from the server clock (`lib/catchphraseClock.ts`). Never a client clock, never a cron, never
   a stored per-step timer.
 - A solve happens only via `catchphrase_submit_guess`; points move only via `catchphrase_credit_points`. Never a plain
