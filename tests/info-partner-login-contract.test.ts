@@ -8,7 +8,7 @@ const page = readFileSync(join(root, "app/info/page.tsx"), "utf8");
 describe("/info Partner Login and Square badge (Phase 3B.2)", () => {
   it("has a Partner Login link visible on phones outside the hamburger menu", () => {
     const anchors = [...page.matchAll(/<a\s+href="\/owner\/login"[\s\S]*?<\/a>/g)].map((m) => m[0]);
-    const phoneHeader = anchors.filter((a) => a.includes("md:hidden") && a.includes("Partner Login") && !a.includes("onClick"));
+    const phoneHeader = anchors.filter((a) => a.includes("xl:hidden") && a.includes("Partner Login") && !a.includes("onClick"));
     expect(phoneHeader).toHaveLength(1);
     expect(phoneHeader[0]).toContain("min-h-11");
   });

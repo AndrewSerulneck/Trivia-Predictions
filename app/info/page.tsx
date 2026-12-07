@@ -192,17 +192,17 @@ const FEATURES = [
   { icon: "📍", title: "Geofenced to your address", body: "Games only work in your bar! Players compete with the people around them." },
   { icon: "🎯", title: "Use prizes to boost sales", body: "Offer up discounts to guests who score the most trivia points or make the best sports bracket to encourage repeat visits." },
   { icon: "🍺", title: "Longer stays, higher tabs", body: "Games keep guests engaged longer, encouraging additional food and beverage purchases with every round." },
-  { icon: "📱", title: "No hardware required", body: "Players use their own phones. No devices to buy or downloads required." },
+  { icon: "📺", title: "Just a Fire TV Stick", body: "Your TVs run the show. Guests use their own phones." },
   { icon: "📅", title: "Schedule around your business", body: "Schedule group games (like pub trivia) whenever you need a boost. Target slow periods and turn them into your busiest nights." },
   { icon: "💰", title: "Advertise with us!", body: "Subscribe and broadcast your ads to our growing network of partner venues." },
  
 ];
 
 const HOW_IT_WORKS = [
-  { step: "1", title: "Guests scan the QR code", body: "Post your venue's QR code anywhere — at the bar, on tables, on a screen. No app download needed." },
-  { step: "2", title: "They play on their own phones", body: "Players join instantly from their browser. Live Trivia, Sports Bingo, Pick'Em — everything runs on whatever phone is already in their pocket." },
-  { step: "3", title: "They compete with each other", body: "Real-time leaderboards show who's winning. The competition is between the people actually sitting in your bar." },
-  { step: "4", title: "Prizes keep them coming back", body: "Offer discounts, free rounds, or custom prizes. Winners have a reason to return — and bring friends next time." },
+  { step: "1", title: "Plug in Fire TV", body: "Open Hightop Challenge TV and scan to connect." },
+  { step: "2", title: "Guests scan the QR", body: "On the TV, tables or bar. No download needed." },
+  { step: "3", title: "They compete on their phones", body: "Real-time leaderboards show who's winning, among the people actually in your bar." },
+  { step: "4", title: "Prizes bring them back", body: "Offer discounts, free rounds, or custom prizes. Winners have a reason to return — and bring friends next time." },
 ];
 
 const SEMANTIC_QA = [
@@ -214,7 +214,7 @@ const SEMANTIC_QA = [
   {
     question: "How does it work?",
     answer:
-      "Gameplay is geofenced to locations you desginate — it only works when users are physically at your establishment. Guests join from their phones by scanning a QR code.",
+      "Games run on your TVs through Amazon Fire TV. Guests join on their phones by scanning the QR code on screen. Play only works at your venue.",
   },
       {
     question: "What games are there?",
@@ -402,7 +402,8 @@ export default function InfoPage() {
             <Link href="/info" className="flex-shrink-0">
               <Image src="/brand/htc_logo_glow.svg" alt="Hightop Challenge" width={80} height={48} priority className="h-12 w-auto" />
             </Link>
-            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+            <nav className="hidden xl:flex items-center gap-6 text-sm font-medium text-slate-300">
+              <a href="#tv" className="hover:text-white transition-colors">On TV</a>
               <a href="#games" className="hover:text-white transition-colors">Games</a>
               <a href="#sports-games" className="hover:text-white transition-colors">Sports</a>
               <a href="#features" className="hover:text-white transition-colors">Features</a>
@@ -410,7 +411,7 @@ export default function InfoPage() {
               <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
               <a href="#contact" className="hover:text-white transition-colors">Contact</a>
             </nav>
-            <div className="hidden md:flex items-center gap-3 border-l border-white/10 pl-4">
+            <div className="hidden xl:flex items-center gap-3 border-l border-white/10 pl-4">
               <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">Follow us</span>
               <a
                 href="https://www.instagram.com/thehightopchallenge"
@@ -437,7 +438,7 @@ export default function InfoPage() {
                 </svg>
               </a>
             </div>
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden xl:flex items-center gap-3">
               <a
                 href="/owner/login"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-4 py-2 text-sm font-bold text-white hover:border-white/50 hover:bg-white/10 transition-colors whitespace-nowrap"
@@ -454,13 +455,13 @@ export default function InfoPage() {
             </div>
             <a
               href="/owner/login"
-              className="md:hidden ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/30 px-3 text-footnote font-bold text-white whitespace-nowrap hover:bg-white/10 transition-colors"
+              className="xl:hidden ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/30 px-3 text-footnote font-bold text-white whitespace-nowrap hover:bg-white/10 transition-colors"
             >
               <LogIn aria-hidden className="h-4 w-4" />
               Partner Login
             </a>
             <button
-              className="md:hidden flex flex-col gap-[5px] p-2"
+              className="xl:hidden flex flex-col gap-[5px] p-2"
               aria-label="Toggle menu"
               onClick={() => setMobileMenuOpen((v) => !v)}
             >
@@ -471,7 +472,8 @@ export default function InfoPage() {
           </div>
 
           {mobileMenuOpen && (
-            <div className="md:hidden border-t border-white/8 bg-slate-950 px-5 py-6 flex flex-col gap-5 text-base font-medium">
+            <div className="xl:hidden border-t border-white/8 bg-slate-950 px-5 py-6 flex flex-col gap-5 text-base font-medium">
+              <a href="#tv" onClick={() => setMobileMenuOpen(false)} className="text-slate-300 hover:text-white">On TV</a>
               <a href="#games" onClick={() => setMobileMenuOpen(false)} className="text-slate-300 hover:text-white">Games</a>
               <a href="#sports-games" onClick={() => setMobileMenuOpen(false)} className="text-slate-300 hover:text-white">Sports</a>
               <a href="#features" onClick={() => setMobileMenuOpen(false)} className="text-slate-300 hover:text-white">Features</a>
@@ -778,7 +780,7 @@ export default function InfoPage() {
                 {[
                   "Schedule games to attract customers during your slowest business hours",
                   "Full game library — Trivia games, Sports Bingo, Pick'Em, Fantasy Leagues, and more",
-                  "Players use their own phones — no hardware required",
+                  "Runs on your TVs with Amazon Fire TV — guests play on their phones",
                   "Real-time leaderboards and venue-scoped competition",
                   "Challenge campaigns and prize tools",
                   "Custom promotions and sponsor opportunities available",
@@ -881,7 +883,7 @@ export default function InfoPage() {
               <div>
                 <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Platform</h4>
                 <ul className="flex flex-col gap-2 text-sm text-slate-500">
-                  {[["Features", "#features"], ["How It Works", "#how-it-works"], ["Pricing", "#pricing"], ["Player Game", "/"]].map(([label, href]) => (
+                  {[["On TV", "#tv"], ["Features", "#features"], ["How It Works", "#how-it-works"], ["Pricing", "#pricing"], ["Player Game", "/"]].map(([label, href]) => (
                     <li key={label}><a href={href} className="hover:text-white transition-colors">{label}</a></li>
                   ))}
                 </ul>

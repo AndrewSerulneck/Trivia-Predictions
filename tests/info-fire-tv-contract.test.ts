@@ -149,8 +149,27 @@ describe("the On your TVs section", () => {
 });
 
 describe("the rest of the page (plan Phase 3)", () => {
-  // Phase 3 replaces the old phones-only copy; turn this into a real assertion when it lands.
-  it.todo('no "No hardware required" anywhere on /info (features card and pricing bullet)');
+  const text = plain(page);
+  it('no "No hardware required" anywhere on /info', () => {
+    expect(text.toLowerCase()).not.toContain("no hardware required");
+  });
+
+  it("features, How It Works, Overview Q&A and pricing use the approved Fire TV copy", () => {
+    expect(text).toContain("Just a Fire TV Stick");
+    expect(text).toContain("Your TVs run the show. Guests use their own phones.");
+    expect(text).toContain("Plug in Fire TV");
+    expect(text).toContain("Open Hightop Challenge TV and scan to connect.");
+    expect(text).toContain("Guests scan the QR");
+    expect(text).toContain("They compete on their phones");
+    expect(text).toContain("Games run on your TVs through Amazon Fire TV.");
+    expect(text).toContain("Runs on your TVs with Amazon Fire TV — guests play on their phones");
+  });
+
+  it("On TV is first in the desktop nav, the phone menu and the footer Platform list", () => {
+    expect(page).toMatch(/<nav className="hidden xl:flex[^>]*>\s*<a href="#tv"[^>]*>On TV<\/a>/);
+    expect(page).toMatch(/\{mobileMenuOpen && \([\s\S]*?<a href="#tv"[\s\S]*?>On TV<\/a>/);
+    expect(page).toContain('[["On TV", "#tv"], ["Features", "#features"]');
+  });
 });
 
 describe("the TV slideshow", () => {
