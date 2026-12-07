@@ -256,6 +256,24 @@ describe("staying in step", () => {
     expect(game.calls.load).toBe(load + 2);
   });
 
+  it("comes back to the server's full list of letters, keeping what was typed elsewhere", async () => {
+    const game = await open(room({ puzzle: puzzle([0]) }));
+    game.type("ZZ"); // tiles 1 and 2
+    hide(true);
+    // Three letters came and went while the phone was in a pocket.
+    game.box.state = room({ serverNowMs: T0 + 40_000, puzzle: puzzle([0, 1, 5, 9]), phaseEndsAtMs: T0 + 50_000 });
+    hide(false);
+    await settle();
+    expect(game.tiles()).toBe("PLZ__K___O");
+
+    // The same after a dropped channel: the missed broadcasts are never replayed, one read replaces them.
+    act(() => game.box.status(false));
+    game.box.state = room({ serverNowMs: T0 + 60_000, puzzle: puzzle([0, 1, 5, 9, 3, 7]), phaseEndsAtMs: T0 + 70_000 });
+    act(() => game.box.status(true));
+    await settle();
+    expect(game.tiles()).toBe("PLZI_K_Z_O");
+  });
+
   it("stops listening when the page goes", async () => {
     const game = await open();
     game.view.unmount();

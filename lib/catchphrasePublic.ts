@@ -1,7 +1,7 @@
 import "server-only";
 
 // Catchphrase: THE ONLY CODE THAT TURNS PUZZLE DATA INTO ANYTHING A PHONE OR TV SEES (docs/catchphrase-plan.md
-// "What never leaves the server"; standing rule, pinned by tests/catchphrase-contract.test.ts in Phase 6).
+// "What never leaves the server"; standing rule, pinned by tests/catchphrase-contract.test.ts).
 //
 // The database hands the server a snapshot that holds every puzzle's answer and reveal order
 // (catchphrase_snapshot_at). This module parses it and builds:

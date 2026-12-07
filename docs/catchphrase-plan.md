@@ -1,10 +1,11 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–5 done** (committed locally on `feat/catchphrase`, worktree
+**Status (2026-12-07):** **Phases 1–6 done** (committed locally on `feat/catchphrase`, worktree
 `.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
 `20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_5_HANDOFF.md`. **Next: Phase 6** (edge cases and tests); **C1 done**, 400 puzzles awaiting
-Andrew's review (`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
+`docs/catchphrase-plan_PHASE_6_HANDOFF.md`. **Next: CR1** (code review). The 25-connection race test is written but
+**not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
+(`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -440,6 +441,12 @@ Add or extend tests so each edge case below has one:
   `CATCHPHRASE_NAME`; peeks never call `driveCatchphrase`; fixtures never synced.
 - Fixture/boilerplate generation may be handed to Haiku 5.5 / medium; record it in the handoff.
 
+**As built (Phase 6):** every row above has a test (the map is in the Phase 6 handoff). New:
+`catchphrase-contract`, `catchphrase-edge-cases`, `catchphrase-simulation`, and the scripts `test:catchphrase-race`,
+`catchphrase:simulate` and `test:catchphrase-keyboard`. The kick storm gives exactly one broadcast per step. The keyboard
+check found one bug, fixed: sideways with the keyboard up, the board was hidden (a short-frame layout under 300 px).
+**The real-Postgres race is unverified:** no local Postgres, and auto mode refused to run downloaded binaries.
+
 ## CR1 — Code review (Opus 5.5 / high)
 
 `/code-review high` over the branch diff. Findings become remedial phases CR1.1, CR1.2, … in this plan (CLAUDE.md
@@ -480,6 +487,10 @@ events per match.
   function requests. Check the Supabase plan's included Realtime messages before launch (overage list price was
   about $2.50 per million; **verify current pricing**). Rough order: **$10–30/month** at that volume, near zero today.
   Unknown until measured; Phase 7 records the baseline.
+- **Simulated in Phase 6** (`npm run catchphrase:simulate`, 8 phones + TV): **≈ 2,800 requests / venue-hour** (kicks
+  run 2.6 per boundary, not 1.3, and the parts above add to more than 1,900) and ≈ 3,400 Realtime messages. At 3,000
+  venue-hours/month that is ≈ 8.5 M requests. A 40 s safety poll instead of 20 s would give ≈ 2,100 (not changed).
+  Phases 7 and 8 compare real usage with 2,800.
 - No cron, no paid AI at runtime (content is written offline in Codex). Puzzle writing cost is on Andrew's ChatGPT
   plan.
 

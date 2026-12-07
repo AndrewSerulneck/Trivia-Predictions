@@ -30,6 +30,10 @@ export const tileSizeFor = (layout: CatchphraseLayout): { tile: string; punct: s
   };
 };
 
+/** Smaller tiles when the game's frame is very short (sideways with the keyboard up). Outside that frame, never. */
+const SHORT_FRAME_TILE =
+  "[@container(max-height:299px)]:h-[32px] [@container(max-height:299px)]:w-[24px] [@container(max-height:299px)]:text-[18px]";
+
 /**
  * The tiles. Plain spans, not buttons: typing goes to one hidden field (TileKeyboardInput), and a tap here only moves the
  * cursor. Words wrap as wholes. `onTap` is called with null for a tap between tiles, so any tap opens the keyboard.
@@ -65,7 +69,7 @@ export const CatchphraseBoard = ({
       // Keeps the keyboard up: a tap must not take focus from the hidden field.
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onTap?.(null)}
-      className="flex w-full select-none flex-wrap items-center justify-center gap-x-4 gap-y-2 py-1 [perspective:600px]"
+      className="flex w-full select-none flex-wrap items-center justify-center gap-x-4 gap-y-2 py-1 [perspective:600px] [@container(max-height:299px)]:gap-y-1"
     >
       {layout.map(({ word }, wordIndex) => (
         <span key={wordIndex} className="flex max-w-full items-center gap-[2px] min-[380px]:gap-[3px]">
@@ -92,7 +96,7 @@ export const CatchphraseBoard = ({
                   event.stopPropagation();
                   onTap?.(cell.i);
                 }}
-                className={`flex min-w-0 shrink items-center justify-center rounded-md font-black leading-none ${size.tile} ${look} ${cursor} ${revealed ? "motion-safe:animate-catchphrase-flip" : ""}`}
+                className={`flex min-w-0 shrink items-center justify-center rounded-md font-black leading-none ${size.tile} ${SHORT_FRAME_TILE} ${look} ${cursor} ${revealed ? "motion-safe:animate-catchphrase-flip" : ""}`}
               >
                 {revealed ?? typed ?? ""}
               </span>

@@ -32,7 +32,11 @@ const THEME = GAME_THEME.catchphrase;
 const NOT_SENT = "Not sent. Try again.";
 const TOO_LATE = "Too late.";
 
-/** The playing screen: Back and the count, the category and clock, the board, then one thing to do. */
+/**
+ * The playing screen: Back and the count, the category and clock, the board, then one thing to do. A phone on its side
+ * with the keyboard up has under 300px to show it in, so there (the `max-height:299px` classes, which follow the frame
+ * and not the page, because iPhones draw the keyboard over the page) Back, category and clock share one row.
+ */
 export const CatchphraseGame = ({ transport }: { transport: CatchphraseTransport }) => {
   const { state, offsetMs, offline, sending, submit } = useCatchphraseGame(transport);
   const { capturePresenceFailure } = useVenuePresence();
@@ -85,29 +89,37 @@ export const CatchphraseGame = ({ transport }: { transport: CatchphraseTransport
 
   return (
     <div
-      className={`fixed inset-x-0 top-[var(--cs-top,0px)] h-[var(--cs-height,100dvh)] overflow-hidden text-[16px] text-slate-50 ${THEME.pageBg}`}
+      className={`fixed inset-x-0 top-[var(--cs-top,0px)] h-[var(--cs-height,100dvh)] overflow-hidden text-[16px] text-slate-50 [container-type:size] ${THEME.pageBg}`}
     >
       <div
-        className={`relative mx-auto flex h-full w-full max-w-md flex-col px-3 pt-[max(env(safe-area-inset-top),8px)] min-[380px]:px-4 ${compact ? "gap-1 pb-2" : "gap-2 pb-[max(env(safe-area-inset-bottom),12px)]"}`}
+        className={`relative mx-auto flex h-full w-full max-w-md flex-col [@container(max-height:299px)]:max-w-3xl px-3 pt-[max(env(safe-area-inset-top),8px)] min-[380px]:px-4 ${compact ? "gap-1 pb-2" : "gap-2 pb-[max(env(safe-area-inset-bottom),12px)]"}`}
       >
-        <header className="flex shrink-0 items-center gap-1.5">
-          <ExitBackButton venueHomeFallback className="-ml-2" />
-          <h1 className="min-w-0 flex-1 truncate text-[18px] font-black">{CATCHPHRASE_NAME}</h1>
-          {puzzle && state && showBoard ? (
-            <span className={`shrink-0 text-footnote font-black tabular-nums ${THEME.sub}`}>
-              {puzzle.index} / {state.puzzlesPerMatch}
-            </span>
-          ) : null}
-        </header>
-
-        {puzzle && showBoard ? (
-          <div className="flex min-h-[36px] shrink-0 items-center justify-between gap-3">
-            <p className={`min-w-0 truncate text-[17px] font-black ${THEME.accent}`}>{puzzle.category}</p>
-            {playing && state?.phaseEndsAtMs != null ? (
-              <NextLetterRing dueAtMs={state.phaseEndsAtMs} offsetMs={offsetMs} intervalMs={puzzle.revealIntervalMs} />
+        <div
+          className={`flex shrink-0 flex-col [@container(max-height:299px)]:flex-row [@container(max-height:299px)]:items-center ${compact ? "gap-1" : "gap-2"}`}
+        >
+          <header className="flex shrink-0 items-center gap-1.5">
+            <ExitBackButton venueHomeFallback className="-ml-2" />
+            <h1
+              className={`min-w-0 flex-1 truncate text-[18px] font-black ${showBoard ? "[@container(max-height:299px)]:sr-only" : ""}`}
+            >
+              {CATCHPHRASE_NAME}
+            </h1>
+            {puzzle && state && showBoard ? (
+              <span className={`shrink-0 text-footnote font-black tabular-nums [@container(max-height:299px)]:hidden ${THEME.sub}`}>
+                {puzzle.index} / {state.puzzlesPerMatch}
+              </span>
             ) : null}
-          </div>
-        ) : null}
+          </header>
+
+          {puzzle && showBoard ? (
+            <div className="flex min-h-[36px] shrink-0 items-center justify-between gap-3 [@container(max-height:299px)]:min-w-0 [@container(max-height:299px)]:flex-1">
+              <p className={`min-w-0 truncate text-[17px] font-black ${THEME.accent}`}>{puzzle.category}</p>
+              {playing && state?.phaseEndsAtMs != null ? (
+                <NextLetterRing dueAtMs={state.phaseEndsAtMs} offsetMs={offsetMs} intervalMs={puzzle.revealIntervalMs} />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
         <TileKeyboardInput
           ref={keyboard}
@@ -147,7 +159,7 @@ export const CatchphraseGame = ({ transport }: { transport: CatchphraseTransport
           </div>
         </main>
 
-        <p role="status" className={`min-h-[20px] shrink-0 text-center text-footnote font-black ${THEME.accent}`}>
+        <p role="status" className={`min-h-[20px] shrink-0 text-center text-footnote font-black [@container(max-height:299px)]:empty:hidden ${THEME.accent}`}>
           {status}
         </p>
 

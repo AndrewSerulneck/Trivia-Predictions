@@ -9,13 +9,13 @@
 //
 // PGlite is one connection, so two guesses can't truly overlap here. What is proven: once a puzzle is solved every later
 // guess, right or wrong, gets already_solved — which, with the row lock the RPC takes, is all overlapping ones can come
-// to. The real-Postgres race (25 connections) is Phase 6's scripts/test-catchphrase-race.cjs.
+// to. The real-Postgres race (25 connections) is scripts/test-catchphrase-race.cjs.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const MIGRATION = "supabase/migrations/20261207144209_catchphrase.sql";
-// Phase 2's engine (drive, peek, bank pick, bank layout). scripts/test-catchphrase-engine-sql.cjs tests it.
+// Phase 2's engine (drive, peek, bank pick, bank layout). tests/lib.catchphrase-engine.test.ts tests it.
 const ENGINE_MIGRATION = "supabase/migrations/20261207150621_catchphrase_engine.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
@@ -41,7 +41,7 @@ const setup = async (db) => {
   for (const file of [MIGRATION, ENGINE_MIGRATION]) await db.exec(read(file).replaceAll("now()", "public.test_now()"));
 };
 
-module.exports = { setup, MIGRATION, ENGINE_MIGRATION, oneWordLayout };
+module.exports = { setup, SCHEMA, MIGRATION, ENGINE_MIGRATION, oneWordLayout };
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const T0 = Date.parse("2026-12-07T20:00:00Z");
