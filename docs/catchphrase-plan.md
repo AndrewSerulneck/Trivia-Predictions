@@ -1,12 +1,10 @@
 # Catchphrase — race-to-solve phrase game (plan)
 
-**Status (2026-12-07):** **Phases 1–6 and CR1 done** (committed locally on `feat/catchphrase`, worktree
-`.claude/worktrees/catchphrase`; not pushed; migrations `20261207144209_catchphrase.sql` and
-`20261207150621_catchphrase_engine.sql` **not applied**, by plan). Latest handoff:
-`docs/catchphrase-plan_PHASE_CR1.3_HANDOFF.md`. CR1 found 7 issues → remedial phases CR1.1–CR1.4. **CR1.1 done
-2026-12-07** (SQL fixes F1, F3 and the F2 index, folded into the unapplied migrations); **CR1.2 done 2026-12-07** (timed leaderboards);
-**CR1.3 done 2026-12-07** (replies ordered by read time); **CR1.4 awaiting Andrew's OK**; Phase 7 can start. The 25-connection race test is written but **not run** (no local Postgres). **C1 done**, 400 puzzles awaiting Andrew's review
-(`docs/catchphrase-plan_PHASE_C1_HANDOFF.md`).
+**Status (2026-12-07):** **Phases 1–6, C1, CR1–CR1.3 done; Phase 7 in progress.** Both migrations **applied to
+production** 2026-12-07; **400 puzzles synced** (bank: 400 active); `NEXT_PUBLIC_CATCHPHRASE_ENABLED=true` set for
+**Preview (`feat/catchphrase`) only**; branch pushed, PR open. **Waiting on Andrew's device check on the preview**, then
+merge and the Production switch. Progress: `docs/catchphrase-plan_PHASE_7_HANDOFF.md`. **CR1.4 awaiting Andrew's OK**
+(not in this PR). More 3–5 word puzzles being written in the writer repo (Andrew, 2026-12-07); second sync after his review.
 Open question O1 (name trademark check) does not block building. Handoffs: `docs/catchphrase-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
