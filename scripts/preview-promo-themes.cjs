@@ -38,6 +38,8 @@ const WHEN = {
   nfl_pickem: { days: "Make your picks every week", time: null },
   squares: { days: "Claim your square", time: null },
   bracket: { days: "Fill out your bracket", time: null },
+  crowd_sourced: { days: "Every Wednesday", time: "8 PM" },
+  catchphrase: { days: "Play any time", time: null },
 };
 const HOW = {
   live_trivia: "Win the Live Trivia game",
@@ -45,6 +47,8 @@ const HOW = {
   nfl_pickem: "Get 12 of 14 picks right",
   squares: "Hold the winning square",
   bracket: "Finish at the top of your bracket",
+  crowd_sourced: "Be on the winning team",
+  catchphrase: "Earn 250 points in Catchphrase",
 };
 const MANY = [
   { headline: "$50 Gift Card", howToWin: "1st place this week" },

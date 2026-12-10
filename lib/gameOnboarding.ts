@@ -1,3 +1,4 @@
+import { hasLearned, markLearned } from "@/lib/crowdSourced/learned";
 import type { VenueGameKey } from "@/lib/venueGameCards";
 
 /**
@@ -10,6 +11,10 @@ import type { VenueGameKey } from "@/lib/venueGameCards";
  * see the cards again. It is per game and per browser — not per venue — so a
  * guest who moves to another bar the same night does not flip through the same
  * cards again. Browser-only (localStorage): no request, no database row.
+ *
+ * Crowd Sourced is the one exception (Andrew, 2026-11-30): once a player has
+ * finished or skipped its cards they never come back on that phone. That memory
+ * is kept per player (lib/crowdSourced/learned.ts, its plan's D50).
  */
 export const TUTORIAL_REPEAT_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -36,6 +41,10 @@ const removeLegacyKeys = (): void => {
 
 /** Record that the player just finished `gameKey`'s tutorial cards. */
 export const markTutorialSeen = (gameKey: VenueGameKey, now: number = Date.now()): void => {
+  if (gameKey === "crowd-sourced") {
+    markLearned("cards");
+    return;
+  }
   try {
     localStorage.setItem(tutorialSeenStorageKey(gameKey), String(now));
   } catch {
@@ -45,8 +54,9 @@ export const markTutorialSeen = (gameKey: VenueGameKey, now: number = Date.now()
   removeLegacyKeys();
 };
 
-/** True when the player finished `gameKey`'s tutorial cards within the last 24 hours. */
+/** True when the player finished `gameKey`'s tutorial cards within the last 24 hours (Crowd Sourced: ever). */
 export const hasSeenTutorialRecently = (gameKey: VenueGameKey, now: number = Date.now()): boolean => {
+  if (gameKey === "crowd-sourced") return hasLearned("cards");
   try {
     const raw = localStorage.getItem(tutorialSeenStorageKey(gameKey));
     if (!raw) return false;

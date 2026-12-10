@@ -9,6 +9,7 @@
 // account is `username: null` ("Deleted player").
 
 import { placeOrdinal } from "@/lib/rankedPlaceRewards";
+import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
 import { SQUARES_PRIZE_DEFINITION_ID } from "@/lib/squaresPrizes";
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
 import type { ChallengeWinCondition, CampaignRecurringType } from "@/types";
@@ -113,6 +114,7 @@ export const rewardHowWonLabel = (reward: {
 }): string => {
   const isNFL = reward.rewardDefinitionId === "nfl_pickem_challenge";
   if (reward.rewardDefinitionId === SQUARES_PRIZE_DEFINITION_ID) return "Winning square";
+  if (reward.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID) return "Winning team";
   if (reward.rewardDefinitionId === BRACKET_PRIZE_DEFINITION_ID) {
     const places = Math.max(1, Math.round(Number(reward.placeCount) || 1));
     return places === 1 ? "Top bracket" : `Top ${places} brackets`;

@@ -8,6 +8,7 @@
 // | Live Trivia game_winner (cycle_start = game start)  | that game's card (same start instant; else  |
 // |                                                     | the date's only Live Trivia game); else a   |
 // |                                                     | day row                                     |
+// | Crowd Sourced game night (cycle_start = its start)  | as Live Trivia, on that night's card        |
 // | points_threshold, daily cadence                     | the day's game card when the day has        |
 // |                                                     | exactly one game, else a day row            |
 // | ranked_places / weekly cadence (incl. weeks that    | a week row, dated on the cycle's last game  |
@@ -46,6 +47,8 @@ import {
   bracketPrizeKeyLabel,
   bracketPrizeKeyOfCycle,
 } from "@/lib/bracketPrizes";
+import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
+import { CATCHPHRASE_PRIZE_DEFINITION_ID } from "@/lib/catchphrasePrizes";
 import { SQUARES_MOMENT_LABELS } from "@/lib/squaresView";
 import type { ResultsGameRow, ResultsRewardAttach, ResultsRewardItem, ResultsRewardWinner } from "@/lib/results/types";
 import type { ChallengeCampaign } from "@/types";
@@ -55,6 +58,8 @@ const LIVE_TRIVIA = "live_trivia";
 const NFL_DEFINITION_ID = "nfl_pickem_challenge";
 /** The Super Bowl Squares competition id, as lib/results/competitions.ts registers it. */
 const SQUARES = "squares";
+/** The Crowd Sourced competition id, as lib/results/competitions.ts registers it. */
+const GAME_NIGHT = "crowd_sourced";
 
 export type PlacementLedgerRow = {
   challengeId: string;
@@ -241,7 +246,8 @@ const placeCycle = (
     const zone = gameWinnerZone(campaign, venueTimeZone, context.scheduleZones);
     const gameDate = localDateOf(cycleStart, zone);
     if (!gameDate) return finalizedFallback();
-    const sameDay = (gamesByDate.get(gameDate) ?? []).filter((game) => game.competitionId === LIVE_TRIVIA);
+    const competition = campaign.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID ? GAME_NIGHT : LIVE_TRIVIA;
+    const sameDay = (gamesByDate.get(gameDate) ?? []).filter((game) => game.competitionId === competition);
     const startMs = Date.parse(cycleStart);
     const game =
       sameDay.find((candidate) => candidate.startsAt !== null && Date.parse(candidate.startsAt) === startMs) ??
@@ -260,7 +266,8 @@ const placeCycle = (
 
   if (recurring === "daily" && cycleDate) {
     const date = minDate(cycleDate, happenedDate);
-    const games = gamesByDate.get(date) ?? [];
+    // Catchphrase has no games on this page, so its day is never pinned to the one game that happens to be there.
+    const games = campaign.rewardDefinitionId === CATCHPHRASE_PRIZE_DEFINITION_ID ? [] : gamesByDate.get(date) ?? [];
     return games.length === 1 ? { date, attach: gameAttach(games[0]), label: null } : dayPlacement(date);
   }
 

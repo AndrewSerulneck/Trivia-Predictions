@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import type {
   ChallengeGameType,
@@ -129,6 +130,8 @@ function getGameTypeLabel(gameType: ChallengeGameType): string {
   if (gameType === "trivia") return "Speed Trivia";
   if (gameType === "squares") return SQUARES_GAME_NAME;
   if (gameType === "bracket") return BRACKET_GAME_NAME;
+  if (gameType === "crowd-sourced") return "Crowd Sourced";
+  if (gameType === "catchphrase") return CATCHPHRASE_NAME;
   return "Prop Bingo";
 }
 

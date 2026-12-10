@@ -7,9 +7,13 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel`: idle with every carousel slide filled (NFL Sunday board)
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
+ * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
+ *   puzzle in play)
  */
 export type VenueScreenDebugMode =
   | VenueScreenState["mode"]
+  | "catchphrase-solved"
+  | "catchphrase-standings"
   | "pregame-hour"
   | "carousel"
   | "carousel-weeknight"
@@ -31,6 +35,9 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "live-trivia",
   "live-trivia-pregame",
   "category-blitz",
+  "catchphrase",
+  "catchphrase-solved",
+  "catchphrase-standings",
   "idle",
   "pregame-hour",
   "carousel",
@@ -61,6 +68,12 @@ export const PREGAME_POLL_MS = 10_000;
 export const PREGAME_FINAL_STRETCH_MS = 60_000;
 export const PREGAME_FINAL_STRETCH_POLL_MS = 2_000;
 const IDLE_POLL_MS = 20_000;
+/**
+ * Catchphrase on the TV (docs/catchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while
+ * the TV's Realtime channel is up, and the board itself while it isn't (≈ 360 vs 1,800 requests per TV-hour).
+ */
+export const CATCHPHRASE_TV_POLL_MS = 10_000;
+export const CATCHPHRASE_TV_FALLBACK_POLL_MS = 2_000;
 
 /**
  * The go-live takeover fires only when a poll sees the display move from a waiting screen
@@ -72,7 +85,7 @@ export function isGoLiveTransition(
   next: VenueScreenState["mode"],
 ): boolean {
   const wasWaiting = previous === "idle" || previous === "live-trivia-pregame";
-  return wasWaiting && (next === "live-trivia" || next === "category-blitz");
+  return wasWaiting && (next === "live-trivia" || next === "category-blitz" || next === "catchphrase");
 }
 
 export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode | null {
@@ -82,7 +95,10 @@ export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode 
     : null;
 }
 
-export function getVenueScreenPollIntervalMs(state: VenueScreenState): number {
+export function getVenueScreenPollIntervalMs(
+  state: VenueScreenState,
+  options: { realtimeConnected?: boolean } = {},
+): number {
   if (state.mode === "live-trivia") {
     // Question and reveal are both live, ticking beats — poll fast so the
     // countdown stays smooth and the question→reveal→intermission handoffs
@@ -91,6 +107,9 @@ export function getVenueScreenPollIntervalMs(state: VenueScreenState): number {
   }
   if (state.mode === "category-blitz") {
     return state.categoryBlitz.phase === "round" ? 1_000 : 4_000;
+  }
+  if (state.mode === "catchphrase") {
+    return options.realtimeConnected ? CATCHPHRASE_TV_POLL_MS : CATCHPHRASE_TV_FALLBACK_POLL_MS;
   }
   // Squares re-reads the board server-side at most every 15 s, so polling faster only repeats it.
   if (state.mode === "squares") return 15_000;

@@ -75,7 +75,7 @@ const Glyph = ({ x, y, size, fill, opacity = 1, rotate = 0 }: { x: number; y: nu
   </text>
 );
 
-// ── The nine themes ──────────────────────────────────────────────────────────────────────────────────
+// ── The themes ───────────────────────────────────────────────────────────────────────────────────────
 
 const liveTrivia: GameTileTheme = {
   surfaceClass: "bg-[radial-gradient(ellipse_90%_120%_at_80%_0%,#3B1D8F_0%,#1C1257_55%,#0B0826_100%)]",
@@ -423,6 +423,83 @@ const bracket: GameTileTheme = {
     twoLines(lines, `${SMALL} tracking-[0.15em] text-white`, `${MEDIUM} italic text-orange-400 [text-shadow:0_3px_0_#9A3412]`),
 };
 
+const crowdSourced: GameTileTheme = {
+  surfaceClass: "bg-[#3A0B28]",
+  backdrop: (
+    <Backdrop>
+      <polygon points="268,0 292,0 358,176 196,176" fill="#FFF1C9" fillOpacity="0.22" />
+    </Backdrop>
+  ),
+  // A few of the crowd, and one who has joined the stage.
+  art: (
+    <Art>
+      <g fill="#8C4A70">
+        <circle cx="222" cy="128" r="9" />
+        <path d="M208 176v-18c0-11 6-18 14-18s14 7 14 18v18z" />
+        <circle cx="344" cy="126" r="9" />
+        <path d="M330 176v-18c0-11 6-18 14-18s14 7 14 18v18z" />
+      </g>
+      <g fill="#FFF1C9">
+        <circle cx="244" cy="116" r="11" />
+        <path d="M226 176v-24c0-14 8-22 18-22s18 8 18 22v24z" />
+        <circle cx="322" cy="114" r="11" />
+        <path d="M304 176v-24c0-14 8-22 18-22s18 8 18 22v24z" />
+      </g>
+      <g fill="#BEF264">
+        <circle cx="283" cy="80" r="15" />
+        <path d="M259 176v-46c0-20 10-31 24-31s24 11 24 31v46z" />
+        <path d="M263 118L243 66M303 118L323 66" stroke="#BEF264" strokeWidth="10" strokeLinecap="round" />
+      </g>
+    </Art>
+  ),
+  splitTitle: false,
+  renderTitle: (lines) => twoLines(lines, `${BIG} text-lime-300`, `mt-0.5 ${MEDIUM} text-[#FFF8E7]`),
+};
+
+// A speech bubble holding a half-solved phrase: amber tiles are letters already showing. Our own look
+// (docs/catchphrase-plan.md D11). One long word, so its size is set to fit the title column on one line.
+const CATCHPHRASE_ROWS: readonly { y: number; x: number; filled: readonly boolean[] }[] = [
+  { y: 52, x: 224, filled: [true, false, true, true, false] },
+  { y: 86, x: 236, filled: [false, true, false, true] },
+];
+
+const catchphrase: GameTileTheme = {
+  surfaceClass: "bg-[linear-gradient(145deg,#0F0B2E_0%,#1E1B4B_55%,#3730A3_100%)]",
+  art: (
+    <Art>
+      <path
+        d="M226 36h116a14 14 0 0 1 14 14v62a14 14 0 0 1-14 14h-60l-28 26 5-26h-33a14 14 0 0 1-14-14V50a14 14 0 0 1 14-14z"
+        fill="#312E81"
+        stroke="#818CF8"
+        strokeWidth="3"
+      />
+      {CATCHPHRASE_ROWS.map(({ y, x, filled }) =>
+        filled.map((shown, index) => (
+          <rect
+            key={`${y}-${index}`}
+            x={x + index * 25}
+            y={y}
+            width="20"
+            height="27"
+            rx="4"
+            fill={shown ? "#FCD34D" : "#1E1B4B"}
+            stroke={shown ? "#FCD34D" : "#A5B4FC"}
+            strokeWidth="2"
+          />
+        )),
+      )}
+      <g fill="#FCD34D">
+        <circle cx="222" cy="150" r="3" />
+        <circle cx="338" cy="148" r="4" />
+        <circle cx="352" cy="18" r="3" />
+      </g>
+    </Art>
+  ),
+  splitTitle: false,
+  renderTitle: (lines) =>
+    twoLines(lines, "text-[clamp(18px,6.5cqw,30px)] text-amber-300 [text-shadow:0_3px_0_#92400E]", `${SMALL} text-white`),
+};
+
 export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
   live_trivia: liveTrivia,
   "speed-trivia": speedTrivia,
@@ -433,4 +510,6 @@ export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
   "nfl-pickem": nflPickem,
   squares,
   bracket,
+  "crowd-sourced": crowdSourced,
+  catchphrase,
 };

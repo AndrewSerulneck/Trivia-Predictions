@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutorial cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1150px; height: 1280px; box-sizing: border-box; padding: 20px; display: grid; grid-template-columns: repeat(3, 356px); gap: 20px; justify-content: center; background: #020617">
+<dc-import name="Card" step="1" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+<dc-import name="Card" step="2" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+<dc-import name="Card" step="3" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+<dc-import name="Card" step="4" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+<dc-import name="Card" step="5" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+<dc-import name="Card" step="6" w="356" h="610" flow="false" hint-size="356px,610px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1150,"height":1280}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

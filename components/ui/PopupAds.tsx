@@ -61,7 +61,8 @@ function isTriviaRoundEndedActive(): boolean {
   }
 }
 
-function resolvePageKey(pathname: string | null): AdPageKey | null {
+/** Which ad page a path is, or null: no popup can open there. Exported for tests. */
+export function resolvePageKey(pathname: string | null): AdPageKey | null {
   // The venue display (TV) never shows ads.
   if (isVenueDisplayPath(pathname)) {
     return null;

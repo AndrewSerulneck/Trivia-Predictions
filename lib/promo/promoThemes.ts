@@ -1,7 +1,9 @@
 import type { PromoGameId } from "@/lib/promo/promoTemplates";
 import type { PromoTheme } from "@/lib/promo/promoThemeTypes";
 import { bracketTheme } from "@/lib/promo/themes/bracket";
+import { catchphraseTheme } from "@/lib/promo/themes/catchphrase";
 import { categoryBlitzTheme } from "@/lib/promo/themes/categoryBlitz";
+import { crowdSourcedTheme } from "@/lib/promo/themes/crowdSourced";
 import { liveTriviaTheme } from "@/lib/promo/themes/liveTrivia";
 import { nflPickemTheme } from "@/lib/promo/themes/nflPickem";
 import { pickemTheme } from "@/lib/promo/themes/pickem";
@@ -18,6 +20,8 @@ export const PROMO_THEMES: Record<PromoGameId, PromoTheme> = {
   nfl_pickem: nflPickemTheme,
   squares: squaresTheme,
   bracket: bracketTheme,
+  crowd_sourced: crowdSourcedTheme,
+  catchphrase: catchphraseTheme,
 };
 
 export const promoThemeFor = (game: PromoGameId): PromoTheme => PROMO_THEMES[game];

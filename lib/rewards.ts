@@ -23,6 +23,14 @@ import {
   type BracketPrizeKey,
 } from "@/lib/bracketPrizes";
 import { listCurrentBracketTournaments } from "@/lib/bracketsStore";
+import {
+  CATCHPHRASE_PRIZE_CADENCES,
+  CATCHPHRASE_PRIZE_DAYS,
+  CATCHPHRASE_PRIZE_DEFINITION_ID,
+  CATCHPHRASE_PRIZE_SCHEDULE_SHAPES,
+  CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE,
+} from "@/lib/catchphrasePrizes";
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { SEASONAL_GAME_WINDOWS } from "@/lib/seasonalGames";
 import {
   SQUARES_PRIZE_DEFINITION_ID,
@@ -45,6 +53,17 @@ import {
   validatePickEmPrizeTerms,
   type PickEmPrizeWinKind,
 } from "@/lib/pickemPrizes";
+import {
+  CROWD_SOURCED_PRIZE_DEFINITION_ID,
+  NIGHT_PRIZE_LEAST_MIN_PLAYERS,
+  NIGHT_PRIZE_MIN_PLAYERS_MESSAGE,
+  NIGHT_PRIZE_ONE_NIGHT_MESSAGE,
+  NIGHT_PRIZE_UNAVAILABLE_MESSAGE,
+  NIGHT_PRIZE_WIN_CONDITION_MESSAGE,
+  NIGHT_PRIZE_WINNERS_MESSAGE,
+  isNightPrizeWinnerCount,
+} from "@/lib/crowdSourcedPrizes";
+import { listNightSlots } from "@/lib/nightPrizeSlots";
 import { claimPickEmPrizeSave, releasePickEmPrizeSave } from "@/lib/pickemPrizeSaveLease";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import type { SquaresMoment } from "@/lib/seasonalPoints";
@@ -160,6 +179,10 @@ export const REWARD_SQUARES_UNAVAILABLE_MESSAGE = SQUARES_PRIZE_UNAVAILABLE_MESS
 export const REWARD_SQUARES_WIN_CONDITION_MESSAGE = `A ${SQUARES_GAME_NAME} prize goes to whoever holds the winning square, so it has no points target.`;
 // March Madness's equivalents: out of season is a 409 like Squares; a bracket already locked is too
 // (the partner chose nothing wrong, the bracket simply started).
+/** Crowd Sourced: no game night is scheduled (or they are switched off). */
+export const REWARD_NIGHT_UNAVAILABLE_MESSAGE = NIGHT_PRIZE_UNAVAILABLE_MESSAGE;
+export const REWARD_CATCHPHRASE_UNAVAILABLE_MESSAGE = CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE;
+
 export const REWARD_BRACKET_UNAVAILABLE_MESSAGE = BRACKET_PRIZE_UNAVAILABLE_MESSAGE;
 export const REWARD_BRACKET_LOCKED_MESSAGE = BRACKET_PRIZE_LOCKED_MESSAGE;
 export const REWARD_BRACKET_WIN_CONDITION_MESSAGE = `A ${BRACKET_GAME_NAME} prize goes to the top brackets at your venue (1st, 2nd and 3rd).`;
@@ -457,6 +480,7 @@ export const REWARD_NFL_WEEKS_CACHE_TTL_MS = 10 * 60_000;
 type ReadCacheEntry<V> = { value: Promise<V>; expiresAtMs: number };
 
 const venueScheduleCache = new Map<string, ReadCacheEntry<AdminLiveShowdownSchedule[]>>();
+const nightSlotCache = new Map<string, ReadCacheEntry<Map<string, RewardGameSlot[]>>>();
 const nflSeasonWeeksCache = new Map<number, ReadCacheEntry<NFLWeekDates[]>>();
 // Squares prizes' moments, keyed by the sorted campaign ids. A prize's moments never change after
 // it is created, so the guest route reuses them like the NFL weeks.
@@ -469,6 +493,7 @@ const pickemTermsCache = new Map<string, ReadCacheEntry<Map<string, PickEmPrizeT
 /** Test hook: forget every cached schedule and NFL season read. */
 export function clearRewardDescriptionCaches(): void {
   venueScheduleCache.clear();
+  nightSlotCache.clear();
   nflSeasonWeeksCache.clear();
   squaresMomentsCache.clear();
   bracketKeysCache.clear();
@@ -668,6 +693,20 @@ function applyNFLRewardUpcomingState<T extends Pick<ChallengeCampaign, "nflWeekS
  * the sorted venue ids); the "still on" filter and slot list below are always
  * recomputed against `now`, so a game that just ended drops off at once.
  */
+async function loadNightSlots(
+  venueIds: readonly string[],
+  now: Date,
+  cachedReads: boolean,
+): Promise<Map<string, RewardGameSlot[]> | null> {
+  if (venueIds.length === 0) return null;
+  try {
+    return await readThroughCache(nightSlotCache, venueIds.join(","), REWARD_SCHEDULE_CACHE_TTL_MS, cachedReads, () => listNightSlots(venueIds, now));
+  } catch (error) {
+    console.error("[RewardDescriptions] night-schedule-read-failed", error);
+    return null;
+  }
+}
+
 async function loadVenueGameSlots(
   venueIds: readonly string[],
   now: Date,
@@ -755,6 +794,15 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
         .filter((id): id is string => Boolean(id)),
     ),
   ];
+  // Crowd Sourced: the same, from its own schedules (one read, only when such a prize is here and game nights are on).
+  const nightVenueIds = [
+    ...new Set(
+      campaigns
+        .filter((campaign) => campaign.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID)
+        .map(venueOf)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ].sort();
   const timezoneVenueIds = [
     ...new Set(
       campaigns
@@ -770,7 +818,7 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
     ),
   ];
 
-  const [spansBySeason, slotsByVenue, timezoneByVenue, squaresMomentsById, bracketKeysById, pickemTermsById] = await Promise.all([
+  const [spansBySeason, slotsByVenue, timezoneByVenue, squaresMomentsById, bracketKeysById, pickemTermsById, nightSlotsByVenue] = await Promise.all([
     hasNFL ? loadNFLSeasonWeekDates(campaigns, cachedReads) : Promise.resolve(new Map<number, NFLWeekDates[]>()),
     scheduleVenueIds.length > 0 ? loadVenueGameSlots(scheduleVenueIds, now, cachedReads) : Promise.resolve(null),
     Promise.all(
@@ -786,6 +834,7 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
     loadSquaresMoments(campaigns, cachedReads),
     loadBracketKeys(campaigns, cachedReads),
     loadPickEmTerms(campaigns, cachedReads),
+    loadNightSlots(nightVenueIds, now, cachedReads),
   ]);
 
   const withUpcoming: Array<T & { upcomingStartDate?: string }> = hasNFL
@@ -796,7 +845,8 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
     const campaignVenueId = venueOf(campaign);
     const timezone = campaignVenueId ? timezoneByVenue.get(campaignVenueId) ?? null : null;
     const scope = normalizeNFLWeekScope(campaign.nflWeekScope);
-    const slots = campaignVenueId && slotsByVenue ? slotsByVenue.get(campaignVenueId) ?? null : null;
+    const venueSlots = campaign.rewardDefinitionId === CROWD_SOURCED_PRIZE_DEFINITION_ID ? nightSlotsByVenue : slotsByVenue;
+    const slots = campaignVenueId && venueSlots ? venueSlots.get(campaignVenueId) ?? null : null;
     const nextCycleStart = timezone ? computeUpcomingCycleStart(campaign, now, timezone)?.toISOString() ?? null : null;
     const pickemTerms = campaign.pickemScope ? null : pickemTermsById.get(campaign.id) ?? null;
     const description = describeReward(
@@ -1060,6 +1110,41 @@ export async function resolveRewardCreationContext(
       gameSlots: [],
       nflSeason: null,
       pickem: { today: getLocalDateKey(new Date(), timezone), timezone, pickWindows },
+    };
+  }
+
+  // ── Catchphrase branch ────────────────────────────────────────────────────
+  // Gated on the game's switch only: it has no schedule (it runs whenever a player opens it), so the terms sentence is
+  // judged against a game played every day. No reads.
+  if (definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID) {
+    const on = isCatchphraseEnabled();
+    return {
+      definitionId: definition.id,
+      scheduled: on,
+      hasRecurringSchedule: on,
+      scheduleDays: on ? [...CATCHPHRASE_PRIZE_DAYS] : [],
+      timezone: null,
+      allowedCadences: on ? [...CATCHPHRASE_PRIZE_CADENCES] : [],
+      scheduleShapes: on ? [...CATCHPHRASE_PRIZE_SCHEDULE_SHAPES] : [],
+      gameSlots: [],
+      nflSeason: null,
+    };
+  }
+
+  // ── Crowd Sourced branch ──────────────────────────────────────────────────
+  // Gated on a scheduled game night (none while they are switched off). Pinned to one night: no terms sentence.
+  if (definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID) {
+    const gameSlots = (await listNightSlots([venueId], new Date())).get(venueId) ?? [];
+    return {
+      definitionId: definition.id,
+      scheduled: gameSlots.length > 0,
+      hasRecurringSchedule: gameSlots.some((slot) => slot.recurring),
+      scheduleDays: [],
+      timezone: null,
+      allowedCadences: gameSlots.length > 0 ? ["none", "weekly"] : [],
+      scheduleShapes: [],
+      gameSlots,
+      nflSeason: null,
     };
   }
 
@@ -1418,7 +1503,11 @@ export async function createReward(params: CreateRewardParams): Promise<Challeng
       ? REWARD_SQUARES_UNAVAILABLE_MESSAGE
       : isBracketReward
         ? REWARD_BRACKET_UNAVAILABLE_MESSAGE
-        : REWARD_REQUIRES_SCHEDULED_GAME_MESSAGE;
+        : definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID
+          ? REWARD_NIGHT_UNAVAILABLE_MESSAGE
+          : definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID
+            ? REWARD_CATCHPHRASE_UNAVAILABLE_MESSAGE
+            : REWARD_REQUIRES_SCHEDULED_GAME_MESSAGE;
 
   const venueId = String(params.venueId ?? "").trim();
   if (!venueId) throw new Error(unavailableMessage);
@@ -1431,6 +1520,11 @@ export async function createReward(params: CreateRewardParams): Promise<Challeng
     return createPickEmReward(definition, params, venueId, context.pickem ?? null);
   }
   if (isBracketReward) return createBracketReward(definition, params, venueId, context.bracket ?? null);
+  if (definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID) return createNightReward(definition, params, venueId, context.gameSlots);
+  // Catchphrase takes the ordinary points-target path below; only its one-time form has nothing to mean.
+  if (definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID && !context.allowedCadences.includes(params.cadence)) {
+    throw new Error(REWARD_UNSUPPORTED_CADENCE_MESSAGE);
+  }
 
   const winCondition: ChallengeWinCondition =
     params.winCondition === "game_winner" || params.winCondition === "ranked_places"
@@ -1747,6 +1841,76 @@ async function createSquaresReward(
     placePrizes: null,
     minPlayers: null,
     squaresMoments,
+    createdByOwnerId: params.createdByOwnerId ?? null,
+  });
+}
+
+/**
+ * A Crowd Sourced game night Prize (docs/crowd-sourced-plan.md Phase 14). The partner picks one night, the most winners
+ * (winner_quota) and a minimum, required (CR2.2); how it is won and how it repeats follow from the night. Anything else is refused.
+ */
+async function createNightReward(
+  definition: NonNullable<ReturnType<typeof getRewardDefinition>>,
+  params: CreateRewardParams,
+  venueId: string,
+  gameSlots: readonly RewardGameSlot[],
+): Promise<ChallengeCampaign> {
+  if (params.winCondition !== "game_winner") throw new RewardTermsError(NIGHT_PRIZE_WIN_CONDITION_MESSAGE);
+  if (Array.isArray(params.placePrizes) && params.placePrizes.length > 0) {
+    throw new RewardTermsError(REWARD_PLACE_PRIZES_NOT_RANKED_MESSAGE);
+  }
+  if (params.gameWinnerSlots?.length !== 1) throw new RewardTermsError(NIGHT_PRIZE_ONE_NIGHT_MESSAGE);
+  const picked = validateGameWinnerSlots(gameSlots, params.gameWinnerSlots);
+  if (!picked.ok) throw new RewardTermsError(picked.message);
+  if (!isNightPrizeWinnerCount(params.winnerQuota)) throw new RewardTermsError(NIGHT_PRIZE_WINNERS_MESSAGE);
+  // Required, two a side at the least: without it one person with two phones wins every week (F18).
+  const minPlayers = normalizeMinPlayersInput(params.minPlayers, "game_winner");
+  if (minPlayers === null || minPlayers < NIGHT_PRIZE_LEAST_MIN_PLAYERS) throw new RewardTermsError(NIGHT_PRIZE_MIN_PLAYERS_MESSAGE);
+  const prize = normalizeRewardPrize(params.prize);
+  const { slots, terms } = picked.value;
+
+  return createChallengeCampaign({
+    name: definition.name,
+    // The frozen fallback wording (every reader composes it fresh — attachRewardDescriptions).
+    rules: describeReward(
+      {
+        rules: "",
+        recurringType: terms.cadence,
+        activeDays: terms.weekdays,
+        winnerQuota: params.winnerQuota,
+        pointsRequiredToWin: 1,
+        winCondition: "game_winner",
+        rewardDefinitionId: definition.id,
+        gameWinnerSlots: slots,
+        minPlayers,
+        ...prize,
+        schedule: { slots: gameSlots },
+      },
+      new Date(),
+    ).summary,
+    winCondition: "game_winner",
+    venueIds: [venueId],
+    gameTypes: [definition.gameType],
+    challengeMode: definition.challengeMode,
+    pointsRequiredToWin: 1,
+    scheduleType: "single_day",
+    recurringType: terms.cadence,
+    // The week of a repeating night starts on its day: one night, one quota.
+    activeDays: terms.weekdays,
+    winnerQuota: params.winnerQuota,
+    gameWinnerSlots: slots,
+    nflWeekScope: null,
+    rewardDefinitionId: definition.id,
+    prizeKind: prize.prizeKind,
+    prizeMenuItem: prize.prizeMenuItem,
+    prizeMenuItemName: prize.prizeMenuItemName,
+    prizeDiscountKind: prize.prizeDiscountKind,
+    prizeDiscountValue: prize.prizeDiscountValue,
+    prizeGiftCertificateAmount: prize.prizeGiftCertificateAmount,
+    prizePosValueCents: prize.prizePosValueCents,
+    prizePosDelivery: prize.prizePosDelivery,
+    placePrizes: null,
+    minPlayers,
     createdByOwnerId: params.createdByOwnerId ?? null,
   });
 }

@@ -5,19 +5,24 @@ import {
 } from "@/lib/categoryBlitzScheduleTime";
 import { gameDurationMinutes } from "@/lib/categoryBlitzShared";
 import { liveTriviaDurationMinutes } from "@/lib/liveTriviaShared";
+import { CROWD_SOURCED_NIGHT } from "@/lib/crowdSourced/rules";
 import {
+  asksForRounds,
   buildScheduleRequest,
   durationMinutesFor,
   effectiveTitle,
   endsAtLocalLabel,
   formatLocalDateTime,
   initialScheduleFormState,
+  lengthLabel,
   pickDefaultTimezone,
   repeatError,
   repeatSummary,
   resolveScheduleStep,
   roundsFromWindowMinutesFor,
+  roundsLabel,
   safeRounds,
+  scheduleDurationMinutes,
   scheduleFormStateFromSchedule,
   scheduleGameOptions,
   scheduleSteps,
@@ -38,6 +43,38 @@ describe("scheduleGameOptions", () => {
   it("drops Category Blitz once the continuous default is on", () => {
     expect(BOTH.map((o) => o.value)).toEqual(["category_blitz", "live_trivia"]);
     expect(LIVE_ONLY.map((o) => o.value)).toEqual(["live_trivia"]);
+  });
+
+  it("adds Crowd Sourced, last, only while its game nights are switched on", () => {
+    expect(scheduleGameOptions(false, false)).toEqual(BOTH);
+    expect(scheduleGameOptions(true, true).map((o) => o.value)).toEqual(["live_trivia", "crowd_sourced"]);
+    expect(initialScheduleFormState({ gameOptions: scheduleGameOptions(true, true) }).gameType).toBe("live_trivia");
+  });
+});
+
+describe("a Crowd Sourced night", () => {
+  const form: ScheduleFormState = {
+    gameType: "crowd_sourced", title: null, startTime: "2026-12-10T20:00", rounds: 9, timezone: "America/New_York",
+    recurringType: "weekly", recurringDays: ["thu"],
+  };
+
+  it("has its own length, no rounds to pick, and can repeat", () => {
+    expect([asksForRounds("crowd_sourced"), asksForRounds("live_trivia"), asksForRounds("category_blitz")]).toEqual([false, true, true]);
+    expect(durationMinutesFor("crowd_sourced", 9)).toBe(CROWD_SOURCED_NIGHT.windowMinutes);
+    expect(roundsFromWindowMinutesFor("crowd_sourced", 90)).toBe(CROWD_SOURCED_NIGHT.gamesPerTeam);
+    expect([roundsLabel("crowd_sourced", 9), lengthLabel("crowd_sourced", 90)]).toEqual(["3 games each", "up to 90 min"]);
+    expect([roundsLabel("live_trivia", 1), roundsLabel("live_trivia", 3), lengthLabel("live_trivia", 81.6)]).toEqual(["1 round", "3 rounds", "about 82 min"]);
+    expect(scheduleSteps({ gameOptions: scheduleGameOptions(true, true), gameType: "crowd_sourced" })).toEqual(["game", "when", "repeat", "review"]);
+    expect(repeatError({ ...form, recurringDays: [] })).toBe(WEEKLY_DAYS_REQUIRED_MESSAGE);
+    expect(effectiveTitle(form)).toBe("Crowd Sourced");
+  });
+
+  it("is asked for with its own end time and its repeat", () => {
+    const request = buildScheduleRequest({ venueId: "v1", editingId: null, form });
+    expect(request).toMatchObject({
+      ok: true, method: "POST",
+      body: { gameType: "crowd_sourced", endTime: "2026-12-10T21:30", recurringType: "weekly", recurringDays: ["thu"] },
+    });
   });
 });
 
@@ -163,6 +200,31 @@ describe("form state", () => {
     expect(form.recurringType).toBe("weekly");
     expect(form.recurringDays).toEqual(["fri"]);
     expect(form.rounds).toBe(3);
+  });
+});
+
+describe("editing a Category Blitz schedule keeps its length", () => {
+  const stored = () => makeSchedule({ gameType: "category_blitz", windowMinutes: 15, recurringType: "none", recurringDays: [] });
+  const bodyOf = (form: ScheduleFormState) => {
+    const request = buildScheduleRequest({ venueId: "venue-1", editingId: "sched-1", form });
+    if (!request.ok) throw new Error(request.error);
+    return request.body;
+  };
+
+  it("saves the stored window when rounds are untouched", () => {
+    const form = scheduleFormStateFromSchedule(stored());
+    expect(scheduleDurationMinutes(form)).toBe(15);
+    expect(bodyOf(form).endTime).toBe("2026-10-02T20:15");
+  });
+
+  it("derives the window from rounds once they change", () => {
+    const form = { ...scheduleFormStateFromSchedule(stored()), rounds: 2 };
+    expect(scheduleDurationMinutes(form)).toBe(durationMinutesFor("category_blitz", 2));
+    expect(durationMinutesFor("category_blitz", 2)).toBe(4);
+  });
+
+  it("a new schedule always derives from rounds", () => {
+    expect(scheduleDurationMinutes({ gameType: "category_blitz", rounds: 3 })).toBe(durationMinutesFor("category_blitz", 3));
   });
 });
 

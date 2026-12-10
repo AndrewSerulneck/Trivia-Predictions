@@ -4727,6 +4727,166 @@
       "category": "Movies",
       "difficulty": "hard",
       "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "what-giant-monster-terrorizes-tokyo-in-a-1954-japanese-movie-that-launched-a-long-running",
+      "question": "What giant monster terrorizes Tokyo in a 1954 Japanese movie that launched a long-running franchise?",
+      "answer": "Godzilla",
+      "acceptableAnswers": [
+        "Gojira"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "in-alfred-hitchcocks-psycho-where-is-marion-crane-when-the-films-famous-stabbing-scene",
+      "question": "In Alfred Hitchcock's Psycho, where is Marion Crane when the film's famous stabbing scene takes place?",
+      "answer": "Shower",
+      "acceptableAnswers": [
+        "The shower",
+        "A shower"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "which-actress-stepped-into-the-pink-heels-of-the-title-character-in-2023s-barbie",
+      "question": "Which actress stepped into the pink heels of the title character in 2023's Barbie?",
+      "answer": "Margot Robbie",
+      "acceptableAnswers": [
+        "Robbie"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-played-the-magical-nanny-who-arrives-by-umbrella-in-1964s-mary-poppins",
+      "question": "Who played the magical nanny who arrives by umbrella in 1964's Mary Poppins?",
+      "answer": "Julie Andrews",
+      "acceptableAnswers": [
+        "Andrews"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-star-wars-what-species-is-han-solos-towering-furry-copilot-chewbacca",
+      "question": "In Star Wars, what species is Han Solo's towering, furry copilot Chewbacca?",
+      "answer": "Wookiee",
+      "acceptableAnswers": [
+        "Wookie",
+        "Wookies",
+        "Wookiees"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-became-the-first-black-woman-to-win-the-best-actress-oscar-for-monsters-ball",
+      "question": "Who became the first Black woman to win the Best Actress Oscar, for Monster's Ball?",
+      "answer": "Halle Berry",
+      "acceptableAnswers": [
+        "Berry"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "the-miracle-worker-tells-the-story-of-anne-sullivan-teaching-which-deaf-and-blind-girl",
+      "question": "The Miracle Worker tells the story of Anne Sullivan teaching which deaf and blind girl?",
+      "answer": "Helen Keller",
+      "acceptableAnswers": [
+        "Keller"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "who-directed-titanic-the-1997-blockbuster-that-won-11-oscars",
+      "question": "Who directed Titanic, the 1997 blockbuster that won 11 Oscars?",
+      "answer": "James Cameron",
+      "acceptableAnswers": [
+        "Cameron"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "which-disney-heroine-leaves-a-glass-slipper-behind-when-she-flees-a-royal-ball-at-midnight",
+      "question": "Which Disney heroine leaves a glass slipper behind when she flees a royal ball at midnight?",
+      "answer": "Cinderella",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "which-actor-wore-a-red-jacket-as-a-troubled-teenager-in-1955s-rebel-without-a-cause",
+      "question": "Which actor wore a red jacket as a troubled teenager in 1955's Rebel Without a Cause?",
+      "answer": "James Dean",
+      "acceptableAnswers": [
+        "Dean"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-became-the-first-black-winner-of-the-best-actor-oscar-for-lilies-of-the-field",
+      "question": "Who became the first Black winner of the Best Actor Oscar for Lilies of the Field?",
+      "answer": "Sidney Poitier",
+      "acceptableAnswers": [
+        "Poitier"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "la-bamba-tells-the-story-of-which-young-rock-singer-who-died-in-the-same-plane-crash-as",
+      "question": "La Bamba tells the story of which young rock singer who died in the same plane crash as Buddy Holly?",
+      "answer": "Ritchie Valens",
+      "acceptableAnswers": [
+        "Valens",
+        "Richie Valens",
+        "Richard Valenzuela",
+        "Valenzuela"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "what-easygoing-bear-teaches-mowgli-about-the-bare-necessities-in-disneys-the-jungle-book",
+      "question": "What easygoing bear teaches Mowgli about 'The Bare Necessities' in Disney's The Jungle Book?",
+      "answer": "Baloo",
+      "acceptableAnswers": [
+        "Balu"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "characters-lore"
     }
   ]
 }

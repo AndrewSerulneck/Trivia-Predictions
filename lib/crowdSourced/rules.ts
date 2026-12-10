@@ -1,0 +1,105 @@
+// Every number in Crowd Sourced lives here and nowhere else (docs/crowd-sourced-plan.md §5). The engine, the tutorial
+// and the rules sheet all read it.
+import type { Phase } from "@/lib/crowdSourced/types";
+
+const seconds = (n: number): number => n * 1000;
+
+export const CROWD_SOURCED_RULES = {
+  teamMin: 1,
+  teamMax: 5,
+
+  boardsPerGame: 5,
+  boardMultipliers: [1, 1, 2, 2, 3],
+  halftimeAfterBoard: 3,
+  closingQuestions: 3,
+  closingMultiplier: 2,
+
+  answersMin: 4,
+  answersMax: 7,
+  crowdSize: 100,
+
+  missesPerBoard: 3,
+  tipOffPairs: 2,
+  duplicateRetries: 2,
+  /** A "no" decided while the AI judge was unavailable gives one retry, with at least this much clock. */
+  freeRetryMinMs: seconds(10),
+  suggestionsPerTurn: 3,
+  answerMaxChars: 60,
+
+  skipAfterTimeouts: 2,
+  awayAfterMs: seconds(45),
+  forfeitAfterMs: seconds(45),
+  staleLobbyAfterMs: seconds(600),
+  /**
+   * A phase that could have ended this long ago had nobody there to move it on: the phones were all cut off, or all put
+   * down. Short, because a cut-off of half a minute can use up most of a turn before the phase is overdue at all.
+   */
+  unattendedAfterMs: seconds(5),
+  /** Once someone is back after that, how long the others have before they count as away. */
+  returnGraceMs: seconds(20),
+  /** A phase this overdue was walked away from, and the game is called off whoever comes back. */
+  abandonAfterMs: seconds(120),
+  /** How late an answer may reach the server. */
+  submitGraceMs: 750,
+  /** Where many may answer at once, how long the server takes to write down the ones that reached it in time. */
+  collectGraceMs: 2500,
+
+  ms: {
+    boardIntro: seconds(4),
+    tipOff: seconds(20),
+    tipOffReveal: seconds(4),
+    turn: seconds(30),
+    turnResult: seconds(3),
+    swing: seconds(30),
+    swingResult: seconds(4),
+    boardReveal: seconds(6),
+    halftime: seconds(20),
+    closingIntro: seconds(4),
+    closing: seconds(20),
+    closingReveal: seconds(6),
+    judging: seconds(6),
+  },
+
+  recentBoardDays: 60,
+} as const;
+
+/** How long after its clock runs out a phase may be ended. Phones ask by it and the engine answers by it. */
+export const endGraceMs = (phase: Phase): number => {
+  switch (phase) {
+    case "tip_off":
+    case "closing":
+      return CROWD_SOURCED_RULES.collectGraceMs;
+    case "turn":
+    case "swing":
+      return CROWD_SOURCED_RULES.submitGraceMs;
+    default:
+      return 0;
+  }
+};
+
+export const CROWD_SOURCED_TEAMS = {
+  regulars: { name: "Regulars" },
+  walk_ins: { name: "Walk-Ins" },
+} as const;
+
+/** A scheduled game night (§9). */
+export const CROWD_SOURCED_NIGHT = {
+  gamesPerTeam: 3,
+  teamsMax: 12,
+  /** No round starts later than this after the scheduled start. Three teams need five rounds. */
+  windowMinutes: 90,
+  opensBeforeMs: seconds(600),
+  /** Between rounds: the standings are up. */
+  breakMs: seconds(45),
+  /** Once there are two teams, how long everyone else has to sit down. */
+  settleMs: seconds(20),
+  /** A player not heard from for this long isn't given a seat. Longer than "away": a trip to the bar isn't leaving. */
+  seatWithinMs: seconds(180),
+  /** Between rounds, a team owed a game that is missing this long, counted from when somebody first saw it missing, ends the night. */
+  noShowMs: seconds(120),
+  /** A round due while a team owed a game has just gone quiet (seen within `seatWithinMs`) waits this long for it, once. */
+  holdMs: seconds(30),
+  /** A game nobody in it has been heard from for this long is closed from outside. */
+  deadGameMs: seconds(120),
+  overdueMinutes: 30,
+} as const;

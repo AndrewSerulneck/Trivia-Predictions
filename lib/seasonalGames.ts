@@ -9,6 +9,8 @@
 //
 // Do not turn a flag on before that game's route (/squares, /bracket) exists: the card links there.
 
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import type { VenueGameKey } from "@/lib/venueGameCards";
 
 export type SeasonalGameKey = Extract<VenueGameKey, "squares" | "bracket">;
@@ -124,6 +126,9 @@ export const isBracketsServerLive = (now: Date): boolean =>
 export const seasonalCardState = (key: SeasonalGameKey, now: Date): SeasonalCardState =>
   isSeasonalGameEnabled(key) ? seasonalWindowState(SEASONAL_GAME_WINDOWS[key], now) : "hidden";
 
-/** Any Venue Home card: the year-round games are always open. */
-export const venueHomeCardState = (key: VenueGameKey, now: Date): SeasonalCardState =>
-  isSeasonalGameKey(key) ? seasonalCardState(key, now) : "open";
+/** Any Venue Home card: the year-round games are always open, Crowd Sourced and Catchphrase once their flag is on (rehearsal shows no card). */
+export const venueHomeCardState = (key: VenueGameKey, now: Date): SeasonalCardState => {
+  if (isSeasonalGameKey(key)) return seasonalCardState(key, now);
+  if (key === "crowd-sourced" && !isCrowdSourcedEnabled()) return "hidden";
+  return key === "catchphrase" && !isCatchphraseEnabled() ? "hidden" : "open";
+};

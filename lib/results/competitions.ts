@@ -28,6 +28,9 @@ export const RESULTS_COMPETITIONS = [
   // March Madness (Phase 9a): one game per bracket the venue played (tournament × main / second
   // chance), scored in bracket points. Breakdown = a player's picks, right or wrong.
   { id: "bracket", label: BRACKET_GAME_NAME, scoreUnit: "pts", hasBreakdown: true },
+  // Crowd Sourced game nights (docs/crowd-sourced-plan.md Phase 14): a night is one game, each player
+  // scored with their team's total. What anyone answered is never shown.
+  { id: "crowd_sourced", label: "Crowd Sourced", scoreUnit: "pts", hasBreakdown: false },
 ] as const satisfies readonly ResultsCompetition[];
 
 export type ResultsCompetitionId = (typeof RESULTS_COMPETITIONS)[number]["id"];

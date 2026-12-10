@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/cronAuth";
+import { cleanUpGames } from "@/lib/crowdSourced/server/cleanup";
 import { pruneSignupAttempts } from "@/lib/rateLimit";
 import {
   isOrphanAuthDeleteEnabled,
@@ -12,7 +13,7 @@ import {
  * Partner Self-Serve Signup — Phase 6 housekeeping cron.
  * docs/partner-self-serve-signup-plan.md §4 Phase 6.
  *
- * Three jobs, run daily:
+ * Three jobs, run every hour:
  *
  *   1. Prune `signup_attempts`. The rate limiter never prunes inline (an
  *      un-awaited delete is not reliable in serverless), so that ledger grows
@@ -41,11 +42,17 @@ import {
  * job can be exercised by hand against production without deleting anything.
  *
  * CRON IS REGISTERED. `vercel.json` carries
- *     { "path": "/api/cron/signup-sweep", "schedule": "0 8 * * *" }
+ *     { "path": "/api/cron/signup-sweep", "schedule": "0 * * * *" }
  * added 2026-09-07 on Andrew's explicit instruction, so CLAUDE.md's "do not
  * alter vercel.json unasked" boundary was satisfied (and is recorded there so
  * the next review does not re-flag it). Nothing to add — the boundary otherwise
  * still stands.
+ *
+ * It also hosts one job that isn't about signup, so that it needs no cron of its
+ * own: Crowd Sourced's erasing of what players typed (one database call;
+ * docs/crowd-sourced-plan.md D68), which also pays finished games whose payment
+ * failed (at most 20 more calls, normally none). It runs first and on its own, so neither can
+ * stop the other. A dry run leaves it out: it has no report-only mode.
  */
 export async function POST(request: Request) {
   if (!isCronAuthorized(request)) {
@@ -53,6 +60,12 @@ export async function POST(request: Request) {
   }
 
   const forceDryRun = new URL(request.url).searchParams.get("dryRun") === "1";
+
+  const crowdSourced = forceDryRun ? null : await cleanUpGames();
+  if (crowdSourced && Object.values(crowdSourced).some((n) => n > 0)) {
+    const { closed, erased, paid, unpaid } = crowdSourced;
+    console.log(`[CrowdSourced] cleanup closed=${closed} erased=${erased} paid=${paid} unpaid=${unpaid}`);
+  }
 
   try {
     const attemptsPruned = await pruneSignupAttempts();
@@ -82,6 +95,7 @@ export async function POST(request: Request) {
       attemptsPruned,
       venues,
       orphans,
+      crowdSourced,
       flags: {
         venueDeleteEnabled: isVenueSweepDeleteEnabled(),
         orphanAuthDeleteEnabled: isOrphanAuthDeleteEnabled(),

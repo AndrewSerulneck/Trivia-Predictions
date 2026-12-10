@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { PageShell } from "@/components/ui/PageShell";
 
 type GameSubsection = {
@@ -45,8 +47,16 @@ const FAQ_ITEMS: FaqItem[] = [
       {
         title: "Category Blitz",
         description:
-          "A competitive, fast-paced trivia game where players must name items in a category that start with a given letter. Each round has 12 categories and a 3-minute time limit. Points are awarded for unique answers, with a bonus point when every word of your answer starts with the round's letter. But watch out: every 5th round flips to 'Majority Rules' mode, where popular answers score more points.",
+          "A competitive, fast-paced trivia game where players must name items in a category that start with a given letter. Each round has 6 categories and a 1-minute time limit. Points are awarded for unique answers, with a bonus point when every word of your answer starts with the round's letter. But watch out: every 5th round flips to 'Majority Rules' mode, where popular answers score more points.",
       },
+      ...(isCrowdSourcedEnabled()
+        ? [
+            {
+              title: "Crowd Sourced",
+              description: `Two teams of up to ${CROWD_SOURCED_RULES.teamMax} guess what most people said when we asked. Start a game or join one with its code, any time.`,
+            },
+          ]
+        : []),
       {
         title: "Live Trivia",
         description:

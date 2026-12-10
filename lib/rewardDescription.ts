@@ -50,6 +50,7 @@ import {
   normalizeSquaresMoments,
   squaresPrizeMomentOf,
 } from "@/lib/squaresPrizes";
+import { PRIZE_MEMBER_GAMES, PRIZE_TEAM_FINISHED, PRIZE_TEAM_GAMES } from "@/lib/crowdSourcedPrizes";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import {
   describePickEmPrizePeriodWon,
@@ -492,6 +493,42 @@ const describeScheduleReward = (
   };
 };
 
+// ── Any-time games (Catchphrase) ────────────────────────────────────────────
+
+type AnyTimeTemplates = Extract<RewardDefinition["description"], { calendar: "any_time" }>;
+
+/** A points target with no game to name: what to earn, when it resets, how many win. */
+const describeAnyTimeReward = (templates: AnyTimeTemplates, input: RewardDescriptionInput, prize: string): RewardDescription => {
+  const threshold = formatCount(input.pointsRequiredToWin);
+  const quota = Math.max(1, Math.round(Number(input.winnerQuota) || 1));
+  if (!isRecurringCadence(input.recurringType)) {
+    return {
+      summary: fill(templates.pointsUndated, { prize, threshold }),
+      when: "Play any time.",
+      fineprint: firstPlayersLine(quota, `to hit ${threshold}`, ""),
+      isCustom: false,
+    };
+  }
+  const words = PERIOD_WORD[input.recurringType];
+  const anchor = String(input.activeDays?.[0] ?? "").trim().toLowerCase();
+  const reset =
+    input.recurringType === "weekly"
+      ? isRewardWeekday(anchor)
+        ? `every ${REWARD_WEEKDAY_LABEL[anchor]}`
+        : null
+      : input.recurringType === "daily"
+        ? "every day"
+        : input.recurringType === "monthly"
+          ? "on the 1st of every month"
+          : "every January 1";
+  return {
+    summary: fill(templates.pointsRecurring, { prize, threshold, period: words.thisPeriod }),
+    when: reset ? `Play any time. Your points reset ${reset}.` : "Play any time.",
+    fineprint: firstPlayersLine(quota, `to hit ${threshold}`, words.eachPeriod),
+    isCustom: false,
+  };
+};
+
 // ── Weekly places (ranked_places) ───────────────────────────────────────────
 
 /**
@@ -786,6 +823,43 @@ const describePickEmReward = (
   };
 };
 
+// ── Crowd Sourced game nights ───────────────────────────────────────────────
+
+type NightTemplates = Extract<RewardDefinition["description"], { calendar: "game_night" }>;
+
+/** Null without its night pinned: the stored `rules` stand in. A time is shown only if the night is still what it was. */
+const describeNightReward = (
+  definition: RewardDefinition,
+  templates: NightTemplates,
+  input: RewardDescriptionInput,
+  prize: string,
+): RewardDescription | null => {
+  const pinned = normalizeGameWinnerSlots(input.gameWinnerSlots ?? null)?.[0];
+  if (!pinned) return null;
+  const recurring = input.recurringType !== "none";
+  const current = input.schedule?.slots.find((slot) => slotKey(slot) === slotKey(pinned) && slot.recurring === recurring) ?? null;
+  const time = current?.timeLabel ?? "";
+  const quota = Math.max(1, Math.round(Number(input.winnerQuota) || 1));
+  const minimum = minPlayersOf(input);
+  return {
+    summary:
+      !recurring && current?.dateLabel
+        ? fill(templates.oneOff, { prize, date: current.dateLabel })
+        : fill(templates.recurring, { prize, nights: describeNights([pinned.weekday], time ? [time] : []) }),
+    when: time
+      ? `It starts at ${time}${recurring ? ` every ${REWARD_WEEKDAY_LABEL[pinned.weekday]}` : ""}. Be here and pick a team.`
+      : checkScheduleLine(definition.gameName),
+    fineprint: [
+      `Up to ${formatCount(quota)} ${quota === 1 ? "prize" : "prizes"}, most games first, then first to sit down.`,
+      `Answer in at least ${PRIZE_MEMBER_GAMES} of your team's ${PRIZE_TEAM_GAMES} games. The team must finish ${PRIZE_TEAM_FINISHED} of its ${PRIZE_TEAM_GAMES} games and leave none.`,
+      minimum ? `At least ${minimum} players need to answer.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    isCustom: false,
+  };
+};
+
 /**
  * "Next contest starts Thu, Oct 9." — only when this cycle's quota is filled on a
  * recurring reward that will actually run again: never for a paused reward
@@ -842,6 +916,16 @@ export function describeReward(input: RewardDescriptionInput, now: Date): Reward
   }
   if (templates.calendar === "pickem_window") {
     return describePickEmReward(templates, input, prize) ?? legacyDescription(input);
+  }
+
+  if (templates.calendar === "game_night") {
+    return describeNightReward(definition, templates, input, prize) ?? legacyDescription(input);
+  }
+
+  if (templates.calendar === "any_time") {
+    const anyTime = describeAnyTimeReward(templates, input, prize);
+    const nextAnyTime = nextContestLine(input, null);
+    return nextAnyTime ? { ...anyTime, when: nextAnyTime } : anyTime;
   }
 
   const scheduled = describeScheduleReward(definition, templates, input, prize);
@@ -927,6 +1011,13 @@ export function describeRewardWin(input: RewardDescriptionInput, win: RewardWinF
     if (!tier || !Number.isInteger(limit) || limit < 1) return null;
     return fill(templates.wonTier, { ...vars, correct: formatCount(tier.correct), limit: formatCount(limit) });
   }
+  if (templates.calendar === "game_night") {
+    const date = formatInstantDate(cycleStart, zone);
+    return date ? fill(templates.won, { date }) : null;
+  }
+  if (templates.calendar === "any_time") {
+    return fill(templates.wonPoints, { threshold, when: pointsWonPeriod(input.recurringType, cycleStart, zone) }).trim();
+  }
   if (input.winCondition === "ranked_places") {
     // The coupon's own place; without it there is nothing true to say, so "Won from: …" stays.
     const place = Number(win.place);
@@ -939,15 +1030,18 @@ export function describeRewardWin(input: RewardDescriptionInput, win: RewardWinF
     return date ? fill(templates.wonGameWinner, { date }) : null;
   }
 
+  return fill(templates.wonPoints, { threshold, when: pointsWonPeriod(input.recurringType, cycleStart, zone) }).trim();
+}
+
+/** "the week of Oct 6", "on Tue, Oct 7", "in October 2026", "in 2026", or "" for a one-time or undatable win. */
+const pointsWonPeriod = (recurringType: string, cycleStart: string | null, zone: string): string => {
   const parts = zonedParts(cycleStart, zone);
-  let when = "";
-  if (parts) {
-    if (input.recurringType === "weekly") when = `the week of ${monthDay(parts)}`;
-    else if (input.recurringType === "daily") when = `on ${formatInstantDate(cycleStart, zone)}`;
-    else if (input.recurringType === "monthly") when = `in ${MONTH_NAMES[parts.month - 1]} ${parts.year}`;
-    else if (input.recurringType === "yearly") when = `in ${parts.year}`;
-  }
-  return fill(templates.wonPoints, { threshold, when }).trim();
+  if (!parts) return "";
+  if (recurringType === "weekly") return `the week of ${monthDay(parts)}`;
+  if (recurringType === "daily") return `on ${formatInstantDate(cycleStart, zone)}`;
+  if (recurringType === "monthly") return `in ${MONTH_NAMES[parts.month - 1]} ${parts.year}`;
+  if (recurringType === "yearly") return `in ${parts.year}`;
+  return "";
 }
 
 const MONTH_NAMES = [

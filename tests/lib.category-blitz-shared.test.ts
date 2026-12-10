@@ -38,13 +38,13 @@ describe("nextRoundStartAtMs", () => {
 
   it("scheduled timing (no continuousTiming), scored round: scoredAt + shared intermissionSeconds", () => {
     const result = nextRoundStartAtMs({ scoredAt, startedAt }, false, null);
-    // Shared constants: ROUND_DURATION_SECONDS=180, ROUND_INTERVAL_SECONDS=360 → intermission=180.
-    expect(result).toBe(Date.parse(scoredAt) + 180 * 1000);
+    // Shared constants: ROUND_DURATION_SECONDS=60, ROUND_INTERVAL_SECONDS=180 → intermission=120.
+    expect(result).toBe(Date.parse(scoredAt) + 120 * 1000);
   });
 
   it("scheduled timing (no continuousTiming), unscored round: startedAt + shared roundIntervalSeconds", () => {
     const result = nextRoundStartAtMs({ scoredAt: null, startedAt }, false, null);
-    expect(result).toBe(Date.parse(startedAt) + 360 * 1000);
+    expect(result).toBe(Date.parse(startedAt) + 180 * 1000);
   });
 
   it("scheduled timing, test mode, unscored round: startedAt + test-mode interval", () => {

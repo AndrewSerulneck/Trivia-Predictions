@@ -156,3 +156,32 @@ describe("budget tally and cost ledger", () => {
     warn.mockRestore();
   });
 });
+
+// Crowd Sourced Phase 5.1: the answer judge pays for OpenAI's Fast tier. Nothing else does.
+describe("the Fast tier", () => {
+  const send = async (fast: boolean | undefined, tier: string) => {
+    const transport = vi.fn(async (_url: string, _init: RequestInit) => openaiResponse("{}", { input: 1000, output: 100, tier }));
+    const reply = await openai.callJson({ model: "gpt-6-luna", apiKey: "k", prompt: "Q", schema, maxOutputTokens: 256, fast, transport: transport as unknown as typeof fetch });
+    return { body: JSON.parse(String(transport.mock.calls[0][1].body)), dollars: reply.usage.dollars };
+  };
+
+  it("is asked for and priced only when a caller asks", async () => {
+    const off = await send(undefined, "default");
+    expect(off.body.service_tier).toBeUndefined();
+    expect(off.dollars).toBeCloseTo((1000 * 0.1 + 100 * 0.5) / 1e6, 12);
+    const on = await send(true, "fast");
+    expect(on.body.service_tier).toBe("priority");
+    expect(on.dollars).toBeCloseTo((1000 * 0.2 + 100 * 1) / 1e6, 12);
+  });
+
+  it("is billed at the standard price when OpenAI served it as standard, and at the Fast price when it doesn't say", async () => {
+    expect((await send(true, "default")).dollars).toBeCloseTo((1000 * 0.1 + 100 * 0.5) / 1e6, 12);
+    expect((await send(true, "")).dollars).toBeCloseTo((1000 * 0.2 + 100 * 1) / 1e6, 12);
+  });
+
+  it("refuses a model with no Fast price before sending", async () => {
+    const transport = vi.fn();
+    await expect(openai.callJson({ model: "gpt-5-nano", apiKey: "k", prompt: "Q", schema, maxOutputTokens: 256, fast: true, transport: transport as unknown as typeof fetch })).rejects.toThrow("openai-unknown-model");
+    expect(transport).not.toHaveBeenCalled();
+  });
+});

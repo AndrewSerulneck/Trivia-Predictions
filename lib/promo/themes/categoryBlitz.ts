@@ -19,7 +19,7 @@ import { easeOut, lerp } from "@/lib/promo/promoReel";
 import type { PromoTheme, ReelMotionFrame } from "@/lib/promo/promoThemeTypes";
 
 // Category Blitz: letter tiles on green felt, lightning bolts; no prizes, so the picture shows a sample
-// round card (a letter, three blank categories, the 3:00 timer). Canvas → Category Blitz.
+// round card (a letter, three blank categories, the 1:00 timer). Canvas → Category Blitz.
 // Reel (Phase 3): a letter die tumbles in and lands on B, then becomes the round card's B tile.
 
 const GREEN = "#4ADE80";
@@ -228,7 +228,7 @@ export const categoryBlitzTheme: PromoTheme = {
               line: rectShape(start, cy + 14, Math.max(0, right - start), 4, 2, { fill: solid("#94A3B8") }),
             };
           });
-          const timer = "3:00";
+          const timer = "1:00";
           const timerFont = font(900, 40);
           const pillW = measure(timer, timerFont) + 52;
           const pillCx = x + PRIZE_PANEL_WIDTH + 18 - pillW / 2;

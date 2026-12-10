@@ -157,6 +157,10 @@ export const classifyPage = (pathname: string): PageKind => {
     // remembered venue lives in that origin's storage, so it must never be bounced across hosts.
     pathname === "/tv-app" ||
     pathname.startsWith("/tv-app/") ||
+    // The survey page (docs/crowd-sourced-plan.md S1): the shared link is hightopchallenge.com/ask, and a QR card or an
+    // old link may point at play.; either host serves it and neither bounces it.
+    pathname === "/ask" ||
+    pathname.startsWith("/ask/") ||
     hasFileExtension(pathname)
   ) {
     return "neutral";

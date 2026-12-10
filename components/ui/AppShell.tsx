@@ -12,6 +12,10 @@ type AppShellProps = {
 const FULLSCREEN_PATHS = [
   "/trivia",
   "/category-blitz",
+  "/crowd-sourced",
+  "/catchphrase",
+  // The public survey page (docs/crowd-sourced-plan.md S3): its own full-screen frame.
+  "/ask",
   "/bingo",
   "/pickem",
   "/fantasy",

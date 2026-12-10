@@ -328,7 +328,10 @@ export function resolveRewardPrize(row: RewardPrizeSourceRow): {
 // The game types a campaign may name. "squares" is only ever a Super Bowl Squares prize's own
 // game (squares_prizes migration 20261019131139), and "bracket" a March Madness prize's
 // (bracket_prizes migration 20261019213121); their venue points are seasonal credits that never
-// accrue to a campaign, so neither is part of the "every game" default below.
+// accrue to a campaign, so neither is part of the "every game" default below. Nor is "crowd-sourced"
+// (a game night Prize's own game): its points never count toward a prize. "catchphrase" counts only for a Prize
+// that names it (docs/catchphrase-plan.md D14, D18): it is not part of "every game", so no existing Prize's rules
+// change under it.
 const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "pickem",
   "fantasy",
@@ -338,10 +341,12 @@ const VALID_GAME_TYPES: Array<Exclude<ChallengeGameType, "trivia">> = [
   "nfl-pickem",
   "squares",
   "bracket",
+  "crowd-sourced",
+  "catchphrase",
 ];
 /** What an empty / unrecognised game_types means: every year-round game (as before Squares). */
 const ALL_GAMES_DEFAULT: Array<Exclude<ChallengeGameType, "trivia">> = VALID_GAME_TYPES.filter(
-  (type) => type !== "squares" && type !== "bracket",
+  (type) => type !== "squares" && type !== "bracket" && type !== "crowd-sourced" && type !== "catchphrase",
 );
 const VALID_DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 const VALID_IMAGE_FITS: ChallengeImageFitMode[] = ["cover", "contain"];
@@ -2481,6 +2486,25 @@ export async function listActiveRankedPlaceCampaigns(venueIds?: readonly string[
     .order("created_at", { ascending: true })
     .returns<ChallengeCampaignRow[]>();
   if (error) throw new Error(error.message ?? "Failed to load ranked-place rewards.");
+  return (data ?? []).map((row) => mapCampaignRow(row));
+}
+
+/**
+ * Every active, unresolved prize of one definition, at every venue: a sweep's hourly look for prizes whose game has
+ * gone (lib/nightPrizeAwards.ts). One read, NOT listChallengeCampaigns(): that one caps at 200 rows across every venue.
+ * Throws on a read error, so a failed read is never taken for "none".
+ */
+export async function listActiveCampaignsForDefinition(definitionId: string): Promise<ChallengeCampaign[]> {
+  assertConfigured();
+  const { data, error } = await supabaseAdmin!
+    .from("challenge_campaigns")
+    .select(CAMPAIGN_SELECT_COLUMNS)
+    .eq("reward_definition_id", definitionId)
+    .eq("is_active", true)
+    .is("winner_user_id", null)
+    .order("created_at", { ascending: true })
+    .returns<ChallengeCampaignRow[]>();
+  if (error) throw new Error(error.message ?? "Failed to load prizes.");
   return (data ?? []).map((row) => mapCampaignRow(row));
 }
 

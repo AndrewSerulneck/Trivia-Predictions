@@ -1,9 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { MIN_TEXT_PX } from "@/lib/textSizeFloor";
 import { VENUE_GAME_CARD_BY_KEY, type VenueGameKey, type GameOnboardingStep } from "@/lib/venueGameCards";
-import { CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
+import { CATEGORY_BLITZ_TUTORIAL_CARDS, ROUND_LENGTH_LABEL } from "@/lib/categoryBlitzHowToPlay";
+import { ROUND_CATEGORY_COUNT } from "@/lib/categoryBlitzShared";
 import { CategoryBlitzTutorialArt } from "@/components/venue/CategoryBlitzTutorialArt";
+import { CATCHPHRASE_TAGLINE } from "@/lib/catchphraseHowToPlay";
 
 export const GAME_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
   "speed-trivia":
@@ -24,6 +27,10 @@ export const GAME_CARD_BG_BY_KEY: Record<VenueGameKey, string> = {
     "bg-[linear-gradient(132deg,#15803d_0%,#166534_50%,#052e16_100%)]",
   bracket:
     "bg-[linear-gradient(132deg,#ea580c_0%,#c2410c_50%,#431407_100%)]",
+  "crowd-sourced":
+    "bg-[linear-gradient(160deg,#5c1440_0%,#3a0b28_55%,#22081a_100%)]",
+  catchphrase:
+    "bg-[linear-gradient(160deg,#312e81_0%,#1e1b4b_55%,#0b0a1f_100%)]",
 };
 
 export const GAME_PAGE_THEME_BY_KEY: Record<VenueGameKey, string> = {
@@ -45,6 +52,10 @@ export const GAME_PAGE_THEME_BY_KEY: Record<VenueGameKey, string> = {
     "bg-[linear-gradient(132deg,rgba(21,128,61,0.22)_0%,rgba(22,101,52,0.24)_50%,rgba(5,46,22,0.3)_100%)] border-emerald-300/40",
   bracket:
     "bg-[linear-gradient(132deg,rgba(234,88,12,0.2)_0%,rgba(194,65,12,0.22)_50%,rgba(67,20,7,0.3)_100%)] border-orange-300/40",
+  "crowd-sourced":
+    "bg-[linear-gradient(160deg,rgba(92,20,64,0.28)_0%,rgba(58,11,40,0.3)_55%,rgba(34,8,26,0.36)_100%)] border-lime-300/40",
+  catchphrase:
+    "bg-[linear-gradient(160deg,rgba(49,46,129,0.28)_0%,rgba(30,27,75,0.3)_55%,rgba(11,10,31,0.36)_100%)] border-amber-300/40",
 };
 
 export const GAME_IDENTITY_SUBTITLE: Record<VenueGameKey, string> = {
@@ -53,10 +64,12 @@ export const GAME_IDENTITY_SUBTITLE: Record<VenueGameKey, string> = {
   bingo: "Track player-stat squares in real time.",
   pickem: "Pick winners and climb your venue league.",
   fantasy: "Build and challenge lineups head to head.",
-  "category-blitz": "Live word game — one letter, 12 categories, 3 minutes.",
+  "category-blitz": `Live word game — one letter, ${ROUND_CATEGORY_COUNT} categories, ${ROUND_LENGTH_LABEL}.`,
   "nfl-pickem": "Pick the most NFL winners each week. That's it.",
   squares: "One board per venue. Match the score to win.",
   bracket: "Pick every game. Beat everyone at your venue.",
+  "crowd-sourced": "Two teams. Guess what most people said.",
+  catchphrase: CATCHPHRASE_TAGLINE,
 };
 
 function normalizeRule(rule: string): string {
@@ -778,6 +791,8 @@ const GAME_STEP_ACCENT: Record<VenueGameKey, string> = {
   "nfl-pickem": "text-amber-200",
   squares: "text-emerald-200",
   bracket: "text-orange-200",
+  "crowd-sourced": "text-lime-300",
+  catchphrase: "text-amber-300",
 };
 
 const GAME_STEP_DOT_ACTIVE: Record<VenueGameKey, string> = {
@@ -790,6 +805,8 @@ const GAME_STEP_DOT_ACTIVE: Record<VenueGameKey, string> = {
   "nfl-pickem": "bg-amber-200",
   squares: "bg-emerald-200",
   bracket: "bg-orange-200",
+  "crowd-sourced": "bg-lime-300",
+  catchphrase: "bg-amber-300",
 };
 
 function renderBody(body: string | string[] | undefined) {
@@ -819,6 +836,8 @@ const STATEMENT_LAYOUT_GAMES: ReadonlySet<VenueGameKey> = new Set<VenueGameKey>(
   "fantasy",
   "squares",
   "bracket",
+  "crowd-sourced",
+  "catchphrase",
 ]);
 
 export const usesStatementTutorialLayout = (gameKey: VenueGameKey): boolean => STATEMENT_LAYOUT_GAMES.has(gameKey);
@@ -841,11 +860,14 @@ export function GameOnboardingCard({
   step,
   stepIndex,
   className = "",
+  art,
 }: {
   gameKey: VenueGameKey;
   step: GameOnboardingStep;
   stepIndex: number;
   className?: string;
+  /** This step's picture, for a game whose pictures stay in its own route's code. Statement layout only. */
+  art?: ReactNode;
 }) {
   const card = VENUE_GAME_CARD_BY_KEY[gameKey];
   const accentClass = GAME_STEP_ACCENT[gameKey];
@@ -869,7 +891,7 @@ export function GameOnboardingCard({
           {displayTitle}
         </div>
         {statementLayout ? (
-          <TutorialStatementPanel gameKey={gameKey} step={step} stepIndex={stepIndex} />
+          <TutorialStatementPanel gameKey={gameKey} step={step} stepIndex={stepIndex} art={art} />
         ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-2xl border px-4 py-4 sm:px-5 sm:py-5 border-white/40">
           <div className={`shrink-0 text-[1.1rem] tracking-[0.16em] font-black uppercase ${accentClass}`}>
@@ -919,7 +941,7 @@ export function GameOnboardingCard({
  * art takes the height that is left. Outside Category Blitz the art box is a
  * size container, so the drawings scale to it (see the tutorial art above).
  */
-function TutorialStatementPanel({ gameKey, step, stepIndex }: { gameKey: VenueGameKey; step: GameOnboardingStep; stepIndex: number }) {
+function TutorialStatementPanel({ gameKey, step, stepIndex, art }: { gameKey: VenueGameKey; step: GameOnboardingStep; stepIndex: number; art?: ReactNode }) {
   const isCategoryBlitz = gameKey === "category-blitz";
   const isIntro = isCategoryBlitz && categoryBlitzArtOf(stepIndex) === "intro";
   const tone = STATEMENT_TONE[isCategoryBlitz ? "category-blitz" : "default"];
@@ -944,7 +966,7 @@ function TutorialStatementPanel({ gameKey, step, stepIndex }: { gameKey: VenueGa
           isIntro ? "shrink-0 pb-4" : isCategoryBlitz ? "flex-1" : "flex-1 overflow-hidden p-0.5 [container-type:size] [align-items:safe_center] [justify-content:safe_center]"
         }`}
       >
-        <GameStepIllustration gameKey={gameKey} stepIndex={stepIndex} />
+        {art ?? <GameStepIllustration gameKey={gameKey} stepIndex={stepIndex} />}
       </div>
     </div>
   );

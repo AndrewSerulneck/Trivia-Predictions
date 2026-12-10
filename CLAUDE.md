@@ -94,6 +94,17 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
   submitted (version / build) and record it in the feature's plan and handoff.
 - Keys live in `~/Library/Application Support/Hightop Challenge/signing/` and `.env.local`; never print them.
 
+## Database changes — automatic (Andrew, 2026-11-30)
+When something Andrew asked for needs a database change (migration or data change), make it, including applying it to
+production (`supabase db push`). Don't ask first, **provided it has no adverse consequences for this project**.
+- **Before:** `supabase migration list` and `supabase db push --dry-run` show only this task's migrations (never apply
+  another branch's or agent's pending work); local tests pass; the change works with the code that is live now.
+- **Ask first** if it could destroy or overwrite data in a way he didn't ask for or that can't be undone, break the
+  live site or a released app, loosen security (auth, RLS, grants), raise recurring cost materially, or if you can't
+  tell what it will do. Never `supabase db reset`.
+- **After:** check it on production without writing data, record it (and any undo) in the handoff, and tell him.
+- Paid API runs and deploys are not database changes; their own rules still apply.
+
 ## Do Not Touch (Hard Boundaries)
 - **`.env.local` is APPEND-ONLY; values are never read, printed or exposed** (~75 live secrets). Add with
   `echo 'KEY=value' >> .env.local` (always `>>`). See names only: `cut -d= -f1 .env.local | sort`. Never
@@ -102,7 +113,7 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
   `.claude/settings.json` — if a hook denies something, fix the request, don't work around it.
 - **Vercel env:** `vercel env ls` / `add` allowed; `rm` and `pull` denied. A `NEXT_PUBLIC_*` var needs a redeploy.
 - **Supabase:** project `pkmxupsayzshvpirkaav` is linked and is PRODUCTION (dev shares it). `supabase migration new`
-  is fine; `supabase db push` always asks first, never unprompted. Existing migration files are read-only history —
+  is fine; `supabase db push` follows §Database changes. Existing migration files are read-only history —
   every SQL fix is a NEW migration.
 - `lib/supabaseAdmin.ts` (security boundary) and `vercel.json` (crons): don't modify without instruction.
 - **New `public` table/view/sequence → grant `service_role` in the same migration** (plus `anon`/`authenticated`
@@ -136,8 +147,9 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
 - **Design: minimal and simple** — fewest words, colors and elements; one focal point, one accent
   (`design-system/hightop-challenge-design-system/project/README.md`).
 - **Styling:** Tailwind only; no custom CSS, CSS modules or inline `style={{}}`. Tokens in `lib/themeTokens.ts`.
-  Exceptions: `components/venue-screen/*` (dynamic/animated values; tokens `lib/venueScreenBrand.ts`) and
-  `components/category-blitz/LetterDieRoll.tsx` (per-frame ref writes).
+  Exceptions: `components/venue-screen/*` (dynamic/animated values; tokens `lib/venueScreenBrand.ts`),
+  `components/category-blitz/LetterDieRoll.tsx` (per-frame ref writes) and `components/crowd-sourced/fx/*` (canvas
+  drawing, Web Animations and number writes through refs; still no inline styles).
 - **No text under 12px anywhere** (`lib/textSizeFloor.ts`, `tests/text-size-floor-contract.test.ts`). Use the scale
   (`text-caption` 12px, `text-footnote` 13px). Inside a venue game use those, not `text-xs`/`text-sm` (inflated there).
 - Nunito is the only website font; one loader, `components/ui/HightopLoader.tsx`.
@@ -193,8 +205,11 @@ need no release: the phone apps load `play.hightopchallenge.com` and the TV app 
 | Fonts | `docs/nunito-typography-update-2026-10-24.md` | Nunito only, via tokens. |
 | PWA / bingo landscape | `docs/bingo-fullscreen-pwa-plan.md` | No service worker ever; manifest `start_url` stays `/`, no `orientation`. Run `npm run test:pwa-contract`. |
 | Super Bowl Squares + March Madness Bracket | `docs/squares-and-brackets-plan.md` | Seasonal points only via `creditSeasonalPoints`; prize cycle keys only via their helper. |
+| Crowd Sourced (team survey game) | `docs/crowd-sourced-plan.md` | Everything follows one flag (`lib/crowdSourced/flags.ts`); hidden answers leave the server only through `view.ts`; points only via `pay_crowd_sourced_points`; agents never write survey answers. |
 | Game themes (Venue Home buttons, Share to social looks) | `docs/game-themes-plan.md` | Every Venue Home game = one `GAME_TILE_THEMES` entry; every Share to social game (`PromoGameId`) = one `PROMO_THEMES` entry; a theme styles the name, never rewords it; vector art only, no logos. |
 | Share Your Win celebration effects + Animated Story | `docs/share-win-celebration-plan.md` | Effects never cover a `keepOut` box (words, QR, panel, face) in any frame; a shared picture's `effectsKey` must match the chips; the video ends on the still. |
 | Share to social (partner posts / Reels) | `docs/partner-social-promo-plan.md` | A new schedulable game or prize challenge needs a Share to social design too (`lib/promo/promoTemplates.ts`); prizes ride on the game's design. |
+| `/info` page (Fire TV lead, TV section) | `docs/info-page-fire-tv-plan.md` | The TV section shows only screens that are on in production; write "Amazon Fire TV", never "Firestick"; the Appstore URL lives only in `lib/tvApp.ts`; no Fire TV Stick price. |
 | Venue display intro stinger, effects, keep-awake | `docs/venue-display-hype-and-intro-stinger-plan.md` | The stinger plays on every open except `intro=0` (thumbnail only); "IT'S GAME TIME." never before 2.15 s; nothing replays on a poll tick; game moments fire only through `useFx` / `useFxMoment` keys. |
 | Venue display: pre-game, no ads, Display URL, Category Blitz yields | `docs/live-trivia-pregame-and-display-cleanup-plan.md` | No player runtime or ads on display paths (`isVenueDisplayPath`); precedence lives only in `selectVenueScreenState`; the TV only peeks at Category Blitz; set up by Display URL, or by connecting the Hightop Challenge TV app (QR or display code; `docs/fire-tv-app-plan.md`), which grants a venue id only. |
+| Catchphrase (race-to-solve phrase game) | `docs/catchphrase-plan.md` | Hidden letters leave the server only via `lib/catchphrasePublic.ts`; solves only via `catchphrase_submit_guess`; real puzzles live only in the private writer repo. |

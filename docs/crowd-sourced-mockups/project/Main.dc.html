@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playable crowd</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #020617; color: #F8FAFC; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+<dc-import name="Score" a="{{a}}" b="{{b}}" clock="{{clock}}" turn="{{turn}}" hint-size="358px,64px"></dc-import>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 800; color: #BEF264">Round 2 of 5</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 28px; font-weight: 900; text-wrap: pretty">What does everybody think they’re good at after three drinks?</h1>
+</div>
+<dc-import name="Crowd" w="358" h="370" slots="5" groups="{{groups}}" lit="{{lit}}" mode="{{mode}}" live="{{ yes }}" hint-size="358px,370px"></dc-import>
+<div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 800"><span>{{left}}</span><span style="color: #FFF1C9">Pot {{pot}}</span></div>
+<div aria-live="polite" style="min-height: 34px; font-size: 26px; line-height: 34px; font-weight: 900; text-align: center; color: {{msgColor}}">{{msg}}</div>
+<sc-if value="{{playing}}" hint-placeholder-val="{{ true }}">
+<form onSubmit="{{submit}}" style="display: flex; gap: 8px">
+<label style="flex: 1; min-width: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Your answer</span>
+<input value="{{text}}" onChange="{{type}}" placeholder="Type your answer" maxlength="60" style="width: 100%; height: 52px; box-sizing: border-box; border-radius: 14px; border: 1px solid #475569; background: #0F172A; color: #F8FAFC; font: 700 17px Nunito, sans-serif; padding: 0 14px"></label>
+<button type="submit" style="height: 52px; padding: 0 20px; border: 0; border-radius: 14px; background: #BEF264; color: #1A2E05; font: 900 17px Nunito, sans-serif">Lock it</button>
+</form>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ideas}}" as="i" hint-placeholder-count="3">
+<button type="button" onClick="{{i.go}}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #334155; background: #1E293B; color: #F8FAFC; font: 800 15px Nunito, sans-serif">{{i.t}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{reset}}" style="height: 52px; border: 0; border-radius: 14px; background: #BEF264; color: #1A2E05; font: 900 17px Nunito, sans-serif">Play it again</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.answers = [['Singing', 29, ['sing', 'karaoke']], ['Dancing', 24, ['danc']], ['Pool', 17, ['pool', 'billiard']], ['Fighting', 12, ['fight', 'boxing']], ['Flirting', 6, ['flirt', 'pickup', 'pick up']]];
+    this.fresh = () => ({ found: [], lit: 3, mode: 'idle', pot: 0, a: 48, b: 36, msg: 'Your turn', tone: '#F8FAFC', swing: false, over: false, text: '', left: 30 });
+    this.state = this.fresh();
+    this.timers = [];
+  }
+  componentDidMount() { this.clock = setInterval(() => { if (!this.state.over) this.setState((s) => ({ left: s.left > 0 ? s.left - 1 : s.swing ? 30 : 30 })); }, 1000); }
+  componentWillUnmount() { clearInterval(this.clock); this.timers.forEach(clearTimeout); }
+  later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
+  guess(raw) {
+    const s = this.state, q = String(raw).toLowerCase().trim(); if (!q || s.over) return;
+    const i = this.answers.findIndex((x) => x[0].toLowerCase() === q || x[2].some((w) => q.includes(w)));
+    if (i >= 0 && s.found.includes(i)) { this.setState({ msg: 'Already up there', tone: '#FBBF24', text: '' }); return; }
+    if (i >= 0) {
+      const n = this.answers[i][1], found = [...s.found, i], pot = s.pot + n;
+      if (s.swing) { this.setState({ found, pot: 0, b: s.b + pot, mode: 'cheer', msg: 'Walk-Ins take ' + pot, tone: '#FB923C', text: '', over: true }); this.reveal(); return; }
+      if (found.length === 5) { this.setState({ found, pot: 0, a: s.a + pot, mode: 'cheer', msg: 'Cleared it! +' + pot, tone: '#BEF264', text: '', over: true }); return; }
+      this.setState({ found, pot, mode: 'cheer', msg: n + ' in 100 agree', tone: '#BEF264', text: '', left: 30 });
+      this.later(1600, () => { if (!this.state.over) this.setState({ mode: 'idle', msg: 'Your turn', tone: '#F8FAFC' }); });
+      return;
+    }
+    if (s.swing) { this.setState({ pot: 0, a: s.a + s.pot, mode: 'idle', msg: 'Regulars keep ' + s.pot, tone: '#7DD3FC', text: '', over: true }); this.reveal(); return; }
+    const lit = s.lit - 1;
+    this.setState({ lit, mode: 'shrug', msg: 'Miss', tone: '#FDA4AF', text: '', left: 30 });
+    this.later(1500, () => { if (this.state.over) return; if (lit === 0) this.setState({ swing: true, lit: 3, mode: 'right', msg: 'Swing! One shot for ' + this.state.pot, tone: '#FB923C' }); else this.setState({ mode: 'idle', msg: 'Your turn', tone: '#F8FAFC' }); });
+  }
+  reveal() {
+    const rest = [4, 3, 2, 1, 0].filter((i) => !this.state.found.includes(i));
+    rest.forEach((i, k) => this.later(1800 + k * 1100, () => this.setState((s) => (s.found.includes(i) ? {} : { found: [...s.found, i], mode: 'idle' }))));
+  }
+  renderVals() {
+    const s = this.state, pad = (n) => '0:' + String(n).padStart(2, '0'), open = 5 - s.found.length;
+    const go = (t) => ({ t, go: () => this.guess(t) });
+    return { yes: true, a: s.a, b: s.b, clock: s.over ? '' : pad(s.left), turn: s.swing ? 'b' : 'a', lit: s.lit, mode: s.mode, pot: s.pot, msg: s.msg, msgColor: s.tone, text: s.text,
+      groups: s.found.map((i) => this.answers[i][0] + ':' + this.answers[i][1]).join('|'),
+      left: open === 0 ? 'All answers found' : open + (open === 1 ? ' answer left' : ' answers left'),
+      ideas: [go('Singing'), go('Dancing'), go('Cooking'), go('Flirting'), go('Math')].filter((x) => !s.found.some((i) => this.answers[i][0] === x.t)),
+      type: (e) => this.setState({ text: e.target.value }), submit: (e) => { e.preventDefault(); this.guess(this.state.text); },
+      playing: !s.over, done: s.over, reset: () => { this.timers.forEach(clearTimeout); this.timers = []; this.setState(this.fresh()); } };
+  }
+}
+</script>
+</body>
+</html>

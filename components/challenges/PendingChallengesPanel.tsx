@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { ChallengeGameType, ChallengeInvite } from "@/types";
 import { getUserId, getVenueId } from "@/lib/storage";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
@@ -28,6 +29,8 @@ function gameTypeLabel(gameType: ChallengeGameType): string {
   if (gameType === "trivia") return "Speed Trivia";
   if (gameType === "squares") return SQUARES_GAME_NAME;
   if (gameType === "bracket") return BRACKET_GAME_NAME;
+  if (gameType === "crowd-sourced") return "Crowd Sourced";
+  if (gameType === "catchphrase") return CATCHPHRASE_NAME;
   return "Prop Bingo";
 }
 

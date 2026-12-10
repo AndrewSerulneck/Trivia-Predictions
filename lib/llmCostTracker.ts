@@ -23,7 +23,9 @@ export type LlmUsageFeature =
   | "category_blitz_grading"
   | "category_blitz_moderation"
   | "username_moderation"
-  | "live_trivia_rewrite";
+  | "live_trivia_rewrite"
+  // One row a day, written by crowd_sourced_ai_settle in the database
+  | "crowd_sourced_judge";
 
 // "gemini" stays readable for rows written before Phase 4f.2; nothing writes it any more.
 export type LlmUsageProvider = "anthropic" | "gemini" | "openai";

@@ -1,0 +1,132 @@
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { serializeSurveyQuestions, surveyQuestionsFromSheet } from "@/lib/crowdSourced/survey/questions";
+
+// How the survey page's back end is wired (docs/crowd-sourced-plan.md S1). Behaviour: tests/api.ask.test.ts.
+const read = (file: string): string => readFileSync(file, "utf8");
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const code = ["app", "components", "lib"].flatMap(files).filter((f) => /\.(tsx?|cjs|mjs)$/.test(f));
+const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.test(read(f))).sort();
+
+const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
+const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_admin.sql");
+const WINDOW_MIGRATION = read("supabase/migrations/20261205200000_crowd_survey_window.sql");
+const ROUTES = files("app/api/ask").sort();
+const SURVEY_CODE = [
+  ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
+  "lib/crowdSourced/server/survey.ts", "lib/crowdSourced/server/surveyHttp.ts", "lib/crowdSourced/server/surveyService.ts",
+];
+
+describe("the published questions", () => {
+  it("are exactly what the sheet gives: an edit that isn't published fails here (npm run crowd-sourced:survey-questions)", () => {
+    const built = surveyQuestionsFromSheet(read("data/crowd-sourced/starter-questions.csv"));
+    expect(built.problems).toEqual([]);
+    expect(read("data/crowd-sourced/survey-questions.json")).toBe(serializeSurveyQuestions(built.questions));
+    expect(built.questions.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the database", () => {
+  it("passes its own checks", { timeout: 60_000 }, () => {
+    expect(execFileSync("node", ["scripts/test-crowd-survey-sql.cjs"], { encoding: "utf8" })).toContain("all checks passed");
+  });
+
+  it("is reached only from lib/crowdSourced/server/survey.ts", () => {
+    expect(containing(/["'`]crowd_survey_\w+["'`]/)).toEqual(["lib/crowdSourced/server/survey.ts"]);
+  });
+
+  it("keeps nothing that names a person, and nothing for the browser", () => {
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}`.replace(/--.*$/gm, "");
+    expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
+    expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
+  });
+});
+
+describe("the admin panel and the export (S4)", () => {
+  it("only an admin reaches them, and only a person's status can change", () => {
+    const route = read("app/api/admin/crowd-survey/route.ts");
+    expect(route.match(/requireAdminAuth\(request\)/g)).toHaveLength(2);
+    expect(containing(/server\/surveyAdmin"/)).toEqual(["app/api/admin/crowd-survey/route.ts"]);
+    expect(containing(/server\/surveyExport"/)).toEqual([]);
+    // Nothing the admin side runs can delete or rewrite an answer.
+    for (const sql of [ADMIN_MIGRATION, WINDOW_MIGRATION]) {
+      expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
+    }
+  });
+
+  it("never writes the sheet", () => {
+    for (const file of ["scripts/crowd-sourced-build-boards.cjs", "scripts/crowd-sourced-survey-export.cjs"]) {
+      expect(read(file), file).not.toMatch(/writeFileSync\(sheetPath|writeFileSync\([^,]*starter-questions\.csv/);
+    }
+  });
+});
+
+describe("the routes", () => {
+  it("all go through one door: their own switch, JSON only, never cached", () => {
+    expect(ROUTES).toEqual(["app/api/ask/answer/route.ts", "app/api/ask/next/route.ts", "app/api/ask/start/route.ts"]);
+    for (const file of ROUTES) {
+      const text = read(file);
+      expect(text, file).toContain('export const dynamic = "force-dynamic"');
+      expect(text.match(/export const (GET|POST|PUT|PATCH|DELETE)\b/g), file).toEqual(["export const POST"]);
+      expect(text.match(/\bhandleSurvey\(request, /g), file).toHaveLength(1);
+      expect(text, file).not.toMatch(/supabaseAdmin|server\/store|server\/survey"|NextResponse|new Response/);
+    }
+  });
+
+  it("read their switch in one place", () => {
+    expect(containing(/CROWD_SURVEY_ENABLED/)).toEqual(["lib/crowdSourced/flags.ts"]);
+    expect(containing(/isCrowdSurveyEnabled\(\)/)).toEqual([
+      "app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/server/surveyAdmin.ts", "lib/crowdSourced/server/surveyHttp.ts",
+    ]);
+  });
+
+  it("never name the unreleased game (D96)", () => {
+    for (const file of SURVEY_CODE) expect(read(file), file).not.toMatch(/Crowd Sourced/i);
+  });
+
+  it("never send another person's answer: only counts go back", () => {
+    const service = read("lib/crowdSourced/server/surveyService.ts");
+    const bodies = [...service.matchAll(/respond\(\d{3}, ([^;]*)\)/g)].map((m) => m[1]);
+    expect(bodies.length).toBeGreaterThan(5);
+    for (const body of bodies) expect(body).not.toMatch(/\banswer\b|normalized|\.answers?\b/);
+  });
+});
+
+// S3: the page itself.
+describe("the page", () => {
+  it("takes its questions from the server only", () => {
+    for (const file of [...files("components/ask"), "app/ask/page.tsx", "lib/crowdSourced/survey/page.ts"]) {
+      expect(read(file), file).not.toMatch(/server\/|survey-questions|data\/crowd-sourced|supabase/);
+    }
+  });
+
+  it("has a link preview picture of the right size, with a name that can be cached forever", async () => {
+    const { metadata } = await import("@/app/ask/page");
+    expect(metadata.title).toEqual({ absolute: "Type the first thing that pops into your head!" });
+    expect(metadata.description).toBe("Help build our next game by answering survey questions.");
+    const [picture] = metadata.openGraph?.images as { url: string; width: number; height: number }[];
+    expect(picture.url).toMatch(/^\/brand\/web\/ask-link-preview-v\d+\.png$/);
+    const png = readFileSync(`public${picture.url}`);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([picture.width, picture.height]);
+    expect([picture.width, picture.height]).toEqual([1200, 630]);
+  });
+
+  it("is nobody's but its own: no site shell, no sign-in redirect, no app banner", async () => {
+    expect(read("components/ui/AppShell.tsx")).toMatch(/\n  "\/ask",\n/);
+    for (const file of ["components/auth/AuthNavigationGuard.tsx", "components/auth/LoginStuckStateBreaker.tsx"]) {
+      expect(read(file), file).toContain('currentPath === "/ask"');
+    }
+    const { isPlayerPromotionPath } = await import("@/lib/appStorePromotion");
+    expect(isPlayerPromotionPath("/ask")).toBe(false);
+    expect(isPlayerPromotionPath("/asking")).toBe(true);
+  });
+
+  it("is linked from nowhere else in the site, so never from inside the app", () => {
+    const own = new Set([...files("app/ask"), ...files("components/ask"), "lib/crowdSourced/survey/page.ts"]);
+    const links = code.filter((f) => !own.has(f) && /(href=|push\(|replace\(|marketingHref\(|gameHref\()\s*["'`{]*\/ask["'`?/]/.test(read(f)));
+    expect(links).toEqual([]);
+  });
+});

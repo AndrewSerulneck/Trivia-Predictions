@@ -1,3 +1,4 @@
+import { CATCHPHRASE_NAME, isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
 import { BRACKET_GAME_NAME, SQUARES_EVENT_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
@@ -7,10 +8,10 @@ import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
 // a branch: the end-card layout (lib/promo/promoEndCard.ts) and the sheet never name a game id.
 //
 // Adding a schedulable game or a prize challenge for a new game = one entry here.
-// tests/promo-coverage-contract.test.ts fails until every SUPPORTED_OWNER_SCHEDULE_GAME_TYPES entry and
+// tests/promo-coverage-contract.test.ts fails until every supportedOwnerScheduleGameTypes() entry and
 // every REWARD_DEFINITIONS game has one.
 
-export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket";
+export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket" | "crowd_sourced" | "catchphrase";
 
 export type PromoTemplate = {
   game: PromoGameId;
@@ -116,6 +117,33 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     standingOffer: "with-prize",
     hashtags: ["marchmadness", "bracket", "sportsbar"],
     fileSlug: "bracket",
+  },
+  {
+    // Only a scheduled game night is promoted (docs/crowd-sourced-plan.md Phase 14): no standing line, and nothing is
+    // offered while game nights are off.
+    game: "crowd_sourced",
+    name: "Crowd Sourced",
+    titleLines: ["CROWD", "SOURCED"],
+    accent: "#BEF264",
+    scheduleGameType: "crowd_sourced",
+    prizeGameTypes: ["crowd-sourced"],
+    standingWhen: null,
+    standingOffer: "with-prize",
+    hashtags: ["crowdsourced", "bargames", "gamenight"],
+    fileSlug: "crowd-sourced",
+  },
+  {
+    // No schedule: it runs whenever someone plays, so it is offered whenever the game is on (docs/catchphrase-plan.md D14).
+    game: "catchphrase",
+    name: CATCHPHRASE_NAME,
+    titleLines: [CATCHPHRASE_NAME.toUpperCase()],
+    accent: "#FCD34D",
+    scheduleGameType: null,
+    prizeGameTypes: ["catchphrase"],
+    standingWhen: "Play any time",
+    standingOffer: isCatchphraseEnabled,
+    hashtags: ["catchphrase", "bargames", "gamenight"],
+    fileSlug: "catchphrase",
   },
 ];
 

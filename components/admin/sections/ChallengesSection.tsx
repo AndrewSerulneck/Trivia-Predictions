@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { RewardDescription, RewardPlacePrize, Venue } from "@/types";
 import { PaginationBar, BulkActionBar, TH, TD, TR } from "@/components/admin/AdminShell";
 import { adminField, adminLabel } from "@/lib/adminStyles";
@@ -214,6 +215,7 @@ function gameTypeLabel(gameType: string): string {
   if (gameType === "speed-trivia" || gameType === "trivia") return "Speed Trivia";
   if (gameType === "live-trivia" || gameType === "live_trivia") return "Live Trivia";
   if (gameType === "bingo") return "Bingo";
+  if (gameType === "catchphrase") return CATCHPHRASE_NAME;
   return gameType;
 }
 

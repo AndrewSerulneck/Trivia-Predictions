@@ -22,6 +22,10 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * passes "scoring". The component still works unmodified either way; the
  * copy map is the only place phase-specific text lives.
  *
+ * Phase 3 of docs/category-blitz-six-categories-tv-plan.md: top 5 only, names and
+ * scores at 80 canvas px (the screen is a 2304x1296 canvas scaled to the TV, so
+ * ~67 TV px at 1080p), a 220 px countdown, one accent (amber), no small labels.
+ *
  * Authored via Claude Web UI (Prompt E), integrated into the venue screen.
  * Two changes from the original: (1) recolored from emerald to this
  * codebase's actual Category Blitz brand identity — fuchsia → violet — with
@@ -41,10 +45,6 @@ export type BlitzEntry = {
   id: string;
   name: string;
   score: number;
-  /** Points earned in the round just played. */
-  roundScore?: number;
-  /** Rank before this round, for the movement chip. */
-  previousRank?: number;
 };
 
 export type TvBlitzResultsProps = {
@@ -56,13 +56,34 @@ export type TvBlitzResultsProps = {
   nowMs: number;
   /** Server timestamp the current state (incl. secondsRemaining) was computed at. */
   updatedAtMs: number;
-  roundNumber?: number;
-  totalRounds?: number;
   totalSeconds?: number;
   maxRows?: number;
   /** The round just played; keys the winner-row moment on the results board (plan §4 Phase 5). */
   roundId?: string | number;
 };
+
+/** All board geometry, in canvas px (2304x1296 canvas; the panel under the slim header is 2304x1188). */
+const RESULTS_PANEL_HEIGHT = 1188;
+const RESULTS_PAD_Y = 40;
+const RESULTS_ROWS = 5;
+const RESULTS_ROW_GAP = 16;
+
+export const RESULTS_BOARD = {
+  rows: RESULTS_ROWS,
+  padding: `${RESULTS_PAD_Y}px 72px`,
+  gap: 64,
+  rowGap: RESULTS_ROW_GAP,
+  /** Fixed row height: 1-4 players keep the five-row size, top-aligned (CR1 F3). */
+  rowHeight: (RESULTS_PANEL_HEIGHT - 2 * RESULTS_PAD_Y - (RESULTS_ROWS - 1) * RESULTS_ROW_GAP) / RESULTS_ROWS,
+  leftWidth: 620,
+  titlePx: 76,
+  digitsPx: 220,
+  unitPx: 80,
+  rankPx: 88,
+  namePx: 80,
+  scorePx: 80,
+  scoreMinWidth: 260,
+} as const;
 
 const BRAND = {
   deep: SCREEN_COLORS.violet600,
@@ -71,31 +92,24 @@ const BRAND = {
   glow: SCREEN_COLORS.fuchsia300,
   amber: SCREEN_COLORS.amber500,
   amberLight: SCREEN_COLORS.amber400,
-  red: "#ef4444",
-  slate: "#94a3b8",
 };
 
+const TEXT = "#f8fafc";
 
 /* Podium accents: 1st gets the amber "champion marker" (matches the Live
    Trivia round-break podium); 2nd/3rd stay within the Blitz fuchsia/violet
    family, which separates better at ten feet than brightness steps of one hue. */
 const PODIUM = [
-  { accent: BRAND.amberLight, wash: "rgba(251,191,36,0.14)", bar: BRAND.amberLight },
-  { accent: BRAND.light, wash: "rgba(232,121,249,0.10)", bar: BRAND.light },
-  { accent: SCREEN_COLORS.violet500, wash: "rgba(139,92,246,0.09)", bar: SCREEN_COLORS.violet500 },
+  { accent: BRAND.amberLight, bar: BRAND.amberLight },
+  { accent: BRAND.light, bar: BRAND.light },
+  { accent: SCREEN_COLORS.violet500, bar: SCREEN_COLORS.violet500 },
 ];
 
-const PHASE_COPY: Record<BlitzPhase, { title: string; clock: string }> = {
-  scoring: { title: "Tallying answers", clock: "Results in" },
-  results: { title: "Round results", clock: "Next letter in" },
-  next: { title: "Next round up", clock: "Starting in" },
+const PHASE_TITLE: Record<BlitzPhase, string> = {
+  scoring: "Tallying answers",
+  results: "Round results",
+  next: "Next round",
 };
-
-function urgency(seconds: number) {
-  if (seconds <= 5) return { main: BRAND.red, glow: "#fca5a5" };
-  if (seconds <= 10) return { main: BRAND.amber, glow: BRAND.amberLight };
-  return { main: BRAND.light, glow: BRAND.mid };
-}
 
 export function TvBlitzResults({
   leaderboard,
@@ -104,10 +118,8 @@ export function TvBlitzResults({
   phase,
   nowMs,
   updatedAtMs,
-  roundNumber,
-  totalRounds,
   totalSeconds,
-  maxRows = 8,
+  maxRows = RESULTS_BOARD.rows,
   roundId,
 }: TvBlitzResultsProps) {
   const reduceMotion = useReducedMotion();
@@ -124,7 +136,7 @@ export function TvBlitzResults({
   const elapsedSinceUpdate = Math.max(0, (nowMs - updatedAtMs) / 1000);
   const live = Math.max(0, secondsRemaining - elapsedSinceUpdate);
   const shown = Math.ceil(live - 0.001);
-  const tone = urgency(live);
+  const clockColor = live <= 10 ? BRAND.amber : TEXT;
 
   /* Late-mount guard: if we come up partway through the results phase,
      land the board settled instead of re-cascading in front of the room.
@@ -142,11 +154,11 @@ export function TvBlitzResults({
     [leaderboard, maxRows],
   );
 
-  const copy = PHASE_COPY[phase];
   const showBoard = phase !== "scoring";
+  const B = RESULTS_BOARD;
 
   return (
-    <div className="relative h-full min-h-0 w-full overflow-hidden" style={{ color: "#f8fafc" }}>
+    <div className="relative h-full min-h-0 w-full overflow-hidden" style={{ color: TEXT }}>
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -160,111 +172,48 @@ export function TvBlitzResults({
         style={{ height: 10, background: `linear-gradient(90deg, ${BRAND.deep}, ${BRAND.mid} 60%, ${BRAND.glow})` }}
       />
 
-      <AutoScaleToFit className="relative flex flex-col" style={{ padding: "36px 96px 32px" }}>
-        {/* ---- Header: letter recap, phase title, countdown ---- */}
-        <div className="flex items-center justify-between" style={{ gap: 56 }}>
-          <div className="flex items-center" style={{ gap: 40 }}>
-            {/* Letter recap. Keyed on the letter so it re-settles per round. */}
-            <motion.div
-              key={`glyph-${letter}`}
-              className="flex shrink-0 items-center justify-center"
-              style={{
-                width: 150,
-                height: 150,
-                borderRadius: 32,
-                background: "linear-gradient(155deg, rgba(217,70,239,0.20), rgba(2,6,23,0.9))",
-                border: `2px solid ${BRAND.deep}`,
-                boxShadow: "0 0 70px rgba(217,70,239,0.28), inset 0 0 50px rgba(124,58,237,0.14)",
-              }}
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.7, rotate: -6 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
-            >
-              <span
-                style={{
-                  fontSize: 112,
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  letterSpacing: "-0.06em",
-                  color: "#fdf4ff",
-                  textShadow: `0 0 46px ${BRAND.glow}77`,
-                }}
-              >
-                {glyph}
-              </span>
-            </motion.div>
-
-            <div key={`title-${phase}`}>
-              <motion.div
-                className="flex items-center"
-                style={{ gap: 16 }}
-                initial={reduceMotion ? false : { opacity: 0, x: -34 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, ease: EASE }}
-              >
-                <span style={{ width: 12, height: 12, borderRadius: 999, background: BRAND.light, boxShadow: `0 0 20px ${BRAND.mid}` }} />
-                <span
-                  style={{
-                    fontSize: 26,
-                    fontWeight: 800,
-                    letterSpacing: "0.32em",
-                    textTransform: "uppercase",
-                    color: BRAND.light,
-                  }}
-                >
-                  Category Blitz
-                  {roundNumber != null ? ` · Round ${roundNumber}${totalRounds ? ` of ${totalRounds}` : ""}` : ""}
-                </span>
-              </motion.div>
-
-              <motion.h1
-                style={{ fontSize: 84, fontWeight: 900, lineHeight: 1, letterSpacing: "-0.035em", marginTop: 8 }}
-                initial={reduceMotion ? false : { opacity: 0, y: 26, filter: "blur(12px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{ duration: 0.55, ease: EASE, delay: 0.06 }}
-              >
-                {copy.title}
-              </motion.h1>
-            </div>
-          </div>
-
+      <AutoScaleToFit className="relative flex flex-row" style={{ padding: B.padding, gap: B.gap }}>
+        {/* ---- Left: phase title and the countdown ---- */}
+        <div className="flex shrink-0 flex-col justify-between" style={{ width: B.leftWidth }}>
+          <motion.h1
+            key={`title-${phase}`}
+            style={{ fontSize: B.titlePx, fontWeight: 900, lineHeight: 1.02, letterSpacing: "-0.03em" }}
+            initial={reduceMotion ? false : { opacity: 0, y: 26, filter: "blur(12px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.55, ease: EASE }}
+          >
+            {PHASE_TITLE[phase]}
+          </motion.h1>
           <motion.div
             key={`clock-${phase}`}
-            className="flex shrink-0 flex-col items-end"
+            className="flex items-baseline"
+            style={{ gap: 12 }}
             initial={reduceMotion ? false : { opacity: 0, y: -24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: EASE, delay: 0.1 }}
+            animate={{ opacity: 1, y: 0, scale: reduceMotion || phase !== "next" ? 1 : [1, 1.04, 1] }}
+            transition={{
+              duration: 0.5,
+              ease: EASE,
+              delay: 0.1,
+              scale: reduceMotion || phase !== "next" ? undefined : { duration: 1, repeat: Infinity, ease: "easeInOut" },
+            }}
           >
             <span
-              style={{ fontSize: 22, fontWeight: 800, letterSpacing: "0.3em", textTransform: "uppercase", color: BRAND.slate }}
+              style={{
+                fontSize: B.digitsPx,
+                fontWeight: 900,
+                lineHeight: 1.15,
+                color: clockColor,
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
-              {copy.clock}
+              {shown}
             </span>
-            <motion.div
-              className="flex items-baseline"
-              style={{ gap: 12, marginTop: 4 }}
-              animate={reduceMotion || phase !== "next" ? undefined : { scale: [1, 1.05, 1] }}
-              transition={reduceMotion || phase !== "next" ? undefined : { duration: 1, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <span
-                style={{
-                  fontSize: 108,
-                  fontWeight: 900,
-                  lineHeight: 0.9,
-                  color: tone.main,
-                  fontVariantNumeric: "tabular-nums",
-                  textShadow: `0 0 48px ${tone.glow}55`,
-                }}
-              >
-                {shown}
-              </span>
-              <span style={{ fontSize: 38, fontWeight: 800, color: BRAND.slate }}>s</span>
-            </motion.div>
+            <span style={{ fontSize: B.unitPx, fontWeight: 800, lineHeight: 1, color: clockColor }}>s</span>
           </motion.div>
         </div>
 
-        {/* ---- Body ---- */}
-        <div className="flex-1" style={{ marginTop: 20 }}>
+        {/* ---- Right: top five ---- */}
+        <div className="min-h-0 min-w-0 flex-1">
           <AnimatePresence mode="wait" initial={false}>
             {!showBoard ? (
               <motion.div
@@ -276,8 +225,8 @@ export function TvBlitzResults({
                 exit={reduceMotion ? undefined : { opacity: 0, y: -20 }}
                 transition={{ duration: 0.4, ease: EASE }}
               >
-                <div style={{ fontSize: 52, fontWeight: 800, color: BRAND.slate, letterSpacing: "-0.01em" }}>
-                  Checking every answer beginning with {glyph}
+                <div style={{ fontSize: B.namePx, fontWeight: 800, color: TEXT, letterSpacing: "-0.01em" }}>
+                  Checking every {glyph} answer
                 </div>
                 {/* Transient shimmer — only alive during the scoring phase. */}
                 <div
@@ -301,26 +250,25 @@ export function TvBlitzResults({
             ) : (
               /* Keyed on the letter, not the phase: results → next must not
                  re-cascade, but a new round must. */
-              <motion.div key={`board-${letter}`} className="flex h-full flex-col" style={{ gap: 8 }} initial={false}>
+              <motion.div key={`board-${letter}`} className="flex h-full flex-col overflow-hidden" style={{ gap: B.rowGap }} initial={false}>
                 <AnimatePresence initial={false}>
                   {ranked.map((entry, i) => {
                     const podium = i < 3 ? PODIUM[i] : null;
-                    const delta = entry.previousRank != null ? entry.previousRank - (i + 1) : 0;
 
                     return (
                       <motion.div
                         key={entry.id}
                         ref={i === 0 ? winnerRowRef : undefined}
                         layout={!reduceMotion}
-                        className={i === 0 ? "relative flex items-center overflow-hidden" : "flex items-center"}
+                        className={i === 0 ? "relative flex shrink-0 items-center overflow-hidden" : "flex shrink-0 items-center"}
                         style={{
+                          height: B.rowHeight,
                           gap: 28,
-                          padding: "0 38px",
-                          height: podium ? 84 : 72,
-                          borderRadius: 20,
-                          background: podium ? podium.wash : "rgba(15,23,42,0.55)",
-                          border: `1px solid ${podium ? podium.accent + "44" : "rgba(148,163,184,0.14)"}`,
-                          boxShadow: podium ? `inset 4px 0 0 0 ${podium.bar}` : "none",
+                          padding: "0 40px",
+                          borderRadius: 24,
+                          background: "rgba(15,23,42,0.92)",
+                          border: `2px solid ${podium ? podium.accent + "66" : "rgba(148,163,184,0.22)"}`,
+                          boxShadow: podium ? `inset 8px 0 0 0 ${podium.bar}` : "none",
                         }}
                         initial={settleImmediately ? false : { opacity: 0, x: -70, filter: "blur(8px)" }}
                         animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
@@ -335,56 +283,29 @@ export function TvBlitzResults({
                         {i === 0 && winMoment ? <OneShotShine delayS={0.7} tint="rgba(253,230,138,0.4)" /> : null}
                         <span
                           style={{
-                            width: 68,
-                            fontSize: podium ? 58 : 46,
+                            width: 80,
+                            fontSize: B.rankPx,
                             fontWeight: 900,
                             lineHeight: 1,
-                            color: podium ? podium.accent : BRAND.slate,
+                            color: podium ? podium.accent : TEXT,
                             fontVariantNumeric: "tabular-nums",
                           }}
                         >
                           {i + 1}
                         </span>
 
-                        <span className="flex-1 truncate" style={{ fontSize: podium ? 50 : 44, fontWeight: podium ? 800 : 700, letterSpacing: "-0.01em" }}>
+                        <span className="min-w-0 flex-1 truncate" style={{ fontSize: B.namePx, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.01em" }}>
                           {entry.name}
                         </span>
 
-                        {delta !== 0 && (
-                          <span
-                            style={{
-                              fontSize: 25,
-                              fontWeight: 800,
-                              color: delta > 0 ? BRAND.glow : BRAND.slate,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            {delta > 0 ? `▲ ${delta}` : `▼ ${Math.abs(delta)}`}
-                          </span>
-                        )}
-
-                        {entry.roundScore != null && (
-                          <span
-                            style={{
-                              minWidth: 132,
-                              textAlign: "right",
-                              fontSize: 32,
-                              fontWeight: 800,
-                              color: BRAND.light,
-                              fontVariantNumeric: "tabular-nums",
-                            }}
-                          >
-                            +{entry.roundScore}
-                          </span>
-                        )}
-
                         <span
                           style={{
-                            minWidth: 180,
+                            minWidth: B.scoreMinWidth,
                             textAlign: "right",
-                            fontSize: podium ? 54 : 48,
+                            fontSize: B.scorePx,
                             fontWeight: 900,
-                            color: podium ? podium.accent : "#f8fafc",
+                            lineHeight: 1.1,
+                            color: podium ? podium.accent : TEXT,
                             fontVariantNumeric: "tabular-nums",
                           }}
                         >

@@ -404,6 +404,12 @@ wizard writes into a proven backend. Phase 1 can ship first as an immediate visi
   keep running; confirm they resolve cleanly with the leaderboard render removed.
 - **Prize expiry** — reuse the existing 7-day `prize_expires_at` default unless a
   per-reward expiry is wanted.
+- **Ending a Prize before its sweep** (noted 2026-12-02, Crowd Sourced CR2.1 / F25) — a partner who
+  archives or deletes a Prize between the end of its game and the next sweep takes it from that
+  game's winners: the sweep pays only active Prizes, and `deleteOwnerCompetition` doesn't pay first
+  ("Deleting mid-cycle voids the cycle" is on purpose). Only the Crowd Sourced game-night Prize now
+  pays first and is refused while its night is played (`settleNightPrizeBeforeEnding` in
+  `lib/nightPrizeCascade.ts`). Every other Prize has the same gap; not fixed, not planned.
 
 ## 8. Definition of done
 

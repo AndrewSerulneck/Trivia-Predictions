@@ -8,7 +8,8 @@ import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
  * (`TvAppCorner`).
  *
  * Where it goes: every carousel slide but "Get the app" (that one has a big QR), the Live Trivia pre-game (its step 1
- * is the QR), the Live Trivia round break and final standings. Never on a question, an answer reveal, a Category
+ * is the QR), the Live Trivia round break and final standings, and every Catchphrase screen (puzzle, answer card,
+ * standings: docs/catchphrase-plan.md Phase 4.2). Never on a question, an answer reveal, a Category
  * Blitz round or the Connect screen. Category Blitz, Squares and Bracket get it in reserved phase R2 (D21).
  * ------------------------------------------------------------------ */
 

@@ -248,6 +248,67 @@ export const GAME_THEME = {
     dieCore:       "bg-fuchsia-800",
     dieRing:       "border-fuchsia-400/70",
   },
+  /**
+   * Crowd Sourced: wine stage, lime accent, and two sides told apart by colour AND shape
+   * (docs/crowd-sourced-plan.md D20). Dark only. `!` beats the global bare-button styles.
+   */
+  crowdSourced: {
+    pageBg:    "bg-slate-950",
+    accent:    "text-lime-300",
+    primary:   "!border-0 !rounded-2xl bg-lime-300 text-lime-950",
+    secondary: "!border !border-slate-700 !rounded-[14px] bg-slate-800 text-slate-50",
+    inactive:  "!border-0 !rounded-2xl bg-slate-800 text-slate-300",
+    card:      "!border !border-slate-800 !rounded-2xl bg-slate-900 text-slate-50",
+    cardMine:  "ring-2 ring-lime-300",
+    column:    "!border-2 !rounded-[20px] text-slate-50",
+    columnIdle:"!border-slate-800 bg-[#0b1120]",
+    mySeat:    "bg-lime-300/20",
+    myFigure:  "fill-lime-300",
+    openFigure:"fill-slate-700",
+    teams: {
+      regulars: { text: "text-sky-300",    figure: "fill-sky-300",    mine: "!border-sky-300 bg-slate-900" },
+      walk_ins: { text: "text-orange-400", figure: "fill-orange-400", mine: "!border-orange-400 bg-slate-900" },
+    },
+    line:      { regulars: "border-sky-300", walk_ins: "border-orange-400", off: "border-slate-800" },
+    tone: {
+      plain: "text-slate-50", accent: "text-lime-300", miss: "text-rose-300", warm: "text-[#FFF1C9]",
+      regulars: "text-sky-300", walk_ins: "text-orange-400",
+    },
+    clock:     "text-slate-50",
+    clockLow:  "text-amber-400",
+    sub:       "text-slate-300",
+    warm:      "text-[#FFF1C9]",
+    panel:     "rounded-2xl bg-slate-900",
+    field:     "!rounded-[14px] !border-2 bg-slate-900 text-slate-50",
+    fieldMine: "!border-lime-300",
+    fieldIdea: "!border-slate-600",
+    idea:      "!border !border-slate-700 !rounded-xl bg-slate-800 text-slate-50",
+    offline:   "rounded-2xl bg-amber-400 text-[#1C1300]",
+    stageFill: "bg-[#22081A]",
+    stageText: "text-[#FFF8E7]",
+    takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
+  },
+  /**
+   * Catchphrase: night indigo, warm amber tiles (docs/catchphrase-plan.md D11: our own look). Dark only.
+   * `!` beats the global bare-button styles.
+   */
+  catchphrase: {
+    pageBg:    "bg-slate-950",
+    accent:    "text-amber-300",
+    primary:   "!border-0 !rounded-2xl bg-amber-300 text-slate-950",
+    inactive:  "!border-0 !rounded-2xl bg-slate-800 text-slate-300",
+    panel:     "rounded-2xl bg-slate-900",
+    sub:       "text-slate-300",
+    blank:     "border-2 border-indigo-400/50 bg-indigo-950 text-slate-50",
+    typed:     "border-2 border-slate-300 bg-slate-900 text-slate-50",
+    revealed:  "border-2 border-amber-300 bg-amber-300 text-slate-950",
+    won:       "border-2 border-emerald-300 bg-emerald-300 text-slate-950",
+    cursor:    "ring-2 ring-amber-300 ring-offset-1 ring-offset-slate-950",
+    ringTrack: "stroke-slate-700",
+    ringFill:  "stroke-amber-300",
+    mine:      "bg-amber-300/15 text-amber-200",
+    out:       "rounded-2xl bg-slate-800 text-slate-50",
+  },
   /** Predictions — "The Oracle": slate-950→deep navy→sky */
   predictions: {
     gradient:  "from-slate-950 via-[#1e3a5f] to-sky-700",
@@ -350,6 +411,30 @@ export const VENUE_LOCATION = {
   closeAction: "inline-flex h-[44px] shrink-0 items-center justify-center rounded-xl bg-ht-cyan-400 px-4 text-footnote font-black text-slate-950 transition hover:bg-ht-cyan-300 active:bg-ht-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ht-cyan-500 disabled:opacity-60",
   // Explicit height preserves the 48px target under the legacy small-phone min-height override.
   editAction: "mt-3 h-[48px] min-h-[48px] w-full rounded-xl bg-ht-cyan-400 px-4 text-sm font-black text-slate-950 transition hover:bg-ht-cyan-300 active:bg-ht-cyan-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ht-cyan-500 disabled:opacity-60",
+} as const;
+
+/**
+ * The public survey page (/ask): the S2 mockup's look A, "wine stage" (docs/crowd-sourced-plan.md S3, D106). The `!`s
+ * beat the dark app's element-level button and input styles in app/globals.css.
+ */
+export const SURVEY_THEME = {
+  page:    "bg-[#2A0A20] text-[#FFF8E7]",
+  panel:   "!border-0 !rounded-[20px] bg-[#22081A]",
+  muted:   "text-[#E7C9D8]",
+  accent:  "text-[#BEF264]",
+  error:   "text-[#FCA5A5]",
+  field:   "!rounded-[14px] !border !border-[#FFF8E73D] bg-[#FFF8E712] text-[#FFF8E7] placeholder:!text-[#FFF8E78C] focus:!border-[#FFF8E73D] focus:!shadow-none focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#BEF264]",
+  primary: "!border-0 bg-[#BEF264] text-[#1A2E05] !font-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8E7]",
+  outline: "!border !border-[#FFF8E73D] bg-transparent text-[#FFF8E7] !font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BEF264]",
+  quiet:   "!border-0 bg-transparent text-[#E7C9D8] !font-extrabold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BEF264]",
+  dot:     { off: "bg-[#FFF8E73D]", answered: "bg-[#BEF264]", skipped: "bg-[#E7C9D8]" },
+  toast:   "bg-slate-50 text-slate-900",
+  ring:    "border-[#BEF264]",
+  /** Canvas colours (components/ask/scene.ts). */
+  canvas:  {
+    top: "#5C1440", bottom: "#22081A", figures: ["#8C4A70", "#7A3B5E", "#9A5A7E"], lit: "#BEF264", you: "#FFFFFF",
+    cream: "#FFF1C9", pink: "#F9A8D4", beam: "255,241,201",
+  },
 } as const;
 
 /** Partner Results uses the existing brand cyan palette, with neutral supporting details.

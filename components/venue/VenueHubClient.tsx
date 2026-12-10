@@ -35,6 +35,7 @@ import {
 } from "@/lib/venueHomeBootstrap";
 import { VENUE_GAME_CARD_BY_KEY, VENUE_HOME_GAME_KEYS, type VenueGameKey } from "@/lib/venueGameCards";
 import { venueHomeCardState } from "@/lib/seasonalGames";
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { runVenueGameOpenTransition } from "@/lib/venueGameTransition";
 import { hasSeenTutorialRecently, markTutorialSeen } from "@/lib/gameOnboarding";
 import { minimizeNativeApp, useNativeBackHandler } from "@/components/navigation/nativeBackButton";
@@ -118,6 +119,8 @@ const VENUE_HUB_GAME_ORDER: VenueGameKey[] = [
   "squares",
   "bracket",
   "category-blitz",
+  "crowd-sourced",
+  "catchphrase",
   "speed-trivia",
   "nfl-pickem",
   "live_trivia",
@@ -349,6 +352,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
     recurringDays: [],
   });
   const [categoryBlitzSessionActive, setCategoryBlitzSessionActive] = useState(false);
+  const [catchphraseLive, setCatchphraseLive] = useState(false);
   const [liveCountdownNowMs, setLiveCountdownNowMs] = useState(() => Date.now());
   const [leaderboardBootstrapEntries, setLeaderboardBootstrapEntries] = useState<LeaderboardEntry[]>([]);
   const [activeScreen, setActiveScreen] = useState<HomeScreenIndex>(0);
@@ -1090,6 +1094,22 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
     }
   }, [venue.id]);
 
+  // Catchphrase's LIVE badge: one look per visit, never a poll. `peek=1` never starts a match.
+  const loadCatchphraseStatus = useCallback(async (signal: AbortSignal) => {
+    try {
+      const payload = await fetchJsonWithTimeout<{ ok: boolean; state?: { phase?: string } }>(
+        `/api/catchphrase/state?venueId=${encodeURIComponent(venue.id)}&peek=1`,
+        3600,
+        signal
+      );
+      if (signal.aborted) return;
+      const phase = payload?.state?.phase;
+      setCatchphraseLive(Boolean(phase) && phase !== "idle");
+    } catch {
+      // Non-fatal: the button shows without the badge.
+    }
+  }, [venue.id]);
+
   const runWarmup = useCallback(async () => {
     if (warmupPromiseRef.current) return warmupPromiseRef.current;
     const userId = getUserId() ?? "";
@@ -1344,6 +1364,13 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
     const interval = window.setInterval(() => void loadCategoryBlitzStatus(), 30000);
     return () => window.clearInterval(interval);
   }, [contentReady, homeRevealComplete, loadCategoryBlitzStatus]);
+
+  useEffect(() => {
+    if (!homeRevealComplete || !contentReady || !isCatchphraseEnabled()) return;
+    const controller = new AbortController();
+    void loadCatchphraseStatus(controller.signal);
+    return () => controller.abort();
+  }, [contentReady, homeRevealComplete, loadCatchphraseStatus]);
 
   useEffect(() => {
     if (!homeRevealComplete) return;
@@ -1667,6 +1694,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
           visibleBadgeByGame={visibleBadgeByGame}
           badgeError={badgeError}
           categoryBlitzSessionActive={categoryBlitzSessionActive}
+          catchphraseLive={catchphraseLive}
           onGoTo={handleGoTo}
           onRetryBadges={retryBadges}
           pushAskEligible={menuPoints > 0}

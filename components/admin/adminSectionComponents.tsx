@@ -101,6 +101,14 @@ export const UsernameModerationSection = dynamic(
   () => import("@/components/admin/sections/UsernameModerationSection").then((m) => m.UsernameModerationSection),
   { loading: SectionLoading }
 );
+export const CrowdSourcedSection = dynamic(
+  () => import("@/components/admin/sections/CrowdSourcedSection").then((m) => m.CrowdSourcedSection),
+  { loading: SectionLoading }
+);
+export const CrowdSurveySection = dynamic(
+  () => import("@/components/admin/sections/CrowdSurveySection").then((m) => m.CrowdSurveySection),
+  { loading: SectionLoading }
+);
 export const SquaresSection = dynamic(
   () => import("@/components/admin/sections/SquaresSection").then((m) => m.SquaresSection),
   { loading: SectionLoading }
@@ -167,6 +175,8 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
   "category-blitz": ({ venues }) => <CategoryBlitzSection venues={venues} />,
   "llm-cost": () => <LlmCostSection />,
   "partner-billing": () => <BillingSection />,
+  "crowd-sourced": () => <CrowdSourcedSection />,
+  "crowd-survey": () => <CrowdSurveySection />,
   squares: () => <SquaresSection />,
   brackets: () => <BracketsSection />,
 };

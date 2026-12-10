@@ -26,3 +26,22 @@ export async function broadcastOnChannel(channelName: string, event: string, pay
     payload,
   });
 }
+
+/**
+ * Same, on a PRIVATE channel: browsers may only listen, and only where a policy on `realtime.messages` lets them. For
+ * messages a player must not be able to forge. The channel is dropped after the send because `.channel(name)` keeps
+ * every name forever, and these names are one per game. Never throws: a phone that misses one resyncs.
+ */
+export const broadcastPrivate = async (channelName: string, event: string, payload: Record<string, unknown>): Promise<boolean> => {
+  if (!supabaseAdmin) return false;
+  const channel = supabaseAdmin.channel(channelName, { config: { private: true } });
+  try {
+    await channel.httpSend(event, payload, { timeout: 3000 });
+    return true;
+  } catch (error) {
+    console.error("[LiveGameBroadcast] private-send-failed", { event, message: error instanceof Error ? error.message : String(error) });
+    return false;
+  } finally {
+    await supabaseAdmin.removeChannel(channel).catch(() => undefined);
+  }
+};

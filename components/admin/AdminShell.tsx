@@ -37,6 +37,8 @@ import {
   LiveTriviaInventorySection,
   UsernameModerationSection,
   LlmCostSection,
+  CrowdSourcedSection,
+  CrowdSurveySection,
   SquaresSection,
   BracketsSection,
 } from "@/components/admin/adminSectionComponents";
@@ -689,6 +691,10 @@ export function AdminShell({ venues, initialSection = "venue-users", deepLinked 
         return <UsernameModerationSection />;
       case "llm-cost":
         return <LlmCostSection />;
+      case "crowd-sourced":
+        return <CrowdSourcedSection />;
+      case "crowd-survey":
+        return <CrowdSurveySection />;
       case "squares":
         return <SquaresSection />;
       case "brackets":

@@ -93,6 +93,8 @@ function analyticsGameType(gameKey: VenueGameKey): GameAnalyticsType {
   if (gameKey === "category-blitz") return "category-blitz";
   if (gameKey === "squares") return "squares";
   if (gameKey === "bracket") return "bracket";
+  if (gameKey === "crowd-sourced") return "crowd-sourced";
+  if (gameKey === "catchphrase") return "catchphrase";
   return "speed-trivia";
 }
 
@@ -111,6 +113,8 @@ export function GameLandingExperience({
   landingStatus,
   playDisabled = false,
   playDisabledLabel,
+  skipLabel,
+  renderCardArt,
   children,
 }: {
   gameKey: VenueGameKey;
@@ -127,6 +131,10 @@ export function GameLandingExperience({
   landingStatus?: React.ReactNode;
   playDisabled?: boolean;
   playDisabledLabel?: string;
+  /** Shows a button that leaves the cards for the game from any of them but the last, and counts as having seen them. */
+  skipLabel?: string;
+  /** A card's picture, for a game that keeps its pictures in its own route's code (statement layout). */
+  renderCardArt?: (stepIndex: number) => React.ReactNode;
   children: React.ReactNode;
 }) {
   const reducedMotion = useReducedMotion();
@@ -432,6 +440,7 @@ export function GameLandingExperience({
                         step={steps[currentStep]}
                         stepIndex={currentStep}
                         className="h-full w-full"
+                        art={renderCardArt?.(currentStep)}
                       />
                     </motion.div>
                   </AnimatePresence>
@@ -453,7 +462,7 @@ export function GameLandingExperience({
                 ))}
               </div>
               {landingStatus ? <div className="shrink-0 pt-3 sm:pt-4">{landingStatus}</div> : null}
-              <div className="grid shrink-0 grid-cols-2 gap-2 pt-3 sm:pt-4">
+              <div className={`grid shrink-0 gap-2 pt-3 sm:pt-4 ${skipLabel && !isLastStep ? "grid-cols-3" : "grid-cols-2"}`}>
                 <button
                   type="button"
                   onClick={currentStep > 0 ? goToPreviousStep : backToVenue}
@@ -461,6 +470,16 @@ export function GameLandingExperience({
                 >
                   Back
                 </button>
+                {skipLabel && !isLastStep ? (
+                  <button
+                    type="button"
+                    onClick={handlePlayClick}
+                    disabled={rulesExiting || playDisabled}
+                    className="tp-clean-button inline-flex min-h-[52px] items-center justify-center rounded-full border border-white/40 bg-slate-950/40 px-3 py-2 text-base font-black text-white disabled:opacity-60"
+                  >
+                    {skipLabel}
+                  </button>
+                ) : null}
                 {isLastStep ? (
                   <button
                     type="button"

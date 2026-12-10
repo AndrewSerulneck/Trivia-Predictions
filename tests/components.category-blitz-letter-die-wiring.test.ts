@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { HTMLMotionProps } from "framer-motion";
 import type { CategoryBlitzRound, CategoryBlitzSession } from "@/types";
 import { DIE_ARRIVAL_TO_BADGE_MAX_MS } from "@/lib/categoryBlitzLetterDie";
-import { ROUND_START_DRIVE_SLACK_MS } from "@/lib/categoryBlitzShared";
+import { INTERMISSION_SECONDS, ROUND_DURATION_SECONDS, ROUND_START_DRIVE_SLACK_MS } from "@/lib/categoryBlitzShared";
 
 // docs/category-blitz-letter-die-plan.md Phase 4: the letter die is wired into the
 // real game. A break tumbles it over the intermission, the next round lands it and
@@ -340,15 +340,17 @@ describe("CategoryBlitzGame ↔ letter die", () => {
   });
 
   describe("7.2 / 11.1b-c / 12.1a no tumble over the last round's results", () => {
-    // Scored 176 s after it started, so the next round is due in 4 s; the engine
-    // checks the fit up to ROUND_START_DRIVE_SLACK_MS later, and the round lasts 180 s.
+    // Scored so the next round is due in 4 s (scored_at + the intermission); the
+    // engine checks the fit up to ROUND_START_DRIVE_SLACK_MS later, and the round
+    // lasts ROUND_DURATION_SECONDS.
+    const scoredAtMs = T0 + 4_000 - INTERMISSION_SECONDS * 1000;
     const lastScored = () =>
       makeRound("round-a", {
         status: "complete",
-        startedAt: new Date(T0 - 180_000).toISOString(),
-        scoredAt: new Date(T0 - 176_000).toISOString(),
+        startedAt: new Date(scoredAtMs - ROUND_DURATION_SECONDS * 1000).toISOString(),
+        scoredAt: new Date(scoredAtMs).toISOString(),
       });
-    const nextRoundEndsAt = T0 + 4_000 + ROUND_START_DRIVE_SLACK_MS + 180_000;
+    const nextRoundEndsAt = T0 + 4_000 + ROUND_START_DRIVE_SLACK_MS + ROUND_DURATION_SECONDS * 1000;
     const iso = (ms: number) => new Date(ms).toISOString();
     const breakWith = async (session: Partial<CategoryBlitzSession>, scheduleWindowEndAt: string | null) => {
       const round = lastScored();
@@ -385,7 +387,7 @@ describe("CategoryBlitzGame ↔ letter die", () => {
     });
 
     it("11.1c fits only at the exact due time (no slack): no tumble", async () => {
-      await breakWith({ sessionType: "scheduled" }, iso(T0 + 4_000 + 180_000));
+      await breakWith({ sessionType: "scheduled" }, iso(T0 + 4_000 + ROUND_DURATION_SECONDS * 1000));
       expect(die()).toBeNull();
     });
 
@@ -644,6 +646,30 @@ describe("CategoryBlitzGame ↔ letter die", () => {
       // the per-row callback is pinned in the contract test, the fallback timer is what runs here)
       await advance(1500); // past the fallback (≈ 1.07 s)
       expect(document.querySelectorAll("[inert]").length).toBe(0);
+    });
+
+    // docs/category-blitz-six-categories-tv-plan.md Phase 1: the board is sized
+    // from the round, never a fixed 12 — a 12-category round started before the
+    // 6-category deploy still renders every row, and the next round re-sizes.
+    it("six-categories: the board takes its row count from the round (12 from before the deploy, then 6)", async () => {
+      const twelve = Array.from({ length: 12 }, (_, i) => `Category ${i + 1}`);
+      const six = twelve.slice(0, 6);
+      const props = (roundId: string, categories: string[]) => ({
+        letter: "M",
+        categories,
+        roundId,
+        timeRemaining: 170,
+        venueId: "venue-1",
+        userId: "user-1",
+      });
+      const view = render(createElement(AnsweringScreen, { key: "old", ...props("old", twelve) }));
+      expect(rowInput(11)).not.toBeNull();
+      expect(rowInput(12)).toBeNull();
+      await act(async () => {
+        view.rerender(createElement(AnsweringScreen, { key: "new", ...props("new", six) }));
+      });
+      expect(rowInput(5)).not.toBeNull();
+      expect(rowInput(6)).toBeNull();
     });
 
     it("11.4 the fallback timer frees every row even if no animation callback ever fires", async () => {

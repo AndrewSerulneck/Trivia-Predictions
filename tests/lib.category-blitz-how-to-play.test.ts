@@ -18,7 +18,7 @@ describe("Category Blitz how-to-play copy (docs/category-blitz-how-to-play-plan.
       "Here's how to play Category Blitz",
       "Each round, a letter and list of categories is randomly generated.",
       "Your job is to name something in each category that starts with that round's letter.",
-      "Each round lasts 3 minutes! Your responses get graded when time runs out.",
+      "Each round lasts 1 minute! Your responses get graded when time runs out.",
       "Unique answers score points.",
       "No points if you give the same answer as someone else!",
       "Bonus points are awarded for alliteration!",

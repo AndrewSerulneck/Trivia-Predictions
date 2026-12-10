@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutorial card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; padding: {{pad}}px; border-radius: {{radius}}px; display: flex; flex-direction: column; gap: {{gap}}px; background: {{bg}}; color: #F8FAFC; font-family: Nunito, system-ui, sans-serif; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: {{hSize}}px; line-height: 1.12; font-weight: 900; text-wrap: balance">{{head}}</h1><div style="font-size: {{bSize}}px; line-height: 1.3; font-weight: 700; color: #CBD5E1; text-wrap: pretty">{{body}}</div></div>
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: {{gap}}px">
+<sc-if value="{{showQ}}" hint-placeholder-val="{{ true }}"><div style="padding: {{boxPad}}px; border-radius: 14px; background: #1E293B; font-size: {{qSize}}px; line-height: 1.2; font-weight: 900; text-wrap: pretty">{{q}}</div></sc-if>
+<sc-if value="{{showCrowd}}" hint-placeholder-val="{{ true }}"><dc-import name="Crowd" w="{{cw}}" h="{{ch}}" slots="{{slots}}" groups="{{groups}}" lit="{{lit}}" mode="{{mode}}" hint-size="100%,220px"></dc-import></sc-if>
+<sc-if value="{{showDuo}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{duo}}" as="d" hint-placeholder-count="2">
+<div style="padding: {{boxPad}}px; border-radius: 16px; border: 2px solid {{d.edge}}; background: #0B1120; display: flex; flex-direction: column; gap: 2px"><div style="font-size: 14px; font-weight: 800; color: {{d.color}}">{{d.who}}</div><div style="font-size: {{aSize}}px; line-height: 1.15; font-weight: 900">{{d.ans}}</div><div style="font-size: 15px; font-weight: 800; color: {{d.ink}}">{{d.res}}</div></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showIdeas}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ideas}}" as="i" hint-placeholder-count="2">
+<button type="button" onClick="{{i.go}}" style="min-height: 48px; padding: 0 12px; border: 0; background: transparent; font-family: inherit; color: #F8FAFC; display: flex; align-items: center; gap: 10px; text-align: left"><svg width="22" height="30" viewBox="0 0 20 28" aria-hidden="true" style="flex: none"><circle cx="10" cy="7" r="6" fill="#7DD3FC"></circle><path d="M1 28v-6c0-5 4-8 9-8s9 3 9 8v6z" fill="#7DD3FC"></path></svg><span style="font-size: 15px; font-weight: 800; color: #7DD3FC; width: 42px">{{i.by}}</span><span style="min-height: 40px; padding: 0 14px; border-radius: 4px 16px 16px 16px; background: #1E293B; font-size: 17px; font-weight: 800; display: flex; align-items: center">{{i.t}}</span></button>
+</sc-for>
+<div style="padding: {{boxPad}}px; border-radius: 16px; border: 2px solid #BEF264; background: #0B1120; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; justify-content: space-between; font-size: {{aSize}}px; font-weight: 900; color: #BEF264"><span>You’re up</span><span style="color: #F8FAFC">0:22</span></div><div style="display: flex; gap: 8px"><div style="flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; border: 1px solid #475569; background: #0F172A; display: flex; align-items: center; font-size: 17px; font-weight: 800">{{val}}</div><div style="min-height: 48px; padding: 0 14px; border-radius: 12px; background: #BEF264; color: #1A2E05; display: flex; align-items: center; font-size: 17px; font-weight: 900; white-space: nowrap">Lock it</div></div></div>
+</sc-if>
+<sc-if value="{{showRows}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div style="min-height: {{rowH}}px; padding: 0 12px; border-radius: 12px; border: 2px solid {{r.edge}}; background: #1E293B; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: {{rSize}}px; font-weight: 800"><span style="display: flex; gap: 8px; min-width: 0"><span style="color: {{r.whoInk}}">{{r.who}}</span><span>{{r.t}}</span></span><span style="color: {{r.ink}}; white-space: nowrap">{{r.res}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{showMsg}}" hint-placeholder-val="{{ true }}"><div aria-live="polite" style="font-size: {{aSize}}px; line-height: 1.2; font-weight: 900; text-align: center; color: {{msgInk}}; text-wrap: balance">{{msg}}</div></sc-if>
+<sc-if value="{{showTry}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; justify-content: center">
+<sc-for list="{{tries}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{t.go}}" style="min-height: 46px; padding: 0 {{tryPad}}px; border-radius: 12px; border: 2px solid {{t.edge}}; background: #1E293B; color: #F8FAFC; font: 800 16px Nunito, sans-serif">{{t.t}}</button></sc-for>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{flow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{next}}" style="min-height: {{nextH}}px; border: 0; border-radius: 16px; background: #BEF264; color: #1A2E05; font: 900 18px Nunito, sans-serif">{{nextText}}</button></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"int","default":1,"min":1,"max":6},"w":{"editor":null},"h":{"editor":null},"flow":{"editor":null},"$preview":{"width":390,"height":700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: null, pick: null, val: null }; }
+  renderVals() {
+    const flow = this.props.flow === true || this.props.flow === 'true';
+    const step = this.state.step ?? (Number(this.props.step) || 1), w = Number(this.props.w) || 390, h = Number(this.props.h) || 700;
+    const small = w < 340, short = h < 620, pad = small ? 12 : 16, pick = this.state.pick ?? (flow ? null : 'Singing');
+    const lime = '#BEF264', dim = '#334155';
+    const C = {
+      1: { head: 'We asked a crowd of people', body: 'Guess their top answers. The more popular the answer, the more it’s worth.', q: 'What does everybody think they’re good at after three drinks?', crowd: 1, try: 1, groups: pick && pick !== 'Math' ? pick + ':' + (pick === 'Singing' ? 29 : 24) : '', slots: 1, mode: pick === 'Math' ? 'shrug' : pick ? 'cheer' : 'idle', lit: pick === 'Math' ? 2 : 3, msg: !pick ? 'Try one' : pick === 'Math' ? 'Nobody said that' : (pick === 'Singing' ? '29 in 100 said it: +29' : '24 in 100 said it: +24'), msgInk: !pick ? '#F8FAFC' : pick === 'Math' ? '#FDA4AF' : lime },
+      2: { head: 'Who plays the round?', body: 'One player from each team answers. The more popular answer wins it for their team.', crowd: 1, groups: 'Singing:29|Dancing:24', slots: 2, lit: 3, mode: 'idle', duo: [{ who: 'You', ans: 'Singing', res: '29 in 100', color: '#7DD3FC', edge: '#7DD3FC', ink: lime }, { who: 'tonyp', ans: 'Dancing', res: '24 in 100', color: '#FB923C', edge: dim, ink: '#CBD5E1' }], msg: 'Your team plays', msgInk: '#7DD3FC' },
+      3: { head: 'Take turns', body: 'Only the player who’s up can lock in an answer. Everyone else sends ideas.', crowd: 1, groups: 'Singing:29|Dancing:24', slots: 2, ideas: [['jess', 'Pool'], ['dre', 'Flirting']] },
+      4: { head: 'Three misses, you’re done', body: 'A wrong answer is a miss. So is running out of time.', crowd: 1, groups: 'Singing:29|Dancing:24', slots: 2, lit: 0, mode: 'shrug', rows: [['jess', 'Math', 'Miss'], ['dre', 'Cooking', 'Miss'], ['You', 'Too slow', 'Miss']].map(([who, t, res]) => ({ who, t, res, edge: '#1E293B', whoInk: '#7DD3FC', ink: '#FDA4AF' })) },
+      5: { head: 'Then it’s the Swing', body: 'The other team gets one guess at everything your team found.', crowd: 1, groups: 'Singing:29|Dancing:24', slots: 2, lit: 3, mode: 'right', msg: '53 points up for grabs', msgInk: '#FFF1C9', rows: [{ who: 'Right', t: '', res: 'They take it all', edge: '#FB923C', whoInk: '#F8FAFC', ink: '#FB923C' }, { who: 'Wrong', t: '', res: 'You keep it', edge: '#7DD3FC', whoInk: '#F8FAFC', ink: '#7DD3FC' }] },
+      6: { head: 'Closing Time', body: 'After five rounds, everyone answers three last questions. Only your team’s best answer counts, doubled.', q: 'Your date goes to the bathroom. What do you do first?', rows: [['jess', 'Check my phone', '32', 1], ['You', 'Fix my hair', '21', 0], ['dre', 'Leave', '9', 0]].map(([who, t, res, best]) => ({ who, t, res, edge: best ? lime : '#1E293B', whoInk: '#7DD3FC', ink: best ? lime : '#94A3B8' })), crowd: 1, groups: 'Check my phone:32', slots: 1, mode: 'cheer', msg: 'Best answer: 32 × 2 = +64', msgInk: lime }
+    }[step];
+    const room = h - pad * 2 - (flow ? (small ? 56 : 66) : 0), chMax = { 1: room - (small ? 310 : 365), 2: room - (small ? 250 : 295), 3: room - (small ? 350 : 380), 4: room - (small ? 275 : 310), 6: room - (small ? 385 : 460), 5: room - (small ? 230 : 265) }[step] || 0;
+    const ch = Math.max(small ? 70 : 90, Math.min(step === 1 ? 380 : 360, chMax));
+    return { w, h, pad, flow, radius: flow ? 0 : 20, bg: flow ? '#020617' : '#0F172A', gap: small ? 8 : short ? 10 : 14, hSize: small ? 22 : 28, bSize: small ? 15 : 18, qSize: small ? 16 : 19, aSize: small ? 18 : 21, rSize: small ? 15 : 17, rowH: small ? 38 : 46, boxPad: small ? 9 : 12, tryPad: small ? 9 : 14, nextH: small ? 46 : 54,
+      head: C.head, body: C.body, q: C.q || '', showQ: !!C.q, showCrowd: !!C.crowd, cw: w - pad * 2, ch, slots: C.slots || 1, groups: C.groups || '', lit: C.lit ?? 3, mode: C.mode || 'idle',
+      showDuo: !!C.duo, duo: C.duo || [], showIdeas: !!C.ideas, ideas: (C.ideas || []).map(([by, t]) => ({ by, t, go: () => this.setState({ val: t }) })), val: this.state.val ?? 'Pool', showRows: !!C.rows, rows: C.rows || [], showMsg: !!C.msg, msg: C.msg || '', msgInk: C.msgInk || '#F8FAFC',
+      showTry: !!C.try, tries: ['Singing', 'Dancing', 'Math'].map((t) => ({ t, edge: pick === t ? lime : dim, go: () => this.setState({ pick: t }) })),
+      next: () => this.setState({ step: step === 6 ? 1 : step + 1, pick: null, val: null }), nextText: step === 6 ? 'Pick your team' : 'Next' };
+  }
+}
+</script>
+</body>
+</html>

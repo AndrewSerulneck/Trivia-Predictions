@@ -3,6 +3,8 @@ import Image from "next/image";
 import { BRACKET_TEASER_SUBTITLE, BRACKET_TITLE_LINES, SQUARES_TITLE_LINES, type VenueGameKey } from "@/lib/venueGameCards";
 import type { LiveTriviaPayloadFailureReason } from "@/lib/liveTriviaClientState";
 import { BRACKET_PRIZE_DEFINITION_ID } from "@/lib/bracketPrizes";
+import { CATCHPHRASE_TAGLINE } from "@/lib/catchphraseHowToPlay";
+import { CATCHPHRASE_NAME, isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import type {
   RewardPrizeKind,
   RewardMenuItem,
@@ -112,6 +114,8 @@ export const GAME_TITLE_LINES_BY_KEY: Record<VenueGameKey, string[]> = {
   "nfl-pickem": ["NFL", "Pick 'Em"],
   squares: SQUARES_TITLE_LINES,
   bracket: BRACKET_TITLE_LINES,
+  "crowd-sourced": ["Crowd", "Sourced"],
+  catchphrase: [CATCHPHRASE_NAME, ""],
 };
 
 // Plain sentences, not pre-split lines — the tile lets these wrap naturally so
@@ -126,6 +130,8 @@ export const VENUE_HUB_TILE_SUBTITLE_BY_KEY: Record<VenueGameKey, string> = {
   "nfl-pickem": "Pick the most winners each week.",
   squares: "Claim your squares for the big game. Match the score to win.",
   bracket: "Fill out your bracket and take on the whole bar.",
+  "crowd-sourced": "Two teams. Guess what most people said.",
+  catchphrase: CATCHPHRASE_TAGLINE,
 };
 
 // A seasonal tile's subtitle while it is a teaser (lib/seasonalGames.ts: before its game opens).
@@ -182,6 +188,8 @@ export type ChallengeGameType =
   | "nfl-pickem"
   | "squares"
   | "bracket"
+  | "crowd-sourced"
+  | "catchphrase"
   | "unknown";
 
 /**
@@ -201,6 +209,8 @@ const REWARD_DEFINITION_GAME_TYPE: Record<RewardDefinitionGameType, ChallengeGam
   "nfl-pickem": "nfl-pickem",
   squares: "squares",
   bracket: "bracket",
+  "crowd-sourced": "crowd-sourced",
+  catchphrase: "catchphrase",
 };
 
 /**
@@ -342,6 +352,8 @@ export function challengeGameTypeToVenueGameKey(gameType: ChallengeGameType): Ve
 export function rewardPlayVenueGameKey(name: string, rewardDefinitionId?: string | null): VenueGameKey | null {
   const { gameType, fromDefinition } = resolveChallengeGameType(name, rewardDefinitionId);
   if (!fromDefinition) return null;
+  // Switched off, Catchphrase has no page to go to, whatever Prizes are left behind.
+  if (gameType === "catchphrase" && !isCatchphraseEnabled()) return null;
   return challengeGameTypeToVenueGameKey(gameType);
 }
 
@@ -433,6 +445,22 @@ export const CHALLENGE_ICON_STYLE: Record<
     cardAccent: "rgba(253,186,116,0.2)",
     ctaTextColor: "#431407",
   },
+  // Wine and lime, matching the Crowd Sourced tile.
+  "crowd-sourced": {
+    badgeBg: "linear-gradient(145deg, #22081a, #4a0d2b, #7a1b4a)",
+    borderColor: "rgba(190,242,100,0.45)",
+    barGradient: "linear-gradient(90deg, #a3e635, #bef264)",
+    cardAccent: "rgba(190,242,100,0.2)",
+    ctaTextColor: "#1a2e05",
+  },
+  // Night indigo and amber, matching the Catchphrase tile.
+  catchphrase: {
+    badgeBg: "linear-gradient(145deg, #0f0b2e, #1e1b4b, #4338ca)",
+    borderColor: "rgba(252,211,77,0.5)",
+    barGradient: "linear-gradient(90deg, #f59e0b, #fcd34d)",
+    cardAccent: "rgba(252,211,77,0.2)",
+    ctaTextColor: "#1e1b4b",
+  },
   unknown: {
     badgeBg: "linear-gradient(145deg, #0f766e, #0891b2, #22d3ee)",
     borderColor: "rgba(34,211,238,0.45)",
@@ -455,6 +483,8 @@ const CHALLENGE_GAME_TYPE_TO_VENUE_GAME_KEY: Record<ChallengeGameType, VenueGame
   "nfl-pickem": "nfl-pickem",
   squares: "squares",
   bracket: "bracket",
+  "crowd-sourced": "crowd-sourced",
+  catchphrase: "catchphrase",
   unknown: null,
 };
 
