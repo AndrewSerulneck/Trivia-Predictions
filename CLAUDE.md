@@ -36,6 +36,15 @@ is unknown, state the family and uncertainty; never invent a version. An agent t
 uses the nearest equivalent tier and records the substitution in its handoff. A new plan is incomplete without
 the table.
 
+## End every task by naming the next phase — automatic (Andrew, 2026-11-29)
+The **final message** of every finished task ends with the next phase, without being asked. This includes side tasks
+(CI, docs, fixes) done during a plan, and overrides "no trailing summaries". Read the plan's phase table; don't go
+from memory. Use this form:
+> **Next:** Phase N — what it does. **Model / effort:** X / Y. **Needs:** nothing, or what it waits on.
+
+If it's blocked or waiting on Andrew, also name the next phase an agent can do now, with its model / effort.
+If no plan is active or no phases remain, say so in one line. A handoff note doesn't replace this.
+
 ## Code review findings become remedial phases — automatic (Andrew, 2026-11-24)
 Every code review (a plan's review phase such as CR1, a `/code-review` run, or a review Andrew asks for) ends by
 writing each verified finding worth fixing, with the fix you worked out, into a plan as a **remedial phase**. Do it
@@ -211,5 +220,6 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 | Share to social (partner posts / Reels) | `docs/partner-social-promo-plan.md` | A new schedulable game or prize challenge needs a Share to social design too (`lib/promo/promoTemplates.ts`); prizes ride on the game's design. |
 | `/info` page (Fire TV lead, TV section) | `docs/info-page-fire-tv-plan.md` | The TV section shows only screens that are on in production; write "Amazon Fire TV", never "Firestick"; the Appstore URL lives only in `lib/tvApp.ts`; no Fire TV Stick price. |
 | Venue display intro stinger, effects, keep-awake | `docs/venue-display-hype-and-intro-stinger-plan.md` | The stinger plays on every open except `intro=0` (thumbnail only); "IT'S GAME TIME." never before 2.15 s; nothing replays on a poll tick; game moments fire only through `useFx` / `useFxMoment` keys. |
+| Hightop Challenge TV app (Fire OS, Vega) | `docs/fire-tv-app-plan.md` | A shell: screens live on the website; `lib/tvApp.ts` is the only reader of `HightopChallengeTV/`; a connection grants a venue id only; reserved games stay off the TV until Andrew says go (D21). |
 | Venue display: pre-game, no ads, Display URL, Category Blitz yields | `docs/live-trivia-pregame-and-display-cleanup-plan.md` | No player runtime or ads on display paths (`isVenueDisplayPath`); precedence lives only in `selectVenueScreenState`; the TV only peeks at Category Blitz; set up by Display URL, or by connecting the Hightop Challenge TV app (QR or display code; `docs/fire-tv-app-plan.md`), which grants a venue id only. |
 | Catchphrase (race-to-solve phrase game) | `docs/catchphrase-plan.md` | Hidden letters leave the server only via `lib/catchphrasePublic.ts`; solves only via `catchphrase_submit_guess`; real puzzles live only in the private writer repo. |
