@@ -141,6 +141,8 @@ details in this field.
 ## Vega OS release (testing instructions)
 
 Same as above except the last paragraph (D43). Build 1.0.0 (1), package `com.hightopchallenge.tv`.
+Amazon shares listing text across the Fire OS and Vega OS tracks and doesn't say whether testing instructions are per
+track, so this block is true for both: paste it even if the box already holds the Fire OS notes.
 
 ```
 Hightop Challenge TV shows a venue's trivia game on the bar's TV; guests play on their phones.
@@ -157,7 +159,7 @@ Connect to a real test venue:
 
 The Connect QR opens a sign-in page for existing Hightop Challenge partners only; it offers no sign-up, pricing or purchase. The "Get the app" QR on display screens is only for guests' phones. It opens our free player app, a mobile app that can't be installed on Fire TV and has no purchases. Option 1 needs a venue owner's signed-in phone, so please use the display code above.
 
-Other features: while the app is on screen it plays a silent audio track, meant to keep the bar's TV from going to the screensaver during a game. It stops when the app leaves the screen. If the network drops the app shows "Can't connect." and reconnects by itself when the network returns.
+Other features: on Fire OS the screen stays awake (no screensaver). On Vega OS, while the app is on screen it plays a silent audio track, meant to keep the bar's TV from going to the screensaver during a game; it stops when the app leaves the screen. On both, if the network drops the app shows "Can't connect." and reconnects by itself when the network returns.
 ```
 
 ## Files to upload

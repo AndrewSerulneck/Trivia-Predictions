@@ -1,6 +1,6 @@
 # Fire TV app plan ("Hightop Challenge TV")
 
-**Status:** Plan written 2026-11-21. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
+**Status:** Plan written 2026-11-21. **2026-12-06: Phases 5, 12 and 14.2 passed** (Andrew tested the Appstore builds on a Fire OS stick and a Vega stick; full checklist and game-day screens; `docs/fire-tv-app-plan_PHASE_5_HANDOFF.md`). **2026-12-10: Phase 15 done; plan closed** (Andrew: "I'm done with this"; usage compare skipped; `docs/fire-tv-app-plan_PHASE_15_HANDOFF.md`). Only reserved phase R2 (Category Blitz, Squares, Bracket on TV) remains, waiting on Andrew's go. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
 `docs/fire-tv-app-plan_PHASE_1_HANDOFF.md`). **Phase 2 done 2026-11-22** (round 1 → D10–D20, round 2 → D21–D25).
 **Phases 3 and 4 merged and deployed 2026-11-22** (PRs #36, #37; handoffs `_PHASE_3_HANDOFF.md`, `_PHASE_4_HANDOFF.md`).
 **Phase 5 moved to the end (D34): Andrew reviews the store build once Amazon approves it**; an emulator smoke test ran instead and fixed the
@@ -203,14 +203,14 @@ handoff of the row above it first."*
 | AZ1 | **Done 2026-11-27** (`docs/fire-tv-app-plan_PHASE_AZ1_HANDOFF.md`). Amazon rejection fix (D40): the Connect QR's phone pages offer sign-in only: no "Create an account", no home or billing link, no automatic jump to signup; listing and reviewer notes updated; ship to production | Agent | Opus 5.5 / high | **Done 2026-11-27.** Approved by Andrew 2026-11-27. Branch `fix/amazon-connect-signin-only` | Partner sign-in and auth-recovery redirects (`lib/ownerAuthCodes.ts`, `/owner/login`), and the result decides a store review; a missed path means another 1–3 week rejection. |
 | AZ2 | Resubmit 1.0.0 in the Amazon console with the new listing text and the reply to Amazon (see "Andrew's steps → AZ2") | **Andrew** | — | **Done 2026-11-27** (1.0.0 vc2); approved by 2026-11-28 | Console steps only Andrew can do. |
 | CR1.7 | **Remedial (CR1, F29–F34):** Fire TV shell 1.0.1: a 5xx or certificate error shows "Can't connect." and retries; bridge limited to site frames; no retries in background; crash-restart cap | Agent | Opus 5.5 / high | **Done 2026-11-28** (`_PHASE_CR1.7_HANDOFF.md`): 1.0.1 (vc4) submitted | WebView callback order, security hardening and a store release. |
-| 5 | Review the app: install **Hightop Challenge TV from the Amazon Appstore** on your Fire Stick and test it (D34) | **Andrew** + agent | Sonnet 5.5 / medium | **Next.** After 1.0.1 is live in the Appstore and someone has a Fire Stick that runs **Fire OS** (not Vega OS) | Agent reads crash logs if needed and fixes small bugs; the device checklist is well defined. |
-| 12 | Review the sports screens on a real TV on a game day, then record results (D34) | **Andrew** + agent | Haiku 5.5 / low | Same sitting as Phase 5 if it's a game day; otherwise the next game day | Andrew checks; agent only records results and files fixes. |
+| 5 | Review the app: install **Hightop Challenge TV from the Amazon Appstore** on your Fire Stick and test it (D34) | **Andrew** + agent | Sonnet 5.5 / medium | **Done 2026-12-06** (Andrew: full checklist §G1–G4 passed on a Fire OS stick, Appstore build; `_PHASE_5_HANDOFF.md`) | Agent reads crash logs if needed and fixes small bugs; the device checklist is well defined. |
+| 12 | Review the sports screens on a real TV on a game day, then record results (D34) | **Andrew** + agent | Haiku 5.5 / low | **Done 2026-12-06** (Andrew: §G5 looked right during live games; `_PHASE_5_HANDOFF.md`) | Andrew checks; agent only records results and files fixes. |
 | 8 | Store link on `/owner/display` | Agent | Haiku 5.5 / low | **Done 2026-11-29** (before Phase 5, at Andrew's request; `_PHASE_8_HANDOFF.md`) | One link and copy. Use Sonnet 5.5 / medium if the contract test needs new cases. |
 | 13 | Vega OS app code (React Native for Vega + Vega WebView around `/tv-app`) | Agent | Opus 5.5 / high | **Code done 2026-11-29** (`_PHASE_13_HANDOFF.md`); started early at Andrew's request | New SDK and toolchain, little prior art. |
 | 13.1 | Install Amazon's Vega SDK, build the `.vpkg`, run it on the Vega Virtual Device, fix what breaks | Agent | Opus 5.5 / high | **Done 2026-11-30** (`_PHASE_13.1_HANDOFF.md`): four faults fixed, 75-minute keep-awake run passed on the Virtual Device | First run of untested native behavior; a wrong guess here is a store rejection or a dark TV. |
-| 14.1 | Submit the Vega build (D43) | **Andrew** (agent prepares) | Opus 5.5 / high | **Package, steps and notes ready 2026-12-01** (`_PHASE_14.1_HANDOFF.md`); waits on Andrew's upload. Amazon's submission API takes Android apps only | Store release of untested native code. |
-| 14.2 | Test the **store build** on a Vega stick; fix what breaks (D43) | **Andrew** + agent | Sonnet 5.5 / medium (Opus 5.5 / high for a native fix) | After 14.1 is live; needs a Vega stick on Vega OS 2.0 | Well-defined checklist; native fixes are where a wrong guess means a dark TV. |
-| 15 | Close-out: usage vs. baseline, standing rules, docs | Agent | Haiku 5.5 / low | Last (about 2 weeks after Phase 8) | Doc-only, plus one read-only usage comparison. |
+| 14.1 | Submit the Vega build (D43) | **Andrew** (agent prepares) | Opus 5.5 / high | **Submitted 2026-12-01 by Andrew** (Vega 1.0.0 b1; release ID `amzn1.devportal.apprelease.07e94ab9e2fa46f29a4979c5183c6bc8`); waits on Amazon's review. Amazon's submission API takes Android apps only | Store release of untested native code. |
+| 14.2 | Test the **store build** on a Vega stick; fix what breaks (D43) | **Andrew** + agent | Sonnet 5.5 / medium (Opus 5.5 / high for a native fix) | **Done 2026-12-06** (Andrew: Amazon approved Vega 1.0.0 b1; full checklist passed on a Vega stick, store build; `_PHASE_5_HANDOFF.md`) | Well-defined checklist; native fixes are where a wrong guess means a dark TV. |
+| 15 | Close-out: usage vs. baseline, standing rules, docs | Agent | Haiku 5.5 / low | **Done 2026-12-10** (early, at Andrew's call; usage compare skipped) | Doc-only, plus one read-only usage comparison. |
 | R1 | **Reserved, runs only when Andrew says go (D17):** Bingo "Closest to Bingo" slide: data read, ranking of cards, UI, BINGO! moment | Agent | Opus 5.5 / high | Only when you say go (D17) | Adds a read to the shared state engine and a moment that must never replay on a poll; one phase does both. |
 | R2 | **Reserved, runs only when Andrew says go (D21):** turn the Category Blitz, Super Bowl Squares and March Madness TV screens back on, add the corner "Get the app" QR to them (D16), add them to Try demo, real-TV check | Agent | Sonnet 5.5 / high | Only when you say go (D21) | Phase 9 leaves a single switch in `selectVenueScreenState`, so this is a small change, but it touches the shared engine and four display screens; high effort for the precedence and QR-placement rules. |
 
@@ -1652,3 +1652,21 @@ On a day with live games:
 2. Install **Hightop Challenge TV** from the Appstore on the stick and run Phase 5, step 6.
 3. Leave the display on for a full evening (3 hours or more) without touching the remote. Note the time if the screensaver
    starts or the app closes, and tell the agent.
+
+## Standing rules (moved from CLAUDE.md, 2026-11-03)
+
+Added at Phase 15 close-out, 2026-12-10.
+
+- The TV app (Fire OS `native-tv/`, Vega) is a shell; every screen lives on the website.
+- `lib/tvApp.ts` is the only reader of the `HightopChallengeTV/` user-agent token. The TV app never sends
+  `HightopChallengeApp/` (the phone app's token).
+- The WebView loads only site hosts.
+- A connection (QR or display code) grants a venue id only.
+- Pairing rows (`tv_device_pairings`) are short-lived and need no cron.
+- Sports screens add no crons or provider calls.
+- Every TV screen says "Hightop Challenge" in full.
+- The ticker is only on the idle carousel, never on Live Trivia or Category Blitz.
+- One QR per screen, the "Get the app" QR, in one fixed place; never on questions, reveals or the Connect screen.
+- Game ranking lives only in `lib/tvSportsRelevance.ts`.
+- Category Blitz, Squares and Bracket stay off every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until
+  Andrew says go (R2). Catchphrase has its own switch and is on (`docs/catchphrase-plan.md` D9).

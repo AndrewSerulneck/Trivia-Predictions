@@ -13,6 +13,24 @@
 
 ## For the next agent
 
+**Update, 2026-12-01 (submitted):** Andrew uploaded `hightop-challenge-tv-vega-1.0.0-b1.vpkg` in the console (Vega OS track). App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`; release ID `amzn1.devportal.apprelease.07e94ab9e2fa46f29a4979c5183c6bc8`. Built with Vega SDK 2.0.15159 (Amazon requires 0.20+). Testing instructions: the `listing.md` block with the both-OS last paragraph. Waiting on Amazon's answer; then Phase 14.2.
+
+**Update, 2026-12-01 (later session):** PR #73 merged (`e6860ef9`), so §2's "one PR" is done. Still **not submitted**: that
+session had no browser control and the API takes Android only. Preflight before upload, all read-only: both package copies
+match the sha256 in §2; inside the `.vpkg`: id `com.hightopchallenge.tv`, 1.0.0 build 1, OS min/target 2.0, signature files
+present, start URL `https://hightopchallenge.com/tv-app`. Production: `/tv-app` and `/tv-app?demo=1` answer 200; display code
+`J6NK` resolves to `venue-hightop-test` (API and `/tv/J6NK`). Not checked: pages rendered in a browser, anything in the console.
+This note is a local commit on `feat/fire-tv-vega`, not pushed (docs only; goes with the next PR that touches this plan).
+
+**API rechecked 2026-12-01 at Andrew's request: still can't submit Vega; don't re-derive.** `native-tv/scripts/release.cjs` uses
+App Submission API v1, whose OpenAPI spec (amzndevresources.com/appsubapi/swagger-en/oas-en.yml) has only `/apks` upload
+endpoints and no mention of VPKG, Vega or tracks; the Vega CLI has no publish command. Amazon staff, 2026-08-10: support
+"is planned to be available by end of 2026" (community.amazondeveloper.com/t/27291). Recheck there before the next Vega
+release. Don't try a `.vpkg` on the API: `POST /edits` opens a draft of the shared listing, which may disturb 1.0.1. The listing
+text is shared by both tracks (and its "never goes to sleep" line with it); whether Vega can be submitted while a Fire
+OS release is in review is not documented. The Vega reviewer notes in `listing.md` were reworded to be true for both OSes.
+The only other route is a session with browser control on Andrew's signed-in console; this one had none.
+
 ### 1. Next phase
 **Phase 14.2** (Andrew + agent, Sonnet 5.5 / medium; Opus 5.5 / high for a native fix): test the store build on a Vega
 stick, fix what breaks. Out of scope: `native-tv/` (Fire OS), and the Fire OS release track.
