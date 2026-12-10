@@ -23,6 +23,7 @@ vi.mock("@/lib/catchphrase", () => ({
 }));
 
 import { driveCatchphrase, peekCatchphrase } from "@/lib/catchphrase";
+import { driveVenueCategoryBlitz, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import type { CatchphraseSnapshot } from "@/lib/catchphrasePublic";
 import { catchphraseChannelName, REVEAL_INTERVAL_MS } from "@/lib/catchphraseShared";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
@@ -232,6 +233,13 @@ describe("getVenueScreenState reads Catchphrase look-only", () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive(START_ISO) as never);
     vi.mocked(peekCatchphrase).mockReset();
     vi.mocked(peekCatchphrase).mockResolvedValue({ snapshot: snapshot(now), readAtMs: now });
+    // Category Blitz is on TVs (D44) and asleep here: continuous, nobody playing.
+    vi.mocked(peekCategoryBlitz).mockResolvedValue({
+      continuousConfig: {} as never,
+      session: null,
+      latestRound: null,
+      awake: false,
+    });
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -249,6 +257,7 @@ describe("getVenueScreenState reads Catchphrase look-only", () => {
     const state = await getVenueScreenState("venue-1", now);
     expect(peekCatchphrase).toHaveBeenCalledWith("venue-1", null);
     expect(driveCatchphrase).not.toHaveBeenCalled();
+    expect(driveVenueCategoryBlitz).not.toHaveBeenCalled();
     expect(state?.mode).toBe("catchphrase");
     if (state?.mode !== "catchphrase") return;
     expect(state.catchphrase.realtimeChannel).toBe(catchphraseChannelName("venue-1"));

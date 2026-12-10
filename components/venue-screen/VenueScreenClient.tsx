@@ -420,10 +420,12 @@ export function VenueScreenClient({
   });
   const transitionKey = getScreenTransitionKey(state);
   // D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
-  // a reveal), and on every Catchphrase screen, so a newcomer can join the puzzle in play. The round break caps its list
-  // at seven rows, the final strip ends above the QR, and Catchphrase keeps its bottom-right band empty.
+  // a reveal), on every Catchphrase screen, so a newcomer can join the puzzle in play, and on Category Blitz's breaks
+  // between rounds (R2a; never on a round). The round break caps its list at seven rows, the final strip ends above
+  // the QR, Catchphrase keeps its bottom-right band empty, and the Category Blitz board shows four rows above it.
   const showsCornerQr =
     state.mode === "catchphrase" ||
+    (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
     (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
   const screenTransform =
     state.mode === "idle" ||

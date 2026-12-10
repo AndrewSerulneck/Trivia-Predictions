@@ -152,19 +152,26 @@ export function applyVenueScreenDebugMode(
     return debugCatchphrase(state, mode, nowMs);
   }
 
-  if (mode === "category-blitz") {
+  if (mode === "category-blitz" || mode === "category-blitz-results") {
+    const results = mode === "category-blitz-results";
     return {
       ok: true,
       mode: "category-blitz",
       venue: state.venue,
       liveTrivia: null,
       categoryBlitz: {
-        phase: "round",
+        phase: results ? "results" : "round",
         roundId: "debug-round",
         letter: "M",
-        categories: ["Movies", "Music", "Mountains", "Mascots"],
-        secondsRemaining: 59,
-        leaderboard: null,
+        categories: ["Movies", "Music", "Mountains", "Mascots", "Musicians", "Magazines"],
+        secondsRemaining: results ? 118 : 59,
+        leaderboard: results
+          ? ["Maya R.", "Dre T.", "Sam K.", "Jordan P.", "Lee W."].map((username, i) => ({
+              rank: i + 1,
+              username,
+              points: 9 - i * 2,
+            }))
+          : null,
       },
       idle: null,
       updatedAt: nowMs,

@@ -9,8 +9,9 @@ import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
  *
  * Where it goes: every carousel slide but "Get the app" (that one has a big QR), the Live Trivia pre-game (its step 1
  * is the QR), the Live Trivia round break and final standings, and every Catchphrase screen (puzzle, answer card,
- * standings: docs/catchphrase-plan.md Phase 4.2). Never on a question, an answer reveal, a Category
- * Blitz round or the Connect screen. Category Blitz, Squares and Bracket get it in reserved phase R2 (D21).
+ * standings: docs/catchphrase-plan.md Phase 4.2), and Category Blitz's results and next-round breaks (R2a). Never on a
+ * question, an answer reveal, a Category Blitz round or the Connect screen. Squares and Bracket get it in reserved
+ * phase R2b (D21, D44).
  * ------------------------------------------------------------------ */
 
 // AppDownloadQr's plate is the QR plus a 14% quiet zone on each side; this QR side makes the mockups' 210 plate.
@@ -18,6 +19,12 @@ const QR_SIDE_PX = 164;
 const RIGHT_PX = 70;
 const BOTTOM_PX = 130;
 const BOTTOM_LOW_PX = 44;
+
+/**
+ * How far up from the screen's bottom edge the low dock reaches, in 1920×1080 design px: its 44 px offset plus the
+ * QR plate (QR side + a 14% quiet zone on each side). Screens that end a list above the QR measure from this.
+ */
+export const TV_APP_DOCK_LOW_REACH_PX = BOTTOM_LOW_PX + Math.round(QR_SIDE_PX * 1.28);
 
 /** The dock's test id: effects measure its box (`appDockClearArea`), so nothing falls over the QR (CR2.1 F52). */
 export const TV_APP_DOCK_TEST_ID = "tv-app-dock";

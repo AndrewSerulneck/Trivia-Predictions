@@ -125,15 +125,20 @@ describe("tv_device_pairings", () => {
   });
 });
 
-describe("Try demo (D21, D23)", () => {
-  it("shows launch content only: Live Trivia and idle", () => {
+describe("Try demo (D21, D23, D44)", () => {
+  it("shows what TVs show: idle, Live Trivia and Category Blitz (no Squares or Bracket)", () => {
     const modes = new Set(TV_DEMO_STEPS.map((step) => step.build(0).mode));
-    expect([...modes].sort()).toEqual(["idle", "live-trivia", "live-trivia-pregame"]);
+    expect([...modes].sort()).toEqual(["category-blitz", "idle", "live-trivia", "live-trivia-pregame"]);
     const phases = TV_DEMO_STEPS.flatMap((step) => {
       const state = step.build(0);
       return state.mode === "live-trivia" ? [state.liveTrivia.phase] : [];
     });
     expect(phases).toEqual(["question", "reveal", "intermission", "final"]);
+    const blitz = TV_DEMO_STEPS.flatMap((step) => {
+      const state = step.build(0);
+      return state.mode === "category-blitz" ? [state.categoryBlitz.phase] : [];
+    });
+    expect(blitz).toEqual(["round", "results"]);
   });
 
   it("is 15 s a screen, on a fake venue, with no request", () => {

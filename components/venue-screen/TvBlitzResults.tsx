@@ -6,6 +6,7 @@ import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/use
 import { AutoScaleToFit } from "@/components/venue-screen/AutoScaleToFit";
 import { OneShotShine } from "@/components/venue-screen/fx/MomentOverlays";
 import { pointIn, stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { TV_APP_DOCK_LOW_REACH_PX } from "@/components/venue-screen/TvAppDock";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -25,6 +26,9 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * Phase 3 of docs/category-blitz-six-categories-tv-plan.md: top 5 only, names and
  * scores at 80 canvas px (the screen is a 2304x1296 canvas scaled to the TV, so
  * ~67 TV px at 1080p), a 220 px countdown, one accent (amber), no small labels.
+ *
+ * The "Get the app" corner QR sits bottom-right on this screen (docs/fire-tv-app-plan.md D16, R2a), so the board
+ * shows the top 4 and ends above it, as the Live Trivia round break caps its list.
  *
  * Authored via Claude Web UI (Prompt E), integrated into the venue screen.
  * Two changes from the original: (1) recolored from emerald to this
@@ -65,16 +69,28 @@ export type TvBlitzResultsProps = {
 /** All board geometry, in canvas px (2304x1296 canvas; the panel under the slim header is 2304x1188). */
 const RESULTS_PANEL_HEIGHT = 1188;
 const RESULTS_PAD_Y = 40;
-const RESULTS_ROWS = 5;
+const RESULTS_ROWS = 4;
 const RESULTS_ROW_GAP = 16;
+/** Canvas px per 1920×1080 design px (the corner QR is drawn in design px). */
+const CANVAS_PER_DESIGN_PX = 2304 / 1920;
+/** The rows end this far above the corner QR's top edge. */
+const DOCK_MARGIN = 32;
+/** The corner QR's top edge, from the panel's top. */
+const DOCK_TOP = RESULTS_PANEL_HEIGHT - Math.ceil(TV_APP_DOCK_LOW_REACH_PX * CANVAS_PER_DESIGN_PX);
+/** Fixed row height: fewer players keep the full-board size, top-aligned (CR1 F3); the last row ends above the QR. */
+const RESULTS_ROW_HEIGHT = Math.floor(
+  (DOCK_TOP - DOCK_MARGIN - RESULTS_PAD_Y - (RESULTS_ROWS - 1) * RESULTS_ROW_GAP) / RESULTS_ROWS,
+);
 
 export const RESULTS_BOARD = {
   rows: RESULTS_ROWS,
   padding: `${RESULTS_PAD_Y}px 72px`,
   gap: 64,
   rowGap: RESULTS_ROW_GAP,
-  /** Fixed row height: 1-4 players keep the five-row size, top-aligned (CR1 F3). */
-  rowHeight: (RESULTS_PANEL_HEIGHT - 2 * RESULTS_PAD_Y - (RESULTS_ROWS - 1) * RESULTS_ROW_GAP) / RESULTS_ROWS,
+  rowHeight: RESULTS_ROW_HEIGHT,
+  /** Where the last row ends and the corner QR starts, from the panel's top (a test checks the gap). */
+  boardBottom: RESULTS_PAD_Y + RESULTS_ROWS * RESULTS_ROW_HEIGHT + (RESULTS_ROWS - 1) * RESULTS_ROW_GAP,
+  dockTop: DOCK_TOP,
   leftWidth: 620,
   titlePx: 76,
   digitsPx: 220,
