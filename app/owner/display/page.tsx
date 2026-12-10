@@ -145,6 +145,15 @@ const OwnerDisplayPage = () => {
                 </button>
               </div>
 
+              {displayCode ? (
+                <p className="mt-3 text-sm font-semibold text-ht-secondary">
+                  Display code{" "}
+                  <span className="select-all font-mono text-base font-black tracking-widest text-ht-primary">
+                    {displayCode}
+                  </span>
+                </p>
+              ) : null}
+
               <ol className="mt-4 space-y-2 text-sm font-semibold text-ht-secondary">
                 <li>Step 1: Copy the display URL into your device&apos;s web browser.</li>
                 <li>Step 2: Screen mirror your device with a TV or projector.</li>
