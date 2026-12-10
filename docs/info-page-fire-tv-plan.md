@@ -226,7 +226,8 @@ anything else that changed in that window (other launches, season) so the compar
 ## Standing rules (moved from CLAUDE.md, 2026-11-03)
 
 - The `/info` TV section advertises only TV screens that are switched on in production (D6). When Fire TV plan R2
-  turns more on, run R2 here.
+  turns more on, run R2 here. **2026-12-10:** Fire TV R2a turned Category Blitz on (fire-tv D44); adding it here is
+  allowed now but waits on Andrew ("Let everything else wait").
 - Write "Amazon Fire TV", "Fire TV Stick", "Amazon Appstore", "Hightop Challenge TV". Never "Firestick".
 - Amazon's badge is shown whole and unaltered, per `public/brand/stores/README.md` (at least 40 px high on every phone,
   so `h-14`; the root font is 13 px on small phones); the Square badge keeps its 40 px clear space.

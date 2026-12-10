@@ -144,7 +144,8 @@ the screenshots' paths in the handoff. Update `tests/` TV contract tests that pi
 ### Phase 3 — TV results / break screen (Sonnet 5.5 / medium)
 
 File: `components/venue-screen/TvBlitzResults.tsx` (row names 32 px, scores 25 px, countdown 108 px).
-Show **top 5** only; names and scores **≥ 64 px**; countdown to next round **≥ 180 px**; drop secondary labels
+Show **top 5** only (**top 4 since 2026-12-10**: the TV's "Get the app" corner QR now sits bottom-right on this screen,
+`docs/fire-tv-app-plan.md` D44, R2a); names and scores **≥ 64 px**; countdown to next round **≥ 180 px**; drop secondary labels
 that a viewer can't read at distance. Same screenshot stop condition as Phase 2, with 5 long usernames.
 
 ### CR1 — Code review (Opus 5.5 / high)

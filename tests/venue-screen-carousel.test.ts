@@ -262,8 +262,16 @@ describe("the corner QR everywhere (D16)", () => {
     expect(src).toContain("maxRows={ROUND_BREAK_MAX_ROWS}");
   });
 
-  it("is not on the reserved screens until R2 (D21)", () => {
-    for (const file of ["CategoryBlitzScreen", "CategoryBlitzIntermissionScreen", "SquaresTvScreen", "BracketTvScreen", "TvBlitzResults"]) {
+  it("is on Category Blitz's breaks, never its rounds (R2a)", () => {
+    expect(client).toContain('(state.mode === "category-blitz" && state.categoryBlitz.phase !== "round")');
+    // The one corner comes from the client; the Category Blitz screens never draw their own.
+    for (const file of ["CategoryBlitzScreen", "CategoryBlitzIntermissionScreen", "TvBlitzResults"]) {
+      expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|<TvAppCorner|<TvAppDock/);
+    }
+  });
+
+  it("is not on the reserved screens until R2b (D21, D44)", () => {
+    for (const file of ["SquaresTvScreen", "BracketTvScreen"]) {
       expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/TvAppCorner|TvAppDock/);
     }
   });

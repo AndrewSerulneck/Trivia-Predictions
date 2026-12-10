@@ -1,6 +1,6 @@
 # Fire TV app plan ("Hightop Challenge TV")
 
-**Status:** Plan written 2026-11-21. **2026-12-06: Phases 5, 12 and 14.2 passed** (Andrew tested the Appstore builds on a Fire OS stick and a Vega stick; full checklist and game-day screens; `docs/fire-tv-app-plan_PHASE_5_HANDOFF.md`). **2026-12-10: Phase 15 done; plan closed** (Andrew: "I'm done with this"; usage compare skipped; `docs/fire-tv-app-plan_PHASE_15_HANDOFF.md`). Only reserved phase R2 (Category Blitz, Squares, Bracket on TV) remains, waiting on Andrew's go. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
+**Status:** Plan written 2026-11-21. **2026-12-06: Phases 5, 12 and 14.2 passed** (Andrew tested the Appstore builds on a Fire OS stick and a Vega stick; full checklist and game-day screens; `docs/fire-tv-app-plan_PHASE_5_HANDOFF.md`). **2026-12-10: Phase 15 done; plan closed** (Andrew: "I'm done with this"; usage compare skipped; `docs/fire-tv-app-plan_PHASE_15_HANDOFF.md`). **2026-12-10: R2a done — Category Blitz is on every venue display (D44; `docs/fire-tv-app-plan_PHASE_R2a_HANDOFF.md`).** Reserved phase R2b (Squares, Bracket on TV) and R1 (Bingo) wait on Andrew's go. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
 `docs/fire-tv-app-plan_PHASE_1_HANDOFF.md`). **Phase 2 done 2026-11-22** (round 1 → D10–D20, round 2 → D21–D25).
 **Phases 3 and 4 merged and deployed 2026-11-22** (PRs #36, #37; handoffs `_PHASE_3_HANDOFF.md`, `_PHASE_4_HANDOFF.md`).
 **Phase 5 moved to the end (D34): Andrew reviews the store build once Amazon approves it**; an emulator smoke test ran instead and fixed the
@@ -28,8 +28,8 @@ copying the URL. This plan adds an Amazon Appstore app, **Hightop Challenge TV**
    type your 4-character display code with the remote.
 3. The TV shows the venue display from then on, including after it's turned off and on.
 
-**What the TV shows at launch (D21):** Live Trivia and Pick 'Em only. Category Blitz, Super Bowl Squares and
-March Madness screens are kept but switched off until you say go (reserved phase R2).
+**What the TV shows (D21, D44):** Live Trivia, Pick 'Em, Catchphrase and, since 2026-12-10, Category Blitz. Super
+Bowl Squares and March Madness screens are kept but switched off until you say go (reserved phase R2b).
 - During Live Trivia it shows the screens it shows today.
 - For the hour before Live Trivia it shows only the pre-game screen: a big "LIVE TRIVIA", the countdown and the
   "Get the app" QR.
@@ -151,6 +151,7 @@ different browser, you'll be asked to sign in once.
 | D41 | **After approval:** device tests run on **1.0.1**, not 1.0.0 (Amazon reviews one release at a time, and CR1.7 replaces the recovery code); the Vega phases (13, 14) run after the dashboard link (8), because nothing in the launch depends on them; Phase 12 tests Live Trivia only (Category Blitz TV screens are off, D21). The tester's list is section G of `docs/tv-display-physical-device-checklist.md`. | Andrew, 2026-11-28 ("I approve your corrections and amendments") |
 | D42 | **Yes (Andrew, 2026-11-29): a Vega store build may keep the screen on with silent audio, tested first; no build is submitted that can't hold the screen for a whole game night, and no Vega stick is bought before 13.1 has run.** Vega OS has no keep-screen-on API. Amazon staff say the screensaver "was intentional" and "Apps cannot override screensaver & low power mode settings", and an API is "not currently planned for the near-term roadmap". The only known way is a looping silent audio track, "not an officially supported mechanism". Built, with one switch (`SILENT_AUDIO_KEEP_AWAKE` in `native-tv-vega/src/config.ts`). Choices after a stick test: ship with it, ship without it (screensaver after about 5 minutes unless the venue changes the TV's setting), or stay Fire OS only. Recommended: test first; don't submit a Vega build that can't hold the screen for a whole game night. | Found in Phase 13, 2026-11-29. Changes D7 for Vega only. |
 | D43 | **Submit the Vega build now and test it from the Appstore once it's live (Andrew, 2026-12-01).** Replaces D42's "tested first" and "no build is submitted that can't hold the screen for a whole game night"; D42's yes to silent audio stands. If the store build can't hold the screen: fix it and send a higher `BUILD_NUMBER`, or take the Vega release down. | Andrew, 2026-12-01: nobody but us will download it before we test it. Known at the time: never run on a real stick; keep-awake proven only for 75 minutes on the Virtual Device; `/owner/display` already links to the listing. |
+| D44 | **Category Blitz on every venue display, now; Squares and Bracket still wait (R2a).** Its own switch, `VENUE_SCREEN_CATEGORY_BLITZ_ENABLED = true` (TV app and Silk Display URL alike, D26); `VENUE_SCREEN_RESERVED_GAMES_ENABLED` now covers only Squares and Bracket (R2b). Precedence as D14. The corner QR goes on its results and next-round breaks (D16), so the break board shows the top 4 instead of 5 and ends above the QR. Cost: 9 rounds ran in the 7 days to 2026-12-10, so the 1 s round polling is negligible; idle polls add the 2–3 small peek reads Phase 9 had left out. | Andrew, 2026-12-10 ("Put category blitz on TVs so bars can show the display version on Hightop TV. Let everything else wait.") |
 
 If you disagree with D5–D9, say so at the start of any phase.
 
@@ -212,7 +213,8 @@ handoff of the row above it first."*
 | 14.2 | Test the **store build** on a Vega stick; fix what breaks (D43) | **Andrew** + agent | Sonnet 5.5 / medium (Opus 5.5 / high for a native fix) | **Done 2026-12-06** (Andrew: Amazon approved Vega 1.0.0 b1; full checklist passed on a Vega stick, store build; `_PHASE_5_HANDOFF.md`) | Well-defined checklist; native fixes are where a wrong guess means a dark TV. |
 | 15 | Close-out: usage vs. baseline, standing rules, docs | Agent | Haiku 5.5 / low | **Done 2026-12-10** (early, at Andrew's call; usage compare skipped) | Doc-only, plus one read-only usage comparison. |
 | R1 | **Reserved, runs only when Andrew says go (D17):** Bingo "Closest to Bingo" slide: data read, ranking of cards, UI, BINGO! moment | Agent | Opus 5.5 / high | Only when you say go (D17) | Adds a read to the shared state engine and a moment that must never replay on a poll; one phase does both. |
-| R2 | **Reserved, runs only when Andrew says go (D21):** turn the Category Blitz, Super Bowl Squares and March Madness TV screens back on, add the corner "Get the app" QR to them (D16), add them to Try demo, real-TV check | Agent | Sonnet 5.5 / high | Only when you say go (D21) | Phase 9 leaves a single switch in `selectVenueScreenState`, so this is a small change, but it touches the shared engine and four display screens; high effort for the precedence and QR-placement rules. |
+| R2a | **Category Blitz on TVs (D44):** its own switch, on; corner "Get the app" QR on its breaks (D16), board top 4 above it; Try demo; real-TV check | Agent (Opus 5.5) | Sonnet 5.5 / high | **Done 2026-12-10** (code; real-TV check left to Andrew; `_PHASE_R2a_HANDOFF.md`) | Shared engine and one display screen; high effort for the precedence and QR-placement rules. Opus ran it in Andrew's session. |
+| R2b | **Reserved, runs only when Andrew says go (D21, D44):** turn the Super Bowl Squares and March Madness TV screens back on (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`), add the corner "Get the app" QR to them (D16), add them to Try demo, real-TV check | Agent | Sonnet 5.5 / high | Only when you say go (D21) | The switch is one constant, but two display screens need a QR spot checked at 1920×1080 and 1280×720. |
 
 **Why this order (2026-11-23):**
 - **T1 first:** two tests fail on `main`, so every PR's CI is red until it merges.
@@ -227,7 +229,7 @@ handoff of the row above it first."*
 - **CR1 right after T4.1 (D37):** it reviews live auth, migrations and points code, which matter more than T4.2's admin
   fix. Reviews are read-only, so they don't block or wait on any branch. CR2 and CR3 follow in falling order of risk.
   Any remedial phase a review proposes is inserted right after that review's row, marked "awaiting Andrew's OK".
-- **R1 and R2** run only when you say go.
+- **R1 and R2b** run only when you say go. R2a ran 2026-12-10 (D44).
 
 ## Cost estimates
 
@@ -1668,5 +1670,6 @@ Added at Phase 15 close-out, 2026-12-10.
 - The ticker is only on the idle carousel, never on Live Trivia or Category Blitz.
 - One QR per screen, the "Get the app" QR, in one fixed place; never on questions, reveals or the Connect screen.
 - Game ranking lives only in `lib/tvSportsRelevance.ts`.
-- Category Blitz, Squares and Bracket stay off every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until
-  Andrew says go (R2). Catchphrase has its own switch and is on (`docs/catchphrase-plan.md` D9).
+- Squares and Bracket stay off every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until Andrew says go
+  (R2b). Category Blitz has its own switch (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`) and is on (D44); the TV only peeks
+  at it. Catchphrase has its own switch and is on (`docs/catchphrase-plan.md` D9).

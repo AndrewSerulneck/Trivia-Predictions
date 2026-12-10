@@ -9,9 +9,11 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel-empty`: idle with nothing to show but "Get the app"
  * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
  *   puzzle in play)
+ * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
  */
 export type VenueScreenDebugMode =
   | VenueScreenState["mode"]
+  | "category-blitz-results"
   | "catchphrase-solved"
   | "catchphrase-standings"
   | "pregame-hour"
@@ -35,6 +37,7 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "live-trivia",
   "live-trivia-pregame",
   "category-blitz",
+  "category-blitz-results",
   "catchphrase",
   "catchphrase-solved",
   "catchphrase-standings",
@@ -46,10 +49,15 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
 ];
 
 /**
- * Launch content (docs/fire-tv-app-plan.md D21, D26): every display shows Live Trivia and the idle carousel only.
- * Category Blitz, Super Bowl Squares and March Madness stay built but off, on the TV app and the Silk Display URL
- * alike, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes on the
- * Prizes slide. Reserved phase R2 turns this on, only when Andrew says go.
+ * Category Blitz on venue displays (docs/fire-tv-app-plan.md R2a, D44): on 2026-12-10, on the TV app and the Silk
+ * Display URL alike (D26). The TV only peeks at the game (never drives it), so a TV left on doesn't keep it awake.
+ */
+export const VENUE_SCREEN_CATEGORY_BLITZ_ENABLED = true;
+
+/**
+ * Still reserved (docs/fire-tv-app-plan.md D21, D26, D44): Super Bowl Squares and March Madness stay built but off on
+ * every display, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes
+ * on the Prizes slide. Reserved phase R2b turns this on, only when Andrew says go.
  */
 export const VENUE_SCREEN_RESERVED_GAMES_ENABLED = false;
 
@@ -60,7 +68,7 @@ export const VENUE_SCREEN_RESERVED_GAMES_ENABLED = false;
 export const LIVE_TRIVIA_PREGAME_LEAD_MS = 60 * 60_000;
 /**
  * The pre-game's last stretch, which beats even a Category Blitz round in play (D14). Before it (60 → 15 minutes),
- * a round people are already playing keeps the screen. Only matters once Category Blitz is back on TVs (R2).
+ * a round people are already playing keeps the screen.
  */
 export const LIVE_TRIVIA_PREGAME_PRIORITY_MS = 15 * 60_000;
 /** Pre-game poll pace; the last {@link PREGAME_FINAL_STRETCH_MS} polls faster so go-live lands on time. */

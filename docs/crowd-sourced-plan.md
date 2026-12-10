@@ -1244,7 +1244,8 @@ strangers, presence, display and cost.
 - The web searches behind §6 and Phase 0 read result summaries, not full license pages. Re-read a page before relying
   on it. Not legal advice; have counsel look at the name and §4 before launch if Andrew wants certainty.
 - `creditSeasonalPoints` accepts only `squares` and `bracket` sources (a SQL check); this game needs its own ledger.
-- TVs show only Live Trivia and Pick 'Em (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`).
+- TVs show Live Trivia, Pick 'Em, Catchphrase and (since 2026-12-10, fire-tv D44) Category Blitz; Squares and Bracket
+  stay off (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`).
 - `vercel.json`, `lib/supabaseAdmin.ts` and `.env.local` are off-limits per CLAUDE.md; nothing here needs them.
 
 ## 13. Survey website (S0–S6, CR3)

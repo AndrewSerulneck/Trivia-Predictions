@@ -19,6 +19,7 @@ import {
   getVenueScreenPollIntervalMs,
   LIVE_TRIVIA_PREGAME_LEAD_MS,
   LIVE_TRIVIA_PREGAME_PRIORITY_MS,
+  VENUE_SCREEN_CATEGORY_BLITZ_ENABLED,
   VENUE_SCREEN_RESERVED_GAMES_ENABLED,
 } from "@/lib/venueScreenTiming";
 import { getVenueById } from "@/lib/venues";
@@ -195,7 +196,9 @@ export type VenueScreenSelectionInput = {
     /** Carousel slides 2–4 (Pick 'Em, All-Time Leaderboard, Prizes); absent = nothing to show. */
     carousel?: VenueScreenCarouselData;
   };
-  /** D21 switch; defaults to VENUE_SCREEN_RESERVED_GAMES_ENABLED (tests set it to check R2's precedence). */
+  /** Category Blitz on displays (D44); defaults to VENUE_SCREEN_CATEGORY_BLITZ_ENABLED (tests set it). */
+  categoryBlitzEnabled?: boolean;
+  /** Squares and Bracket (D21); defaults to VENUE_SCREEN_RESERVED_GAMES_ENABLED (tests set it to check R2b's precedence). */
   reservedGamesEnabled?: boolean;
   /** The room as the TV sees it; null when Catchphrase is off or wasn't read. Shown only while `live`. */
   catchphrase?: CatchphrasePublicState | null;
@@ -533,12 +536,13 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
 // pre-game's last 15 minutes > Category Blitz (only while someone is playing) >
 // Catchphrase (only while a match is in play) > pre-game 60 → 15 minutes > Squares > March Madness > idle
 // (docs/fire-tv-app-plan.md D13/D14; docs/catchphrase-plan.md D9).
-// With the reserved games off (D21, today) that is: Live Trivia > pre-game's last 15 minutes > Catchphrase >
-// pre-game hour > idle.
+// With Squares and March Madness still off (D21, D44; today) that is: Live Trivia > pre-game's last 15 minutes >
+// Category Blitz > Catchphrase > pre-game hour > idle.
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
   const { venue, liveTrivia, updatedAt } = input;
   const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
-  const categoryBlitz: VenueScreenCategoryBlitzInput = reservedGamesEnabled
+  const categoryBlitzEnabled = input.categoryBlitzEnabled ?? VENUE_SCREEN_CATEGORY_BLITZ_ENABLED;
+  const categoryBlitz: VenueScreenCategoryBlitzInput = categoryBlitzEnabled
     ? input.categoryBlitz
     : { session: null, round: null, leaderboard: null, nextRoundStartsAt: null };
   const catchphrase = input.catchphrase?.live ? input.catchphrase : null;
@@ -721,6 +725,7 @@ export async function getVenueScreenState(
 
   const now = new Date(nowMs);
   const reservedGamesEnabled = VENUE_SCREEN_RESERVED_GAMES_ENABLED;
+  const categoryBlitzEnabled = VENUE_SCREEN_CATEGORY_BLITZ_ENABLED;
   const noCategoryBlitz: VenueScreenCategoryBlitzInput = {
     session: null,
     round: null,
@@ -738,8 +743,8 @@ export async function getVenueScreenState(
   const [screenConfig, liveTrivia, categoryBlitz, catchphrase] = await Promise.all([
     getVenueScreenBranding(safeVenueId),
     liveTriviaRead,
-    // D21: off displays never even peek at Category Blitz.
-    reservedGamesEnabled ? getCategoryBlitzInput(safeVenueId, now) : Promise.resolve(noCategoryBlitz),
+    // Switched off, displays never even peek at Category Blitz (D44).
+    categoryBlitzEnabled ? getCategoryBlitzInput(safeVenueId, now) : Promise.resolve(noCategoryBlitz),
     catchphraseRead,
   ]);
 
@@ -771,9 +776,10 @@ export async function getVenueScreenState(
     catchphrase,
     squares,
     bracket,
+    categoryBlitzEnabled,
     reservedGamesEnabled,
     updatedAt: nowMs,
   });
 }
 
-export { getVenueScreenPollIntervalMs, VENUE_SCREEN_RESERVED_GAMES_ENABLED };
+export { getVenueScreenPollIntervalMs, VENUE_SCREEN_CATEGORY_BLITZ_ENABLED, VENUE_SCREEN_RESERVED_GAMES_ENABLED };
