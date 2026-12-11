@@ -1,0 +1,386 @@
+# Admin Simplification Plan
+
+**Status (2026-12-11): planned, not started.** Next: Phase 1. D12 changed 2026-12-11: no auto-approve; Andrew
+approves every question. Nothing built, nothing committed: this file is untracked on
+`feat/crowd-survey-question-admin` (already merged as PR #87); Phase 1 commits it on its own branch.
+
+Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
+`docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
+(the question writer and Quick Review), `docs/partner-self-serve-signup-plan.md` (auth.users rules, Phase 2).
+
+## 1. Summary for Andrew
+
+The admin gets smaller and each page does one job. Four batches, each shipped as one PR:
+
+- **A. Cleanup** (start now). Username Moderation, Category Blitz and Crowd Sourced (AI verdicts) pages go. Squares and
+  Brackets show in the menu only in their season. Accounts + Venue Users become one **Players** page, where "All venues"
+  lists everyone. Crowd Survey opens straight on the question list: Search, Add, Edit, Delete, On/Off, nothing else.
+  Manage Ads + Create Ad become one **Ads** page. Question Inventory and Crowd Survey move under Content.
+- **B. Question supply** (most urgent). **Your question:** venues are not using questions faster than we write them
+  *yet*. We publish about 330 Live questions a month and the busiest venue uses 280–350, so we only break even. One
+  category is nearly gone: Garden State Bar has 34 Science & Tech questions it hasn't seen, General Saloon 58. When a
+  category runs out, the venue starts getting repeats. The fix: write about 1.5× faster, aimed at the categories that
+  are running low. You still approve every question yourself: about 40 Live candidates a night to review instead of
+  24. The Inventory page will show how many months each venue has left. The extra AI cost is under $1 a month.
+- **C. Content pages.** Question Review lists every waiting question with Approve/Reject, Quick Review on or off.
+  Variety starts with an overview of every category, with totals.
+- **D. Grading that learns.** **Your question: yes.** First, an AI checks every Live question's answer key once and
+  adds the other correct ways people type the answer, such as "Ronald McDonald" or "Mt. Vesuvius". Second, during a
+  game, an answer the rules don't recognise goes to the AI, which rules within about a second. Every ruling is saved,
+  so the same answer never needs the AI again. Rulings that a second check confirms join the answer key permanently.
+  As the key fills in, the AI is needed less and less, and can eventually be turned off. Cost: about $3–10 once, then
+  pennies a month, capped at $1 a day.
+
+**What we found** (real data, 2026-12-11): the Question Review list was reading the wrong place for Live questions, so
+it always showed nothing unless Quick Review was on. The Variety map *is* working: 98% of questions are mapped, but the
+page shows one category at a time, split into small cells, with no totals. Of the 134 Live answers marked wrong since
+Sept 1, about 6 were actually right.
+
+**Needs you:** nothing to start. Three small questions are in §8 and can wait.
+
+## 2. Facts found (read-only production queries, 2026-12-11)
+
+| Area | Finding |
+|---|---|
+| Question Review | The list view (`TriviaPendingReviewSection.tsx` → `GET /api/admin/trivia/questions?status=pending_review`) reads `trivia_questions`. Live writer output never lands there: it waits in `question_candidates` (game `live`), which only Live Quick Review reads (`readLiveReviewQueue`, `lib/liveTriviaReview.ts:104`). So the Live list is always empty (0 rows) and the page opens on that tab. Speed list: 499 pending; Speed Quick Review reads RPC `speed_trivia_review_queue`. |
+| Variety | Live: 3,922 tagged, 53 unmapped (1.4%). Speed (active + pending): ~4,100 tagged, ~240 unmapped (~6%). Per category the cells add up (e.g. Live Geography 658 of 663 in cells). The page (`TriviaVarietySection.tsx`) shows one game × one category (≤ 663 questions) across up to 25 areas × eras, so cells read 0–15; no totals anywhere. A display problem, not a tagging problem. |
+| Live bank | 3,922 active; by category: Geography 663, History & Gov 559, Music 508, Movies 500, Television 469, Sports 462, Art/Lit/Comics 382, Science & Tech 367, Current Events 12. |
+| Writing pace | Writer sends ~24 Live candidates a night; 10–14 publish (Nov: 347 published; Dec 1–10: 121). Runs left unprocessed ("received"): 2026-12-02 (24 Live, 16 Speed), 2026-11-23 (13 Speed), 2026-12-09 (11 Speed); no 2026-12-03 run. |
+| Venue use | From `venue_seen_questions.seen_at`, Sep–Nov: Carrabba's East Brunswick ~315/mo, Garden State Bar ~280/mo (493 in Sep), Pacific Street ~350/mo (Aug–Oct, none since), General Saloon ~185/mo. Garden State has seen 2,722 of 3,922 (Science & Tech 333/367, Geography 436/663); General Saloon 2,336 (Science & Tech 309/367). |
+| Repeats | When a category is fully seen, `resetExhaustedVenueCategories` (`lib/liveShowdownEngine.ts:1813`) frees the oldest-seen questions = repeats. Logged in `venue_category_resets` (last: Jun 29 and Jul 1, Sports). The pool is shared, so the pace needed depends on the **busiest** venue, not on how many venues there are. |
+| Grading | Last 30 days: 84 Live answers, 29 wrong. Of 134 wrong since Sep 1, ~6 were right: "Ronald McDonald" (graded on `always-sunny-mac-real-first-name`, key `["Ronald"]`; its near-twin `its-always-sunny-mac-real-first-name` accepts it), "My vasiviois" (phone typo of Mt Vesuvius, on `landmark-easy-mount-vesuvius`, key `["Mount Vesuvius"]`), "Led Zeplim", "Washington Capitals" (key `Capitals`), "patton jr" (George S. Patton Jr.), arguably "Beetlejuice 2". No answer of exactly "Mount Vesuvius" was marked wrong. |
+| Grader | `lib/liveShowdownGrading.ts` rules + `answer_variants` (9,371 learned spellings). Live answer key = `options` array (index 0 canonical, rest accepted), canonical source `data/live-trivia/categories/` JSON. Points are paid **at submit** (`lib/liveShowdownSubmission.ts:417–505`). |
+| Precedent | Crowd Sourced already has an AI answer judge: `lib/crowdSourced/aiJudge.ts` (OpenAI `gpt-6-luna`, Fast tier, 3 s timeout, $2/day cap, injection-safe prompt), a ladder that reuses past verdicts (`lib/crowdSourced/judge.ts`), and a pass/fail gate (`lib/crowdSourced/judgeGate.ts`, `scripts/crowd-sourced-judge-gate.cjs`). Prices: `lib/openai/responses.cjs` RATES. |
+| AI spend, 30 days | `speed_question_checks` $5.75; `live_question_checks` $0.38 (gpt-6.1-sol, 19 runs). |
+| Publishing | Live Publish (`publishLive`, `lib/liveTriviaReview.ts:357`) merges a PR to `main` that appends to `data/live-trivia/categories/`; that path isn't in `scripts/vercel-ignore-build.cjs` SKIPPABLE, so every Publish is a paid production build. |
+| Squares / Brackets | Their pages hold each season's setup and the only manual score fixes ("corrections are never automatic", squares plan standing rules). Windows: `SEASONAL_GAME_WINDOWS` in `lib/seasonalGames.ts` (Squares 2027-02-01→02-15; Brackets teaser 03-01, 03-14→04-06). |
+| Players | 276 accounts, 274 venue-player (`users`) rows. |
+| Username moderation | Automatic at sign-up and rename (`lib/usernameModerator.ts`, used by `app/api/join/account` and `app/api/auth/username/update`). The page only lists `username_change_attempts`. |
+
+## 3. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | **An admin page does the one job it was asked for, no more, no less.** No stats, charts, badges or side tools unless Andrew asks. It opens directly on that job. | Andrew, 2026-12-11 |
+| D2 | Remove the Username Moderation page and its read API. Moderation and its log writes are unchanged. | Andrew (item 1) |
+| D3 | One **Players** page replaces Accounts + Venue Users. "All venues" (default) lists every account, including ones with no venue. | Andrew (item 2) |
+| D4 | Question Review lists every waiting question, with Approve/Reject per row and in bulk, with Quick Review off. Quick Review stays as a "one at a time" view of the **same** queue. | Andrew (item 3) |
+| D5 | Variety opens on an overview of every category, with totals. The area × era table is the drill-down. | Andrew (item 4); fits the data (§2) |
+| D6 | Crowd Survey = question editor only: Search, Add, a list of Question · Topic · Spicy · On/Off · Edit · Delete. Tranche is set automatically and hidden. Everything else leaves the page (Survey On, People, Dropped, 7-day answers, Count rounds, tranche table, answer drill-down, link tags, arrivals per hour, drop by time, chains, drop by code). Data is untouched. | Andrew (item 5; "Keep Topic too", 2026-12-11) |
+| D7 | Remove the Category Blitz, Squares and Brackets pages from the year-round menu. Category Blitz goes entirely (continuous; partners schedule from the Partner Dashboard). **Squares and Brackets show only in their season**: from 21 days before the first window date (`teaserFrom` or `opensOn`) to 14 days after `closesAfter`. Their URLs keep working all year. | Andrew (item 7; "Seasonal only") |
+| D8 | Remove the Crowd Sourced (AI verdicts) page. The game's judge keeps working and keeps reusing its saved verdicts. Only the list of rulings, and flipping them by hand, go. | Andrew, 2026-12-11 |
+| D9 | Content group: Trivia Questions, Question Review, Image Review, Variety, Question Inventory, Crowd Survey. | Andrew (item 8); Crowd Survey now edits questions |
+| D10 | Keep User Analytics, Placement Builder, Ad Analytics, LLM Cost (Andrew uses them). Drop the "Ready"/"Planned" menu badges. Merge Manage Ads + Create Ad into one **Ads** page. | Andrew, 2026-12-11; planning default |
+| D11 | **Two-year no-repeat target:** for each Live category, published pace ≥ 1.5 × the busiest active venue's monthly use (last 90 days). While pace ≥ use, no venue runs out, so no venue repeats. | Andrew (item 6) |
+| D12 | **No auto-approve.** Andrew approves every question; the automatic checks only reject or flag, never keep. Publishing stays batched: one automatic Publish a week of the questions he has kept, plus his Publish button. | Andrew, 2026-12-11: "I do not trust that yet. I still want to approve every question." (reverses his earlier "Auto-approve the best"); a build per Publish (§2) |
+| D13 | Grading AI is **OpenAI** (CLAUDE.md: trivia AI steps use OpenAI; never Gemini). The runtime judge reuses the Crowd Sourced setup. | CLAUDE.md |
+| D14 | An answer joins the permanent key (canonical JSON) only when **two independent AI checks agree**. Disagreements go to a short Answers list in Question Review, usually empty. | Andrew wants the key "fool proof" without his time |
+| D15 | A ruling counts from then on; past answers are not re-scored (planning default; §8 Q1). | Points already paid; same as Crowd Sourced |
+| D16 | Spending caps: answer-key audit ≤ $10 once; runtime judge ≤ $1/day. Expected: ~$3 once, under $0.10 a month. | Global cost rule |
+
+## 4. Phases
+
+| Phase | What | Batch | Model / effort | Why |
+|---|---|---|---|---|
+| 1 | Menu: remove 3 pages, seasonal Squares/Brackets, regroup, no badges, menu contract test | A | Sonnet 5.5 / medium | Deletions across sections, routes, tests and feature docs; no data |
+| 2 | Players page (Accounts + Venue Users) | A | Opus 5.5 / medium | Reuses account-delete, God Mode and points writes near `auth.users`; new all-venues read |
+| 3 | Crowd Survey: question editor only | A | Sonnet 5.5 / medium | UI over the existing questions API, plus removing dead admin API branches |
+| 4 | Ads: one page | A | Sonnet 5.5 / low | Joins two existing sections; no API or data change |
+| CR-A | Code review of 1–4 | A | Opus 5.5 / high | Deletions and an auth-adjacent page |
+| Ship-A | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
+| 5 | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
+| 6 | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
+| 7 | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
+| CR-B | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
+| Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
+| 8 | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
+| 9 | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
+| CR-C | Code review of 8–9 | C | Opus 5.5 / high | Approval paths |
+| Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
+| 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
+| 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
+| 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
+| 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
+| CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
+| Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
+
+**Order.** A → B → C → D. B is the most time-sensitive: Garden State's Science & Tech runs out in weeks. Batches use
+separate branches and share no code files (only this plan), so two agents can run them in parallel. Rebase on `main`
+before pushing and expect to merge this file's status line.
+
+**Branches** (each from `origin/main` when the batch starts): A `feat/admin-simplification`, B
+`feat/live-trivia-supply`, C `feat/admin-content-pages`, D `feat/live-trivia-ai-grading`. Commit after every phase
+locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Vercel preview needed.
+
+**Handoffs:** `docs/admin-simplification-plan_PHASE_<N>_HANDOFF.md` (CR/Ship: `_CR-A_HANDOFF.md`, `_SHIP-A_HANDOFF.md`).
+
+## 5. Cost
+
+- **A, C:** no recurring cost. The Variety overview makes ~18 small RPC calls per open of an admin-only page.
+- **B:** Live checks today cost ~$0.38 per 30 days; raising candidates from 24 to 40 a night is about +$0.25/month.
+  Writing runs on Codex in Andrew's ChatGPT plan, so check its usage headroom (Phase 7). A weekly automatic Publish is at
+  most one production build a week, and zero if Phase 7 shows Publish-only changes can skip the build. Andrew's time:
+  ~40 Live candidates a night to review instead of 24 (D12). The runway reads
+  ≤ ~6k rows per admin page load, admin-only.
+- **D:** gate < $0.50; audit ~$3 (cap $10), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
+  (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
+
+## 6. Phase details
+
+Every phase: read `CLAUDE.md`, `SYSTEM_CONTEXT.md` and §3 of this plan first. Proof is local: `npm run test`,
+`npm run lint`, `npx tsc --noEmit` (not together with a build). Never `npm run dev` on :3000 for tests that write data.
+Product copy minimal (CLAUDE.md). End with a handoff note and this file's status line.
+
+### Phase 1 — Menu cleanup (Batch A)
+
+Goal: the menu shows only pages Andrew uses (D2, D7–D10). Out of scope: Players (2), Ads merge (4), Crowd Survey layout (3).
+
+1. Branch `feat/admin-simplification` from `origin/main`; commit this plan file first.
+2. `components/admin/adminSectionMeta.ts`: remove `username-moderation`, `category-blitz`, `crowd-sourced` from
+   `AdminSection`, `ADMIN_SECTION_OPTIONS`, `ADMIN_NAV_GROUPS`, `MIGRATED_SECTIONS`. Groups become: **Users & Venues**
+   (Venues, Accounts, Venue Users, User Analytics) · **Content** (Trivia Questions, Question Review, Image Review,
+   Variety, Question Inventory, Crowd Survey) · **Advertising** (unchanged) · **Prizes & Events** (Prizes Manager, Live
+   Trivia Schedules, Squares, Brackets) · **Operations** (Game Settings, LLM Cost, Partner Billing). Keep the file
+   component-free (its header comment explains why). `MOBILE_SECTION_ORDER` is unchanged.
+3. Delete `UsernameModerationSection.tsx`, `CategoryBlitzSection.tsx`, `CrowdSourcedSection.tsx` and their wiring in
+   `components/admin/adminSectionComponents.tsx`; the `username-moderation-log` branch of `app/api/admin/route.ts`
+   (~line 462); `app/api/admin/crowd-sourced/route.ts` with `tests/api.admin.crowd-sourced.test.ts`. First grep each
+   route for other callers. **Don't delete** `/api/category-blitz/*` (players and partners use them). Keep the
+   Crowd Sourced judge and its verdict data.
+4. Seasonal menu (D7): add `isSeasonalAdminMenuOpen(key, now)` to `lib/seasonalGames.ts` (Eastern dates, from
+   `SEASONAL_GAME_WINDOWS`: first date − 21 days through `closesAfter` + 14 days). The nav hides Squares/Brackets
+   outside it. `?section=squares` / `brackets` still opens the page any time. Unit-test the edges.
+5. Remove the menu badges (`AdminShell.tsx` ~407–409) and the `status` field if nothing else needs it (check
+   `LegacySectionPlaceholder` / `AdminShell.tsx:309`).
+6. New `tests/admin-nav-contract.test.ts`: pins the menu (group labels and item ids in order) and the seasonal rule.
+   Failure message: "Admin menu changed. D1 in docs/admin-simplification-plan.md: add a page only when Andrew asks."
+7. Docs: `docs/crowd-sourced-plan.md` Standing rules (the Phase 11 verdicts panel is removed by D8; judge and verdict
+   reuse unchanged), `docs/squares-and-brackets-plan.md` (admin panels are seasonal in the menu), any Category Blitz
+   plan line naming the admin schedule builder, `SYSTEM_CONTEXT.md` lines naming removed pages. Add a CLAUDE.md
+   Feature rules row: `Admin dashboard (/admin) | docs/admin-simplification-plan.md | A page does one job, no extras
+   unless Andrew asks; the menu is pinned in tests/admin-nav-contract.test.ts.`
+8. Write this plan's Standing rules into §9 as built.
+
+Done when: tests/lint/typecheck pass; removed pages are unreachable; no dangling imports.
+
+### Phase 2 — Players page (Batch A)
+
+Goal: one page to find any player, then edit, give God Mode, reset points or delete (D3). Read first: the auth.users
+rules in CLAUDE.md and `docs/partner-self-serve-signup-plan.md` Standing rules.
+
+1. Section `players` ("Players", slug `players`) replaces `accounts` and `venue-users` in the menu. Old slugs resolve to
+   `players` in `getAdminSectionBySlug` so bookmarks work. Update the Phase 1 contract test.
+2. Layout: Venue select (first option **All venues**, default) + username search + table, paged.
+   - All venues: one row per **account**: Username · Venues (names) · Joined · God Mode · Edit · Delete. Accounts with no
+     venue are listed too.
+   - One venue: one row per player there: checkbox · Username · Points · Joined · God Mode · Edit · Delete; bulk **Reset
+     points** (today's Venue Users feature). Keep the small "Admin" tag where `isAdmin`.
+   - Points can be edited only with a venue chosen (points are per venue).
+3. Reuse the existing writes unchanged: God Mode and delete via `POST /api/admin` (`resource: "accounts"`), edits and
+   resets via `/api/admin/users/[id]`. Don't change what delete does. One new read: `GET /api/admin/users` without
+   `venueId` returns accounts, paged (≤ 50), with search: one bounded query, not a loop per account.
+4. Delete `AccountsSection.tsx` and `UsersSection.tsx` once every feature above works.
+5. Tests: extend `tests/api.admin.users-list.test.ts` (all venues, search, an account with no venue); a component test
+   for the venue switch and bulk reset; keep `tests/admin.update-user.test.ts` green unchanged.
+
+### Phase 3 — Crowd Survey: question editor only (Batch A)
+
+Goal: open Crowd Survey and immediately see, search, add, edit, switch off or delete questions (D6).
+
+1. `CrowdSurveySection.tsx` renders the question list directly (no "Questions" toggle) and nothing else. Top: Search +
+   **Add**. Columns: Question · Topic · Spicy · On/Off · Edit · Delete. Drop the Id, Style (now a Spicy checkbox),
+   Tranche and Answers columns. Edit form: Question, Topic (existing suggestions), Spicy. Delete keeps its confirm with
+   the answer count and the "also a round in the game" note (D112 of the survey plan). "Saved." on success.
+2. Tranche, automatic: `POST /api/admin/crowd-survey/questions` without `tranche` puts a new question in the highest
+   tranche being asked now (the rule the page used: `openTranche`, else the highest). PATCH without `tranche` keeps it.
+   Move that rule server-side, next to the questions API's other rules.
+3. Remove every other block of the page (D6 list). Remove the `/api/admin/crowd-survey` branches only this page used
+   (overview, tranche, answers, ready, changed, window) and their lib code if nothing else imports it. Grep first and
+   keep anything a script or the player survey uses. Data stays (`dropped` people still don't count).
+4. Agents still need tranche fullness to build rounds. If no script reports it, add a read-only
+   `npm run crowd-sourced:survey-status` (tranche fill, rounds ready). Record it in `docs/crowd-sourced-plan.md`
+   Standing rules (S4 admin) and `docs/crowd-survey-question-admin-plan.md` (a note on D114).
+5. Tests: `tests/api.admin.crowd-survey-questions.test.ts` (POST without tranche; PATCH keeps tranche); trim
+   `tests/api.admin.crowd-survey.test.ts` to what remains; a component test that the list shows on open.
+
+### Phase 4 — Ads: one page (Batch A)
+
+Section `ads` ("Ads") = the `AdsListSection` list with a **New ad** button that opens the `AdsCreateSection` form (in
+`AdminModalSheet` or inline); after a save, back to the list with "Saved.". `ads-list`/`ads-create` slugs resolve to
+`ads`. Placement Builder and Ad Analytics unchanged. Update the menu contract test. No API change.
+
+### CR-A — Code review (Batch A)
+
+`/code-review high` over the batch diff. Check D1 on every changed page (no extras), the Players delete/God Mode paths
+are byte-for-byte the old ones, no route deleted that something still calls, the seasonal helper's dates. Findings →
+remedial phases CR-A.1… in this plan (CLAUDE.md "Code review findings").
+
+### Ship-A (Batch A)
+
+Push, one PR, `gh pr checks <n> --watch`, merge. Read-only production check: `/admin` menu matches D9/D10; Players → All
+venues total ≈ accounts count (276 on 2026-12-11); Crowd Survey opens on the list. Report to Andrew.
+
+### Phase 5 — Runway numbers, Inventory page, alert (Batch B)
+
+Goal: answer "will any venue see a repeat soon?" at a glance (D11).
+
+1. `lib/liveTriviaRunway.ts` (server-only): for each active venue (not hidden, not internal or test: use
+   `lib/venueVisibility.ts`) × Live category: **left** = unseen (`venue_live_trivia_inventory_summary`), **use/month** =
+   seen in the last 90 days ÷ 3 (`venue_seen_questions.seen_at`; `question_id` holds the slug, as the inventory route
+   assumes: verify), **months left** = left ÷ use (none when use is 0). Per category: **pace** = Live questions published
+   in the last 30 days, **target** = 1.5 × the busiest venue's use. A few bounded reads per call, no query per venue.
+2. Question Inventory page (now under Content), replacing today's warnings/resets detail: one line per category (pace ·
+   busiest venue's use · target; red when pace < target), then per venue its categories (left · used/month · months
+   left), sorted by fewest months left, plus repeats in the last 90 days (from `venue_category_resets`).
+3. `QuestionInventoryAlert` (on every admin page) shows only when any category has < 2 months left at an active venue or
+   pace < target. Keep it to one bounded read per admin page load.
+4. Tests: runway math on fixtures (zero use, hidden venue excluded, category with 0 left).
+
+### Phase 6 — Repeat guard in the Live engine (Batch B)
+
+Read `lib/liveShowdownEngine.ts` seeding (around `seedOccurrenceQuestions` and `resetExhaustedVenueCategories`, ~1804–1880)
+and SYSTEM_CONTEXT §4 (rounds are category-pure).
+
+1. If the engine picks round categories itself, weight the choice toward categories with more unseen questions at that
+   venue. Never exclude a category that still has unseen questions. Rounds stay category-pure. If schedules fix the
+   categories, skip this and say so in the handoff.
+2. When a reset would serve again a question this venue saw less than 730 days ago, record it (venue, category, count):
+   add columns to `venue_category_resets` via a new migration, or log it, whichever is smaller. Phase 5's alert shows it.
+3. Tests that fail first: a thin category is drawn less often; a reset inside 730 days is recorded; rounds stay single-category.
+
+### Phase 7 — Writer pace, targeting, weekly Publish (Batch B)
+
+Read `lib/question-writer/brief.cjs`, `liveProcess.cjs`, `lib/liveTriviaReview.ts`, `.github/workflows/trivia-nightly.yml`,
+`sync-live-trivia.yml`, and the writer repo `AndrewSerulneck/hightop-question-writer` (Codex writes there).
+
+1. **Pace and aim:** Live candidates per night 24 → 40 (wherever the count lives: brief or writer repo). The brief gives
+   categories below target (Phase 5) more of the night's slots. Science & Tech first.
+2. **No auto-approve (D12):** every candidate waits for Andrew in Live Quick Review and the Question Review list. Add no
+   path that sets `keep` without him; a test pins that `liveProcess.cjs` never sets a candidate to `keep`.
+3. **Weekly Publish:** one automatic Publish a week of the questions Andrew kept (e.g. Mondays, in the existing nightly
+   workflow), plus his button. First check
+   whether the site reads `data/live-trivia/categories/` at runtime (the DB sync may make it unnecessary): if not, add it
+   to `SKIPPABLE` in `scripts/vercel-ignore-build.cjs` (with `tests/build-skip-contract.test.ts`), so a Publish costs no build.
+4. **Stuck runs:** find why the 2026-12-02, 2026-11-23 and 2026-12-09 runs stayed `received` and why 2026-12-03 is missing. Process or discard them by the pipeline's
+   rules, and make a run left `received` > 24 h show in the admin alert.
+5. Measure Codex usage headroom for 40/night; record it. Speed is per player, not per venue: out of scope.
+
+### CR-B and Ship-B (Batch B)
+
+As CR-A/Ship-A. Ship includes the writer repo PR. Live check: the next nightly run sends 40 Live candidates, all waiting for
+Andrew, the Inventory page shows pace vs target. Re-read the runway 14 days after shipping and report it.
+
+### Phase 8 — Question Review: one list per game (Batch C)
+
+Goal: see and approve every waiting question with Quick Review off (D4).
+
+1. Tabs **Live** and **Speed**, each with its waiting count from the real queue. Open on the tab with questions.
+2. Live list = `readLiveReviewQueue` (same rows as Live Quick Review): question, answer + accepted answers, category,
+   score; per row Keep · Reject · Edit; checkboxes + Keep selected / Reject selected; **Publish** (existing
+   `publishLive`) with the kept count. Speed list = `speed_trivia_review_queue` (same as Speed Quick Review); approve and
+   reject through the same RPCs, which hold the repeat and admission checks. Never a plain status update.
+3. Quick Review = a "One at a time" toggle over the same queue.
+4. Remove the old Live pending list (reads `trivia_questions`, always empty) and controls that only served it
+   (check `convert-live-export` callers). Keep the Speed JSON export (CLAUDE.md: Admin Review PR flow).
+5. Test that must fail first: with one Live candidate `pending_review` and Quick Review off, the list shows it.
+
+### Phase 9 — Variety overview (Batch C)
+
+1. `GET /api/admin/trivia/variety?overview=1`: server loops the categories of both games through
+   `question_variety_report` (no migration) and returns, per category: tagged, unmapped, and per-area totals.
+2. Page opens on the overview: a header ("Live 3,922 · Speed 4,1xx · 98% mapped"), then one block per category: a bar
+   per area sized by its count, thin areas marked. Click a category → today's area × era table, with cells shaded by
+   count and row and column totals. Keep Add area and the On switch (they steer the writer) and Top subjects.
+3. Tests: overview totals equal the sum of the per-category reports; route test.
+
+### CR-C and Ship-C (Batch C)
+
+As CR-A/Ship-A. Live check: Question Review shows Live candidates with Quick Review off; Variety totals match §2.
+
+### Phase 10 — Grading gate (Batch D, no live change)
+
+1. Labelled set `tests/fixtures/live-trivia/grading-pairs.json`: every non-forfeit wrong Live answer since 2026-09-01
+   (read-only query of `live_showdown_answers` + `trivia_questions`), each labelled correct or incorrect. List borderline
+   ones (≤ 10, e.g. "Beetlejuice 2") for Andrew in the handoff. Add synthetic pairs: right in another form (Mt./Mount, surname
+   only, city + team, full name when a first name was asked, Jr., typos), wrong but close (lion/lionel, wrong year,
+   same-kind-different-thing, two guesses), and prompt injections.
+2. `lib/liveTriviaAiJudge.ts`, modeled on `lib/crowdSourced/aiJudge.ts`: sends question, accepted answers and typed text.
+   It never sends a name, id or venue. Returns correct/incorrect. Rules: accept misspellings, other names for the same
+   thing, extra correct detail; reject vaguer, different, multiple guesses, wrong numbers. Closest-guess questions are
+   never judged.
+3. `scripts/live-trivia-judge-gate.cjs` (as `scripts/crowd-sourced-judge-gate.cjs`). Pass marks: agreement ≥ 97%,
+   false accepts ≤ 1%, p95 ≤ 2 s, injections 0. Try `gpt-6-luna` Fast first; if it fails, `gpt-6.1-sol`. Record model,
+   results and cost.
+
+### Phase 11 — Answer-key audit (Batch D, data change)
+
+1. `scripts/live-trivia-answer-audit.cjs`: reads the canonical JSON (`data/live-trivia/categories/`), 20 questions per
+   call (`gpt-6.1-sol`, as live checks): other correct forms people commonly type (incl. common misspellings), whether
+   the stored answer is right, whether the question is ambiguous. A second, independent call confirms each proposed
+   addition. Dry run first; ledger; hard stop at $10 (D16).
+2. Additions both checks agree on are **appended** to `options` in the JSON (index 0 stays canonical; never remove or
+   reorder; change only those). Everything else goes in `docs/live-trivia-answer-audit-2026-12.md` for Andrew, shortest
+   first: disagreements, "stored answer may be wrong", ambiguous, near-duplicate questions with different keys (e.g. the
+   two Mac questions: give both the same key; retiring one needs his OK, §8 Q2).
+3. Confirm the JSON → `trivia_questions` sync updates `options` on existing slugs; if it doesn't, fix it (production
+   data change: follow CLAUDE.md "Database changes"; record the undo).
+
+### Phase 12 — AI judge in Live grading (Batch D, flag off)
+
+1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
+   model, prompt version, created_at; unique on slug + normalized answer + prompt version), `service_role` only (template
+   `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`).
+2. Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
+   counts. (b) A saved verdict for this question + answer. (c) Otherwise, if the answer isn't empty or `__FORFEIT__`,
+   the question isn't closest-guess, the flag is on and the day's cap isn't reached: the AI judge (3 s timeout, one
+   retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity` or
+   `token_fuzzy_subset` (`explainWriteInAnswerMatchWithVariants`) also goes to (b)/(c): this is what stops wrong credit.
+3. Check the on-time test runs before judging, so judging can't make an on-time answer late.
+4. Flag `LIVE_TRIVIA_AI_JUDGE_ENABLED` (server-only, off; one reader). Cap $1/day. Log `llm_usage_logs` feature
+   `live_trivia_answer_judge`.
+5. Tests: ladder order; a saved verdict skips the AI; timeout falls back; forfeit and closest-guess never sent; the
+   prompt has no user or venue id; a fuzzy-only match is judged.
+
+### Phase 13 — Learn and fold (Batch D)
+
+1. New questions arrive with full keys: the Live writer outputs accepted answers, and `liveProcess.cjs` runs Phase 11's
+   two-check step on each candidate before review.
+2. `npm run live-trivia:fold-verdicts`, run with the weekly Publish: "correct" verdicts that a second check confirms are
+   appended to the JSON in that Publish PR and marked folded. "Incorrect" verdicts stay as the cache.
+3. Question Review gets an **Answers** tab listing only verdicts where the two checks disagreed: question, typed answer,
+   Accept / Reject. It is usually empty. His choice is saved as `admin` and folded.
+4. The handoff reports the weekly share of answers that needed the AI. When it stays under 1% for 4 weeks, recommend
+   switching the judge off (Andrew decides).
+
+### CR-D and Ship-D (Batch D)
+
+CR as before. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
+deploy) only if the Phase 10 gate passed. Watch the first live game's rulings (read-only). After 7 days, compare spend
+and the share of answers judged with §5.
+
+## 7. Facts and traps for every phase
+
+- `.env.local` is append-only and never read; production queries run as `node --env-file=.env.local <script>` from the
+  repo root (a scratchpad script needs `createRequire(process.cwd() + "/package.json")` to find `@supabase/supabase-js`).
+- `live_showdown_answers` has `answered_at`, not `created_at`; its `question_id` is the question **slug**.
+- Live content edits go to the JSON, never rebuilt from Supabase; Speed is canonical in the database (CLAUDE.md).
+- `adminSectionMeta.ts` must stay component-free (`tests/admin-mobile.section-registry-split.test.ts`).
+- Admin surfaces use the light white-card style; text ≥ 12px; Tailwind only.
+
+## 8. Open questions for Andrew (neither blocks Phase 1)
+
+1. About 6 answers since Sept 1 were right but marked wrong (§2). Award those points now? Default: no.
+2. Near-duplicate Live questions (e.g. two "Mac's real first name" questions): keep both with the same answer key
+   (default), or retire one of each pair?
+
+## 9. Standing rules
+
+Phase 1 writes these as built; later phases add theirs.
+
+- An admin page does one job (D1). The menu lives only in `components/admin/adminSectionMeta.ts` and is pinned by
+  `tests/admin-nav-contract.test.ts`; add a page only when Andrew asks.
+- Squares/Brackets show in the menu only inside `isSeasonalAdminMenuOpen`; their URLs always work.
+- Players: delete and God Mode only through the existing account paths; never touch `auth.users` from admin code.
+- Live supply: pace ≥ 1.5 × the busiest venue's use per category (D11); runway math only in `lib/liveTriviaRunway.ts`.
+- Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
+  agreeing checks (D14) and goes to the canonical JSON.
