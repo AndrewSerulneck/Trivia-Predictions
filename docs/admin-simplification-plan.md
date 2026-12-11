@@ -1,7 +1,7 @@
 # Admin Simplification Plan
 
 **Status (2026-12-11): Phases 1–4 and CR-A done locally on `feat/admin-simplification` (unpushed; latest handoff
-`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3; CR-A.1 done locally, CR-A.2/CR-A.3 awaiting Andrew's OK; then
+`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3; CR-A.1 and CR-A.2 done locally, CR-A.3 awaiting Andrew's OK; then
 Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -251,7 +251,7 @@ Test first (must fail before the fix): in the Players component test (`tests/` f
 table shows the venue's players, not "No players.". Then `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit
 locally.
 
-### CR-A.2 — Batch A tidy-up (Batch A)
+### CR-A.2 — Batch A tidy-up (Batch A) — DONE 2026-12-11 (local commit; F4 test failed before the fix; `lib/crowdSourced/admin.ts` deleted as it became unused)
 
 Branch `feat/admin-simplification`. No API, data or behaviour change except F4 and F6.
 1. F3: delete `getCrowdSourcedOverview`, `parseCorrection`, `correctVerdict` and any type only they use from

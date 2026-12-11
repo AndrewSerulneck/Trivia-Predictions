@@ -186,6 +186,23 @@ describe("add", () => {
     expect((await row(body.id as string)).tranche).toBe(1);
   });
 
+  it("with nothing being asked, goes to the highest tranche over every question, on or off (CR-A.2 F4)", async () => {
+    const { rows } = await db().query<{ top: number }>("select max(tranche)::int as top from crowd_survey_questions");
+    const top = rows[0].top;
+    expect(top).toBeGreaterThan(1);
+    await db().query("update crowd_survey_questions set ask = false");
+    forgetSurveyQuestions();
+    try {
+      const { tranche: _omitted, ...noTranche } = FIELDS;
+      const { status, body } = await add({ ...noTranche, question: "What do you order when the whole survey is off?" });
+      expect(status).toBe(200);
+      expect((await row(body.id as string)).tranche).toBe(top);
+    } finally {
+      await db().query("update crowd_survey_questions set ask = true");
+      forgetSurveyQuestions();
+    }
+  });
+
   it("warns, never blocks, when another question looks like the same one", async () => {
     const twin = (await db().query<{ id: string; question: string }>(
       "select id, question from crowd_survey_questions where id = 'cs-172'",

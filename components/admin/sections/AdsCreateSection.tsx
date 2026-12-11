@@ -225,7 +225,7 @@ export function AdsCreateSection({ venues, onCreated, onCancel }: AdsCreateSecti
           {onCancel ? (
             <button
               onClick={onCancel}
-              disabled={saving}
+              disabled={saving || uploading || applyingPlaceholder}
               className="ml-2 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel

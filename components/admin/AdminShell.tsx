@@ -311,10 +311,10 @@ type SidebarProps = {
   onClose?: () => void;
 };
 
-function isMenuItemShown(id: AdminSection): boolean {
+const isMenuItemShown = (id: AdminSection): boolean => {
   const seasonalKey = SEASONAL_ADMIN_SECTIONS[id as keyof typeof SEASONAL_ADMIN_SECTIONS];
   return seasonalKey ? isSeasonalAdminMenuOpen(seasonalKey, new Date()) : true;
-}
+};
 
 function Sidebar({ activeSection, onSelect, onSignedOut, onSwitchToMobile, mobile = false, onClose }: SidebarProps) {
   return (

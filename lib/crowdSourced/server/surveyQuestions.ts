@@ -87,11 +87,13 @@ export const listQuestions = (filter: QuestionFilter): Promise<QuestionResult<Su
 /** What a body may carry: the tranche is optional, and the server fills it in (admin simplification D6). */
 export type QuestionInput = Omit<SurveyQuestionFields, "tranche"> & { tranche: number | null };
 
-/** Where a new question goes: the highest tranche being asked now, else the highest there is. */
+/** Where a new question goes: the highest tranche being asked now, else the highest there is, on or off. */
 const defaultTranche = async (): Promise<number> => {
   const [asked, counts] = await Promise.all([readSurveyQuestions(), readSurveyCountsNow()]);
   const open = openTranches(asked, counts);
-  return Math.max(1, ...(open.length ? open : asked.map((q) => q.tranche)));
+  if (open.length) return Math.max(1, ...open);
+  const every = await listSurveyQuestions({ tranche: null, search: null, offset: 0, limit: 1 });
+  return Math.max(1, ...every.tranches);
 };
 
 /** An edit with no tranche keeps the question's own. */

@@ -38,7 +38,7 @@ const joined = (iso: string) => new Date(iso).toLocaleDateString();
 
 type PlayersSectionProps = { venues: Venue[] };
 
-export function PlayersSection({ venues }: PlayersSectionProps) {
+export const PlayersSection = ({ venues }: PlayersSectionProps) => {
   const [venueId, setVenueId] = useState(ALL_VENUES);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -502,4 +502,4 @@ export function PlayersSection({ venues }: PlayersSectionProps) {
       )}
     </div>
   );
-}
+};

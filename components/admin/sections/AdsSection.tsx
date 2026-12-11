@@ -5,7 +5,7 @@ import type { Venue } from "@/types";
 import { AdsCreateSection } from "@/components/admin/sections/AdsCreateSection";
 import { AdsListSection } from "@/components/admin/sections/AdsListSection";
 
-export function AdsSection({ venues }: { venues: Venue[] }) {
+export const AdsSection = ({ venues }: { venues: Venue[] }) => {
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -31,4 +31,4 @@ export function AdsSection({ venues }: { venues: Venue[] }) {
       }}
     />
   );
-}
+};
