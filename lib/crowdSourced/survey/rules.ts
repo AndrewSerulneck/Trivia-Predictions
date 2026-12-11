@@ -1,6 +1,9 @@
 // Every number behind the survey page (docs/crowd-sourced-plan.md §13, S1; D96, D97, D100). Defaults Andrew can change.
 
 export const SURVEY_RULES = {
+  /** Characters in a question and in a topic, after trimming (the admin, the sheet and the database all hold to them). */
+  questionMax: 120,
+  topicMax: 40,
   /** Questions in one sitting; then "10 more?" (D96). */
   sitting: 10,
   /** A question stops being asked once this many people have answered it (D96, D97). */

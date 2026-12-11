@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CrowdSurveyQuestions } from "@/components/admin/sections/CrowdSurveyQuestions";
 import { adminField } from "@/lib/adminStyles";
 import type {
   SurveyAnswerPage, SurveyOverview, SurveyQuestionProgress, SurveyRoundsReady, SurveyStatusChange, SurveyWindowResult,
@@ -8,7 +9,7 @@ import type {
 import type { TrancheStatus } from "@/lib/crowdSourced/survey/progress";
 
 // Admin panel for the survey page (docs/crowd-sourced-plan.md §13, S4): how full each tranche is, the rounds ready,
-// where people came from, and dropping a person, a link tag, or everyone who arrived in a time window (CR3.2: a flood)
+// the questions themselves (CrowdSurveyQuestions), where people came from, and dropping a person, a link tag, or everyone who arrived in a time window (CR3.2: a flood)
 // whose answers shouldn't count.
 
 const API = "/api/admin/crowd-survey";
@@ -77,6 +78,7 @@ export const CrowdSurveySection = () => {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [questions, setQuestions] = useState(false);
 
   const run = useCallback(async (work: () => Promise<void>, failed = "Couldn’t load.") => {
     setBusy(true);
@@ -172,6 +174,15 @@ export const CrowdSurveySection = () => {
     );
   }
 
+  // A question was added, changed or deleted: what is open below may no longer be true.
+  const questionsChanged = () => {
+    setReady(null);
+    setTranche(null);
+    setOpen(null);
+    void run(load);
+  };
+  const openTranches = overview.tranches.filter((t) => t.status === "open").map((t) => t.tranche);
+
   const pages = open ? Math.max(1, Math.ceil(open.answers.total / open.answers.pageSize)) : 1;
   const busiest = Math.max(1, ...overview.arrivals.map((h) => h.ok + h.dropped));
   const windowSet = from !== "" && to !== "" && Date.parse(from) < Date.parse(to);
@@ -193,6 +204,13 @@ export const CrowdSurveySection = () => {
         <Fact label="Dropped" value={number(overview.dropped)} />
         <Fact label="Answers, 7 days" value={number(overview.weekAnswers)} />
       </dl>
+
+      <button type="button" aria-expanded={questions} className={button} onClick={() => setQuestions(!questions)}>
+        Questions
+      </button>
+      {questions ? (
+        <CrowdSurveyQuestions openTranche={openTranches.length ? Math.max(...openTranches) : null} onChanged={questionsChanged} />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={primary} disabled={busy} onClick={() => void run(async () => setReady(await call<SurveyRoundsReady>(`${API}?ready=1`, "ready")))}>

@@ -1,4 +1,5 @@
 import { foldText, normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
+import { SURVEY_RULES } from "@/lib/crowdSourced/survey/rules";
 import type { BoardStyle } from "@/lib/crowdSourced/types";
 
 // What makes a survey question acceptable, for the sheet (boards.ts readSheet, survey/questions.ts) and the admin
@@ -7,9 +8,9 @@ import type { BoardStyle } from "@/lib/crowdSourced/types";
 
 export const QUESTION_RULES = {
   /** Characters in a question, after trimming. */
-  questionMax: 120,
+  questionMax: SURVEY_RULES.questionMax,
   /** Characters in a topic, after trimming. */
-  topicMax: 40,
+  topicMax: SURVEY_RULES.topicMax,
   /** Two questions sharing at least this share of their words are probably the same question (a warning only). */
   similarShare: 0.8,
   /** A question with fewer words than this is never called similar (an exact duplicate is refused anyway). */

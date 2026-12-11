@@ -1,9 +1,9 @@
 # Crowd Survey — Question Admin Plan
 
 **Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). **Phase 2 done**
-([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)):
-admin API built; its read-only list migration applied to production. Phases 2–3 committed on
-`feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). Next: Phase 4 (admin UI).
+([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)).
+**Phase 4 done** ([handoff](crowd-survey-question-admin-plan_PHASE_4_HANDOFF.md)): the Questions list in `/admin` → Crowd
+Survey. Phases 2–4 committed on `feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). Next: Phase 5 (sheet sync).
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
