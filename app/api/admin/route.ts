@@ -28,7 +28,6 @@ import {
   getAdminAdvertisementById,
   getAdminGeographicHierarchy,
   bulkUpdateAdminTriviaQuestions,
-  listAdminAccounts,
   listPendingPredictionSummaries,
   listAdminAdvertisements,
   listAdminAdvertisementsByIds,
@@ -449,14 +448,6 @@ export async function GET(request: Request) {
 
     if (resource === "session") {
       return NextResponse.json({ ok: true, isAdmin: true, scope: "join" });
-    }
-
-    if (resource === "accounts") {
-      const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
-      const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get("pageSize") ?? "25", 10)));
-      const search = String(searchParams.get("search") ?? "").trim();
-      const result = await listAdminAccounts({ page, pageSize, search });
-      return NextResponse.json({ ok: true, ...result, page, pageSize, totalPages: Math.max(1, Math.ceil(result.total / pageSize)) });
     }
 
     if (resource === "live-showdown-session-questions") {

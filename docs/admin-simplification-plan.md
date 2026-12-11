@@ -1,6 +1,6 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phase 1 done locally on `feat/admin-simplification` (unpushed; handoff `docs/admin-simplification-plan_PHASE_1_HANDOFF.md`). Next: Phase 2. D12 changed 2026-12-11: no auto-approve; Andrew
+**Status (2026-12-11): Phases 1–2 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_2_HANDOFF.md`). Next: Phase 3. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question. Batch A is on `feat/admin-simplification`; not pushed.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -381,6 +381,9 @@ Phase 1 wrote these; later phases add theirs.
 - Squares/Brackets show in the menu only inside `isSeasonalAdminMenuOpen` (`lib/seasonalGames.ts`; ids in `SEASONAL_ADMIN_SECTIONS`); their URLs always work.
 - No Username Moderation, Category Blitz or Crowd Sourced (AI verdicts) admin page; the judge and its saved verdicts still run in the game. No menu badges.
 - Players: delete and God Mode only through the existing account paths; never touch `auth.users` from admin code.
+  One page (`PlayersSection.tsx`, section `players`; old `accounts`/`venue-users` slugs alias to it). Reads only via
+  `GET /api/admin/users` (no `venueId` = `listAdminAccounts`, one embedded query per page, ≤ 50 rows). Points are
+  edited only with a venue chosen; All venues has no Edit (no account-edit write exists).
 - Live supply: pace ≥ 1.5 × the busiest venue's use per category (D11); runway math only in `lib/liveTriviaRunway.ts`.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.

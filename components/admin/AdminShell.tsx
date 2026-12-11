@@ -19,8 +19,7 @@ import { AdminModeChooser, type AdminMode } from "@/components/admin/AdminModeCh
 import { AdminMobileShell } from "@/components/admin/AdminMobileShell";
 import { SignOutButton } from "@/components/navigation/SignOutButton";
 import {
-  AccountsSection,
-  UsersSection,
+  PlayersSection,
   UserAnalyticsSection,
   VenuesSection,
   ChallengesSection,
@@ -424,7 +423,7 @@ type AuthState = "checking" | "unauthenticated" | "authenticated";
 // the auth check and the brief localStorage read right after login succeeds.
 type ModeState = "checking" | "chooser" | AdminMode;
 
-export function AdminShell({ venues, initialSection = "venue-users", deepLinked = false }: AdminShellProps) {
+export function AdminShell({ venues, initialSection = "players", deepLinked = false }: AdminShellProps) {
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [activeSection, setActiveSection] = useState<AdminSection>(initialSection);
   const [venueList, setVenueList] = useState<Venue[]>(venues);
@@ -605,10 +604,8 @@ export function AdminShell({ venues, initialSection = "venue-users", deepLinked 
 
   function renderContent() {
     switch (activeSection) {
-      case "accounts":
-        return <AccountsSection />;
-      case "venue-users":
-        return <UsersSection venues={venueList} />;
+      case "players":
+        return <PlayersSection venues={venueList} />;
       case "user-analytics":
         return <UserAnalyticsSection venues={venueList} />;
       case "venue-manage":

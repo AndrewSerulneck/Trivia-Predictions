@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_NAV_GROUPS, SEASONAL_ADMIN_SECTIONS } from "@/components/admin/adminSectionMeta";
+import { ADMIN_NAV_GROUPS, SEASONAL_ADMIN_SECTIONS, getAdminSectionBySlug } from "@/components/admin/adminSectionMeta";
 import { isSeasonalAdminMenuOpen } from "@/lib/seasonalGames";
 
 const WHY = "Admin menu changed. D1 in docs/admin-simplification-plan.md: add a page only when Andrew asks.";
@@ -8,12 +8,18 @@ describe("admin menu contract", () => {
   it("pins the groups and items in order", () => {
     const menu = ADMIN_NAV_GROUPS.map((g) => [g.label, ...g.items.map((i) => i.id)]);
     expect(menu, WHY).toEqual([
-      ["Users & Venues", "venue-manage", "accounts", "venue-users", "user-analytics"],
+      ["Users & Venues", "venue-manage", "players", "user-analytics"],
       ["Content", "trivia-list", "trivia-review", "trivia-image-review", "trivia-variety", "live-trivia-inventory", "crowd-survey"],
       ["Advertising", "ads-list", "ads-create", "ad-placement", "ad-debug"],
       ["Prizes & Events", "challenge-campaigns", "live-trivia", "squares", "brackets"],
       ["Operations", "game-settings", "llm-cost", "partner-billing"],
     ]);
+  });
+
+  it("old Accounts and Venue Users links open Players", () => {
+    expect(getAdminSectionBySlug("accounts")?.id).toBe("players");
+    expect(getAdminSectionBySlug("venue-users")?.id).toBe("players");
+    expect(getAdminSectionBySlug("players")?.id).toBe("players");
   });
 
   it("only Squares and Brackets are seasonal", () => {

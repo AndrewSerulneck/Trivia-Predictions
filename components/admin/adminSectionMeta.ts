@@ -12,8 +12,7 @@
 export type AdminSection =
   | "ad-debug"
   | "ad-placement"
-  | "accounts"
-  | "venue-users"
+  | "players"
   | "user-analytics"
   | "venue-manage"
   | "trivia-list"
@@ -45,8 +44,7 @@ export type AdminNavGroup = {
 
 export const ADMIN_SECTION_OPTIONS: AdminSectionOption[] = [
   { id: "venue-manage",          label: "Venues",                slug: "venue-manage" },
-  { id: "accounts",              label: "Accounts",              slug: "accounts" },
-  { id: "venue-users",           label: "Venue Users",           slug: "venue-users" },
+  { id: "players",               label: "Players",               slug: "players" },
   { id: "user-analytics",        label: "User Analytics",        slug: "user-analytics" },
   { id: "trivia-list",           label: "Trivia Questions",      slug: "trivia-list" },
   { id: "trivia-review",         label: "Question Review",       slug: "trivia-review" },
@@ -72,7 +70,7 @@ const itemsOf = (ids: readonly AdminSection[]): AdminSectionOption[] =>
 
 // Menu order is the order of these lists. Pinned by tests/admin-nav-contract.test.ts.
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
-  { label: "Users & Venues", items: itemsOf(["venue-manage", "accounts", "venue-users", "user-analytics"]) },
+  { label: "Users & Venues", items: itemsOf(["venue-manage", "players", "user-analytics"]) },
   {
     label: "Content",
     items: itemsOf(["trivia-list", "trivia-review", "trivia-image-review", "trivia-variety", "live-trivia-inventory", "crowd-survey"]),
@@ -97,9 +95,16 @@ export const MOBILE_SECTION_ORDER = [
 
 export const MOBILE_SECTIONS: ReadonlySet<AdminSection> = new Set(MOBILE_SECTION_ORDER);
 
+// Retired slugs that still open their replacement, so old bookmarks keep working.
+const SLUG_ALIASES: Readonly<Record<string, string>> = {
+  accounts: "players",
+  "venue-users": "players",
+};
+
 export function getAdminSectionBySlug(slug: string): AdminSectionOption | null {
   const normalized = slug.trim().toLowerCase();
-  return ADMIN_SECTION_OPTIONS.find((section) => section.slug === normalized) ?? null;
+  const resolved = SLUG_ALIASES[normalized] ?? normalized;
+  return ADMIN_SECTION_OPTIONS.find((section) => section.slug === resolved) ?? null;
 }
 
 // One definition, imported by both shells (AdminMobileShell previously kept a

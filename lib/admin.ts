@@ -530,6 +530,15 @@ export type AdminVenueUser = {
   createdAt: string;
 };
 
+/** A venue player row on the admin Players page: the venue profile plus its account's God Mode. */
+export type AdminVenuePlayer = AdminVenueUser & {
+  accountId: string | null;
+  godMode: boolean;
+};
+
+/** Escapes LIKE wildcards so an admin search for "a_b" matches literally. */
+const likePattern = (search: string): string => `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
 export type AdminPickEmUnsettledGame = {
   gameId: string;
   sportSlug: string;
@@ -1940,8 +1949,8 @@ export async function getAdminAdsDebugSnapshot(params?: {
 
 export async function listAdminUsersByVenue(
   venueId: string,
-  opts?: { page?: number; pageSize?: number }
-): Promise<PaginatedResult<AdminVenueUser>> {
+  opts?: { page?: number; pageSize?: number; search?: string }
+): Promise<PaginatedResult<AdminVenuePlayer>> {
   assertAdminConfigured();
 
   const normalizedVenueId = venueId.trim();
@@ -1954,10 +1963,17 @@ export async function listAdminUsersByVenue(
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
-  const { data, error, count } = await supabaseAdmin!
+  let query = supabaseAdmin!
     .from("users")
-    .select("id, username, venue_id, points, is_admin, created_at", { count: "exact" })
-    .eq("venue_id", normalizedVenueId)
+    .select("id, username, venue_id, points, is_admin, created_at, account_id, account:accounts(god_mode)", {
+      count: "exact",
+    })
+    .eq("venue_id", normalizedVenueId);
+  const search = (opts?.search ?? "").trim();
+  if (search) {
+    query = query.ilike("username", likePattern(search));
+  }
+  const { data, error, count } = await query
     .order("points", { ascending: false })
     .order("created_at", { ascending: true })
     .range(from, to);
@@ -1966,16 +1982,25 @@ export async function listAdminUsersByVenue(
     throw new Error(error?.message ?? "Failed to load venue users.");
   }
 
+  type Row = AdminUserRow & {
+    account_id: string | null;
+    account: { god_mode: boolean } | Array<{ god_mode: boolean }> | null;
+  };
   const total = count ?? 0;
   return {
-    items: (data as AdminUserRow[]).map((row) => ({
-      id: row.id,
-      username: row.username,
-      venueId: row.venue_id,
-      points: row.points,
-      isAdmin: row.is_admin,
-      createdAt: row.created_at,
-    })),
+    items: (data as unknown as Row[]).map((row) => {
+      const account = Array.isArray(row.account) ? row.account[0] : row.account;
+      return {
+        id: row.id,
+        username: row.username,
+        venueId: row.venue_id,
+        points: row.points,
+        isAdmin: row.is_admin,
+        createdAt: row.created_at,
+        accountId: row.account_id,
+        godMode: Boolean(account?.god_mode),
+      };
+    }),
     total,
     page,
     pageSize,
@@ -4644,48 +4669,61 @@ export type AdminAccount = {
   username: string;
   godMode: boolean;
   createdAt: string;
+  /** Names of the venues this account has a player profile at (empty when none). */
+  venues: string[];
 };
 
+/**
+ * Players page, "All venues": one row per account, including accounts with no venue.
+ * One bounded query per page (venue names embedded), never a read per account.
+ */
 export async function listAdminAccounts(params: {
   page?: number;
   pageSize?: number;
   search?: string;
-}): Promise<{ items: AdminAccount[]; total: number }> {
+}): Promise<PaginatedResult<AdminAccount>> {
   assertAdminConfigured();
-  const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 25));
+  const page = Math.max(1, Math.floor(params.page ?? 1));
+  const pageSize = Math.min(50, Math.max(1, Math.floor(params.pageSize ?? 25)));
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
   let query = supabaseAdmin!
     .from("accounts")
-    .select("id, username, god_mode, created_at", { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+    // users ↔ venues has several relationships; name the direct one.
+    .select("id, username, god_mode, created_at, users(venues!users_venue_id_fkey(name))", { count: "exact" });
 
   const search = (params.search ?? "").trim();
   if (search) {
-    query = query.ilike("username", `%${search}%`);
+    query = query.ilike("username", likePattern(search));
   }
 
-  const { data, error, count } = await query;
+  const { data, error, count } = await query.order("created_at", { ascending: false }).range(from, to);
   if (error) {
     throw new Error(error.message ?? "Failed to list accounts.");
   }
 
-  const items: AdminAccount[] = ((data ?? []) as Array<{
+  type VenueName = { name: string | null };
+  const items: AdminAccount[] = ((data ?? []) as unknown as Array<{
     id: string;
     username: string;
     god_mode: boolean;
     created_at: string;
+    users: Array<{ venues: VenueName | VenueName[] | null }> | null;
   }>).map((row) => ({
     id: row.id,
     username: row.username,
     godMode: row.god_mode,
     createdAt: row.created_at,
+    venues: (row.users ?? [])
+      .flatMap((u) => (Array.isArray(u.venues) ? u.venues : u.venues ? [u.venues] : []))
+      .map((v) => v.name ?? "")
+      .filter((name) => name.length > 0)
+      .sort((a, b) => a.localeCompare(b)),
   }));
 
-  return { items, total: count ?? 0 };
+  const total = count ?? 0;
+  return { items, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
 export async function deleteAdminAccount(accountId: string): Promise<void> {

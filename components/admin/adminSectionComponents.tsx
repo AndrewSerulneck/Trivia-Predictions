@@ -21,12 +21,8 @@ function SectionLoading() {
   );
 }
 
-export const AccountsSection = dynamic(
-  () => import("@/components/admin/sections/AccountsSection").then((m) => m.AccountsSection),
-  { loading: SectionLoading }
-);
-export const UsersSection = dynamic(
-  () => import("@/components/admin/sections/UsersSection").then((m) => m.UsersSection),
+export const PlayersSection = dynamic(
+  () => import("@/components/admin/sections/PlayersSection").then((m) => m.PlayersSection),
   { loading: SectionLoading }
 );
 export const UserAnalyticsSection = dynamic(
@@ -144,8 +140,7 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
       onVenueDeleted={() => undefined}
     />
   ),
-  accounts: () => <AccountsSection />,
-  "venue-users": ({ venues }) => <UsersSection venues={venues} />,
+  players: ({ venues }) => <PlayersSection venues={venues} />,
   "user-analytics": ({ venues }) => <UserAnalyticsSection venues={venues} />,
   "trivia-list": () => <TriviaListSection />,
   "trivia-review": () => <TriviaPendingReviewSection />,
