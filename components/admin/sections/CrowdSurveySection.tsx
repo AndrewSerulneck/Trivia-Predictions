@@ -1,86 +1,134 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CrowdSurveyQuestions } from "@/components/admin/sections/CrowdSurveyQuestions";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { adminField } from "@/lib/adminStyles";
+import { SURVEY_RULES } from "@/lib/crowdSourced/survey/rules";
 import type {
-  SurveyAnswerPage, SurveyOverview, SurveyQuestionProgress, SurveyRoundsReady, SurveyStatusChange, SurveyWindowResult,
+  SurveyAdminQuestion, SurveyQuestionList, SurveyQuestionSaved,
 } from "@/lib/crowdSourced/survey/adminTypes";
-import type { TrancheStatus } from "@/lib/crowdSourced/survey/progress";
 
-// Admin panel for the survey page (docs/crowd-sourced-plan.md §13, S4): how full each tranche is, the rounds ready,
-// the questions themselves (CrowdSurveyQuestions), where people came from, and dropping a person, a link tag, or everyone who arrived in a time window (CR3.2: a flood)
-// whose answers shouldn't count.
+// The Crowd Survey page: the questions and nothing else (docs/admin-simplification-plan.md Phase 3, D6). Search, add,
+// reword, switch on or off, delete. Everything goes through /api/admin/crowd-survey/questions, which holds the rules
+// and picks the tranche.
 
-const API = "/api/admin/crowd-survey";
-const STATUS: Record<TrancheStatus, string> = { full: "Full", open: "Asking", waiting: "Waiting" };
-const NO_TAG = "No tag";
-// Tag choices for a time window. Real tags are plain (letters, digits, dashes), so these can't clash.
-const ANY_TAG = "*any";
-const NONE_TAG = "*none";
-const HOUR_MS = 3_600_000;
-// Static, so Tailwind sees every class.
-const BAR_WIDTHS = [
-  "w-1/12", "w-2/12", "w-3/12", "w-4/12", "w-5/12", "w-6/12", "w-7/12", "w-8/12", "w-9/12", "w-10/12", "w-11/12", "w-full",
-] as const;
+const API = "/api/admin/crowd-survey/questions";
 
 const button = "min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 disabled:opacity-50";
 const primary = "min-h-[44px] rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white disabled:opacity-50";
-const link = "text-left text-indigo-700 underline disabled:opacity-50";
 const head = "px-2 py-1 text-left text-caption font-semibold text-slate-600";
 const cell = "px-2 py-1 text-sm text-slate-900";
+const label = "text-caption font-semibold text-slate-600";
+const COLUMNS = ["Question", "Topic", "Spicy", "On/Off", ""];
 
-const number = (n: number): string => n.toLocaleString("en-US");
-const day = (ms: number): string => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const hour = (iso: string): string => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric" });
-const people = (n: number): string => (n === 1 ? "1 person" : `${number(n)} people`);
-const two = (n: number): string => String(n).padStart(2, "0");
-/** A `datetime-local` value, in this browser's time. */
-const localInput = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
-};
+interface Query {
+  search: string;
+  page: number;
+}
 
-const call = async <T,>(url: string, field: string, init?: RequestInit): Promise<T> => {
+interface Draft {
+  question: string;
+  topic: string;
+  spicy: boolean;
+}
+
+interface Reply {
+  ok?: boolean;
+  error?: string;
+  problems?: string[];
+}
+
+const call = async <T,>(url: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(url, { cache: "no-store", ...init });
-  const json = (await res.json()) as Record<string, unknown>;
-  if (json.ok !== true) throw new Error(typeof json.error === "string" ? json.error : "");
-  return json[field] as T;
+  const json = (await res.json()) as T & Reply;
+  if (json.ok !== true) {
+    const problems = json.problems?.map((p) => `${p.charAt(0).toUpperCase()}${p.slice(1)}.`).join(" ");
+    throw new Error(problems || json.error || "");
+  }
+  return json;
 };
 
-const Fact = ({ label, value }: { label: string; value: string }) => (
-  <div>
-    <dt className="text-caption font-semibold text-slate-600">{label}</dt>
-    <dd className="text-sm font-bold text-slate-900">{value}</dd>
-  </div>
-);
+const send = <T,>(method: "POST" | "PATCH" | "DELETE", body: unknown): Promise<T> =>
+  call<T>(API, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-const Table = ({ columns, children }: { columns: string[]; children: React.ReactNode }) => (
-  <div className="overflow-x-auto rounded-lg border border-slate-200">
-    <table className="w-full">
-      <thead>
-        <tr>{columns.map((c, i) => <th key={`${c}-${i}`} className={head}>{c}</th>)}</tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">{children}</tbody>
-    </table>
-  </div>
-);
+const fetchList = (query: Query): Promise<SurveyQuestionList> => {
+  const params = new URLSearchParams({ page: String(query.page) });
+  if (query.search) params.set("search", query.search);
+  return call<SurveyQuestionList>(`${API}?${params}`);
+};
+
+const fieldsOf = (draft: Draft) => ({
+  question: draft.question,
+  topic: draft.topic,
+  style: draft.spicy ? "spicy" : "standard",
+});
+
+const QuestionForm = ({ name, draft, topics, busy, onChange, onSave, onCancel }: {
+  name: string;
+  draft: Draft;
+  topics: string[];
+  busy: boolean;
+  onChange: (draft: Draft) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) => {
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSave();
+  };
+  const topicsId = `survey-topics-${name.replace(/\W+/g, "-")}`;
+  return (
+    <form aria-label={name} onSubmit={submit} className="flex flex-wrap items-end gap-2">
+      <label className={`${label} w-full`}>
+        Question
+        <textarea
+          rows={2}
+          maxLength={SURVEY_RULES.questionMax}
+          value={draft.question}
+          onChange={(event) => onChange({ ...draft, question: event.target.value })}
+          className={`${adminField} block`}
+        />
+      </label>
+      <label className={label}>
+        Topic
+        <input
+          list={topicsId}
+          maxLength={SURVEY_RULES.topicMax}
+          value={draft.topic}
+          onChange={(event) => onChange({ ...draft, topic: event.target.value })}
+          className={`${adminField} block`}
+        />
+        <datalist id={topicsId}>{topics.map((t) => <option key={t} value={t} />)}</datalist>
+      </label>
+      <label className={`${label} flex min-h-[44px] items-center gap-2`}>
+        <input
+          type="checkbox"
+          checked={draft.spicy}
+          onChange={(event) => onChange({ ...draft, spicy: event.target.checked })}
+        />
+        Spicy
+      </label>
+      <button type="submit" className={primary} disabled={busy || !draft.question.trim() || !draft.topic.trim()}>
+        Save
+      </button>
+      <button type="button" className={button} disabled={busy} onClick={onCancel}>
+        Cancel
+      </button>
+    </form>
+  );
+};
 
 export const CrowdSurveySection = () => {
-  const [overview, setOverview] = useState<SurveyOverview | null>(null);
-  const [ready, setReady] = useState<SurveyRoundsReady | null>(null);
-  const [tranche, setTranche] = useState<{ number: number; questions: SurveyQuestionProgress[] } | null>(null);
-  const [open, setOpen] = useState<{ question: SurveyQuestionProgress; page: number; answers: SurveyAnswerPage } | null>(null);
-  const [code, setCode] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [tag, setTag] = useState(ANY_TAG);
+  const [list, setList] = useState<SurveyQuestionList | null>(null);
+  const [query, setQuery] = useState<Query>({ search: "", page: 1 });
+  const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null);
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [similar, setSimilar] = useState<SurveyQuestionSaved["similar"]>([]);
   const [error, setError] = useState("");
-  const [questions, setQuestions] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const run = useCallback(async (work: () => Promise<void>, failed = "Couldn’t load.") => {
+  const run = useCallback(async (work: () => Promise<void>, failed: string) => {
     setBusy(true);
     setError("");
     try {
@@ -92,320 +140,215 @@ export const CrowdSurveySection = () => {
     }
   }, []);
 
-  const load = useCallback(async () => setOverview(await call<SurveyOverview>(API, "overview")), []);
+  const load = useCallback(async (next: Query) => {
+    let at = next;
+    let found = await fetchList(at);
+    // The last row of the last page was just deleted.
+    if (!found.questions.length && at.page > 1) {
+      at = { ...at, page: at.page - 1 };
+      found = await fetchList(at);
+    }
+    setList(found);
+    setQuery(at);
+  }, []);
 
+  const first = useRef(false);
   useEffect(() => {
-    void Promise.resolve().then(() => run(load));
+    if (first.current) return;
+    first.current = true;
+    void Promise.resolve().then(() => run(() => load({ search: "", page: 1 }), "Couldn’t load."));
   }, [load, run]);
 
-  const showTranche = (n: number) =>
-    run(async () => {
-      setOpen(null);
-      setTranche({ number: n, questions: await call<SurveyQuestionProgress[]>(`${API}?tranche=${n}`, "questions") });
-    });
-
-  const showAnswers = (question: SurveyQuestionProgress, page: number) =>
-    run(async () => {
-      const answers = await call<SurveyAnswerPage>(`${API}?question=${question.id}&page=${page}`, "answers");
-      setOpen({ question, page, answers });
-    });
-
-  const post = <T,>(field: string, body: unknown): Promise<T> =>
-    call<T>(API, field, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
-  // Every count on screen may have moved.
-  const refresh = async () => {
-    setReady(null);
-    await load();
-    if (tranche) {
-      setTranche({ number: tranche.number, questions: await call<SurveyQuestionProgress[]>(`${API}?tranche=${tranche.number}`, "questions") });
-    }
-    if (open) {
-      const answers = await call<SurveyAnswerPage>(`${API}?question=${open.question.id}&page=${open.page}`, "answers");
-      setOpen({ ...open, answers });
-    }
+  const show = (next: Query) => {
+    setEditing(null);
+    setNotice("");
+    setSimilar([]);
+    void run(() => load(next), "Couldn’t load.");
   };
 
-  const change = (next: SurveyStatusChange, who: string) => {
-    const verb = next.status === "dropped" ? "Drop" : "Restore";
-    if (!window.confirm(`${verb} ${who}?`)) return;
-    setNotice("");
-    void run(async () => {
-      await post<number>("changed", next);
-      setCode("");
-      await refresh();
-    }, "Couldn’t save.");
+  const saved = (text: string, near: SurveyQuestionSaved["similar"] = []) => {
+    setNotice(text);
+    setSimilar(near);
   };
 
-  // Everyone who arrived between `from` and `to`: counted first, then confirmed (CR3.2).
-  const changeArrivals = (status: "ok" | "dropped") => {
+  const write = (work: () => Promise<void>) => {
     setNotice("");
-    const body = {
-      status,
-      from: new Date(from).toISOString(),
-      to: new Date(to).toISOString(),
-      ...(tag === ANY_TAG ? {} : { source: tag === NONE_TAG ? null : tag }),
-    };
-    void run(async () => {
-      const { changed } = await post<SurveyWindowResult>("window", { ...body, preview: true });
-      const dropping = status === "dropped";
-      if (!changed) {
-        setNotice(dropping ? "No one to drop." : "No one to restore.");
-        return;
+    setSimilar([]);
+    void run(work, "Couldn’t save.");
+  };
+
+  const add = (draft: Draft) =>
+    write(async () => {
+      const done = await send<SurveyQuestionSaved>("POST", fieldsOf(draft));
+      setAdding(null);
+      setSearch(done.id);
+      saved("Saved.", done.similar);
+      await load({ search: done.id, page: 1 });
+    });
+
+  const edit = (id: string, draft: Draft, ask: boolean) =>
+    write(async () => {
+      const done = await send<SurveyQuestionSaved>("PATCH", { id, ...fieldsOf(draft), ask });
+      setEditing(null);
+      saved("Saved.", done.similar);
+      await load(query);
+    });
+
+  const remove = (q: SurveyAdminQuestion) => {
+    const answers = q.answers === 1 ? "1 answer" : `${q.answers.toLocaleString("en-US")} answers`;
+    const ask = `Deletes the question and its ${answers}.${q.inGame ? " Also a round in the game." : ""}`;
+    if (!window.confirm(ask)) return;
+    write(async () => {
+      try {
+        await send("DELETE", { id: q.id, answers: q.answers });
+      } catch (err) {
+        // Refused: the count may have moved, so show it as it is now.
+        await load(query);
+        throw err;
       }
-      const ask = dropping ? `${people(changed)} arrived then. Drop them?` : `${people(changed)} dropped arrived then. Restore them?`;
-      if (!window.confirm(ask)) return;
-      const done = await post<SurveyWindowResult>("window", { ...body, preview: false });
-      setNotice(`${dropping ? "Dropped" : "Restored"} ${number(done.changed)}.`);
-      await refresh();
-    }, "Couldn’t save.");
+      setEditing(null);
+      saved("Deleted.");
+      await load(query);
+    });
   };
 
-  const pickHour = (at: string) => {
-    setFrom(localInput(Date.parse(at)));
-    setTo(localInput(Date.parse(at) + HOUR_MS));
-  };
+  const draftOf = (q: SurveyAdminQuestion): Draft => ({
+    question: q.question,
+    topic: q.topic,
+    spicy: q.style === "spicy",
+  });
 
-  if (!overview) {
-    return (
-      <section className="rounded-lg bg-white p-4">
-        {error ? <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p> : <p className="text-sm text-slate-600">Loading…</p>}
-      </section>
-    );
-  }
-
-  // A question was added, changed or deleted: what is open below may no longer be true.
-  const questionsChanged = () => {
-    setReady(null);
-    setTranche(null);
-    setOpen(null);
-    void run(load);
-  };
-  const openTranches = overview.tranches.filter((t) => t.status === "open").map((t) => t.tranche);
-
-  const pages = open ? Math.max(1, Math.ceil(open.answers.total / open.answers.pageSize)) : 1;
-  const busiest = Math.max(1, ...overview.arrivals.map((h) => h.ok + h.dropped));
-  const windowSet = from !== "" && to !== "" && Date.parse(from) < Date.parse(to);
+  const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1;
 
   return (
-    <section className="space-y-4 rounded-lg bg-white p-4">
+    <div className="space-y-3">
       {error ? <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p> : null}
       {notice ? <p role="status" className="text-sm font-semibold text-slate-900">{notice}</p> : null}
-
-      {overview.tranches.filter((t) => t.addRounds).map((t) => (
-        <p key={t.tranche} className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-bold text-amber-900">
-          Tranche {t.tranche} is full: add its rounds
-        </p>
-      ))}
-
-      <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 p-4 sm:grid-cols-4">
-        <Fact label="Survey" value={overview.enabled ? "On" : "Off"} />
-        <Fact label="People" value={number(overview.people)} />
-        <Fact label="Dropped" value={number(overview.dropped)} />
-        <Fact label="Answers, 7 days" value={number(overview.weekAnswers)} />
-      </dl>
-
-      <button type="button" aria-expanded={questions} className={button} onClick={() => setQuestions(!questions)}>
-        Questions
-      </button>
-      {questions ? (
-        <CrowdSurveyQuestions openTranche={openTranches.length ? Math.max(...openTranches) : null} onChanged={questionsChanged} />
+      {similar.length ? (
+        <ul className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {similar.map((s) => <li key={s.id}>Similar: {s.question}</li>)}
+        </ul>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={primary} disabled={busy} onClick={() => void run(async () => setReady(await call<SurveyRoundsReady>(`${API}?ready=1`, "ready")))}>
-          Count rounds
-        </button>
-        {ready ? (
-          <p className="text-sm font-bold text-slate-900">
-            {ready.standard + ready.spicy} ready ({ready.standard} standard, {ready.spicy} spicy). {ready.needed} needed.
-          </p>
-        ) : null}
-      </div>
-
-      <Table columns={["Tranche", "Answers", "Status", "Full by"]}>
-        {overview.tranches.map((t) => (
-          <tr key={t.tranche}>
-            <td className={cell}>
-              <button type="button" className={`${link} min-h-[44px] min-w-[44px]`} disabled={busy} onClick={() => void showTranche(t.tranche)}>
-                {t.tranche}
+      {!list ? (
+        error ? null : <p className="text-sm text-slate-600">Loading…</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-2">
+            <form
+              role="search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                show({ ...query, search: search.trim(), page: 1 });
+              }}
+              className="flex items-end gap-2"
+            >
+              <input
+                type="search"
+                aria-label="Search"
+                placeholder="Search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className={adminField}
+              />
+              <button type="submit" className={button} disabled={busy}>
+                Search
               </button>
-            </td>
-            <td className={cell}>{number(t.answers)} of {number(t.target)} ({Math.floor(t.fill * 100)}%)</td>
-            <td className={cell}>{STATUS[t.status]}</td>
-            <td className={cell}>{t.fillsAtMs === null ? "—" : day(t.fillsAtMs)}</td>
-          </tr>
-        ))}
-      </Table>
-
-      {tranche ? (
-        <>
-          <h3 className="text-sm font-black text-slate-900">Tranche {tranche.number}</h3>
-          <Table columns={["Question", "People", "Status"]}>
-            {tranche.questions.map((q) => (
-              <tr key={q.id}>
-                <td className={cell}>
-                  <button type="button" className={link} disabled={busy} onClick={() => void showAnswers(q, 1)}>
-                    {q.question}
-                  </button>
-                  <span className="ml-2 text-caption text-slate-500">{q.id}{q.spicy ? " · spicy" : ""}</span>
-                </td>
-                <td className={cell}>{number(q.people)}</td>
-                <td className={cell}>{STATUS[q.status]}</td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      ) : null}
-
-      {open ? (
-        <>
-          <h3 className="text-sm font-black text-slate-900">{open.question.question}</h3>
-          <Table columns={["Answer", "Person", "Tag", ""]}>
-            {open.answers.rows.map((row) => (
-              <tr key={row.code}>
-                <td className={`${cell} break-all`}>
-                  {row.answer}
-                  {row.flagged ? <span className="ml-2 text-caption font-bold text-rose-700">Flagged</span> : null}
-                </td>
-                <td className={`${cell} font-mono`}>{row.code}</td>
-                <td className={cell}>{row.source ?? NO_TAG}</td>
-                <td className={cell}>
-                  <button
-                    type="button"
-                    className={button}
-                    disabled={busy}
-                    onClick={() => change({ status: row.status === "ok" ? "dropped" : "ok", code: row.code }, row.code)}
-                  >
-                    {row.status === "ok" ? "Drop" : "Restore"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </Table>
-          <div className="flex items-center gap-3">
-            <button type="button" className={button} disabled={busy || open.page <= 1} onClick={() => void showAnswers(open.question, open.page - 1)}>
-              Back
-            </button>
-            <p className="text-sm text-slate-600">{open.page} of {pages}</p>
-            <button type="button" className={button} disabled={busy || open.page >= pages} onClick={() => void showAnswers(open.question, open.page + 1)}>
-              Next
+            </form>
+            <button
+              type="button"
+              className={primary}
+              disabled={busy || adding !== null}
+              onClick={() => setAdding({ question: "", topic: "", spicy: false })}
+            >
+              Add
             </button>
           </div>
-        </>
-      ) : null}
 
-      <h3 className="text-sm font-black text-slate-900">Link tags</h3>
-      <Table columns={["Tag", "People", "Dropped", ""]}>
-        {overview.sources.map((s) => (
-          <tr key={s.source ?? ""}>
-            <td className={cell}>{s.source ?? NO_TAG}</td>
-            <td className={cell}>{number(s.ok)}</td>
-            <td className={cell}>{number(s.dropped)}</td>
-            <td className={`${cell} space-x-2`}>
-              {s.ok ? (
-                <button type="button" className={button} disabled={busy} onClick={() => change({ status: "dropped", source: s.source }, `${number(s.ok)} from ${s.source ?? NO_TAG}`)}>
-                  Drop
-                </button>
-              ) : null}
-              {s.dropped ? (
-                <button type="button" className={button} disabled={busy} onClick={() => change({ status: "ok", source: s.source }, `${number(s.dropped)} from ${s.source ?? NO_TAG}`)}>
-                  Restore
-                </button>
-              ) : null}
-            </td>
-          </tr>
-        ))}
-      </Table>
+          {adding ? (
+            <div className="rounded-lg border border-slate-200 p-3">
+              <QuestionForm
+                name="New question"
+                draft={adding}
+                topics={list.topics}
+                busy={busy}
+                onChange={setAdding}
+                onSave={() => add(adding)}
+                onCancel={() => setAdding(null)}
+              />
+            </div>
+          ) : null}
 
-      <h3 className="text-sm font-black text-slate-900">Arrivals per hour</h3>
-      {overview.arrivals.length ? (
-        <ul className="space-y-1">
-          {[...overview.arrivals].reverse().map((h) => (
-            <li key={h.at}>
-              <button
-                type="button"
-                className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-slate-50 disabled:opacity-50"
-                disabled={busy}
-                onClick={() => pickHour(h.at)}
-              >
-                <span className="w-32 shrink-0 text-sm text-slate-900">{hour(h.at)}</span>
-                <span className="flex-1">
-                  <span className={`block h-3 rounded bg-indigo-500 ${BAR_WIDTHS[Math.ceil(((h.ok + h.dropped) / busiest) * 12) - 1]}`} />
-                </span>
-                <span className="w-28 shrink-0 text-right text-sm text-slate-900">
-                  {number(h.ok + h.dropped)}{h.dropped ? ` (${number(h.dropped)} dropped)` : ""}
-                </span>
+          <div className="overflow-x-auto rounded-lg border border-slate-200">
+            <table className="w-full">
+              <thead>
+                <tr>{COLUMNS.map((c) => <th key={c} className={head}>{c}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {list.questions.map((q) =>
+                  editing?.id === q.id ? (
+                    <tr key={q.id}>
+                      <td className={cell} colSpan={COLUMNS.length}>
+                        <QuestionForm
+                          name={`Edit ${q.id}`}
+                          draft={editing.draft}
+                          topics={list.topics}
+                          busy={busy}
+                          onChange={(draft) => setEditing({ id: q.id, draft })}
+                          onSave={() => edit(q.id, editing.draft, q.ask)}
+                          onCancel={() => setEditing(null)}
+                        />
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={q.id}>
+                      <td className={`${cell} min-w-[16rem]`}>{q.question}</td>
+                      <td className={cell}>{q.topic}</td>
+                      <td className={cell}>{q.style === "spicy" ? "Yes" : ""}</td>
+                      <td className={cell}>
+                        <button
+                          type="button"
+                          aria-label={`${q.id} on`}
+                          aria-pressed={q.ask}
+                          className={q.ask ? primary : button}
+                          disabled={busy}
+                          onClick={() => edit(q.id, draftOf(q), !q.ask)}
+                        >
+                          {q.ask ? "On" : "Off"}
+                        </button>
+                      </td>
+                      <td className={`${cell} whitespace-nowrap`}>
+                        <div className="flex gap-2">
+                          <button type="button" className={button} disabled={busy} onClick={() => setEditing({ id: q.id, draft: draftOf(q) })}>
+                            Edit
+                          </button>
+                          <button type="button" className={button} disabled={busy} onClick={() => remove(q)}>
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {list.questions.length ? (
+            <div className="flex items-center gap-3">
+              <button type="button" className={button} disabled={busy || query.page <= 1} onClick={() => show({ ...query, page: query.page - 1 })}>
+                Back
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-slate-900">None in 48 hours.</p>
+              <p className="text-sm text-slate-600">{query.page} of {pages}</p>
+              <button type="button" className={button} disabled={busy || query.page >= pages} onClick={() => show({ ...query, page: query.page + 1 })}>
+                Next
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-900">None.</p>
+          )}
+        </>
       )}
-
-      <div role="group" aria-label="By arrival time" className="flex flex-wrap items-end gap-2">
-        <label className="text-caption font-semibold text-slate-600">
-          From
-          <input type="datetime-local" value={from} onChange={(event) => setFrom(event.target.value)} className={`${adminField} block`} />
-        </label>
-        <label className="text-caption font-semibold text-slate-600">
-          To
-          <input type="datetime-local" value={to} onChange={(event) => setTo(event.target.value)} className={`${adminField} block`} />
-        </label>
-        <label className="text-caption font-semibold text-slate-600">
-          Tag
-          <select value={tag} onChange={(event) => setTag(event.target.value)} className={`${adminField} block`}>
-            <option value={ANY_TAG}>Any</option>
-            <option value={NONE_TAG}>{NO_TAG}</option>
-            {overview.sources.filter((s) => s.source !== null).map((s) => (
-              <option key={s.source} value={s.source ?? ""}>{s.source}</option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className={button} disabled={busy || !windowSet} onClick={() => changeArrivals("dropped")}>
-          Drop
-        </button>
-        <button type="button" className={button} disabled={busy || !windowSet} onClick={() => changeArrivals("ok")}>
-          Restore
-        </button>
-      </div>
-
-      <h3 className="text-sm font-black text-slate-900">Chains</h3>
-      <p className="text-sm text-slate-900">
-        {overview.generations.length
-          ? overview.generations.map((g) => `Step ${g.generation}: ${number(g.people)}`).join(" · ")
-          : "None yet."}
-      </p>
-      {overview.chains.length ? (
-        <Table columns={["Started by", "Tag", "Brought in", "Steps"]}>
-          {overview.chains.map((c) => (
-            <tr key={c.code}>
-              <td className={`${cell} font-mono`}>{c.code}</td>
-              <td className={cell}>{c.source ?? NO_TAG}</td>
-              <td className={cell}>{number(c.people)}</td>
-              <td className={cell}>{c.depth}</td>
-            </tr>
-          ))}
-        </Table>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          aria-label="Person’s code"
-          placeholder="Person’s code"
-          maxLength={6}
-          value={code}
-          onChange={(event) => setCode(event.target.value.toUpperCase())}
-          className={`${adminField} max-w-[12rem]`}
-        />
-        <button type="button" className={button} disabled={busy || code.length !== 6} onClick={() => change({ status: "dropped", code }, code)}>
-          Drop
-        </button>
-        <button type="button" className={button} disabled={busy || code.length !== 6} onClick={() => change({ status: "ok", code }, code)}>
-          Restore
-        </button>
-      </div>
-    </section>
+    </div>
   );
 };

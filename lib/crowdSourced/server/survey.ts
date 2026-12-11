@@ -3,9 +3,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
 import { StoreUnavailable, rpc } from "@/lib/crowdSourced/server/store";
-import type {
-  SurveyAdminQuestion, SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
-} from "@/lib/crowdSourced/survey/adminTypes";
+import type { SurveyAdminQuestion, SurveyChain, SurveySource } from "@/lib/crowdSourced/survey/adminTypes";
 import type { SurveyCounts } from "@/lib/crowdSourced/survey/pick";
 import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
@@ -176,38 +174,6 @@ export const readSurveyGroups = async (questionIds: readonly string[]): Promise<
   }
   return groups;
 };
-
-export const readSurveyAnswerPage = async (questionId: string, page: number, pageSize: number): Promise<SurveyAnswerPage> => {
-  const found = await rpc<Omit<SurveyAnswerPage, "pageSize">>("crowd_survey_question_answers", {
-    p_question_id: questionId,
-    p_offset: (page - 1) * pageSize,
-    p_limit: pageSize,
-  });
-  return { ...found, pageSize };
-};
-
-export const writeSurveyStatus = (change: SurveyStatusChange): Promise<{ matched: boolean; changed: number }> =>
-  rpc<{ matched: boolean; changed: number }>("crowd_survey_set_status", {
-    p_status: change.status,
-    p_code: "code" in change ? change.code : null,
-    p_source: "source" in change ? change.source : null,
-    p_by_source: !("code" in change),
-  });
-
-/** Everyone who arrived in a time window (CR3.2). One call, however many people. */
-export const writeSurveyWindowStatus = (change: SurveyWindowChange): Promise<SurveyWindowResult> =>
-  rpc<SurveyWindowResult>("crowd_survey_set_status_window", {
-    p_status: change.status,
-    p_from: change.from,
-    p_to: change.to,
-    p_source: change.anySource ? null : change.source,
-    p_any_source: change.anySource,
-    p_dry_run: change.preview,
-  });
-
-/** Arrivals per hour, for the last `hours`: only the people who arrived then are read. */
-export const readSurveyArrivals = async (hours: number): Promise<SurveyArrivalHour[]> =>
-  (await rpc<SurveyArrivalHour[] | null>("crowd_survey_arrivals", { p_hours: hours })) ?? [];
 
 // ── The questions' admin (docs/crowd-survey-question-admin-plan.md Phase 3; 20261211163736_crowd_survey_questions.sql and
 // 20261211164943_crowd_survey_questions_list.sql). Every write is one function that checks the rules again.

@@ -1253,6 +1253,11 @@ strangers, presence, display and cost.
 
 ## 12. Planning notes for the next agent
 
+- **Survey admin is the question editor only (admin simplification Phase 3, D6, 2026-12-11).** The old panel and its route
+  `/api/admin/crowd-survey` are gone: no tranche view, link tags, arrivals, answers drill-down or dropping a person, tag or
+  time window (F29's bulk drop has no screen now; the `crowd_survey_set_status*` functions stay in the database). Agents
+  read tranche fill and rounds ready with `npm run crowd-sourced:survey-status`. A new question's tranche is set by
+  `lib/crowdSourced/server/surveyQuestions.ts` (highest tranche being asked now); an edit sent with no tranche keeps its own.
 - `SYSTEM_CONTEXT.md` says Claude Haiku grades Category Blitz. At planning time the only Anthropic import in `lib/`
   was `lib/usernameModerator.ts`; the statement looks out of date. Don't copy that design. Grade through `lib/openai/`.
 - `app/privacy/page.tsx` no longer names Anthropic (D40). Setting `ANTHROPIC_USERNAME_MODERATOR_API_KEY` would send

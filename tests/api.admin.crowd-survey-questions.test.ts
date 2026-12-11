@@ -178,6 +178,14 @@ describe("add", () => {
     expect(world.calls.filter((name) => name === "crowd_survey_question_add")).toEqual([]);
   });
 
+  it("with no tranche, goes to the highest tranche being asked now", async () => {
+    const { tranche: _omitted, ...noTranche } = FIELDS;
+    const { status, body } = await add({ ...noTranche, question: "What do you order with no tranche given?" });
+    expect(status).toBe(200);
+    // Nobody has answered yet, so tranche 1 is the one being asked.
+    expect((await row(body.id as string)).tranche).toBe(1);
+  });
+
   it("warns, never blocks, when another question looks like the same one", async () => {
     const twin = (await db().query<{ id: string; question: string }>(
       "select id, question from crowd_survey_questions where id = 'cs-172'",
@@ -196,6 +204,14 @@ describe("edit", () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ ok: true, id: "cs-210" });
     expect(await row("cs-210")).toMatchObject({ question: "Reworded: what do you eat at midnight?", tranche: 3, style: "spicy", answers: 1 });
+  });
+
+  it("with no tranche, keeps the question's own", async () => {
+    const q = await row("cs-217");
+    const { tranche: _omitted, ...rest } = { ...q, question: "Reworded with no tranche sent?" };
+    expect((await edit(rest)).status).toBe(200);
+    expect(await row("cs-217")).toMatchObject({ question: "Reworded with no tranche sent?", tranche: q.tranche });
+    expect((await edit({ ...rest, id: "cs-99999", question: "Nobody has asked this either?" })).status).toBe(404);
   });
 
   it("switches a question off and on; off is gone from the survey at once", async () => {

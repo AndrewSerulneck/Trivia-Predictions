@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { surveyQuestionsFromSheet } from "@/lib/crowdSourced/survey/questions";
@@ -58,11 +58,10 @@ describe("the database", () => {
   });
 });
 
-describe("the admin panel and the export (S4)", () => {
-  it("only an admin reaches them, and only a person's status can change", () => {
-    const route = read("app/api/admin/crowd-survey/route.ts");
-    expect(route.match(/requireAdminAuth\(request\)/g)).toHaveLength(2);
-    expect(containing(/server\/surveyAdmin"/)).toEqual(["app/api/admin/crowd-survey/route.ts"]);
+describe("the status script and the export (S4)", () => {
+  it("only a script reads the status; no route does, and nothing can change a person's status", () => {
+    expect(existsSync("app/api/admin/crowd-survey/route.ts")).toBe(false);
+    expect(containing(/server\/surveyAdmin"/)).toEqual([]);
     expect(containing(/server\/surveyExport"/)).toEqual([]);
     // Nothing the admin side runs can delete or rewrite an answer.
     for (const sql of [ADMIN_MIGRATION, WINDOW_MIGRATION]) {

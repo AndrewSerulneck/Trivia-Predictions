@@ -1,6 +1,6 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–2 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_2_HANDOFF.md`). Next: Phase 3. D12 changed 2026-12-11: no auto-approve; Andrew
+**Status (2026-12-11): Phases 1–3 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_3_HANDOFF.md`). Next: Phase 4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question. Batch A is on `feat/admin-simplification`; not pushed.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -387,3 +387,5 @@ Phase 1 wrote these; later phases add theirs.
 - Live supply: pace ≥ 1.5 × the busiest venue's use per category (D11); runway math only in `lib/liveTriviaRunway.ts`.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
+- Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or
+  dropping. Tranche is set server-side (`surveyQuestions.ts`). Agents use `npm run crowd-sourced:survey-status`.
