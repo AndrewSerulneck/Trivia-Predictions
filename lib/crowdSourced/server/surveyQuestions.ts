@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isStyle, questionProblems, similarQuestions } from "@/lib/crowdSourced/content/questionRules";
+import { isStyle, questionKey, questionProblems, similarQuestions } from "@/lib/crowdSourced/content/questionRules";
 import { countRoundsInGame } from "@/lib/crowdSourced/server/admin";
 import {
   addSurveyQuestion, deleteSurveyQuestion, editSurveyQuestion, forgetSurveyQuestions, listSurveyQuestions,
@@ -13,7 +13,7 @@ import type {
 // The survey questions' admin (docs/crowd-survey-question-admin-plan.md Phase 3; D110–D115): list, add, edit (rewording
 // keeps the answers, D111), switch on or off, and delete with every answer, permanently (D112). Admin-only, through
 // app/api/admin/crowd-survey/questions. The rules are the sheet's (content/questionRules.ts); the database checks the
-// lengths, style and tranche again and refuses an exact duplicate.
+// lengths, style and tranche again and refuses an exact duplicate (the sheet's looser duplicate test runs here first).
 
 export const QUESTIONS_PAGE_SIZE = 50;
 const SEARCH_MAX = 120;
@@ -98,17 +98,27 @@ export const parseQuestionFields = (body: unknown): { ok: true; fields: SurveyQu
   return { ok: true, fields: { ...fields, style: fields.style } };
 };
 
-const similarTo = async (question: string, selfId?: string) =>
-  similarQuestions(question, await readSurveyQuestionTexts(), selfId).map(({ id, question: text }) => ({ id, question: text }));
+type QuestionText = { id: string; question: string };
+
+const similarTo = (question: string, texts: readonly QuestionText[], selfId?: string) =>
+  similarQuestions(question, texts, selfId).map(({ id, question: text }) => ({ id, question: text }));
+
+/** The sheet's own duplicate test (questionKey), so the admin can't save what the board build refuses (CR1.1, F1). */
+const sameAsAnother = (question: string, texts: readonly QuestionText[], selfId?: string): boolean => {
+  const key = questionKey(question);
+  return texts.some((other) => other.id !== selfId && questionKey(other.question) === key);
+};
 
 export const addQuestion = (fields: SurveyQuestionFields, by: string): Promise<QuestionResult<SurveyQuestionSaved>> =>
   guarded(async () => {
+    const texts = await readSurveyQuestionTexts();
+    if (sameAsAnother(fields.question, texts)) return writeRefused("duplicate");
     const saved = await addSurveyQuestion({ ...fields, by });
     if (!saved.ok) return writeRefused(saved.code);
     forgetSurveyQuestions();
     const id = saved.id ?? "";
     console.info("[CrowdSurvey] question-added", { id, by });
-    return { ok: true, value: { id, similar: await similarTo(fields.question, id) } };
+    return { ok: true, value: { id, similar: similarTo(fields.question, texts, id) } };
   });
 
 export const editQuestion = (
@@ -117,11 +127,13 @@ export const editQuestion = (
   by: string,
 ): Promise<QuestionResult<SurveyQuestionSaved>> =>
   guarded(async () => {
+    const texts = await readSurveyQuestionTexts();
+    if (sameAsAnother(fields.question, texts, id)) return writeRefused("duplicate");
     const saved = await editSurveyQuestion({ id, ...fields, by });
     if (!saved.ok) return writeRefused(saved.code);
     forgetSurveyQuestions();
     console.info("[CrowdSurvey] question-edited", { id, ask: fields.ask, by });
-    return { ok: true, value: { id, similar: await similarTo(fields.question, id) } };
+    return { ok: true, value: { id, similar: similarTo(fields.question, texts, id) } };
   });
 
 /**

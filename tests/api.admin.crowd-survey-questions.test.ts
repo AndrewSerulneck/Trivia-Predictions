@@ -217,6 +217,22 @@ describe("edit", () => {
   });
 });
 
+// CR1.1 (F1): the admin refuses what the sheet's build would call "question is already in the sheet" (questionKey),
+// not only an exact lower-case match; a question's own text with a full stop is still itself.
+describe("duplicates by the sheet's key", () => {
+  it("refuses another question's text with punctuation; an edit of itself passes", async () => {
+    const q = await row("cs-214");
+    const before = world.calls.length;
+    const { status, body } = await add({ ...FIELDS, question: `${q.question.replace(/\?$/, "")}.` });
+    expect(status).toBe(409);
+    expect(body).toEqual({ ok: false, error: "Already a question." });
+    expect(world.calls.slice(before)).not.toContain("crowd_survey_question_add");
+    const other = await row("cs-215");
+    expect((await edit({ ...q, question: `${other.question.replace(/\?$/, "")}!` })).body).toEqual({ ok: false, error: "Already a question." });
+    expect((await edit({ ...q, question: `${q.question.replace(/\?$/, "")}.` })).status).toBe(200);
+  });
+});
+
 describe("delete (D112)", () => {
   it("refuses a stale count, then deletes the question and every answer, and the id never returns", async () => {
     await answerFrom("cs-214", "Tacos");
