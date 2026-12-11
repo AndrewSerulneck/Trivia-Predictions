@@ -5,6 +5,7 @@ import { readSheet } from "@/lib/crowdSourced/content/boards";
 import { formatCsv } from "@/lib/crowdSourced/content/csv";
 import { readRawTable } from "@/lib/crowdSourced/content/raw";
 import type { SurveyAnswerPage, SurveyOverview, SurveyQuestionProgress, SurveyRoundsReady } from "@/lib/crowdSourced/survey/adminTypes";
+import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 
 // The survey's admin route and export on the real SQL (PGlite). Nothing here contacts Supabase.
 // docs/crowd-sourced-plan.md §13, S4.
@@ -54,7 +55,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 const { GET, POST } = await import("@/app/api/admin/crowd-survey/route");
-const { SURVEY_QUESTIONS, newShareCode } = await import("@/lib/crowdSourced/server/survey");
+const { newShareCode } = await import("@/lib/crowdSourced/server/survey");
 const { exportSurvey } = await import("@/lib/crowdSourced/server/surveyExport");
 
 const db = (): PGlite => world.db as PGlite;
@@ -68,8 +69,11 @@ const change = async (body: unknown) => {
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 };
 
-const [first, second] = SURVEY_QUESTIONS.filter((q) => q.tranche === 1);
-const later = SURVEY_QUESTIONS.find((q) => q.tranche === 2)!;
+// The asked questions, as the migration seeds them (read in beforeAll).
+let SURVEY_QUESTIONS: SurveyQuestion[] = [];
+let first: SurveyQuestion;
+let second: SurveyQuestion;
+let later: SurveyQuestion;
 const codes = new Map<number, string>();
 
 /** A new person, arriving by `source` or by `from`'s link. */
@@ -105,6 +109,11 @@ const sixPeople = async (): Promise<void> => {
 beforeAll(async () => {
   world.db = new PGlite();
   await sql.setup(db());
+  SURVEY_QUESTIONS = (await db().query<SurveyQuestion>(
+    "select id, question, style, tranche from crowd_survey_questions where ask order by position, id",
+  )).rows;
+  [first, second] = SURVEY_QUESTIONS.filter((q) => q.tranche === 1);
+  later = SURVEY_QUESTIONS.find((q) => q.tranche === 2)!;
 });
 afterAll(async () => {
   await db().close();
@@ -173,6 +182,17 @@ describe("what it shows", () => {
     expect(await read<SurveyRoundsReady>("?ready=1", "ready")).toEqual({
       standard: first.style === "standard" ? 1 : 0, spicy: first.style === "spicy" ? 1 : 0, needed: 40,
     });
+  });
+
+  it("still shows an Off question's answers and counts its round (D111, D112)", async () => {
+    await sixPeople();
+    await db().query("update crowd_survey_questions set ask = false where id = $1", [first.id]);
+    expect(await read<SurveyAnswerPage>(`?question=${first.id}&page=1`, "answers")).toMatchObject({ total: 6 });
+    expect((await get("?question=cs-999999")).status).toBe(404);
+    expect(await read<SurveyRoundsReady>("?ready=1", "ready")).toEqual({
+      standard: first.style === "standard" ? 1 : 0, spicy: first.style === "spicy" ? 1 : 0, needed: 40,
+    });
+    await db().query("update crowd_survey_questions set ask = true where id = $1", [first.id]);
   });
 
   it("never asks the database for more than 50 questions at once, nor for the ones too empty to matter", async () => {

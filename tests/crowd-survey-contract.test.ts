@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { serializeSurveyQuestions, surveyQuestionsFromSheet } from "@/lib/crowdSourced/survey/questions";
+import { surveyQuestionsFromSheet } from "@/lib/crowdSourced/survey/questions";
 
 // How the survey page's back end is wired (docs/crowd-sourced-plan.md S1). Behaviour: tests/api.ask.test.ts.
 const read = (file: string): string => readFileSync(file, "utf8");
@@ -14,18 +14,29 @@ const containing = (pattern: RegExp): string[] => code.filter((f) => pattern.tes
 const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
 const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_admin.sql");
 const WINDOW_MIGRATION = read("supabase/migrations/20261205200000_crowd_survey_window.sql");
+const QUESTIONS_MIGRATION = read("supabase/migrations/20261211163736_crowd_survey_questions.sql");
+const QUESTIONS_LIST_MIGRATION = read("supabase/migrations/20261211164943_crowd_survey_questions_list.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
   ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
   "lib/crowdSourced/server/survey.ts", "lib/crowdSourced/server/surveyHttp.ts", "lib/crowdSourced/server/surveyService.ts",
 ];
 
-describe("the published questions", () => {
-  it("are exactly what the sheet gives: an edit that isn't published fails here (npm run crowd-sourced:survey-questions)", () => {
+describe("the questions (D110: in the database since docs/crowd-survey-question-admin-plan.md Phase 2)", () => {
+  it("the sheet, the game builder's copy, still reads without a problem", () => {
     const built = surveyQuestionsFromSheet(read("data/crowd-sourced/starter-questions.csv"));
     expect(built.problems).toEqual([]);
-    expect(read("data/crowd-sourced/survey-questions.json")).toBe(serializeSurveyQuestions(built.questions));
     expect(built.questions.length).toBeGreaterThan(0);
+  });
+
+  it("the live survey reads them from the database only, never a file", () => {
+    expect(read("lib/crowdSourced/server/survey.ts")).not.toMatch(/data\/crowd-sourced|readFileSync|\.json["']/);
+    expect(containing(/["'`]crowd_survey_questions_read["'`]/)).toEqual(["lib/crowdSourced/server/survey.ts"]);
+  });
+
+  it("the seed holds every row and the highest id, and the answers belong to a question", () => {
+    expect(QUESTIONS_MIGRATION).toMatch(/insert into public\.crowd_survey_questions_meta \(version, last_id\) values \(1, \d+\);/);
+    expect(QUESTIONS_MIGRATION).toMatch(/references public\.crowd_survey_questions \(id\) on delete cascade[^]*references public\.crowd_survey_questions \(id\) on delete cascade/);
   });
 });
 
@@ -39,7 +50,9 @@ describe("the database", () => {
   });
 
   it("keeps nothing that names a person, and nothing for the browser", () => {
-    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}`.replace(/--.*$/gm, "");
+    // The questions migration's seed is question text; only its statements are checked.
+    const questionsSql = QUESTIONS_MIGRATION.replace(/-- seed:begin[^]*-- seed:end/, "");
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}${questionsSql}${QUESTIONS_LIST_MIGRATION}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
     expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
   });
@@ -55,6 +68,28 @@ describe("the admin panel and the export (S4)", () => {
     for (const sql of [ADMIN_MIGRATION, WINDOW_MIGRATION]) {
       expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
     }
+  });
+
+  // docs/crowd-survey-question-admin-plan.md Phase 3: the questions' admin, the one place a question is deleted (D112).
+  it("the questions' admin: every method is an admin's, and a delete always checks the count shown", () => {
+    const route = read("app/api/admin/crowd-survey/questions/route.ts");
+    const methods = [...route.matchAll(/export async function (\w+)\(request: Request\) \{\n  const \{[^}]*\} = await admin\(request\);\n  if \(denied\) return denied;/g)];
+    expect(methods.map((m) => m[1])).toEqual(["GET", "POST", "PATCH", "DELETE"]);
+    expect(route.match(/export (async function|const) /g)).toHaveLength(5); // the four, and `dynamic`
+    expect(route).toContain("requireAdminAuth(request)");
+    expect(containing(/server\/surveyQuestions"/)).toEqual(["app/api/admin/crowd-survey/questions/route.ts"]);
+    const server = read("lib/crowdSourced/server/survey.ts");
+    expect(server).toMatch(/rpc<SurveyQuestionDelete>\("crowd_survey_question_delete", \{ p_id: id, p_expected_answers: expectedAnswers \}\)/);
+    expect(server).toMatch(/deleteSurveyQuestion = \(id: string, expectedAnswers: number\)/);
+    expect(QUESTIONS_LIST_MIGRATION.replace(/--.*$/gm, "")).not.toMatch(/\b(insert|update|delete|truncate|alter|create table|grant select)\b/i);
+  });
+
+  it("the sheet is written only by survey-pull, and only the question columns", () => {
+    const pull = read("scripts/crowd-survey-pull.cjs");
+    expect(pull).toMatch(/writeFileSync\(SHEET, sheet\.text\)/);
+    expect(pull).not.toMatch(/rpc\(|\.insert\(|\.update\(|\.delete\(/);
+    expect(read("lib/crowdSourced/content/sheetSync.ts")).toMatch(/QUESTION_COLUMNS = \["question", "topic", "style", "tranche", "ask"\]/);
+    expect(containing(/["'`]crowd_survey_\w+["'`]/)).toEqual(["lib/crowdSourced/server/survey.ts"]);
   });
 
   it("never writes the sheet", () => {

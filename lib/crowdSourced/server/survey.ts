@@ -1,26 +1,70 @@
 import "server-only";
 
 import { randomInt } from "node:crypto";
-import publishedQuestions from "@/data/crowd-sourced/survey-questions.json";
 import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
-import { rpc } from "@/lib/crowdSourced/server/store";
+import { StoreUnavailable, rpc } from "@/lib/crowdSourced/server/store";
 import type {
-  SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
+  SurveyAdminQuestion, SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
 } from "@/lib/crowdSourced/survey/adminTypes";
 import type { SurveyCounts } from "@/lib/crowdSourced/survey/pick";
 import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 
 // The survey page's only database access (docs/crowd-sourced-plan.md S1, S4). Every call is one function in
-// 20261205160000_crowd_survey.sql, 20261205180000_crowd_survey_admin.sql or 20261205200000_crowd_survey_window.sql;
-// nothing here decides anything. The questions
-// come only from the sheet, through survey-questions.json (`npm run crowd-sourced:survey-questions`); this is the one
-// file that reads it.
+// 20261205160000_crowd_survey.sql, 20261205180000_crowd_survey_admin.sql, 20261205200000_crowd_survey_window.sql or
+// 20261211163736_crowd_survey_questions.sql; nothing here decides anything. The questions come only from
+// crowd_survey_questions (D110), and this is the one file that reads them.
 
-export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = publishedQuestions as SurveyQuestion[];
+interface QuestionsRead { version: number; questions?: SurveyQuestion[] }
+interface LoadedQuestions { version: number; list: readonly SurveyQuestion[]; byId: Map<string, SurveyQuestion>; at: number }
 
-const BY_ID = new Map(SURVEY_QUESTIONS.map((q) => [q.id, q]));
-export const surveyQuestion = (id: string): SurveyQuestion | null => BY_ID.get(id) ?? null;
+let questions: LoadedQuestions | null = null;
+let loadingQuestions: Promise<LoadedQuestions> | null = null;
+// Bumped by every forget: a read started before one is never kept (CR1.2, F2).
+let generation = 0;
+
+/** One version check against the list this read started with; a version-only reply it can't use reads the list. */
+const readQuestions = async (known: LoadedQuestions | null): Promise<LoadedQuestions> => {
+  const read = await rpc<QuestionsRead | null>("crowd_survey_questions_read", { p_version: known?.version ?? null });
+  const list = read?.questions ?? (read && known?.version === read.version ? known.list : null);
+  if (read && list) return { version: read.version, list, byId: new Map(list.map((q) => [q.id, q])), at: Date.now() };
+  if (read && known) return readQuestions(null);
+  throw new StoreUnavailable("crowd_survey_questions_read");
+};
+
+/**
+ * The asked questions, in order. The version is checked at most once a minute per server instance, shared by everyone
+ * asking meanwhile, and the list is read again only after an edit changed it. If the database can't answer, this
+ * throws (the routes' 503).
+ */
+const loadQuestions = async (now: number): Promise<LoadedQuestions> => {
+  if (questions && now - questions.at < RULES.questionsCacheMs) return questions;
+  if (loadingQuestions) return loadingQuestions;
+  const started = generation;
+  const loading: Promise<LoadedQuestions> = readQuestions(questions)
+    .then((loaded) => {
+      if (generation === started) questions = loaded;
+      return loaded;
+    })
+    .finally(() => {
+      if (loadingQuestions === loading) loadingQuestions = null;
+    });
+  loadingQuestions = loading;
+  return loading;
+};
+
+export const readSurveyQuestions = async (now = Date.now()): Promise<readonly SurveyQuestion[]> => (await loadQuestions(now)).list;
+
+/** An asked question, or null. */
+export const findSurveyQuestion = async (id: string, now = Date.now()): Promise<SurveyQuestion | null> =>
+  (await loadQuestions(now)).byId.get(id) ?? null;
+
+/** Forget the questions: after an admin's write, so this instance shows it at once (others within a minute); and tests. */
+export const forgetSurveyQuestions = (): void => {
+  generation += 1;
+  questions = null;
+  loadingQuestions = null;
+};
 
 let cached: { at: number; counts: SurveyCounts } | null = null;
 let reading: Promise<SurveyCounts> | null = null;
@@ -77,7 +121,7 @@ export const findRespondent = async (
 export type SavedAnswer =
   | { status: "saved" | "repeat"; skipped: true }
   | { status: "saved" | "repeat"; skipped?: false; same: number; total: number }
-  | { status: "too_fast" | "limited" | "unknown" };
+  | { status: "too_fast" | "limited" | "unknown" | "unknown_question" };
 
 export const saveAnswer = async (input: {
   hash: string;
@@ -164,3 +208,58 @@ export const writeSurveyWindowStatus = (change: SurveyWindowChange): Promise<Sur
 /** Arrivals per hour, for the last `hours`: only the people who arrived then are read. */
 export const readSurveyArrivals = async (hours: number): Promise<SurveyArrivalHour[]> =>
   (await rpc<SurveyArrivalHour[] | null>("crowd_survey_arrivals", { p_hours: hours })) ?? [];
+
+// ── The questions' admin (docs/crowd-survey-question-admin-plan.md Phase 3; 20261211163736_crowd_survey_questions.sql and
+// 20261211164943_crowd_survey_questions_list.sql). Every write is one function that checks the rules again.
+
+export interface SurveyQuestionListPage {
+  total: number;
+  questions: Omit<SurveyAdminQuestion, "inGame">[];
+  topics: string[];
+  tranches: number[];
+}
+
+export const listSurveyQuestions = (filter: { tranche: number | null; search: string | null; offset: number; limit: number }) =>
+  rpc<SurveyQuestionListPage>("crowd_survey_questions_list", {
+    p_tranche: filter.tranche,
+    p_search: filter.search,
+    p_offset: filter.offset,
+    p_limit: filter.limit,
+  });
+
+/** Every question's id and text, asked or off. */
+export const readSurveyQuestionTexts = async (): Promise<{ id: string; question: string }[]> =>
+  (await rpc<{ id: string; question: string }[] | null>("crowd_survey_question_texts", {})) ?? [];
+
+export type SurveyQuestionWrite = { ok: true; id?: string } | { ok: false; code: "invalid" | "duplicate" | "not_found" };
+
+export const addSurveyQuestion = (fields: { question: string; topic: string; style: string; tranche: number; by: string }) =>
+  rpc<SurveyQuestionWrite>("crowd_survey_question_add", {
+    p_question: fields.question,
+    p_topic: fields.topic,
+    p_style: fields.style,
+    p_tranche: fields.tranche,
+    p_by: fields.by,
+  });
+
+export const editSurveyQuestion = (fields: {
+  id: string; question: string; topic: string; style: string; tranche: number; ask: boolean; by: string;
+}) =>
+  rpc<SurveyQuestionWrite>("crowd_survey_question_edit", {
+    p_id: fields.id,
+    p_question: fields.question,
+    p_topic: fields.topic,
+    p_style: fields.style,
+    p_tranche: fields.tranche,
+    p_ask: fields.ask,
+    p_by: fields.by,
+  });
+
+export type SurveyQuestionDelete =
+  | { ok: true; answers: number; people: number }
+  | { ok: false; code: "answers_changed"; answers: number }
+  | { ok: false; code: "not_found" };
+
+/** Permanent, with every answer to it (D112). `expectedAnswers` is the count the admin was shown; never null here. */
+export const deleteSurveyQuestion = (id: string, expectedAnswers: number) =>
+  rpc<SurveyQuestionDelete>("crowd_survey_question_delete", { p_id: id, p_expected_answers: expectedAnswers });

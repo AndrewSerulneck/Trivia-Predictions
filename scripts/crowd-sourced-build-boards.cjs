@@ -25,7 +25,8 @@
  * set, so running it again gives the same boards. Only full tranches go in, unless --tranches names them:
  *   npm run crowd-sourced:build -- --survey=data/crowd-sourced/raw/survey-latest.csv [--tranches=1,2] [--write]
  *   A tranche whose survey rounds are already in boards.json stays in, full or not. --write never removes a survey
- *   round unless --allow-removed is added.
+ *   round unless --allow-removed is added. A survey round whose question was deleted in the admin (no row in the
+ *   sheet at all) is kept unchanged.
  *   (--survey works with crowd-sourced:status and crowd-sourced:suggest too)
  *
  * boards.json → the database the game plays from (production; ask Andrew before --write):
@@ -42,7 +43,7 @@ const { groupAnswers, parseGroupings } = require("@/lib/crowdSourced/content/gro
 const { normalizeAnswer } = require("@/lib/crowdSourced/content/normalize");
 const { mergeRaw, proposeSheet, readRawList, readRawTable } = require("@/lib/crowdSourced/content/raw");
 const { SUGGEST_MODEL, runSuggestions, suggestPlan } = require("@/lib/crowdSourced/content/suggest");
-const { addSurvey, fromSurvey } = require("@/lib/crowdSourced/content/survey");
+const { addSurvey, fromSurvey, keepDeletedRounds } = require("@/lib/crowdSourced/content/survey");
 const { trancheStates } = require("@/lib/crowdSourced/survey/pick");
 const { SURVEY_RULES: RULES } = require("@/lib/crowdSourced/survey/rules");
 const { surveyQuestionsFromSheet } = require("@/lib/crowdSourced/survey/questions");
@@ -224,7 +225,10 @@ const main = async () => {
   for (const warning of build.warnings) console.log(warning);
   if (args.status) return;
 
-  const changes = boardChanges(published, build.boards);
+  // A survey round whose question was deleted in the admin stays in the game unchanged (D112).
+  const { boards, kept } = keepDeletedRounds(published, build.boards, sheet.rows.map((r) => r.id));
+  if (kept.length) console.log(`kept (question deleted): ${kept.join(", ")}`);
+  const changes = boardChanges(published, boards);
   for (const [name, ids] of Object.entries(changes)) if (ids.length) console.log(`${name}: ${ids.join(", ")}`);
   if (!args.write) console.log("Dry run. Read every board above, then add --write to publish boards.json.");
   else {
@@ -238,8 +242,8 @@ const main = async () => {
     if (removed.length) {
       throw new Error(`Nothing was written: ${removed.length} survey round(s) would leave the game: ${removed.map((b) => b.id).join(", ")}. Add --allow-removed if they should.`);
     }
-    fs.writeFileSync(boardsPath, serializeBoards(build.boards));
-    console.log(`Saved ${build.boards.length} board(s) to ${boardsPath}.`);
+    fs.writeFileSync(boardsPath, serializeBoards(boards));
+    console.log(`Saved ${boards.length} board(s) to ${boardsPath}.`);
   }
 };
 

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { checkBotId } from "botid/server";
 import { checkContent } from "@/lib/crowdSourced/content/contentLine";
 import { normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
-import { SURVEY_QUESTIONS, findRespondent, newShareCode, readSurveyCounts, saveAnswer } from "@/lib/crowdSourced/server/survey";
+import { findRespondent, newShareCode, readSurveyCounts, readSurveyQuestions, saveAnswer } from "@/lib/crowdSourced/server/survey";
 import {
   type SurveyRequest, cleanCode, cleanQuestionId, cleanSource, cookieValue, isHoneypot, newCookieValue, readSitting, respond,
   respondentHash, signSitting,
@@ -22,8 +22,8 @@ import { type RateLimitBucket, rateLimit } from "@/lib/rateLimit";
 export interface ServedQuestion { id: string; question: string }
 
 const serve = async (key: string, hash: string, done: readonly string[], now: number): Promise<{ questions: ServedQuestion[]; sitting: string }> => {
-  const counts = await readSurveyCounts(now);
-  const picked = pickSitting({ questions: SURVEY_QUESTIONS, counts, done: new Set(done), seed: randomBytes(4).readUInt32BE(0) });
+  const [questions, counts] = await Promise.all([readSurveyQuestions(now), readSurveyCounts(now)]);
+  const picked = pickSitting({ questions, counts, done: new Set(done), seed: randomBytes(4).readUInt32BE(0) });
   const ids = picked.map((q) => q.id);
   return { questions: picked.map((q) => ({ id: q.id, question: q.question })), sitting: ids.length ? signSitting(key, hash, now, ids) : "" };
 };
@@ -120,6 +120,9 @@ export const answerSurvey = async (request: Request, { body, key, now }: SurveyR
   switch (saved.status) {
     case "unknown":
       return respond(401, { ok: false, code: "start" });
+    case "unknown_question":
+      // Deleted or switched off in /admin while it was on this person's screen (D112).
+      return respond(400, { ok: false, code: "unknown_question" });
     case "limited":
       return respond(429, { ok: false, code: "limited" });
     case "too_fast":

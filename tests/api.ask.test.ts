@@ -12,7 +12,11 @@ const sql = require("../scripts/test-crowd-survey-sql.cjs") as {
 };
 
 // `claims`: the limiter's ledger, rows per hashed address and bucket. Windows don't expire here.
-const world = { db: null as PGlite | null, limited: false, calls: [] as string[], claims: new Map<string, number>() };
+// `reads`: what crowd_survey_questions_read sent back; `questionsDown`: that call fails.
+const world = {
+  db: null as PGlite | null, limited: false, calls: [] as string[], claims: new Map<string, number>(),
+  reads: [] as { version: number; questions?: unknown[] }[], questionsDown: false,
+};
 
 vi.mock("server-only", () => ({}));
 // BotID (CR3.1, F33): human unless a test says otherwise.
@@ -34,8 +38,10 @@ vi.mock("@/lib/supabaseAdmin", () => ({
         if (allowed) world.claims.set(hash, used + 1);
         return { data: [{ allowed, retry_after_seconds: allowed ? 0 : 30 }], error: null };
       }
+      if (name === "crowd_survey_questions_read" && world.questionsDown) return { data: null, error: { message: "down", code: "XX000" } };
       try {
         const data = await sql.call(world.db as PGlite, name, JSON.parse(JSON.stringify(args)) as Record<string, unknown>);
+        if (name === "crowd_survey_questions_read") world.reads.push(JSON.parse(JSON.stringify(data)));
         return { data: JSON.parse(JSON.stringify(data)), error: null };
       } catch (error) {
         return { data: null, error: { message: String(error), code: "XX000" } };
@@ -47,7 +53,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 const { POST: start } = await import("@/app/api/ask/start/route");
 const { POST: answerRoute } = await import("@/app/api/ask/answer/route");
 const { POST: next } = await import("@/app/api/ask/next/route");
-const { forgetSurveyCounts, SURVEY_QUESTIONS } = await import("@/lib/crowdSourced/server/survey");
+const { forgetSurveyCounts, forgetSurveyQuestions, readSurveyQuestions } = await import("@/lib/crowdSourced/server/survey");
 const { hashRequesterIp } = await import("@/lib/rateLimit");
 
 let clock = Date.parse("2026-12-10T20:00:00Z");
@@ -97,7 +103,10 @@ beforeEach(async () => {
   world.limited = false;
   world.calls = [];
   world.claims.clear();
+  world.reads = [];
+  world.questionsDown = false;
   forgetSurveyCounts();
+  forgetSurveyQuestions();
   await world.db?.exec("truncate crowd_survey_answers, crowd_survey_progress, crowd_survey_respondents");
 });
 afterEach(() => {
@@ -316,7 +325,7 @@ describe("answer", () => {
     const a = await newPerson();
     const b = await newPerson();
     await tick(2000);
-    const unserved = SURVEY_QUESTIONS.find((q) => !a.served.questions.some((s) => s.id === q.id))?.id;
+    const unserved = (await readSurveyQuestions()).find((q) => !a.served.questions.some((s) => s.id === q.id))?.id;
     expect((await answer(a.cookie, a.served.sitting, unserved ?? "", "Hi")).body).toEqual({ ok: false, code: "unknown_question" });
     expect((await answer(a.cookie, a.served.sitting, "cs-99999", "Hi")).body).toEqual({ ok: false, code: "unknown_question" });
     expect((await answer(a.cookie, a.served.sitting, "__proto__", "Hi")).body).toEqual({ ok: false, code: "unknown_question" });
@@ -350,9 +359,11 @@ describe("answer", () => {
     const a = await newPerson();
     const [{ respondent_hash: hash }] = await rows<{ respondent_hash: string }>("select respondent_hash from crowd_survey_respondents");
     await world.db?.query(
+      // Real ids (the answers' foreign key), never one served here.
       `insert into crowd_survey_answers (question_id, respondent_hash, skipped, created_at)
-       select 'cs-9' || lpad(n::text, 4, '0'), $1, true, public.test_now() - interval '2 seconds' from generate_series(1, 30) n`,
-      [hash],
+       select id, $1, true, public.test_now() - interval '2 seconds'
+       from crowd_survey_questions where id <> all ($2) order by position limit 30`,
+      [hash, a.served.questions.map((q) => q.id)],
     );
     await tick(2000);
     expect(await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "Hi")).toEqual({ status: 429, body: { ok: false, code: "limited" } });
@@ -360,8 +371,9 @@ describe("answer", () => {
     expect((await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "Hi")).status).toBe(200);
     await world.db?.query(
       `insert into crowd_survey_answers (question_id, respondent_hash, skipped, created_at)
-       select 'cs-8' || lpad(n::text, 4, '0'), $1, true, public.test_now() - interval '2 hours' from generate_series(1, 200) n`,
-      [hash],
+       select id, $1, true, public.test_now() - interval '2 hours'
+       from crowd_survey_questions where id <> all ($2) order by position offset 30 limit 200`,
+      [hash, a.served.questions.map((q) => q.id)],
     );
     expect((await answer(a.cookie, a.served.sitting, a.served.questions[1].id, "Hi")).status).toBe(429);
   });
@@ -407,6 +419,58 @@ describe("next", () => {
     clock += 61_000;
     await next(post({}, a.cookie));
     expect(world.calls.filter((c) => c === "crowd_survey_counts")).toHaveLength(1);
+  });
+});
+
+describe("questions from the database (docs/crowd-survey-question-admin-plan.md Phase 2, D110)", () => {
+  const edit = (id: string, change: { question?: string; ask?: boolean }) =>
+    rows<{ question: string; topic: string; style: string; tranche: number }>(
+      "select question, topic, style, tranche from crowd_survey_questions where id = $1", [id],
+    ).then(([q]) => sql.call(world.db as PGlite, "crowd_survey_question_edit", {
+      p_id: id, p_question: change.question ?? q.question, p_topic: q.topic, p_style: q.style, p_tranche: q.tranche,
+      p_ask: change.ask ?? true, p_by: "test",
+    }));
+
+  it("checks the version at most once a minute per server, and reads the list again only after an edit", async () => {
+    const a = await newPerson();
+    await next(post({}, a.cookie));
+    expect(world.reads).toHaveLength(1);
+    expect(world.reads[0].questions?.length).toBeGreaterThan(100);
+    clock += 61_000;
+    await next(post({}, a.cookie));
+    expect(world.reads).toHaveLength(2);
+    expect(world.reads[1], "no edit, no list").toEqual({ version: world.reads[0].version });
+
+    const id = a.served.questions[0].id;
+    await edit(id, { question: "A reworded question for this test?" });
+    await next(post({}, a.cookie));
+    expect(world.reads).toHaveLength(2);
+    clock += 61_000;
+    expect((await readSurveyQuestions()).find((q) => q.id === id)?.question).toBe("A reworded question for this test?");
+    expect(world.reads[2].version).toBe(world.reads[0].version + 1);
+    await edit(id, { question: a.served.questions[0].question });
+  });
+
+  it("a question switched off or deleted while on screen is refused, and nothing is saved", async () => {
+    const a = await newPerson();
+    await tick(2000);
+    const [off, gone] = a.served.questions;
+    await edit(off.id, { ask: false });
+    expect(await answer(a.cookie, a.served.sitting, off.id, "Beer")).toEqual({ status: 400, body: { ok: false, code: "unknown_question" } });
+    await sql.call(world.db as PGlite, "crowd_survey_question_delete", { p_id: gone.id, p_expected_answers: null });
+    expect(await answer(a.cookie, a.served.sitting, gone.id, null)).toEqual({ status: 400, body: { ok: false, code: "unknown_question" } });
+    expect(await rows("select * from crowd_survey_answers")).toEqual([]);
+    // Switched off: never served again. (The deleted one is gone from the database for the rest of this file.)
+    clock += 61_000;
+    expect((await readSurveyQuestions()).some((q) => q.id === off.id || q.id === gone.id)).toBe(false);
+    await edit(off.id, { ask: true });
+  });
+
+  it("can't read the questions: 503, and the next request tries again", async () => {
+    world.questionsDown = true;
+    expect((await start(post({ adult: true }))).status).toBe(503);
+    world.questionsDown = false;
+    expect((await start(post({ adult: true }))).status).toBe(200);
   });
 });
 

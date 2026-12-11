@@ -4,9 +4,10 @@ import { LAUNCH_BOARDS, type SheetRow, buildBoards } from "@/lib/crowdSourced/co
 import { addSurvey, rawFromGroups } from "@/lib/crowdSourced/content/survey";
 import { isCrowdSurveyEnabled } from "@/lib/crowdSourced/flags";
 import { type AdminResult, countRoundsInGame } from "@/lib/crowdSourced/server/admin";
+import { readAllSurveyQuestions } from "@/lib/crowdSourced/server/surveySheet";
 import {
-  SURVEY_QUESTIONS, readSurveyAnswerPage, readSurveyArrivals, readSurveyCountsNow, readSurveyGroups, readSurveyTotals,
-  surveyQuestion, writeSurveyStatus, writeSurveyWindowStatus,
+  readSurveyAnswerPage, readSurveyArrivals, readSurveyCountsNow, readSurveyGroups, readSurveyQuestionTexts, readSurveyQuestions,
+  readSurveyTotals, writeSurveyStatus, writeSurveyWindowStatus,
 } from "@/lib/crowdSourced/server/survey";
 import type {
   SurveyAnswerPage, SurveyOverview, SurveyQuestionProgress, SurveyRoundsReady, SurveyStatusChange, SurveyTranche,
@@ -33,15 +34,15 @@ const guarded = async <T>(work: () => Promise<AdminResult<T>>): Promise<AdminRes
 const value = <T>(result: T): AdminResult<T> => ({ ok: true, value: result });
 
 const progressNow = async (nowMs: number) => {
-  const [counts, totals] = await Promise.all([readSurveyCountsNow(), readSurveyTotals()]);
+  const [questions, counts, totals] = await Promise.all([readSurveyQuestions(nowMs), readSurveyCountsNow(), readSurveyTotals()]);
   const pace = { recent: totals.recent, firstAtMs: totals.firstAt ? Date.parse(totals.firstAt) : null, nowMs };
-  return { counts, totals, tranches: trancheProgress(SURVEY_QUESTIONS, counts, pace) };
+  return { questions, counts, totals, tranches: trancheProgress(questions, counts, pace) };
 };
 
 export const getSurveyOverview = (nowMs = Date.now()): Promise<AdminResult<SurveyOverview>> =>
   guarded(async () => {
-    const [{ totals, tranches }, arrivals] = await Promise.all([progressNow(nowMs), readSurveyArrivals(RULES.arrivalsHours)]);
-    const idsOf = (tranche: number): string[] => SURVEY_QUESTIONS.filter((q) => q.tranche === tranche).map((q) => q.id);
+    const [{ questions, totals, tranches }, arrivals] = await Promise.all([progressNow(nowMs), readSurveyArrivals(RULES.arrivalsHours)]);
+    const idsOf = (tranche: number): string[] => questions.filter((q) => q.tranche === tranche).map((q) => q.id);
     const inGame = await countRoundsInGame(tranches.filter((t) => t.status === "full").flatMap((t) => idsOf(t.tranche)), RULES.peopleTarget);
     return value({
       enabled: isCrowdSurveyEnabled(),
@@ -61,10 +62,10 @@ export const getSurveyOverview = (nowMs = Date.now()): Promise<AdminResult<Surve
 
 export const getSurveyTranche = (tranche: number, nowMs = Date.now()): Promise<AdminResult<SurveyQuestionProgress[]>> =>
   guarded(async () => {
-    const { counts, tranches } = await progressNow(nowMs);
+    const { questions, counts, tranches } = await progressNow(nowMs);
     const found = tranches.find((t) => t.tranche === tranche);
     if (!found) return { ok: false, status: 404, error: "No such tranche." };
-    return value(SURVEY_QUESTIONS.filter((q) => q.tranche === tranche).map((q) => {
+    return value(questions.filter((q) => q.tranche === tranche).map((q) => {
       const people = counts[q.id] ?? 0;
       return {
         id: q.id,
@@ -82,9 +83,10 @@ export const getSurveyTranche = (tranche: number, nowMs = Date.now()): Promise<A
  */
 export const getSurveyRoundsReady = (): Promise<AdminResult<SurveyRoundsReady>> =>
   guarded(async () => {
-    const counts = await readSurveyCountsNow();
+    // Every question, asked or Off: switching one off keeps its answers (D111, D112).
+    const [questions, counts] = await Promise.all([readAllSurveyQuestions(), readSurveyCountsNow()]);
     // Fewer people than a round needs answers can't make one, so those aren't read.
-    const asked = SURVEY_QUESTIONS.filter((q) => (counts[q.id] ?? 0) >= CROWD_SOURCED_RULES.answersMin);
+    const asked = questions.filter((q) => (counts[q.id] ?? 0) >= CROWD_SOURCED_RULES.answersMin);
     const raw = rawFromGroups(await readSurveyGroups(asked.map((q) => q.id)));
     const rows: SheetRow[] = asked.map((q) => ({
       id: q.id, style: q.style, topic: "survey", question: q.question, total: null, sources: "", answers: [],
@@ -96,7 +98,7 @@ export const getSurveyRoundsReady = (): Promise<AdminResult<SurveyRoundsReady>> 
 
 export const getSurveyAnswers = (questionId: string, page: number): Promise<AdminResult<SurveyAnswerPage>> =>
   guarded(async () => {
-    if (!surveyQuestion(questionId)) return { ok: false, status: 404, error: "No such question." };
+    if (!(await readSurveyQuestionTexts()).some((q) => q.id === questionId)) return { ok: false, status: 404, error: "No such question." };
     return value(await readSurveyAnswerPage(questionId, Number.isInteger(page) && page > 0 ? page : 1, PAGE_SIZE));
   });
 

@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { type PublishedBoard, SHEET_COLUMNS, buildBoards, readSheet } from "@/lib/crowdSourced/content/boards";
 import { formatCsv } from "@/lib/crowdSourced/content/csv";
-import { addSurvey, rawFromGroups, surveyCsv } from "@/lib/crowdSourced/content/survey";
+import { addSurvey, keepDeletedRounds, rawFromGroups, surveyCsv } from "@/lib/crowdSourced/content/survey";
 import { answersPerDay } from "@/lib/crowdSourced/survey/progress";
 
 // Survey answers → rounds (docs/crowd-sourced-plan.md §13, S4 steps 3 and 5). All content here is made up (D9).
@@ -143,4 +143,37 @@ describe("the script with --survey", () => {
     expect(published(dir).map((b) => b.id)).toEqual(["cs-903"]);
     expect(fail(dir, "--allow-removed").stderr).toContain("--allow-removed goes with --survey");
   }, 60_000);
+
+  it("keeps a round whose question was deleted in the admin, unchanged (D112, CR1.3)", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100) });
+    run(dir, survey(dir), "--write");
+    const round = published(dir).find((b) => b.id === "cs-902");
+    // Deleted in the admin: its answers go with it, and survey-pull removes its row from the sheet.
+    writeFileSync(path.join(dir, "starter-questions.csv"), formatCsv([COLUMNS, sheetRow("cs-901", 1, { total_people: "10", sources: "asked at a bar", answer_1: "Cheese", people_1: "4", answer_2: "Ham", people_2: "3" }), sheetRow("cs-903", 2)]));
+    writeFileSync(path.join(dir, "survey.csv"), surveyCsv(rawFromGroups({ "cs-901": grouped(100) })));
+    const out = run(dir, survey(dir), "--write");
+    expect(out).toContain("kept (question deleted): cs-902");
+    expect(out).not.toContain("removed: cs-902");
+    expect(published(dir).map((b) => b.id)).toEqual(["cs-901", "cs-902"]);
+    expect(published(dir).find((b) => b.id === "cs-902")).toEqual(round);
+  }, 60_000);
+});
+
+describe("keepDeletedRounds", () => {
+  const board = (id: string, sources: string): PublishedBoard => ({ ...buildBoards(addSurvey(readSheet(SHEET).rows, rawFromGroups({ "cs-901": grouped(20) }))).boards[0], id, sources });
+
+  it("carries over survey rounds whose id is gone from the sheet, in id order, and nothing else", () => {
+    const published = [board("cs-12", "survey page"), board("cs-901", "survey page"), board("cs-950", "asked at a bar"), board("cs-1000", "asked at a bar; survey page")];
+    const built = [board("cs-901", "survey page")];
+    const { boards, kept } = keepDeletedRounds(published, built, ["cs-901", "cs-902"]);
+    // cs-950 isn't a survey round: the build's usual rules decide it.
+    expect(kept).toEqual(["cs-12", "cs-1000"]);
+    expect(boards.map((b) => b.id)).toEqual(["cs-12", "cs-901", "cs-1000"]);
+    expect(boards[0]).toBe(published[0]);
+  });
+
+  it("doesn't keep a round whose row is still in the sheet", () => {
+    const published = [board("cs-902", "survey page")];
+    expect(keepDeletedRounds(published, [], ["cs-902"])).toEqual({ boards: [], kept: [] });
+  });
 });

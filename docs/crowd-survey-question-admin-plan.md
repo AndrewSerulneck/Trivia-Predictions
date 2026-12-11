@@ -1,6 +1,9 @@
 # Crowd Survey — Question Admin Plan
 
-**Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). Phases 2–6 not built.
+**Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). **Phase 2 done**
+([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)).
+**Phase 4 done** ([handoff](crowd-survey-question-admin-plan_PHASE_4_HANDOFF.md)): the Questions list in `/admin` → Crowd
+Survey. **Phase 5 done** ([handoff](crowd-survey-question-admin-plan_PHASE_5_HANDOFF.md)): `crowd-sourced:survey-pull`. Phases 2–5 committed on `feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). **CR1 done** ([handoff](crowd-survey-question-admin-plan_CR1_HANDOFF.md)): 6 findings, no live hole; remedial phases CR1.1–CR1.4 added. **CR1.1 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.1_HANDOFF.md)). **CR1.2 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.2_HANDOFF.md)). **CR1.3 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.3_HANDOFF.md)); **CR1.4 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.4_HANDOFF.md)); **Phase 6 (ship) in progress 2026-12-11:** pushed, PR open, CI then merge; live check and the one-week usage compare follow ([handoff](crowd-survey-question-admin-plan_PHASE_6_HANDOFF.md)).
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
@@ -40,6 +43,10 @@ question only). Phase 2 and Phase 5 rewrite those lines.
 | 4 | Admin UI: Questions list in Crowd Survey | Sonnet 5.5 / medium | Well-specified UI over Phase 3's API |
 | 5 | Sheet sync (`survey-pull`), docs, standing rules | Sonnet 5.5 / medium | Script plus tests; must not damage the sheet's answer columns |
 | CR1 | Code review of Phases 2–5 | Opus 5.5 / high | Live data path and a destructive action |
+| CR1.1 | Admin refuses a question the sheet calls a duplicate (F1) | Opus 5.5 / medium | Write-path validation; small, but a miss blocks every build |
+| CR1.2 | Question reader: a forget during a read can't 503 or keep old questions (F2) | Opus 5.5 / high | The live survey's only reader; a concurrency fix |
+| CR1.3 | Deleted in-game question keeps its round; pull can't drop rows mid-edit (F3, F6) | Opus 5.5 / medium | Touches the board build that publishes the game |
+| CR1.4 | Switched-off questions: player skips on, admin still sees answers (F4, F5) | Sonnet 5.5 / medium | Well-specified client and admin-read changes with tests |
 | 6 | Ship the batch (2–5 + CR fixes) and check live | Sonnet 5.5 / medium | PR, CI, merge, read-only production check, Andrew's first real edit |
 
 **Branching and batches.** Phase 1: branch `feat/crowd-survey-sheet-edits` from `origin/main`, own PR (D113). Phases
@@ -143,8 +150,14 @@ Goal: admin-only routes to list, add, edit, switch and delete. Out of scope: UI.
 3. Routes under `app/api/admin/crowd-survey/questions/` (`requireAdminAuth`, `Cache-Control: private, no-store`, not
    behind the survey switch, like `app/api/admin/crowd-survey/route.ts`). Delete needs the id **and** the answer count the
    admin was shown; a different count refuses ("Answers changed. Check again."), so a stale screen can't delete more
-   than it said.
+   than it said. (Phase 2 built this check into the SQL: `crowd_survey_question_delete(p_id, p_expected_answers)`
+   returns `answers_changed` with the count now; pass the shown count, never null, from the route.)
 4. Tests: auth required; validation; paging; delete refuses a stale count; add returns the new id.
+5. **As built (2026-12-11):** `lib/crowdSourced/content/questionRules.ts` (shared rules, the banned-word list, the
+   near-duplicate warning), `lib/crowdSourced/server/surveyQuestions.ts`, one route file
+   `app/api/admin/crowd-survey/questions/route.ts` (GET/POST/PATCH/DELETE), and a read-only migration
+   `20261211164943_crowd_survey_questions_list.sql` (`crowd_survey_questions_list`, `crowd_survey_question_texts`), applied.
+   API shape for Phase 4: see the Phase 3 handoff §4.
 
 ### Phase 4 — Admin UI
 
@@ -185,8 +198,101 @@ Goal: the game builder's sheet follows the admin. Out of scope: changing how rou
 Run `/code-review high` over the branch. Findings become remedial phases here (CR1.1, …), per CLAUDE.md; a live hole
 (e.g. an admin route reachable without auth, or delete removing the wrong question's answers) goes to Andrew at once.
 
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1_HANDOFF.md)). `/code-review high` over
+`origin/main..feat/crowd-survey-question-admin` (5 commits, `51d736bb`…`f0e2b626`); every finding below was checked
+against the code. No live hole: all four methods of the questions route call `requireAdminAuth`; delete is scoped to one
+id and refuses a stale answer count; nothing is pushed. **CR1.1–CR1.4 await Andrew's OK.** All four go in the Phase 6
+batch on the same branch.
+
+#### CR1 findings
+
+| # | Finding | file:line | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | Admin duplicate check is `lower(question)` only; the sheet's is `questionKey` (punctuation, accents, articles, plurals) | `supabase/migrations/20261211163736_crowd_survey_questions.sql:1108`, `:1145`; `lib/crowdSourced/content/boards.ts:77` | introduced | medium | Admin adds "…at the beach." beside "…at the beach"; saved with only a "similar" warning; `survey-pull` writes both; `crowd-sourced:build` stops: "question is already in the sheet" | Server refuses (409 "Already a question.") when another question has the same `questionKey`, before the RPC | CR1.1 |
+| F2 | `forgetSurveyQuestions` doesn't cancel a read in flight; that read then finds `questions` null (→ 503) or stores the pre-edit list; its `.finally` clears a newer load | `lib/crowdSourced/server/survey.ts:31-54` | introduced | medium (rare race) | Admin saves while a visitor's version check is in flight on the same instance: visitor gets 503, or the instance serves the old question for another minute | Generation counter; capture the old list in the closure; drop a result started before a forget; `.finally` clears only its own promise | CR1.2 |
+| F3 | Deleting a question that is a round in the game: cascade deletes its answers, `survey-pull` drops the row, and every later `--survey` build refuses ("would leave the game") until `--allow-removed`, which drops the round. Contradicts D112 "a round already in the game is not touched" | `lib/crowdSourced/content/sheetSync.ts:66`; `scripts/crowd-sourced-build-boards.cjs:237` | introduced | medium | Andrew deletes in-game cs-150; next build blocks all board publishing until he passes `--allow-removed` | Build carries over a published survey round whose id is no longer in the sheet at all (deleted in admin), unchanged, reported as "kept (question deleted)"; rounds still in the sheet keep today's `--allow-removed` rule | CR1.3 |
+| F4 | A switched-off/deleted question on a player's screen: `unknown_question` makes the client fetch a whole new sitting (losing the other 9), which another instance (cache ≤ 60 s) may serve again | `components/ask/useSurvey.ts:173`; `lib/crowdSourced/server/surveyService.ts:123` | introduced (made reachable) | low | Player answers cs-210 just after Andrew switches it off; refused, new sitting, cs-210 again, until caches expire or `crowdSurveyNextIp` limits | Client: on `unknown_question` drop that question and advance; call `more()` only when none are left. `stale` keeps today's behaviour | CR1.4 |
+| F5 | Admin answers page and "rounds ready" only see asked questions, so switching a question Off hides its answers there (D111/D112 say Off keeps them) | `lib/crowdSourced/server/surveyAdmin.ts:85`, `:99` | introduced (made reachable) | low | Andrew switches off a question with 45 answers; its answers page says "No such question."; Count rounds drops it | Look the id up among all questions (`crowd_survey_question_texts` or the list RPC), not the asked-only cache, for the answers page and rounds-ready | CR1.4 |
+| F6 | `survey-pull` reads by offset pages; a delete/add during the run shifts rows, one question is skipped, and the pull removes its sheet row | `lib/crowdSourced/server/surveySheet.ts:13` | introduced | nit | Admin deletes a question while Andrew runs pull; an unrelated question is reported "Removed" and its row (with answer columns) is dropped | After reading, require unique ids and count = the last page's `total`; otherwise throw "Questions changed while reading. Run again." and write nothing | CR1.3 |
+
+#### Phase details — CR1.1: duplicates by the sheet's key (F1)
+
+Goal: the admin can't save a question `readSheet` would call "already in the sheet". Out of scope: SQL changes (the
+database's `lower()` check stays as a backstop; one admin, so the two-adds-at-once race is accepted, no unique index).
+1. Read `lib/crowdSourced/server/surveyQuestions.ts` (`addQuestion`, `editQuestion`, `similarTo`) and
+   `lib/crowdSourced/content/questionRules.ts` (`questionKey`).
+2. **Test first** in `tests/api.admin.crowd-survey-questions.test.ts` (mocked rpc, as that file does): `crowd_survey_question_texts`
+   returns `{ id: "cs-300", question: "Name something people do at the beach" }`; POST
+   `"Name something people do at the beach."` → 409 `"Already a question."` and `crowd_survey_question_add` never called;
+   PATCH of cs-300 with its own text plus "." → 200 (itself excluded). Must fail before the fix.
+3. Fix: in `addQuestion` / `editQuestion`, read `readSurveyQuestionTexts()` once, refuse when any other id has the same
+   `questionKey`, then reuse that list for `similarTo` (no extra read).
+4. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit locally.
+
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1.1_HANDOFF.md)): `sameAsAnother` in
+`surveyQuestions.ts`; test in the real-SQL (PGlite) harness, so it uses seeded cs-214/cs-215 instead of a mocked cs-300.
+
+#### Phase details — CR1.2: reader race (F2)
+
+Goal: `lib/crowdSourced/server/survey.ts`'s question cache stays right when an admin write forgets it mid-read.
+1. **Test first** in the reader test (`tests/lib.crowdSourced.survey-questions.test.ts`): make the rpc a deferred promise;
+   start `readSurveyQuestions`, call `forgetSurveyQuestions()`, resolve with `{ version: V }` (no list): the read must not
+   throw `StoreUnavailable`, and the next `readSurveyQuestions` must issue a fresh `crowd_survey_questions_read` with
+   `p_version: null`. Second case: resolve the in-flight read with the old list after a forget: the next call must re-read,
+   not use it. Third: a load started after the forget is not cleared by the old load's `.finally`.
+2. Fix: a module `generation` number bumped by `forgetSurveyQuestions`. `loadQuestions` captures `generation` and the
+   current `questions` (for the unchanged-version reuse) in its closure; on completion, if the generation changed, return
+   the result to its own callers but don't store it; `.finally` sets `loadingQuestions = null` only if it is still that
+   promise. A version-only reply with no captured list re-reads once with `p_version: null` instead of throwing.
+3. Keep: one read per minute per instance, the 503 on a real database failure.
+4. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit locally.
+
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1.2_HANDOFF.md)): `generation` + `readQuestions(known)` in
+`survey.ts`; test in a new `tests/lib.crowdSourced.survey-reader.test.ts` (the named file has no store mock).
+
+#### Phase details — CR1.3: deleted in-game round; safe pull (F3, F6)
+
+Goal: D112 holds: deleting a question that is a round in the game leaves the round as it is; a pull never drops a row
+because of a concurrent edit. Read `scripts/crowd-sourced-build-boards.cjs` (lines ~225–245, `fromSurvey`,
+`boardChanges`) and `lib/crowdSourced/server/surveySheet.ts`.
+1. **Tests first:** (a) a build test with a published survey board `cs-150`, a sheet without any `cs-150` row and a
+   survey export without it: `--survey … --write` writes boards.json still holding `cs-150` unchanged and prints
+   "kept (question deleted): cs-150"; a survey round whose row *is* still in the sheet but no longer builds still needs
+   `--allow-removed` (today's test stays green). (b) `readAllSurveyQuestions` with a mocked `listSurveyQuestions` whose
+   second page shifts (total drops by one, one id missing): it throws and returns nothing.
+2. Fix (a): in the build, before the `removed` check, carry over each published survey board whose id is absent from the
+   sheet's rows entirely; put them in the written boards and leave them out of `removed`. Prefer a pure helper in
+   `lib/crowdSourced/content/` with its own test over logic in the `.cjs`.
+3. Fix (b): in `readAllSurveyQuestions`, collect ids; after the loop require `new Set(ids).size === all.length ===` the
+   last page's `total`, else throw `"Questions changed while reading. Run again."` (the pull writes nothing).
+4. Update the parent plan's §6 "From answers to boards" with one line: a question deleted in the admin keeps its round
+   until Andrew removes the board himself.
+5. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit locally.
+
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1.3_HANDOFF.md)): `keepDeletedRounds` in
+`content/survey.ts`; the pull's pages overlap by one row (the count check alone misses a delete of a row already read).
+
+#### Phase details — CR1.4: switched-off questions (F4, F5)
+
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1.4_HANDOFF.md)).
+
+Goal: a player whose question was switched off or deleted just moves on; the admin still sees an Off question's answers.
+1. **Tests first:** (a) `tests/components.ask.test.ts` (mocked routes): an answer reply 400
+   `unknown_question` with 3 questions left advances to the next one with no `/api/ask/next` call; with none left, it calls
+   `/api/ask/next`. `stale` still calls `/api/ask/next`. (b) `tests/api.admin.crowd-survey.test.ts`: the answers page for an
+   id that exists but is Off returns 200 with its answers; an unknown id still 404s; rounds-ready counts an Off question
+   with enough answers.
+2. Fix (a) in `components/ask/useSurvey.ts:173`: split `unknown_question` from `stale`; drop the question from
+   `questions` (keep the draft cleared) and advance as a skip would, without a burst or count change.
+3. Fix (b) in `lib/crowdSourced/server/surveyAdmin.ts`: the answers page checks the id with `readSurveyQuestionTexts()`
+   (all questions, id and text); rounds-ready takes its questions from `readAllSurveyQuestions()`
+   (`lib/crowdSourced/server/surveySheet.ts`: every question, asked or Off, with style; ~10 small reads, admin-only, on a
+   button press). No migration. Keep the counts read as is.
+4. No text under 12 px; no new copy. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit locally.
+
 ### Phase 6 — Ship and check live
 
+0. Precondition: CR1.1–CR1.4 done (after Andrew's OK) and committed on the branch.
 1. Push `feat/crowd-survey-question-admin`, one PR, `gh pr checks <n> --watch`, merge when green.
 2. After the production build: read-only check that `/ask` serves questions and `/admin` → Crowd Survey → Questions
    lists them. Then ask Andrew to make one real edit and confirm it appears on `/ask` within about a minute.
