@@ -1,7 +1,8 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–4 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_4_HANDOFF.md`). Next: CR-A. D12 changed 2026-12-11: no auto-approve; Andrew
-approves every question. Batch A is on `feat/admin-simplification`; not pushed.
+**Status (2026-12-11): Phases 1–4 and CR-A done locally on `feat/admin-simplification` (unpushed; latest handoff
+`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3, awaiting Andrew's OK; then
+Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
@@ -86,6 +87,9 @@ Sept 1, about 6 were actually right.
 | 3 | Crowd Survey: question editor only | A | Sonnet 5.5 / medium | UI over the existing questions API, plus removing dead admin API branches |
 | 4 | Ads: one page | A | Sonnet 5.5 / low | Joins two existing sections; no API or data change |
 | CR-A | Code review of 1–4 | A | Opus 5.5 / high | Deletions and an auth-adjacent page |
+| CR-A.1 | Players page: drop stale list replies | A | Sonnet 5.5 / medium | Small, well-specified UI fix with a test |
+| CR-A.2 | Batch A tidy-up (dead code, comments, Cancel button, tranche fallback, arrow functions) | A | Sonnet 5.5 / low | Mechanical, no data or API change |
+| CR-A.3 | Admin Delete uses the player self-delete RPC | A | Opus 5.5 / high | Data deletion path near `auth.users`; needs Andrew's answer first |
 | Ship-A | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
 | 5 | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
 | 6 | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
@@ -213,6 +217,74 @@ Section `ads` ("Ads") = the `AdsListSection` list with a **New ad** button that 
 `/code-review high` over the batch diff. Check D1 on every changed page (no extras), the Players delete/God Mode paths
 are byte-for-byte the old ones, no route deleted that something still calls, the seasonal helper's dates. Findings →
 remedial phases CR-A.1… in this plan (CLAUDE.md "Code review findings").
+
+**Done 2026-12-11** (`/code-review high` over `origin/main...feat/admin-simplification`; handoff
+`docs/admin-simplification-plan_CR-A_HANDOFF.md`). Checked by hand as well: Players God Mode and Delete send the same
+`POST /api/admin` bodies (`resource: "accounts"`, `set-god-mode` / `delete`) as the old Accounts page, and
+`deleteAdminAccount` / `setAccountGodMode` in `lib/admin.ts` are unchanged; no deleted route has a caller left; seasonal
+menu windows are Squares 2027-01-11 → 2027-03-01 and Brackets 2027-02-08 → 2027-04-20 Eastern, as D7 says. D1 holds on
+Players, Crowd Survey and Ads (no extras).
+
+**Findings.** All three fix phases await Andrew's OK. None is a live security hole, leak, wrong points or lost picks
+(nothing is pushed).
+
+| # | Finding | file:line | Type | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | Players list: an older reply can overwrite a newer one | `components/admin/sections/PlayersSection.tsx:64-96` | introduced (Phase 2) | important | Open Players (All venues loading), pick Venue A at once; Venue A's reply lands first, then the All-venues reply clears `players`: dropdown says Venue A, table says "No players." with the account count | Ignore any reply that isn't the latest request (request counter or AbortController) | CR-A.1 |
+| F2 | Admin Delete is a plain `accounts.delete()`, skipping `delete_player_account` (which also clears ad interactions, presence/share events, passkeys, username logs, Category Blitz score maps). Phase 2 put Delete on every row, including the venue view, which had none before | `lib/admin.ts:4728-4743` | pre-existing (exposure widened by Phase 2) | important | Admin deletes a player; their usernames stay in `username_change_attempts` / `llm_usage_logs`, their id stays in `category_blitz_sessions.cumulative_totals`, events keep session ids | Route admin delete through `deletePlayerAccount` (`lib/playerAccountDeletion.ts`); needs Andrew's OK because that path also removes the player's anonymous `auth.users` row, which §9 says admin code never touches | CR-A.3 |
+| F3 | `getCrowdSourcedOverview`, `parseCorrection`, `correctVerdict` have no caller or test since Phase 1 deleted their route; `lib/crowdSourced/admin.ts:2` comment names the deleted route | `lib/crowdSourced/server/admin.ts:103-147` | introduced (Phase 1) | nit | A later agent wires the untested `correctVerdict` write to a new route | Delete the three exports and types only they use; keep everything the game's judge imports | CR-A.2 |
+| F4 | `defaultTranche` fallback uses only switched-on questions; the old page used every tranche | `lib/crowdSourced/server/surveyQuestions.ts:1017` | introduced (Phase 3) | nit | No tranche open and the top tranche is all off: new question lands one tranche lower | Fall back to the highest tranche over all questions, on or off | CR-A.2 |
+| F5 | Questions route header comment names the deleted `../route.ts` and says `tranche` is required | `app/api/admin/crowd-survey/questions/route.ts:9` | introduced (Phase 3) | nit | Next agent adds tranche back to the client, against D6 | Drop the `../route.ts` reference; mark `tranche` optional (server picks; PATCH keeps) | CR-A.2 |
+| F6 | New ad Cancel stays enabled during upload / "apply to all inline slots" | `components/admin/sections/AdsCreateSection.tsx:227` | introduced (Phase 4) | nit | Cancel mid-upload leaves an orphan image; mid-apply hides the summary | `disabled={saving \|\| uploading \|\| applyingPlaceholder}` | CR-A.2 |
+| F7 | New code uses function declarations (CLAUDE.md: arrow functions) | `PlayersSection.tsx:41`, `AdsSection.tsx:8`, `AdminShell.tsx:314` (`isMenuItemShown`) | introduced | nit | Style rule broken | Rewrite as `export const X = (...) => {...}` | CR-A.2 |
+| F8 | `.admin-console--ads-list` rules are dead CSS (no producer since Phase 4) | `app/globals.css:1959-1990` | introduced (Phase 4) | nit | Dead styles | Delete the block after a grep confirms no producer | CR-A.2 |
+
+### CR-A.1 — Players page: drop stale replies (Batch A)
+
+Branch `feat/admin-simplification`. In `components/admin/sections/PlayersSection.tsx`, `load` (≈ line 64) gets a
+`useRef` request counter (or an AbortController per call, aborting the previous one). Each call takes the next number;
+after `await res.json()` and in `catch`/`finally`, return without setting state unless the number is still the latest.
+Only the latest request may clear `loading`.
+
+Test first (must fail before the fix): in the Players component test (`tests/` file added in Phase 2; grep
+`PlayersSection`), mock `fetch` so the All-venues request resolves *after* a venue request started later; assert the
+table shows the venue's players, not "No players.". Then `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit
+locally.
+
+### CR-A.2 — Batch A tidy-up (Batch A)
+
+Branch `feat/admin-simplification`. No API, data or behaviour change except F4 and F6.
+1. F3: delete `getCrowdSourcedOverview`, `parseCorrection`, `correctVerdict` and any type only they use from
+   `lib/crowdSourced/server/admin.ts`; grep `app lib components scripts tests` first and keep anything still imported
+   (`surveyQuestions.ts`, `surveyAdmin.ts` and `tests/crowd-sourced-server-contract.test.ts` import this file). Fix the
+   comment at `lib/crowdSourced/admin.ts:2`. If the contract test pins those names, update it.
+2. F4: `defaultTranche` (`lib/crowdSourced/server/surveyQuestions.ts` ≈ 1017): with no open tranche, use the highest
+   tranche over every question, on or off, minimum 1. Test first in `tests/api.admin.crowd-survey-questions.test.ts`:
+   top tranche all switched off, no open tranche → POST without tranche lands in the top tranche.
+3. F5: rewrite the header comment of `app/api/admin/crowd-survey/questions/route.ts`.
+4. F6: Cancel in `AdsCreateSection.tsx` disabled while `saving || uploading || applyingPlaceholder` (use the real state
+   names in the file).
+5. F7: `PlayersSection`, `AdsSection`, `isMenuItemShown` become arrow functions.
+6. F8: grep for `admin-console--ads-list` outside `app/globals.css`; if none, delete its rules.
+Then tests, lint, typecheck; commit locally.
+
+### CR-A.3 — Admin Delete through the self-delete RPC (Batch A, or its own PR)
+
+**Waits on Andrew's answer** (§8 Q3). Read first: CLAUDE.md "auth.users is shared with players",
+`docs/partner-self-serve-signup-plan.md` and `docs/native-app-store-plan.md` Standing rules (account deletion), and
+`lib/playerAccountDeletion.ts`.
+1. `deleteAdminAccount(accountId)` (`lib/admin.ts` ≈ 4728): look up the account's `users` row(s); call
+   `deletePlayerAccount(userId)` (RPC `delete_player_account(p_user_id)`, migration
+   `20261008044524_player_account_deletion.sql` and later redefinitions: read the newest one to see whether one call
+   removes the whole account or only that venue row). An account with no `users` row needs a path too: check whether the
+   RPC can be called for it or whether a new migration is needed (a new migration = top model, apply per CLAUDE.md
+   "Database changes").
+2. If Andrew says yes, the RPC's anonymous `auth.users` cleanup runs (only emailless, unreferenced auth users, through
+   `authUserIsUnreferenced`). Update §9's Players rule to say so. If he says no, call the RPC part only and leave auth
+   rows.
+3. Tests first: `tests/` for `deleteAdminAccount` asserting it calls the RPC (mock `supabaseAdmin`), and that an auth
+   user with an email is never deleted. Keep `tests/lib.auth-users-fk-guard.test.ts` green.
+4. Tests, lint, typecheck; commit locally (Batch A if done before Ship-A; else its own small PR).
 
 ### Ship-A (Batch A)
 
@@ -371,6 +443,9 @@ and the share of answers judged with §5.
 1. About 6 answers since Sept 1 were right but marked wrong (§2). Award those points now? Default: no.
 2. Near-duplicate Live questions (e.g. two "Mac's real first name" questions): keep both with the same answer key
    (default), or retire one of each pair?
+3. (CR-A.3) Admin Delete leaves some of a player's data behind (usernames in logs, events, score maps). Send it through
+   the same cleanup as a player deleting their own account? That cleanup also removes the player's anonymous sign-in
+   record (never a partner's). Default: yes.
 
 ## 9. Standing rules
 
