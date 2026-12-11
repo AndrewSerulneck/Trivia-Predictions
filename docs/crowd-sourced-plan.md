@@ -383,19 +383,19 @@ For each question fill in:
 Raw, ungrouped answers are fine too: Andrew can send them in any form and an agent groups and counts them (Phase 2),
 never adding an answer. Don't rename or renumber `id`. New questions go at the bottom with the next number.
 
-**Changing the questions (D95).** Edit `data/crowd-sourced/starter-questions.csv`: reword `question`, add rows at the
-bottom, or put `no` in the `ask` column (added in S1) to stop the survey asking one. The `tranche` column (added in S0,
-D100) says when a question is asked: change the number of any question whose tranche hasn't opened yet; a new row left
-blank goes in the last tranche. Before the link goes out (S0)
-rows can simply be deleted; after that, don't delete a row that has answers; mark it `no`. Then ask an agent to "publish the survey questions": it ran `npm run crowd-sourced:survey-questions`
-(retired 2026-12-11 by D110: the questions live in `crowd_survey_questions`; edits move to `/admin`, crowd-survey-question-admin-plan.md Phase 5 rewrites this step),
-commits and deploys. Each publish is a production build, so batch edits together. Until batch C merges, the list is on
+**Changing the questions (D95; moved to the admin by D110, 2026-12-11).** Edit them in `/admin` → Crowd Survey → Questions
+(add, reword, move tranche, On/Off, delete). A save reaches the survey within about a minute; no deploy. The sheet
+`data/crowd-sourced/starter-questions.csv` and `docs/crowd-sourced-questions.md` are now copies: **never edit them for the
+survey**. `npm run crowd-sourced:survey-pull` refreshes both from the database (`--check` fails if behind); it writes only
+the `question`, `topic`, `style`, `tranche` and `ask` columns, adds new ids at the bottom, removes deleted ids, and never
+touches answer columns, retired `cs-001`–`cs-100` or the practice question. Until batch C merges, the list is on
 branch `feat/crowd-sourced` (worktree `.claude/worktrees/crowd-sourced/`). Since 2026-12-05 the main checkout's
 `data/crowd-sourced/starter-questions.csv`, `docs/crowd-sourced-questions.md` and `docs/crowd-sourced-plan.md` are links to
 the worktree's files (the old Nov 29 drafts are gone), so either path edits the same list.
 Answers from the survey page are counted separately (S4) and are **never typed into the sheet**.
 
 **From answers to boards** (the script's header lists every flag). Nothing is written without `--write`:
+0. `npm run crowd-sourced:survey-pull` first, so the sheet has the admin's current questions (D110).
 1. Raw answers only: put the files in `data/crowd-sourced/raw/` (never committed). `npm run crowd-sourced:build --
    --raw=<file> --source="…" --collected-on=<date> --write` makes `starter-questions.proposed.csv`; copy its rows into
    the sheet.
@@ -1238,12 +1238,13 @@ strangers, presence, display and cost.
   sees only the share that gave theirs (D93). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
   answers (D97). No account, name, email or raw IP is kept. `CROWD_SURVEY_ENABLED` is read
   only in `lib/crowdSourced/flags.ts`. Survey questions come only from `crowd_survey_questions`, read only in
-  `lib/crowdSourced/server/survey.ts` (D110; seeded from the sheet on 2026-12-11; the sheet is now the build's copy). Survey
+  `lib/crowdSourced/server/survey.ts` (D110; seeded from the sheet on 2026-12-11; the sheet is now the build's copy, refreshed only by `crowd-sourced:survey-pull`). Survey
   counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet. The survey's tables are
   reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; counts go
   back only with a saved answer (D102). `tests/crowd-survey-contract.test.ts` pins this.
-- **Survey admin and export (S4):** nothing is deleted; the one change is a person's `status`, only through
-  `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
+- **Survey admin and export (S4):** nothing is deleted except a whole question with its answers, permanently (D112), only
+  through `crowd_survey_question_delete` (needs the answer count the admin was shown); otherwise the one change is a
+  person's `status`, only through `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
   whole table. Flagged text reaches only the admin's per-question list, never the export or a round. The export holds no
   link between one person's answers (columns are packed). Only full tranches go into rounds unless named (D108).
 

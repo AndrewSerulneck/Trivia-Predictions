@@ -84,6 +84,14 @@ describe("the admin panel and the export (S4)", () => {
     expect(QUESTIONS_LIST_MIGRATION.replace(/--.*$/gm, "")).not.toMatch(/\b(insert|update|delete|truncate|alter|create table|grant select)\b/i);
   });
 
+  it("the sheet is written only by survey-pull, and only the question columns", () => {
+    const pull = read("scripts/crowd-survey-pull.cjs");
+    expect(pull).toMatch(/writeFileSync\(SHEET, sheet\.text\)/);
+    expect(pull).not.toMatch(/rpc\(|\.insert\(|\.update\(|\.delete\(/);
+    expect(read("lib/crowdSourced/content/sheetSync.ts")).toMatch(/QUESTION_COLUMNS = \["question", "topic", "style", "tranche", "ask"\]/);
+    expect(containing(/["'`]crowd_survey_\w+["'`]/)).toEqual(["lib/crowdSourced/server/survey.ts"]);
+  });
+
   it("never writes the sheet", () => {
     for (const file of ["scripts/crowd-sourced-build-boards.cjs", "scripts/crowd-sourced-survey-export.cjs"]) {
       expect(read(file), file).not.toMatch(/writeFileSync\(sheetPath|writeFileSync\([^,]*starter-questions\.csv/);
