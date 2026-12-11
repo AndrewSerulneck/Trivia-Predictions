@@ -6012,6 +6012,126 @@
       "category": "History & Government",
       "difficulty": "easy",
       "subcategory": "explorers-and-discoveries"
+    },
+    {
+      "slug": "who-married-prince-charles-in-1981-in-a-royal-wedding-watched-by-millions-on-television",
+      "question": "Who married Prince Charles in 1981 in a royal wedding watched by millions on television?",
+      "answer": "Princess Diana",
+      "acceptableAnswers": [
+        "Diana",
+        "Diana Spencer",
+        "Spencer",
+        "Lady Diana",
+        "Lady Diana Spencer",
+        "Diana, Princess of Wales"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "easy",
+      "subcategory": "royalty-and-empires"
+    },
+    {
+      "slug": "who-became-the-second-us-president-in-1797",
+      "question": "Who became the second U.S. president in 1797?",
+      "answer": "John Adams",
+      "acceptableAnswers": [
+        "Adams"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "medium",
+      "subcategory": "presidents-and-first-ladies"
+    },
+    {
+      "slug": "joan-of-arc-led-troops-for-what-country-during-the-hundred-years-war",
+      "question": "Joan of Arc led troops for what country during the Hundred Years' War?",
+      "answer": "France",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "easy",
+      "subcategory": "ancient-medieval"
+    },
+    {
+      "slug": "how-many-wives-did-englands-henry-viii-have-over-the-course-of-his-reign",
+      "question": "How many wives did England's Henry VIII have over the course of his reign?",
+      "answer": "6",
+      "acceptableAnswers": [
+        "Six"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "easy",
+      "subcategory": "royalty-and-empires"
+    },
+    {
+      "slug": "what-was-banned-from-legal-sale-in-the-us-during-prohibition-inspiring-speakeasies-and",
+      "question": "What was banned from legal sale in the U.S. during Prohibition, inspiring speakeasies and bootleggers?",
+      "answer": "Alcohol",
+      "acceptableAnswers": [
+        "Alcoholic beverages",
+        "Liquor",
+        "Booze"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "easy",
+      "subcategory": "us-history-government"
+    },
+    {
+      "slug": "which-shoshone-woman-helped-guide-the-lewis-and-clark-expedition",
+      "question": "Which Shoshone woman helped guide the Lewis and Clark expedition?",
+      "answer": "Sacagawea",
+      "acceptableAnswers": [
+        "Sacajawea",
+        "Sakakawea"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "medium",
+      "subcategory": "explorers-and-discoveries"
+    },
+    {
+      "slug": "what-exclamation-meaning-i-have-found-it-is-traditionally-linked-to-archimedes-and-his",
+      "question": "What exclamation, meaning 'I have found it,' is traditionally linked to Archimedes and his bath?",
+      "answer": "Eureka",
+      "acceptableAnswers": [
+        "Heureka"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "medium",
+      "subcategory": "explorers-and-discoveries"
+    },
+    {
+      "slug": "which-american-actress-married-prince-harry-in-2018",
+      "question": "Which American actress married Prince Harry in 2018?",
+      "answer": "Meghan Markle",
+      "acceptableAnswers": [
+        "Markle",
+        "Meghan",
+        "Meghan, Duchess of Sussex",
+        "Duchess of Sussex",
+        "Rachel Meghan Markle"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "medium",
+      "subcategory": "royalty-and-empires"
+    },
+    {
+      "slug": "what-was-the-family-name-of-russias-last-ruling-dynasty-overthrown-in-1917",
+      "question": "What was the family name of Russia's last ruling dynasty, overthrown in 1917?",
+      "answer": "Romanov",
+      "acceptableAnswers": [
+        "Romanovs",
+        "Romanoff",
+        "House of Romanov"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "hard",
+      "subcategory": "royalty-and-empires"
     }
   ]
 }

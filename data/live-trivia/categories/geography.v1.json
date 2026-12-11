@@ -6099,6 +6099,132 @@
       "category": "Geography",
       "difficulty": "hard",
       "subcategory": "us-state-capitals"
+    },
+    {
+      "slug": "pho-the-noodle-soup-often-served-with-herbs-and-lime-originated-in-what-country",
+      "question": "Pho, the noodle soup often served with herbs and lime, originated in what country?",
+      "answer": "Vietnam",
+      "acceptableAnswers": [
+        "Viet Nam"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "foods-by-country"
+    },
+    {
+      "slug": "what-city-home-to-wrigley-field-and-deep-dish-pizza-is-nicknamed-the-windy-city",
+      "question": "What city, home to Wrigley Field and deep-dish pizza, is nicknamed the Windy City?",
+      "answer": "Chicago",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "us-cities-and-nicknames"
+    },
+    {
+      "slug": "lisbon-is-the-capital-of-what-country-on-europes-atlantic-coast",
+      "question": "Lisbon is the capital of what country on Europe's Atlantic coast?",
+      "answer": "Portugal",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "countries-capitals-borders"
+    },
+    {
+      "slug": "casablanca-and-marrakech-are-cities-in-what-north-african-country",
+      "question": "Casablanca and Marrakech are cities in what North African country?",
+      "answer": "Morocco",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "africa"
+    },
+    {
+      "slug": "montreal-is-the-largest-city-in-what-predominantly-french-speaking-province",
+      "question": "Montreal is the largest city in what predominantly French-speaking province?",
+      "answer": "Quebec",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "canada-and-mexico"
+    },
+    {
+      "slug": "honolulu-and-waikiki-beach-are-on-what-hawaiian-island",
+      "question": "Honolulu and Waikiki Beach are on what Hawaiian island?",
+      "answer": "Oahu",
+      "acceptableAnswers": [
+        "Oʻahu"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "australia-and-the-pacific"
+    },
+    {
+      "slug": "what-city-straddling-europe-and-asia-was-once-called-constantinople",
+      "question": "What city straddling Europe and Asia was once called Constantinople?",
+      "answer": "Istanbul",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "world-cities"
+    },
+    {
+      "slug": "kingston-and-montego-bay-are-cities-in-what-caribbean-island-nation",
+      "question": "Kingston and Montego Bay are cities in what Caribbean island nation?",
+      "answer": "Jamaica",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "latin-america-and-the-caribbean"
+    },
+    {
+      "slug": "on-irelands-flag-what-color-appears-alongside-green-and-white",
+      "question": "On Ireland's flag, what color appears alongside green and white?",
+      "answer": "Orange",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "flags"
+    },
+    {
+      "slug": "what-is-the-capital-of-iceland-where-many-visitors-begin-trips-to-see-geysers-and-the",
+      "question": "What is the capital of Iceland, where many visitors begin trips to see geysers and the northern lights?",
+      "answer": "Reykjavik",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "hard",
+      "subcategory": "islands-and-island-nations"
+    },
+    {
+      "slug": "what-is-vermonts-capital-often-overshadowed-in-size-by-burlington",
+      "question": "What is Vermont's capital, often overshadowed in size by Burlington?",
+      "answer": "Montpelier",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "hard",
+      "subcategory": "us-state-capitals"
+    },
+    {
+      "slug": "what-river-runs-through-vienna-and-budapest-and-lends-its-name-to-a-famous-blue-waltz",
+      "question": "What river runs through Vienna and Budapest and lends its name to a famous \"Blue\" waltz?",
+      "answer": "Danube",
+      "acceptableAnswers": [
+        "Danube River"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "hard",
+      "subcategory": "rivers-and-lakes"
     }
   ]
 }

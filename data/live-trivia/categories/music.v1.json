@@ -4882,6 +4882,70 @@
       "category": "Music",
       "difficulty": "medium",
       "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-bespectacled-peggy-sue-singer-died-in-the-1959-plane-crash-remembered-as-the-day-the",
+      "question": "What bespectacled 'Peggy Sue' singer died in the 1959 plane crash remembered as 'the day the music died'?",
+      "answer": "Buddy Holly",
+      "acceptableAnswers": [
+        "Holly",
+        "Buddy Holley",
+        "Holley",
+        "Charles Hardin Holley"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "in-chuck-berrys-johnny-b-goode-what-instrument-could-johnny-play-just-like-a-ringin-a-bell",
+      "question": "In Chuck Berry's 'Johnny B. Goode,' what instrument could Johnny play 'just like a-ringin' a bell'?",
+      "answer": "Guitar",
+      "acceptableAnswers": [
+        "Electric guitar"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "which-singer-played-glinda-opposite-cynthia-erivo-in-the-2024-film-wicked",
+      "question": "Which singer played Glinda opposite Cynthia Erivo in the 2024 film Wicked?",
+      "answer": "Ariana Grande",
+      "acceptableAnswers": [
+        "Grande",
+        "Ariana Grande-Butera"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "bruce-springsteens-1984-dancing-in-the-dark-video-features-what-future-friends-actress",
+      "question": "Bruce Springsteen's 1984 'Dancing in the Dark' video features what future Friends actress dancing onstage?",
+      "answer": "Courteney Cox",
+      "acceptableAnswers": [
+        "Cox",
+        "Courtney Cox",
+        "Courteney Cox Arquette"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "what-band-released-more-than-a-feeling-on-its-self-titled-debut-album-in-1976",
+      "question": "What band released 'More Than a Feeling' on its self-titled debut album in 1976?",
+      "answer": "Boston",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "classic-rock"
     }
   ]
 }

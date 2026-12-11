@@ -5163,6 +5163,181 @@
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "drama-cable"
+    },
+    {
+      "slug": "what-1960s-spy-series-warned-that-its-recorded-instructions-would-self-destruct-in-five",
+      "question": "What 1960s spy series warned that its recorded instructions would 'self-destruct in five seconds'?",
+      "answer": "Mission: Impossible",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "in-1994-tv-networks-interrupted-programming-to-follow-oj-simpson-riding-in-what-model-of",
+      "question": "In 1994, TV networks interrupted programming to follow O.J. Simpson riding in what model of white Ford SUV?",
+      "answer": "Bronco",
+      "acceptableAnswers": [
+        "Ford Bronco"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-pandemic-forced-late-night-tv-hosts-to-broadcast-from-their-homes-in-2020",
+      "question": "What pandemic forced late-night TV hosts to broadcast from their homes in 2020?",
+      "answer": "COVID-19",
+      "acceptableAnswers": [
+        "COVID",
+        "Coronavirus",
+        "COVID-19 pandemic",
+        "Coronavirus pandemic"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-green-clay-character-had-a-horse-pal-named-pokey",
+      "question": "What green clay character had a horse pal named Pokey?",
+      "answer": "Gumby",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "what-was-the-name-of-the-talking-car-that-helped-david-hasselhoff-fight-crime-on-knight",
+      "question": "What was the name of the talking car that helped David Hasselhoff fight crime on 'Knight Rider'?",
+      "answer": "KITT",
+      "acceptableAnswers": [
+        "K.I.T.T.",
+        "Knight Industries Two Thousand"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "who-played-both-snls-church-lady-and-garth-alongside-mike-myerss-wayne",
+      "question": "Who played both SNL's Church Lady and Garth alongside Mike Myers's Wayne?",
+      "answer": "Dana Carvey",
+      "acceptableAnswers": [
+        "Carvey"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "hard",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "what-cartoon-title-character-led-the-cosby-kids-and-greeted-viewers-with-hey-hey-hey",
+      "question": "What cartoon title character led the Cosby Kids and greeted viewers with 'Hey, hey, hey!'?",
+      "answer": "Fat Albert",
+      "acceptableAnswers": [
+        "Albert",
+        "Fat Albert Jackson"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "which-host-took-over-the-tonight-show-in-2014-and-made-lip-sync-battles-a-recurring-bit",
+      "question": "Which host took over 'The Tonight Show' in 2014 and made lip-sync battles a recurring bit?",
+      "answer": "Jimmy Fallon",
+      "acceptableAnswers": [
+        "Fallon"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "what-mtv-reality-series-first-put-seven-strangers-together-in-a-new-york-loft-in-1992",
+      "question": "What MTV reality series first put seven strangers together in a New York loft in 1992?",
+      "answer": "Real World",
+      "acceptableAnswers": [
+        "The Real World"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "what-was-the-name-of-the-boat-that-stranded-the-castaways-on-gilligans-island",
+      "question": "What was the name of the boat that stranded the castaways on 'Gilligan's Island'?",
+      "answer": "Minnow",
+      "acceptableAnswers": [
+        "S.S. Minnow",
+        "SS Minnow",
+        "The Minnow"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "in-2011-what-royal-brides-wedding-to-prince-william-became-a-worldwide-television-event",
+      "question": "In 2011, what royal bride's wedding to Prince William became a worldwide television event?",
+      "answer": "Kate Middleton",
+      "acceptableAnswers": [
+        "Middleton",
+        "Catherine Middleton",
+        "Kate",
+        "Catherine"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-candy-did-telly-savalass-tv-detective-kojak-famously-keep-in-his-mouth",
+      "question": "What candy did Telly Savalas's TV detective Kojak famously keep in his mouth?",
+      "answer": "Lollipop",
+      "acceptableAnswers": [
+        "Lollipops",
+        "Sucker"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "who-was-the-original-host-of-the-tonight-show-when-it-premiered-in-1954",
+      "question": "Who was the original host of 'The Tonight Show' when it premiered in 1954?",
+      "answer": "Steve Allen",
+      "acceptableAnswers": [
+        "Allen"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "hard",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "what-kansas-town-did-marshal-matt-dillon-keep-the-peace-in-on-gunsmoke",
+      "question": "What Kansas town did Marshal Matt Dillon keep the peace in on 'Gunsmoke'?",
+      "answer": "Dodge City",
+      "acceptableAnswers": [
+        "Dodge"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
     }
   ]
 }

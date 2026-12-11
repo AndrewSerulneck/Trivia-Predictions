@@ -4887,6 +4887,110 @@
       "category": "Movies",
       "difficulty": "hard",
       "subcategory": "characters-lore"
+    },
+    {
+      "slug": "what-pirate-captain-is-pursued-by-a-ticking-crocodile-in-disneys-1953-peter-pan",
+      "question": "What pirate captain is pursued by a ticking crocodile in Disney's 1953 'Peter Pan'?",
+      "answer": "Captain Hook",
+      "acceptableAnswers": [
+        "Hook",
+        "James Hook"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-played-james-bond-in-dr-no-goldfinger-and-thunderball",
+      "question": "Who played James Bond in 'Dr. No,' 'Goldfinger' and 'Thunderball'?",
+      "answer": "Sean Connery",
+      "acceptableAnswers": [
+        "Connery"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "whose-white-dress-blows-upward-over-a-subway-grate-in-the-seven-year-itch",
+      "question": "Whose white dress blows upward over a subway grate in 'The Seven Year Itch'?",
+      "answer": "Marilyn Monroe",
+      "acceptableAnswers": [
+        "Monroe"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "which-singer-won-the-best-actress-oscar-for-playing-loretta-in-moonstruck",
+      "question": "Which singer won the Best Actress Oscar for playing Loretta in 'Moonstruck'?",
+      "answer": "Cher",
+      "acceptableAnswers": [
+        "Cherilyn Sarkisian",
+        "Sarkisian"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "who-won-best-actor-for-playing-atticus-finch-in-to-kill-a-mockingbird",
+      "question": "Who won Best Actor for playing Atticus Finch in 'To Kill a Mockingbird'?",
+      "answer": "Gregory Peck",
+      "acceptableAnswers": [
+        "Peck"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "what-film-actually-won-best-picture-after-la-la-land-was-mistakenly-announced-at-the-2017",
+      "question": "What film actually won Best Picture after 'La La Land' was mistakenly announced at the 2017 Oscars?",
+      "answer": "Moonlight",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "who-won-best-director-oscars-for-schindlers-list-and-saving-private-ryan",
+      "question": "Who won Best Director Oscars for 'Schindler's List' and 'Saving Private Ryan'?",
+      "answer": "Steven Spielberg",
+      "acceptableAnswers": [
+        "Spielberg"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "the-singing-von-trapp-family-at-the-center-of-the-sound-of-music-lives-in-what-country",
+      "question": "The singing von Trapp family at the center of 'The Sound of Music' lives in what country?",
+      "answer": "Austria",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "in-the-graduate-what-single-word-of-career-advice-does-a-family-friend-give-benjamin",
+      "question": "In 'The Graduate,' what single word of career advice does a family friend give Benjamin?",
+      "answer": "Plastics",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "plot-quotes-trivia"
     }
   ]
 }
