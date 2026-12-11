@@ -17,6 +17,7 @@ import { getPredictionMarketById, listResolvedPredictionOutcomes } from "@/lib/p
 import { listPickEmGames, listPickEmSports, type PickEmSportSlug } from "@/lib/pickem";
 import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 import { payPickEmPoints, PICKEM_POINTS_PER_CORRECT_PICK } from "@/lib/pickemPoints";
+import { deletePlayerAccountByAccount } from "@/lib/playerAccountDeletion";
 import { chunkIds } from "@/lib/postgrestIds";
 import { getVenueNFLPickEmScoringMode, type NFLPickEmScoringMode } from "@/lib/venueGameSettings";
 import { buildGeographicHierarchy, type GeographicHierarchy } from "@/lib/geographicHierarchy";
@@ -4726,22 +4727,22 @@ export async function listAdminAccounts(params: {
   return { items, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
-export async function deleteAdminAccount(accountId: string): Promise<void> {
+// Same cleanup as a player deleting their own account (CR-A.3): never a plain accounts delete. The player's
+// anonymous auth user goes only if nothing references it and it has no email (lib/playerAccountDeletion.ts).
+export const deleteAdminAccount = async (accountId: string): Promise<void> => {
   assertAdminConfigured();
   const id = accountId.trim();
   if (!id) {
     throw new Error("Account id is required.");
   }
 
-  const { error } = await supabaseAdmin!
-    .from("accounts")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    throw new Error(error.message ?? "Failed to delete account.");
+  const result = await deletePlayerAccountByAccount(id);
+  if (!result.ok) {
+    throw new Error(
+      result.error === "rpc-missing" ? "Account delete isn't available yet." : "Failed to delete account."
+    );
   }
-}
+};
 
 export async function setAccountGodMode(accountId: string, godMode: boolean): Promise<void> {
   assertAdminConfigured();

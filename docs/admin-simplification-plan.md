@@ -1,8 +1,8 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–4 and CR-A done locally on `feat/admin-simplification` (unpushed; latest handoff
-`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3; CR-A.1 and CR-A.2 done locally, CR-A.3 awaiting Andrew's OK; then
-Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
+**Status (2026-12-11): Phases 1–4, CR-A and CR-A.1–CR-A.3 done locally on `feat/admin-simplification` (unpushed;
+latest handoff `docs/admin-simplification-plan_CR-A.3_HANDOFF.md`). CR-A.3's migration `20261211231914` is applied to
+production; its code goes live with Ship-A. Next: Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
@@ -268,9 +268,13 @@ Branch `feat/admin-simplification`. No API, data or behaviour change except F4 a
 6. F8: grep for `admin-console--ads-list` outside `app/globals.css`; if none, delete its rules.
 Then tests, lint, typecheck; commit locally.
 
-### CR-A.3 — Admin Delete through the self-delete RPC (Batch A, or its own PR)
+### CR-A.3 — Admin Delete through the self-delete RPC (Batch A, or its own PR) — DONE 2026-12-11 (local commit; migration `20261211231914` applied to production; Q3 = default yes; handoff `_CR-A.3_HANDOFF.md`)
 
-**Waits on Andrew's answer** (§8 Q3). Read first: CLAUDE.md "auth.users is shared with players",
+Done as: new RPC `delete_player_account_by_account(p_account_id)` hands an account with a venue profile to
+`delete_player_account` (whole account, one transaction) and cleans up a bare account itself (80 of 276 accounts have
+no `users` row); `deletePlayerAccountByAccount` in `lib/playerAccountDeletion.ts`; `deleteAdminAccount` calls it.
+
+**Waited on Andrew's answer** (§8 Q3). Read first: CLAUDE.md "auth.users is shared with players",
 `docs/partner-self-serve-signup-plan.md` and `docs/native-app-store-plan.md` Standing rules (account deletion), and
 `lib/playerAccountDeletion.ts`.
 1. `deleteAdminAccount(accountId)` (`lib/admin.ts` ≈ 4728): look up the account's `users` row(s); call
@@ -445,7 +449,8 @@ and the share of answers judged with §5.
    (default), or retire one of each pair?
 3. (CR-A.3) Admin Delete leaves some of a player's data behind (usernames in logs, events, score maps). Send it through
    the same cleanup as a player deleting their own account? That cleanup also removes the player's anonymous sign-in
-   record (never a partner's). Default: yes.
+   record (never a partner's). Default: yes. **Taken as yes 2026-12-11** (Andrew said "Execute CR-A.3" without
+   overriding the default; to switch to "no", drop the auth step for the admin path only, see the CR-A.3 handoff).
 
 ## 9. Standing rules
 
@@ -455,7 +460,11 @@ Phase 1 wrote these; later phases add theirs.
   `tests/admin-nav-contract.test.ts`; add a page only when Andrew asks.
 - Squares/Brackets show in the menu only inside `isSeasonalAdminMenuOpen` (`lib/seasonalGames.ts`; ids in `SEASONAL_ADMIN_SECTIONS`); their URLs always work.
 - No Username Moderation, Category Blitz or Crowd Sourced (AI verdicts) admin page; the judge and its saved verdicts still run in the game. No menu badges.
-- Players: delete and God Mode only through the existing account paths; never touch `auth.users` from admin code.
+- Players: delete and God Mode only through the existing account paths. Delete = `deleteAdminAccount` →
+  `deletePlayerAccountByAccount` (`lib/playerAccountDeletion.ts`, RPC `delete_player_account_by_account`), the same
+  cleanup as a player's own delete, never a plain `accounts` delete (`tests/account-deletion-contract.test.ts`). Its
+  only `auth.users` write is that helper's: an auth user nothing references and that has no email (§8 Q3); admin code
+  touches `auth.users` nowhere else.
   One page (`PlayersSection.tsx`, section `players`; old `accounts`/`venue-users` slugs alias to it). Reads only via
   `GET /api/admin/users` (no `venueId` = `listAdminAccounts`, one embedded query per page, ≤ 50 rows). Points are
   edited only with a venue chosen; All venues has no Edit (no account-edit write exists).

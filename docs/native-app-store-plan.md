@@ -1908,7 +1908,9 @@ screen anywhere in the app. Partners use the website. Read the plan before any n
 - **Player account deletion is live (Phase 1b, 2026-10-08).** One all-or-nothing RPC,
   `delete_player_account` (migration `20261008044524`), called only by `lib/playerAccountDeletion.ts`
   from `POST /api/account/delete` (signed session only; 503 without `SESSION_SECRET`, because dev
-  shares the production DB). Andrew: REMOVE, don't anonymise — except a won reward keeps its
+  shares the production DB). The admin Players page Delete runs the same cleanup by account id
+  (`delete_player_account_by_account`, migration `20261211231914`, which hands any account with a venue
+  profile to `delete_player_account`; admin-simplification CR-A.3). Andrew: REMOVE, don't anonymise — except a won reward keeps its
   `challenge_cycle_winners` slot with `winner_user_id` NULL (else sweeps re-award the prize), and the
   Square ledger is kept unlinked. `challenge_campaigns.winner_user_id` has NO FK on purpose (a
   "resolved" marker). A new `users` FK that is ON DELETE SET NULL must be deleted explicitly in the

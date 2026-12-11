@@ -2669,6 +2669,11 @@ gameplay rows outright.
   created — exactly and only what that route's `unwind()` does.
 - Any batch reconciliation (`/api/cron/signup-sweep`) must check
   **every** consumer table before deleting, not just `venue_owners`.
+- Player account deletion (a player's own delete and the admin Players page
+  Delete, both through `lib/playerAccountDeletion.ts`) deletes only the
+  player's own auth users that the RPC reports unreferenced by all seven
+  tables, re-checked, and only if they have **no email** (2026-12-11, admin
+  simplification CR-A.3).
 - **AN `auth.users` ROW WITH NO EMAIL IS AN ANONYMOUS PLAYER, NEVER A PARTNER.**
   `lib/auth.ts`'s `signInAnonymously()` (three call sites in `JoinFlow.tsx`)
   mints one per anonymous visit, and a visitor who never finishes joining a venue
