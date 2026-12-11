@@ -3,7 +3,7 @@
 **Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). **Phase 2 done**
 ([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)).
 **Phase 4 done** ([handoff](crowd-survey-question-admin-plan_PHASE_4_HANDOFF.md)): the Questions list in `/admin` → Crowd
-Survey. **Phase 5 done** ([handoff](crowd-survey-question-admin-plan_PHASE_5_HANDOFF.md)): `crowd-sourced:survey-pull`. Phases 2–5 committed on `feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). **CR1 done** ([handoff](crowd-survey-question-admin-plan_CR1_HANDOFF.md)): 6 findings, no live hole; remedial phases CR1.1–CR1.4 added. **CR1.1 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.1_HANDOFF.md)). **CR1.2 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.2_HANDOFF.md)); CR1.3–CR1.4 **await Andrew's OK**, then Phase 6.
+Survey. **Phase 5 done** ([handoff](crowd-survey-question-admin-plan_PHASE_5_HANDOFF.md)): `crowd-sourced:survey-pull`. Phases 2–5 committed on `feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). **CR1 done** ([handoff](crowd-survey-question-admin-plan_CR1_HANDOFF.md)): 6 findings, no live hole; remedial phases CR1.1–CR1.4 added. **CR1.1 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.1_HANDOFF.md)). **CR1.2 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.2_HANDOFF.md)). **CR1.3 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.3_HANDOFF.md)); CR1.4 **awaits Andrew's OK**, then Phase 6.
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
@@ -268,6 +268,9 @@ because of a concurrent edit. Read `scripts/crowd-sourced-build-boards.cjs` (lin
 4. Update the parent plan's §6 "From answers to boards" with one line: a question deleted in the admin keeps its round
    until Andrew removes the board himself.
 5. `npm run test`, `npm run lint`, `npx tsc --noEmit`; commit locally.
+
+**Done 2026-12-11** ([handoff](crowd-survey-question-admin-plan_CR1.3_HANDOFF.md)): `keepDeletedRounds` in
+`content/survey.ts`; the pull's pages overlap by one row (the count check alone misses a delete of a row already read).
 
 #### Phase details — CR1.4: switched-off questions (F4, F5)
 

@@ -1,4 +1,4 @@
-import { type SheetRow } from "@/lib/crowdSourced/content/boards";
+import { type PublishedBoard, type SheetRow } from "@/lib/crowdSourced/content/boards";
 import { formatCsv } from "@/lib/crowdSourced/content/csv";
 import { normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
 import type { RawAnswers } from "@/lib/crowdSourced/content/raw";
@@ -68,3 +68,24 @@ export const addSurvey = (rows: readonly SheetRow[], raw: RawAnswers): SheetRow[
 
 /** Was a published board made with survey answers? */
 export const fromSurvey = (board: { sources?: string }): boolean => (board.sources ?? "").split("; ").includes(SURVEY_SOURCE);
+
+const idNumber = (id: string): number => Number(id.slice(id.indexOf("-") + 1));
+
+/**
+ * A survey round already in the game whose question is gone from the sheet altogether (deleted in the admin, so its
+ * answers went with it) stays as it is, until Andrew removes the board himself (D112, CR1.3). A round whose row is still
+ * in the sheet is left to the build's usual rules (--allow-removed).
+ */
+export const keepDeletedRounds = (
+  published: readonly PublishedBoard[],
+  built: readonly PublishedBoard[],
+  sheetIds: readonly string[],
+): { boards: PublishedBoard[]; kept: string[] } => {
+  const inSheet = new Set(sheetIds);
+  const made = new Set(built.map((b) => b.id));
+  const carried = published.filter((b) => fromSurvey(b) && !inSheet.has(b.id) && !made.has(b.id));
+  return {
+    boards: [...built, ...carried].sort((a, b) => idNumber(a.id) - idNumber(b.id)),
+    kept: carried.map((b) => b.id).sort((a, b) => idNumber(a) - idNumber(b)),
+  };
+};

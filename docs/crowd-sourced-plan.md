@@ -405,6 +405,9 @@ Answers from the survey page are counted separately (S4) and are **never typed i
 3. `npm run crowd-sourced:build`: read every board. List any answer to leave off under `rejected` in `groupings.json`.
 4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
 
+A question deleted in the admin keeps its round in the game, unchanged ("kept (question deleted)"), until Andrew removes
+the board himself (D112).
+
 **Survey page answers into rounds, each time a tranche fills (D100, D108).** The admin's "Crowd Survey" page says "Tranche N
 is full: add its rounds". First drop any junk there (a person, a link tag, or a flood by arrival time: tap the hour it
 began under "Arrivals per hour", widen From/To to cover it, pick the tag, Drop; the count shows before anything
