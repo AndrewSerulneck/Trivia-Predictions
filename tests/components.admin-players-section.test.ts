@@ -126,4 +126,23 @@ describe("PlayersSection", () => {
       godMode: true,
     });
   });
+
+  it("ignores an older reply that lands after a newer request (CR-A.1)", async () => {
+    let releaseAll: (r: Response) => void = () => {};
+    const slowAll = new Promise<Response>((resolve) => {
+      releaseAll = resolve;
+    });
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes("venueId=v1")) return json(venuePage);
+      return slowAll;
+    });
+    render(createElement(PlayersSection, { venues }));
+    fireEvent.change(screen.getByLabelText("Venue"), { target: { value: "v1" } });
+    expect(await screen.findByText("legacy")).toBeTruthy();
+    releaseAll({ ok: true, json: () => Promise.resolve(accountsPage) } as Response);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText("legacy")).toBeTruthy();
+    expect(screen.queryByText("drifter")).toBeNull();
+    expect(screen.queryByText("No players.")).toBeNull();
+  });
 });

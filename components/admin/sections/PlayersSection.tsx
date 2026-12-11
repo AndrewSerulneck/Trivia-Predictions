@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Venue } from "@/types";
 import { PaginationBar, TH, TD, TR } from "@/components/admin/AdminShell";
 
@@ -60,8 +60,11 @@ export function PlayersSection({ venues }: PlayersSectionProps) {
   const [editBusy, setEditBusy] = useState(false);
 
   const allVenues = venueId === ALL_VENUES;
+  const latestRequest = useRef(0);
 
   const load = useCallback(async (targetVenueId: string, targetSearch: string, targetPage: number) => {
+    const requestId = ++latestRequest.current;
+    const isLatest = () => requestId === latestRequest.current;
     setLoading(true);
     setError("");
     setSelectedIds(new Set());
@@ -73,6 +76,7 @@ export function PlayersSection({ venues }: PlayersSectionProps) {
       if (targetSearch) params.set("search", targetSearch);
       const res = await fetch(`/api/admin/users?${params.toString()}`, { cache: "no-store" });
       const payload = (await res.json()) as ListPayload<AccountRow | PlayerRow>;
+      if (!isLatest()) return;
       if (!res.ok || !payload.ok) {
         setError(payload.error ?? "Failed to load players.");
         return;
@@ -87,9 +91,9 @@ export function PlayersSection({ venues }: PlayersSectionProps) {
       setTotal(payload.total ?? 0);
       setTotalPages(payload.totalPages ?? 1);
     } catch {
-      setError("Failed to load players.");
+      if (isLatest()) setError("Failed to load players.");
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, []);
 

@@ -1,7 +1,7 @@
 # Admin Simplification Plan
 
 **Status (2026-12-11): Phases 1–4 and CR-A done locally on `feat/admin-simplification` (unpushed; latest handoff
-`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3, awaiting Andrew's OK; then
+`docs/admin-simplification-plan_CR-A_HANDOFF.md`). CR-A added remedial phases CR-A.1–CR-A.3; CR-A.1 done locally, CR-A.2/CR-A.3 awaiting Andrew's OK; then
 Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -239,7 +239,7 @@ Players, Crowd Survey and Ads (no extras).
 | F7 | New code uses function declarations (CLAUDE.md: arrow functions) | `PlayersSection.tsx:41`, `AdsSection.tsx:8`, `AdminShell.tsx:314` (`isMenuItemShown`) | introduced | nit | Style rule broken | Rewrite as `export const X = (...) => {...}` | CR-A.2 |
 | F8 | `.admin-console--ads-list` rules are dead CSS (no producer since Phase 4) | `app/globals.css:1959-1990` | introduced (Phase 4) | nit | Dead styles | Delete the block after a grep confirms no producer | CR-A.2 |
 
-### CR-A.1 — Players page: drop stale replies (Batch A)
+### CR-A.1 — Players page: drop stale replies (Batch A) — DONE 2026-12-11 (local commit; test `tests/components.admin-players-section.test.ts` failed before the fix)
 
 Branch `feat/admin-simplification`. In `components/admin/sections/PlayersSection.tsx`, `load` (≈ line 64) gets a
 `useRef` request counter (or an AbortController per call, aborting the previous one). Each call takes the next number;
