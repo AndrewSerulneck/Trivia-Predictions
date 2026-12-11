@@ -1,5 +1,7 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-11): question edits and a question editor in `/admin` are planned in [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) (D110–D115).**
+
 **Status (2026-12-05): survey website planned (S0–S6, CR3; §13).** Andrew wants a friendly public survey page, spread
 person to person and on Reddit, to collect the answers (D91–D96 replace D9's "no questionnaire page"). Later the same day
 (D97–D99): every question is asked until 100 people answer it, in a random order for each person; every answer gets a
@@ -216,6 +218,12 @@ with real people (Phase 12).
 | D107 | Survey answer moments and words kept exactly as in the S2 mockup ("keep everything"). Moments: common (matching figures jump in lime, number counts up), rare (≤ 3 in 100: spotlight, rest dimmed), first (burst, "First!"), skip (shrug), every 10 (burst of figures into the end screen), 25/50/100 (big number with a ring; "50 answers." on the end screen). Words: "I'm 18 or older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" · "You've answered them all." · "Back soon." · "Couldn't save. Try again." Under 20 answers to a question: "You and 3 others so far"; from 20, scaled to "in 100". Link preview and QR card use the page headline (D105). Timings as the mockup: 0.7 s per answer, tap skips, next box ready at once; Reduce Motion gets fades and the number only | Andrew, 2026-12-05 |
 | D108 | Survey answers go into rounds only for **full** tranches (every question at 100). The open tranche's part-answered questions would otherwise become rounds from a handful of people. `--tranches=1,2` names tranches to take early (e.g. for a rehearsal) | S4, planning default Andrew can change |
 | D109 | Rate limits by address, tightened after CR3 (F28): **answers and skips 2,000 a day** per address (a busy bar's Wi-Fi: 40 people × 50), **new people 60 a day** (was 150); 10 a minute and "10 more" 20 a minute unchanged. One address can add at most 40% of tranche 1 a day, not 30,000 answers. Costs one more limiter write per answer, deleted within about a day | CR3.1; Andrew's go 2026-12-05 |
+| D110 | The database will hold the survey's questions (`crowd_survey_questions`), edited in `/admin` with no deploy; the CSV becomes a copy for the build. Not built yet (`crowd-survey-question-admin-plan.md`) | Andrew, 2026-12-11 |
+| D111 | Rewording a question keeps its answers | Andrew, 2026-12-11 |
+| D112 | Deleting a question removes it and its survey answers permanently; On/Off hides one without deleting | Andrew, 2026-12-11 |
+| D113 | Andrew's 2026-12-11 sheet edits (25 reworded, 29 switched off) ship on their own first | Andrew, 2026-12-11 |
+| D114 | The question editor is desktop admin only, beside the Crowd Survey panel | Planning default, 2026-12-11 |
+| D115 | Editable: question, topic, style, tranche, On/Off. Ids are never typed or reused | Planning default, 2026-12-11 |
 
 ## 3. Phases
 
