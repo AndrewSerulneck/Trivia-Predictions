@@ -1,8 +1,7 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): planned, not started.** Next: Phase 1. D12 changed 2026-12-11: no auto-approve; Andrew
-approves every question. Nothing built, nothing committed: this file is untracked on
-`feat/crowd-survey-question-admin` (already merged as PR #87); Phase 1 commits it on its own branch.
+**Status (2026-12-11): Phase 1 done locally on `feat/admin-simplification` (unpushed; handoff `docs/admin-simplification-plan_PHASE_1_HANDOFF.md`). Next: Phase 2. D12 changed 2026-12-11: no auto-approve; Andrew
+approves every question. Batch A is on `feat/admin-simplification`; not pushed.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
@@ -375,11 +374,12 @@ and the share of answers judged with §5.
 
 ## 9. Standing rules
 
-Phase 1 writes these as built; later phases add theirs.
+Phase 1 wrote these; later phases add theirs.
 
 - An admin page does one job (D1). The menu lives only in `components/admin/adminSectionMeta.ts` and is pinned by
   `tests/admin-nav-contract.test.ts`; add a page only when Andrew asks.
-- Squares/Brackets show in the menu only inside `isSeasonalAdminMenuOpen`; their URLs always work.
+- Squares/Brackets show in the menu only inside `isSeasonalAdminMenuOpen` (`lib/seasonalGames.ts`; ids in `SEASONAL_ADMIN_SECTIONS`); their URLs always work.
+- No Username Moderation, Category Blitz or Crowd Sourced (AI verdicts) admin page; the judge and its saved verdicts still run in the game. No menu badges.
 - Players: delete and God Mode only through the existing account paths; never touch `auth.users` from admin code.
 - Live supply: pace ≥ 1.5 × the busiest venue's use per category (D11); runway math only in `lib/liveTriviaRunway.ts`.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two

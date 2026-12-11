@@ -85,24 +85,12 @@ export const GameSettingsSection = dynamic(
   () => import("@/components/admin/sections/GameSettingsSection").then((m) => m.GameSettingsSection),
   { loading: SectionLoading }
 );
-export const CategoryBlitzSection = dynamic(
-  () => import("@/components/admin/sections/CategoryBlitzSection").then((m) => m.CategoryBlitzSection),
-  { loading: SectionLoading }
-);
 export const BillingSection = dynamic(
   () => import("@/components/admin/sections/BillingSection").then((m) => m.BillingSection),
   { loading: SectionLoading }
 );
 export const LiveTriviaInventorySection = dynamic(
   () => import("@/components/admin/sections/LiveTriviaInventorySection").then((m) => m.LiveTriviaInventorySection),
-  { loading: SectionLoading }
-);
-export const UsernameModerationSection = dynamic(
-  () => import("@/components/admin/sections/UsernameModerationSection").then((m) => m.UsernameModerationSection),
-  { loading: SectionLoading }
-);
-export const CrowdSourcedSection = dynamic(
-  () => import("@/components/admin/sections/CrowdSourcedSection").then((m) => m.CrowdSourcedSection),
   { loading: SectionLoading }
 );
 export const CrowdSurveySection = dynamic(
@@ -157,7 +145,6 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
     />
   ),
   accounts: () => <AccountsSection />,
-  "username-moderation": () => <UsernameModerationSection />,
   "venue-users": ({ venues }) => <UsersSection venues={venues} />,
   "user-analytics": ({ venues }) => <UserAnalyticsSection venues={venues} />,
   "trivia-list": () => <TriviaListSection />,
@@ -172,10 +159,8 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
   "live-trivia": ({ venues }) => <SchedulesSection venues={venues} />,
   "live-trivia-inventory": () => <LiveTriviaInventorySection />,
   "game-settings": ({ venues }) => <GameSettingsSection venues={venues} />,
-  "category-blitz": ({ venues }) => <CategoryBlitzSection venues={venues} />,
   "llm-cost": () => <LlmCostSection />,
   "partner-billing": () => <BillingSection />,
-  "crowd-sourced": () => <CrowdSourcedSection />,
   "crowd-survey": () => <CrowdSurveySection />,
   squares: () => <SquaresSection />,
   brackets: () => <BracketsSection />,

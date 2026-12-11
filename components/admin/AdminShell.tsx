@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Venue } from "@/types";
 import { adminLabel } from "@/lib/adminStyles";
+import { isSeasonalAdminMenuOpen } from "@/lib/seasonalGames";
 import {
   ADMIN_NAV_GROUPS,
-  MIGRATED_SECTIONS,
+  ADMIN_SECTION_OPTIONS,
+  SEASONAL_ADMIN_SECTIONS,
   MOBILE_SECTION_ORDER,
   MOBILE_SECTIONS,
   type AdminSection,
@@ -32,12 +34,9 @@ import {
   AdsListSection,
   AdsCreateSection,
   GameSettingsSection,
-  CategoryBlitzSection,
   BillingSection,
   LiveTriviaInventorySection,
-  UsernameModerationSection,
   LlmCostSection,
-  CrowdSourcedSection,
   CrowdSurveySection,
   SquaresSection,
   BracketsSection,
@@ -303,38 +302,6 @@ function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
-// ─── Legacy Section Panel ─────────────────────────────────────────────────────
-
-function LegacyPanel({ section }: { section: AdminSectionOption }) {
-  const statusLabel = section.status?.label ?? "Planned";
-
-  return (
-    <div className="flex flex-col items-center justify-center py-24 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100">
-        <svg className="h-6 w-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-      </div>
-      <h2 className="mb-2 text-xl font-semibold text-slate-800">{section.label}</h2>
-      <p className="mb-6 max-w-sm text-sm text-slate-500">
-        This section is being upgraded to the new desktop admin and will be available soon. Current status:{" "}
-        <span className="font-medium text-slate-700">{statusLabel}</span>.
-      </p>
-      <a
-        href={`/admin/${section.slug}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
-      >
-        Open in Legacy Admin
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-        </svg>
-      </a>
-    </div>
-  );
-}
-
 // ─── Sidebar Nav ──────────────────────────────────────────────────────────────
 
 type SidebarProps = {
@@ -345,6 +312,11 @@ type SidebarProps = {
   mobile?: boolean;
   onClose?: () => void;
 };
+
+function isMenuItemShown(id: AdminSection): boolean {
+  const seasonalKey = SEASONAL_ADMIN_SECTIONS[id as keyof typeof SEASONAL_ADMIN_SECTIONS];
+  return seasonalKey ? isSeasonalAdminMenuOpen(seasonalKey, new Date()) : true;
+}
 
 function Sidebar({ activeSection, onSelect, onSignedOut, onSwitchToMobile, mobile = false, onClose }: SidebarProps) {
   return (
@@ -389,9 +361,8 @@ function Sidebar({ activeSection, onSelect, onSignedOut, onSwitchToMobile, mobil
             <div className="px-5 pb-1 pt-4 text-caption font-bold uppercase tracking-widest text-slate-500">
               {group.label}
             </div>
-            {group.items.map((item) => {
+            {group.items.filter((item) => isMenuItemShown(item.id)).map((item) => {
               const isActive = activeSection === item.id;
-              const isMigrated = MIGRATED_SECTIONS.has(item.id);
               return (
                 <button
                   key={item.id}
@@ -404,15 +375,6 @@ function Sidebar({ activeSection, onSelect, onSignedOut, onSwitchToMobile, mobil
                   ].join(" ")}
                 >
                   <span>{item.label}</span>
-                  {item.status?.label ? (
-                    <span className={`rounded px-1.5 py-0.5 text-caption font-semibold ${item.status.tone === 'live' ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-700 text-slate-400'}`}>
-                      {item.status.label}
-                    </span>
-                  ) : !isMigrated ? (
-                    <span className="rounded bg-slate-700 px-1.5 py-0.5 text-caption font-medium text-slate-400">
-                      Planned
-                    </span>
-                  ) : null}
                 </button>
               );
             })}
@@ -639,8 +601,7 @@ export function AdminShell({ venues, initialSection = "venue-users", deepLinked 
     );
   }
 
-  const allSections = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
-  const currentSectionOption = allSections.find((s) => s.id === activeSection);
+  const currentSectionOption = ADMIN_SECTION_OPTIONS.find((s) => s.id === activeSection);
 
   function renderContent() {
     switch (activeSection) {
@@ -683,16 +644,10 @@ export function AdminShell({ venues, initialSection = "venue-users", deepLinked 
         return <GameSettingsSection venues={venueList} />;
       case "live-trivia-inventory":
         return <LiveTriviaInventorySection />;
-      case "category-blitz":
-        return <CategoryBlitzSection venues={venueList} />;
       case "partner-billing":
         return <BillingSection />;
-      case "username-moderation":
-        return <UsernameModerationSection />;
       case "llm-cost":
         return <LlmCostSection />;
-      case "crowd-sourced":
-        return <CrowdSourcedSection />;
       case "crowd-survey":
         return <CrowdSurveySection />;
       case "squares":
@@ -700,7 +655,7 @@ export function AdminShell({ venues, initialSection = "venue-users", deepLinked 
       case "brackets":
         return <BracketsSection />;
       default:
-        return currentSectionOption ? <LegacyPanel section={currentSectionOption} /> : null;
+        return null;
     }
   }
 
