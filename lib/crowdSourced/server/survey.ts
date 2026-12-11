@@ -20,6 +20,17 @@ interface LoadedQuestions { version: number; list: readonly SurveyQuestion[]; by
 
 let questions: LoadedQuestions | null = null;
 let loadingQuestions: Promise<LoadedQuestions> | null = null;
+// Bumped by every forget: a read started before one is never kept (CR1.2, F2).
+let generation = 0;
+
+/** One version check against the list this read started with; a version-only reply it can't use reads the list. */
+const readQuestions = async (known: LoadedQuestions | null): Promise<LoadedQuestions> => {
+  const read = await rpc<QuestionsRead | null>("crowd_survey_questions_read", { p_version: known?.version ?? null });
+  const list = read?.questions ?? (read && known?.version === read.version ? known.list : null);
+  if (read && list) return { version: read.version, list, byId: new Map(list.map((q) => [q.id, q])), at: Date.now() };
+  if (read && known) return readQuestions(null);
+  throw new StoreUnavailable("crowd_survey_questions_read");
+};
 
 /**
  * The asked questions, in order. The version is checked at most once a minute per server instance, shared by everyone
@@ -28,17 +39,18 @@ let loadingQuestions: Promise<LoadedQuestions> | null = null;
  */
 const loadQuestions = async (now: number): Promise<LoadedQuestions> => {
   if (questions && now - questions.at < RULES.questionsCacheMs) return questions;
-  loadingQuestions ??= rpc<QuestionsRead | null>("crowd_survey_questions_read", { p_version: questions?.version ?? null })
-    .then((read) => {
-      const list = read?.questions ?? (read && questions?.version === read.version ? questions.list : null);
-      if (!read || !list) throw new StoreUnavailable("crowd_survey_questions_read");
-      questions = { version: read.version, list, byId: new Map(list.map((q) => [q.id, q])), at: Date.now() };
-      return questions;
+  if (loadingQuestions) return loadingQuestions;
+  const started = generation;
+  const loading: Promise<LoadedQuestions> = readQuestions(questions)
+    .then((loaded) => {
+      if (generation === started) questions = loaded;
+      return loaded;
     })
     .finally(() => {
-      loadingQuestions = null;
+      if (loadingQuestions === loading) loadingQuestions = null;
     });
-  return loadingQuestions;
+  loadingQuestions = loading;
+  return loading;
 };
 
 export const readSurveyQuestions = async (now = Date.now()): Promise<readonly SurveyQuestion[]> => (await loadQuestions(now)).list;
@@ -49,6 +61,7 @@ export const findSurveyQuestion = async (id: string, now = Date.now()): Promise<
 
 /** Forget the questions: after an admin's write, so this instance shows it at once (others within a minute); and tests. */
 export const forgetSurveyQuestions = (): void => {
+  generation += 1;
   questions = null;
   loadingQuestions = null;
 };
