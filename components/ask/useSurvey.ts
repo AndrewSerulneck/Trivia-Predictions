@@ -170,8 +170,11 @@ export const useSurvey = () => {
         advance(reply, text, skip);
       } else if (reply.status === 401) {
         await join();
+      } else if (code === "unknown_question" && index + 1 < questions.length) {
+        // Switched off or deleted while it was on screen: on to the next one of this sitting, like a skip.
+        advance(reply, text, true);
       } else if (code === "stale" || code === "unknown_question") {
-        // The sitting ran out (a day old): fresh questions.
+        // The sitting ran out (a day old), or nothing is left of it: fresh questions.
         await more();
       } else if (reply.status === 404) {
         patch({ screen: "off", moment: moment("none", 0, 0), burst: null });

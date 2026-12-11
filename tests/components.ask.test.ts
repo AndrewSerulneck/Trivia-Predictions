@@ -228,6 +228,27 @@ describe("an answer", () => {
     expect(calls.at(-1)?.body).toMatchObject({ adult: true });
   });
 
+  it("moves on when the question was switched off, asking for more only when none are left", async () => {
+    await open();
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    await answer();
+    expect(heading()).toBe("Question 102?");
+    expect(calls.some((c) => c.route === "next")).toBe(false);
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    await answer();
+    expect(heading()).toBe("Question 103?");
+    expect(calls.some((c) => c.route === "next")).toBe(false);
+  });
+
+  it("asks for more when the question switched off was the last one", async () => {
+    await open(sitting(101, 0, 1));
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    serve("next", sitting(201));
+    await answer();
+    expect(calls.some((c) => c.route === "next")).toBe(true);
+    expect(heading()).toBe("Question 201?");
+  });
+
   it("goes away politely when the page is switched off", async () => {
     await open();
     serve("answer", { status: 404, body: { ok: false, code: "not_available" } });

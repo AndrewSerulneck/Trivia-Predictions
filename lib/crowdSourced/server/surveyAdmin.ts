@@ -4,8 +4,9 @@ import { LAUNCH_BOARDS, type SheetRow, buildBoards } from "@/lib/crowdSourced/co
 import { addSurvey, rawFromGroups } from "@/lib/crowdSourced/content/survey";
 import { isCrowdSurveyEnabled } from "@/lib/crowdSourced/flags";
 import { type AdminResult, countRoundsInGame } from "@/lib/crowdSourced/server/admin";
+import { readAllSurveyQuestions } from "@/lib/crowdSourced/server/surveySheet";
 import {
-  findSurveyQuestion, readSurveyAnswerPage, readSurveyArrivals, readSurveyCountsNow, readSurveyGroups, readSurveyQuestions,
+  readSurveyAnswerPage, readSurveyArrivals, readSurveyCountsNow, readSurveyGroups, readSurveyQuestionTexts, readSurveyQuestions,
   readSurveyTotals, writeSurveyStatus, writeSurveyWindowStatus,
 } from "@/lib/crowdSourced/server/survey";
 import type {
@@ -82,7 +83,8 @@ export const getSurveyTranche = (tranche: number, nowMs = Date.now()): Promise<A
  */
 export const getSurveyRoundsReady = (): Promise<AdminResult<SurveyRoundsReady>> =>
   guarded(async () => {
-    const [questions, counts] = await Promise.all([readSurveyQuestions(), readSurveyCountsNow()]);
+    // Every question, asked or Off: switching one off keeps its answers (D111, D112).
+    const [questions, counts] = await Promise.all([readAllSurveyQuestions(), readSurveyCountsNow()]);
     // Fewer people than a round needs answers can't make one, so those aren't read.
     const asked = questions.filter((q) => (counts[q.id] ?? 0) >= CROWD_SOURCED_RULES.answersMin);
     const raw = rawFromGroups(await readSurveyGroups(asked.map((q) => q.id)));
@@ -96,7 +98,7 @@ export const getSurveyRoundsReady = (): Promise<AdminResult<SurveyRoundsReady>> 
 
 export const getSurveyAnswers = (questionId: string, page: number): Promise<AdminResult<SurveyAnswerPage>> =>
   guarded(async () => {
-    if (!(await findSurveyQuestion(questionId))) return { ok: false, status: 404, error: "No such question." };
+    if (!(await readSurveyQuestionTexts()).some((q) => q.id === questionId)) return { ok: false, status: 404, error: "No such question." };
     return value(await readSurveyAnswerPage(questionId, Number.isInteger(page) && page > 0 ? page : 1, PAGE_SIZE));
   });
 

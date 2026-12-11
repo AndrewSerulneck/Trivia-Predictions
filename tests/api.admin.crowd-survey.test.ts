@@ -184,6 +184,17 @@ describe("what it shows", () => {
     });
   });
 
+  it("still shows an Off question's answers and counts its round (D111, D112)", async () => {
+    await sixPeople();
+    await db().query("update crowd_survey_questions set ask = false where id = $1", [first.id]);
+    expect(await read<SurveyAnswerPage>(`?question=${first.id}&page=1`, "answers")).toMatchObject({ total: 6 });
+    expect((await get("?question=cs-999999")).status).toBe(404);
+    expect(await read<SurveyRoundsReady>("?ready=1", "ready")).toEqual({
+      standard: first.style === "standard" ? 1 : 0, spicy: first.style === "spicy" ? 1 : 0, needed: 40,
+    });
+    await db().query("update crowd_survey_questions set ask = true where id = $1", [first.id]);
+  });
+
   it("never asks the database for more than 50 questions at once, nor for the ones too empty to matter", async () => {
     await person(1);
     await say(1, first.id, "Beer");
