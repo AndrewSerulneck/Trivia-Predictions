@@ -284,7 +284,9 @@ of S5 because collecting needs it live. Phases 4, 10, 13, 14 and S1 have migrati
 ## 4. Originality rules (apply to every phase)
 
 Mechanics are free to use; expression is not. These are tripwired by `tests/crowd-sourced-originality-contract.test.ts`
-(Phase 3 creates it for code and copy; each phase extends it).
+(Phase 3 creates it for code and copy; each phase extends it). The word list itself lives in
+`lib/crowdSourced/content/questionRules.ts` (`ORIGINALITY_BANNED`, since the question admin plan's Phase 3), so the sheet and
+the survey's question admin refuse a question that uses one.
 
 **Never use, in copy, code comments a player could see, art, sound, store text or ads:** "Family Feud", "Feud",
 "Survey says", "Fast Money", "Face-Off", "strike(s)", "steal", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no

@@ -15,6 +15,7 @@ const MIGRATION = read("supabase/migrations/20261205160000_crowd_survey.sql");
 const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_admin.sql");
 const WINDOW_MIGRATION = read("supabase/migrations/20261205200000_crowd_survey_window.sql");
 const QUESTIONS_MIGRATION = read("supabase/migrations/20261211163736_crowd_survey_questions.sql");
+const QUESTIONS_LIST_MIGRATION = read("supabase/migrations/20261211164943_crowd_survey_questions_list.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
   ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
@@ -51,7 +52,7 @@ describe("the database", () => {
   it("keeps nothing that names a person, and nothing for the browser", () => {
     // The questions migration's seed is question text; only its statements are checked.
     const questionsSql = QUESTIONS_MIGRATION.replace(/-- seed:begin[^]*-- seed:end/, "");
-    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}${questionsSql}`.replace(/--.*$/gm, "");
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}${questionsSql}${QUESTIONS_LIST_MIGRATION}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
     expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
   });
@@ -67,6 +68,20 @@ describe("the admin panel and the export (S4)", () => {
     for (const sql of [ADMIN_MIGRATION, WINDOW_MIGRATION]) {
       expect(sql.replace(/--.*$/gm, "")).not.toMatch(/\bdelete\b|\btruncate\b|update crowd_survey_answers/i);
     }
+  });
+
+  // docs/crowd-survey-question-admin-plan.md Phase 3: the questions' admin, the one place a question is deleted (D112).
+  it("the questions' admin: every method is an admin's, and a delete always checks the count shown", () => {
+    const route = read("app/api/admin/crowd-survey/questions/route.ts");
+    const methods = [...route.matchAll(/export async function (\w+)\(request: Request\) \{\n  const \{[^}]*\} = await admin\(request\);\n  if \(denied\) return denied;/g)];
+    expect(methods.map((m) => m[1])).toEqual(["GET", "POST", "PATCH", "DELETE"]);
+    expect(route.match(/export (async function|const) /g)).toHaveLength(5); // the four, and `dynamic`
+    expect(route).toContain("requireAdminAuth(request)");
+    expect(containing(/server\/surveyQuestions"/)).toEqual(["app/api/admin/crowd-survey/questions/route.ts"]);
+    const server = read("lib/crowdSourced/server/survey.ts");
+    expect(server).toMatch(/rpc<SurveyQuestionDelete>\("crowd_survey_question_delete", \{ p_id: id, p_expected_answers: expectedAnswers \}\)/);
+    expect(server).toMatch(/deleteSurveyQuestion = \(id: string, expectedAnswers: number\)/);
+    expect(QUESTIONS_LIST_MIGRATION.replace(/--.*$/gm, "")).not.toMatch(/\b(insert|update|delete|truncate|alter|create table|grant select)\b/i);
   });
 
   it("never writes the sheet", () => {

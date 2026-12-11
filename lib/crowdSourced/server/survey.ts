@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
 import { StoreUnavailable, rpc } from "@/lib/crowdSourced/server/store";
 import type {
-  SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
+  SurveyAdminQuestion, SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
 } from "@/lib/crowdSourced/survey/adminTypes";
 import type { SurveyCounts } from "@/lib/crowdSourced/survey/pick";
 import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
@@ -47,7 +47,7 @@ export const readSurveyQuestions = async (now = Date.now()): Promise<readonly Su
 export const findSurveyQuestion = async (id: string, now = Date.now()): Promise<SurveyQuestion | null> =>
   (await loadQuestions(now)).byId.get(id) ?? null;
 
-/** Tests only: forget the questions. */
+/** Forget the questions: after an admin's write, so this instance shows it at once (others within a minute); and tests. */
 export const forgetSurveyQuestions = (): void => {
   questions = null;
   loadingQuestions = null;
@@ -195,3 +195,58 @@ export const writeSurveyWindowStatus = (change: SurveyWindowChange): Promise<Sur
 /** Arrivals per hour, for the last `hours`: only the people who arrived then are read. */
 export const readSurveyArrivals = async (hours: number): Promise<SurveyArrivalHour[]> =>
   (await rpc<SurveyArrivalHour[] | null>("crowd_survey_arrivals", { p_hours: hours })) ?? [];
+
+// ── The questions' admin (docs/crowd-survey-question-admin-plan.md Phase 3; 20261211163736_crowd_survey_questions.sql and
+// 20261211164943_crowd_survey_questions_list.sql). Every write is one function that checks the rules again.
+
+export interface SurveyQuestionListPage {
+  total: number;
+  questions: Omit<SurveyAdminQuestion, "inGame">[];
+  topics: string[];
+  tranches: number[];
+}
+
+export const listSurveyQuestions = (filter: { tranche: number | null; search: string | null; offset: number; limit: number }) =>
+  rpc<SurveyQuestionListPage>("crowd_survey_questions_list", {
+    p_tranche: filter.tranche,
+    p_search: filter.search,
+    p_offset: filter.offset,
+    p_limit: filter.limit,
+  });
+
+/** Every question's id and text, asked or off. */
+export const readSurveyQuestionTexts = async (): Promise<{ id: string; question: string }[]> =>
+  (await rpc<{ id: string; question: string }[] | null>("crowd_survey_question_texts", {})) ?? [];
+
+export type SurveyQuestionWrite = { ok: true; id?: string } | { ok: false; code: "invalid" | "duplicate" | "not_found" };
+
+export const addSurveyQuestion = (fields: { question: string; topic: string; style: string; tranche: number; by: string }) =>
+  rpc<SurveyQuestionWrite>("crowd_survey_question_add", {
+    p_question: fields.question,
+    p_topic: fields.topic,
+    p_style: fields.style,
+    p_tranche: fields.tranche,
+    p_by: fields.by,
+  });
+
+export const editSurveyQuestion = (fields: {
+  id: string; question: string; topic: string; style: string; tranche: number; ask: boolean; by: string;
+}) =>
+  rpc<SurveyQuestionWrite>("crowd_survey_question_edit", {
+    p_id: fields.id,
+    p_question: fields.question,
+    p_topic: fields.topic,
+    p_style: fields.style,
+    p_tranche: fields.tranche,
+    p_ask: fields.ask,
+    p_by: fields.by,
+  });
+
+export type SurveyQuestionDelete =
+  | { ok: true; answers: number; people: number }
+  | { ok: false; code: "answers_changed"; answers: number }
+  | { ok: false; code: "not_found" };
+
+/** Permanent, with every answer to it (D112). `expectedAnswers` is the count the admin was shown; never null here. */
+export const deleteSurveyQuestion = (id: string, expectedAnswers: number) =>
+  rpc<SurveyQuestionDelete>("crowd_survey_question_delete", { p_id: id, p_expected_answers: expectedAnswers });

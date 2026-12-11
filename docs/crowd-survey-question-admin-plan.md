@@ -1,8 +1,9 @@
 # Crowd Survey — Question Admin Plan
 
 **Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). **Phase 2 done**
-([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)): migration applied to production; code committed on
-`feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). Phases 3–6 not built.
+([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)):
+admin API built; its read-only list migration applied to production. Phases 2–3 committed on
+`feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). Next: Phase 4 (admin UI).
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
@@ -148,6 +149,11 @@ Goal: admin-only routes to list, add, edit, switch and delete. Out of scope: UI.
    than it said. (Phase 2 built this check into the SQL: `crowd_survey_question_delete(p_id, p_expected_answers)`
    returns `answers_changed` with the count now; pass the shown count, never null, from the route.)
 4. Tests: auth required; validation; paging; delete refuses a stale count; add returns the new id.
+5. **As built (2026-12-11):** `lib/crowdSourced/content/questionRules.ts` (shared rules, the banned-word list, the
+   near-duplicate warning), `lib/crowdSourced/server/surveyQuestions.ts`, one route file
+   `app/api/admin/crowd-survey/questions/route.ts` (GET/POST/PATCH/DELETE), and a read-only migration
+   `20261211164943_crowd_survey_questions_list.sql` (`crowd_survey_questions_list`, `crowd_survey_question_texts`), applied.
+   API shape for Phase 4: see the Phase 3 handoff §4.
 
 ### Phase 4 — Admin UI
 

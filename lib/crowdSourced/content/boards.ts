@@ -2,6 +2,7 @@ import { checkContent } from "@/lib/crowdSourced/content/contentLine";
 import { parseCsv } from "@/lib/crowdSourced/content/csv";
 import { type CountedSpelling, type GroupedAnswer, type Groupings, groupAnswers } from "@/lib/crowdSourced/content/groupings";
 import { normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
+import { questionKey, questionTextProblem, styleProblem, topicProblem } from "@/lib/crowdSourced/content/questionRules";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { isPlayableBoard } from "@/lib/crowdSourced/scoring";
 import type { Board, BoardStyle } from "@/lib/crowdSourced/types";
@@ -67,14 +68,15 @@ export const readSheet = (text: string): Sheet => {
     if (ids.has(id)) found.push("id is used twice");
     ids.add(id);
 
+    // The same rules as the admin's (questionRules.ts).
     const style = get("style");
-    if (style !== "standard" && style !== "spicy") found.push(`style "${style}" must be standard or spicy`);
     const question = get("question");
     const topic = get("topic");
-    if (!question) found.push("question is empty");
-    else if (questions.has(normalizeAnswer(question))) found.push("question is already in the sheet");
-    questions.add(normalizeAnswer(question));
-    if (!topic) found.push("topic is empty");
+    const textProblem = questionTextProblem(question);
+    if (textProblem) found.push(textProblem);
+    else if (questions.has(questionKey(question))) found.push("question is already in the sheet");
+    questions.add(questionKey(question));
+    for (const problem of [topicProblem(topic), styleProblem(style)]) if (problem) found.push(problem);
 
     const answers: CountedSpelling[] = [];
     for (let n = 1; n <= SHEET_ANSWERS; n += 1) {

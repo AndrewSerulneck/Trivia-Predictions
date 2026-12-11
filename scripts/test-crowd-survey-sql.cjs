@@ -14,6 +14,7 @@ const SURVEY = "supabase/migrations/20261205160000_crowd_survey.sql";
 const ADMIN = "supabase/migrations/20261205180000_crowd_survey_admin.sql";
 const WINDOW = "supabase/migrations/20261205200000_crowd_survey_window.sql";
 const QUESTIONS = "supabase/migrations/20261211163736_crowd_survey_questions.sql";
+const QUESTIONS_LIST = "supabase/migrations/20261211164943_crowd_survey_questions_list.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 // `test_clock` is a clock a test can move: the migration is applied with clock_timestamp() pointing at it.
@@ -26,7 +27,7 @@ const SCHEMA = `
 
 const setup = async (db) => {
   await db.exec(SCHEMA);
-  for (const file of [SURVEY, ADMIN, WINDOW, QUESTIONS]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
+  for (const file of [SURVEY, ADMIN, WINDOW, QUESTIONS, QUESTIONS_LIST]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -440,6 +441,25 @@ async function questionChecks(db, { rows, one, start, answer, gap }) {
   await gap();
   await answer(41, added.id, "Lobster");
   await answer(41, "cs-209", null);
+
+  // ── The admin's list: a page in sheet order, filtered, with answers (not skips) and people; off rows included ───
+  const list = (more = {}) => call(db, "crowd_survey_questions_list", { p_tranche: null, p_search: null, p_offset: 0, p_limit: 50, ...more });
+  const page = await list();
+  assert.equal(page.total, seeded.all + 1, "every question, asked or off");
+  assert.equal(page.questions.length, 50);
+  assert.deepEqual(Object.keys(page.questions[0]).sort(), ["answers", "ask", "id", "people", "question", "style", "topic", "tranche"]);
+  assert.ok(page.topics.includes("Bar life") && page.tranches.includes(2));
+  assert.equal((await list({ p_limit: 5000 })).questions.length, 100, "never more than 100 a page");
+  assert.equal((await list({ p_offset: seeded.all })).questions[0].id, added.id, "a new question is last");
+  const mine = (await list({ p_search: "  SOMEONE ELSE'S TAB " })).questions;
+  assert.deepEqual(mine.map((q) => [q.id, q.answers, q.people, q.ask, q.tranche]), [[added.id, 2, 2, true, 1]], "skips aren't answers");
+  assert.deepEqual((await list({ p_search: added.id.toUpperCase() })).questions.map((q) => q.id), [added.id], "by id");
+  assert.ok((await list({ p_tranche: 2 })).questions.every((q) => q.tranche === 2));
+  assert.equal((await list({ p_search: "a%e" })).total, 0, "the search is text, not a pattern");
+  const texts = await call(db, "crowd_survey_question_texts");
+  assert.equal(texts.length, seeded.all + 1);
+  assert.deepEqual(Object.keys(texts[0]).sort(), ["id", "question"]);
+  assert.ok(texts.some((t) => t.id === "cs-201"), "off questions too");
 
   // ── Delete: a stale count refuses; then the question, its answers, skips and count go, and the id never returns ─
   assert.deepEqual(await remove(added.id, 1), { ok: false, code: "answers_changed", answers: 2 });
