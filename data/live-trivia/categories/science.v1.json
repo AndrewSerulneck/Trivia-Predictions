@@ -3844,6 +3844,91 @@
       "category": "Science & Tech",
       "difficulty": "hard",
       "subcategory": "tech-companies-and-founders"
+    },
+    {
+      "slug": "sailors-once-carried-citrus-fruit-to-prevent-scurvy-a-disease-caused-by-a-lack-of-what",
+      "question": "Sailors once carried citrus fruit to prevent scurvy, a disease caused by a lack of what vitamin?",
+      "answer": "Vitamin C",
+      "acceptableAnswers": [
+        "C",
+        "Ascorbic acid"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "nutrition-and-vitamins"
+    },
+    {
+      "slug": "mark-zuckerberg-launched-facebook-while-attending-what-university",
+      "question": "Mark Zuckerberg launched Facebook while attending what university?",
+      "answer": "Harvard",
+      "acceptableAnswers": [
+        "Harvard University"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "tech-companies-and-founders"
+    },
+    {
+      "slug": "what-major-fault-runs-through-california-and-gives-its-name-to-a-dwayne-johnson",
+      "question": "What major fault runs through California and gives its name to a Dwayne Johnson earthquake movie?",
+      "answer": "San Andreas",
+      "acceptableAnswers": [
+        "San Andreas Fault"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "volcanoes-earthquakes-and-geology"
+    },
+    {
+      "slug": "what-explosive-did-alfred-nobel-invent-before-his-name-became-attached-to-peace-prizes",
+      "question": "What explosive did Alfred Nobel invent before his name became attached to peace prizes?",
+      "answer": "Dynamite",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "inventions-and-inventors"
+    },
+    {
+      "slug": "household-outlets-supply-ac-electricity-what-does-ac-stand-for",
+      "question": "Household outlets supply AC electricity; what does AC stand for?",
+      "answer": "Alternating current",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "energy-and-electricity"
+    },
+    {
+      "slug": "what-is-the-relatively-calm-center-of-a-hurricane-called",
+      "question": "What is the relatively calm center of a hurricane called?",
+      "answer": "Eye",
+      "acceptableAnswers": [
+        "The eye",
+        "Hurricane eye",
+        "Eye of the hurricane",
+        "Eye of the storm"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "weather-and-climate"
+    },
+    {
+      "slug": "which-scientist-became-famous-for-experiments-in-which-dogs-learned-to-salivate-at-a",
+      "question": "Which scientist became famous for experiments in which dogs learned to salivate at a signal?",
+      "answer": "Ivan Pavlov",
+      "acceptableAnswers": [
+        "Pavlov",
+        "Ivan Petrovich Pavlov"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "famous-scientists-and-discoveries"
     }
   ]
 }

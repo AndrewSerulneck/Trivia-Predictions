@@ -5180,6 +5180,97 @@
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-city-hosted-the-2012-summer-olympics-whose-opening-ceremony-featured-queen",
+      "question": "Which city hosted the 2012 Summer Olympics, whose opening ceremony featured Queen Elizabeth II in a James Bond sketch?",
+      "answer": "London",
+      "acceptableAnswers": [
+        "London, England",
+        "London, UK"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-tennis-star-known-for-arguing-with-umpires-shouted-you-cannot-be-serious-at",
+      "question": "Which tennis star known for arguing with umpires shouted 'You cannot be serious!' at Wimbledon in 1981?",
+      "answer": "John McEnroe",
+      "acceptableAnswers": [
+        "McEnroe"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "before-entering-the-wnba-in-2024-caitlin-clark-shattered-scoring-records-at-what",
+      "question": "Before entering the WNBA in 2024, Caitlin Clark shattered scoring records at what university?",
+      "answer": "Iowa",
+      "acceptableAnswers": [
+        "University of Iowa",
+        "Iowa Hawkeyes"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "what-stock-car-racing-organization-staged-the-first-daytona-500-in-1959",
+      "question": "What stock-car racing organization staged the first Daytona 500 in 1959?",
+      "answer": "NASCAR",
+      "acceptableAnswers": [
+        "National Association for Stock Car Auto Racing"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-nfl-team-paired-quarterback-joe-montana-with-receiver-jerry-rice-in-the-1980s",
+      "question": "Which NFL team paired quarterback Joe Montana with receiver Jerry Rice in the 1980s?",
+      "answer": "49ers",
+      "acceptableAnswers": [
+        "San Francisco 49ers",
+        "San Francisco",
+        "Niners",
+        "Forty-Niners"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "teams-franchises"
+    },
+    {
+      "slug": "stephen-curry-won-three-nba-championships-in-the-2010s-with-what-team",
+      "question": "Stephen Curry won three NBA championships in the 2010s with what team?",
+      "answer": "Warriors",
+      "acceptableAnswers": [
+        "Golden State Warriors",
+        "Golden State"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "in-the-snowy-2002-tuck-rule-game-tom-bradys-apparent-fumble-was-ruled-what-kind-of-pass",
+      "question": "In the snowy 2002 'Tuck Rule Game,' Tom Brady's apparent fumble was ruled what kind of pass?",
+      "answer": "Incomplete pass",
+      "acceptableAnswers": [
+        "Incomplete",
+        "Incompletion"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "hard",
+      "subcategory": "rules-terminology"
     }
   ]
 }
