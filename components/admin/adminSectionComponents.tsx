@@ -69,12 +69,8 @@ export const AdAnalyticsDashboard = dynamic(
   () => import("@/components/admin/AdAnalyticsDashboard").then((m) => m.AdAnalyticsDashboard),
   { loading: SectionLoading }
 );
-export const AdsListSection = dynamic(
-  () => import("@/components/admin/sections/AdsListSection").then((m) => m.AdsListSection),
-  { loading: SectionLoading }
-);
-export const AdsCreateSection = dynamic(
-  () => import("@/components/admin/sections/AdsCreateSection").then((m) => m.AdsCreateSection),
+export const AdsSection = dynamic(
+  () => import("@/components/admin/sections/AdsSection").then((m) => m.AdsSection),
   { loading: SectionLoading }
 );
 export const GameSettingsSection = dynamic(
@@ -146,8 +142,7 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
   "trivia-review": () => <TriviaPendingReviewSection />,
   "trivia-image-review": () => <TriviaImageReviewSection />,
   "trivia-variety": () => <TriviaVarietySection />,
-  "ads-list": ({ venues }) => <AdsListSection venues={venues} />,
-  "ads-create": ({ venues }) => <AdsCreateSection venues={venues} />,
+  ads: ({ venues }) => <AdsSection venues={venues} />,
   "ad-placement": ({ venues }) => <AdPlacementBuilder venues={venues} />,
   "ad-debug": () => <AdAnalyticsDashboard />,
   "challenge-campaigns": ({ venues }) => <ChallengesSection venues={venues} />,

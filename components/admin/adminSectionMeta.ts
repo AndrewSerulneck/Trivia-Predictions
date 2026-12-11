@@ -19,8 +19,7 @@ export type AdminSection =
   | "trivia-review"
   | "trivia-image-review"
   | "trivia-variety"
-  | "ads-create"
-  | "ads-list"
+  | "ads"
   | "challenge-campaigns"
   | "live-trivia"
   | "live-trivia-inventory"
@@ -50,8 +49,7 @@ export const ADMIN_SECTION_OPTIONS: AdminSectionOption[] = [
   { id: "trivia-review",         label: "Question Review",       slug: "trivia-review" },
   { id: "trivia-image-review",   label: "Image Review",          slug: "trivia-image-review" },
   { id: "trivia-variety",        label: "Variety",               slug: "trivia-variety" },
-  { id: "ads-list",              label: "Manage Ads",            slug: "ads-list" },
-  { id: "ads-create",            label: "Create Ad",             slug: "ads-create" },
+  { id: "ads",                  label: "Ads",                   slug: "ads" },
   { id: "ad-placement",          label: "Placement Builder",     slug: "ad-placement" },
   { id: "ad-debug",              label: "Ad Analytics",          slug: "ad-debug" },
   { id: "challenge-campaigns",   label: "Prizes Manager",       slug: "challenge-campaigns" },
@@ -75,7 +73,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Content",
     items: itemsOf(["trivia-list", "trivia-review", "trivia-image-review", "trivia-variety", "live-trivia-inventory", "crowd-survey"]),
   },
-  { label: "Advertising", items: itemsOf(["ads-list", "ads-create", "ad-placement", "ad-debug"]) },
+  { label: "Advertising", items: itemsOf(["ads", "ad-placement", "ad-debug"]) },
   { label: "Prizes & Events", items: itemsOf(["challenge-campaigns", "live-trivia", "squares", "brackets"]) },
   { label: "Operations", items: itemsOf(["game-settings", "llm-cost", "partner-billing"]) },
 ];
@@ -98,6 +96,8 @@ export const MOBILE_SECTIONS: ReadonlySet<AdminSection> = new Set(MOBILE_SECTION
 // Retired slugs that still open their replacement, so old bookmarks keep working.
 const SLUG_ALIASES: Readonly<Record<string, string>> = {
   accounts: "players",
+  "ads-list": "ads",
+  "ads-create": "ads",
   "venue-users": "players",
 };
 

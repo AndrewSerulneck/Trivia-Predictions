@@ -10,7 +10,7 @@ describe("admin menu contract", () => {
     expect(menu, WHY).toEqual([
       ["Users & Venues", "venue-manage", "players", "user-analytics"],
       ["Content", "trivia-list", "trivia-review", "trivia-image-review", "trivia-variety", "live-trivia-inventory", "crowd-survey"],
-      ["Advertising", "ads-list", "ads-create", "ad-placement", "ad-debug"],
+      ["Advertising", "ads", "ad-placement", "ad-debug"],
       ["Prizes & Events", "challenge-campaigns", "live-trivia", "squares", "brackets"],
       ["Operations", "game-settings", "llm-cost", "partner-billing"],
     ]);
@@ -20,6 +20,11 @@ describe("admin menu contract", () => {
     expect(getAdminSectionBySlug("accounts")?.id).toBe("players");
     expect(getAdminSectionBySlug("venue-users")?.id).toBe("players");
     expect(getAdminSectionBySlug("players")?.id).toBe("players");
+  });
+
+  it("old Manage Ads and Create Ad links open Ads", () => {
+    expect(getAdminSectionBySlug("ads-list")?.id).toBe("ads");
+    expect(getAdminSectionBySlug("ads-create")?.id).toBe("ads");
   });
 
   it("only Squares and Brackets are seasonal", () => {

@@ -30,8 +30,7 @@ import {
   TriviaVarietySection,
   AdPlacementBuilder,
   AdAnalyticsDashboard,
-  AdsListSection,
-  AdsCreateSection,
+  AdsSection,
   GameSettingsSection,
   BillingSection,
   LiveTriviaInventorySection,
@@ -633,10 +632,8 @@ export function AdminShell({ venues, initialSection = "players", deepLinked = fa
         return <AdPlacementBuilder venues={venueList} />;
       case "ad-debug":
         return <AdAnalyticsDashboard />;
-      case "ads-list":
-        return <AdsListSection venues={venueList} />;
-      case "ads-create":
-        return <AdsCreateSection venues={venueList} />;
+      case "ads":
+        return <AdsSection venues={venueList} />;
       case "game-settings":
         return <GameSettingsSection venues={venueList} />;
       case "live-trivia-inventory":

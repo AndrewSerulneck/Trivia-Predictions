@@ -8,12 +8,14 @@ import { adminLabel } from "@/lib/adminStyles";
 
 type AdsCreateSectionProps = {
   venues: Venue[];
+  onCreated?: () => void;
+  onCancel?: () => void;
 };
 
 const MAX_UPLOAD_BYTES = 300 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export function AdsCreateSection({ venues }: AdsCreateSectionProps) {
+export function AdsCreateSection({ venues, onCreated, onCancel }: AdsCreateSectionProps) {
   const [draft, setDraft] = useState<AdDraft>(defaultAdDraft());
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,7 +79,8 @@ export function AdsCreateSection({ venues }: AdsCreateSectionProps) {
       }
 
       setDraft(defaultAdDraft());
-      setSuccess("Advertisement created successfully.");
+      setSuccess("Saved.");
+      onCreated?.();
     } catch (err) {
       setError(getErrorMessage(err, "Failed to create advertisement."));
     } finally {
@@ -166,10 +169,7 @@ export function AdsCreateSection({ venues }: AdsCreateSectionProps) {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Create Advertisement</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Configure ad targeting, delivery rules, and placement for Join, Venue, Live Trivia, Speed Trivia, Bingo, Pick &apos;Em, and Fantasy pages.
-        </p>
+        <h2 className="text-base font-semibold text-slate-900">New ad</h2>
       </div>
 
       {error ? <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
@@ -220,8 +220,17 @@ export function AdsCreateSection({ venues }: AdsCreateSectionProps) {
             disabled={saving || uploading || applyingPlaceholder}
             className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
-            {saving ? "Creating..." : "Create Advertisement"}
+            {saving ? "Saving…" : "Save"}
           </button>
+          {onCancel ? (
+            <button
+              onClick={onCancel}
+              disabled={saving}
+              className="ml-2 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

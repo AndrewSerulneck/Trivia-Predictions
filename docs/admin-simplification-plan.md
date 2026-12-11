@@ -1,6 +1,6 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–3 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_3_HANDOFF.md`). Next: Phase 4. D12 changed 2026-12-11: no auto-approve; Andrew
+**Status (2026-12-11): Phases 1–4 done locally on `feat/admin-simplification` (unpushed; latest handoff `docs/admin-simplification-plan_PHASE_4_HANDOFF.md`). Next: CR-A. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question. Batch A is on `feat/admin-simplification`; not pushed.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
