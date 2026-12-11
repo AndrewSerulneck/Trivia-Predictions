@@ -24,6 +24,8 @@ type StatusFilter = "all" | "active" | "inactive";
 
 type AdsListSectionProps = {
   venues: Venue[];
+  onNew?: () => void;
+  notice?: string;
 };
 
 type GeographicSelection = {
@@ -143,7 +145,7 @@ function countKey(level: "all" | "region" | "state" | "city" | "zip" | "venue", 
   return `${level}:${parts.join("::")}`;
 }
 
-export function AdsListSection({ venues }: AdsListSectionProps) {
+export function AdsListSection({ venues, onNew, notice }: AdsListSectionProps) {
   const [items, setItems] = useState<Advertisement[]>([]);
   const [page, setPage] = useState(1);
 
@@ -544,6 +546,17 @@ export function AdsListSection({ venues }: AdsListSectionProps) {
 
   return (
     <div className="space-y-4">
+      {notice ? <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div> : null}
+      {onNew ? (
+        <div className="flex justify-end">
+          <button
+            onClick={onNew}
+            className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            New ad
+          </button>
+        </div>
+      ) : null}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div>

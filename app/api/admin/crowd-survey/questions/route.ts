@@ -6,10 +6,10 @@ import {
 } from "@/lib/crowdSourced/server/surveyQuestions";
 
 // The survey questions' admin (lib/crowdSourced/server/surveyQuestions.ts; docs/crowd-survey-question-admin-plan.md
-// Phase 3). Admin-only and deliberately NOT behind the survey's switch, like ../route.ts.
+// Phase 3). Admin-only and deliberately NOT behind the survey's switch.
 //   GET    ?tranche=&search=&page=                    one page of questions
-//   POST   { question, topic, style, tranche }        add; returns the new id
-//   PATCH  { id, question, topic, style, tranche, ask } edit or switch on/off; the answers stay (D111)
+//   POST   { question, topic, style, tranche? }       add; returns the new id (no tranche: the server picks)
+//   PATCH  { id, question, topic, style, tranche?, ask } edit or switch on/off; the answers stay (D111)
 //   DELETE { id, answers }                            delete with its answers (D112); `answers` is the count shown
 
 export const dynamic = "force-dynamic";

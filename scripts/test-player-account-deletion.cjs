@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Isolated PostgreSQL check for supabase/migrations/20261008044524_player_account_deletion.sql.
+// Isolated PostgreSQL check for supabase/migrations/20261008044524_player_account_deletion.sql and
+// 20261211231914_admin_account_deletion.sql (delete_player_account_by_account).
 // No network, no application imports, never touches Supabase. Native app store plan Phase 1b.
 //
 // The tables below are a minimal synthetic copy of the live schema: only the columns the function
@@ -12,6 +13,8 @@ const fs = require("node:fs");
 const { PGlite } = require(process.env.PLAYER_DELETE_PGLITE_MODULE || "@electric-sql/pglite");
 
 const MIGRATION = "supabase/migrations/20261008044524_player_account_deletion.sql";
+// Admin Players page delete by account id (docs/admin-simplification-plan.md CR-A.3).
+const ADMIN_MIGRATION = "supabase/migrations/20261211231914_admin_account_deletion.sql";
 
 const SCHEMA = `
   create role anon; create role authenticated; create role service_role;
@@ -132,12 +135,85 @@ async function snapshot(db) {
   return out;
 }
 
+const byAccount = async (db, accountId) =>
+  (await db.query(`select delete_player_account_by_account($1) as r`, [accountId])).rows[0].r;
+
+// delete_player_account_by_account. Runs after the profile-path checks: O (bystander) is still there with a profile.
+async function checkByAccount(db) {
+  const q = (sql, params = []) => db.query(sql, params);
+  const B = { account: id(71), auth: id(72) }; // signed up, never joined a venue
+  const R = { account: id(81), auth: id(82) }; // bare account whose auth id is also a partner's
+  const K = { account: id(91), auth: id(92) }; // bare bystander
+  await q(`insert into accounts values ($1,$2,'Bare'), ($3,$4,'PartnerShared'), ($5,$6,'BareBystander')`,
+    [B.account, B.auth, R.account, R.auth, K.account, K.auth]);
+  await q(`insert into venue_owners(auth_id) values ($1)`, [R.auth]);
+  await q(`insert into user_passkeys(account_id) values ($1), ($2)`, [B.account, K.account]);
+  await q(`insert into webauthn_challenges(account_id) values ($1), ($2)`, [B.account, K.account]);
+  await q(`insert into username_change_attempts(requester_auth_id) values ($1), ($2)`, [B.auth, K.auth]);
+  await q(`insert into llm_usage_logs(feature, metadata) values ('username_moderation', '{"username":"bare"}'),
+    ('username_moderation', '{"username":"BareBystander"}'), ('category_blitz_grading', '{"username":"Bare"}')`);
+
+  const privileges = (await q(`select
+    has_function_privilege('anon','delete_player_account_by_account(uuid)','execute') as anon,
+    has_function_privilege('authenticated','delete_player_account_by_account(uuid)','execute') as authenticated,
+    has_function_privilege('service_role','delete_player_account_by_account(uuid)','execute') as service`)).rows[0];
+  assert.deepEqual(privileges, { anon: false, authenticated: false, service: true });
+
+  const before = await snapshot(db);
+  assert.deepEqual(await byAccount(db, id(998)), { outcome: "not_found" });
+  assert.deepEqual(await byAccount(db, null), { outcome: "not_found" });
+  assert.deepEqual(await snapshot(db), before);
+
+  // Bare account: a failure part-way deletes nothing.
+  await db.exec(`create trigger fail_accounts before delete on accounts for each row execute function fail_delete();`);
+  await assert.rejects(byAccount(db, B.account), /forced failure/);
+  assert.deepEqual(await snapshot(db), before, "a failure part-way must delete nothing");
+  await db.exec(`drop trigger fail_accounts on accounts;`);
+
+  // Bare account: the account and what hangs off it go; the bystander's rows stay.
+  const bare = await byAccount(db, B.account);
+  assert.equal(bare.outcome, "deleted");
+  assert.equal(bare.users_deleted, 0);
+  assert.equal(bare.account_deleted, true);
+  assert.deepEqual(bare.unreferenced_auth_ids, [B.auth]);
+  assert.equal(await count(db, "accounts where id = $1", [B.account]), 0);
+  assert.equal(await count(db, "user_passkeys where account_id = $1", [K.account]), 1);
+  assert.equal(await count(db, "user_passkeys where account_id is null and user_id is null"), 0);
+  assert.equal(await count(db, "webauthn_challenges where account_id = $1", [K.account]), 1);
+  assert.equal(await count(db, "username_change_attempts where requester_auth_id = $1", [B.auth]), 0);
+  assert.equal(await count(db, "username_change_attempts where requester_auth_id = $1", [K.auth]), 1);
+  assert.equal(await count(db, "llm_usage_logs where metadata->>'username' = 'bare'"), 0, "moderation log, any case");
+  assert.equal(await count(db, "llm_usage_logs where metadata->>'username' = 'BareBystander'"), 1);
+  assert.equal(await count(db, "llm_usage_logs where feature = 'category_blitz_grading' and metadata->>'username' = 'Bare'"), 1);
+  assert.deepEqual(await byAccount(db, B.account), { outcome: "not_found" }, "idempotent");
+
+  // A partner's auth id is never reported as deletable.
+  const shared = await byAccount(db, R.account);
+  assert.equal(shared.outcome, "deleted");
+  assert.deepEqual(shared.unreferenced_auth_ids, []);
+  assert.equal(await count(db, "venue_owners where auth_id = $1", [R.auth]), 1);
+
+  // An account with a venue profile goes through delete_player_account: the whole account and its profile.
+  const withProfile = await byAccount(db, O.account);
+  assert.equal(withProfile.outcome, "deleted");
+  assert.equal(withProfile.users_deleted, 1);
+  assert.equal(withProfile.account_deleted, true);
+  assert.deepEqual(withProfile.unreferenced_auth_ids, [O.auth]);
+  assert.equal(await count(db, "users where id = $1", [O.user]), 0);
+  assert.equal(await count(db, "ad_interactions"), 0, "profile-path cleanup ran");
+  assert.deepEqual((await q(`select cumulative_totals from category_blitz_sessions`)).rows[0].cumulative_totals, {});
+
+  // The bare bystander is untouched.
+  assert.equal(await count(db, "accounts where id = $1", [K.account]), 1);
+}
+
 async function run() {
   const db = new PGlite();
   try {
     await db.exec(SCHEMA);
     await seed(db);
     await db.exec(fs.readFileSync(MIGRATION, "utf8"));
+    await db.exec(fs.readFileSync(ADMIN_MIGRATION, "utf8"));
 
     // Grants: service role only.
     const privileges = (await db.query(`select
@@ -221,11 +297,15 @@ async function run() {
     assert.deepEqual(shared.unreferenced_auth_ids, []);
     assert.equal(await count(db, "venue_owners where auth_id = $1", [S.auth]), 1);
 
+    await checkByAccount(db);
+
     console.log(
       "Player account deletion checks passed: service-role-only grant, not_found, rollback on partial failure, " +
         "whole-account delete from any profile, winner slot kept with name blanked, campaign marker kept, " +
         "coupon removed and money ledger kept unlinked, SET NULL consumers removed, cascades, Blitz totals, " +
-        "moderation log, bystander untouched, idempotent, legacy profile, partner-shared auth id protected."
+        "moderation log, bystander untouched, idempotent, legacy profile, partner-shared auth id protected; " +
+        "by account: service-role-only, not_found, hands off to the profile path, bare account cleaned up, " +
+        "rollback, partner-shared auth id protected, bystander untouched."
     );
   } finally {
     await db.close();

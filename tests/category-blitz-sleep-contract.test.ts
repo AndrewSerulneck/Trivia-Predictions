@@ -63,10 +63,9 @@ describe("only the open game page wakes Category Blitz", () => {
     expect(body).not.toMatch(/driveContinuousCategoryBlitz|startContinuousRound|createContinuousSession/);
   });
 
-  it("venue home and the admin panel only peek", () => {
+  it("venue home only peeks", () => {
     const hub = read("components/venue/VenueHubClient.tsx");
-    const admin = read("components/admin/sections/CategoryBlitzSection.tsx");
-    for (const source of [hub, admin]) {
+    for (const source of [hub]) {
       const calls = source.match(/\/api\/category-blitz\/sessions\?[^`"']*/g) ?? [];
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) expect(call).toContain("peek=1");

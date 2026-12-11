@@ -4,8 +4,9 @@ import { isStyle, questionKey, questionProblems, similarQuestions } from "@/lib/
 import { countRoundsInGame } from "@/lib/crowdSourced/server/admin";
 import {
   addSurveyQuestion, deleteSurveyQuestion, editSurveyQuestion, forgetSurveyQuestions, listSurveyQuestions,
-  readSurveyQuestionTexts,
+  readSurveyCountsNow, readSurveyQuestionTexts, readSurveyQuestions,
 } from "@/lib/crowdSourced/server/survey";
+import { openTranches } from "@/lib/crowdSourced/survey/pick";
 import type {
   SurveyQuestionDeleted, SurveyQuestionFields, SurveyQuestionList, SurveyQuestionSaved,
 } from "@/lib/crowdSourced/survey/adminTypes";
@@ -83,17 +84,37 @@ export const listQuestions = (filter: QuestionFilter): Promise<QuestionResult<Su
     };
   });
 
+/** What a body may carry: the tranche is optional, and the server fills it in (admin simplification D6). */
+export type QuestionInput = Omit<SurveyQuestionFields, "tranche"> & { tranche: number | null };
+
+/** Where a new question goes: the highest tranche being asked now, else the highest there is, on or off. */
+const defaultTranche = async (): Promise<number> => {
+  const [asked, counts] = await Promise.all([readSurveyQuestions(), readSurveyCountsNow()]);
+  const open = openTranches(asked, counts);
+  if (open.length) return Math.max(1, ...open);
+  const every = await listSurveyQuestions({ tranche: null, search: null, offset: 0, limit: 1 });
+  return Math.max(1, ...every.tranches);
+};
+
+/** An edit with no tranche keeps the question's own. */
+const currentTranche = async (id: string): Promise<number | null> => {
+  const found = await listSurveyQuestions({ tranche: null, search: id, offset: 0, limit: 5 });
+  return found.questions.find((q) => q.id === id)?.tranche ?? null;
+};
+
 /** A body's question fields, trimmed, or the rules they break. */
-export const parseQuestionFields = (body: unknown): { ok: true; fields: SurveyQuestionFields } | { ok: false; problems: string[] } => {
+export const parseQuestionFields = (body: unknown): { ok: true; fields: QuestionInput } | { ok: false; problems: string[] } => {
   const record = (body ?? {}) as Record<string, unknown>;
   const text = (value: unknown): string => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
   const fields = {
     question: text(record.question),
     topic: text(record.topic),
     style: typeof record.style === "string" ? record.style : "",
-    tranche: typeof record.tranche === "number" ? record.tranche : Number.NaN,
+    // Left out is fine (the server picks); a wrong kind of value is refused.
+    tranche: record.tranche === undefined || record.tranche === null ? null : typeof record.tranche === "number" ? record.tranche : Number.NaN,
   };
-  const problems = questionProblems(fields);
+  // Checked with a stand-in when none is given: the server picks the real one.
+  const problems = questionProblems({ ...fields, tranche: fields.tranche ?? 1 });
   if (problems.length || !isStyle(fields.style)) return { ok: false, problems };
   return { ok: true, fields: { ...fields, style: fields.style } };
 };
@@ -109,11 +130,12 @@ const sameAsAnother = (question: string, texts: readonly QuestionText[], selfId?
   return texts.some((other) => other.id !== selfId && questionKey(other.question) === key);
 };
 
-export const addQuestion = (fields: SurveyQuestionFields, by: string): Promise<QuestionResult<SurveyQuestionSaved>> =>
+export const addQuestion = (fields: QuestionInput, by: string): Promise<QuestionResult<SurveyQuestionSaved>> =>
   guarded(async () => {
     const texts = await readSurveyQuestionTexts();
     if (sameAsAnother(fields.question, texts)) return writeRefused("duplicate");
-    const saved = await addSurveyQuestion({ ...fields, by });
+    const tranche = fields.tranche ?? (await defaultTranche());
+    const saved = await addSurveyQuestion({ ...fields, tranche, by });
     if (!saved.ok) return writeRefused(saved.code);
     forgetSurveyQuestions();
     const id = saved.id ?? "";
@@ -123,13 +145,15 @@ export const addQuestion = (fields: SurveyQuestionFields, by: string): Promise<Q
 
 export const editQuestion = (
   id: string,
-  fields: SurveyQuestionFields & { ask: boolean },
+  fields: QuestionInput & { ask: boolean },
   by: string,
 ): Promise<QuestionResult<SurveyQuestionSaved>> =>
   guarded(async () => {
     const texts = await readSurveyQuestionTexts();
     if (sameAsAnother(fields.question, texts, id)) return writeRefused("duplicate");
-    const saved = await editSurveyQuestion({ id, ...fields, by });
+    const tranche = fields.tranche ?? (await currentTranche(id));
+    if (tranche === null) return writeRefused("not_found");
+    const saved = await editSurveyQuestion({ id, ...fields, tranche, by });
     if (!saved.ok) return writeRefused(saved.code);
     forgetSurveyQuestions();
     console.info("[CrowdSurvey] question-edited", { id, ask: fields.ask, by });

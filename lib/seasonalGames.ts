@@ -132,3 +132,16 @@ export const venueHomeCardState = (key: VenueGameKey, now: Date): SeasonalCardSt
   if (key === "crowd-sourced" && !isCrowdSourcedEnabled()) return "hidden";
   return key === "catchphrase" && !isCatchphraseEnabled() ? "hidden" : "open";
 };
+
+const addDays = (isoDate: string, days: number): string => {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Admin menu: a seasonal game's page is listed from 21 days before its first date to 14 days after it closes (US Eastern). The URL works all year. */
+export const isSeasonalAdminMenuOpen = (key: SeasonalGameKey, now: Date): boolean => {
+  const window = SEASONAL_GAME_WINDOWS[key];
+  const today = seasonalCalendarDate(now);
+  return today >= addDays(window.teaserFrom ?? window.opensOn, -21) && today <= addDays(window.closesAfter, 14);
+};

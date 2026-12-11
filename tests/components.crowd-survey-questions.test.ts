@@ -4,10 +4,10 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SurveyAdminQuestion } from "@/lib/crowdSourced/survey/adminTypes";
 
-// The survey questions' admin screen (docs/crowd-survey-question-admin-plan.md Phase 4) against a made-up server. The
+// The Crowd Survey page, the question editor only (docs/admin-simplification-plan.md Phase 3, D6) against a made-up server. The
 // route and SQL behind it: tests/api.admin.crowd-survey-questions.test.ts. createElement, not JSX (*.test.ts glob).
 
-const { CrowdSurveyQuestions } = await import("@/components/admin/sections/CrowdSurveyQuestions");
+const { CrowdSurveySection } = await import("@/components/admin/sections/CrowdSurveySection");
 
 const row = (over: Partial<SurveyAdminQuestion> = {}): SurveyAdminQuestion => ({
   id: "cs-101", question: "Name a bar snack.", topic: "food", style: "standard", tranche: 1, ask: true,
@@ -21,7 +21,6 @@ let writes: { method: string; body: Record<string, unknown> }[] = [];
 let refusal: Record<string, unknown> | null = null;
 let similar: { id: string; question: string }[] = [];
 let confirmed = true;
-const changed = vi.fn();
 
 beforeEach(() => {
   rows = [row()];
@@ -31,7 +30,6 @@ beforeEach(() => {
   refusal = null;
   similar = [];
   confirmed = true;
-  changed.mockClear();
   vi.stubGlobal("confirm", vi.fn(() => confirmed));
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -56,21 +54,26 @@ const press = async (element: HTMLElement) => {
 };
 const button = (name: string) => screen.getByRole("button", { name });
 const mount = async () => {
-  render(createElement(CrowdSurveyQuestions, { openTranche: 2, onChanged: changed }));
+  render(createElement(CrowdSurveySection));
   await screen.findByText("Name a bar snack.");
 };
 const fill = (form: HTMLElement, label: string, value: string) =>
   fireEvent.change(within(form).getByLabelText(label), { target: { value } });
 
 describe("the survey's questions in the admin", () => {
-  it("filters by tranche and searches", async () => {
+  it("opens on the question list with Search and Add, and nothing else", async () => {
     await mount();
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText("Show tranche"), { target: { value: "2" } });
-    });
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Question", "Topic", "Spicy", "On/Off", ""]);
+    expect(screen.queryByLabelText("Show tranche")).toBeNull();
+    expect(screen.queryByText(/tranche|people|dropped|answers/i)).toBeNull();
+    expect(gets).toEqual(["/api/admin/crowd-survey/questions?page=1"]);
+  });
+
+  it("searches", async () => {
+    await mount();
     fireEvent.change(screen.getByLabelText("Search"), { target: { value: " snack " } });
     await press(button("Search"));
-    expect(gets.at(-1)).toBe("/api/admin/crowd-survey/questions?page=1&tranche=2&search=snack");
+    expect(gets.at(-1)).toBe("/api/admin/crowd-survey/questions?page=1&search=snack");
   });
 
   it("pages", async () => {
@@ -81,19 +84,17 @@ describe("the survey's questions in the admin", () => {
     expect(gets.at(-1)).toContain("page=2");
   });
 
-  it("edits a row, showing its answers, and says Saved.", async () => {
+  it("edits a row and says Saved.", async () => {
     await mount();
     await press(button("Edit"));
     const form = screen.getByRole("form", { name: "Edit cs-101" });
-    expect(screen.getByText("Answers: 3")).toBeTruthy();
     fill(form, "Question", "Name a salty bar snack.");
     await press(within(form).getByRole("button", { name: "Save" }));
     expect(writes).toEqual([{
       method: "PATCH",
-      body: { id: "cs-101", question: "Name a salty bar snack.", topic: "food", style: "standard", tranche: 1, ask: true },
+      body: { id: "cs-101", question: "Name a salty bar snack.", topic: "food", style: "standard", ask: true },
     }]);
     expect(screen.getByRole("status").textContent).toBe("Saved.");
-    expect(changed).toHaveBeenCalledOnce();
   });
 
   it("keeps the form open with the reason when a save is refused", async () => {
@@ -103,22 +104,21 @@ describe("the survey's questions in the admin", () => {
     await press(button("Save"));
     expect(screen.getByRole("alert").textContent).toBe("Question uses another show's words.");
     expect(screen.getByRole("form", { name: "Edit cs-101" })).toBeTruthy();
-    expect(changed).not.toHaveBeenCalled();
   });
 
-  it("adds to the open tranche, then shows the new id and any look-alike", async () => {
+  it("adds with no tranche (the server picks it), then shows any look-alike", async () => {
     similar = [{ id: "cs-101", question: "Name a bar snack." }];
     await mount();
     await press(button("Add"));
     const form = screen.getByRole("form", { name: "New question" });
-    expect((within(form).getByLabelText("Tranche") as HTMLInputElement).value).toBe("2");
+    expect(within(form).queryByLabelText("Tranche")).toBeNull();
     fill(form, "Question", "Name a bar drink.");
     fill(form, "Topic", "drink");
-    fill(form, "Style", "spicy");
+    await press(within(form).getByLabelText("Spicy"));
     await press(within(form).getByRole("button", { name: "Save" }));
-    expect(writes).toEqual([{ method: "POST", body: { question: "Name a bar drink.", topic: "drink", style: "spicy", tranche: 2 } }]);
-    expect(screen.getByRole("status").textContent).toBe("Saved. cs-900");
-    expect(screen.getByText("Similar: cs-101 Name a bar snack.", { exact: false })).toBeTruthy();
+    expect(writes).toEqual([{ method: "POST", body: { question: "Name a bar drink.", topic: "drink", style: "spicy" } }]);
+    expect(screen.getByRole("status").textContent).toBe("Saved.");
+    expect(screen.getByText("Similar: Name a bar snack.", { exact: false })).toBeTruthy();
     expect(gets.at(-1)).toContain("search=cs-900");
   });
 
@@ -127,7 +127,7 @@ describe("the survey's questions in the admin", () => {
     await press(button("cs-101 on"));
     expect(writes).toEqual([{
       method: "PATCH",
-      body: { id: "cs-101", question: "Name a bar snack.", topic: "food", style: "standard", tranche: 1, ask: false },
+      body: { id: "cs-101", question: "Name a bar snack.", topic: "food", style: "standard", ask: false },
     }]);
   });
 

@@ -355,7 +355,7 @@ original incident. Calibrate variety/win rates separately from grading correctne
 ## 9. Admin Panel
 - Route: `/admin` and `/admin/[section]`.
 - Current sections:
-  - **Venue Users** — manage users at a venue.
+  - **Players** — find any player (All venues = every account; a venue = its players with points); edit, God Mode, reset points, delete.
   - **User Analytics** — engagement/retention dashboard (planned expansion).
   - **Venue Profiles** — venue configuration.
   - **Trivia Questions** — question bank management, create question, question review.

@@ -26,7 +26,7 @@ Numbered after the parent plan's D109.
 | D111 | **Rewording keeps the answers.** Same id, same answers, whatever the change. The edit form shows how many answers the question has, as information only | Andrew's choice. Accepted risk: answers to the old wording mix with the new |
 | D112 | **Delete removes the question and all its survey answers, permanently.** The confirm states the answer count, and says so if the question is also a round in the game (`crowd_sourced_boards`, active). A round already in the game is not touched; it leaves the game only if a later build drops it. A separate **On/Off** (the sheet's `ask` column) hides a question without deleting | Andrew's choice. On/Off already exists in the data (`ask = no`), so it costs nothing to keep |
 | D113 | **Andrew's current CSV edits ship now**, as their own PR and production build, before the admin work | The survey is live and being shared |
-| D114 | Desktop admin only, beside the existing Crowd Survey panel (as S4, D65) | Planning default; Andrew can change |
+| D114 | Desktop admin only. **2026-12-11: the old panel beside it is removed (admin-simplification D6); the page is this editor alone** | Planning default; Andrew can change |
 | D115 | Editable fields: question, topic, style (`standard` / `spicy`), tranche, On/Off. Ids are never typed or reused: a new question gets the next `cs-NNN` above the highest ever used | Planning default; ids are permanent (S0 rule "never renumber `id`") |
 
 **Supersedes in the parent plan's Standing rules:** "Survey questions come only from the sheet, through

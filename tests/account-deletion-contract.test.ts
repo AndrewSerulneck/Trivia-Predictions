@@ -84,6 +84,71 @@ describe("delete_player_account", () => {
   });
 });
 
+// Admin Players page Delete by account id (docs/admin-simplification-plan.md CR-A.3).
+const ADMIN_DELETION_MIGRATION = "20261211231914_admin_account_deletion.sql";
+
+const adminFunctionBody = (): string => {
+  const sql = read(`supabase/migrations/${ADMIN_DELETION_MIGRATION}`);
+  const start = sql.indexOf("create or replace function public.delete_player_account_by_account");
+  expect(start).toBeGreaterThan(-1);
+  return sql.slice(start, sql.indexOf("$$;", start)).toLowerCase();
+};
+
+/** Tables with an FK into accounts(id) and its ON DELETE rule, replayed across every migration. */
+const accountFkRules = (): Map<string, string> => {
+  const rules = new Map<string, string>();
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((name) => name.endsWith(".sql")).sort()) {
+    for (const statement of readFileSync(path.join(MIGRATIONS_DIR, file), "utf8").split(";")) {
+      const fk = statement.match(/references\s+(?:public\.)?accounts\s*\(\s*id\s*\)(?:\s+on delete\s+(cascade|set null|restrict|no action))?/i);
+      if (!fk) continue;
+      const match = statement.match(/(?:create table|alter table)\s+(?:if not exists\s+|if exists\s+)?(?:public\.)?(\w+)/i);
+      if (match) rules.set(match[1].toLowerCase(), (fk[1] ?? "no action").toLowerCase());
+    }
+  }
+  return rules;
+};
+
+describe("delete_player_account_by_account", () => {
+  it("hands an account with a venue profile to delete_player_account", () => {
+    expect(adminFunctionBody()).toMatch(/return public\.delete_player_account\(v_user_id\)/);
+  });
+
+  it("checks all seven auth.users consumers before reporting the auth id as deletable", () => {
+    const body = adminFunctionBody();
+    for (const { table, column } of AUTH_USER_FK_CONSUMERS) {
+      expect(body, `${table}.${column}`).toMatch(new RegExp(`from ${table} where ${column} = v_auth_id`));
+    }
+  });
+
+  it("never deletes from auth.users itself and is service-role only", () => {
+    const sql = read(`supabase/migrations/${ADMIN_DELETION_MIGRATION}`).toLowerCase();
+    expect(sql).not.toMatch(/delete\s+from\s+auth\.users/);
+    expect(sql).toMatch(/revoke all on function public\.delete_player_account_by_account\(uuid\) from public, anon, authenticated/);
+    expect(sql).toMatch(/grant execute on function public\.delete_player_account_by_account\(uuid\) to service_role/);
+  });
+
+  it("a bare account leaves nothing behind: every FK into accounts cascades (or the function deletes it)", () => {
+    const body = adminFunctionBody();
+    const rules = accountFkRules();
+    expect(rules.size).toBeGreaterThan(0);
+    for (const [table, rule] of rules) {
+      if (rule === "cascade") continue;
+      expect(body, `${table} references accounts with ON DELETE ${rule}: delete it explicitly`).toMatch(
+        new RegExp(`delete from ${table}\\b`)
+      );
+    }
+  });
+
+  it("the admin delete goes through it, never a plain accounts delete", () => {
+    const admin = read("lib/admin.ts");
+    const start = admin.indexOf("export const deleteAdminAccount");
+    expect(start).toBeGreaterThan(-1);
+    const body = admin.slice(start, admin.indexOf("\n};", start));
+    expect(body).toContain("deletePlayerAccountByAccount(");
+    expect(body).not.toMatch(/from\("accounts"\)/);
+  });
+});
+
 describe("account deletion surfaces", () => {
   it("binds the route to the signed session and refuses without one", () => {
     const route = read("app/api/account/delete/route.ts");
