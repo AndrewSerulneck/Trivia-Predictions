@@ -18,9 +18,9 @@ const OURS = [
   "app/api/admin/crowd-sourced", "components/admin/sections/CrowdSourcedSection.tsx",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
-  // The survey page (S1): its routes, page and scripts, and the questions it publishes.
-  "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/crowd-sourced-survey-questions.cjs", "scripts/test-crowd-survey-sql.cjs",
-  "data/crowd-sourced/survey-questions.json",
+  // The survey page (S1): its routes, page and scripts; its questions' seed (D110) and seed script.
+  "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/test-crowd-survey-sql.cjs",
+  "scripts/crowd-survey-seed-sql.cjs", "supabase/migrations/20261211163736_crowd_survey_questions.sql",
   // The survey's admin panel and export (S4).
   "app/api/admin/crowd-survey", "components/admin/sections/CrowdSurveySection.tsx", "scripts/crowd-sourced-survey-export.cjs",
 ];
@@ -30,7 +30,7 @@ const BANNED = [
 ];
 
 describe("Crowd Sourced is our own game", () => {
-  const ours = OURS.flatMap(files).filter((f) => /\.(tsx?|cjs|mjs|json|csv|txt)$/.test(f));
+  const ours = OURS.flatMap(files).filter((f) => /\.(tsx?|cjs|mjs|json|csv|txt|sql)$/.test(f));
 
   it("uses none of another show's words", () => {
     expect(ours.length).toBeGreaterThan(5);

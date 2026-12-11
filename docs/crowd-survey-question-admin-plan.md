@@ -1,6 +1,8 @@
 # Crowd Survey — Question Admin Plan
 
-**Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). Phases 2–6 not built.
+**Status (2026-12-11): Phase 1 done and shipped** ([handoff](crowd-survey-question-admin-plan_PHASE_1_HANDOFF.md)). **Phase 2 done**
+([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)): migration applied to production; code committed on
+`feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). Phases 3–6 not built.
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
@@ -143,7 +145,8 @@ Goal: admin-only routes to list, add, edit, switch and delete. Out of scope: UI.
 3. Routes under `app/api/admin/crowd-survey/questions/` (`requireAdminAuth`, `Cache-Control: private, no-store`, not
    behind the survey switch, like `app/api/admin/crowd-survey/route.ts`). Delete needs the id **and** the answer count the
    admin was shown; a different count refuses ("Answers changed. Check again."), so a stale screen can't delete more
-   than it said.
+   than it said. (Phase 2 built this check into the SQL: `crowd_survey_question_delete(p_id, p_expected_answers)`
+   returns `answers_changed` with the count now; pass the shown count, never null, from the route.)
 4. Tests: auth required; validation; paging; delete refuses a stale count; add returns the new id.
 
 ### Phase 4 — Admin UI

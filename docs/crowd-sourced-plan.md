@@ -1,6 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-11): question edits and a question editor in `/admin` are planned in [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) (D110–D115).**
+**Status (2026-12-11): the survey's questions are now in the database (`crowd_survey_questions`, applied to production); the
+live site switches to it when [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) ships at its Phase 6.
+Its Phase 2 is done ([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)); the `/admin` editor is Phases 3–4 (D110–D115).**
 
 **Status (2026-12-05): survey website planned (S0–S6, CR3; §13).** Andrew wants a friendly public survey page, spread
 person to person and on Reddit, to collect the answers (D91–D96 replace D9's "no questionnaire page"). Later the same day
@@ -218,7 +220,7 @@ with real people (Phase 12).
 | D107 | Survey answer moments and words kept exactly as in the S2 mockup ("keep everything"). Moments: common (matching figures jump in lime, number counts up), rare (≤ 3 in 100: spotlight, rest dimmed), first (burst, "First!"), skip (shrug), every 10 (burst of figures into the end screen), 25/50/100 (big number with a ring; "50 answers." on the end screen). Words: "I'm 18 or older" · "You and 31 in 100 said that" · "You and only 2 in 100 said that" · "First!" / "You're the first to say that" · "Skipped." · "10 done." · "Send it to 3 friends. See if they agree." · "Send it to friends" · "10 more" · "You've answered them all." · "Back soon." · "Couldn't save. Try again." Under 20 answers to a question: "You and 3 others so far"; from 20, scaled to "in 100". Link preview and QR card use the page headline (D105). Timings as the mockup: 0.7 s per answer, tap skips, next box ready at once; Reduce Motion gets fades and the number only | Andrew, 2026-12-05 |
 | D108 | Survey answers go into rounds only for **full** tranches (every question at 100). The open tranche's part-answered questions would otherwise become rounds from a handful of people. `--tranches=1,2` names tranches to take early (e.g. for a rehearsal) | S4, planning default Andrew can change |
 | D109 | Rate limits by address, tightened after CR3 (F28): **answers and skips 2,000 a day** per address (a busy bar's Wi-Fi: 40 people × 50), **new people 60 a day** (was 150); 10 a minute and "10 more" 20 a minute unchanged. One address can add at most 40% of tranche 1 a day, not 30,000 answers. Costs one more limiter write per answer, deleted within about a day | CR3.1; Andrew's go 2026-12-05 |
-| D110 | The database will hold the survey's questions (`crowd_survey_questions`), edited in `/admin` with no deploy; the CSV becomes a copy for the build. Not built yet (`crowd-survey-question-admin-plan.md`) | Andrew, 2026-12-11 |
+| D110 | The database holds the survey's questions (`crowd_survey_questions`, applied 2026-12-11), edited in `/admin` with no deploy; the CSV becomes a copy for the build. Editor not built yet (`crowd-survey-question-admin-plan.md`) | Andrew, 2026-12-11 |
 | D111 | Rewording a question keeps its answers | Andrew, 2026-12-11 |
 | D112 | Deleting a question removes it and its survey answers permanently; On/Off hides one without deleting | Andrew, 2026-12-11 |
 | D113 | Andrew's 2026-12-11 sheet edits (25 reworded, 29 switched off) ship on their own first | Andrew, 2026-12-11 |
@@ -383,7 +385,8 @@ never adding an answer. Don't rename or renumber `id`. New questions go at the b
 bottom, or put `no` in the `ask` column (added in S1) to stop the survey asking one. The `tranche` column (added in S0,
 D100) says when a question is asked: change the number of any question whose tranche hasn't opened yet; a new row left
 blank goes in the last tranche. Before the link goes out (S0)
-rows can simply be deleted; after that, don't delete a row that has answers; mark it `no`. Then ask an agent to "publish the survey questions": it runs `npm run crowd-sourced:survey-questions`,
+rows can simply be deleted; after that, don't delete a row that has answers; mark it `no`. Then ask an agent to "publish the survey questions": it ran `npm run crowd-sourced:survey-questions`
+(retired 2026-12-11 by D110: the questions live in `crowd_survey_questions`; edits move to `/admin`, crowd-survey-question-admin-plan.md Phase 5 rewrites this step),
 commits and deploys. Each publish is a production build, so batch edits together. Until batch C merges, the list is on
 branch `feat/crowd-sourced` (worktree `.claude/worktrees/crowd-sourced/`). Since 2026-12-05 the main checkout's
 `data/crowd-sourced/starter-questions.csv`, `docs/crowd-sourced-questions.md` and `docs/crowd-sourced-plan.md` are links to
@@ -1232,7 +1235,8 @@ strangers, presence, display and cost.
 - **Survey page (§13):** only real people's answers (D9). Nobody sees another person's answer; after answering, a person
   sees only the share that gave theirs (D93). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
   answers (D97). No account, name, email or raw IP is kept. `CROWD_SURVEY_ENABLED` is read
-  only in `lib/crowdSourced/flags.ts`. Survey questions come only from the sheet, through `survey-questions.json`. Survey
+  only in `lib/crowdSourced/flags.ts`. Survey questions come only from `crowd_survey_questions`, read only in
+  `lib/crowdSourced/server/survey.ts` (D110; seeded from the sheet on 2026-12-11; the sheet is now the build's copy). Survey
   counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet. The survey's tables are
   reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; counts go
   back only with a saved answer (D102). `tests/crowd-survey-contract.test.ts` pins this.
@@ -1306,7 +1310,7 @@ own accounts; agents never post for him. Every post says honestly that it's for 
    (reworded, added, deleted ids) for Andrew to glance at; flags duplicates and near-duplicates, questions over 120
    characters, words the originality test bans (§4), and a spicy question not marked spicy; reports each tranche's size,
    spicy share and topics (tranche 1 must still have at least 45, about 30% spicy; say if his edits broke that and
-   suggest swaps, never make them unasked); rewrites `docs/crowd-sourced-questions.md` by tranche, then topic; runs `npm run crowd-sourced:survey-questions` if S1 has added it; commits.
+   suggest swaps, never make them unasked); rewrites `docs/crowd-sourced-questions.md` by tranche, then topic; runs `npm run crowd-sourced:survey-questions` if S1 has added it (retired by D110, 2026-12-11); commits.
 3. **Done when** Andrew says the questions are final. Later edits still work (D95), one batch at a time.
 
 ### S1 — Survey back end
@@ -1316,7 +1320,7 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
 2. **Sheet:** add an `ask` column to `data/crowd-sourced/starter-questions.csv`, right after `tranche` (or after `question` if S0 step 0 hasn't run yet), all blank. First
    check that `readSheet` in `lib/crowdSourced/content/boards.ts` reads columns by name; fix it if not, and keep
    `npm run crowd-sourced:build` output unchanged (run it before and after, diff).
-3. **Question file:** `npm run crowd-sourced:survey-questions` writes `data/crowd-sourced/survey-questions.json`
+3. **Question file** (retired 2026-12-11 by D110; the questions are in `crowd_survey_questions`)**:** `npm run crowd-sourced:survey-questions` wrote `data/crowd-sourced/survey-questions.json`
    (`id`, `question`, `style`, `tranche`, sheet order; blank tranche = the highest number), leaving out `ask = no`, retired `cs-001`–`cs-100` and the practice question
    (D52). A contract test fails if the file differs from what the sheet gives, so an edit that isn't published fails CI.
    Server code only; extend the "never imported by client code" contract (Phase 2) to cover it.
@@ -1385,7 +1389,7 @@ Goal: save answers safely and pick good questions. Out of scope: the page's look
   Retrying the same question is safe: a repeat returns the first answer's counts.
 - `POST /api/ask/next` `{}` → `{ ok, answered, questions, sitting }`; 401 `start` without a known cookie.
 - Code: `lib/crowdSourced/survey/` (pure: `rules.ts`, `pick.ts`, `questions.ts`), `lib/crowdSourced/server/survey.ts` (the
-  only database access and the only reader of `survey-questions.json`), `surveyHttp.ts` (cookie, HMAC, sitting token,
+  only database access and, since D110, the only reader of `crowd_survey_questions`), `surveyHttp.ts` (cookie, HMAC, sitting token,
   door), `surveyService.ts` (the three routes). Tables: `crowd_survey_respondents` (`status` `ok`/`dropped` is S4's
   switch; a dropped person's answers are saved but not counted toward `people`), `crowd_survey_answers` (skips are rows
   with `skipped`, no text), `crowd_survey_progress`. S4 reads them paged through new functions in its own migration.

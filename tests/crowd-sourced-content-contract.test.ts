@@ -20,15 +20,9 @@ describe("hidden answers stay on the server", () => {
 
   it("nothing the app ships imports the sheet or boards.json", () => {
     expect(code.length).toBeGreaterThan(100);
-    // The one exception: the survey page's questions (S1), which hold no answers, read only by server code.
-    expect(code.filter((f) => paths(f).length)).toEqual(["lib/crowdSourced/server/survey.ts"]);
-    expect(paths("lib/crowdSourced/server/survey.ts")).toEqual(["@/data/crowd-sourced/survey-questions.json"]);
-    expect(readFileSync("lib/crowdSourced/server/survey.ts", "utf8")).toMatch(/^import "server-only";/);
-  });
-
-  it("the survey's question file holds questions and nothing else", () => {
-    const questions = JSON.parse(readFileSync("data/crowd-sourced/survey-questions.json", "utf8")) as object[];
-    for (const q of questions) expect(Object.keys(q)).toEqual(["id", "question", "style", "tranche"]);
+    // The survey's questions come from the database since D110 (docs/crowd-survey-question-admin-plan.md), not a file.
+    expect(code.filter((f) => paths(f).length)).toEqual([]);
+    expect(existsSync("data/crowd-sourced/survey-questions.json")).toBe(false);
   });
 });
 

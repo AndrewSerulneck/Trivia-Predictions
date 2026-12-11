@@ -4,8 +4,9 @@ import { normalizeAnswer } from "@/lib/crowdSourced/content/normalize";
 import { PRACTICE } from "@/lib/crowdSourced/howToPlay";
 import type { BoardStyle } from "@/lib/crowdSourced/types";
 
-// The sheet → data/crowd-sourced/survey-questions.json (docs/crowd-sourced-plan.md S1 step 3, D95, D100). Pure: the
-// script reads and writes the files, and a contract test checks the published file is what the sheet gives.
+// The sheet's survey questions (docs/crowd-sourced-plan.md S1 step 3, D95, D100). Pure. Since D110 the live survey reads
+// crowd_survey_questions (lib/crowdSourced/server/survey.ts); this seeded it (scripts/crowd-survey-seed-sql.cjs) and
+// still tells the game builder which rows are asked.
 
 export interface SurveyQuestion {
   id: string;
@@ -14,8 +15,16 @@ export interface SurveyQuestion {
   tranche: number;
 }
 
+/** A sheet row as the database keeps it: asked or switched off (`ask = no`), with its topic. */
+export interface SurveySheetQuestion extends SurveyQuestion {
+  topic: string;
+  ask: boolean;
+}
+
 export interface SurveyQuestionsBuild {
   questions: SurveyQuestion[];
+  /** Every survey row, asked or not, in sheet order (the practice question and rejected rows left out). */
+  all: SurveySheetQuestion[];
   /** A row the survey can't use, or a typo in `ask` or `tranche`. Nothing is published while there are any. */
   problems: string[];
 }
@@ -49,17 +58,19 @@ export const surveyQuestionsFromSheet = (text: string): SurveyQuestionsBuild => 
   });
 
   const practice = normalizeAnswer(PRACTICE.question);
-  const asked = sheet.rows.filter((row) => typed.get(row.id)?.ask !== ASK_NO && normalizeAnswer(row.question) !== practice);
-  const numbers = asked.map((row) => Number(typed.get(row.id)?.tranche || 0)).filter((n) => Number.isInteger(n) && n > 0);
+  const rows = sheet.rows.filter((row) => normalizeAnswer(row.question) !== practice);
+  const isAsked = (id: string): boolean => typed.get(id)?.ask !== ASK_NO;
+  const numbers = rows.filter((row) => isAsked(row.id))
+    .map((row) => Number(typed.get(row.id)?.tranche || 0)).filter((n) => Number.isInteger(n) && n > 0);
   const last = numbers.length ? Math.max(...numbers) : 1;
 
-  const questions = asked.map((row) => {
+  const all = rows.map((row): SurveySheetQuestion => {
     const tranche = Number(typed.get(row.id)?.tranche || 0);
-    return { id: row.id, question: row.question, style: row.style, tranche: Number.isInteger(tranche) && tranche > 0 ? tranche : last };
+    return {
+      id: row.id, question: row.question, style: row.style, tranche: Number.isInteger(tranche) && tranche > 0 ? tranche : last,
+      topic: row.topic, ask: isAsked(row.id),
+    };
   });
-  return { questions, problems };
+  const questions = all.filter((q) => q.ask).map(({ id, question, style, tranche }) => ({ id, question, style, tranche }));
+  return { questions, all, problems };
 };
-
-/** Exactly what the file holds: one question a line, so a diff shows each change. */
-export const serializeSurveyQuestions = (questions: readonly SurveyQuestion[]): string =>
-  `[\n${questions.map((q) => `  ${JSON.stringify({ id: q.id, question: q.question, style: q.style, tranche: q.tranche })}`).join(",\n")}\n]\n`;

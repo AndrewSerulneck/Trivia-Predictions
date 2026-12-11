@@ -1,9 +1,8 @@
 import "server-only";
 
 import { randomInt } from "node:crypto";
-import publishedQuestions from "@/data/crowd-sourced/survey-questions.json";
 import type { SurveyGroups } from "@/lib/crowdSourced/content/survey";
-import { rpc } from "@/lib/crowdSourced/server/store";
+import { StoreUnavailable, rpc } from "@/lib/crowdSourced/server/store";
 import type {
   SurveyAnswerPage, SurveyArrivalHour, SurveyChain, SurveySource, SurveyStatusChange, SurveyWindowChange, SurveyWindowResult,
 } from "@/lib/crowdSourced/survey/adminTypes";
@@ -12,15 +11,47 @@ import type { SurveyQuestion } from "@/lib/crowdSourced/survey/questions";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 
 // The survey page's only database access (docs/crowd-sourced-plan.md S1, S4). Every call is one function in
-// 20261205160000_crowd_survey.sql, 20261205180000_crowd_survey_admin.sql or 20261205200000_crowd_survey_window.sql;
-// nothing here decides anything. The questions
-// come only from the sheet, through survey-questions.json (`npm run crowd-sourced:survey-questions`); this is the one
-// file that reads it.
+// 20261205160000_crowd_survey.sql, 20261205180000_crowd_survey_admin.sql, 20261205200000_crowd_survey_window.sql or
+// 20261211163736_crowd_survey_questions.sql; nothing here decides anything. The questions come only from
+// crowd_survey_questions (D110), and this is the one file that reads them.
 
-export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = publishedQuestions as SurveyQuestion[];
+interface QuestionsRead { version: number; questions?: SurveyQuestion[] }
+interface LoadedQuestions { version: number; list: readonly SurveyQuestion[]; byId: Map<string, SurveyQuestion>; at: number }
 
-const BY_ID = new Map(SURVEY_QUESTIONS.map((q) => [q.id, q]));
-export const surveyQuestion = (id: string): SurveyQuestion | null => BY_ID.get(id) ?? null;
+let questions: LoadedQuestions | null = null;
+let loadingQuestions: Promise<LoadedQuestions> | null = null;
+
+/**
+ * The asked questions, in order. The version is checked at most once a minute per server instance, shared by everyone
+ * asking meanwhile, and the list is read again only after an edit changed it. If the database can't answer, this
+ * throws (the routes' 503).
+ */
+const loadQuestions = async (now: number): Promise<LoadedQuestions> => {
+  if (questions && now - questions.at < RULES.questionsCacheMs) return questions;
+  loadingQuestions ??= rpc<QuestionsRead | null>("crowd_survey_questions_read", { p_version: questions?.version ?? null })
+    .then((read) => {
+      const list = read?.questions ?? (read && questions?.version === read.version ? questions.list : null);
+      if (!read || !list) throw new StoreUnavailable("crowd_survey_questions_read");
+      questions = { version: read.version, list, byId: new Map(list.map((q) => [q.id, q])), at: Date.now() };
+      return questions;
+    })
+    .finally(() => {
+      loadingQuestions = null;
+    });
+  return loadingQuestions;
+};
+
+export const readSurveyQuestions = async (now = Date.now()): Promise<readonly SurveyQuestion[]> => (await loadQuestions(now)).list;
+
+/** An asked question, or null. */
+export const findSurveyQuestion = async (id: string, now = Date.now()): Promise<SurveyQuestion | null> =>
+  (await loadQuestions(now)).byId.get(id) ?? null;
+
+/** Tests only: forget the questions. */
+export const forgetSurveyQuestions = (): void => {
+  questions = null;
+  loadingQuestions = null;
+};
 
 let cached: { at: number; counts: SurveyCounts } | null = null;
 let reading: Promise<SurveyCounts> | null = null;
@@ -77,7 +108,7 @@ export const findRespondent = async (
 export type SavedAnswer =
   | { status: "saved" | "repeat"; skipped: true }
   | { status: "saved" | "repeat"; skipped?: false; same: number; total: number }
-  | { status: "too_fast" | "limited" | "unknown" };
+  | { status: "too_fast" | "limited" | "unknown" | "unknown_question" };
 
 export const saveAnswer = async (input: {
   hash: string;
