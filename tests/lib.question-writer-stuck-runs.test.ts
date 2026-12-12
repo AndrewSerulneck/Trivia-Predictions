@@ -20,4 +20,15 @@ describe("groupStuckRuns", () => {
     ]);
     expect(groupStuckRuns([])).toEqual([]);
   });
+
+  it("leaves out Live conversions (slot kind set), which the nightly settles itself (F6)", () => {
+    expect(groupStuckRuns([
+      { game: "live", run_date: "2026-12-02", slot_kind: "conversion" },
+      { game: "live", run_date: "2026-12-02", slot_kind: null },
+      { game: "speed", run_date: "2026-12-02", slot_kind: "conversion" },
+    ])).toEqual([
+      { game: "live", runDate: "2026-12-02", count: 1 },
+      { game: "speed", runDate: "2026-12-02", count: 1 },
+    ]);
+  });
 });

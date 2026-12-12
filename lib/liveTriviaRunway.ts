@@ -2,8 +2,10 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Live Trivia runway (docs/admin-simplification-plan.md Phase 5, D11): "will any venue see a repeat soon?"
-// Per active venue × category: left (unseen), use/month (seen in the last 90 days ÷ 3), months left.
-// Per category: pace (Live questions published in the last 30 days) vs target (1.5 × busiest venue's use).
+// Per active venue × category: left (unseen), use/month (questions SERVED in the last 90 days ÷ 3), months left.
+// Per category: pace (Live questions published in the last 30 days) vs the floor (busiest venue's use, D17: no
+// repeats at the busiest venue) and the 1.5× target (D11). Use counts `trivia_session_questions`, not
+// `venue_seen_questions`: seen rows are deduplicated and a category reset deletes them (CR-B.3 F3).
 // A few bounded reads per call, never a query per venue. Admin-only.
 
 const PAGE_SIZE = 1000;
@@ -17,7 +19,14 @@ const CACHE_MS = 10 * 60_000;
 
 export type RunwayVenueInput = { id: string; name: string; hidden: boolean | null };
 export type RunwaySummaryRow = { venue_id: string; category: string; unseen_active: number };
+/** One row per question served at a venue (a served slot). */
 export type RunwaySeenRow = { venue_id: string; question_id: string };
+export type RunwayWarningRow = {
+  venue_id: string;
+  used_seen: boolean | null;
+  repeated_questions: boolean | null;
+  created_at: string;
+};
 export type RunwayQuestionRow = { slug: string; category: string | null; created_at: string };
 export type RunwayResetRow = {
   venue_id: string;
@@ -40,20 +49,27 @@ export type RunwayVenue = {
   categories: RunwayVenueCategory[];
   /** Questions freed for reuse in the last 90 days that the venue saw within two years (D11 repeats). */
   repeats90: number;
+  /** Nights in the last 90 days the seeder filled a round with already-seen questions (F4). */
+  repeatNights90: number;
 };
 export type RunwayCategory = {
   category: string;
   pace: number;
   busiestUse: number;
+  /** The no-repeat floor (D17): the busiest active venue's use a month. */
+  floor: number;
   target: number;
+  /** Pace under the 1.5× target (Inventory page only). */
   behind: boolean;
+  /** Pace under the floor: real work, drives the alert. */
+  belowFloor: boolean;
 };
 export type LiveTriviaRunway = {
   categories: RunwayCategory[];
   venues: RunwayVenue[];
   /**
-   * True when any category is behind its target, any venue category has < 2 months left, or a venue
-   * had repeats inside two years in the last 30 days.
+   * True when any category is under its floor, any venue category has < 2 months left, or an active venue
+   * had repeats (a reset inside two years, or a night with seen questions) in the last 30 days.
    */
   alert: boolean;
   generatedAt: string;
@@ -70,6 +86,7 @@ export const computeLiveTriviaRunway = (input: {
   seen: readonly RunwaySeenRow[];
   questions: readonly RunwayQuestionRow[];
   resets: readonly RunwayResetRow[];
+  warnings?: readonly RunwayWarningRow[];
   now: Date;
 }): LiveTriviaRunway => {
   const slugCategory = new Map<string, string>();
@@ -112,6 +129,14 @@ export const computeLiveTriviaRunway = (input: {
     if (at >= alertResetFrom && active.some((v) => v.id === r.venue_id)) recentRepeats = true;
   }
 
+  const repeatNights = new Map<string, number>();
+  for (const w of input.warnings ?? []) {
+    const at = Date.parse(w.created_at);
+    if (at < resetFrom || !(w.used_seen || w.repeated_questions)) continue;
+    repeatNights.set(w.venue_id, (repeatNights.get(w.venue_id) ?? 0) + 1);
+    if (at >= alertResetFrom && active.some((v) => v.id === w.venue_id)) recentRepeats = true;
+  }
+
   const busiest = new Map<string, number>();
   let lowAnywhere = false;
   const venues: RunwayVenue[] = active.map((v) => {
@@ -128,7 +153,9 @@ export const computeLiveTriviaRunway = (input: {
         (a.monthsLeft ?? Number.POSITIVE_INFINITY) - (b.monthsLeft ?? Number.POSITIVE_INFINITY) ||
         a.category.localeCompare(b.category),
     );
-    return { venueId: v.id, venueName: v.name, categories, repeats90: repeatsByVenue.get(v.id) ?? 0 };
+    return { venueId: v.id, venueName: v.name, categories, repeats90: repeatsByVenue.get(v.id) ?? 0,
+      repeatNights90: repeatNights.get(v.id) ?? 0,
+    };
   });
   venues.sort(
     (a, b) =>
@@ -141,14 +168,22 @@ export const computeLiveTriviaRunway = (input: {
       const pace = published.get(category) ?? 0;
       const busiestUse = busiest.get(category) ?? 0;
       const target = round1(busiestUse * RUNWAY_TARGET_FACTOR);
-      return { category, pace, busiestUse: round1(busiestUse), target, behind: pace < target };
+      return {
+        category,
+        pace,
+        busiestUse: round1(busiestUse),
+        floor: round1(busiestUse),
+        target,
+        behind: pace < target,
+        belowFloor: pace < busiestUse,
+      };
     })
-    .sort((a, b) => Number(b.behind) - Number(a.behind) || a.category.localeCompare(b.category));
+    .sort((a, b) => Number(b.belowFloor) - Number(a.belowFloor) || Number(b.behind) - Number(a.behind) || a.category.localeCompare(b.category));
 
   return {
     categories,
     venues,
-    alert: lowAnywhere || recentRepeats || categories.some((c) => c.behind),
+    alert: lowAnywhere || recentRepeats || categories.some((c) => c.belowFloor),
     generatedAt: input.now.toISOString(),
   };
 };
@@ -169,7 +204,10 @@ const readAll = async <T>(
 
 let cache: { at: number; value: LiveTriviaRunway } | null = null;
 
-/** Five bounded reads (venues, summary, 90-day seen rows, the active Live bank, resets); cached 10 minutes per instance. */
+/**
+ * Six bounded reads (venues, summary, 90 days of served questions, the active Live bank, resets, warnings); cached 10
+ * minutes per instance. Served rows are ~12k a quarter today (13 pages of 1,000); admin pages and the daily brief only.
+ */
 export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
   const nowMs = Date.now();
   if (cache && nowMs - cache.at < CACHE_MS) return cache.value;
@@ -177,7 +215,9 @@ export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
   if (!admin) throw new Error("Supabase admin client is not configured.");
   const since = new Date(nowMs - RUNWAY_USE_WINDOW_DAYS * DAY_MS).toISOString();
 
-  const [venueRows, summary, seen, questions, resets] = await Promise.all([
+  const today = new Date(nowMs).toISOString().slice(0, 10);
+  const sinceDay = since.slice(0, 10);
+  const [venueRows, summary, served, questions, resets, warnings] = await Promise.all([
     readAll<{ id: string; name: string; display_name: string | null; hidden: boolean | null }>((from, to) =>
       admin.from("venues").select("id, name, display_name, hidden").order("id").range(from, to),
     ),
@@ -189,14 +229,18 @@ export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
         .order("category")
         .range(from, to),
     ),
-    readAll<RunwaySeenRow>((from, to) =>
-      admin
-        .from("venue_seen_questions")
-        .select("venue_id, question_id")
-        .gte("seen_at", since)
-        .order("venue_id")
-        .order("question_id")
-        .range(from, to),
+    readAll<{ question_id: string; trivia_schedules: { venue_id: string | null } | { venue_id: string | null }[] | null }>(
+      (from, to) =>
+        admin
+          .from("trivia_session_questions")
+          .select("question_id, trivia_schedules!inner(venue_id)")
+          .gte("occurrence_date", sinceDay)
+          .lte("occurrence_date", today)
+          .order("occurrence_date")
+          .order("schedule_id")
+          .order("round_number")
+          .order("question_index")
+          .range(from, to),
     ),
     readAll<RunwayQuestionRow>((from, to) =>
       admin
@@ -216,7 +260,22 @@ export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
         .order("created_at")
         .range(from, to),
     ),
+    readAll<RunwayWarningRow>((from, to) =>
+      admin
+        .from("venue_question_warnings")
+        .select("venue_id, used_seen, repeated_questions, created_at")
+        .gte("created_at", since)
+        .or("used_seen.eq.true,repeated_questions.eq.true")
+        .order("created_at")
+        .range(from, to),
+    ),
   ]);
+
+  const seen: RunwaySeenRow[] = [];
+  for (const row of served) {
+    const schedule = Array.isArray(row.trivia_schedules) ? row.trivia_schedules[0] : row.trivia_schedules;
+    if (schedule?.venue_id) seen.push({ venue_id: schedule.venue_id, question_id: row.question_id });
+  }
 
   const value = computeLiveTriviaRunway({
     venues: venueRows.map((v) => ({ id: v.id, name: v.display_name || v.name, hidden: v.hidden })),
@@ -224,6 +283,7 @@ export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
     seen,
     questions,
     resets,
+    warnings,
     now: new Date(nowMs),
   });
   cache = { at: nowMs, value };

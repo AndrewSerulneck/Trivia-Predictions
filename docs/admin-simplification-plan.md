@@ -8,7 +8,7 @@ look. Batch B (`feat/live-trivia-supply`): Phases 5–6 LIVE 2026-12-11 at Andre
 `docs/admin-simplification-plan_CR-B.1_HANDOFF.md`); it also fixed F10 (admin edits went to a past night on the three
 busiest schedules) and F11. **CR-B.2 done 2026-12-11** (local commit; handoff
 `docs/admin-simplification-plan_CR-B.2_HANDOFF.md`): the Live category pick reads history; one review cap a night.
-§8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands). Next CR-B.3 → CR-B.4 (writer pace
+**CR-B.3 done 2026-12-11** (local commit; handoff `docs/admin-simplification-plan_CR-B.3_HANDOFF.md`): the runway counts questions served; repeat nights; banner ✕; stuck list skips conversions. §8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands). Next CR-B.4 (writer pace
 for Garden State, time-critical: its unseen questions run out around 2026-12-24) → CR-B.5 → Ship-B. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
@@ -498,7 +498,9 @@ Fixes F2 and F7. Read `lib/question-variety/slots.cjs`, `lib/question-writer/bri
 5. Update §9's Phase 7 rule ("category weights only via `liveCategoryWeights`; the pick only via `pickLiveCategory`")
    and the Phase 7 notes. Proof as CR-B.1. Handoff `_CR-B.2_HANDOFF.md`.
 
-### CR-B.3 — Runway counts what is served; repeats; banner (Batch B) — OK'd 2026-12-11
+### CR-B.3 — Runway counts what is served; repeats; banner (Batch B) — OK'd 2026-12-11; DONE 2026-12-11
+
+**Done:** use = `trivia_session_questions` served rows (90 days) via `trivia_schedules!inner(venue_id)` (13,320 rows / 14 pages in production today; Garden State 8,190 ≈ 2,730/mo); categories now carry `floor` (busiest use) and `belowFloor`; the alert follows the floor, `behind` (1.5×) is Inventory-only (amber); `venue_question_warnings` read → `repeatNights90` per venue, alert if one in 30 days at an active venue; banner ✕; stuck read filters Live conversions. Handoff `_CR-B.3_HANDOFF.md`.
 
 Fixes F3–F6. §8 Q4 answered (D17): not (b), so every active venue counts and Garden State sets the target. Read `lib/liveTriviaRunway.ts`,
 `components/admin/sections/LiveTriviaInventorySection.tsx`, `QuestionInventoryAlert.tsx`, `lib/questionWriterStuckRuns.ts`.

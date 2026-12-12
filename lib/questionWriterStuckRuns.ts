@@ -11,12 +11,13 @@ const CACHE_MS = 10 * 60_000;
 const READ_LIMIT = 500;
 
 export type StuckRun = { game: string; runDate: string; count: number };
-export type StuckRunRow = { game: string; run_date: string };
+export type StuckRunRow = { game: string; run_date: string; slot_kind?: string | null };
 
 /** Groups the rows by game and run date, oldest first. */
 export const groupStuckRuns = (rows: readonly StuckRunRow[]): StuckRun[] => {
   const counts = new Map<string, StuckRun>();
   for (const row of rows) {
+    if (row.game === "live" && row.slot_kind) continue; // Live conversions: the nightly settles them itself (ownBatch)
     const key = `${row.game}\u0000${row.run_date}`;
     const run = counts.get(key) ?? { game: row.game, runDate: row.run_date, count: 0 };
     run.count += 1;
@@ -34,8 +35,9 @@ export const loadStuckWriterRuns = async (): Promise<StuckRun[]> => {
   if (!admin) throw new Error("Supabase admin client is not configured.");
   const { data, error } = await admin
     .from("question_candidates")
-    .select("game, run_date")
+    .select("game, run_date, slot_kind:slot->>kind")
     .eq("status", "received")
+    .or("game.neq.live,slot->>kind.is.null")
     .lt("created_at", new Date(nowMs - STUCK_AFTER_HOURS * HOUR_MS).toISOString())
     .order("run_date", { ascending: true })
     .limit(READ_LIMIT);

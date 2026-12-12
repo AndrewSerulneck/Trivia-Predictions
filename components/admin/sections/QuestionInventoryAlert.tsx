@@ -6,6 +6,7 @@ import type { StuckRun } from "@/lib/questionWriterStuckRuns";
 
 export function QuestionInventoryAlert() {
   const [show, setShow] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [stuck, setStuck] = useState<StuckRun[]>([]);
 
   useEffect(() => {
@@ -27,10 +28,18 @@ export function QuestionInventoryAlert() {
     };
   }, []);
 
-  if (!show && !stuck.length) return null;
+  if (dismissed || (!show && !stuck.length)) return null;
 
   return (
-    <div className="mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 shadow-sm">
+    <div className="relative mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 py-3 pl-4 pr-10 shadow-sm">
+      <button
+        type="button"
+        aria-label="Dismiss"
+        onClick={() => setDismissed(true)}
+        className="absolute right-3 top-2 text-base font-bold text-amber-900 hover:text-amber-700"
+      >
+        ✕
+      </button>
       {show ? (
         <p className="text-sm font-semibold text-amber-900">
           Live questions may repeat soon ·{" "}

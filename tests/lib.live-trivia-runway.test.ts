@@ -120,4 +120,74 @@ describe("computeLiveTriviaRunway", () => {
     });
     expect(recent.alert).toBe(true);
   });
+
+  it("use counts questions served even when a reset deleted their seen rows (F3)", () => {
+    // 60 Science questions served this month: the loader hands over one row per served slot.
+    const served = science.slice(0, 60).map((q) => ({ venue_id: "a", question_id: q.slug }));
+    const runway = computeLiveTriviaRunway({
+      venues: [{ id: "a", name: "A", hidden: false }],
+      summary: [{ venue_id: "a", category: "Science", unseen_active: 60 }],
+      seen: [...served, ...served, ...served],
+      questions,
+      resets: [],
+      now: NOW,
+    });
+    const row = runway.venues[0].categories.find((c) => c.category === "Science");
+    expect(row?.usePerMonth).toBe(60);
+    expect(runway.categories.find((c) => c.category === "Science")).toMatchObject({ busiestUse: 60, floor: 60 });
+  });
+
+  it("a used_seen warning at an active venue counts repeat nights and alerts (F4)", () => {
+    const base = {
+      venues: [{ id: "a", name: "A", hidden: false }],
+      summary: [],
+      seen: [{ venue_id: "a", question_id: "music-120" }],
+      questions: questions.map((q) => ({ ...q, created_at: daysAgo(5) })),
+      resets: [],
+      now: NOW,
+    };
+    const none = computeLiveTriviaRunway({ ...base, warnings: [] });
+    expect(none.venues[0].repeatNights90).toBe(0);
+    expect(none.alert).toBe(false);
+    const recent = computeLiveTriviaRunway({
+      ...base,
+      warnings: [
+        { venue_id: "a", used_seen: true, repeated_questions: false, created_at: daysAgo(3) },
+        { venue_id: "a", used_seen: false, repeated_questions: false, created_at: daysAgo(2) },
+        { venue_id: "a", used_seen: false, repeated_questions: true, created_at: daysAgo(60) },
+      ],
+    });
+    expect(recent.venues[0].repeatNights90).toBe(2);
+    expect(recent.alert).toBe(true);
+    const old = computeLiveTriviaRunway({
+      ...base,
+      warnings: [{ venue_id: "a", used_seen: true, repeated_questions: false, created_at: daysAgo(45) }],
+    });
+    expect(old.venues[0].repeatNights90).toBe(1);
+    expect(old.alert).toBe(false);
+  });
+
+  it("the alert follows the floor, not the 1.5x target", () => {
+    const seen = science.slice(0, 90).map((q) => ({ venue_id: "a", question_id: q.slug })); // 30/mo
+    const run = (count: number) =>
+      computeLiveTriviaRunway({
+        venues: [{ id: "a", name: "A", hidden: false }],
+        summary: [{ venue_id: "a", category: "Science", unseen_active: 500 }],
+        seen,
+        // `count` Science questions published in the last 30 days, the rest long ago
+        questions: questions.map((q) => ({
+          ...q,
+          created_at: daysAgo(q.category === "Science" && science.indexOf(q) < count ? 5 : 200),
+        })),
+        resets: [],
+        warnings: [],
+        now: NOW,
+      });
+    const between = run(35); // above floor 30, below target 45
+    expect(between.categories.find((c) => c.category === "Science")).toMatchObject({ behind: true, belowFloor: false });
+    expect(between.alert).toBe(false);
+    const under = run(20);
+    expect(under.categories.find((c) => c.category === "Science")?.belowFloor).toBe(true);
+    expect(under.alert).toBe(true);
+  });
 });

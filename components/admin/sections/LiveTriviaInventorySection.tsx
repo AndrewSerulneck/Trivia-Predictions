@@ -43,11 +43,11 @@ export function LiveTriviaInventorySection() {
           {runway.categories.map((c) => (
             <p
               key={c.category}
-              className={`flex flex-wrap gap-x-3 text-footnote ${c.behind ? "font-semibold text-red-700" : "text-slate-700"}`}
+              className={`flex flex-wrap gap-x-3 text-footnote ${c.belowFloor ? "font-semibold text-red-700" : c.behind ? "font-semibold text-amber-700" : "text-slate-700"}`}
             >
               <span className="min-w-40 font-semibold">{c.category}</span>
               <span>pace {c.pace}</span>
-              <span>busiest venue {c.busiestUse}/mo</span>
+              <span>needed {c.floor}/mo</span>
               <span>target {c.target}</span>
             </p>
           ))}
@@ -58,8 +58,12 @@ export function LiveTriviaInventorySection() {
         <div key={venue.venueId} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h3 className="text-sm font-semibold text-slate-900">{venue.venueName}</h3>
-            {venue.repeats90 > 0 ? (
-              <span className="text-footnote font-semibold text-red-700">{venue.repeats90} repeats in 90 days</span>
+            {venue.repeats90 > 0 || venue.repeatNights90 > 0 ? (
+              <span className="text-footnote font-semibold text-red-700">
+                {venue.repeats90 > 0 ? `${venue.repeats90} repeats in 90 days` : ""}
+                {venue.repeats90 > 0 && venue.repeatNights90 > 0 ? " · " : ""}
+                {venue.repeatNights90 > 0 ? `${venue.repeatNights90} repeat nights` : ""}
+              </span>
             ) : null}
           </div>
           <div className="space-y-1">

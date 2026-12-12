@@ -1,0 +1,427 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hasWords, resultOf, resultSentence, shareLink } from "@/lib/crowdSourced/survey/page";
+
+// The survey page (docs/crowd-sourced-plan.md S3) against a made-up server. createElement, not JSX (*.test.ts glob).
+// Whether it all fits at 289×568 is checked in a browser: jsdom can't lay out.
+
+const haptics = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/haptics", () => ({ haptic: haptics }));
+
+const { SurveyPage } = await import("@/components/ask/SurveyPage");
+
+type Reply = { status: number; body?: object } | "lost";
+interface Call { route: string; body: Record<string, unknown>; at: number }
+
+const questions = (from: number, n = 10) => Array.from({ length: n }, (_, i) => ({ id: `cs-${from + i}`, question: `Question ${from + i}?` }));
+const sitting = (from = 101, answered = 0, n = 10) => ({ status: 200, body: { ok: true, code: "ABC234", answered, questions: questions(from, n), sitting: `s${from}` } });
+const counts = (same: number, total: number): Reply => ({ status: 200, body: { ok: true, same, total } });
+
+let calls: Call[] = [];
+let replies: Record<string, Reply[]> = {};
+let reduce = false;
+
+const serve = (route: string, ...list: Reply[]) => (replies[route] ??= []).push(...list);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  calls = [];
+  replies = {};
+  reduce = false;
+  haptics.mockClear();
+  window.history.replaceState(null, "", "/ask?s=reddit-samplesize&r=XYZ789");
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduce && query.includes("reduced-motion"), addEventListener: () => {}, removeEventListener: () => {},
+  }));
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    const route = url.replace("/api/ask/", "");
+    calls.push({ route, body: JSON.parse(String(init.body)) as Record<string, unknown>, at: Date.now() });
+    const reply = replies[route]?.shift() ?? (route === "answer" ? counts(31, 100) : sitting());
+    if (reply === "lost") throw new TypeError("no connection");
+    return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(navigator, "clipboard");
+});
+
+const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const box = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Your answer" });
+const panel = () => document.querySelector("[data-moment]") as HTMLElement;
+const burst = () => document.querySelector("[data-burst]") as HTMLElement | null;
+const said = () => screen.getAllByRole("status").map((node) => node.textContent).join("");
+const answers = () => calls.filter((c) => c.route === "answer");
+const heading = () => screen.getByRole("heading").textContent;
+
+const open = async (reply = sitting()) => {
+  serve("start", reply);
+  render(createElement(SurveyPage));
+  fireEvent.click(button("I'm 18 or older"));
+  await pass(0);
+};
+
+/** Types and submits, then waits out the pacing. */
+const answer = async (text = "Pizza") => {
+  fireEvent.change(box(), { target: { value: text } });
+  fireEvent.click(button(/^(Submit|Try again)$/));
+  await pass(1_700);
+};
+
+const skip = async () => {
+  fireEvent.click(button("Skip"));
+  await pass(0);
+};
+
+describe("welcome", () => {
+  it("shows the approved words and asks the server nothing until the 18+ tap", async () => {
+    render(createElement(SurveyPage));
+    expect(heading()).toBe("Type the first thing that pops into your head!");
+    expect(screen.getByText("Help build our next game by answering survey questions.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    await pass(60_000);
+    expect(calls).toEqual([]);
+  });
+
+  it("starts with the link's source and share code", async () => {
+    await open();
+    expect(calls).toEqual([{ route: "start", at: calls[0].at, body: { adult: true, s: "reddit-samplesize", r: "XYZ789", website: "" } }]);
+    expect(heading()).toBe("Question 101?");
+    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(said()).not.toMatch(/said that|so far/);
+  });
+
+  it("offers another go after a lost connection, and says Back soon when the server can't", async () => {
+    serve("start", "lost", { status: 503 });
+    render(createElement(SurveyPage));
+    fireEvent.click(button("I'm 18 or older"));
+    await pass(0);
+    fireEvent.click(button("Try again"));
+    await pass(0);
+    expect(heading()).toBe("Back soon.");
+  });
+
+  it("goes straight to the end for someone who has answered everything", async () => {
+    await open(sitting(101, 972, 0));
+    expect(heading()).toBe("You've answered them all.");
+    expect(button("Send it to friends")).toBeTruthy();
+  });
+});
+
+describe("an answer", () => {
+  it("is saved, then the next question is ready under its result", async () => {
+    await open();
+    await answer("  My charger ");
+    expect(answers()[0].body).toEqual({ sitting: "s101", questionId: "cs-101", answer: "My charger", website: "" });
+    expect(heading()).toBe("Question 102?");
+    expect(box().value).toBe("");
+    expect(screen.getByText("2 of 10")).toBeTruthy();
+    expect(screen.getByText("“My charger”")).toBeTruthy();
+    expect(said()).toContain("You and 31 in 100 said that");
+    expect(haptics.mock.calls).toEqual([["selection"]]);
+  });
+
+  it("plays its moment once, and a tap on the crowd skips it", async () => {
+    await open();
+    const before = Number(panel().dataset.momentId);
+    await answer();
+    expect([panel().dataset.moment, Number(panel().dataset.momentId), panel().dataset.done]).toEqual(["common", before + 1, "false"]);
+    await pass(5_000);
+    expect(Number(panel().dataset.momentId)).toBe(before + 1);
+    fireEvent.click(panel());
+    expect(panel().dataset.done).toBe("true");
+    await answer();
+    expect([Number(panel().dataset.momentId), panel().dataset.done]).toEqual([before + 2, "false"]);
+  });
+
+  it.each([
+    ["rare", counts(2, 100), "rare", "You and only 2 in 100 said that"],
+    ["first", counts(1, 40), "first", "You're the first to say that"],
+    ["under 20 answers", counts(4, 12), "common", "You and 3 others so far"],
+    ["one other", counts(2, 5), "common", "You and 1 other so far"],
+    ["quietly refused: no number", { status: 200, body: { ok: true } } as Reply, "none", ""],
+  ])("%s", async (_name, reply, moment, line) => {
+    await open();
+    serve("answer", reply);
+    await answer();
+    expect(panel().dataset.moment).toBe(moment);
+    expect(said()).toBe(line);
+    expect(heading()).toBe("Question 102?");
+    expect(Boolean(screen.queryByText("First!"))).toBe(moment === "first");
+  });
+
+  it("needs a letter or a number", async () => {
+    await open();
+    for (const text of ["", "   ", "!!!", "🍕"]) {
+      await answer(text);
+    }
+    expect(answers()).toEqual([]);
+  });
+
+  it("is never sent sooner than the server allows", async () => {
+    await open();
+    await answer();
+    fireEvent.change(box(), { target: { value: "Tacos" } });
+    fireEvent.click(button("Submit"));
+    fireEvent.click(button("Submit"));
+    await pass(0);
+    await pass(10_000);
+    expect(answers()).toHaveLength(2);
+    // The first waits for the questions to be read, the second for the first.
+    expect(answers()[0].at - calls[0].at).toBeGreaterThanOrEqual(1_600);
+
+    fireEvent.click(button("Skip"));
+    await pass(0);
+    fireEvent.change(box(), { target: { value: "Wings" } });
+    fireEvent.click(button("Submit"));
+    await pass(1_500);
+    expect(answers()).toHaveLength(3);
+    await pass(200);
+    expect(answers()).toHaveLength(4);
+    expect(answers()[3].at - answers()[2].at).toBeGreaterThanOrEqual(1_600);
+  });
+
+  it("survives a lost connection: one retry with the same question", async () => {
+    await open();
+    serve("answer", "lost", counts(31, 100));
+    await answer();
+    await pass(1_100);
+    expect(answers().map((c) => c.body.questionId)).toEqual(["cs-101", "cs-101"]);
+    expect(heading()).toBe("Question 102?");
+  });
+
+  it("keeps what was typed when it can't be saved", async () => {
+    await open();
+    serve("answer", "lost", "lost");
+    await answer("Batteries");
+    await pass(1_100);
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't save. Try again.");
+    expect(box().value).toBe("Batteries");
+    expect(heading()).toBe("Question 101?");
+    await pass(10_000);
+    expect(answers()).toHaveLength(2);
+    fireEvent.click(button("Try again"));
+    await pass(1_700);
+    expect(answers()[2].body).toMatchObject({ questionId: "cs-101", answer: "Batteries" });
+    expect(heading()).toBe("Question 102?");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("gets fresh questions when the sitting is too old, and finds the person again when the cookie is gone", async () => {
+    await open();
+    serve("answer", { status: 400, body: { ok: false, code: "stale" } });
+    serve("next", sitting(201));
+    await answer();
+    expect(heading()).toBe("Question 201?");
+    serve("answer", { status: 401, body: { ok: false, code: "start" } });
+    serve("start", sitting(301));
+    await answer();
+    expect(heading()).toBe("Question 301?");
+    expect(calls.at(-1)?.body).toMatchObject({ adult: true });
+  });
+
+  it("moves on when the question was switched off, asking for more only when none are left", async () => {
+    await open();
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    await answer();
+    expect(heading()).toBe("Question 102?");
+    expect(calls.some((c) => c.route === "next")).toBe(false);
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    await answer();
+    expect(heading()).toBe("Question 103?");
+    expect(calls.some((c) => c.route === "next")).toBe(false);
+  });
+
+  it("asks for more when the question switched off was the last one", async () => {
+    await open(sitting(101, 0, 1));
+    serve("answer", { status: 400, body: { ok: false, code: "unknown_question" } });
+    serve("next", sitting(201));
+    await answer();
+    expect(calls.some((c) => c.route === "next")).toBe(true);
+    expect(heading()).toBe("Question 201?");
+  });
+
+  it("goes away politely when the page is switched off", async () => {
+    await open();
+    serve("answer", { status: 404, body: { ok: false, code: "not_available" } });
+    await answer();
+    expect(heading()).toBe("Back soon.");
+  });
+});
+
+describe("skip", () => {
+  it("is sent as a skip, with a shrug and no buzz", async () => {
+    await open();
+    serve("answer", { status: 200, body: { ok: true, skipped: true } });
+    await skip();
+    expect(answers()[0].body).toEqual({ sitting: "s101", questionId: "cs-101", skip: true, website: "" });
+    expect(panel().dataset.moment).toBe("skip");
+    expect(said()).toBe("Skipped.");
+    expect(heading()).toBe("Question 102?");
+    expect(haptics).not.toHaveBeenCalled();
+  });
+
+  it("that failed is tried again by Try again", async () => {
+    await open();
+    serve("answer", "lost", "lost", { status: 200, body: { ok: true, skipped: true } });
+    await skip();
+    await pass(1_100);
+    fireEvent.click(button("Try again"));
+    await pass(0);
+    expect(answers()[2].body).toMatchObject({ skip: true, questionId: "cs-101" });
+    expect(heading()).toBe("Question 102?");
+  });
+});
+
+describe("every ten", () => {
+  const tenSkips = async () => {
+    replies.answer = Array.from({ length: 10 }, () => ({ status: 200, body: { ok: true, skipped: true } }));
+    for (let i = 0; i < 10; i += 1) await skip();
+  };
+
+  it("bursts into the end screen, then asks ten more", async () => {
+    await open();
+    await tenSkips();
+    expect(heading()).toBe("10 done.");
+    expect(screen.getByText("Send it to 3 friends. See if they agree.")).toBeTruthy();
+    expect(burst()?.dataset.burst).toBe("ten");
+    expect(haptics.mock.calls).toEqual([["success"]]);
+    fireEvent.click(burst() as HTMLElement);
+    expect(burst()).toBeNull();
+    serve("next", sitting(201));
+    fireEvent.click(button("Answer 10 more questions!"));
+    await pass(0);
+    expect(heading()).toBe("Question 201?");
+    expect(screen.getByText("1 of 10")).toBeTruthy();
+  });
+
+  it("ends the burst by itself, and says when there is nothing left", async () => {
+    await open(sitting(101, 0, 2));
+    replies.answer = [counts(3, 50), counts(3, 50)];
+    await answer();
+    await answer();
+    expect(heading()).toBe("2 done.");
+    await pass(1_500);
+    expect(burst()).toBeNull();
+    serve("next", "lost", sitting(201, 2, 0));
+    fireEvent.click(button("Answer 10 more questions!"));
+    await pass(0);
+    fireEvent.click(button("Try again"));
+    await pass(0);
+    expect(heading()).toBe("You've answered them all.");
+  });
+});
+
+describe("25, 50 and 100 answers", () => {
+  it("gets one bigger moment, counted from what the server says was answered before", async () => {
+    await open(sitting(101, 24));
+    await answer();
+    expect(burst()?.dataset.burst).toBe("milestone");
+    expect(burst()?.textContent).toBe("25answers");
+    await pass(1_200);
+    expect(burst()).toBeNull();
+    await answer();
+    expect(burst()).toBeNull();
+  });
+
+  it("doesn't count skips or refused answers", async () => {
+    await open(sitting(101, 24));
+    serve("answer", { status: 200, body: { ok: true, skipped: true } }, { status: 200, body: { ok: true } });
+    await skip();
+    await answer();
+    expect(burst()).toBeNull();
+    await answer();
+    expect(burst()?.dataset.burst).toBe("milestone");
+  });
+
+  it("on the last question becomes the end screen's title", async () => {
+    await open(sitting(101, 49, 1));
+    await answer();
+    expect(heading()).toBe("50 answers.");
+    expect(burst()?.dataset.burst).toBe("ten");
+  });
+});
+
+describe("Reduce Motion", () => {
+  it("drops the ten's burst, keeps the milestone's number and shows counts at once", async () => {
+    reduce = true;
+    await open(sitting(101, 24, 2));
+    await answer();
+    expect(screen.getByText("31")).toBeTruthy();
+    expect(burst()?.dataset.burst).toBe("milestone");
+    await pass(1_000);
+    await answer();
+    await pass(0);
+    expect(burst()).toBeNull();
+    expect(heading()).toBe("2 done.");
+  });
+});
+
+describe("sharing", () => {
+  const toEnd = async () => {
+    await open(sitting(101, 0, 1));
+    await answer();
+    fireEvent.click(burst() as HTMLElement);
+  };
+
+  it("opens the phone's share sheet with the person's own link", async () => {
+    const share = vi.fn(async () => {});
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    await toEnd();
+    fireEvent.click(button("Send it to friends"));
+    await pass(0);
+    expect(share).toHaveBeenCalledWith({
+      title: "Type the first thing that pops into your head!",
+      text: "Type the first thing that pops into your head!",
+      url: "https://hightopchallenge.com/ask?r=ABC234",
+    });
+    expect(screen.queryByText("Copied.")).toBeNull();
+  });
+
+  it("copies the link where there is no share sheet", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    await toEnd();
+    fireEvent.click(button("Send it to friends"));
+    await pass(0);
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("https://hightopchallenge.com/ask?r=ABC234"));
+    expect(screen.getByText("Copied.")).toBeTruthy();
+    await pass(2_000);
+    expect(screen.queryByText("Copied.")).toBeNull();
+  });
+
+  it("shows the link to copy by hand when the phone can do neither", async () => {
+    await toEnd();
+    fireEvent.click(button("Send it to friends"));
+    await pass(0);
+    expect(screen.getByText("https://hightopchallenge.com/ask?r=ABC234")).toBeTruthy();
+  });
+});
+
+describe("what the page says about a count", () => {
+  it("turns counts into the plan's words (D93, D107)", () => {
+    const say = (same: number, total: number) => resultSentence(resultOf("x", same, total));
+    expect(say(1, 1)).toBe("You're the first to say that");
+    expect(say(4, 19)).toBe("You and 3 others so far");
+    expect(say(5, 20)).toBe("You and 25 in 100 said that");
+    expect(say(3, 100)).toBe("You and only 3 in 100 said that");
+    expect(say(4, 100)).toBe("You and 4 in 100 said that");
+    expect(say(2, 900)).toBe("You and only 1 in 100 said that");
+    expect(say(40, 40)).toBe("You and 100 in 100 said that");
+  });
+
+  it("knows what can be sent, and the link to share", () => {
+    expect(["a", "7", "é", "ok!"].every(hasWords)).toBe(true);
+    expect(["", " ", "?!", "🍕"].some(hasWords)).toBe(false);
+    expect(shareLink("ABC234")).toBe("https://hightopchallenge.com/ask?r=ABC234");
+    expect(shareLink("")).toBe("https://hightopchallenge.com/ask");
+  });
+});
