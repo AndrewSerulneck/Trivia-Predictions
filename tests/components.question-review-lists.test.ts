@@ -26,8 +26,10 @@ const speedItem = {
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
-let live: (typeof liveItem)[];
-let speed: (typeof speedItem)[];
+type LiveFixture = Omit<typeof liveItem, "sourceUrl" | "whyTrue" | "audience"> & { sourceUrl: string | null; whyTrue: string | null; audience: { score: number; familiar: number; fun: number; estCorrect: number; flags: string[] } };
+type SpeedFixture = Omit<typeof speedItem, "audience"> & { audience: LiveFixture["audience"] | null; match?: { id: string; question: string; answer: string }; note?: string; whyTrue?: string; sourceUrl?: string };
+let live: LiveFixture[];
+let speed: SpeedFixture[];
 const posts = (path: string) => request.mock.calls
   .filter(([url, init]) => String(url).startsWith(path) && init?.method === "POST")
   .map(([, init]) => JSON.parse(String(init?.body)));
@@ -104,5 +106,34 @@ describe("Question Review lists", () => {
     fireEvent.click(screen.getByRole("button", { name: "One at a time" }));
     expect(await screen.findByTestId("live-review-card")).toBeTruthy();
     expect(screen.queryByTestId(`live-row-${LIVE_ID}`)).toBeNull();
+  });
+
+  it("shows the warnings and fact-check aids in list mode", async () => {
+    live = [{ ...liveItem, overStarCap: true, sourceUrl: "https://example.com/s", whyTrue: "Because it is.", audience: { score: 3, familiar: 3, fun: 3, estCorrect: 50, flags: ["obscure-fact"] } }];
+    speed = [{ ...speedItem, match: { id: "m1", question: "Old Mars question?", answer: "Mars" }, audience: { score: 3, familiar: 3, fun: 3, estCorrect: 50, flags: ["bad-distractors"] }, whyTrue: "Mars is red.", sourceUrl: "https://example.com/m" }];
+    render(createElement(TriviaPendingReviewSection));
+    const liveRow = await screen.findByTestId(`live-row-${LIVE_ID}`);
+    expect(liveRow.textContent).toContain("Over star cap");
+    expect(liveRow.textContent).toContain("Obscure fact");
+    expect(within(liveRow).getByRole("link", { name: "Source" }).getAttribute("href")).toBe("https://example.com/s");
+    expect(liveRow.textContent).not.toContain("Because it is.");
+    fireEvent.click(within(liveRow).getByRole("button", { name: "Why" }));
+    expect(liveRow.textContent).toContain("Because it is.");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Speed/ }));
+    const speedRow = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    expect(speedRow.textContent).toContain("Repeats: Old Mars question? (Mars)");
+    expect(speedRow.textContent).toContain("Weak options");
+    expect(within(speedRow).getByRole("link", { name: "Source" })).toBeTruthy();
+    fireEvent.click(within(speedRow).getByRole("button", { name: "Why" }));
+    expect(speedRow.textContent).toContain("Mars is red.");
+  });
+
+  it("shows a Speed note when there is no repeat match", async () => {
+    live = [];
+    speed = [{ ...speedItem, note: "Needs a look." }];
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    expect(row.textContent).toContain("Needs a look.");
   });
 });

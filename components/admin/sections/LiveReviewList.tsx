@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
+import { LIVE_FLAG_LABELS } from "@/lib/questionReviewLabels";
 import type { LivePublishResult, LiveReviewItem, LiveReviewPage } from "@/types/liveTriviaReview";
 
 // Question Review, Live list (docs/admin-simplification-plan.md Phase 8, D4). The same queue as Live Quick Review
@@ -34,6 +35,7 @@ export const LiveReviewList = ({ onTotal }: { onTotal: (total: number) => void }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [prUrl, setPrUrl] = useState("");
+  const [whyOpen, setWhyOpen] = useState<Record<string, boolean>>({});
   const seq = useRef(0);
 
   const reload = useCallback(async () => {
@@ -218,6 +220,22 @@ export const LiveReviewList = ({ onTotal }: { onTotal: (total: number) => void }
                       <p className="mt-1 text-xs text-amber-700">Possible repeat of: {item.possibleRepeat.question} ({item.possibleRepeat.answer})</p>
                     ) : null}
                     {item.fromSpeed ? <p className="mt-1 text-xs text-slate-500">From Speed: {item.fromSpeed.question} ({item.fromSpeed.answer})</p> : null}
+                    {item.overStarCap ? <p className="mt-1 text-xs text-amber-700">Over star cap</p> : null}
+                    {item.audience && item.audience.flags.length > 0 ? (
+                      <p className="mt-1 text-xs text-slate-500">{item.audience.flags.map((flag) => LIVE_FLAG_LABELS[flag] ?? flag).join(" · ")}</p>
+                    ) : null}
+                    {item.sourceUrl || item.whyTrue ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-3">
+                        {item.sourceUrl ? (
+                          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-xs font-semibold text-indigo-700 underline">Source</a>
+                        ) : null}
+                        {item.whyTrue ? (
+                          <button type="button" aria-expanded={Boolean(whyOpen[item.id])} className="text-xs font-semibold text-indigo-700 underline"
+                            onClick={() => setWhyOpen((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}>Why</button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {item.whyTrue && whyOpen[item.id] ? <p className="mt-1 text-xs text-slate-600">{item.whyTrue}</p> : null}
                   </td>
                   <td className="px-4 py-3 text-slate-700">
                     {editing && draft ? (

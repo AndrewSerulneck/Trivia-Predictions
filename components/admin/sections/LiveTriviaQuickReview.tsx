@@ -1,5 +1,6 @@
 "use client";
 
+import { LIVE_FLAG_LABELS } from "@/lib/questionReviewLabels";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
@@ -14,19 +15,6 @@ const ENDPOINT = "/api/admin/trivia/live-review";
 
 type UndoEntry = { item: LiveReviewItem; kind: "keep" | "reject" | "skip" };
 type Draft = { answer: string; acceptable: string };
-
-const FLAG_LABELS: Record<string, string> = {
-  "too-long": "Long",
-  preamble: "Two sentences",
-  "multi-answer": "List answer",
-  "answer-in-question": "Gives it away",
-  ambiguous: "Ambiguous",
-  "possibly-wrong": "Answer may be wrong",
-  dated: "Dated",
-  "niche-subject": "Niche",
-  "obscure-fact": "Obscure fact",
-  "hard-to-spell": "Hard to spell",
-};
 
 const postJson = async <T,>(body: unknown): Promise<T> => {
   const response = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -339,7 +327,7 @@ export const LiveTriviaQuickReview = () => {
                   </p>
                 ) : null}
                 {current.audience && current.audience.flags.length > 0 ? (
-                  <p className="text-xs text-slate-500">{current.audience.flags.map((flag) => FLAG_LABELS[flag] ?? flag).join(" · ")}</p>
+                  <p className="text-xs text-slate-500">{current.audience.flags.map((flag) => LIVE_FLAG_LABELS[flag] ?? flag).join(" · ")}</p>
                 ) : null}
               </>
             )}

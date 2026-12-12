@@ -80,18 +80,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       update.options = [answer, ...sanitizeAcceptableAnswers(body.acceptableAnswers, answer)];
       update.correct_answer = 0;
     } else if (Array.isArray(body.options)) {
-      const options = body.options.map((entry) => String(entry ?? "").trim()).filter(Boolean);
+      const raw = body.options.map((entry) => String(entry ?? "").trim());
+      const options = raw.filter(Boolean);
       if (options.length < 2) {
         return NextResponse.json({ ok: false, error: "options must contain at least 2 entries." }, { status: 400 });
       }
       update.options = options;
 
       if (body.correctAnswer !== undefined) {
-        const correctAnswer = Number(body.correctAnswer);
-        if (!Number.isInteger(correctAnswer) || correctAnswer < 0 || correctAnswer >= options.length) {
+        const original = Number(body.correctAnswer);
+        if (!Number.isInteger(original) || original < 0 || original >= raw.length) {
           return NextResponse.json({ ok: false, error: "correctAnswer is out of range." }, { status: 400 });
         }
-        update.correct_answer = correctAnswer;
+        if (!raw[original]) {
+          return NextResponse.json({ ok: false, error: "The correct option can't be blank." }, { status: 400 });
+        }
+        // Blank options are dropped, so the index moves with the kept options.
+        update.correct_answer = raw.slice(0, original).filter(Boolean).length;
       }
     } else if (body.correctAnswer !== undefined) {
       // correctAnswer without new options — validate against the stored options.
