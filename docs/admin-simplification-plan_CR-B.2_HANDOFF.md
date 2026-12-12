@@ -21,7 +21,7 @@ scope: Batches C–D.
 
 ### 2. Starting state
 - Branch `feat/live-trivia-supply`, local commits on top of `origin/main` (`6390fd23` = PR #90): Phase 7
-  (`a8153212`), CR-B (`7cde5ced`), CR-B.1 (`6e1f71de`), CR-B.2 (this commit). **Nothing pushed**; Ship-B pushes the batch.
+  (`a8153212`), CR-B (`7cde5ced`), CR-B.1 (`6e1f71de`), CR-B.2 (`af0f1ca9`). **Nothing pushed**; Ship-B pushes the batch.
 - No migrations, no data changes, no env vars. Production was only read (one scratch script, below).
 - The working tree has many untracked `… 2.ts` / `… 2.tsx` / `… 2.md` files (macOS duplicate copies, not from this
   work). They make 9 tests in 5 contract files fail (`catchphrase-contract`, `crowd-sourced-nights-contract`,
