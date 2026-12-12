@@ -2,7 +2,7 @@
 
 **Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
 `dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
-look. Batch B (`feat/live-trivia-supply`): Phases 5–6 done locally (unpushed; handoffs `_PHASE_5_HANDOFF.md`, `docs/admin-simplification-plan_PHASE_6_HANDOFF.md`; Phase 6 migration `20261212003259` applied to production); next Phase 7. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
+look. Batch B (`feat/live-trivia-supply`): Phases 5–6 shipped early 2026-12-11 at Andrew's request ("ship the repeat fix now"; handoffs `_PHASE_5_HANDOFF.md`, `docs/admin-simplification-plan_PHASE_6_HANDOFF.md`; migration `20261212003259` applied); Phase 7 in progress. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
