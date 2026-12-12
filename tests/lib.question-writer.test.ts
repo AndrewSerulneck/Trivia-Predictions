@@ -35,7 +35,7 @@ const brief = require("../lib/question-writer/brief.cjs") as {
 const slots = require("../lib/question-variety/slots.cjs") as {
   LIVE_ASK: number;
   LIVE_DAILY_REVIEW: number;
-  nightPlan: (game: string, categories: string[], today?: Date, weights?: Record<string, number> | null) => { categories: string[] };
+  nightPlan: (game: string, categories: string[], today?: Date, weights?: Record<string, number> | null, lastWritten?: Map<string, string> | null) => { categories: string[] };
 };
 const candidates = require("../lib/question-writer/candidates.cjs") as {
   parsePost: (body: unknown, game: string) => { items: { slot: unknown; payload: Item & { grade?: Record<string, unknown> } }[]; invalid: number; graded: number };
@@ -173,10 +173,26 @@ const AREAS = [
 ];
 // `receivedToday`: conversion candidates already posted for today's run date (Phase 7f); `failConversions` makes the
 // live_conversion_brief read fail.
-const fakeClient = (examples: unknown[] = [], queued: unknown[] = [], { receivedToday = [] as unknown[], failConversions = false } = {}) => {
-  const calls: { rpc: unknown[]; from: string[] } = { rpc: [], from: [] };
-  const chainFor = (data: unknown[]) => {
-    const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: async () => ({ data, error: null }) };
+const fakeClient = (examples: unknown[] = [], queued: unknown[] = [],
+  { receivedToday = [] as unknown[], failConversions = false, history = [] as unknown[], failHistory = false } = {}) => {
+  const calls: { rpc: unknown[]; from: string[]; history: unknown[][] } = { rpc: [], from: [], history: [] };
+  const chainFor = (data: unknown[], table: string) => {
+    // The Live history read (CR-B.2) is the only question_candidates read that calls `.is` (own batches, no conversions).
+    let historyRead = false;
+    const filters: unknown[] = [];
+    const chain = {
+      select: (cols: string) => { filters.push(["select", cols]); return chain; },
+      eq: (k: string, v: unknown) => { filters.push(["eq", k, v]); return chain; },
+      is: (k: string, v: unknown) => { historyRead = table === "question_candidates"; filters.push(["is", k, v]); return chain; },
+      gte: (k: string, v: unknown) => { filters.push(["gte", k, v]); return chain; },
+      lt: (k: string, v: unknown) => { filters.push(["lt", k, v]); return chain; },
+      order: () => chain,
+      limit: async (n: number) => {
+        if (!historyRead) return { data, error: null };
+        calls.history.push([...filters, ["limit", n]]);
+        return failHistory ? { data: null, error: { message: "boom" } } : { data: history, error: null };
+      },
+    };
     return chain;
   };
   return {
@@ -188,7 +204,7 @@ const fakeClient = (examples: unknown[] = [], queued: unknown[] = [], { received
       }
       return { data: { areas: AREAS, cells: [], subjects: [{ subjectKey: "madonna", subject: "Madonna", categories: ["Music"], count: 7, lastWritten: null }] }, error: null };
     },
-    from: (table: string) => { calls.from.push(table); return chainFor(table === "question_candidates" ? receivedToday : examples); },
+    from: (table: string) => { calls.from.push(table); return chainFor(table === "question_candidates" ? receivedToday : examples, table); },
   };
 };
 
@@ -264,20 +280,59 @@ describe("brief", () => {
 
   it("aims the Live brief at the weighted category; Speed ignores the weights", async () => {
     const weights = { "Science & Tech": 3 };
-    const nights = Array.from({ length: 11 }, (_, d) => new Date(Date.UTC(2026, 11, 1 + d, 12)));
-    const picks = nights.map(d => slots.nightPlan("live", brief.GAME_CATEGORIES.live, d, weights).categories[0]);
-    expect(picks.filter(c => c === "Science & Tech")).toHaveLength(3);
-    const day = nights[picks.indexOf("Science & Tech")];
-    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: day, liveWeights: weights });
+    const last = new Map<string, string>();
+    const nights = Array.from({ length: 33 }, (_, d) => new Date(Date.UTC(2026, 11, 1 + d, 12)));
+    const picks = nights.map(d => {
+      const pick = slots.nightPlan("live", brief.GAME_CATEGORIES.live, d, weights, last).categories[0];
+      last.set(pick, d.toISOString().slice(0, 10));
+      return pick;
+    });
+    // Weight 3 of a total 11: about 3 nights in 11 once every category has a history (from night 9).
+    expect(picks[0]).toBe("Science & Tech");
+    expect(picks.slice(11).filter(c => c === "Science & Tech").length).toBeGreaterThanOrEqual(5);
+    for (const c of brief.GAME_CATEGORIES.live) expect(picks.slice(11), c).toContain(c);
+    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: nights[0], liveWeights: weights });
     expect(result.prompts[0].slots.every(s => s.category === "Science & Tech")).toBe(true);
-    const speed = await brief.buildBrief({ client: fakeClient(), game: "speed", today: day, liveWeights: weights });
+    const speed = await brief.buildBrief({ client: fakeClient(), game: "speed", today: nights[0], liveWeights: weights });
     expect(new Set(speed.prompts.flatMap(p => p.slots.map(s => s.category))).size).toBeGreaterThan(1);
   });
 
+  // CR-B.2 (F2): the Live pick reads when each category was last written; one bounded read, earlier nights only.
+  it("picks the Live category from earlier nights' candidates", async () => {
+    const live = brief.GAME_CATEGORIES.live;
+    const today = new Date("2026-12-11T03:00:00Z");
+    // Every category written recently except the last one in the list, written 20 days ago; plus a conversion row.
+    const history: { run_date: string; category: string | null }[] = live.slice(0, -1)
+      .map((category, i): { run_date: string; category: string | null } => ({ run_date: `2026-12-${String(10 - (i % 5)).padStart(2, "0")}`, category }))
+      .concat([{ run_date: "2026-11-21", category: live[live.length - 1] }, { run_date: "2026-11-21", category: null }]);
+    const client = fakeClient([], [], { history });
+    const result = await brief.buildBrief({ client, game: "live", today, conversions: false });
+    expect(result.prompts[0].slots[0].category).toBe(live[live.length - 1]);
+    expect(client.calls.history).toEqual([[
+      ["select", "run_date, category:slot->>category"], ["eq", "game", "live"], ["is", "slot->>kind", null],
+      ["gte", "run_date", "2026-11-11"], ["lt", "run_date", "2026-12-11"], ["limit", 1500],
+    ]]);
+    // Fetched twice the same day: same pick (today's own candidates are never in the read).
+    const again = await brief.buildBrief({ client: fakeClient([], [], { history }), game: "live", today: new Date("2026-12-11T21:00:00Z"), conversions: false });
+    expect(again.prompts[0].slots[0].category).toBe(result.prompts[0].slots[0].category);
+    // Speed never reads it.
+    const speedClient = fakeClient([], [], { history });
+    await brief.buildBrief({ client: speedClient, game: "speed", today });
+    expect(speedClient.calls.history).toEqual([]);
+  });
+
+  it("falls back to list order (heaviest first) when the history read fails", async () => {
+    const warnings: string[] = [];
+    const client = fakeClient([], [], { failHistory: true });
+    const result = await brief.buildBrief({ client, game: "live", today: TODAY, conversions: false, warn: m => warnings.push(m) });
+    expect(result.prompts[0].slots[0].category).toBe(brief.GAME_CATEGORIES.live[0]);
+    expect(warnings.join(" ")).toContain("Live history unavailable");
+  });
+
   it("gives a Current Events night to Live in turn, with web search", async () => {
-    const day = Array.from({ length: 9 }, (_, d) => new Date(Date.UTC(2026, 10, 16 + d, 12)))
-      .find(d => slots.nightPlan("live", brief.GAME_CATEGORIES.live, d).categories[0] === "Current Events");
-    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: day });
+    const live = brief.GAME_CATEGORIES.live;
+    const history = live.filter(c => c !== "Current Events").map(category => ({ run_date: "2026-11-15", category }));
+    const result = await brief.buildBrief({ client: fakeClient([], [], { history }), game: "live", today: TODAY });
     expect(result.prompts.map(p => [p.kind, p.webSearch, p.slots.length])).toEqual([["currentEvents", true, slots.LIVE_ASK]]);
   });
 

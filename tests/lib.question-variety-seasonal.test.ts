@@ -194,8 +194,11 @@ describe("the seasonal slot over a year of nights (7a: chosen first, so the nigh
       const areas: VarietyArea[] = map.draftAreas(draft).filter(a => a.game === game)
         .map(a => ({ id: `${a.category}|${a.name}`, category: a.category, name: a.name, eras: a.eras, active: true }));
       let seasonalNights = 0;
+      // Live picks its night from when each category was last written (CR-B.2): feed each pick back as history.
+      const lastWritten = new Map<string, string>();
       for (const today of nights) {
-        const night = slots.nightPlan(game, CATEGORIES[game], today);
+        const night = slots.nightPlan(game, CATEGORIES[game], today, null, lastWritten);
+        if (game === "live") lastWritten.set(night.categories[0], map.isoDay(today));
         const seasonal = calendar.seasonalFor({ game, categories: night.categories, today, calendar: calendar.CALENDAR });
         if (!seasonal) continue;
         const args = { areas, cells: [], categories: night.categories, ask: night.ask, today };

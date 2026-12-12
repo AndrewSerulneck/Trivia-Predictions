@@ -3235,8 +3235,9 @@ a banner, and applying migrations written and PGlite-tested in 7d, 7f and 7g. An
 - **Writing volume (Andrew 2026-11-16):** Speed 10 a night (7 regular + 3 Current Events). Live one category a
   night, rotating through all nine, Current Events included (`slots.nightPlan`). **Changed 2026-12-11
   (admin-simplification-plan Phase 7, D11):** Live asks 40 and up to 25 wait for review (was 24 / 15), and
-  categories behind their runway target get up to 3 nights per cycle (`slots.weightedRotation`,
-  `brief.liveCategoryWeights`). Andrew still approves every one (D12).
+  categories behind their runway target get up to 3 nights per cycle (`brief.liveCategoryWeights`; the pick is
+  `slots.pickLiveCategory`, weight × days since last written, since admin-simplification CR-B.2). Andrew still
+  approves every one (D12).
   - The cleanup's model answer is checked in code (every question in exactly one fact); the keep rules are applied
     in code, never left to the model. It retires only through `speed_trivia_fact_retire`, which never drops a
     duplicate whose kept question has gone.

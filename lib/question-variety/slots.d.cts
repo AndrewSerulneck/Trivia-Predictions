@@ -10,8 +10,9 @@ export const LIVE_ASK: number;
 export const LIVE_DAILY_REVIEW: number;
 export const LIVE_DELIVER: Readonly<{ regular: number; currentEvents: number }>;
 export const LIVE_MAX_WEIGHT: number;
-export function weightedRotation(categories: readonly string[], weights?: Readonly<Record<string, number>> | null): string[];
-export function nightPlan(game: string, categories: readonly string[], today?: Date, weights?: Readonly<Record<string, number>> | null): {
+export type LastWritten = ReadonlyMap<string, string> | Readonly<Record<string, string>> | null;
+export function pickLiveCategory(categories: readonly string[], weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten, today?: Date): string;
+export function nightPlan(game: string, categories: readonly string[], today?: Date, weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten): {
   categories: string[];
   ask: { regular: number; currentEvents: number };
   deliver: Readonly<{ regular: number; currentEvents: number }>;

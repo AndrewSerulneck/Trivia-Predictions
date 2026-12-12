@@ -6,8 +6,10 @@ look. Batch B (`feat/live-trivia-supply`): Phases 5–6 LIVE 2026-12-11 at Andre
 (handoff `docs/admin-simplification-plan_CR-B_HANDOFF.md`). Andrew OK'd CR-B.1–CR-B.3 and answered §8 Q4 on 2026-12-11:
 **write enough that Garden State doesn't repeat** (D17). **CR-B.1 done 2026-12-11** (local commit; handoff
 `docs/admin-simplification-plan_CR-B.1_HANDOFF.md`); it also fixed F10 (admin edits went to a past night on the three
-busiest schedules) and F11. Next CR-B.2 → CR-B.3 → CR-B.4 (writer pace for Garden State, time-critical: its unseen
-questions run out around 2026-12-24) → CR-B.5 → Ship-B. §8 Q5 (Andrew's nightly review load) is open. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
+busiest schedules) and F11. **CR-B.2 done 2026-12-11** (local commit; handoff
+`docs/admin-simplification-plan_CR-B.2_HANDOFF.md`): the Live category pick reads history; one review cap a night.
+§8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands). Next CR-B.3 → CR-B.4 (writer pace
+for Garden State, time-critical: its unseen questions run out around 2026-12-24) → CR-B.5 → Ship-B. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -82,7 +84,7 @@ Sept 1, about 6 were actually right.
 | D9 | Content group: Trivia Questions, Question Review, Image Review, Variety, Question Inventory, Crowd Survey. | Andrew (item 8); Crowd Survey now edits questions |
 | D10 | Keep User Analytics, Placement Builder, Ad Analytics, LLM Cost (Andrew uses them). Drop the "Ready"/"Planned" menu badges. Merge Manage Ads + Create Ad into one **Ads** page. | Andrew, 2026-12-11; planning default |
 | D11 | **Two-year no-repeat target:** for each Live category, published pace ≥ 1.5 × the busiest active venue's monthly use (last 90 days). While pace ≥ use, no venue runs out, so no venue repeats. | Andrew (item 6) |
-| D12 | **No auto-approve.** Andrew approves every question; the automatic checks only reject or flag, never keep. Publishing stays batched: one automatic Publish a week of the questions he has kept, plus his Publish button. | Andrew, 2026-12-11: "I do not trust that yet. I still want to approve every question." (reverses his earlier "Auto-approve the best"); a build per Publish (§2) |
+| D12 | **No auto-approve.** Andrew approves every question; the automatic checks only reject or flag, never keep. Publishing stays batched: one automatic Publish a week of the questions he has kept, plus his Publish button. | Andrew, 2026-12-11: "I do not trust that yet. I still want to approve every question." (reverses his earlier "Auto-approve the best"); a build per Publish (§2). Confirmed for the ~100–150 a night D17 needs (§8 Q5, 2026-12-11): "Yes, I want to approve all questions myself." |
 | D13 | Grading AI is **OpenAI** (CLAUDE.md: trivia AI steps use OpenAI; never Gemini). The runtime judge reuses the Crowd Sourced setup. | CLAUDE.md |
 | D14 | An answer joins the permanent key (canonical JSON) only when **two independent AI checks agree**. Disagreements go to a short Answers list in Question Review, usually empty. | Andrew wants the key "fool proof" without his time |
 | D15 | A ruling counts from then on; past answers are not re-scored (planning default; §8 Q1). | Points already paid; same as Crowd Sourced |
@@ -107,7 +109,7 @@ Sept 1, about 6 were actually right.
 | 7 (done) | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
 | CR-B (done) | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
 | CR-B.1 (done) | Round-replace reads the database (Live pool only, paged), not the bundled JSON; await the reset audit row; admin edits target the right night (F10) | B | Opus 5.5 / high | Deletes/overwrites question rows today if the bundle lags; shared engine; blocks Ship-B |
-| CR-B.2 | Writer: stable weighted category pick; one review cap per night across catch-up runs | B | Opus 5.5 / medium | Question pipeline logic, well specified with tests |
+| CR-B.2 (done) | Writer: stable weighted category pick; one review cap per night across catch-up runs | B | Opus 5.5 / medium | Question pipeline logic, well specified with tests |
 | CR-B.3 | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
 | CR-B.4 | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
 | CR-B.5 | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
@@ -358,7 +360,7 @@ and SYSTEM_CONTEXT §4 (rounds are category-pure).
 
 **Done:** Live asks 40 a night and up to 25 wait for Andrew (`slots.LIVE_ASK`, `LIVE_DAILY_REVIEW`; the writer repo
 needs no change, it writes whatever the brief asks). The night's category comes from a weighted rotation
-(`slots.weightedRotation`): behind-target categories get 2–3 nights per cycle (`brief.liveCategoryWeights`, from the
+(`slots.weightedRotation`; replaced in CR-B.2 by `slots.pickLiveCategory`, weight × days since last written): behind-target categories get 2–3 nights per cycle (`brief.liveCategoryWeights`, from the
 runway; today Science & Tech 3, Geography/Movies/History 2). Nothing sets `keep` (test). Weekly Publish: the nightly
 calls `POST /api/cron/live-trivia-publish` (CRON_SECRET), which publishes Andrew's kept questions when the last Live
 import is ≥ 6 days old or 100 are waiting; `data/live-trivia/categories/*.json` is now SKIPPABLE (no build per
@@ -409,12 +411,12 @@ F1 would delete questions if Phase 7 shipped as is: it is not live, and Ship-B w
 | # | Finding | file:line | Type | Severity | Failure scenario | Fix | Phase |
 |---|---|---|---|---|---|---|---|
 | F1 | Phase 7 skips the build when only `data/live-trivia/categories/*.json` changes, but the admin round-replace reads that JSON from the deployed bundle and treats it as the truth: it marks every DB-active question of the category that is missing from the file as `deleted`, and upserts the file's text and answers over the DB rows. The skip comment says Image Review is the only runtime reader. | `lib/liveShowdownAdmin.ts:1745-1860`, `scripts/vercel-ignore-build.cjs:6-8` | introduced (Phase 7) | important | Andrew publishes 40 Science & Tech questions (no build). Before the next code deploy, he uses Live Trivia Schedules → replace a round with Science & Tech: the 40 new questions are marked `deleted`, and any later JSON edit (e.g. a Batch D answer-key fix) is overwritten with the old text | Make `replaceRoundQuestionsWithCategory` read only `trivia_questions` (Sync Live Trivia imports every JSON change): drop the file read, the "removed from JSON → deleted" update and the upsert. Correct the skip comment (readers: this path until fixed, `readLiveTriviaSourceMetadata` fallback (harmless: DB columns full), `getLiveShowdownRoundCategories` file-only categories, Image Review GET). If CR-B.1 can't land, remove the JSON line from `SKIPPABLE` before Ship-B | CR-B.1 (done) |
-| F2 | The Live writer's weighted rotation is rebuilt every night from that night's weights; when any weight changes, the rotation length changes and `rotation[day % length]` jumps to an unrelated position | `lib/question-variety/slots.cjs:192-196` | introduced (Phase 7) | important | Simulated 42 nights, 9 categories, weights drifting every 4–5 days: two weight-1 categories got 0 nights, while the "behind" ones were not reliably favoured. Weights come from runway pace and use, which move every few days | Pick the night's category from history, not the day number: weight × days since that category was last written (from `question_candidates` Live rows, `run_date` < today, `slot->>category`, ≤ 30 days; never written = top), ties by list order. All weights 1 = least recently written = the old rotation | CR-B.2 |
+| F2 | The Live writer's weighted rotation is rebuilt every night from that night's weights; when any weight changes, the rotation length changes and `rotation[day % length]` jumps to an unrelated position | `lib/question-variety/slots.cjs:192-196` | introduced (Phase 7) | important | Simulated 42 nights, 9 categories, weights drifting every 4–5 days: two weight-1 categories got 0 nights, while the "behind" ones were not reliably favoured. Weights come from runway pace and use, which move every few days | Pick the night's category from history, not the day number: weight × days since that category was last written (from `question_candidates` Live rows, `run_date` < today, `slot->>category`, ≤ 30 days; never written = top), ties by list order. All weights 1 = least recently written = the old rotation | CR-B.2 (done) |
 | F3 | Runway "use per month" counts `venue_seen_questions` rows first seen in 90 days. Rows are inserted with `ignoreDuplicates` (a re-served question isn't counted again) and a category reset deletes the freed rows, so use is understated exactly where a category is cycling | `lib/liveTriviaRunway.ts:119`, `:203-211` | introduced (Phase 5) | important | A 100-question category used ~60 a month resets within 90 days; only ~30 seen rows survive, so use shows ~10/month and months-left ~6× too high; the < 2 months flag and the writer's weight for that category stay off. (Garden State's real ~2,700/month reads as ~280: §2, §8 Q4) | Count use from questions served: `trivia_session_questions` (`occurrence_date` in the last 90 days, not in the future) joined to the venue through `trivia_schedules`. One paged read (~12k rows/90 days today), same 10-minute cache. If Andrew picks §8 Q4 (b), also keep only venues where players answered | CR-B.3 |
 | F4 | Runway repeats come only from `venue_category_resets`. Rounds the seeder fills with already-seen questions before a category is fully used (`usedSeen` / `repeatedQuestions`) are logged in `venue_question_warnings`, which nothing reads since Phase 5 deleted the by-category route | `lib/liveTriviaRunway.ts:104-113`; writer `lib/liveShowdownEngine.ts:2027` | introduced (Phase 5) | nit | A thin category with 5 unseen questions gets a round of 5 new + 10 seen: players see repeats, the page shows 0 and no alert | Add one bounded read of `venue_question_warnings` (last 90 days, `used_seen` or `repeated_questions`) to the runway; show per venue as repeat nights; alert on any in 30 days at an active venue | CR-B.3 |
 | F5 | The admin banner lost its dismiss (✕). Under §8 Q4's default (c) every category stays "behind", so the banner never leaves any admin page | `components/admin/sections/QuestionInventoryAlert.tsx:29-48` | introduced (Phase 5) | nit | Andrew opens any admin page: the amber "may repeat soon" line is always there and can't be hidden | Put back a ✕ that hides it until reload (as before). Revisit the "behind" condition once Q4 is answered | CR-B.3 |
 | F6 | "Writer questions not checked" reads every `received` row older than 24 h, including Live conversion candidates, which the catch-up and stale settle both skip (`ownBatch`) | `lib/questionWriterStuckRuns.ts:36-41` | introduced (Phase 7) | nit | More conversions queued than one night's `MAX_CONVERSIONS`: the banner lists "Live <date> (n)" every day though nothing is stuck | Exclude conversions: `.or('game.neq.live,slot->>kind.is.null')` (or two reads), matching `ownBatch` | CR-B.3 |
-| F7 | Each catch-up run gets its own 25-a-night review cap, so a night with two catch-ups can add 75 questions to Andrew's queue | `lib/question-writer/liveProcess.cjs:273`, `scripts/process-question-candidates.cjs:79-92` | introduced (Phase 7) | nit | First night after Ship-B: Live 12-02 (24) catch-up plus tonight's 40 → up to 49 waiting instead of ≤ 25 | Pass the night's remaining review room into each Live run (`reviewRoom`: 25 minus what earlier runs that night set to `pending_review`); a run with no room settles the rest `skipped` / `daily-target` as today | CR-B.2 |
+| F7 | Each catch-up run gets its own 25-a-night review cap, so a night with two catch-ups can add 75 questions to Andrew's queue | `lib/question-writer/liveProcess.cjs:273`, `scripts/process-question-candidates.cjs:79-92` | introduced (Phase 7) | nit | First night after Ship-B: Live 12-02 (24) catch-up plus tonight's 40 → up to 49 waiting instead of ≤ 25 | Pass the night's remaining review room into each Live run (`reviewRoom`: 25 minus what earlier runs that night set to `pending_review`); a run with no room settles the rest `skipped` / `daily-target` as today | CR-B.2 (done) |
 | F9 | The round-replace's DB branch reads `trivia_questions` unpaged from **both** pools (`live_showdown` and `anytime_blitz`), then filters by category in memory. PostgREST returns ≤ 1,000 of ~8,000 rows, and Speed rows count as Live | `lib/liveShowdownAdmin.ts:1925-1945` | pre-existing (becomes the only path after CR-B.1's F1 fix) | important | Replace a round with Movies: the 1,000 rows returned hold few or no Movies rows ("only has 3 eligible questions"), or a Speed multiple-choice question lands in a Live write-in round (CLAUDE.md: never cross the pools) | Query `question_pool = live_showdown`, `status = active`, `category = targetCategory` in the database, paged like `loadActiveLiveTriviaSeedQuestionPool`; keep the in-memory eligibility filters. CR-B.1 found the same unpaged read in replace question, swap question, the delete-time replacement and the round dropdown, and fixed all five with one helper | CR-B.1 (done) |
 | F10 | Found in CR-B.1. Admin Live Trivia picks the night to show and edit from an unpaged read of all the schedule's `trivia_session_questions` rows; PostgREST returns 1,000, so on a busy schedule it picks a past night | `lib/liveShowdownAdmin.ts` `resolveAdminOccurrenceDate`, `getAdminLiveShowdownSessionQuestions` | pre-existing | important | Production 2026-12-11: Garden State's schedule (12,180 rows) showed and edited 2026-08-12, not 2026-12-11; two more schedules likewise (§2). Replace round / replace / swap question changed a past night and left the real game as it was | Resolve the night in the database (earliest ≥ today, else latest; `limit 1`), then read only that night's rows | CR-B.1 (done) |
 | F11 | Found in CR-B.1. The round-replace ignored what the venue had seen and didn't record its picks as seen | `lib/liveShowdownAdmin.ts` `replaceRoundQuestionsWithCategory` | pre-existing | nit | Garden State: a replaced round is mostly repeats, and its new questions can be seeded again on a later night | Unseen first, then oldest-seen; upsert the picks into `venue_seen_questions` as seeding does | CR-B.1 (done) |
@@ -462,7 +464,17 @@ the JSON is canonical; Sync Live Trivia imports it to `trivia_questions`) and §
    triggers a build."
 6. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit locally; handoff `_CR-B.1_HANDOFF.md`.
 
-### CR-B.2 — Writer: stable weighted pick; one review cap per night (Batch B) — OK'd 2026-12-11
+### CR-B.2 — Writer: stable weighted pick; one review cap per night (Batch B) — DONE 2026-12-11 (local commit; handoff `_CR-B.2_HANDOFF.md`)
+
+**Done:** `slots.pickLiveCategory(categories, weights, lastWritten, today)` replaces `weightedRotation` (deleted; nothing
+else used it): score = weight × days since last written (never = 10,000), ties by list order. `brief.readLiveLastWritten`
+is one bounded read of `question_candidates` (Live, own batches, `run_date` in [today − 30, today), newest first,
+≤ 1,500; production 2026-12-11: 552 rows) and falls back to list order with a warning. `processLiveDay` takes
+`reviewRoom`; the nightly passes 25 minus what its earlier Live runs left waiting. Tests failed on the old code: the
+42-night drift simulation (old rotation left a category unwritten 14 nights in a row; new longest gap 6), and the two
+review-room tests. Production check (read-only): tonight's pick would be Art, Literature and Comics (last written
+11-24; skipped by the missing 12-03 run).
+
 
 Fixes F2 and F7. Read `lib/question-variety/slots.cjs`, `lib/question-writer/brief.cjs`,
 `app/api/question-writer/brief/route.ts`, `lib/question-writer/liveProcess.cjs`, `scripts/process-question-candidates.cjs`.
@@ -532,7 +544,9 @@ out around 2026-12-24, so this ships with Batch B as soon as it is proven. Read 
    quality checks show a larger batch is as good). Each batch keeps its own `run_date`/batch id so catch-up and stuck
    detection still work.
 4. **Review cap:** `LIVE_DAILY_REVIEW` follows the ask (enough waiting to publish ~100 a night); keep D12: nothing sets
-   `keep`. If Andrew answers §8 Q5 otherwise, follow that answer.
+   `keep` (§8 Q5 answered 2026-12-11: Andrew approves every one). Raise `brief.cjs` `LIVE_HISTORY_LIMIT` (1,500) or
+   shorten `LIVE_HISTORY_DAYS` (30) so 30 nights of the new ask fit: at 150 a night the newest-first read would cut
+   the oldest nights, and a category written only then would look never written (CR-B.2 handoff).
 5. **Publish:** daily when anything is kept (was weekly), with `LIVE_PUBLISH_LIMIT` ≥ one night's keeps; still no build
    per Publish. Check that Sync Live Trivia handles the larger PRs in time for the next night's seeding.
 6. Tests that fail first: the brief's ask grows with the gap and is capped by headroom; several categories a night in
@@ -670,6 +684,8 @@ and the share of answers judged with §5.
 5. (D17) Keeping Garden State repeat-free means ~100 new Live questions published a night, so ~100–150 a night in your
    Quick Review (today ~25). Keep approving every one (D12, default), or let questions that pass every automatic check
    with a top score be kept without you? CR-B.4 builds for the default.
+   **Answered 2026-12-11:** Andrew approves every question himself ("Yes, I want to approve all questions myself").
+   D12 stands; nothing in the pipeline sets `keep`. CR-B.4 sizes the review cap for ~100–150 a night.
 
 ## 9. Standing rules
 
@@ -697,8 +713,10 @@ Phase 1 wrote these; later phases add theirs.
   `lib/liveShowdownEngine.ts`; `tests/venue-seen-questions-paging-contract.test.ts`). The round-category order is a
   seeded weighted shuffle by unseen count; never drop a category that has unseen questions; rounds stay
   category-pure. A reset row records `freed_within_730d_count` (repeats inside two years).
-- Live writing (Phase 7): 40 asked, ≤ 25 waiting a night (`lib/question-variety/slots.cjs`); category weights only via
-  `liveCategoryWeights` (1–3, from the runway). Nothing in the pipeline sets `keep` (D12; pinned in
+- Live writing (Phase 7, CR-B.2): 40 asked, ≤ 25 waiting a night across all of the nightly's Live runs
+  (`lib/question-variety/slots.cjs`; catch-ups get only the room left, `reviewRoom`); category weights only via
+  `liveCategoryWeights` (1–3, from the runway); the night's category only via `pickLiveCategory` (weight × days since
+  last written, from `question_candidates`), never from the day number. Nothing in the pipeline sets `keep` (D12; pinned in
   `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only `lib/liveTriviaAutoPublish.ts`
   (kept questions only, weekly); `data/live-trivia/categories/*.json` alone never triggers a Vercel build.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two

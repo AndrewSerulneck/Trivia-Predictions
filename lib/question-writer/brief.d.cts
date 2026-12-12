@@ -29,6 +29,7 @@ export class BriefError extends Error {
 type Client = { rpc: (...args: never[]) => unknown; from: (...args: never[]) => unknown };
 export function buildBrief(input: { client: Client; game: string; today?: Date; env?: Record<string, string | undefined>; conversions?: boolean; seasonalCalendar?: import("@/lib/question-variety/calendar.cjs").Calendar; warn?: (message: string) => void; liveWeights?: Readonly<Record<string, number>> | null }): Promise<WriterBrief>;
 export function liveCategoryWeights(runwayCategories: readonly { category: string; pace: number; target: number }[] | null | undefined): Record<string, number>;
+export function readLiveLastWritten(client: Client, today: Date, warn?: (message: string) => void): Promise<Map<string, string>>;
 export function conversionsPerNight(env?: Record<string, string | undefined>): number;
 export function pickExamples(
   rows: { question: string; options: string[]; correct_answer: number; category: string }[],

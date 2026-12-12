@@ -6,8 +6,8 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // Today's writing brief for the private writer repo (docs/speed-trivia-backlog-and-quality-plan.md Phase 4b).
 // Two bounded reads per call; called about once a day per game. Live adds the runway (a few paged reads, cached
-// 10 minutes) to aim the night at categories behind target (admin simplification Phase 7); if it fails, the night uses
-// the even rotation.
+// 10 minutes) to aim the night at categories behind target (admin simplification Phase 7); if it fails, every weight is
+// 1 and the night goes to the least recently written category (CR-B.2).
 export const runtime = "nodejs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -17,7 +17,7 @@ const readLiveWeights = async (): Promise<Record<string, number> | null> => {
   try {
     return liveCategoryWeights((await loadLiveTriviaRunway()).categories);
   } catch {
-    console.warn("[question-writer] brief: runway unavailable, even rotation.");
+    console.warn("[question-writer] brief: runway unavailable, even weights.");
     return null;
   }
 };

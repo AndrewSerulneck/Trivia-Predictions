@@ -85,6 +85,23 @@ describe("nightly catch-up", () => {
     expect(warnings).toEqual([expect.stringContaining("1 candidate(s) older than 14 days")]);
   });
 
+  // CR-B.2 (F7): one review cap a night across tonight's run and its catch-ups.
+  it("gives each Live catch-up only the review room tonight's runs left", async () => {
+    const client = fakeClient([row("a", "2026-12-02"), row("b", "2026-12-05")]);
+    const rooms: unknown[] = [];
+    const waiting = [20, 3, 0];
+    const processor = async ({ reviewRoom }: { reviewRoom?: number }) => {
+      rooms.push(reviewRoom);
+      return { waiting: waiting[rooms.length - 1] };
+    };
+    await main(["--game", "live"], { client, today: TODAY, log: () => {}, warn: () => {}, processors: { live: processor, speed: processor } });
+    expect(rooms).toEqual([25, 5, 2]);
+    // Speed is unchanged: no room passed.
+    rooms.length = 0;
+    await main(["--game", "speed"], { client: fakeClient([]), today: TODAY, log: () => {}, warn: () => {}, processors: { live: processor, speed: processor } });
+    expect(rooms).toEqual([undefined]);
+  });
+
   it("a failing night still catches up, then exits with the error", async () => {
     const { calls, result } = await runMain([row("a", "2026-12-09")], ["tonight"]);
     await expect(result).rejects.toThrow("boom");

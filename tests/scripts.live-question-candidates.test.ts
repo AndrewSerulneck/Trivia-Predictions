@@ -201,6 +201,16 @@ describe("processLiveDay", () => {
     expect(client.tables.question_candidates.filter((c) => c.reason === "daily-target")).toHaveLength(2);
   });
 
+  it("leaves only the night's remaining review room waiting (CR-B.2, F7)", async () => {
+    const list = Array.from({ length: 8 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
+    const client = memoryClient({ list });
+    const report = await run(client, { reviewRoom: 5 });
+    expect(report.waiting).toBe(5);
+    expect(client.tables.question_candidates.filter((c) => c.reason === "daily-target")).toHaveLength(3);
+    const none = memoryClient({ list: list.map((c) => ({ ...c, status: "received" })) });
+    expect((await run(none, { reviewRoom: 0 })).waiting).toBe(0);
+  });
+
   it("writes Current Events with the expiry on the tag", async () => {
     const ce = payload({ question: "In March 2026, which team won the NCAA men's basketball title?", answer: "Florida", acceptableAnswers: ["Gators"],
       category: "Current Events", area: "Sports", era: "2026-03", subject: "NCAA tournament", sourceUrl: "https://example.com/ncaa" });

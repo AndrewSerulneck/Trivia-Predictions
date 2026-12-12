@@ -14,6 +14,8 @@
  * after the nightly for its day has run (2026-12-02 Live), or a run crashes (2026-11-23, 2026-12-09 Speed). After
  * tonight's batch, up to MAX_CATCH_UP_RUNS earlier days from the last CATCH_UP_DAYS with candidates still `received`
  * are processed too, oldest first (each inside its own budget). Older leftovers are settled `skipped` / `stale`.
+ * Live's review cap is one per night across all of these runs (CR-B.2, F7): each run gets LIVE_DAILY_REVIEW minus what
+ * earlier runs tonight left waiting (`reviewRoom`).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,6 +23,7 @@ const { clientFromEnv } = require('./lib/speedTriviaServiceClient.cjs');
 const { processSpeedDay, DEFAULT_THRESHOLD } = require('../lib/question-writer/process.cjs');
 const { processLiveDay } = require('../lib/question-writer/liveProcess.cjs');
 const { isoDay } = require('../lib/question-variety/map.cjs');
+const { LIVE_DAILY_REVIEW } = require('../lib/question-variety/slots.cjs');
 
 const CATCH_UP_DAYS = 14;
 const MAX_CATCH_UP_RUNS = 2;
@@ -75,13 +78,17 @@ const main = async (argv, { client = clientFromEnv(), today = new Date(), log = 
   const run = processors[args.game];
   const reports = [];
   let fatal = null;
+  let waitingTonight = 0;
   // Tonight's batch first, then each stuck day on its own: one failing day never blocks the others.
   const attempt = async runDate => {
     try {
-      const report = await run({ client, threshold: args.threshold, today, ...(runDate ? { runDate } : {}) });
+      const room = args.game === 'live' ? { reviewRoom: Math.max(0, LIVE_DAILY_REVIEW - waitingTonight) } : {};
+      const report = await run({ client, threshold: args.threshold, today, ...(runDate ? { runDate } : {}), ...room });
+      waitingTonight += Number(report?.waiting) || 0;
       reports.push(report);
       log(JSON.stringify(report));
     } catch (error) {
+      waitingTonight += Number(error.report?.waiting) || 0;
       reports.push({ ...(error.report ?? {}), ...(runDate ? { runDate } : {}), fatal: error.code ?? 'failure', message: error.message });
       fatal ??= error;
     }
