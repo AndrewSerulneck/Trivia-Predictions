@@ -14,7 +14,9 @@ no credit for a different number or a 1–2 letter near miss; unpushed); handoff
 questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on Andrew in
 `docs/live-trivia-answer-audit-2026-12.md`. Phase 11.1 DONE (F-D2, F-D3, grader). Crowd Survey admin fix LIVE
 (migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Phases 11.2–11.4 added
-2026-12-12 to fix the flagged questions (picture check, fact-checked fix list, apply what Andrew approves). Next: Phase 12.
+2026-12-12 to fix the flagged questions (picture check, fact-checked fix list, apply what Andrew approves). Phase 12
+DONE 2026-12-12: the grading ladder with the AI judge, flag off (`LIVE_TRIVIA_AI_JUDGE_ENABLED`); migration
+`20261212153607` applied; handoff `docs/admin-simplification-plan_PHASE_12_HANDOFF.md`. Next: Phase 11.2.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -136,7 +138,7 @@ Sept 1, about 6 were actually right.
 | 11.2 | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
 | 11.3 | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
 | 11.4 | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
-| 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
+| 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
@@ -927,7 +929,19 @@ Events), the 172 "two right answers", and 11.2's picture mismatches. About 300 i
 Phase 12's judge uses, so they run after 12 is committed, never in parallel with it. 11.4 should land before Ship-D
 turns the judge on: the judge grades against the key, so a wrong key makes its rulings wrong too.
 
-### Phase 12 — AI judge in Live grading (Batch D, flag off)
+### Phase 12 — AI judge in Live grading (Batch D, flag off) — DONE 2026-12-12 (local commit; migration `20261212153607` applied; handoff `_PHASE_12_HANDOFF.md`)
+
+**Done:** `lib/liveTriviaGradingLadder.ts` (`gradeLiveAnswer`, pure; database and AI come in as deps) runs (a)–(d);
+`lib/liveTriviaJudging.ts` (server-only) is the flag's only reader, the database memory and
+`gradeLiveShowdownSubmission`, which `lib/liveShowdownSubmission.ts` calls after its answering-phase check. Tables
+`live_trivia_answer_verdicts` and `live_trivia_judge_days`, functions `live_trivia_judge_claim` / `_settle`
+(service_role only; llm_usage_logs feature `live_trivia_answer_judge`, one row a day). Two departures, both safer:
+the verdict key also holds `key_hash` (question text + official answer), so Phase 11.4's rewordings and new answers
+never reuse an old verdict; and `explainWriteInAnswerMatchWithVariants` now prefers a strong match on any answer of
+the key over a weak one on an earlier answer, and checks stored variants before settling for a weak match (both
+tests failed on the old code). Answers over 80 characters are looked up but never judged (the judge reads 80).
+With the flag off, grading is unchanged except one verdict read per answer the rules don't match strongly.
+
 
 1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
    model, prompt version, created_at; unique on slug + normalized answer + prompt version), `service_role` only (template
@@ -1053,8 +1067,14 @@ Phase 1 wrote these; later phases add theirs.
   retired, only from a fix list Andrew approved (`data/live-trivia/key-fixes-*.json`, `approved: true`) or by Andrew
   himself. A fix is proposed only when two independent checks with sources agree. Reworded and re-keyed questions keep
   their slug.
-- Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
-  agreeing checks (D14) and goes to the canonical JSON.
+- Live grading ladder order is fixed (Phase 12): rules (strong match) → saved verdict → AI judge (flag on, judgeable,
+  ≤ 80 characters, day's cap claimed first) → the rules' own result. One home: `gradeLiveAnswer` in
+  `lib/liveTriviaGradingLadder.ts`; the game reaches it only through `gradeLiveShowdownSubmission`
+  (`lib/liveTriviaJudging.ts`), called after the answering-phase check. `LIVE_TRIVIA_AI_JUDGE_ENABLED` is read only in
+  `lib/liveTriviaJudging.ts`. Weak rules (`word_subset`, `token_fuzzy_subset`, `fuzzy_similarity`) never pay alone
+  while the judge can rule. Verdicts are keyed by slug, `key_hash`, normalized answer and `promptVersion`; the table
+  holds no player, venue or game (pinned in `tests/lib.live-trivia-grading-ladder.test.ts`). The judge never sees a
+  player or venue; a permanent key change needs two agreeing checks (D14) and goes to the canonical JSON.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
   `speed_trivia_review_queue` (view `waiting`). Decisions only through `liveDecide` / `liveDecideMany` and the Quick
   Review RPCs, never a plain `trivia_questions` status update; nothing keeps a question without Andrew's click (D12).

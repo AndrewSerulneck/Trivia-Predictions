@@ -26,7 +26,9 @@ export type LlmUsageFeature =
   | "live_answer_audit"
   | "live_trivia_rewrite"
   // One row a day, written by crowd_sourced_ai_settle in the database
-  | "crowd_sourced_judge";
+  | "crowd_sourced_judge"
+  // One row a day, written by live_trivia_judge_settle (admin-simplification Phase 12)
+  | "live_trivia_answer_judge";
 
 // "gemini" stays readable for rows written before Phase 4f.2; nothing writes it any more.
 export type LlmUsageProvider = "anthropic" | "gemini" | "openai";

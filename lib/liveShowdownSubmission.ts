@@ -3,7 +3,8 @@ import "server-only";
 import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
-import { gradeWriteInAnswerWithVariants, normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
+import { normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
+import { gradeLiveShowdownSubmission } from "@/lib/liveTriviaJudging";
 import { trackLiveShowdownQuestionExposure } from "@/lib/liveShowdown";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -16,6 +17,7 @@ type TriviaSessionQuestionRow = {
 type TriviaQuestionRow = {
   id: string;
   slug: string | null;
+  question: string | null;
   options: unknown;
   correct_answer: number;
   question_pool: "anytime_blitz" | "live_showdown";
@@ -134,6 +136,7 @@ async function getCorrectAnswerForScheduleSlot(
 ): Promise<{
   questionId: string;
   questionDbId: string;
+  questionText: string;
   correctTarget: string;
   correctAnswerIndex: number;
   acceptableTargets: string[];
@@ -183,7 +186,7 @@ async function getCorrectAnswerForScheduleSlot(
 
   const bySlug = await admin
     .from("trivia_questions")
-    .select("id, slug, options, correct_answer, question_pool")
+    .select("id, slug, question, options, correct_answer, question_pool")
     .eq("slug", questionSlugOrId)
     .limit(1)
     .maybeSingle();
@@ -196,7 +199,7 @@ async function getCorrectAnswerForScheduleSlot(
   if (!question && isUuidLike(questionSlugOrId)) {
     const byId = await admin
       .from("trivia_questions")
-      .select("id, slug, options, correct_answer, question_pool")
+      .select("id, slug, question, options, correct_answer, question_pool")
       .eq("id", questionSlugOrId)
       .limit(1)
       .maybeSingle();
@@ -226,6 +229,7 @@ async function getCorrectAnswerForScheduleSlot(
   return {
     questionId: String(question.slug ?? question.id),
     questionDbId: String(question.id),
+    questionText: String(question.question ?? "").trim(),
     correctTarget,
     correctAnswerIndex: answerIndex,
     acceptableTargets: additionalAnswers.targets,
@@ -366,6 +370,7 @@ export async function submitLiveShowdownAnswer(
   const {
     questionId,
     questionDbId,
+    questionText,
     correctTarget,
     correctAnswerIndex,
     acceptableTargets,
@@ -415,16 +420,21 @@ export async function submitLiveShowdownAnswer(
     };
   }
   const normalizedAnswer = normalizeWriteInForStorage(submittedAnswer);
+  // The answering-phase check above runs first, so a slow AI ruling can't make an on-time answer late (Phase 12).
   const isCorrect = closestGuessEligible
     ? false
-    : await gradeWriteInAnswerWithVariants(
-        submittedAnswer,
-        correctTarget,
-        questionDbId,
-        correctAnswerIndex,
-        acceptableTargets,
-        acceptableAnswerIndexes
-      );
+    : (
+        await gradeLiveShowdownSubmission({
+          submitted: submittedAnswer,
+          questionSlug: questionId,
+          questionDbId,
+          question: questionText,
+          correctTarget,
+          correctAnswerIndex,
+          acceptableTargets,
+          acceptableAnswerIndexes,
+        })
+      ).isCorrect;
 
   await trackLiveShowdownQuestionExposure([userId], questionId);
 

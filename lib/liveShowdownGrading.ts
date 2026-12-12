@@ -493,6 +493,24 @@ export type WriteInAnswerMatchRule =
   | "fuzzy_similarity"
   | "stored_variant_exact";
 
+/**
+ * Rules that guess (Phase 12): a typo-distance match or a part of the answer. Since F-D1/F-D2 they paid "5 minutes" for
+ * "10 minutes" and "Pablo" for Pablo Picasso, so the grading ladder (lib/liveTriviaGradingLadder.ts) sends an answer
+ * matched only by these to a saved verdict or the AI judge.
+ */
+const WEAK_MATCH_RULES: ReadonlySet<WriteInAnswerMatchRule> = new Set<WriteInAnswerMatchRule>([
+  "word_subset",
+  "token_fuzzy_subset",
+  "fuzzy_similarity",
+]);
+
+export const isWeakMatchRule = (rule: WriteInAnswerMatchRule | null): boolean =>
+  rule !== null && WEAK_MATCH_RULES.has(rule);
+
+/** A match that came only from a guessing rule: no answer of the key or stored variant matched any other way. */
+export const isWeakOnlyMatch = (evaluation: Pick<WriteInAnswerEvaluation, "matched" | "matchedBy">): boolean =>
+  evaluation.matched && isWeakMatchRule(evaluation.matchedBy);
+
 export type WriteInAnswerMatchSource = "canonical" | "acceptable" | "stored_variant";
 
 export type WriteInAnswerTargetTrace = {
@@ -693,23 +711,25 @@ export async function explainWriteInAnswerMatchWithVariants(
     } satisfies WriteInAnswerTargetTrace;
   });
 
-  const firstMatchedTarget = checkedTargets.find((target) => target.matched);
-  if (firstMatchedTarget) {
-    return {
-      submitted,
-      normalizedSubmitted,
-      matched: true,
-      matchedBy: firstMatchedTarget.matchedBy,
-      matchedSource: firstMatchedTarget.source,
-      matchedTarget: firstMatchedTarget.target,
-      normalizedMatchedTarget: firstMatchedTarget.normalizedTarget,
-      checkedTargets,
-      checkedVariantIndexes: [],
-      checkedVariants: [],
-      variantLookupAttempted: false,
-      variantLookupError: null,
-    };
-  }
+  // Phase 12: a strong match on any answer of the key wins over a weak one on an earlier answer, and a weak-only match
+  // still looks for an exact stored variant, so the ladder judges only answers that truly matched weakly.
+  const targetMatch = (target: WriteInAnswerTargetTrace, variantLookup: boolean): WriteInAnswerEvaluation => ({
+    submitted,
+    normalizedSubmitted,
+    matched: true,
+    matchedBy: target.matchedBy,
+    matchedSource: target.source,
+    matchedTarget: target.target,
+    normalizedMatchedTarget: target.normalizedTarget,
+    checkedTargets,
+    checkedVariantIndexes: [],
+    checkedVariants: [],
+    variantLookupAttempted: variantLookup,
+    variantLookupError: null,
+  });
+  const strongTarget = checkedTargets.find((target) => target.matched && !isWeakMatchRule(target.matchedBy));
+  if (strongTarget) return targetMatch(strongTarget, false);
+  const weakTarget = checkedTargets.find((target) => target.matched);
 
   if (!normalizedSubmitted) {
     return {
@@ -737,6 +757,7 @@ export async function explainWriteInAnswerMatchWithVariants(
   );
 
   if (!questionId || checkedVariantIndexes.length === 0) {
+    if (weakTarget) return targetMatch(weakTarget, false);
     return {
       submitted,
       normalizedSubmitted,
@@ -789,6 +810,10 @@ export async function explainWriteInAnswerMatchWithVariants(
   } catch (error) {
     variantLookupError = error instanceof Error ? error.message : "Error checking answer variants.";
     console.error("Error checking answer variants:", error);
+  }
+
+  if (weakTarget) {
+    return { ...targetMatch(weakTarget, true), checkedVariantIndexes, checkedVariants, variantLookupError };
   }
 
   return {

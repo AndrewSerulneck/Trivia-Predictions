@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   getLiveShowdownState: vi.fn(),
-  gradeWriteInAnswerWithVariants: vi.fn(),
+  gradeLiveShowdownSubmission: vi.fn(),
   trackLiveShowdownQuestionExposure: vi.fn(),
   applyChallengeCampaignPoints: vi.fn(),
 }));
@@ -21,8 +21,11 @@ vi.mock("@/lib/liveShowdownEngine", () => ({
 }));
 
 vi.mock("@/lib/liveShowdownGrading", () => ({
-  gradeWriteInAnswerWithVariants: mocks.gradeWriteInAnswerWithVariants,
   normalizeWriteInForStorage: (value: string) => String(value ?? "").trim().toLowerCase(),
+}));
+
+vi.mock("@/lib/liveTriviaJudging", () => ({
+  gradeLiveShowdownSubmission: mocks.gradeLiveShowdownSubmission,
 }));
 
 vi.mock("@/lib/liveShowdown", () => ({
@@ -58,7 +61,7 @@ describe("submitLiveShowdownAnswer", () => {
   beforeEach(() => {
     mocks.from.mockReset();
     mocks.getLiveShowdownState.mockReset();
-    mocks.gradeWriteInAnswerWithVariants.mockReset();
+    mocks.gradeLiveShowdownSubmission.mockReset();
     mocks.trackLiveShowdownQuestionExposure.mockReset();
     mocks.applyChallengeCampaignPoints.mockReset();
   });
@@ -93,7 +96,7 @@ describe("submitLiveShowdownAnswer", () => {
       viewerRank: null,
       viewerRoundByRound: null,
     });
-    mocks.gradeWriteInAnswerWithVariants.mockResolvedValue(false);
+    mocks.gradeLiveShowdownSubmission.mockResolvedValue({ isCorrect: false, source: "rules_fallback" });
     mocks.trackLiveShowdownQuestionExposure.mockResolvedValue(undefined);
     mocks.applyChallengeCampaignPoints.mockResolvedValue(null);
 
