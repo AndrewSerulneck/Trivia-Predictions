@@ -89,3 +89,10 @@ is in its commit message.
 Read CLAUDE.md, plan §3 (D11, D12), §9, and the CR-B.1 section. Write the two failing tests (bundled JSON missing a
 DB-active slug must not delete it; category rows past row 1,000 plus Speed rows must yield only Live rows), then change
 `replaceRoundQuestionsWithCategory`. Commit locally on `feat/live-trivia-supply`; don't push (Ship-B pushes the batch).
+
+### Update 2026-12-11 (after Andrew's answers)
+Andrew OK'd CR-B.1–CR-B.3 and answered §8 Q4: write enough that Garden State doesn't repeat (plan D17). CR-B.1 is done
+(`docs/admin-simplification-plan_CR-B.1_HANDOFF.md`); it found F10 (admin edits went to a past night on busy
+schedules, pre-existing, fixed), F11 (round replace ignored seen questions, fixed) and F12 (admin Trivia Questions →
+Live list reads the lagging bundle). New phases: **CR-B.4** (writer pace follows the no-repeat floor, Opus 5.5 / high)
+and **CR-B.5** (F12, Sonnet 5.5 / medium). Order: CR-B.2 → CR-B.3 → CR-B.4 → CR-B.5 → Ship-B. New open question §8 Q5.

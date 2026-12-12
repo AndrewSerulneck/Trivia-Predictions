@@ -37,6 +37,9 @@ import { scheduleRunWeekdays } from "@/lib/rewardGameSlots";
 
 const QUESTIONS_PER_ROUND = 15;
 
+// A local-only convenience: on Vercel the bundle is read-only, so the write fails and is skipped.
+// The canonical JSON changes only through the repo (CLAUDE.md "Live Trivia"); the database row is
+// what the admin delete actually changes.
 function removeLiveTriviaQuestionFromJson(slug: string): void {
   const dir = join(process.cwd(), "data", "live-trivia", "categories");
   let files: string[];
@@ -145,6 +148,41 @@ function getAdminClient(): NonNullable<typeof supabaseAdmin> {
   return supabaseAdmin;
 }
 
+// PostgREST returns at most 1,000 rows per request, and the Live bank is far larger
+// (3,922 active on 2026-12-11), so every admin read of the pool pages through it.
+const ADMIN_POOL_PAGE_SIZE = 1000;
+
+type AdminPoolQuestionRow = LiveShowdownQuestionRow & { difficulty: string | null };
+
+// Active Live Trivia questions (never the Speed pool), optionally one category, in slug order.
+// `trivia_questions` is the runtime truth: Sync Live Trivia imports every JSON change, so the
+// admin tools never read the bundled JSON as newer than the database (CR-B F1).
+async function loadActiveLivePoolRows(
+  admin: NonNullable<typeof supabaseAdmin>,
+  category: string | null
+): Promise<AdminPoolQuestionRow[]> {
+  const rows: AdminPoolQuestionRow[] = [];
+  for (let from = 0; ; from += ADMIN_POOL_PAGE_SIZE) {
+    let query = admin
+      .from("trivia_questions")
+      .select("id, slug, question, category, options, correct_answer, question_pool, difficulty")
+      .eq("question_pool", "live_showdown")
+      .eq("status", "active");
+    if (category !== null) query = query.eq("category", category);
+    const { data, error } = await query
+      .not("slug", "is", null)
+      .order("slug", { ascending: true })
+      .range(from, from + ADMIN_POOL_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "Failed to load question pool.");
+    }
+    const batch = (data ?? []) as AdminPoolQuestionRow[];
+    rows.push(...batch);
+    if (batch.length < ADMIN_POOL_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 // Swaps a single seeded session slot for a fresh active question, used when an
 // admin deletes a question that is still mapped to today's or a future
 // occurrence. The replacement is deterministic per slot (djb2-seeded) so repeated
@@ -198,34 +236,13 @@ export async function replaceSessionQuestion(
     venueSeenSlugs = new Set((await loadVenueSeenQuestions(admin, safeVenueId)).keys());
   }
 
-  // Active candidates in a deterministic base order (exclude the deleted slug).
-  const { data: poolData, error: poolError } = await admin
-    .from("trivia_questions")
-    .select("slug, category, options, correct_answer, question_pool")
-    .eq("status", "active")
-    .eq("question_pool", "live_showdown")
-    .neq("slug", safeExcludeSlug)
-    .not("slug", "is", null)
-    .order("slug", { ascending: true })
-    .limit(5000);
-  if (poolError) {
-    throw new Error(poolError.message || "Failed to load replacement question pool.");
-  }
+  // Active candidates in a deterministic base order (slug); the deleted slug is in usedSlugs.
+  const poolData = await loadActiveLivePoolRows(admin, null);
 
-  const candidates = ((poolData ?? []) as Array<{
-    slug: string | null;
-    category: string | null;
-    options: unknown;
-    correct_answer: number;
-  }>)
+  const candidates = poolData
     .map((row) => ({ ...row, slug: String(row.slug ?? "").trim() }))
     .filter(
-      (row): row is {
-        slug: string;
-        category: string | null;
-        options: unknown;
-        correct_answer: number;
-      } =>
+      (row) =>
         Boolean(row.slug) &&
         !usedSlugs.has(row.slug) &&
         !isBlockedLiveShowdownCategory(row.category) &&
@@ -1212,20 +1229,31 @@ function pickAdminOccurrenceDate(occurrenceDates: Array<string | null>): string 
   return dates.find((d) => d >= today) ?? dates[dates.length - 1];
 }
 
+// Resolved in the database, one row per read: a busy schedule holds thousands of session rows
+// (12,180 for one on 2026-12-11) and an unpaged read sees only the first 1,000, which picked a
+// night from August (CR-B.1 F10). Same answer as pickAdminOccurrenceDate over every row.
 async function resolveAdminOccurrenceDate(
   admin: AdminClient,
   scheduleId: string
 ): Promise<string | null> {
-  const { data, error } = await admin
-    .from("trivia_session_questions")
-    .select("occurrence_date")
-    .eq("schedule_id", scheduleId);
-  if (error) {
-    throw new Error(error.message || "Failed to resolve schedule occurrence.");
-  }
-  return pickAdminOccurrenceDate(
-    ((data ?? []) as Array<{ occurrence_date: string | null }>).map((r) => r.occurrence_date)
-  );
+  const today = new Date().toISOString().slice(0, 10);
+  const readOne = async (upcoming: boolean): Promise<string | null> => {
+    const base = admin
+      .from("trivia_session_questions")
+      .select("occurrence_date")
+      .eq("schedule_id", scheduleId);
+    const { data, error } = await (upcoming
+      ? base.gte("occurrence_date", today).order("occurrence_date", { ascending: true })
+      : base.not("occurrence_date", "is", null).order("occurrence_date", { ascending: false })
+    ).limit(1);
+    if (error) {
+      throw new Error(error.message || "Failed to resolve schedule occurrence.");
+    }
+    return pickAdminOccurrenceDate(
+      ((data ?? []) as Array<{ occurrence_date: string | null }>).map((r) => r.occurrence_date)
+    );
+  };
+  return (await readOne(true)) ?? (await readOne(false));
 }
 
 export async function getAdminLiveShowdownSessionQuestions(
@@ -1237,16 +1265,20 @@ export async function getAdminLiveShowdownSessionQuestions(
     throw new Error("scheduleId is required.");
   }
 
-  // Fetch every session-question row for this schedule, across all occurrences.
   // A recurring schedule accumulates ONE full set of rows per occurrence (each game
   // night is seeded independently, plus optional NULL-occurrence template rows from
-  // admin edits). Returning all of them merges multiple games into each round, which
-  // is why the UI showed "30 questions / 2 categories". We must surface exactly ONE
-  // occurrence so every round is always 15 questions / 1 category.
-  const { data: sessionRows, error: sessionError } = await admin
+  // admin edits). Surface exactly the occurrence the operator is about to run, so every
+  // round is 15 questions / 1 category; past occurrences are history and stay untouched.
+  // The occurrence is resolved first and only its rows are read (≤ 24 rounds × 15), never
+  // every row of the schedule, which passes PostgREST's 1,000-row cap (CR-B.1 F10).
+  const chosenOccurrence = await resolveAdminOccurrenceDate(admin, scheduleId);
+  const sessionQuery = admin
     .from("trivia_session_questions")
     .select("id, schedule_id, question_id, round_number, question_index, occurrence_date")
-    .eq("schedule_id", scheduleId)
+    .eq("schedule_id", scheduleId);
+  const { data: sessionRows, error: sessionError } = await (chosenOccurrence === null
+    ? sessionQuery.is("occurrence_date", null)
+    : sessionQuery.eq("occurrence_date", chosenOccurrence))
     .order("round_number", { ascending: true })
     .order("question_index", { ascending: true });
 
@@ -1254,7 +1286,7 @@ export async function getAdminLiveShowdownSessionQuestions(
     throw new Error(sessionError.message || "Failed to load session questions.");
   }
 
-  const allRows = (sessionRows ?? []) as Array<{
+  const rows = (sessionRows ?? []) as Array<{
     id: string;
     schedule_id: string;
     question_id: string | null;
@@ -1262,15 +1294,6 @@ export async function getAdminLiveShowdownSessionQuestions(
     question_index: number;
     occurrence_date: string | null;
   }>;
-
-  // Surface exactly the occurrence the operator is about to run. Past occurrences
-  // (e.g. last week's game) are real history and are intentionally excluded here
-  // rather than deleted.
-  const chosenOccurrence = pickAdminOccurrenceDate(allRows.map((r) => r.occurrence_date));
-
-  const rows = chosenOccurrence
-    ? allRows.filter((r) => r.occurrence_date === chosenOccurrence)
-    : allRows.filter((r) => r.occurrence_date == null);
 
   if (rows.length === 0) return [];
 
@@ -1428,19 +1451,11 @@ export async function replaceSingleSessionQuestion(
   usedSlugs.add(safeExclude);
 
   // 2. Fetch eligible questions from the same category.
-  const { data, error } = await admin
-    .from("trivia_questions")
-    .select("id, slug, question, category, options, correct_answer, question_pool, difficulty")
-    .eq("question_pool", "live_showdown")
-    .eq("status", "active");
+  const data = await loadActiveLivePoolRows(admin, targetCategory);
 
-  if (error) {
-    throw new Error(error.message || "Failed to load question pool.");
-  }
+  type EligibleRow = AdminPoolQuestionRow & { slug: string };
 
-  type EligibleRow = LiveShowdownQuestionRow & { slug: string; difficulty: string | null; question: string };
-
-  const catCandidates = ((data ?? []) as Array<LiveShowdownQuestionRow & { difficulty: string | null; question: string }>)
+  const catCandidates = data
     .filter((row) => {
       const slug = String(row.slug ?? "").trim();
       if (!slug) return false;
@@ -1554,19 +1569,11 @@ export async function swapSessionQuestion(
   );
   usedSlugs.add(safeExclude);
 
-  const { data, error } = await admin
-    .from("trivia_questions")
-    .select("id, slug, question, category, options, correct_answer, question_pool, difficulty")
-    .eq("question_pool", "live_showdown")
-    .eq("status", "active");
+  const data = await loadActiveLivePoolRows(admin, targetCategory);
 
-  if (error) {
-    throw new Error(error.message || "Failed to load question pool.");
-  }
+  type EligibleRow = AdminPoolQuestionRow & { slug: string };
 
-  type EligibleRow = LiveShowdownQuestionRow & { slug: string; difficulty: string | null; question: string };
-
-  const catCandidates = ((data ?? []) as Array<LiveShowdownQuestionRow & { difficulty: string | null; question: string }>)
+  const catCandidates = data
     .filter((row) => {
       const slug = String(row.slug ?? "").trim();
       if (!slug) return false;
@@ -1639,18 +1646,11 @@ export async function getLiveShowdownRoundCategories(): Promise<CategoryCount[]>
   // Only live_showdown pool — replacement functions never draw from anytime_blitz,
   // so showing anytime_blitz-only categories in the dropdown produces a confusing
   // "no eligible replacement" error when selected.
-  const { data, error } = await admin
-    .from("trivia_questions")
-    .select("id, slug, question, category, options, correct_answer, question_pool")
-    .eq("question_pool", "live_showdown")
-    .eq("status", "active");
-
-  if (error) {
-    throw new Error(error.message || "Failed to load categories.");
-  }
+  // Paged (CR-B.1): an unpaged read returned 1,000 of 3,922 rows, so counts were short.
+  const data = await loadActiveLivePoolRows(admin, null);
 
   const byCategory = new Map<string, number>();
-  for (const row of ((data ?? []) as LiveShowdownQuestionRow[])) {
+  for (const row of data) {
     if (!String(row.slug ?? "").trim()) continue;
     if (isBlockedLiveShowdownCategory(row.category)) continue;
     const cat = normalizeCategory(row.category);
@@ -1681,6 +1681,8 @@ export async function getLiveShowdownRoundCategories(): Promise<CategoryCount[]>
   // 2. Also read file-based categories (e.g. us-states.v1.json) that may not
   //    exist in the database yet.  Only add a category if it isn't already
   //    present from the DB – the DB count is authoritative for existing ones.
+  //    A stale bundle only adds or omits a name here; picking a round reads the
+  //    database alone (replaceRoundQuestionsWithCategory), so it can't change data.
   try {
     const filesDir = join(process.cwd(), "data", "live-trivia", "categories");
     const files = readdirSync(filesDir)
@@ -1728,224 +1730,19 @@ export async function replaceRoundQuestionsWithCategory(
   // the schedule has no seeded occurrences). Past occurrences are left untouched.
   const occurrenceDate = await resolveAdminOccurrenceDate(admin, scheduleId);
 
-  // ---- Check if this category comes from a file-based bank ----
-  type FileBasedQuestion = {
-    slug: string;
-    question: string;
-    answer: string;
-    acceptableAnswers?: unknown;
-    answer_format: string;
-    category: string;
-    difficulty: string;
-  };
-  let fileQuestions: FileBasedQuestion[] | null = null;
-
-  try {
-    const filesDir = join(process.cwd(), "data", "live-trivia", "categories");
-    const files = readdirSync(filesDir)
-      .filter((f) => f.endsWith(".json"))
-      .sort();
-    for (const file of files) {
-      const raw = JSON.parse(readFileSync(join(filesDir, file), "utf-8")) as {
-        categoryName?: string;
-        questions: FileBasedQuestion[];
-      };
-      const catName = String(raw.categoryName || "").trim() ||
-        file.replace(/\.v\d+\.json$/i, "").replace(/-/g, " ");
-      if (catName === targetCategory) {
-        fileQuestions = Array.isArray(raw.questions) ? raw.questions : [];
-        break;
-      }
-    }
-  } catch {
-    // If files can't be read, fall through to DB-only logic below
-  }
-
-  // If we found the category in a file, upsert those questions into the DB
-  // so the runtime engine can find them by slug.
-  if (fileQuestions) {
-    const eligible = fileQuestions.filter((q) => {
-      const answer = String(q.answer ?? "").trim();
-      return answer.length > 0 && isLiveShowdownEligibleAnswer(answer);
-    });
-
-    if (eligible.length < QUESTIONS_PER_ROUND) {
-      throw new Error(
-        `Category "${targetCategory}" only has ${eligible.length} eligible file-based questions; ${QUESTIONS_PER_ROUND} are required to fill a round.`
-      );
-    }
-
-    const eligibleSlugs = eligible
-      .map((q) => String(q.slug ?? "").trim())
-      .filter(Boolean);
-    const deletedSlugs = new Set<string>();
-
-    if (eligibleSlugs.length > 0) {
-      const { data: existingRows, error: existingError } = await admin
-        .from("trivia_questions")
-        .select("slug, status")
-        .in("slug", eligibleSlugs);
-      if (existingError) {
-        throw new Error(existingError.message || "Failed to check deleted-question status.");
-      }
-      for (const row of (existingRows ?? []) as Array<{ slug: string | null; status: string | null }>) {
-        const slug = String(row.slug ?? "").trim();
-        if (slug && row.status === "deleted") {
-          deletedSlugs.add(slug);
-        }
-      }
-    }
-
-    const importable = eligible.filter((q) => !deletedSlugs.has(String(q.slug ?? "").trim()));
-
-    // Mark DB-active questions for this category that no longer exist in the JSON as deleted.
-    // This handles the case where a question was manually removed from the JSON file.
-    const jsonSlugSet = new Set(
-      (fileQuestions ?? []).map((q) => String(q.slug ?? "").trim()).filter(Boolean)
+  // The database is the only source (CR-B.1 F1): the bundled Live JSON can lag a Publish, which
+  // no longer triggers a build, so it is never read here, never upserted and never used to
+  // mark rows deleted. Live pool only, one category, paged (F9).
+  type EligibleRow = AdminPoolQuestionRow & { slug: string };
+  const catRows = (await loadActiveLivePoolRows(admin, targetCategory))
+    .map((row) => ({ ...row, slug: String(row.slug ?? "").trim() }) as EligibleRow)
+    .filter(
+      (row) =>
+        row.slug.length > 0 &&
+        normalizeCategory(row.category) === targetCategory &&
+        !isBlockedLiveShowdownCategory(row.category) &&
+        isLiveShowdownEligibleAnswer(getCorrectAnswer(row))
     );
-    const { data: dbActiveRows } = await admin
-      .from("trivia_questions")
-      .select("slug")
-      .eq("question_pool", "live_showdown")
-      .eq("status", "active")
-      .eq("category", targetCategory);
-    const slugsRemovedFromJson = ((dbActiveRows ?? []) as Array<{ slug: string | null }>)
-      .map((r) => String(r.slug ?? "").trim())
-      .filter((s) => s && !jsonSlugSet.has(s));
-    if (slugsRemovedFromJson.length > 0) {
-      await admin
-        .from("trivia_questions")
-        .update({ status: "deleted" })
-        .in("slug", slugsRemovedFromJson);
-    }
-
-    if (importable.length < QUESTIONS_PER_ROUND) {
-      throw new Error(
-        `Category "${targetCategory}" only has ${importable.length} eligible non-deleted file-based questions; ${QUESTIONS_PER_ROUND} are required to fill a round.`
-      );
-    }
-
-    // Upsert each eligible, non-deleted question into trivia_questions so slugs exist at runtime
-    for (const q of importable) {
-      const answer = String(q.answer ?? "").trim();
-      const acceptableAnswers = Array.isArray(q.acceptableAnswers)
-        ? Array.from(
-            new Map(
-              q.acceptableAnswers
-                .map((entry) => String(entry ?? "").trim())
-                .filter(Boolean)
-                .filter((entry) => entry.toLowerCase().replace(/\s+/g, " ") !== answer.toLowerCase().replace(/\s+/g, " "))
-                .map((entry) => [entry.toLowerCase().replace(/\s+/g, " "), entry])
-            ).values()
-          )
-        : [];
-      const upsertPayload = {
-        slug: q.slug,
-        question: q.question,
-        category: targetCategory,
-        options: [answer, ...acceptableAnswers],
-        correct_answer: 0,
-        question_pool: "live_showdown" as const,
-        status: "active",
-        difficulty: q.difficulty || "medium",
-        answer_format: "write_in",
-      };
-      const { error: upsertError } = await admin
-        .from("trivia_questions")
-        .upsert(upsertPayload, { onConflict: "slug", ignoreDuplicates: false });
-
-      if (upsertError) {
-        throw new Error(upsertError.message || `Failed to upsert question "${q.slug}" into the question bank.`);
-      }
-    }
-
-    // After upserting, re-fetch from DB to get full rows (including difficulty)
-    const { data: refetched, error: refetchError } = await admin
-      .from("trivia_questions")
-      .select("id, slug, question, category, options, correct_answer, question_pool, difficulty")
-      .in("slug", importable.map((q) => q.slug));
-
-    if (refetchError) {
-      throw new Error(refetchError.message || "Failed to re-fetch upserted questions.");
-    }
-
-    type EligibleRow = LiveShowdownQuestionRow & { slug: string; difficulty: string | null; question: string };
-
-    const picked = shuffleInPlace(
-      ((refetched ?? []) as Array<LiveShowdownQuestionRow & { difficulty: string | null; question: string }>)
-        .filter((row) => String(row.slug ?? "").trim().length > 0)
-        .map((row) => ({ ...row, slug: String(row.slug ?? "").trim() }) as EligibleRow)
-    ).slice(0, QUESTIONS_PER_ROUND);
-
-    // Clear the existing round rows for the served occurrence.
-    const roundDelete = admin
-      .from("trivia_session_questions")
-      .delete()
-      .eq("schedule_id", scheduleId)
-      .eq("round_number", roundNumber);
-    const { error: deleteError } = await (occurrenceDate === null
-      ? roundDelete.is("occurrence_date", null)
-      : roundDelete.eq("occurrence_date", occurrenceDate));
-
-    if (deleteError) {
-      throw new Error(deleteError.message || "Failed to delete existing round questions.");
-    }
-
-    // Insert new questions into the same occurrence.
-    const inserts = picked.map((row, idx) => ({
-      schedule_id: scheduleId,
-      question_id: row.slug,
-      round_number: roundNumber,
-      question_index: idx + 1,
-      occurrence_date: occurrenceDate,
-    }));
-
-    const { error: insertError } = await admin
-      .from("trivia_session_questions")
-      .insert(inserts);
-
-    if (insertError) {
-      throw new Error(insertError.message || "Failed to insert new round questions.");
-    }
-
-    return picked.map((row, idx) => ({
-      id: "",
-      scheduleId,
-      questionId: row.slug,
-      roundNumber,
-      questionIndex: idx + 1,
-      question: row.question,
-      category: row.category,
-      options: coerceOptions(row.options),
-      correctAnswer: row.correct_answer,
-      difficulty: row.difficulty,
-    }));
-  }
-
-  // ---- DB-only fallback for categories already in the database ----
-  const { data, error } = await admin
-    .from("trivia_questions")
-    .select("id, slug, question, category, options, correct_answer, question_pool, difficulty")
-    .in("question_pool", ["live_showdown", "anytime_blitz"])
-    .eq("status", "active");
-
-  if (error) {
-    throw new Error(error.message || "Failed to load question pool.");
-  }
-
-  type EligibleRow = LiveShowdownQuestionRow & { slug: string; difficulty: string | null; question: string };
-
-  const rows = ((data ?? []) as Array<LiveShowdownQuestionRow & { difficulty: string | null; question: string }>)
-    .filter((row) => String(row.slug ?? "").trim().length > 0)
-    .map((row) => ({ ...row, slug: String(row.slug ?? "").trim() }) as EligibleRow);
-
-  // Filter to the requested category
-  const catRows = rows.filter(
-    (row) =>
-      normalizeCategory(row.category) === targetCategory &&
-      !isBlockedLiveShowdownCategory(row.category) &&
-      isLiveShowdownEligibleAnswer(getCorrectAnswer(row))
-  );
 
   if (catRows.length < QUESTIONS_PER_ROUND) {
     throw new Error(
@@ -1953,9 +1750,23 @@ export async function replaceRoundQuestionsWithCategory(
     );
   }
 
-  // Shuffle and pick QUESTIONS_PER_ROUND questions
-  const shuffled = shuffleInPlace([...catRows]);
-  const picked = shuffled.slice(0, QUESTIONS_PER_ROUND);
+  // Questions this venue hasn't seen come first; seen ones (oldest first) fill only what's
+  // left, as the seeder does (F11). The picks are recorded as seen, like seeded questions.
+  const { data: scheduleRow, error: scheduleError } = await admin
+    .from("trivia_schedules")
+    .select("venue_id")
+    .eq("id", scheduleId)
+    .maybeSingle<{ venue_id: string | null }>();
+  if (scheduleError) {
+    throw new Error(scheduleError.message || "Failed to load schedule.");
+  }
+  const venueId = String(scheduleRow?.venue_id ?? "").trim();
+  const seenAtBySlug = venueId ? await loadVenueSeenQuestions(admin, venueId) : new Map<string, string>();
+  const unseen = shuffleInPlace(catRows.filter((row) => !seenAtBySlug.has(row.slug)));
+  const seenOldestFirst = catRows
+    .filter((row) => seenAtBySlug.has(row.slug))
+    .sort((a, b) => (seenAtBySlug.get(a.slug) ?? "").localeCompare(seenAtBySlug.get(b.slug) ?? ""));
+  const picked = [...unseen, ...seenOldestFirst].slice(0, QUESTIONS_PER_ROUND);
 
   // Clear the existing round rows for the served occurrence.
   const roundDelete = admin
@@ -1986,6 +1797,18 @@ export async function replaceRoundQuestionsWithCategory(
 
   if (insertError) {
     throw new Error(insertError.message || "Failed to insert new round questions.");
+  }
+
+  if (venueId) {
+    const { error: seenError } = await admin
+      .from("venue_seen_questions")
+      .upsert(
+        picked.map((row) => ({ venue_id: venueId, question_id: row.slug })),
+        { onConflict: "venue_id,question_id", ignoreDuplicates: true }
+      );
+    if (seenError) {
+      throw new Error(seenError.message || "Failed to record the new round in venue seen questions.");
+    }
   }
 
   // Build and return the inserted questions with full details
