@@ -16,7 +16,9 @@ questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on An
 (migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Phases 11.2–11.4 added
 2026-12-12 to fix the flagged questions (picture check, fact-checked fix list, apply what Andrew approves). Phase 12
 DONE 2026-12-12: the grading ladder with the AI judge, flag off (`LIVE_TRIVIA_AI_JUDGE_ENABLED`); migration
-`20261212153607` applied; handoff `docs/admin-simplification-plan_PHASE_12_HANDOFF.md`. Next: Phase 11.2.
+`20261212153607` applied; handoff `docs/admin-simplification-plan_PHASE_12_HANDOFF.md`. Phase 11.2 DONE 2026-12-12: all
+327 picture questions checked by sight ($0.73); 1 wrong picture (Blue Mosque) goes to 11.3; handoff
+`docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. Next: Phase 11.3.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -174,7 +176,7 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   ~40 Live candidates a night to review instead of 24 (D12). The runway reads
   ≤ ~6k rows per admin page load, admin-only.
 - **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); picture check ~$1.30 (cap $3,
-  Phase 11.2) and fix list ~$12 (cap $15, web search, Phase 11.3), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
+  Phase 11.2; **measured: $0.73**) and fix list ~$12 (cap $15, web search, Phase 11.3), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
   **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
   `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
@@ -837,6 +839,9 @@ Phases 11.2–11.4 do that. The flags break down like this (`data/live-trivia/an
 | Near-duplicate pairs | 29 | §8 Q2. Both of a pair can be served to one venue (seen-tracking is per slug). |
 
 ### Phase 11.2 — Picture questions checked by sight (Batch D, report only)
+
+**DONE 2026-12-12** ($0.73; 326 of 327 keys confirmed; `landmark-hagia-sophia-blue-mosque` shows the wrong mosque).
+Handoff `docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. 166 of the pictures are remote URLs, not files.
 
 Goal: settle the 166 "unsure" picture questions, and check all 327 picture keys while at it. No JSON change: a picture
 whose key it doesn't support goes into 11.3's fix list.

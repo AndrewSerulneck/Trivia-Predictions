@@ -281,15 +281,23 @@ Your call: reword, add the other answer, or leave.
 | nielsen-ratings-introduced-year | What is the name for the ratings system that measures television audiences? | Nielsen ratings | The question does not specify a country or provider, so BARB's television audience ratings also fit. |
 | quiz-show-scandals-1950s-show-name | What famously rigged 1950s quiz show led to a major scandal that changed television game show regulations? | Twenty-One | The $64,000 Question and Dotto were also implicated in the 1950s quiz-show scandals that prompted regulation. |
 
-## Stored answer may be wrong (307)
+## Picture questions (327)
+
+Checked by sight (plan Phase 11.2): each picture was sent with its question and the AI answered without seeing the key. 322 answered as the key says. 4 answered differently, but a second look with the key said the key is right. 1 the picture may not support (below; they go into Phase 11.3's fix list). Nothing was changed.
+
+### Key the picture may not support (1)
+
+| Question | Picture | Key | Blind answer | Second look | What the AI saw | Why |
+|---|---|---|---|---|---|---|
+| landmark-hagia-sophia-blue-mosque | https://images.unsplash.com/photo-1512632578888-169bbbc64f33?w=800&fit=crop | Blue Mosque | Blue Mosque (Sultan Ahmed Mosque) | no | A white mosque with bulbous domes and four minarets is illuminated at dusk and reflected in water. | The clues describe Istanbul’s Blue Mosque, but the picture shows the Sheikh Zayed Grand Mosque in Abu Dhabi. |
+
+## Stored answer may be wrong (141)
 
 Your call: fix the key in the JSON, or tell the agent to.
 
 | Question | Text | Official answer | AI | Why |
 |---|---|---|---|---|
 | quote-oscar-wilde-themselves | Which Irish playwright famously advised readers, 'Be yourself; everyone else is already taken'? | Oscar Wilde | wrong | This quotation is widely attributed to Wilde, but there is no reliable evidence he said or wrote it; its origin is unknown. |
-| title-self-portrait-van-gogh | What artist painted this 1887 self portrait? | Vincent van Gogh | unsure | The unseen portrait cannot be verified as Van Gogh's from its date alone. |
-| artist-self-portrait-van-gogh | Which artist painted this famous Self-Portrait from 1889? | Vincent van Gogh | unsure | The unseen portrait cannot be verified as Van Gogh's from its date alone. |
 | first-full-length-animated-feature | What was the first full-length animated feature film based on a fairy tale? | Snow White and the Seven Dwarfs | wrong | The Adventures of Prince Achmed (1926), based on Arabian Nights tales, predates Snow White (1937). |
 | mary-poppins-nanny-umbrella | Which 1964 novel features a nanny who flies with an umbrella and makes medicine taste like cherries? | Mary Poppins | wrong | Mary Poppins is a 1934 novel; 1964 is the year of its film adaptation. |
 | james-joyce-ulysses-nearly-blind | What Nobel Prize-winning Irish writer was nearly blind while writing Ulysses? | James Joyce | wrong | James Joyce wrote Ulysses with severe eyesight problems but never won a Nobel Prize. |
@@ -311,170 +319,6 @@ Your call: fix the key in the JSON, or tell the agent to.
 | country-with-most-volcanoes | Which country has the highest number of active volcanoes? | Indonesia | wrong | The United States generally ranks first by Holocene-active volcano counts, while Indonesia leads under some narrower definitions of active. |
 | atlantic-end-panama-canal | Which ocean terminal of the Panama Canal sits further west: the Atlantic side or the Pacific side? | Atlantic | wrong | The Pacific terminal is farther west than the Atlantic terminal. |
 | closest-foreign-capital-to-us | What is the closest foreign capital city to the contiguous United States? | Nassau | wrong | Ottawa is closer to the contiguous United States than Nassau is. |
-| geography-map-texas | Which U.S. state is shown highlighted on this map? | Texas | unsure | The map is unavailable, so Texas cannot be verified. |
-| geography-map-florida | Which U.S. state is shown highlighted on this map? | Florida | unsure | The map is unavailable, so Florida cannot be verified. |
-| geography-map-california | Which U.S. state is shown highlighted on this map? | California | unsure | The map is unavailable, so California cannot be verified. |
-| geography-map-alaska | Which U.S. state is shown highlighted on this map? | Alaska | unsure | The map is unavailable, so Alaska cannot be verified. |
-| geography-map-france | Which country is shown highlighted on this map? | France | unsure | The map is unavailable, so France cannot be verified. |
-| geography-map-brazil | Which country is shown highlighted on this map? | Brazil | unsure | The map is unavailable, so Brazil cannot be verified. |
-| geography-map-australia | Which country is shown highlighted on this map? | Australia | unsure | The map is unavailable, so Australia cannot be verified. |
-| geography-map-japan | Which country is shown highlighted on this map? | Japan | unsure | The map is unavailable, so Japan cannot be verified. |
-| geography-map-new-york | Which U.S. state is shown highlighted on this map? | New York | unsure | The map is unavailable, so New York cannot be verified. |
-| geography-map-ohio | Which U.S. state is shown highlighted on this map? | Ohio | unsure | The map is unavailable, so Ohio cannot be verified. |
-| geography-map-michigan | Which U.S. state is shown highlighted on this map? | Michigan | unsure | The map is unavailable, so Michigan cannot be verified. |
-| geography-map-illinois | Which U.S. state is shown highlighted on this map? | Illinois | unsure | The map is unavailable, so Illinois cannot be verified. |
-| geography-map-pennsylvania | Which U.S. state is shown highlighted on this map? | Pennsylvania | unsure | The map is unavailable, so Pennsylvania cannot be verified. |
-| geography-map-colorado | Which U.S. state is shown highlighted on this map? | Colorado | unsure | The map is unavailable, so Colorado cannot be verified. |
-| geography-map-washington | Which U.S. state is shown highlighted on this map? | Washington | unsure | The map is unavailable, so Washington cannot be verified. |
-| geography-map-arizona | Which U.S. state is shown highlighted on this map? | Arizona | unsure | The map is unavailable, so Arizona cannot be verified. |
-| geography-map-georgia | Which U.S. state is shown highlighted on this map? | Georgia | unsure | The map is unavailable, so Georgia cannot be verified. |
-| geography-map-north-carolina | Which U.S. state is shown highlighted on this map? | North Carolina | unsure | The map is unavailable, so North Carolina cannot be verified. |
-| geography-map-tennessee | Which U.S. state is shown highlighted on this map? | Tennessee | unsure | The map is unavailable, so Tennessee cannot be verified. |
-| geography-map-minnesota | Which U.S. state is shown highlighted on this map? | Minnesota | unsure | The map is unavailable, so Minnesota cannot be verified. |
-| geography-map-nevada | Which U.S. state is shown highlighted on this map? | Nevada | unsure | The map is unavailable, so Nevada cannot be verified. |
-| geography-map-canada | Which country is shown highlighted on this map? | Canada | unsure | The map is unavailable, so Canada cannot be verified. |
-| geography-map-germany | Which country is shown highlighted on this map? | Germany | unsure | The map is unavailable, so Germany cannot be verified. |
-| geography-map-italy | Which country is shown highlighted on this map? | Italy | unsure | The map is unavailable, so Italy cannot be verified. |
-| geography-map-spain | Which country is shown highlighted on this map? | Spain | unsure | The map is unavailable, so Spain cannot be verified. |
-| geography-map-united-kingdom | Which country is shown highlighted on this map? | United Kingdom | unsure | The map is unavailable; England and Great Britain are not equivalent to the United Kingdom. |
-| geography-map-china | Which country is shown highlighted on this map? | China | unsure | The map is unavailable, so China cannot be verified. |
-| geography-map-india | Which country is shown highlighted on this map? | India | unsure | The map is unavailable, so India cannot be verified. |
-| geography-map-russia | Which country is shown highlighted on this map? | Russia | unsure | The map is unavailable, so Russia cannot be verified. |
-| geography-map-argentina | Which country is shown highlighted on this map? | Argentina | unsure | The map is unavailable, so Argentina cannot be verified. |
-| geography-map-south-africa | Which country is shown highlighted on this map? | South Africa | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-egypt | Which country is shown here? | Egypt | unsure | Cannot verify the country without the picture. |
-| geography-map-nigeria | Which country is shown highlighted on this map? | Nigeria | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-south-korea | Which country is shown highlighted on this map? | South Korea | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-sweden | Which country is shown highlighted on this map? | Sweden | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-norway | Which country is shown highlighted on this map? | Norway | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-poland | Which country is shown highlighted on this map? | Poland | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-ukraine | Which country is shown highlighted on this map? | Ukraine | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-turkey | Which country is shown highlighted on this map? | Turkey | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-indonesia | Which country is shown highlighted on this map? | Indonesia | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-new-zealand | Which country is shown highlighted on this map? | New Zealand | unsure | Cannot verify the highlighted country without the map. |
-| geography-map-alabama | Which U.S. state is shown highlighted on this map? | Alabama | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-arkansas | Which U.S. state is shown highlighted on this map? | Arkansas | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-connecticut | Which U.S. state is shown highlighted on this map? | Connecticut | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-delaware | Which U.S. state is shown highlighted on this map? | Delaware | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-hawaii | Which U.S. state is shown highlighted on this map? | Hawaii | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-idaho | Which U.S. state is shown highlighted on this map? | Idaho | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-indiana | Which U.S. state is shown highlighted on this map? | Indiana | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-iowa | Which U.S. state is shown highlighted on this map? | Iowa | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-kansas | Which U.S. state is shown highlighted on this map? | Kansas | unsure | Cannot verify the highlighted state without the map. |
-| geography-map-kentucky | Which U.S. state is shown highlighted on this map? | Kentucky | unsure | Cannot verify Kentucky without seeing the map. |
-| geography-map-louisiana | Which U.S. state is shown highlighted on this map? | Louisiana | unsure | Cannot verify Louisiana without seeing the map. |
-| geography-map-maine | Which U.S. state is shown highlighted on this map? | Maine | unsure | Cannot verify Maine without seeing the map. |
-| geography-map-maryland | Which U.S. state is shown highlighted on this map? | Maryland | unsure | Cannot verify Maryland without seeing the map. |
-| geography-map-massachusetts | Which U.S. state is shown highlighted on this map? | Massachusetts | unsure | Cannot verify Massachusetts without seeing the map. |
-| geography-map-mississippi | Which U.S. state is shown highlighted on this map? | Mississippi | unsure | Cannot verify Mississippi without seeing the map. |
-| geography-map-missouri | Which U.S. state is shown highlighted on this map? | Missouri | unsure | Cannot verify Missouri without seeing the map. |
-| geography-map-montana | Which U.S. state is shown highlighted on this map? | Montana | unsure | Cannot verify Montana without seeing the map. |
-| geography-map-nebraska | Which U.S. state is shown highlighted on this map? | Nebraska | unsure | Cannot verify Nebraska without seeing the map. |
-| geography-map-new-hampshire | Which U.S. state is shown highlighted on this map? | New Hampshire | unsure | Cannot verify New Hampshire without seeing the map. |
-| geography-map-new-jersey | Which U.S. state is shown highlighted on this map? | New Jersey | unsure | Cannot verify New Jersey without seeing the map. |
-| geography-map-new-mexico | Which U.S. state is shown highlighted on this map? | New Mexico | unsure | Cannot verify New Mexico without seeing the map. |
-| geography-map-north-dakota | Which U.S. state is shown highlighted on this map? | North Dakota | unsure | Cannot verify North Dakota without seeing the map. |
-| geography-map-oklahoma | Which U.S. state is shown highlighted on this map? | Oklahoma | unsure | Cannot verify Oklahoma without seeing the map. |
-| geography-map-oregon | Which U.S. state is shown highlighted on this map? | Oregon | unsure | Cannot verify Oregon without seeing the map. |
-| geography-map-rhode-island | Which U.S. state is shown highlighted on this map? | Rhode Island | unsure | Cannot verify Rhode Island without seeing the map. |
-| geography-map-south-carolina | Which U.S. state is shown highlighted on this map? | South Carolina | unsure | Cannot verify South Carolina without seeing the map. |
-| geography-map-south-dakota | Which U.S. state is shown highlighted on this map? | South Dakota | unsure | Cannot verify South Dakota without seeing the map. |
-| geography-map-utah | Which U.S. state is shown highlighted on this map? | Utah | unsure | Cannot verify Utah without seeing the map. |
-| geography-map-vermont | Which U.S. state is shown highlighted on this map? | Vermont | unsure | Cannot verify Vermont without seeing the map. |
-| geography-map-virginia | Which U.S. state is shown highlighted on this map? | Virginia | unsure | Cannot verify Virginia without seeing the map. |
-| geography-map-west-virginia | Which U.S. state is shown highlighted on this map? | West Virginia | unsure | Cannot verify West Virginia without seeing the map. |
-| geography-map-wisconsin | Which U.S. state is shown highlighted on this map? | Wisconsin | unsure | Cannot verify Wisconsin without seeing the map. |
-| geography-map-wyoming | Which U.S. state is shown highlighted on this map? | Wyoming | unsure | Cannot verify Wyoming without seeing the map. |
-| geography-map-albania | Which country is shown highlighted on this map? | Albania | unsure | Cannot verify Albania without seeing the map. |
-| geography-map-austria | Which country is shown highlighted on this map? | Austria | unsure | Cannot verify Austria without seeing the map. |
-| geography-map-belarus | Which country is shown highlighted on this map? | Belarus | unsure | Cannot verify Belarus without seeing the map. |
-| geography-map-belgium | Which country is shown highlighted on this map? | Belgium | unsure | Cannot verify Belgium without seeing the map. |
-| geography-map-bosnia-and-herzegovina | Which country is shown highlighted on this map? | Bosnia and Herzegovina | unsure | Cannot verify Bosnia and Herzegovina without seeing the map. |
-| geography-map-bulgaria | Which country is shown highlighted on this map? | Bulgaria | unsure | Cannot verify Bulgaria without seeing the map. |
-| geography-map-croatia | Which country is shown highlighted on this map? | Croatia | unsure | Cannot verify Croatia without seeing the map. |
-| geography-map-czech-republic | Which country is shown highlighted on this map? | Czech Republic | unsure | Cannot verify the Czech Republic without seeing the map. |
-| geography-map-denmark | Which country is shown highlighted on this map? | Denmark | unsure | Cannot verify Denmark without seeing the map. |
-| geography-map-estonia | Which country is shown highlighted on this map? | Estonia | unsure | Cannot verify Estonia without seeing the map. |
-| geography-map-finland | Which country is shown highlighted on this map? | Finland | unsure | Cannot verify Finland without seeing the map. |
-| geography-map-greece | Which country is shown highlighted on this map? | Greece | unsure | Cannot verify Greece without seeing the map. |
-| geography-map-hungary | Which country is shown highlighted on this map? | Hungary | unsure | Cannot verify Hungary without seeing the map. |
-| geography-map-ireland | Which country is shown highlighted on this map? | Ireland | unsure | Cannot verify Ireland without seeing the map. |
-| geography-map-latvia | Which country is shown highlighted on this map? | Latvia | unsure | Cannot verify Latvia without seeing the map. |
-| geography-map-lithuania | Which country is shown highlighted on this map? | Lithuania | unsure | Cannot verify Lithuania without seeing the map. |
-| geography-map-luxembourg | Which country is shown highlighted on this map? | Luxembourg | unsure | Cannot verify Luxembourg without seeing the highlighted map. |
-| geography-map-montenegro | Which country is shown highlighted on this map? | Montenegro | unsure | Cannot verify Montenegro without seeing the highlighted map. |
-| geography-map-netherlands | Which country is shown highlighted on this map? | Netherlands | unsure | Cannot verify the Netherlands without seeing the highlighted map. |
-| geography-map-north-macedonia | Which country is shown highlighted on this map? | North Macedonia | unsure | Cannot verify North Macedonia without seeing the highlighted map. |
-| geography-map-portugal | Which country is shown highlighted on this map? | Portugal | unsure | Cannot verify Portugal without seeing the highlighted map. |
-| geography-map-romania | Which country is shown highlighted on this map? | Romania | unsure | Cannot verify Romania without seeing the highlighted map. |
-| geography-map-serbia | Which country is shown highlighted on this map? | Serbia | unsure | Cannot verify Serbia without seeing the highlighted map. |
-| geography-map-slovakia | Which country is shown highlighted on this map? | Slovakia | unsure | Cannot verify Slovakia without seeing the highlighted map. |
-| geography-map-slovenia | Which country is shown highlighted on this map? | Slovenia | unsure | Cannot verify Slovenia without seeing the highlighted map. |
-| geography-map-switzerland | Which country is shown highlighted on this map? | Switzerland | unsure | Cannot verify Switzerland without seeing the highlighted map. |
-| geography-map-bolivia | Which country is shown highlighted on this map? | Bolivia | unsure | Cannot verify Bolivia without seeing the highlighted map. |
-| geography-map-chile | Which country is shown highlighted on this map? | Chile | unsure | Cannot verify Chile without seeing the highlighted map. |
-| geography-map-colombia | Which country is shown highlighted on this map? | Colombia | unsure | Cannot verify Colombia without seeing the highlighted map. |
-| geography-map-costa-rica | Which country is shown highlighted on this map? | Costa Rica | unsure | Cannot verify Costa Rica without seeing the highlighted map. |
-| geography-map-cuba | Which country is shown highlighted on this map? | Cuba | unsure | Cannot verify Cuba without seeing the highlighted map. |
-| geography-map-dominican-republic | Which country is shown highlighted on this map? | Dominican Republic | unsure | Cannot verify the Dominican Republic without seeing the highlighted map. |
-| geography-map-ecuador | Which country is shown highlighted on this map? | Ecuador | unsure | Cannot verify Ecuador without seeing the highlighted map. |
-| geography-map-el-salvador | Which country is shown highlighted on this map? | El Salvador | unsure | Cannot verify El Salvador without seeing the highlighted map. |
-| geography-map-guatemala | Which country is shown highlighted on this map? | Guatemala | unsure | Cannot verify Guatemala without seeing the highlighted map. |
-| geography-map-haiti | Which country is shown highlighted on this map? | Haiti | unsure | Cannot verify Haiti without seeing the highlighted map. |
-| geography-map-honduras | Which country is shown highlighted on this map? | Honduras | unsure | Cannot verify Honduras without seeing the map. |
-| geography-map-jamaica | Which country is shown highlighted on this map? | Jamaica | unsure | Cannot verify Jamaica without seeing the map. |
-| geography-map-nicaragua | Which country is shown highlighted on this map? | Nicaragua | unsure | Cannot verify Nicaragua without seeing the map. |
-| geography-map-panama | Which country is shown highlighted on this map? | Panama | unsure | Cannot verify Panama without seeing the map. |
-| geography-map-paraguay | Which country is shown highlighted on this map? | Paraguay | unsure | Cannot verify Paraguay without seeing the map. |
-| geography-map-peru | Which country is shown highlighted on this map? | Peru | unsure | Cannot verify Peru without seeing the map. |
-| geography-map-uruguay | Which country is shown highlighted on this map? | Uruguay | unsure | Cannot verify Uruguay without seeing the map. |
-| geography-map-venezuela | Which country is shown highlighted on this map? | Venezuela | unsure | Cannot verify Venezuela without seeing the map. |
-| geography-map-algeria | Which country is shown highlighted on this map? | Algeria | unsure | Cannot verify Algeria without seeing the map. |
-| geography-map-angola | Which country is shown highlighted on this map? | Angola | unsure | Cannot verify Angola without seeing the map. |
-| geography-map-cameroon | Which country is shown highlighted on this map? | Cameroon | unsure | Cannot verify Cameroon without seeing the map. |
-| geography-map-dem-rep-of-the-congo | Which country is shown highlighted on this map? | Democratic Republic of the Congo | unsure | Cannot verify the Democratic Republic of the Congo without seeing the map. |
-| geography-map-ethiopia | Which country is shown highlighted on this map? | Ethiopia | unsure | Cannot verify Ethiopia without seeing the map. |
-| geography-map-ghana | Which country is shown highlighted on this map? | Ghana | unsure | Cannot verify Ghana without seeing the map. |
-| geography-map-kenya | Which country is shown highlighted on this map? | Kenya | unsure | Cannot verify Kenya without seeing the map. |
-| geography-map-libya | Which country is shown highlighted on this map? | Libya | unsure | Cannot verify Libya without seeing the map. |
-| geography-map-madagascar | Which country is shown highlighted on this map? | Madagascar | unsure | Cannot verify Madagascar without seeing the map. |
-| geography-map-mali | Which country is shown highlighted on this map? | Mali | unsure | Cannot verify Mali without seeing the map. |
-| geography-map-morocco | Which country is shown highlighted on this map? | Morocco | unsure | Cannot verify Morocco without seeing the map. |
-| geography-map-mozambique | Which country is shown highlighted on this map? | Mozambique | unsure | Cannot verify Mozambique without seeing the map. |
-| geography-map-senegal | Which country is shown highlighted on this map? | Senegal | unsure | Cannot verify Senegal without seeing the map. |
-| geography-map-somalia | Which country is shown highlighted on this map? | Somalia | unsure | Cannot verify Somalia without seeing the map. |
-| geography-map-tanzania | Which country is shown highlighted on this map? | Tanzania | unsure | Cannot verify Tanzania without seeing the map. |
-| geography-map-tunisia | Which country is shown highlighted on this map? | Tunisia | unsure | Cannot verify Tunisia without seeing the map. |
-| geography-map-uganda | Which country is shown highlighted on this map? | Uganda | unsure | Cannot verify Uganda without seeing the map. |
-| geography-map-zambia | Which country is shown highlighted on this map? | Zambia | unsure | Cannot verify Zambia without seeing the map. |
-| geography-map-zimbabwe | Which country is shown highlighted on this map? | Zimbabwe | unsure | Cannot verify Zimbabwe without seeing the map. |
-| geography-map-afghanistan | Which country is shown highlighted on this map? | Afghanistan | unsure | Cannot verify Afghanistan without seeing the map. |
-| geography-map-azerbaijan | Which country is shown highlighted on this map? | Azerbaijan | unsure | Cannot verify Azerbaijan without seeing the map. |
-| geography-map-bangladesh | Which country is shown highlighted on this map? | Bangladesh | unsure | Cannot verify Bangladesh without seeing the map. |
-| geography-map-cambodia | Which country is shown highlighted on this map? | Cambodia | unsure | Cannot verify Cambodia without seeing the map. |
-| geography-map-iran | Which country is shown highlighted on this map? | Iran | unsure | Cannot verify Iran without seeing the map. |
-| geography-map-iraq | Which country is shown highlighted on this map? | Iraq | unsure | Cannot verify Iraq without seeing the map. |
-| geography-map-jordan | Which country is shown highlighted on this map? | Jordan | unsure | Cannot verify Jordan without seeing the map. |
-| geography-map-kazakhstan | Which country is shown highlighted on this map? | Kazakhstan | unsure | Cannot verify Kazakhstan without seeing the map. |
-| geography-map-laos | Which country is shown highlighted on this map? | Laos | unsure | Cannot verify Laos without seeing the map. |
-| geography-map-malaysia | Which country is shown highlighted on this map? | Malaysia | unsure | Cannot verify Malaysia without seeing the map. |
-| geography-map-mongolia | Which country is shown highlighted on this map? | Mongolia | unsure | Cannot verify Mongolia without seeing the map. |
-| geography-map-myanmar | Which country is shown highlighted on this map? | Myanmar | unsure | Cannot verify Myanmar without seeing the map. |
-| geography-map-nepal | Which country is shown highlighted on this map? | Nepal | unsure | Cannot verify Nepal without seeing the map. |
-| geography-map-pakistan | Which country is shown highlighted on this map? | Pakistan | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-philippines | Which country is shown highlighted on this map? | Philippines | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-saudi-arabia | Which country is shown highlighted on this map? | Saudi Arabia | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-sri-lanka | Which country is shown highlighted on this map? | Sri Lanka | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-syria | Which country is shown highlighted on this map? | Syria | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-taiwan | Which country is shown highlighted on this map? | Taiwan | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-thailand | Which country is shown highlighted on this map? | Thailand | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-united-arab-emirates | Which country is shown highlighted on this map? | United Arab Emirates | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-uzbekistan | Which country is shown highlighted on this map? | Uzbekistan | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-vietnam | Which country is shown highlighted on this map? | Vietnam | unsure | The highlighted country cannot be verified without seeing the map. |
-| geography-map-yemen | Which country is shown highlighted on this map? | Yemen | unsure | The highlighted country cannot be verified without seeing the map. |
-| landmark-photo-taj-mahal | What famous landmark is shown in this photo? | Taj Mahal | unsure | The photo is unavailable, so the Taj Mahal identification cannot be verified. |
-| landmark-photo-colosseum | Name the ancient structure pictured here. | Colosseum | unsure | The photo is unavailable, so the Colosseum identification cannot be verified. |
-| landmark-photo-machu-picchu | What ancient citadel is pictured here? | Machu Picchu | unsure | The photo is unavailable, so the Machu Picchu identification cannot be verified. |
 | us-states-weird-caribou-jail | In which northern US state is it a long-standing (though rarely enforced) misdemeanor to push a live caribou out of an airplane? | Alaska | unsure | This appears to be a variant of an unsubstantiated Alaska airplane-and-moose law legend, rather than a verifiable caribou statute. |
 | us-states-weird-milk-fight | Which midwestern state hosted a quirky historical event in 1993 where lawmakers legally designated milk as the official state beverage, only for the governor to sign the bill into law while drinking a glass of chocolate milk? | Wisconsin | wrong | The 1993 chocolate-milk signing involved Rhode Island Governor Bruce Sundlun, not Wisconsin, and Rhode Island is not midwestern. |
 | highest-average-sexual-partners-country | What country's inhabitants have the highest average number of sexual partners over the course of their lives? | Turkey | unsure | Turkey tops a widely cited survey, but the claim needs a survey source and date to be verified. |
