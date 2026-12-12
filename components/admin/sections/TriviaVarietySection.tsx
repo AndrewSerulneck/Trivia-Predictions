@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
+import { appliesTo } from "@/lib/questionVarietyCells";
 import type { VarietyCategories, VarietyGame, VarietyOverview, VarietyOverviewCategory, VarietyReport } from "@/types/questionVariety";
 
 // Admin -> Trivia Questions -> Variety (docs/speed-trivia-backlog-and-quality-plan.md Phase 4a, D14).
@@ -61,9 +62,6 @@ export const overviewHeader = (overview: VarietyOverview): string => {
 const shade = (count: number, max: number): string =>
   !max ? "" : count >= max * 0.66 ? "bg-slate-200" : count >= max * 0.33 ? "bg-slate-100" : "";
 
-/** Current Events areas hold one rolling era; every month column applies to them. */
-const appliesTo = (eras: string[], column: string) => eras.includes(column) || /^\d{4}-\d{2}$/.test(column);
-
 export const TriviaVarietySection = () => {
   const [game, setGame] = useState<VarietyGame>("speed");
   const [category, setCategory] = useState("");
@@ -77,8 +75,11 @@ export const TriviaVarietySection = () => {
   const [name, setName] = useState("");
   const [eras, setEras] = useState<string[]>([]);
   const [note, setNote] = useState("");
+  // Only the latest request may set state (load and loadOverview share it).
+  const latest = useRef(0);
 
   const load = useCallback(async (nextGame: VarietyGame, nextCategory: string) => {
+    const mine = ++latest.current;
     setLoading(true);
     setError("");
     try {
@@ -88,27 +89,30 @@ export const TriviaVarietySection = () => {
       if (!response.ok || !payload.ok || !payload.report || !payload.categories || !payload.columns) {
         throw new Error(payload.error ?? "Variety is unavailable. Try again.");
       }
+      if (mine !== latest.current) return;
       setData({ categories: payload.categories, report: payload.report, columns: payload.columns });
       setCategory(payload.report.category);
     } catch (err) {
-      setError(getErrorMessage(err, "Variety is unavailable. Try again."));
+      if (mine === latest.current) setError(getErrorMessage(err, "Variety is unavailable. Try again."));
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, []);
 
   const loadOverview = useCallback(async () => {
+    const mine = ++latest.current;
     setLoading(true);
     setError("");
     try {
       const response = await fetch(`${ENDPOINT}?overview=1`, { cache: "no-store" });
       const payload = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; overview?: VarietyOverview };
       if (!response.ok || !payload.ok || !payload.overview) throw new Error(payload.error ?? "Variety is unavailable. Try again.");
+      if (mine !== latest.current) return;
       setOverview(payload.overview);
     } catch (err) {
-      setError(getErrorMessage(err, "Variety is unavailable. Try again."));
+      if (mine === latest.current) setError(getErrorMessage(err, "Variety is unavailable. Try again."));
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, []);
 
@@ -118,6 +122,8 @@ export const TriviaVarietySection = () => {
 
   const openCategory = (nextGame: VarietyGame, nextCategory: string) => {
     setGame(nextGame);
+    setCategory(nextCategory);
+    setData(null);
     setEras([]);
     setView("detail");
     void load(nextGame, nextCategory);
@@ -291,7 +297,7 @@ export const TriviaVarietySection = () => {
                     {columns.reduce((sum, era) => sum + (appliesTo(area.eras, era) ? area.counts[era] ?? 0 : 0), 0)}
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <button type="button" role="switch" aria-checked={area.active} aria-label={`${area.name} on`} disabled={busy}
+                    <button type="button" role="switch" aria-checked={area.active} aria-label={`${area.name} on`} disabled={busy || loading}
                       onClick={() => void run({ action: "toggle", id: area.id, active: !area.active })}
                       className={`inline-flex h-6 w-11 items-center rounded-full px-0.5 transition ${area.active ? "bg-indigo-600" : "bg-slate-300"}`}>
                       <span className={`h-5 w-5 rounded-full bg-white shadow transition ${area.active ? "translate-x-5" : ""}`} />
@@ -325,7 +331,7 @@ export const TriviaVarietySection = () => {
             <h3 className="text-sm font-semibold text-slate-900">Add area</h3>
             <div>
               <label className={adminLabel} htmlFor="variety-name">Name</label>
-              <input id="variety-name" className={adminField} value={name} maxLength={80} disabled={busy}
+              <input id="variety-name" className={adminField} value={name} maxLength={80} disabled={busy || loading}
                 onChange={(event) => setName(event.target.value)} />
             </div>
             <fieldset>
@@ -333,7 +339,7 @@ export const TriviaVarietySection = () => {
               <div className="flex flex-wrap gap-2">
                 {report.eraSet.map((era) => (
                   <label key={era} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-sm text-slate-700">
-                    <input type="checkbox" checked={eras.includes(era)} disabled={busy}
+                    <input type="checkbox" checked={eras.includes(era)} disabled={busy || loading}
                       onChange={(event) => setEras((prev) => event.target.checked ? [...prev, era] : prev.filter((value) => value !== era))} />
                     {era}
                   </label>
@@ -342,7 +348,7 @@ export const TriviaVarietySection = () => {
             </fieldset>
             <div>
               <label className={adminLabel} htmlFor="variety-note">Note</label>
-              <input id="variety-note" className={adminField} value={note} maxLength={200} disabled={busy}
+              <input id="variety-note" className={adminField} value={note} maxLength={200} disabled={busy || loading}
                 onChange={(event) => setNote(event.target.value)} />
             </div>
             <button type="submit" disabled={busy || !name.trim() || !eras.length}

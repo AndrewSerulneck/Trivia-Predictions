@@ -82,14 +82,18 @@ describe("Variety overview", () => {
   });
 
   it("totals equal the sum of the per-category reports", async () => {
-    const reportFor = (category: string) => ({
+    const { eraSetForCategory } = await import("@/lib/questionVariety");
+    const reportFor = async (category: string, game: string) => {
+      const { writingMonths } = await import("@/lib/question-variety/map.cjs");
+      const era = category === "Current Events" ? writingMonths(new Date())[0] : eraSetForCategory(game as "speed" | "live", category)[0];
+      return {
       areas: [
-        { id: "a", name: "Pop", eras: ["Timeless"], note: null, active: true, counts: { Timeless: category.length, X: 2 } },
+        { id: "a", name: "Pop", eras: [category === "Current Events" ? "Current" : era], note: null, active: true, counts: { [era]: category.length, X: 2 } },
         { id: "b", name: "Off", eras: ["Timeless"], note: null, active: false, counts: {} },
       ],
       tagged: category.length + 2, unmapped: 1, untagged: null, topSubjects: [], top5Share: null,
-    });
-    mocks.rpc.mockImplementation(async (_name: string, args: { p_category: string }) => ({ data: reportFor(args.p_category), error: null }));
+    }; };
+    mocks.rpc.mockImplementation(async (_name: string, args: { p_category: string; p_game: string }) => ({ data: await reportFor(args.p_category, args.p_game), error: null }));
     const body = await (await GET(new Request("https://example.invalid/api/admin/trivia/variety?overview=1"))).json();
     const { VARIETY_CATEGORIES } = await import("@/lib/questionVariety");
     expect(mocks.rpc).toHaveBeenCalledTimes(VARIETY_CATEGORIES.speed.length + VARIETY_CATEGORIES.live.length);
@@ -97,9 +101,25 @@ describe("Variety overview", () => {
       expect(body.overview[game].map((c: { category: string }) => c.category)).toEqual(VARIETY_CATEGORIES[game]);
       for (const c of body.overview[game]) {
         expect(c.tagged).toBe(c.category.length + 2);
-        expect(c.areas[0].total).toBe(c.category.length + 2);
+        // Only the table's columns count; "X" is not a column.
+        expect(c.areas[0].total).toBe(c.category.length);
         expect(c.areas[1].total).toBe(0);
       }
     }
+  });
+
+  it("Current Events total ignores aged-out months, like the table's row total", async () => {
+    const { writingMonths } = await import("@/lib/question-variety/map.cjs");
+    const months = writingMonths(new Date());
+    mocks.rpc.mockResolvedValue({
+      data: { areas: [{ id: "a", name: "News", eras: ["Current"], note: null, active: true, counts: { [months[0]]: 4, "2019-01": 7 } }], tagged: 11, unmapped: 0, untagged: null, topSubjects: [], top5Share: null },
+      error: null,
+    });
+    const table = await (await GET(new Request("https://example.invalid/api/admin/trivia/variety?game=live&category=Current%20Events"))).json();
+    const tableSum = table.columns.reduce((sum: number, c: string) => sum + (table.report.areas[0].counts[c] ?? 0), 0);
+    const body = await (await GET(new Request("https://example.invalid/api/admin/trivia/variety?overview=1"))).json();
+    const row = body.overview.live.find((c: { category: string }) => c.category === "Current Events");
+    expect(tableSum).toBe(4);
+    expect(row.areas[0].total).toBe(tableSum);
   });
 });

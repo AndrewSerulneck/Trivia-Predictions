@@ -115,3 +115,25 @@ describe("Speed Trivia category picker", () => {
     expect(screen.getByText("Current Events")).toBeTruthy();
   });
 });
+
+describe("Variety category switching", () => {
+  it("clears the previous table while the next category loads", async () => {
+    render(createElement(TriviaVarietySection));
+    await openMusic();
+    await screen.findByText("Country");
+    fireEvent.click(screen.getByRole("button", { name: "All categories" }));
+    const live = await screen.findByTestId("overview-live-Music");
+    let release: () => void = () => {};
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (!String(input).includes("overview=1") && init?.method !== "POST") await pending;
+      return base(input, init);
+    });
+    fireEvent.click(live);
+    expect(screen.queryByText("Country")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    release();
+    await screen.findByText("Country");
+  });
+});

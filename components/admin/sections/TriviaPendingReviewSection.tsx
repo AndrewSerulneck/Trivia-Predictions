@@ -21,7 +21,8 @@ export const TriviaPendingReviewSection = () => {
   const [game, setGame] = useState<Game>("live");
   const [oneAtATime, setOneAtATime] = useState(false);
   const [totals, setTotals] = useState<Totals>({ live: null, speed: null });
-  // Lists remount (fresh read) after One at a time, which decides from the same queue.
+  // Lists remount (fresh read) after One at a time, which decides from the same queue; that is why the tab counts
+  // don't change while One at a time is open.
   const [listKey, setListKey] = useState(0);
   // Opens on the tab with questions, once both first counts are in; never moves after that.
   const first = useRef<Totals>({ live: null, speed: null });
@@ -35,6 +36,11 @@ export const TriviaPendingReviewSection = () => {
   }, []);
   const onLive = useCallback((total: number) => onTotal("live", total), [onTotal]);
   const onSpeed = useCallback((total: number) => onTotal("speed", total), [onTotal]);
+
+  // A list reports busy while a request is in flight; One at a time waits, since switching unmounts the list mid-request.
+  const [busy, setBusy] = useState<Record<Game, boolean>>({ live: false, speed: false });
+  const onLiveBusy = useCallback((value: boolean) => setBusy((prev) => ({ ...prev, live: value })), []);
+  const onSpeedBusy = useCallback((value: boolean) => setBusy((prev) => ({ ...prev, speed: value })), []);
 
   const toggleOneAtATime = () => {
     if (oneAtATime) setListKey((prev) => prev + 1);
@@ -62,8 +68,8 @@ export const TriviaPendingReviewSection = () => {
             </button>
           );
         })}
-        <button type="button" aria-pressed={oneAtATime} onClick={toggleOneAtATime}
-          className={`ml-auto rounded-lg px-3 py-1.5 text-sm font-medium ${
+        <button type="button" aria-pressed={oneAtATime} disabled={busy.live || busy.speed} onClick={toggleOneAtATime}
+          className={`ml-auto rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
             oneAtATime ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
           }`}>
           One at a time
@@ -74,8 +80,8 @@ export const TriviaPendingReviewSection = () => {
         game === "speed" ? <SpeedTriviaQuickReview /> : <LiveTriviaQuickReview />
       ) : (
         <>
-          <div className={game === "live" ? "" : "hidden"}><LiveReviewList key={`live-${listKey}`} onTotal={onLive} /></div>
-          <div className={game === "speed" ? "" : "hidden"}><SpeedReviewList key={`speed-${listKey}`} onTotal={onSpeed} /></div>
+          <div className={game === "live" ? "" : "hidden"}><LiveReviewList key={`live-${listKey}`} onTotal={onLive} onBusy={onLiveBusy} /></div>
+          <div className={game === "speed" ? "" : "hidden"}><SpeedReviewList key={`speed-${listKey}`} onTotal={onSpeed} onBusy={onSpeedBusy} /></div>
         </>
       )}
     </div>

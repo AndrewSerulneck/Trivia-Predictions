@@ -21,7 +21,7 @@ const postJson = async <T,>(body: unknown): Promise<T> => {
   return payload;
 };
 
-export const LiveReviewList = ({ onTotal }: { onTotal: (total: number) => void }) => {
+export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) => void; onBusy?: (busy: boolean) => void }) => {
   const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [items, setItems] = useState<LiveReviewItem[]>([]);
@@ -37,6 +37,10 @@ export const LiveReviewList = ({ onTotal }: { onTotal: (total: number) => void }
   const [prUrl, setPrUrl] = useState("");
   const [whyOpen, setWhyOpen] = useState<Record<string, boolean>>({});
   const seq = useRef(0);
+
+  useEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
 
   const reload = useCallback(async () => {
     const mine = ++seq.current;

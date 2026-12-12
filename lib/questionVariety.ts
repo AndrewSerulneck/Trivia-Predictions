@@ -2,6 +2,7 @@ import "server-only";
 import draftMap from "@/data/question-variety/draft-map.json";
 import { CURRENT_EVENTS, CURRENT_EVENTS_ERA, eraSetFor, isGame, validateNewArea, writingMonths } from "@/lib/question-variety/map.cjs";
 import type { DraftMap } from "@/lib/question-variety/map.cjs";
+import { appliesTo } from "@/lib/questionVarietyCells";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { TRIVIA_CATEGORIES } from "@/lib/triviaCategories";
 import type { VarietyArea, VarietyCategories, VarietyGame, VarietyOverview, VarietyOverviewCategory, VarietyReport } from "@/types/questionVariety";
@@ -59,8 +60,11 @@ export const readVarietyReport = async (game: VarietyGame, category: string): Pr
   };
 };
 
-/** Per-category totals from a report: the overview and the drill-down can't disagree. */
-export const summarizeReport = (report: VarietyReport): VarietyOverviewCategory => ({
+/**
+ * Per-category totals from a report. An area's total sums the shown columns where the area applies, the same rule as
+ * the table's row total, so the overview and the drill-down agree (months that have aged out of Current Events don't count).
+ */
+export const summarizeReport = (report: VarietyReport, columns: string[]): VarietyOverviewCategory => ({
   category: report.category,
   tagged: report.tagged,
   unmapped: report.unmapped,
@@ -69,7 +73,7 @@ export const summarizeReport = (report: VarietyReport): VarietyOverviewCategory 
     id: area.id,
     name: area.name,
     active: area.active,
-    total: Object.values(area.counts).reduce((sum, count) => sum + count, 0),
+    total: columns.reduce((sum, era) => sum + (appliesTo(area.eras, era) ? area.counts[era] ?? 0 : 0), 0),
   })),
 });
 
@@ -79,7 +83,7 @@ export const readVarietyOverview = async (): Promise<VarietyOverview> => {
   const entries = await Promise.all(
     games.map(async (game) => {
       const reports = await Promise.all(VARIETY_CATEGORIES[game].map((category) => readVarietyReport(game, category)));
-      return [game, reports.map(summarizeReport)] as const;
+      return [game, reports.map((report) => summarizeReport(report, columnsFor(report.category, report.eraSet)))] as const;
     }),
   );
   return Object.fromEntries(entries) as VarietyOverview;

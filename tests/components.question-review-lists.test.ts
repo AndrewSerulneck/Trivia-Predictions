@@ -136,4 +136,51 @@ describe("Question Review lists", () => {
     const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
     expect(row.textContent).toContain("Needs a look.");
   });
+
+  it("keeps 250 selected Speed rows in batches of 200 and 50", async () => {
+    live = [];
+    speed = Array.from({ length: 250 }, (_, index) => ({ ...speedItem, id: `95000000-0000-4000-8000-${String(index).padStart(12, "0")}` }));
+    render(createElement(TriviaPendingReviewSection));
+    const first = await screen.findByTestId(`speed-row-${speed[0].id}`);
+    fireEvent.click(within(first.closest("table")!).getByRole("checkbox", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep selected (250)" }));
+    await waitFor(() => expect(posts("/api/admin/trivia/quick-review")).toHaveLength(2));
+    expect(posts("/api/admin/trivia/quick-review").map((body) => body.rows.length)).toEqual([200, 50]);
+  });
+
+  it("reloads after a changed outcome", async () => {
+    live = [];
+    const base = request.getMockImplementation()!;
+    request.mockImplementation(async (url, init) => {
+      if (String(url).startsWith("/api/admin/trivia/quick-review") && init?.method === "POST" && JSON.parse(String(init.body)).action === "keep") {
+        return json({ ok: true, rows: [{ id: SPEED_ID, outcome: "changed" }] });
+      }
+      return base(url, init);
+    });
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    const gets = () => request.mock.calls.filter(([u, i]) => String(u).startsWith("/api/admin/trivia/quick-review") && !i?.method).length;
+    const before = gets();
+    fireEvent.click(within(row).getByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(gets()).toBe(before + 1));
+    expect(await screen.findByText("Some changed since they loaded. Check them and keep again.")).toBeTruthy();
+  });
+
+  it("disables One at a time while a list is busy", async () => {
+    live = [];
+    const base = request.getMockImplementation()!;
+    let release: () => void = () => {};
+    request.mockImplementation(async (url, init) => {
+      if (String(url).startsWith("/api/admin/trivia/quick-review") && init?.method === "POST") {
+        await new Promise<void>((resolve) => { release = resolve; });
+      }
+      return base(url, init);
+    });
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    fireEvent.click(within(row).getByRole("button", { name: "Keep" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "One at a time" }) as HTMLButtonElement).disabled).toBe(true));
+    release();
+    await waitFor(() => expect((screen.getByRole("button", { name: "One at a time" }) as HTMLButtonElement).disabled).toBe(false));
+  });
 });

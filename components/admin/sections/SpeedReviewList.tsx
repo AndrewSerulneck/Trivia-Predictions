@@ -14,6 +14,7 @@ import type { QuickReviewItem, QuickReviewKeepOutcome } from "@/types/speedTrivi
 
 const ENDPOINT = "/api/admin/trivia/quick-review";
 const PAGE_SIZE = 50; // QUICK_REVIEW_PAGE_LIMIT on the server
+const BATCH = 200; // QUICK_REVIEW_BATCH_LIMIT on the server (server-only, so not imported)
 
 type Draft = { id: string; question: string; options: string[]; correctAnswer: number };
 
@@ -24,7 +25,7 @@ const postJson = async <T,>(body: unknown): Promise<T> => {
   return payload;
 };
 
-export const SpeedReviewList = ({ onTotal }: { onTotal: (total: number) => void }) => {
+export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) => void; onBusy?: (busy: boolean) => void }) => {
   const [category, setCategory] = useState("");
   const [items, setItems] = useState<QuickReviewItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -38,6 +39,10 @@ export const SpeedReviewList = ({ onTotal }: { onTotal: (total: number) => void 
   const [prUrl, setPrUrl] = useState("");
   const [whyOpen, setWhyOpen] = useState<Record<string, boolean>>({});
   const seq = useRef(0);
+
+  useEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
 
   const fetchPage = useCallback(async (after: QuickReviewItem | null) => {
     const params = new URLSearchParams({ source: "all", sort: "best", view: "waiting" });
@@ -118,9 +123,20 @@ export const SpeedReviewList = ({ onTotal }: { onTotal: (total: number) => void 
     setError("");
     setNotice("");
     try {
-      const result = await postJson<{ rows: { id: string; outcome: QuickReviewKeepOutcome }[] }>({
-        action: "keep", rows: rows.map(({ id, contentHash }) => ({ id, contentHash })),
-      });
+      const results: { id: string; outcome: QuickReviewKeepOutcome }[] = [];
+      try {
+        for (let at = 0; at < rows.length; at += BATCH) {
+          const reply = await postJson<{ rows: { id: string; outcome: QuickReviewKeepOutcome }[] }>({
+            action: "keep", rows: rows.slice(at, at + BATCH).map(({ id, contentHash }) => ({ id, contentHash })),
+          });
+          results.push(...reply.rows);
+        }
+      } catch (err) {
+        // Stop at the first error; what was already decided leaves the list.
+        removeRows(results.filter((row) => ["approved", "queued", "not_pending"].includes(row.outcome)).map((row) => row.id));
+        throw err;
+      }
+      const result = { rows: results };
       const count = (outcome: QuickReviewKeepOutcome) => result.rows.filter((row) => row.outcome === outcome).length;
       // approved / queued are decided; not_pending was decided elsewhere. subject_full / untagged / changed stay waiting.
       removeRows(result.rows.filter((row) => ["approved", "queued", "not_pending"].includes(row.outcome)).map((row) => row.id));
@@ -130,13 +146,16 @@ export const SpeedReviewList = ({ onTotal }: { onTotal: (total: number) => void 
       if (count("untagged")) parts.push(`${count("untagged").toLocaleString()} couldn't tag.`);
       if (count("not_pending")) parts.push(`${count("not_pending").toLocaleString()} already decided.`);
       setNotice(parts.join(" "));
-      if (count("changed")) setError("Some changed since they loaded. Reload and try again.");
+      if (count("changed")) {
+        await reload();
+        setError("Some changed since they loaded. Check them and keep again.");
+      }
     } catch (err) {
       setError(getErrorMessage(err, "Keep failed."));
     } finally {
       setBusy(false);
     }
-  }, [busy, loading, draft, removeRows]);
+  }, [busy, loading, draft, removeRows, reload]);
 
   const reject = useCallback(async (rows: QuickReviewItem[]) => {
     if (rows.length === 0 || busy || loading || draft) return;
@@ -145,7 +164,16 @@ export const SpeedReviewList = ({ onTotal }: { onTotal: (total: number) => void 
     setNotice("");
     try {
       const ids = rows.map((row) => row.id);
-      const { rejected } = await postJson<{ rejected: string[] }>({ action: "reject", ids, reason: "quality" });
+      const rejected: string[] = [];
+      try {
+        for (let at = 0; at < ids.length; at += BATCH) {
+          const reply = await postJson<{ rejected: string[] }>({ action: "reject", ids: ids.slice(at, at + BATCH), reason: "quality" });
+          rejected.push(...reply.rejected);
+        }
+      } catch (err) {
+        removeRows(rejected);
+        throw err;
+      }
       removeRows(ids);
       setNotice(rejected.length === ids.length ? `Rejected ${rejected.length.toLocaleString()}.`
         : `Rejected ${rejected.length.toLocaleString()}. ${(ids.length - rejected.length).toLocaleString()} already decided.`);
