@@ -59,6 +59,7 @@
     "crowd-sourced:survey-export": "node --env-file=.env.local --conditions react-server --import tsx scripts/crowd-sourced-survey-export.cjs",
     "test:crowd-survey-sql": "node scripts/test-crowd-survey-sql.cjs",
     "crowd-sourced:judge-gate": "node --env-file=.env.local --import tsx scripts/crowd-sourced-judge-gate.cjs",
+    "live-trivia:judge-gate": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-judge-gate.cjs",
     "crowd-sourced:test-channels": "node --env-file=.env.local scripts/test-crowd-sourced-channels.cjs",
     "test:crowd-sourced-sql": "node scripts/test-crowd-sourced-sql.cjs",
     "test:catchphrase-sql": "node scripts/test-catchphrase-sql.cjs",
