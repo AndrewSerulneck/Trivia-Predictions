@@ -115,7 +115,7 @@ Sept 1, about 6 were actually right.
 | CR-B.2 (done) | Writer: stable weighted category pick; one review cap per night across catch-up runs | B | Opus 5.5 / medium | Question pipeline logic, well specified with tests |
 | CR-B.3 (done) | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
 | CR-B.4 (done) | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
-| CR-B.5 | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
+| CR-B.5 (done) | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
 | 9 | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
@@ -579,7 +579,9 @@ out around 2026-12-24, so this ships with Batch B as soon as it is proven. Read 
 7. After Ship-B: report daily for the first week (asked, kept, published, Garden State unseen per category) and stop
    to tell Andrew if unseen keeps falling.
 
-### CR-B.5 — Admin Trivia Questions → Live reads the database (Batch B)
+### CR-B.5 — Admin Trivia Questions → Live reads the database (Batch B) — DONE 2026-12-12 (local commit; handoff `_CR-B.5_HANDOFF.md`)
+
+**Done:** the Live list already read `trivia_questions` (active, paged, filtered in the query; the bundle is only an error fallback). The gap was the category list (no `status = active`, unordered paging): fixed in `listDistinctTriviaCategories`, comment added, test in `tests/admin.trivia-deletion.test.ts` (fails without the fix). The reader list in `scripts/vercel-ignore-build.cjs` already names this path.
 
 Fixes F12. Read `lib/admin.ts` (~3846–4360: `readAllLiveTriviaFiles`, `listAllLiveTriviaCategories`,
 `listAdminLiveTriviaQuestionsFromFiles`) and `app/api/admin/route.ts:150-215`.
