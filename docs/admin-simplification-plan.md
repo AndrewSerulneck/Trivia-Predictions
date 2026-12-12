@@ -4,7 +4,8 @@
 `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. B (Phases 5–7, CR-B.1–CR-B.5): PR #91 merged as `43d5aec0`, CI green,
 writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
-Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phase 8 in progress.** D12: Andrew approves every question.
+Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phase 8 done** (local commit, unpushed; handoff
+`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`). Next Phase 9. D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -109,7 +110,7 @@ Sept 1, about 6 were actually right.
 | CR-B.4 (done) | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
 | CR-B.5 (done) | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
-| 8 | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
+| 8 (done) | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
 | 9 | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
 | CR-C | Code review of 8–9 | C | Opus 5.5 / high | Approval paths |
 | Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
@@ -586,7 +587,15 @@ Fixes F12. Read `lib/admin.ts` (~3846–4360: `readAllLiveTriviaFiles`, `listAll
 3. Leave the file update/delete fallbacks (local-only) but say so in a comment; update `scripts/vercel-ignore-build.cjs`'s
    reader list. Proof as CR-B.1. Handoff `_CR-B.5_HANDOFF.md`.
 
-### Phase 8 — Question Review: one list per game (Batch C)
+### Phase 8 — Question Review: one list per game (Batch C) — DONE 2026-12-12 (local commit; handoff `_PHASE_8_HANDOFF.md`)
+
+**Done:** `TriviaPendingReviewSection.tsx` is now the tabs + "One at a time" shell over `LiveReviewList.tsx` and
+`SpeedReviewList.tsx`. Live bulk Keep / Reject = new `liveDecideMany` (one update, `pending_review` only, ≤ 200) behind
+`ids` on the existing `/api/admin/trivia/live-review` POST. Speed uses the Quick Review route's `keep` / `reject`
+(RPCs). Removed: the old lists, the Speed "Add To Live Export List" (route `convert-live-export`, `lib/liveTriviaExport.ts`;
+Speed Quick Review's L replaced it in 4e). Kept for CR-C to judge: the paid streaming approve client
+(`lib/triviaBulkAction.ts`) and its `/api/admin/trivia/questions` POST path now have no UI caller.
+
 
 Goal: see and approve every waiting question with Quick Review off (D4).
 
@@ -743,5 +752,9 @@ Phase 1 wrote these; later phases add theirs.
   triggers a Vercel build.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
+- Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
+  `speed_trivia_review_queue` (view `waiting`). Decisions only through `liveDecide` / `liveDecideMany` and the Quick
+  Review RPCs, never a plain `trivia_questions` status update; nothing keeps a question without Andrew's click (D12).
+  "One at a time" is Quick Review over the same queue. Pinned by `tests/components.question-review-lists.test.ts`.
 - Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or
   dropping. Tranche is set server-side (`surveyQuestions.ts`). Agents use `npm run crowd-sourced:survey-status`.

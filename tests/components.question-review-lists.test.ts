@@ -1,0 +1,108 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { TriviaPendingReviewSection } from "@/components/admin/sections/TriviaPendingReviewSection";
+
+// Question Review (docs/admin-simplification-plan.md Phase 8, D4): with One at a time off, each game lists its real
+// queue. Live = question_candidates via /api/admin/trivia/live-review (it was always empty: the old list read
+// trivia_questions); Speed = speed_trivia_review_queue via /api/admin/trivia/quick-review. Decisions go through those
+// routes' Keep / Reject, never a plain status update.
+
+const LIVE_ID = "85000000-0000-4000-8000-000000000001";
+const SPEED_ID = "95000000-0000-4000-8000-000000000001";
+const HASH = "a".repeat(64);
+
+const liveItem = {
+  id: LIVE_ID, question: "Which band recorded Bohemian Rhapsody?", answer: "Queen", acceptableAnswers: ["Queen band"],
+  category: "Music", difficulty: "easy", area: null, era: null, sourceUrl: null, whyTrue: null, source: "chatgpt",
+  createdAt: "2026-12-12T01:00:00Z", audience: { score: 5, familiar: 5, fun: 4, estCorrect: 70, flags: [] },
+  possibleRepeat: null, edited: false, fromSpeed: null, overStarCap: false,
+};
+const speedItem = {
+  id: SPEED_ID, question: "Which planet is called the Red Planet?", options: ["Mars", "Venus", "Jupiter", "Saturn"], correctAnswer: 0,
+  category: "Science", difficulty: "easy", createdAt: "2026-12-12T01:00:00Z", recent: true, source: "chatgpt", contentHash: HASH, audience: null,
+};
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+let request: ReturnType<typeof vi.fn<typeof fetch>>;
+let live: (typeof liveItem)[];
+let speed: (typeof speedItem)[];
+const posts = (path: string) => request.mock.calls
+  .filter(([url, init]) => String(url).startsWith(path) && init?.method === "POST")
+  .map(([, init]) => JSON.parse(String(init?.body)));
+
+beforeEach(() => {
+  live = [liveItem];
+  speed = [speedItem];
+  request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
+    const path = String(url);
+    if (path.startsWith("/api/admin/trivia/live-review")) {
+      if (init?.method === "POST") return json({ ok: true, decidedIds: JSON.parse(String(init.body)).ids });
+      return json({ ok: true, items: live, total: live.length, kept: 3, categories: ["Music"], waiting: { waiting: 0, prUrl: "" } });
+    }
+    if (path.startsWith("/api/admin/trivia/quick-review")) {
+      if (init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        if (body.action === "keep") return json({ ok: true, rows: body.rows.map((row: { id: string }) => ({ id: row.id, outcome: "queued" })) });
+        return json({ ok: true, rejected: body.ids });
+      }
+      return json({ ok: true, items: speed, total: speed.length, counts: { queued: 0, needsLook: 0, repeats: 0 } });
+    }
+    return json({ ok: false, error: `unexpected ${path}` });
+  });
+  vi.stubGlobal("fetch", request);
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+describe("Question Review lists", () => {
+  it("lists a waiting Live candidate with One at a time off, and keeps the selected through the Live route", async () => {
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`live-row-${LIVE_ID}`);
+    expect(row.textContent).toContain("Which band recorded Bohemian Rhapsody?");
+    expect(row.textContent).toContain("Queen");
+    expect(row.textContent).toContain("Also accept: Queen band");
+    expect(screen.getByRole("button", { name: "Publish (3)" })).toBeTruthy();
+    // Tab counts come from the real queues.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Live/ }).textContent).toBe("Live1"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Speed/ }).textContent).toBe("Speed1"));
+
+    fireEvent.click(within(row).getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Keep selected (1)" }));
+    await waitFor(() => expect(screen.queryByTestId(`live-row-${LIVE_ID}`)).toBeNull());
+    expect(posts("/api/admin/trivia/live-review")).toEqual([{ action: "keep", ids: [LIVE_ID] }]);
+    expect(screen.getByRole("button", { name: "Publish (4)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Live/ }).textContent).toBe("Live0");
+  });
+
+  it("opens on Speed when only Speed has questions, and decides through the Quick Review RPC route", async () => {
+    live = [];
+    render(createElement(TriviaPendingReviewSection));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Speed/ }).getAttribute("aria-pressed")).toBe("true"));
+    const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    expect(row.textContent).toContain("✓ Mars");
+
+    fireEvent.click(within(row).getByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(screen.queryByTestId(`speed-row-${SPEED_ID}`)).toBeNull());
+    expect(posts("/api/admin/trivia/quick-review")).toEqual([{ action: "keep", rows: [{ id: SPEED_ID, contentHash: HASH }] }]);
+    // No plain status write: nothing posts to the old trivia_questions bulk route.
+    expect(request.mock.calls.some(([url]) => String(url).startsWith("/api/admin/trivia/questions"))).toBe(false);
+  });
+
+  it("rejects a Speed row as a quality reject", async () => {
+    live = [];
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`speed-row-${SPEED_ID}`);
+    fireEvent.click(within(row).getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(screen.queryByTestId(`speed-row-${SPEED_ID}`)).toBeNull());
+    expect(posts("/api/admin/trivia/quick-review")).toEqual([{ action: "reject", ids: [SPEED_ID], reason: "quality" }]);
+  });
+
+  it("One at a time shows Quick Review over the same queue", async () => {
+    render(createElement(TriviaPendingReviewSection));
+    await screen.findByTestId(`live-row-${LIVE_ID}`);
+    fireEvent.click(screen.getByRole("button", { name: "One at a time" }));
+    expect(await screen.findByTestId("live-review-card")).toBeTruthy();
+    expect(screen.queryByTestId(`live-row-${LIVE_ID}`)).toBeNull();
+  });
+});

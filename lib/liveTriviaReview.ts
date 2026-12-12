@@ -135,6 +135,19 @@ const transition = async (id: string, from: string[], fields: Record<string, unk
 export const liveDecide = (id: string, decision: "keep" | "reject") =>
   transition(id, ["pending_review"], { status: decision, decided_at: new Date().toISOString() });
 
+/** Question Review list (admin-simplification Phase 8): at most this many ids per Keep / Reject selected. */
+export const LIVE_DECIDE_MANY_LIMIT = LIVE_REVIEW_LIMIT;
+
+/** Keep or reject several waiting candidates in one update. Returns the ids decided; the rest were no longer waiting. */
+export const liveDecideMany = async (ids: string[], decision: "keep" | "reject"): Promise<string[]> => {
+  if (ids.length < 1 || ids.length > LIVE_DECIDE_MANY_LIMIT) throw new LiveReviewError("invalid", "Invalid request.");
+  const { data, error } = await admin().from("question_candidates")
+    .update({ status: decision, decided_at: new Date().toISOString() })
+    .in("id", ids).eq("game", "live").in("status", ["pending_review"]).select("id");
+  if (error) throw new LiveReviewError("unavailable", "Couldn't save. Try again.", 503);
+  return ((data ?? []) as { id: string }[]).map((row) => row.id);
+};
+
 /**
  * Undo a keep or reject: back to waiting. A candidate already claimed or published can't be undone, nor one whose PR
  * waits on GitHub (pr_open); once that PR is closed, the PR check returns it to keep and Undo works.
