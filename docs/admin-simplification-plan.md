@@ -2,7 +2,7 @@
 
 **Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
 `dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
-look. Batch B (`feat/live-trivia-supply`) started: Phase 5 in progress. D12 changed 2026-12-11: no auto-approve; Andrew
+look. Batch B (`feat/live-trivia-supply`): Phase 5 done locally (unpushed; handoff `docs/admin-simplification-plan_PHASE_5_HANDOFF.md`); next Phase 6. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -92,7 +92,7 @@ Sept 1, about 6 were actually right.
 | CR-A.2 | Batch A tidy-up (dead code, comments, Cancel button, tranche fallback, arrow functions) | A | Sonnet 5.5 / low | Mechanical, no data or API change |
 | CR-A.3 | Admin Delete uses the player self-delete RPC | A | Opus 5.5 / high | Data deletion path near `auth.users`; needs Andrew's answer first |
 | Ship-A (done) | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
-| 5 | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
+| 5 (done) | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
 | 6 | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
 | 7 | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
 | CR-B | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
@@ -296,7 +296,7 @@ no `users` row); `deletePlayerAccountByAccount` in `lib/playerAccountDeletion.ts
 Push, one PR, `gh pr checks <n> --watch`, merge. Read-only production check: `/admin` menu matches D9/D10; Players → All
 venues total ≈ accounts count (276 on 2026-12-11); Crowd Survey opens on the list. Report to Andrew.
 
-### Phase 5 — Runway numbers, Inventory page, alert (Batch B)
+### Phase 5 — Runway numbers, Inventory page, alert (Batch B) — DONE 2026-12-11 (local commit; handoff `_PHASE_5_HANDOFF.md`)
 
 Goal: answer "will any venue see a repeat soon?" at a glance (D11).
 
