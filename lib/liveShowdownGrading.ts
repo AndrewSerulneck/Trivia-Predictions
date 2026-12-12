@@ -339,6 +339,14 @@ function extractNumericPart(normalized: string): string | null {
   return match ? (match[1] ?? null) : null;
 }
 
+// Two numbers agree when equal, or when one is a four-digit year and the other its two-digit shorthand ("72" ↔ "1972").
+function numbersAgree(left: string, right: string): boolean {
+  if (left === right) return true;
+  if (left.length === 4 && right.length === 2) return left.slice(-2) === right;
+  if (right.length === 4 && left.length === 2) return right.slice(-2) === left;
+  return false;
+}
+
 // Checks whether two words represent the same root. Tries exact match, singularization,
 // and plain -s stripping. The plain -s strip handles cases like "noses" → "nose" where
 // singularize() would incorrectly give "nos" due to its -es rule.
@@ -467,6 +475,8 @@ function isSimilarShortAnswer(left: string, right: string): boolean {
   if (arePluralizationVariants(left, right)) return true;
 
   const maxLen = Math.max(left.length, right.length);
+  // F-D1: a 1–2 character answer (chemical symbols, initials) is a different answer when one letter is off.
+  if (maxLen <= 2) return false;
   const distance = damerauLevenshteinDistance(left, right);
   const similarity = 1 - distance / maxLen;
 
@@ -609,6 +619,13 @@ function evaluateWriteInAnswerAgainstTarget(userSubmitted: string, correctTarget
   // for "1972 Dolphins" while still allowing exact stored variants like
   // "72 Dolphins" or subset matches such as "2016 Warriors".
   if (!submittedContainsRequiredYear(normalizedSubmitted, normalizedTarget)) {
+    return fail();
+  }
+
+  // 8c. F-D1: when both sides hold a number, the numbers must agree. Without this the fuzzy rules
+  //     below paid "5 minutes" for "10 minutes" and "1973 Dolphins" for "1972 Dolphins".
+  const submittedNumber = extractNumericPart(normalizedSubmitted);
+  if (targetNumeric !== null && submittedNumber !== null && !numbersAgree(submittedNumber, targetNumeric)) {
     return fail();
   }
 

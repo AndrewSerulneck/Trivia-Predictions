@@ -103,4 +103,32 @@ describe("live showdown acceptable answers", () => {
     expect(evaluation.normalizedSubmitted).toBe("70 sixers");
     expect(evaluation.checkedTargets[0]?.normalizedTarget).toBe("76ers");
   });
+
+  // F-D1 (Phase 10.1): the fuzzy rule paid points for a different number and for a 2-letter near miss.
+  it("never credits a different number, even with the same words", () => {
+    expect(gradeWriteInAnswer("5 minutes", "10 minutes")).toBe(false);
+    expect(gradeWriteInAnswer("1973 Dolphins", "1972 Dolphins")).toBe(false);
+    expect(gradeWriteInAnswer("Apollo 13", "Apollo 11")).toBe(false);
+    expect(gradeWriteInAnswer("Magnificent Eight", "The Magnificent Seven")).toBe(false);
+  });
+
+  it("needs an exact match for a 1–2 character answer", () => {
+    expect(gradeWriteInAnswer("Sa", "Sn")).toBe(false);
+    expect(gradeWriteInAnswer("Tn", "Sn")).toBe(false);
+    expect(gradeWriteInAnswer("Sn", "Sn")).toBe(true);
+    expect(gradeWriteInAnswer("sn", "Sn")).toBe(true);
+  });
+
+  it("still forgives typos and keeps number shorthands after the F-D1 fix", () => {
+    expect(gradeWriteInAnswer("Siene", "Seine")).toBe(true);
+    expect(gradeWriteInAnswer("Sues canal", "Suez Canal")).toBe(true);
+    expect(gradeWriteInAnswer("Stephen Spielberg", "Steven Spielberg")).toBe(true);
+    expect(gradeWriteInAnswer("Palendrome", "Palindrome")).toBe(true);
+    expect(gradeWriteInAnswer("10", "10 minutes")).toBe(true);
+    expect(gradeWriteInAnswer("10 minuts", "10 minutes")).toBe(true);
+    expect(gradeWriteInAnswer("Mohammad Ali", "Muhammad Ali")).toBe(true);
+    expect(gradeWriteInAnswer("72 Dolphins", "1972 Dolphins")).toBe(true);
+    expect(gradeWriteInAnswer("1972 Dolfins", "1972 Dolphins")).toBe(true);
+    expect(gradeWriteInAnswer("Oceans Eleven", "Ocean's 11")).toBe(true);
+  });
 });

@@ -8,9 +8,9 @@ Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B'
 deploy succeeded; handoff `docs/admin-simplification-plan_SHIP-C_HANDOFF.md`. Signed-in look at Question Review,
 Variety and Crowd Survey still needs Andrew. D12: Andrew approves every question.
 **Batch D (branch `feat/admin-grading-gate`, local, unpushed):** Phase 10 DONE 2026-12-12: the grading gate PASSED on
-`gpt-6.1-sol` (D18); handoff `docs/admin-simplification-plan_PHASE_10_HANDOFF.md`. **Wrong points found:** the Live
-grader's fuzzy rule has paid points for 3 wrong answers since Sept 1 (F-D1); fix is Phase 10.1, awaiting Andrew's OK.
-Next: Phase 11 (answer-key audit).
+`gpt-6.1-sol` (D18); handoff `docs/admin-simplification-plan_PHASE_10_HANDOFF.md`. Phase 10.1 DONE 2026-12-12 (F-D1:
+no credit for a different number or a 1–2 letter near miss; unpushed); handoff
+`docs/admin-simplification-plan_PHASE_10.1_HANDOFF.md`. Next: Phase 11 (answer-key audit).
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -126,7 +126,7 @@ Sept 1, about 6 were actually right.
 | CR-C.4 (done) | Crowd Survey page readable: white card on the admin's near-black background (Andrew, 2026-12-12) | C | Opus 5.5 / low | One className and a test; asked for before Ship-C |
 | Ship-C (done) | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 (done) | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
-| 10.1 | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) — **awaiting Andrew's OK** | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
+| 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
@@ -755,7 +755,7 @@ Branch `feat/admin-content-pages`.
 |---|---|---|---|---|---|---|---|
 | F-D1 | The fuzzy rule pays points for a different number with the same unit, and for a different 2-letter answer one letter off | `lib/liveShowdownGrading.ts:628` (`isSimilarShortAnswer`, :464; rule 7 lets differing numbers fall through, :587) | pre-existing | high (wrong points, live) | "5 minutes" for key "10 minutes" (distance 2, similarity 0.8) and "Sa"/"Tn" for "Sn" (length ≤ 4, distance 1) were marked right and paid; 3 of the 13 fuzzy-only accepts since Sep 1 | Fail when both sides hold a number and the numbers differ (before rules 9–10); a target of ≤ 2 characters needs an exact match | 10.1 |
 
-### Phase 10.1 — Fuzzy rule: no credit for a different number or a 2-letter near miss (Batch D) — awaiting Andrew's OK
+### Phase 10.1 — Fuzzy rule: no credit for a different number or a 2-letter near miss (Batch D) — DONE 2026-12-12
 
 Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
 
