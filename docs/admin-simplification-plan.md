@@ -13,7 +13,8 @@ no credit for a different number or a 1–2 letter near miss; unpushed); handoff
 `docs/admin-simplification-plan_PHASE_10.1_HANDOFF.md`. Phase 11 DONE 2026-12-12: 509 answer forms added to 459 Live
 questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on Andrew in
 `docs/live-trivia-answer-audit-2026-12.md`. Phase 11.1 DONE (F-D2, F-D3, grader). Crowd Survey admin fix LIVE
-(migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Next: Phase 12.
+(migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Phases 11.2–11.4 added
+2026-12-12 to fix the flagged questions (picture check, fact-checked fix list, apply what Andrew approves). Next: Phase 12.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -132,6 +133,9 @@ Sept 1, about 6 were actually right.
 | 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
 | 11 (done) | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
+| 11.2 | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
+| 11.3 | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
+| 11.4 | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
@@ -167,7 +171,8 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   most one production build a week, and zero if Phase 7 shows Publish-only changes can skip the build. Andrew's time:
   ~40 Live candidates a night to review instead of 24 (D12). The runway reads
   ≤ ~6k rows per admin page load, admin-only.
-- **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); runtime: ~30 wrong Live answers a month today, so under $0.10/month
+- **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); picture check ~$1.30 (cap $3,
+  Phase 11.2) and fix list ~$12 (cap $15, web search, Phase 11.3), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
   **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
   `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
@@ -815,6 +820,113 @@ Found while building Phase 11 (its screens use the grader). Andrew, 2026-12-12: 
 3. Checked on 300 graded real answers since Sep 1 (old grader vs new, read-only): 0 change. Past answers are not
    re-scored (D15).
 
+### Questions flagged by Phase 11: what they really are (counted 2026-12-12 from the ledger)
+
+Phase 11 changed no question it flagged. Andrew, 2026-12-12: "We need to address those bad questions/answers."
+Phases 11.2–11.4 do that. The flags break down like this (`data/live-trivia/answer-audit-2026-12.jsonl`, `propose` rows):
+
+| Flag | Count | What they are |
+|---|---|---|
+| Stored answer wrong | 114 | All text questions. Television 29, Sports 21, Geography 18, Music 14, Art/Lit 10, History 10, Science 7, Movies 5. Mix of a wrong key (Toni Morrison as "first African woman" Nobel winner: Nadine Gordimer), a false detail in the question (Joyce "Nobel Prize-winning", Kafka "fled the Nazis", Rushdie "Pakistani") and arguable ones (Mariana Trench vs Challenger Deep). |
+| Unsure, picture question | 166 | Not doubts: the audit sent text only ("judge from the text"), so it could not see the map or painting. 327 Live questions have a picture (`imageUrl`, file under `public/`). |
+| Unsure, 2026 news | 7 | Current Events questions newer than the model's knowledge (e.g. the 2026 World Cup final). Need a web search. |
+| Unsure, other | 20 | Real doubts (e.g. `us-states-weird-island-ratio`). |
+| May have two right answers | 172 | Sports 51, Geography 22, History 21, Music 19, Science 17, Television 16, Movies 14, Art/Lit 12. Some overlap the "wrong" list (`bob-dylan-nobel-prize-literature`). |
+| Near-duplicate pairs | 29 | §8 Q2. Both of a pair can be served to one venue (seen-tracking is per slug). |
+
+### Phase 11.2 — Picture questions checked by sight (Batch D, report only)
+
+Goal: settle the 166 "unsure" picture questions, and check all 327 picture keys while at it. No JSON change: a picture
+whose key it doesn't support goes into 11.3's fix list.
+
+1. `lib/openai/responses.cjs` `callJson`: optional `images` (data URLs). With images, `input` becomes
+   `[{ role: "user", content: [{ type: "input_text", text: prompt }, ...images.map(url => ({ type: "input_image", image_url: url }))] }]`.
+   Without images the request body must stay byte-for-byte what it is today (test: same `JSON.stringify` as before;
+   the live judge and every question check use this transport). `claimFor` must price a picture: check how OpenAI
+   counts image input tokens for the model (developers.openai.com, pricing and vision pages) and reserve that much.
+   Probe one picture on `gpt-6.1-sol` first (< $0.01). If it refuses pictures, use the cheapest model in `RATES` that
+   takes them and passes a 10-picture spot check, and record it.
+2. `scripts/live-trivia-picture-audit.cjs` (`npm run live-trivia:picture-audit`; dry run free, `-- --run`, ledger
+   `data/live-trivia/picture-audit-2026-12.jsonl`, resumable; cap $3; feature `live_answer_audit`). For each Live
+   question with `imageUrl`: read the file from `public/`, send it as a data URL with the question, and ask **blind**
+   (never the key): "What is the answer?". Grade the reply with `gradeWriteInAnswer` against the official and accepted
+   answers. Match = confirmed. No match = a second call that shows the key: "Is this answer right for this picture?
+   yes / no / unsure, and why". A missing image file is its own finding (the question shows no picture to players).
+3. Report: replace the 166 picture rows of "Stored answer may be wrong" in `docs/live-trivia-answer-audit-2026-12.md`
+   with a "Picture questions" section: the confirmed count, then a table of each key the picture doesn't support
+   (slug, picture path, key, what the AI saw, why) and any missing files.
+4. Tests (fail first): `callJson` with images sends the content array; without, the old body; the blind prompt never
+   contains the key (pin it); a missing file is reported, not sent.
+5. Cost: ~327 calls at ~1–1.5k input tokens and ~100 output on sol ≈ $0.004 each ≈ $1.30, plus second calls on
+   mismatches. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Handoff `_PHASE_11.2_HANDOFF.md`.
+
+### Phase 11.3 — Fact-check the flagged questions and propose fixes (Batch D, no key change)
+
+Goal: one short list Andrew can approve in one reply, with a concrete fix for every bad question. Nothing changes in the
+JSON here (D12: Andrew approves every question; §9: Live keys change only through the audit or by Andrew).
+
+Inputs, one item per slug (merge a slug's flags): the 114 "wrong", the 27 non-picture "unsure" (20 other + 7 Current
+Events), the 172 "two right answers", and 11.2's picture mismatches. About 300 items.
+
+1. **Web search.** `callJson` gets optional `tools` (e.g. `[{ type: "web_search" }]`). Before building, read the
+   Responses API web search tool's current name, which models take it, and its per-call price (developers.openai.com),
+   and add the per-search fee to what the call reserves and records (`priceOf` covers tokens only). Without `tools`,
+   the request body stays as today (test). The model must return the URLs it relied on.
+2. `scripts/live-trivia-key-fixes.cjs` (`npm run live-trivia:key-fixes`; dry run free, `-- --run`; ledger
+   `data/live-trivia/key-fixes-2026-12.jsonl`, resumable; feature `live_answer_audit`). Run 10 items first and project
+   the cost. Expected ~$0.02 a call with search, ~600 calls ≈ $12, so the cap is **$15**. If the projection is higher,
+   stop and tell Andrew (global cost rule).
+   - **Call 1** (`gpt-6.1-sol` + web search, one question per call): question, key, category, difficulty, the audit's
+     note. Returns `verdict` (`key_right` = false alarm, `key_wrong`, `question_wrong` = a false detail in the text,
+     `ambiguous`, `unsure`), `fix` (`none`, `reword`, `answer`, `add`, `retire`), `newQuestion` / `newAnswer` /
+     `addAnswers`, `sources` (URLs; at least one for any fix), `why` (one sentence).
+     Rules in the prompt: the **smallest** fix that keeps the question playable. `reword` drops or corrects the false
+     detail and keeps the stored answer (Joyce: drop "Nobel Prize-winning"); for a two-answer question it adds a clue
+     that rules the other answer out. `answer` only when the question is sound and the key is wrong. `add` when a
+     second answer is equally right and a player could fairly type it. `retire` only when no small rewording makes it
+     fair. A reworded question keeps Live's rules: write-in, recall, widely known (CLAUDE.md "Trivia content",
+     `lib/question-variety/factRules.cjs`), same subject and difficulty, and it must not contain its answer.
+   - **Call 2** (a fresh prompt, sol + web search), independent: the original and the fixed question with its key.
+     "Is the fixed question true, fair and answered by exactly this key? yes / no, and why." Only fixes both calls
+     agree on are `proposed`. The rest are `undecided`, with both reasons.
+   - Mechanical checks on every proposal: the new text passes the import validator (`live-trivia:check` rules), does
+     not contain its answer (grader match on any word run), and each `add` form goes through `screenForm` (a form that
+     would let a shorter answer score is held, as in Phase 11).
+3. Near-duplicates (29 pairs): no AI. If §8 Q2 is answered "retire one", list each pair with the one to retire (the
+   one with the shorter key; ties: the newer slug). Otherwise leave them.
+4. Output:
+   - `data/live-trivia/key-fixes-2026-12.json`: one record per item: `{ n, slug, file, verdict, fix, before:
+     { question, answer, acceptableAnswers }, after: {…}, sources, why, status: "proposed" | "undecided" | "no-change" }`.
+   - `docs/live-trivia-key-fixes-2026-12.md`, for Andrew: counts, then numbered tables by kind, shortest first:
+     Retire, New answer, Reword (before → after), Add a second answer, Undecided (both reasons), then false alarms
+     (count and a collapsed list). He replies "all" or "all except 12, 40" (§8 Q7).
+5. Tests (fail first): record validation; a reword that contains its answer is refused; an `add` that `screenForm`
+   holds is not proposed; a fix without a source is `undecided`; the dry run makes no call.
+6. Then stop: **Awaiting Andrew's OK** on the list. Handoff `_PHASE_11.3_HANDOFF.md` names the list and the cost.
+
+### Phase 11.4 — Apply the approved fixes (Batch D, data change; waits on Andrew)
+
+1. Record Andrew's reply verbatim in `data/live-trivia/key-fixes-2026-12.json` (`approved: true`, `approvedBy`,
+   date). Apply only approved records.
+2. `scripts/live-trivia-key-fixes.cjs --apply`: in-place text edits to the entry with that slug in
+   `data/live-trivia/categories/`, as `appendAcceptableAnswers` does: change only `question`, `answer` and
+   `acceptableAnswers`, or remove the entry, then deep-equal the parsed file against the expected result (nothing else
+   moved). Reword and new answer keep the slug, so a venue that has seen the question still won't get it again. For
+   `answer`, the old answer and its accepted forms leave the key only where the record lists them. Retire = remove the
+   entry; Sync Live Trivia's prune marks the row `deleted` (`pruneOrphanedLiveShowdownQuestions`,
+   `scripts/import-trivia-questions.cjs`).
+3. Before applying any retirement: check (read-only) whether a retired slug is already seeded in a future night's
+   `trivia_session_questions`, and what the engine shows for a `deleted` question there. If it would still be asked,
+   replace it through the admin replace path (`replaceSessionQuestion`) or say so in the handoff for Andrew.
+4. For every changed key, re-grade the real answers on that slug since 2026-09-01 (read-only) and list any that flip.
+   Points are not re-scored (D15).
+5. Mark each flagged row's outcome in `docs/live-trivia-answer-audit-2026-12.md`. `npm run live-trivia:check`, tests,
+   lint, typecheck. The keys reach production when Batch D merges (Sync Live Trivia). Handoff `_PHASE_11.4_HANDOFF.md`.
+
+**Order:** 12 → 11.2 → 11.3 → (Andrew) → 11.4, then 13, all before CR-D. 11.2 and 11.3 change `callJson`, which
+Phase 12's judge uses, so they run after 12 is committed, never in parallel with it. 11.4 should land before Ship-D
+turns the judge on: the judge grades against the key, so a wrong key makes its rulings wrong too.
+
 ### Phase 12 — AI judge in Live grading (Batch D, flag off)
 
 1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
@@ -888,6 +1000,10 @@ and the share of answers judged with §5.
    official title; sol said incorrect), "Donald Trump" / "Current president, Trump" for "Who is the Commander in Chief?"
    (key "The President"; sol said correct), "victorian" for Queen Victoria (sol: correct), "Lousiana" for the
    Louisiana Purchase (sol: correct). Default: the judge's call stands.
+7. (Phase 11.3) The fix list for the questions Phase 11 flagged (about 300 after the picture check) will be numbered
+   by kind: retire, new answer, reword, add a second answer. Approve it in one reply ("all", or "all except 12, 40"),
+   or go through every row? Default: one reply; anything both checks didn't agree on is listed separately for you.
+   Each change still needs your OK (D12).
 
 ## 9. Standing rules
 
@@ -933,6 +1049,10 @@ Phase 1 wrote these; later phases add theirs.
   (a form that would let a shorter answer score, e.g. "Washington Capitals" making "Washington" count, is held). JSON
   edits are in-place text appends (`appendAcceptableAnswers`): never reorder, remove or reformat. The grader's alias rules
   compare whole answers; a word subset of only generic words never scores (`tests/lib.live-showdown-acceptable-answers.test.ts`).
+- Live question fixes (Phases 11.2–11.4): a Live question's text or official answer changes, or a question is
+  retired, only from a fix list Andrew approved (`data/live-trivia/key-fixes-*.json`, `approved: true`) or by Andrew
+  himself. A fix is proposed only when two independent checks with sources agree. Reworded and re-keyed questions keep
+  their slug.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
