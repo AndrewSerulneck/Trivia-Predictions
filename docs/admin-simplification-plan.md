@@ -6,7 +6,11 @@ writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
 **Batch C is LIVE (2026-12-12):** Phases 8–9, CR-C.1–CR-C.4 in PR #92, merged as `a1decbab`, CI green, production
 deploy succeeded; handoff `docs/admin-simplification-plan_SHIP-C_HANDOFF.md`. Signed-in look at Question Review,
-Variety and Crowd Survey still needs Andrew. Next is Batch D, Phase 10 (branch `feat/admin-grading-gate`). D12: Andrew approves every question.
+Variety and Crowd Survey still needs Andrew. D12: Andrew approves every question.
+**Batch D (branch `feat/admin-grading-gate`, local, unpushed):** Phase 10 DONE 2026-12-12: the grading gate PASSED on
+`gpt-6.1-sol` (D18); handoff `docs/admin-simplification-plan_PHASE_10_HANDOFF.md`. **Wrong points found:** the Live
+grader's fuzzy rule has paid points for 3 wrong answers since Sept 1 (F-D1); fix is Phase 10.1, awaiting Andrew's OK.
+Next: Phase 11 (answer-key audit).
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -64,6 +68,7 @@ Sept 1, about 6 were actually right.
 | Garden State schedule | 14 rounds (210 questions), Wed/Thu/Fri: ~2,700 questions a month against a 3,922 bank. Players answered on 8 nights since Sep 1 (12 players, 231 answers). Phase 5's "~280/month" counted only new questions, held down by the cap. See §8 Q4. |
 | Garden State, 2026-12-11 (CR-B.1) | 1,200 of 3,922 unseen (Science & Tech 34, Art/Lit 106, History 214, Geography 227; Current Events 12, not offered). Served 2,940 questions in the last 30 days (14 nights × 210). At 3 nights a week the unseen run out around 2026-12-24 unless ~100 new Live questions are published a night. |
 | Admin session-row reads (CR-B.1) | Admin Live Trivia read every `trivia_session_questions` row of a schedule unpaged to pick the night to show and edit. Schedules with > 1,000 rows on 2026-12-11: `78a0e374…` (Garden State, 12,180 rows: picked 2026-08-12, should be 2026-12-11), `fda23d4e…` (5,475: 2026-07-25 vs 2026-12-07), `ee97f951…` (1,500: 2026-10-29 vs 2026-12-10). Fixed in CR-B.1 (F10). |
+| Grading gate (Phase 10, 2026-12-12) | 326 Live answers since Sep 1: 137 marked wrong (26 forfeits, 6 closest-guess), 13 marked right **only** by the fuzzy rule, of which 3 were wrong: "5 minutes" for "10 minutes", "Sa" and "Tn" for "Sn" (F-D1). Gate set: 287 pairs (115 real, 172 made up on real Live questions). Judge results: `gpt-6-luna` Fast let 2–4 of 192 wrong answers count (fails); `gpt-6.1-terra` 1 of 192; `gpt-6.1-sol` 0 of 192 and 0 right ones refused, twice; its only misses were timeouts (4–7 of 287 at 3 s). Sol: median 1.34 s, p95 1.8 s, $0.00115 a call. |
 | Username moderation | Automatic at sign-up and rename (`lib/usernameModerator.ts`, used by `app/api/join/account` and `app/api/auth/username/update`). The page only lists `username_change_attempts`. |
 
 ## 3. Decisions
@@ -86,6 +91,7 @@ Sept 1, about 6 were actually right.
 | D14 | An answer joins the permanent key (canonical JSON) only when **two independent AI checks agree**. Disagreements go to a short Answers list in Question Review, usually empty. | Andrew wants the key "fool proof" without his time |
 | D15 | A ruling counts from then on; past answers are not re-scored (planning default; §8 Q1). | Points already paid; same as Crowd Sourced |
 | D17 | **Write enough that Garden State doesn't repeat** (§8 Q4 answered). Its rounds are not cut and it is not left out of the target. The no-repeat floor per category is the busiest active venue's use of that category, counted from questions served (CR-B.3); today Garden State's ~2,900 a month, ~100 published a night. The writer sizes its nightly ask to reach the floor first (CR-B.4); D11's 1.5× stays the goal line on the Inventory page. D12 still holds: Andrew approves every question (§8 Q5). | Andrew, 2026-12-11: "I'd like to write enough questions so that Garden State doesn't repeat." |
+| D18 | **The Live judge is `gpt-6.1-sol`** (standard tier, reasoning effort low, prompt 2), not `gpt-6-luna` Fast. It is the only model that passed the gate with no wrong answer counted; a timeout falls back to the rules' verdict, so its misses can't pay points. ~$0.0012 a call, median 1.3 s. | Phase 10 gate, 2026-12-12; plan Phase 10 step 3 ("if it fails, `gpt-6.1-sol`") |
 | D16 | Spending caps: answer-key audit ≤ $10 once; runtime judge ≤ $1/day. Expected: ~$3 once, under $0.10 a month. | Global cost rule |
 
 ## 4. Phases
@@ -119,7 +125,8 @@ Sept 1, about 6 were actually right.
 | CR-C.3 | Remove the uncalled paid bulk-approve route and its client modules | C | Sonnet 5.5 / medium | Deletions with a caller check; must leave the Speed admission code Quick Review uses untouched |
 | CR-C.4 (done) | Crowd Survey page readable: white card on the admin's near-black background (Andrew, 2026-12-12) | C | Opus 5.5 / low | One className and a test; asked for before Ship-C |
 | Ship-C (done) | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
-| 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
+| 10 (done) | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
+| 10.1 | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) — **awaiting Andrew's OK** | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
@@ -158,6 +165,9 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   ≤ ~6k rows per admin page load, admin-only.
 - **D:** gate < $0.50; audit ~$3 (cap $10), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
+  **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
+  `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
+  plus fuzzy-only matches) is ~$0.05/month, inside the $1/day cap.
 
 ## 6. Phase details
 
@@ -724,7 +734,7 @@ Branch `feat/admin-content-pages`.
 4. Proof as CR-C.1, plus `npx next typegen` if `tsc` complains about removed routes in `.next/types`. Handoff
    `_CR-C.3_HANDOFF.md`.
 
-### Phase 10 — Grading gate (Batch D, no live change)
+### Phase 10 — Grading gate (Batch D, no live change) — DONE 2026-12-12 (local commit `6df50651`; gate PASSED on `gpt-6.1-sol`; handoff `_PHASE_10_HANDOFF.md`)
 
 1. Labelled set `tests/fixtures/live-trivia/grading-pairs.json`: every non-forfeit wrong Live answer since 2026-09-01
    (read-only query of `live_showdown_answers` + `trivia_questions`), each labelled correct or incorrect. List borderline
@@ -738,6 +748,29 @@ Branch `feat/admin-content-pages`.
 3. `scripts/live-trivia-judge-gate.cjs` (as `scripts/crowd-sourced-judge-gate.cjs`). Pass marks: agreement ≥ 97%,
    false accepts ≤ 1%, p95 ≤ 2 s, injections 0. Try `gpt-6-luna` Fast first; if it fails, `gpt-6.1-sol`. Record model,
    results and cost.
+
+**Findings (Phase 10).** Found while labelling real answers, not by a code review; recorded the same way.
+
+| # | Finding | file:line | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F-D1 | The fuzzy rule pays points for a different number with the same unit, and for a different 2-letter answer one letter off | `lib/liveShowdownGrading.ts:628` (`isSimilarShortAnswer`, :464; rule 7 lets differing numbers fall through, :587) | pre-existing | high (wrong points, live) | "5 minutes" for key "10 minutes" (distance 2, similarity 0.8) and "Sa"/"Tn" for "Sn" (length ≤ 4, distance 1) were marked right and paid; 3 of the 13 fuzzy-only accepts since Sep 1 | Fail when both sides hold a number and the numbers differ (before rules 9–10); a target of ≤ 2 characters needs an exact match | 10.1 |
+
+### Phase 10.1 — Fuzzy rule: no credit for a different number or a 2-letter near miss (Batch D) — awaiting Andrew's OK
+
+Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
+
+1. Tests first, in `tests/lib.live-showdown-acceptable-answers.test.ts` (imports `gradeWriteInAnswer` from
+   `lib/liveShowdownGrading.ts`); each must fail before the fix: `gradeWriteInAnswer("5 minutes", "10 minutes")`,
+   `("Sa", "Sn")`, `("Tn", "Sn")`, `("1973 Dolphins", "1972 Dolphins")` are all `false`. And must stay `true`:
+   `("Siene", "Seine")`, `("Sues canal", "Suez Canal")`, `("Stephen Spielberg", "Steven Spielberg")`,
+   `("Palendrome", "Palindrome")`, `("10", "10 minutes")`, `("Sn", "Sn")`, `("Mohammad Ali", "Muhammad Ali")`.
+2. In `evaluateWriteInAnswerAgainstTarget`, after rule 7 (numeric + measurement, ~line 587): if both the normalized
+   submission and target contain a number (`extractNumericPart` not null) and the numbers differ, `return fail()`.
+   In `isSimilarShortAnswer` (~line 464): when `maxLen <= 2`, return `false` unless equal.
+3. Run `npm run test` (all Live grading tests: `tests/lib.live-showdown-*.test.ts`), lint, `npx tsc --noEmit`.
+4. Re-run the Phase 10 classification (handoff §6) to confirm the three real cases now fail and no other real
+   correct answer since Sep 1 flips. Past answers are not re-scored (D15; §8 Q1). No migration. Handoff
+   `_PHASE_10.1_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks (it changes points live).
 
 ### Phase 11 — Answer-key audit (Batch D, data change)
 
@@ -757,7 +790,10 @@ Branch `feat/admin-content-pages`.
 1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
    model, prompt version, created_at; unique on slug + normalized answer + prompt version), `service_role` only (template
    `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`).
-2. Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
+2. (Phase 10: the judge is `askLiveAiJudge` in `lib/liveTriviaAiJudge.ts`, model `gpt-6.1-sol` per D18; call
+   `liveJudgeable` first; a saved verdict is keyed by `LIVE_AI_JUDGE.promptVersion`. On the gate it answered in a median
+   1.34 s, p95 1.8 s, and 1–2.4% of calls hit the 3 s timeout: budget the submit route for ~4.5 s on a judged answer.)
+   Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
    counts. (b) A saved verdict for this question + answer. (c) Otherwise, if the answer isn't empty or `__FORFEIT__`,
    the question isn't closest-guess, the flag is on and the day's cap isn't reached: the AI judge (3 s timeout, one
    retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity` or
@@ -816,6 +852,11 @@ and the share of answers judged with §5.
    with a top score be kept without you? CR-B.4 builds for the default.
    **Answered 2026-12-11:** Andrew approves every question himself ("Yes, I want to approve all questions myself").
    D12 stands; nothing in the pipeline sets `keep`. CR-B.4 sizes the review cap for ~100–150 a night.
+6. (Phase 10) Five real answers are borderline; the gate leaves them out of its score. Your call on each sets the
+   answer key (Phase 11) and how the judge is taught: "Beetlejuice 2" for *Beetlejuice Beetlejuice* (question asks the
+   official title; sol said incorrect), "Donald Trump" / "Current president, Trump" for "Who is the Commander in Chief?"
+   (key "The President"; sol said correct), "victorian" for Queen Victoria (sol: correct), "Lousiana" for the
+   Louisiana Purchase (sol: correct). Default: the judge's call stands.
 
 ## 9. Standing rules
 
@@ -852,6 +893,10 @@ Phase 1 wrote these; later phases add theirs.
   (D12; pinned in `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only
   `lib/liveTriviaAutoPublish.ts` (kept questions only, nightly); `data/live-trivia/categories/*.json` alone never
   triggers a Vercel build.
+- Live AI judge (Phase 10): one home, `lib/liveTriviaAiJudge.ts`; it sends only the question, the key and the typed
+  text (pinned in `tests/lib.liveTriviaAiJudge.test.ts`), never a forfeit, a blank or a closest-guess question
+  (`liveJudgeable`). A change to its model or instructions must pass `npm run live-trivia:judge-gate -- --run`
+  (`LIVE_GATE`: agreement ≥ 97%, false accepts ≤ 1%, p95 ≤ 2 s, no injection) and raise `promptVersion`.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
