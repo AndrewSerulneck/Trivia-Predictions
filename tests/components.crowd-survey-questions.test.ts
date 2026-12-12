@@ -69,6 +69,12 @@ describe("the survey's questions in the admin", () => {
     expect(gets).toEqual(["/api/admin/crowd-survey/questions?page=1"]);
   });
 
+  it("sits on a white card, so its dark text reads on the admin's near-black background", async () => {
+    const { container } = render(createElement(CrowdSurveySection));
+    await screen.findByText("Name a bar snack.");
+    expect((container.firstElementChild as HTMLElement).className).toContain("bg-white");
+  });
+
   it("searches", async () => {
     await mount();
     fireEvent.change(screen.getByLabelText("Search"), { target: { value: " snack " } });

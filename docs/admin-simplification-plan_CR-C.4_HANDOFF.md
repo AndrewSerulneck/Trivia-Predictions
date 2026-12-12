@@ -1,0 +1,5 @@
+# Admin simplification — CR-C.4 handoff (Crowd Survey contrast)
+
+**For Andrew:** the Crowd Survey admin page now sits on a white card like the other admin pages, so its text is readable. Not live until Ship-C merges.
+
+**For the next agent:** Small phase. Cause: `components/admin/sections/CrowdSurveySection.tsx` rendered dark text (`text-slate-900`/`text-slate-600`) directly on the admin shell's near-black content background (`bg-[#030712]`, `components/admin/AdminShell.tsx`); the other sections wrap themselves in `rounded-xl border border-slate-200 bg-white … shadow-sm`. The section's root div now has that card. Test added in `tests/components.crowd-survey-questions.test.ts` ("sits on a white card…"), seen failing without the fix. Proof: `npm run test` (691 files passed), `npm run lint`, `npx tsc --noEmit` clean. Committed locally on `feat/admin-content-pages` with CR-C.1–C.3 and Phases 8–9 (all unpushed at commit time). Next: Ship-C — push the branch, one PR, `gh pr checks <n> --watch`, merge, live check per the plan's "CR-C and Ship-C" section, write `_SHIP-C_HANDOFF.md`.

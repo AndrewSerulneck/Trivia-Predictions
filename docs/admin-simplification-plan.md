@@ -7,7 +7,7 @@ Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B'
 Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
 `docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). **CR-C done 2026-12-12** (handoff
 `docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **approved by Andrew and done 2026-12-12** (local commits, unpushed; handoffs `_CR-C.1_HANDOFF.md`, `_CR-C.2_HANDOFF.md`, `_CR-C.3_HANDOFF.md`);
-next is Ship-C. D12: Andrew approves every question.
+CR-C.4 (Crowd Survey contrast, Andrew's ask) done 2026-12-12 (handoff `_CR-C.4_HANDOFF.md`); next is Ship-C. D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -118,6 +118,7 @@ Sept 1, about 6 were actually right.
 | CR-C.1 | Review lists show Quick Review's warnings and fact-check aids; Speed Edit keeps the right answer when an option is blanked | C | Sonnet 5.5 / medium | Well-specified UI plus a small route fix, each with a failing test first; blocks Ship-C |
 | CR-C.2 | Batch C tidy-up: Speed selection ≤ 200, reload after `changed`, One at a time while busy, Variety stale detail and matching totals | C | Sonnet 5.5 / medium | Small UI and summary fixes with tests; no data or API change |
 | CR-C.3 | Remove the uncalled paid bulk-approve route and its client modules | C | Sonnet 5.5 / medium | Deletions with a caller check; must leave the Speed admission code Quick Review uses untouched |
+| CR-C.4 (done) | Crowd Survey page readable: white card on the admin's near-black background (Andrew, 2026-12-12) | C | Opus 5.5 / low | One className and a test; asked for before Ship-C |
 | Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
@@ -696,6 +697,13 @@ Branch `feat/admin-content-pages`. Each item: write the test, see it fail, fix.
    Correct its comment. Test in `tests/api.admin.trivia-variety.test.ts`: a Current Events report with a month outside
    `writingMonths(today)` gives the same area total in the overview and the table's sum.
 6. Proof as CR-C.1. Handoff `_CR-C.2_HANDOFF.md`.
+
+### CR-C.4 — Crowd Survey contrast (Batch C) — DONE 2026-12-12 (local commit; handoff `_CR-C.4_HANDOFF.md`)
+
+Andrew: much of the Crowd Survey page's text couldn't be read. Cause: the page put dark text (`text-slate-900`/`600`)
+straight on the admin shell's `bg-[#030712]`; every other admin page wraps itself in a white card. Fix: the section's
+root gets `rounded-xl border border-slate-200 bg-white p-4 shadow-sm`
+(`components/admin/sections/CrowdSurveySection.tsx`). Test: `tests/components.crowd-survey-questions.test.ts`.
 
 ### CR-C.3 — Remove the uncalled paid bulk-approve route (Batch C) — DONE 2026-12-12 (local commit; handoff `_CR-C.3_HANDOFF.md`)
 
