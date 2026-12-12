@@ -5,7 +5,9 @@
 writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
 Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
-`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). Next CR-C. D12: Andrew approves every question.
+`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). **CR-C done 2026-12-12** (handoff
+`docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **awaiting Andrew's OK**;
+CR-C.1 should land before Ship-C. D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -112,7 +114,10 @@ Sept 1, about 6 were actually right.
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 (done) | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
 | 9 (done) | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
-| CR-C | Code review of 8–9 | C | Opus 5.5 / high | Approval paths |
+| CR-C (done) | Code review of 8–9 | C | Opus 5.5 / high | Approval paths |
+| CR-C.1 | Review lists show Quick Review's warnings and fact-check aids; Speed Edit keeps the right answer when an option is blanked | C | Sonnet 5.5 / medium | Well-specified UI plus a small route fix, each with a failing test first; blocks Ship-C |
+| CR-C.2 | Batch C tidy-up: Speed selection ≤ 200, reload after `changed`, One at a time while busy, Variety stale detail and matching totals | C | Sonnet 5.5 / medium | Small UI and summary fixes with tests; no data or API change |
+| CR-C.3 | Remove the uncalled paid bulk-approve route and its client modules | C | Sonnet 5.5 / medium | Deletions with a caller check; must leave the Speed admission code Quick Review uses untouched |
 | Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
@@ -623,6 +628,93 @@ Goal: see and approve every waiting question with Quick Review off (D4).
 ### CR-C and Ship-C (Batch C)
 
 As CR-A/Ship-A. Live check: Question Review shows Live candidates with Quick Review off; Variety totals match §2.
+
+**CR-C done 2026-12-12** (`/code-review high` over `origin/main...feat/admin-content-pages`, i.e. `bec2dcf3..453119a1`;
+handoff `docs/admin-simplification-plan_CR-C_HANDOFF.md`). Checked by hand as well: D12 holds (the lists decide only
+through `liveDecide` / `liveDecideMany` and the Quick Review RPCs; nothing sets `keep` without a click); `liveDecideMany`
+filters `game = live` and `status = pending_review`; the deleted `convert-live-export` route and `lib/liveTriviaExport.ts`
+have no caller left; the Variety overview is ~18 parallel admin-only RPC reads per open (as §5). Read-only production
+checks: every category's overview area totals equal the drill-down table's except Live Current Events (12 vs 11, F5).
+
+Dismissed: "200 ids in one `.in()` make the update URL too long" (`lib/liveTriviaReview.ts` `liveDecideMany`). A
+read-only select with the same filters and 200 and 300 random UUIDs succeeds on production; it fails only at 400.
+`LIVE_DECIDE_MANY_LIMIT` (200) stays well inside.
+
+**Findings.** All fix phases await Andrew's OK. Nothing here is a live security hole, leak, wrong points or lost picks.
+F2 is a live path to a wrong Speed answer key (pre-existing, also in Speed Quick Review's Edit), but only when Andrew
+blanks an option and saves; it is not seen to have happened.
+
+| # | Finding | file:line | Type | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | The new lists leave out the warnings and fact-check aids that One at a time shows for the same queue. Live rows lack Over star cap (`overStarCap`), Source (`sourceUrl`), why it's true (`whyTrue`) and the bar-test flags (`audience.flags`); Speed rows lack Source, `whyTrue`, flags, `note` and the Repeats match (`match`). The list is now the default view and Publish doesn't check the star cap | `components/admin/sections/LiveReviewList.tsx:212-221`, `SpeedReviewList.tsx:267-276`; compare `LiveTriviaQuickReview.tsx:296-343`, `SpeedTriviaQuickReview.tsx:512-572` | introduced (Phase 8) | important | A Live candidate is over its subject's star cap or its Current Events source is doubtful. In the list the row looks clean; Andrew ticks Select all, Keep selected, and the next Publish sends it to players. One at a time would have shown "Over star cap" and the Source link | Show, in each row's question cell, the same lines Quick Review shows (same test ids with a `-row` suffix): Over star cap, Possible repeat (Live, already shown), Repeats / note (Speed), flags with the same labels, a Source link and the `whyTrue` text (one small "Why" toggle per row, closed by default). Move each game's `FLAG_LABELS` into one shared module the Quick Review and the list both import | CR-C.1 |
+| F2 | Speed Edit sends every option, blanks included, with the original correct index. `PATCH /api/admin/trivia/questions/[id]` drops blank options (`.filter(Boolean)`) and keeps the index, so the options after a blank move up under the same index | `app/api/admin/trivia/questions/[id]/route.ts:82-95`; callers `SpeedReviewList.tsx:166`, `SpeedTriviaQuickReview.tsx:341` | pre-existing (copied into the new list) | important | Options [A, B, C, D], C correct (index 2). Andrew clears B and saves: stored [A, C, D] with `correct_answer` 2 = D. After Keep, players are marked right for D | In the route, map the index through the filter: the new index is the position of the originally-correct option among the kept ones; if that option itself is blank, 400 "The correct option can't be blank." Fix it in the route so both callers are covered; no client change needed | CR-C.1 |
+| F3 | Speed "More" adds pages of 50 without limit and Select all ticks every loaded row, but `keep` / `reject` accept at most `QUICK_REVIEW_BATCH_LIMIT` (200) | `SpeedReviewList.tsx:218-225`, `:246-247`; `lib/speedTriviaQuickReview.ts:25` | introduced (Phase 8) | nit | More ×4 (250 rows), Select all, Keep selected (250): 400 "Invalid request.", nothing kept | Send selected rows in chunks of ≤ `QUICK_REVIEW_BATCH_LIMIT`, one after another, adding up the outcomes; stop at the first error and report what was decided | CR-C.2 |
+| F4 | Opening a category from the Variety overview keeps the previous category's table, On switches and Add form on screen and clickable while the new one loads: `openCategory` sets `game` but not `category` or `data`; the switches and form are disabled only by `busy`. `load` / `loadOverview` share `loading` with no request counter | `components/admin/sections/TriviaVarietySection.tsx:119-130`, `:84-117`, `:291` | introduced (Phase 9) | nit | Open Speed "History", All categories, then a Live category: until the reply, the Speed table shows under "Live Trivia"; Add posts `{game: "live", category: "History"}` (a Live area in the wrong category if that name exists in both games). A cross-game toggle gets 404 (the server filters by game) | In `openCategory`, `setData(null)` and `setCategory(nextCategory)` before `load`; one request counter (ref) shared by `load` and `loadOverview` so only the latest reply sets state; disable the switches and the Add form while `loading` | CR-C.2 |
+| F5 | The overview's area total sums every key of `area.counts`; the table's row and grand totals sum only the shown columns where `appliesTo` holds. For Current Events the columns are `writingMonths(today)`, so months that have aged out count in the overview but not the table. The `summarizeReport` comment says they can't disagree | `lib/questionVariety.ts:62-74`; `TriviaVarietySection.tsx:283-308` | introduced (Phase 9) | nit | Production 2026-12-12: Live Current Events overview 12, table 11 | Compute the overview area total on the server with the table's rule: `columnsFor(category, eraSetForCategory(game, category))` and the same `appliesTo` (move `appliesTo` into `lib/questionVariety.ts` and import it in the component). Test: a Current Events report with an aged-out month sums the same in both | CR-C.2 |
+| F6 | When Keep returns `changed`, the list says "Reload and try again." but has no reload, and the rows keep their old content hash, so Keep fails again | `SpeedReviewList.tsx:131` | introduced (Phase 8) | nit | The writer edits a waiting question; Andrew's Keep fails every time until he changes category or reloads the page | After a `changed` outcome, call `reload()` and say "Some changed since they loaded. Check them and keep again." | CR-C.2 |
+| F7 | One at a time stays enabled while a list is busy; switching unmounts the list mid-request. Counts on the tabs don't change while in One at a time | `components/admin/sections/TriviaPendingReviewSection.tsx:38-41`, `:65-70` | introduced (Phase 8) | nit | Andrew clicks Publish, then One at a time: the Publish finishes on the server but its notice and PR link never show; he may Publish again (harmless: rows settle when the PR opens, but confusing) | Lists report busy through an `onBusy` prop; the toggle is disabled while either list is busy. Tab counts: unchanged (the lists remount with fresh counts when One at a time closes); note this in the shell comment | CR-C.2 |
+| F8 | `/api/admin/trivia/questions` (GET list and POST approve / delete / status, including the paid streaming Speed approve and a plain `trivia_questions` status update for any pool) has no caller since Phase 8; only `lib/triviaBulkAction.ts` (itself uncalled) and tests reach it. §9's Question Review rule says decisions never go through a plain status update | `app/api/admin/trivia/questions/route.ts:125-220`; `lib/triviaBulkAction.ts`, `lib/triviaReviewParser.ts`, `lib/triviaReviewApproval.ts` (`runProgressiveTriviaApproval`) | introduced (Phase 8 removed the last caller) | nit | A stale tab or script posts `approve` with Live ids: they go `active` in `trivia_questions` with no review, outside the Quick Review RPCs | Confirm no caller (grep `components lib app scripts`, the writer repo, `docs/*runbook*`); then delete `app/api/admin/trivia/questions/route.ts` (keep `[id]/` and `export-speed-json/`), `lib/triviaBulkAction.ts`, `lib/triviaReviewParser.ts`, `runProgressiveTriviaApproval` if nothing else imports it, and their tests. Keep `approveSpeedTrivia`, `openSpeedTriviaAdmission` and `lib/triviaReviewTransport.ts` (used by other routes) | CR-C.3 |
+
+### CR-C.1 — Review lists show the warnings; Speed Edit keeps the right answer (Batch C) — Awaiting Andrew's OK
+
+Branch `feat/admin-content-pages` (Ship-C waits for this phase). Read §9 "Question Review (Phase 8)" and D12 first.
+
+1. **F2 first (test must fail before the fix).** Add to the PATCH route's tests (find them with
+   `grep -rln "trivia/questions/\[id\]" tests`; if none, new `tests/api.admin.trivia-question-patch.test.ts` mocking
+   `supabaseAdmin` and `requireAdminAuth` as the other admin route tests do): Speed row, body
+   `{options: ["A", "", "C", "D"], correctAnswer: 2}` → stored `options` `["A","C","D"]`, `correct_answer` 1; body
+   `{options: ["A","B","",""], correctAnswer: 2}` → 400. Fix in `app/api/admin/trivia/questions/[id]/route.ts` (~line 82):
+   trim first, then `correct_answer` = count of non-blank options before the original index; if the original option is
+   blank, 400 "The correct option can't be blank." Keep the "at least 2" check.
+2. **F1 (test must fail before the fix).** Extend `tests/components.question-review-lists.test.ts`: a Live item with
+   `overStarCap: true`, `sourceUrl`, `whyTrue` and `audience.flags: ["obscure"]` shows "Over star cap", a Source link and
+   the flag label in list mode; a Speed item with `match` shows "Repeats: …", and with `note` (no match) shows the note.
+3. Move `FLAG_LABELS` of each game into one module (e.g. `lib/questionReviewLabels.ts`, exported per game) and import it
+   in both Quick Reviews and both lists. In each list row, under the category line, render the same lines as Quick
+   Review, same wording and colours (amber for warnings, `text-xs` slate for flags); Source as a link
+   (`rel="noopener noreferrer nofollow"`); `whyTrue` behind a small "Why" button per row, closed by default. Nothing
+   else (D1).
+4. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit locally. Handoff `_CR-C.1_HANDOFF.md`.
+
+### CR-C.2 — Batch C tidy-up (Batch C) — Awaiting Andrew's OK
+
+Branch `feat/admin-content-pages`. Each item: write the test, see it fail, fix.
+
+1. F3 `SpeedReviewList.tsx`: `keep` / `reject` send `rows` / `ids` in chunks of 200 (a local `const BATCH = 200` with a
+   comment naming `QUICK_REVIEW_BATCH_LIMIT`; `lib/speedTriviaQuickReview.ts` is `server-only`, so don't import it), in order, merging outcomes; on an error, remove what was decided and show the
+   error. Test: 250 selected → two POSTs (200, 50).
+2. F6 same file: after a `changed` outcome, `await reload()` and set the error "Some changed since they loaded. Check
+   them and keep again." Test: a `changed` reply triggers a second GET.
+3. F7 `TriviaPendingReviewSection.tsx`: `onBusy(boolean)` prop on both lists (call it from their `busy` state); the One
+   at a time button is `disabled` while either is busy. Test: while a list's POST is pending, the toggle is disabled.
+4. F4 `TriviaVarietySection.tsx`: `openCategory` clears `data` and sets `category` before `load`; a `useRef` counter
+   shared by `load` and `loadOverview` ignores stale replies; the On switches and Add form are disabled while
+   `loading`. Test: open category A, back, open category B with B's reply pending: no table from A is rendered.
+5. F5 `lib/questionVariety.ts`: move `appliesTo` here (export), and make `summarizeReport` take `columns` and sum only
+   `columns` where `appliesTo(area.eras, era)`; `readVarietyOverview` passes `columnsFor(category, report.eraSet)`.
+   Correct its comment. Test in `tests/api.admin.trivia-variety.test.ts`: a Current Events report with a month outside
+   `writingMonths(today)` gives the same area total in the overview and the table's sum.
+6. Proof as CR-C.1. Handoff `_CR-C.2_HANDOFF.md`.
+
+### CR-C.3 — Remove the uncalled paid bulk-approve route (Batch C) — Awaiting Andrew's OK
+
+Branch `feat/admin-content-pages`.
+
+1. Confirm no caller: `grep -rn "api/admin/trivia/questions[\"'?]" components lib app scripts native docs`, the private
+   writer repo (`gh search code --repo AndrewSerulneck/hightop-question-writer "api/admin/trivia/questions"`), and any
+   runbook. Stop and record it if one exists.
+2. Delete `app/api/admin/trivia/questions/route.ts` (keep `[id]/route.ts` and `export-speed-json/`),
+   `lib/triviaBulkAction.ts`, `lib/triviaReviewParser.ts`, and `runProgressiveTriviaApproval` (in
+   `lib/triviaReviewApproval.ts`; delete the file if nothing else imports from it). Delete their tests
+   (`tests/lib.trivia-bulk-action.test.ts`, `tests/lib.trivia-review-stream.test.ts`,
+   `tests/api.admin.speed-trivia-progress.test.ts`, any test of the route) after checking each tests nothing else.
+   Keep `approveSpeedTrivia`, `openSpeedTriviaAdmission`, `lib/triviaReviewTransport.ts` and the
+   `review-diagnostic` route.
+3. Add to `tests/components.question-review-lists.test.ts` (or the admin route contract test, whichever pins routes) a
+   check that `app/api/admin/trivia/questions/route.ts` does not exist, so a plain status-update approve can't come back
+   unnoticed. Update §9's Question Review rule to say so.
+4. Proof as CR-C.1, plus `npx next typegen` if `tsc` complains about removed routes in `.next/types`. Handoff
+   `_CR-C.3_HANDOFF.md`.
 
 ### Phase 10 — Grading gate (Batch D, no live change)
 
