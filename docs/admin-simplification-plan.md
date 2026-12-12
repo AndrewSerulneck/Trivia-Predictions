@@ -4,10 +4,9 @@
 `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. B (Phases 5–7, CR-B.1–CR-B.5): PR #91 merged as `43d5aec0`, CI green,
 writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
-Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
-`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). **CR-C done 2026-12-12** (handoff
-`docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **approved by Andrew and done 2026-12-12** (local commits, unpushed; handoffs `_CR-C.1_HANDOFF.md`, `_CR-C.2_HANDOFF.md`, `_CR-C.3_HANDOFF.md`);
-CR-C.4 (Crowd Survey contrast, Andrew's ask) done 2026-12-12 (handoff `_CR-C.4_HANDOFF.md`); next is Ship-C. D12: Andrew approves every question.
+**Batch C is LIVE (2026-12-12):** Phases 8–9, CR-C.1–CR-C.4 in PR #92, merged as `a1decbab`, CI green, production
+deploy succeeded; handoff `docs/admin-simplification-plan_SHIP-C_HANDOFF.md`. Signed-in look at Question Review,
+Variety and Crowd Survey still needs Andrew. Next is Batch D, Phase 10 (branch `feat/admin-grading-gate`). D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -119,7 +118,7 @@ Sept 1, about 6 were actually right.
 | CR-C.2 | Batch C tidy-up: Speed selection ≤ 200, reload after `changed`, One at a time while busy, Variety stale detail and matching totals | C | Sonnet 5.5 / medium | Small UI and summary fixes with tests; no data or API change |
 | CR-C.3 | Remove the uncalled paid bulk-approve route and its client modules | C | Sonnet 5.5 / medium | Deletions with a caller check; must leave the Speed admission code Quick Review uses untouched |
 | CR-C.4 (done) | Crowd Survey page readable: white card on the admin's near-black background (Andrew, 2026-12-12) | C | Opus 5.5 / low | One className and a test; asked for before Ship-C |
-| Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
+| Ship-C (done) | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
