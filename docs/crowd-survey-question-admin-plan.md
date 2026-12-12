@@ -4,6 +4,11 @@
 ([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)). **Phase 3 done** ([handoff](crowd-survey-question-admin-plan_PHASE_3_HANDOFF.md)).
 **Phase 4 done** ([handoff](crowd-survey-question-admin-plan_PHASE_4_HANDOFF.md)): the Questions list in `/admin` → Crowd
 Survey. **Phase 5 done** ([handoff](crowd-survey-question-admin-plan_PHASE_5_HANDOFF.md)): `crowd-sourced:survey-pull`. Phases 2–5 committed on `feat/crowd-survey-question-admin`, not pushed (ships at Phase 6). **CR1 done** ([handoff](crowd-survey-question-admin-plan_CR1_HANDOFF.md)): 6 findings, no live hole; remedial phases CR1.1–CR1.4 added. **CR1.1 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.1_HANDOFF.md)). **CR1.2 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.2_HANDOFF.md)). **CR1.3 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.3_HANDOFF.md)); **CR1.4 done** (2026-12-11, [handoff](crowd-survey-question-admin-plan_CR1.4_HANDOFF.md)); **Phase 6 (ship) in progress 2026-12-11:** pushed, PR open, CI then merge; live check and the one-week usage compare follow ([handoff](crowd-survey-question-admin-plan_PHASE_6_HANDOFF.md)).
+**Fix (2026-12-12, live):** Add, Edit and Delete all failed with "Couldn’t reach the database." Production refuses an
+`UPDATE` with no `WHERE` (code 21000, safeupdate), and the three functions bumped `crowd_survey_questions_meta` without
+one. Migration `20261212145846_crowd_survey_meta_where.sql` (`where only_row`) applied to production 2026-12-12 and
+checked read-only; committed on `feat/admin-grading-gate`, ships with admin-simplification Batch D. Guard:
+`tests/migration-update-where-contract.test.ts` (every later migration's UPDATE/DELETE has a WHERE).
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
