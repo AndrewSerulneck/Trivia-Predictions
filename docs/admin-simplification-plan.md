@@ -20,8 +20,10 @@ DONE 2026-12-12: the grading ladder with the AI judge, flag off (`LIVE_TRIVIA_AI
 327 picture questions checked by sight ($0.73); 1 wrong picture (Blue Mosque) goes to 11.3; handoff
 `docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. Phase 11.3 DONE 2026-12-12: 297 flagged questions
 fact-checked with web search ($21.76; cap raised to $25, D19): 175 fixes proposed, 96 undecided, 26 false alarms, in
-`docs/live-trivia-key-fixes-2026-12.md`; handoff `docs/admin-simplification-plan_PHASE_11.3_HANDOFF.md`. **Awaiting
-Andrew's OK on that list** ("all", "all except …", "plus …"); then Phase 11.4 applies it.
+`docs/live-trivia-key-fixes-2026-12.md`; handoff `docs/admin-simplification-plan_PHASE_11.3_HANDOFF.md`. Phase 11.4
+DONE 2026-12-12: Andrew approved all 175 ("I accept the fixes."); applied to `data/live-trivia/categories/` (3,922 → 3,912
+Live questions; 156 reworded, 5 new answers, 3 answers added, 10 retired, 1 picture dropped); 1 past answer flips
+(credited "Roger Federer"; not re-scored, D15); handoff `docs/admin-simplification-plan_PHASE_11.4_HANDOFF.md`. Next: 13.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -143,7 +145,7 @@ Sept 1, about 6 were actually right.
 | 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
 | 11.2 (done) | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
 | 11.3 (done) | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
-| 11.4 | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
+| 11.4 (done) | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
 | 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
@@ -924,6 +926,12 @@ Events), the 172 "two right answers", and 11.2's picture mismatches. About 300 i
 6. Then stop: **Awaiting Andrew's OK** on the list. Handoff `_PHASE_11.3_HANDOFF.md` names the list and the cost.
 
 ### Phase 11.4 — Apply the approved fixes (Batch D, data change; waits on Andrew)
+
+**DONE 2026-12-12** (local commit; handoff `_PHASE_11.4_HANDOFF.md`). Andrew: "I accept the fixes." = all 175 proposed.
+`npm run live-trivia:key-fixes -- --apply` (free, idempotent; `applyKeyFixes` in `lib/liveTriviaKeyFixes.ts`).
+No retired slug is seeded in a future night (checked read-only 2026-12-12); re-check after Sync (handoff §5).
+Re-grade of real answers on the 8 changed keys since 2026-09-01: 1 of 1 flips (#11, "Roger Federer"; D15, not re-scored).
+`--report` now refuses to rewrite the list once it carries approvals.
 
 1. Record Andrew's reply verbatim in `data/live-trivia/key-fixes-2026-12.json` (`approved: true`, `approvedBy`,
    date). Apply only approved records.

@@ -2119,7 +2119,7 @@
     },
     {
       "slug": "alien-ellen-ripley-actress",
-      "question": "Who scored a historic, rare horror Oscar nomination for playing sci-fi icon Ellen Ripley, fighting the Xenomorph in the 1979 film Alien?",
+      "question": "Who earned a Best Actress Oscar nomination for playing sci-fi icon Ellen Ripley, fighting Xenomorphs in the 1986 film Aliens?",
       "answer": "Sigourney Weaver",
       "answer_format": "write_in",
       "category": "Movies",
@@ -3178,7 +3178,7 @@
     },
     {
       "slug": "quote-terminator-back",
-      "question": "In what film does Arnold Schwarzenegger say,'I'll be back'?",
+      "question": "In what 1984 film does Arnold Schwarzenegger say, 'I'll be back'?",
       "answer": "The Terminator",
       "answer_format": "write_in",
       "category": "Movies",
@@ -3278,7 +3278,7 @@
     },
     {
       "slug": "clint-eastwood-outlaw",
-      "question": "Name that movie: 1967 film where Clint Eastwood stars as a mysterious outlaw in a small Western town.",
+      "question": "Name that movie: 1966 Western starring Clint Eastwood, Lee Van Cleef, Eli Wallach as rivals seeking buried gold.",
       "answer": "The Good, the Bad and the Ugly",
       "category": "Movies",
       "difficulty": "easy",
@@ -3390,7 +3390,7 @@
     },
     {
       "slug": "chris-pratt-guardians",
-      "question": "Name that movie: Chris Pratt stars as a roguish space adventurer who teams up with a group of misfits to save the galaxy.",
+      "question": "Name this 2014 movie: Chris Pratt stars as a roguish space adventurer who teams up with misfits to save countless worlds.",
       "answer": "Guardians of the Galaxy",
       "acceptableAnswers": [
         "GOTG"
@@ -3401,7 +3401,7 @@
     },
     {
       "slug": "ryan-reynolds-deadpool",
-      "question": "Name that movie: Ryan Reynolds stars as a wisecracking, fast-healing mercenary with a disfigured face.",
+      "question": "Name that 2016 movie: Ryan Reynolds stars as a wisecracking, fast-healing mercenary with a disfigured face.",
       "answer": "Deadpool",
       "category": "Movies",
       "difficulty": "easy",
@@ -3425,7 +3425,7 @@
     },
     {
       "slug": "anthony-perkins-norman",
-      "question": "Name that movie: Anthony Perkins stars as Norman Bates, a motel owner with a disturbing secret.",
+      "question": "Name that Alfred Hitchcock movie: Anthony Perkins stars as Norman Bates, a motel owner with a disturbing secret.",
       "answer": "Psycho",
       "category": "Movies",
       "difficulty": "easy",
@@ -3465,7 +3465,7 @@
     },
     {
       "slug": "mel-gibson-max",
-      "question": "Name that movie: Mel Gibson stars as Max Rockatansky, a former police officer fighting for survival in a post-apocalyptic wasteland.",
+      "question": "Name that 1979 movie: Mel Gibson stars as a police officer seeking revenge against a violent biker gang.",
       "answer": "Mad Max",
       "category": "Movies",
       "difficulty": "easy",
@@ -3473,7 +3473,7 @@
     },
     {
       "slug": "kurt-russell-snake",
-      "question": "Name that movie: Kurt Russell stars as Snake Plissken, a former soldier sent into a dystopian New York to rescue the President's daughter.",
+      "question": "Name that movie: Kurt Russell stars as Snake Plissken, a former soldier sent into a dystopian Manhattan to rescue the President.",
       "answer": "Escape from New York",
       "category": "Movies",
       "difficulty": "easy",
@@ -3481,7 +3481,7 @@
     },
     {
       "slug": "wesley-snipes-blade",
-      "question": "Name that movie: Wesley Snipes stars as a half-vampire, half-mortal warrior who hunts vampires.",
+      "question": "Name that 1998 movie: Wesley Snipes stars as a half-vampire, half-mortal warrior who hunts vampires.",
       "answer": "Blade",
       "category": "Movies",
       "difficulty": "easy",
@@ -3489,7 +3489,7 @@
     },
     {
       "slug": "will-smith-j",
-      "question": "Name that movie: Will Smith stars as Agent J, a member of a secret agency that monitors alien activity on Earth.",
+      "question": "Name that 1997 movie: Will Smith stars as Agent J, a member of a secret agency that monitors alien activity on Earth.",
       "answer": "Men in Black",
       "acceptableAnswers": [
         "MIB"
@@ -3511,7 +3511,7 @@
     },
     {
       "slug": "daniel-craig-bond",
-      "question": "Name that movie: Daniel Craig stars as James Bond, a British secret agent who must stop a terrorist from destroying a new casino in Montenegro.",
+      "question": "Name that movie: Daniel Craig stars as James Bond, a British secret agent who must bankrupt a terrorist financier in a high-stakes poker game in Montenegro.",
       "answer": "Casino Royale",
       "category": "Movies",
       "difficulty": "easy",
@@ -3519,7 +3519,7 @@
     },
     {
       "slug": "clint-eastwood-dirty-harry",
-      "question": "Name that movie: Clint Eastwood stars as a San Francisco police inspector who must stop a serial killer.",
+      "question": "Name that 1971 movie: Clint Eastwood stars as a San Francisco police inspector who must stop a serial killer.",
       "answer": "Dirty Harry",
       "category": "Movies",
       "difficulty": "easy",
@@ -4231,7 +4231,7 @@
     },
     {
       "slug": "star-wars-opening",
-      "question": "In what movie does the opening line read: 'A long time ago in a galaxy far, far away...'?",
+      "question": "In what 1977 movie does the opening line read: 'A long time ago in a galaxy far, far away...'?",
       "answer": "Star Wars",
       "category": "Movies",
       "difficulty": "easy",
@@ -4618,7 +4618,7 @@
     },
     {
       "slug": "which-animated-pixar-film-features-a-forgetful-blue-tang-named-dory",
-      "question": "Which animated Pixar film features a forgetful blue tang named Dory?",
+      "question": "Which animated Pixar film first introduced a forgetful blue tang named Dory?",
       "answer": "Finding Nemo",
       "category": "Movies",
       "difficulty": "easy",
@@ -4636,7 +4636,7 @@
     },
     {
       "slug": "ben-hur-1959-11-oscars",
-      "question": "Which 1959 movie won 11 Oscars and cost four million dollars to film?",
+      "question": "Which 1959 movie won 11 Oscars?",
       "answer": "Ben Hur",
       "acceptableAnswers": [
         "Ben-Hur"
@@ -4675,7 +4675,7 @@
     },
     {
       "slug": "which-pixar-animated-film-features-a-cowboy-doll-named-woody-and-a-space-ranger-action-figure-named-buzz-lightyear",
-      "question": "Which Pixar animated film features a cowboy doll named Woody and a space ranger action figure named Buzz Lightyear?",
+      "question": "Which Pixar animated film first introduced a cowboy doll named Woody and a space ranger action figure named Buzz Lightyear?",
       "answer": "Toy Story",
       "answer_format": "write_in",
       "category": "Movies",

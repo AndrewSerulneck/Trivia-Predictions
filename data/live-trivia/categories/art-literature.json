@@ -3,7 +3,7 @@
   "questions": [
     {
       "slug": "quote-oscar-wilde-themselves",
-      "question": "Which Irish playwright famously advised readers, 'Be yourself; everyone else is already taken'?",
+      "question": "Which Irish playwright is widely credited with the saying, 'Be yourself; everyone else is already taken'?",
       "answer": "Oscar Wilde",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -750,7 +750,7 @@
     },
     {
       "slug": "spiderman-real-name",
-      "question": "What is Spider-Man's real name? Include first and last name.",
+      "question": "What is the original Spider-Man's real name? Include first and last name.",
       "answer": "Peter Parker",
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
@@ -896,7 +896,7 @@
     },
     {
       "slug": "hero-thor-hammer",
-      "question": "What weapon does the Marvel superhero Thor wield?",
+      "question": "What type of weapon is Mjolnir, wielded by the Marvel superhero Thor?",
       "answer": "Hammer",
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
@@ -952,7 +952,7 @@
     },
     {
       "slug": "hero-hawkeye",
-      "question": "Which expert archer and marksman fights alongside the Avengers using no actual superpowers, just perfect aim?",
+      "question": "Which expert archer and marksman, played by Jeremy Renner, fights alongside the Avengers using no actual superpowers, just perfect aim?",
       "answer": "Hawkeye",
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
@@ -3795,7 +3795,7 @@
     },
     {
       "slug": "who-painted-sistine-chapel",
-      "question": "Who painted the Sistine Chapel?",
+      "question": "Who painted the ceiling of the Sistine Chapel?",
       "answer": "Michelangelo",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4061,7 +4061,7 @@
     },
     {
       "slug": "first-full-length-animated-feature",
-      "question": "What was the first full-length animated feature film based on a fairy tale?",
+      "question": "What was Disney's first full-length animated feature film based on a fairy tale?",
       "answer": "Snow White and the Seven Dwarfs",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4087,7 +4087,7 @@
     },
     {
       "slug": "mary-poppins-nanny-umbrella",
-      "question": "Which 1964 novel features a nanny who flies with an umbrella and makes medicine taste like cherries?",
+      "question": "Which 1964 film features a nanny who flies with an umbrella and makes medicine taste delicious?",
       "answer": "Mary Poppins",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4226,7 +4226,7 @@
     },
     {
       "slug": "james-joyce-ulysses-nearly-blind",
-      "question": "What Nobel Prize-winning Irish writer was nearly blind while writing Ulysses?",
+      "question": "What Irish writer was nearly blind while writing Ulysses?",
       "answer": "James Joyce",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4307,7 +4307,7 @@
     },
     {
       "slug": "jane-austen-burned-letters",
-      "question": "What author famously destroyed many of her letters and asked her sister to burn her unpublished work after her death?",
+      "question": "What author of Pride and Prejudice had many of her letters burned by her sister Cassandra after her death?",
       "answer": "Jane Austen",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4347,7 +4347,7 @@
     },
     {
       "slug": "toni-morrison-nobel-literature",
-      "question": "Who was the first African woman to win the Nobel Prize in Literature?",
+      "question": "Who was the first African-American woman to win the Nobel Prize in Literature?",
       "answer": "Toni Morrison",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4373,7 +4373,7 @@
     },
     {
       "slug": "franz-kafka-the-trial",
-      "question": "What writer fled the Nazis, escaped to America, and wrote 3 novels: The Trial (1925), The Castle (1926), and Amerika (1927), all published by his friend after his death?",
+      "question": "What writer wrote the novels The Trial (1925), The Castle (1926), and Amerika (1927), all published by his friend after his death?",
       "answer": "Franz Kafka",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4386,7 +4386,7 @@
     },
     {
       "slug": "bob-dylan-nobel-prize-literature",
-      "question": "Who is the only author to win the Nobel Prize in Literature for a work that includes song lyrics?",
+      "question": "Who won the 2016 Nobel Prize in Literature for creating new poetic expressions within the great American song tradition?",
       "answer": "Bob Dylan",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4412,7 +4412,7 @@
     },
     {
       "slug": "leo-tolstoy-exiled-siberia",
-      "question": "What Russian author was exiled to Siberia for revolutionary activities before writing Anna Karenina?",
+      "question": "What Russian author wrote Anna Karenina?",
       "answer": "Leo Tolstoy",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4439,7 +4439,7 @@
     },
     {
       "slug": "1984-truth-is-what-state-says",
-      "question": "What dystopian novel by George Orwell imagined a society where truth is whatever the state says it is?",
+      "question": "What dystopian novel by George Orwell imagined a society ruled by Big Brother where truth is whatever the state says it is?",
       "answer": "1984",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",
@@ -4529,7 +4529,7 @@
     },
     {
       "slug": "salman-rushdie-satanic-verses",
-      "question": "What Pakistani author wrote the novel 'The Satanic Verses' which sparked global protests and a fatwa calling for his death?",
+      "question": "What author wrote the novel 'The Satanic Verses' which sparked global protests and a fatwa calling for his death?",
       "answer": "Salman Rushdie",
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",

@@ -247,7 +247,7 @@
     },
     {
       "slug": "frank-sinatra-nickname",
-      "question": "What was Frank Sinatra's famous nickname?",
+      "question": "What famous nickname did Frank Sinatra earn for his striking gaze?",
       "answer": "Ol' Blue Eyes",
       "answer_format": "write_in",
       "category": "Music",
@@ -292,7 +292,7 @@
     },
     {
       "slug": "amy-winehouse-27-club",
-      "question": "Amy Winehouse is a member of the '27 Club'; which other legendary guitarist died at that same age?",
+      "question": "Amy Winehouse is a member of the '27 Club'; which legendary guitarist known for 'Purple Haze' died at that same age?",
       "answer": "Jimi Hendrix",
       "answer_format": "write_in",
       "category": "Music",
@@ -457,6 +457,9 @@
       "slug": "marvin-gaye-whats-going-on-label",
       "question": "Which iconic record label released Marvin Gaye's 'What's Going On'?",
       "answer": "Motown",
+      "acceptableAnswers": [
+        "Tamla"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -740,7 +743,7 @@
     },
     {
       "slug": "elton-john-real-name",
-      "question": "What is the real name of Elton John?",
+      "question": "What was Elton John's birth name?",
       "answer": "Reginald Dwight",
       "answer_format": "write_in",
       "category": "Music",
@@ -830,7 +833,7 @@
     },
     {
       "slug": "music-easy-mozart",
-      "question": "This legendary 18th-century Austrian child prodigy and classical composer wrote timeless masterpieces like 'The Marriage of Figaro' and 'Twinkle, Twinkle, Little Star'.",
+      "question": "This legendary 18th-century Austrian child prodigy and classical composer wrote timeless masterpieces like 'The Marriage of Figaro'.",
       "answer": "Wolfgang Amadeus Mozart",
       "answer_format": "write_in",
       "category": "Music",
@@ -1291,7 +1294,7 @@
     },
     {
       "slug": "the-temptations-members",
-      "question": "Name the R&B group that wrote 'My Girl,' and consists of Otis Williams, Melvin Franklin, Paul Williams, Eddie Kendricks, and David Ruffin.",
+      "question": "Name the R&B group that recorded 'My Girl,' and whose classic lineup consisted of Otis Williams, Melvin Franklin, Paul Williams, Eddie Kendricks, and David Ruffin.",
       "answer": "The Temptations",
       "category": "Music",
       "difficulty": "easy",
@@ -1980,7 +1983,7 @@
     {
       "slug": "thriller-michael-jackson",
       "question": "Complete this Michael Jackson lyric from 'Thriller': ''Cause this is thriller, thriller night. And no one's gonna save you from the _________ about to strike.'",
-      "answer": "Thriller",
+      "answer": "Beast",
       "category": "Music",
       "difficulty": "medium",
       "subcategory": "albums-songs-lyrics"
@@ -2027,7 +2030,7 @@
     },
     {
       "slug": "every-breath-you-take-the-police-2",
-      "question": "Complete this The Police lyric from 'Every Breath You Take': 'Every little thing she does is _____.'",
+      "question": "Complete this lyric by The Police: 'Every little thing she does is _____.'",
       "answer": "Magic",
       "category": "Music",
       "difficulty": "medium",
@@ -2219,7 +2222,7 @@
     },
     {
       "slug": "love-me-like-you-do-ellie-goulding",
-      "question": "Complete this Ellie Goulding lyric from 'Love Me Like You Do': 'I didn't know that I was _____ for somebody like you.'",
+      "question": "Complete this Ellie Goulding lyric from 'Love Me Like You Do': 'What are you _____ for?'",
       "answer": "Waiting",
       "category": "Music",
       "difficulty": "medium",
@@ -2227,7 +2230,7 @@
     },
     {
       "slug": "cheap-thrills-sia",
-      "question": "Complete this Sia lyric from 'Cheap Thrills': 'I don't need no _____, I just need a beat.'",
+      "question": "Complete this Sia lyric from 'Cheap Thrills': 'Baby, I don't need _____ bills to have fun tonight.'",
       "answer": "Dollar",
       "category": "Music",
       "difficulty": "medium",
@@ -2522,7 +2525,7 @@
     },
     {
       "slug": "which-composer-wrote-the-famous-fifth-symphony",
-      "question": "Which composer wrote the famous 'Fifth Symphony'?",
+      "question": "Which composer wrote the famous 'Fifth Symphony', with its 'da-da-da-DUM' opening?",
       "answer": "Ludwig van Beethoven",
       "acceptableAnswers": [
         "Beethoven",
@@ -2616,7 +2619,7 @@
     },
     {
       "slug": "which-reggae-icon-sang-no-woman-no-cry",
-      "question": "Who sang the iconic reggae song \"No Woman, No Cry\"?",
+      "question": "Who originally sang the iconic reggae song \"No Woman, No Cry\"?",
       "answer": "Bob Marley",
       "acceptableAnswers": [
         "Marley"
@@ -2734,7 +2737,7 @@
     },
     {
       "slug": "which-classical-composer-was-deaf-for-a-significant-portion-of-his-career-but-continued-to-compose",
-      "question": "What famous classical composer continued to compose despite being deaf for a significant portion of his career?",
+      "question": "What famous German classical composer continued to compose despite being deaf for a significant portion of his career?",
       "answer": "Beethoven",
       "acceptableAnswers": [
         "Ludwig van Beethoven",
@@ -2811,7 +2814,7 @@
     },
     {
       "slug": "which-instrument-is-commonly-associated-with-traditional-scottish-folk-music",
-      "question": "Which instrument is commonly associated with traditional Scottish folk music?",
+      "question": "Which instrument, played by squeezing an air-filled bag, is commonly associated with traditional Scottish folk music?",
       "answer": "Bagpipes",
       "acceptableAnswers": [
         "Pipes",
@@ -3150,7 +3153,7 @@
     },
     {
       "slug": "sabrina-carpenter-please-please-please-hit",
-      "question": "Sabrina Carpenter became the first artist since Olivia Rodrigo to top the charts with a song called what in 2024?",
+      "question": "Sabrina Carpenter first topped the Billboard Hot 100 with what song in 2024?",
       "answer": "Please Please Please",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3307,7 +3310,7 @@
     },
     {
       "slug": "elvis-presley-first-tv-appearance",
-      "question": "Elvis Presley made his national television debut in 1956 on which variety show?",
+      "question": "Elvis Presley made his first appearance on which variety show on September 9, 1956?",
       "answer": "The Ed Sullivan Show",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3407,6 +3410,9 @@
       "slug": "what-instrument-is-louis-armstrong-famously-associated-with",
       "question": "What instrument is Louis Armstrong famously associated with?",
       "answer": "Trumpet",
+      "acceptableAnswers": [
+        "Cornet"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -3737,7 +3743,7 @@
     },
     {
       "slug": "what-is-generally-considered-the-most-commonly-played-musical-instrument-in-the-world",
-      "question": "What is generally considered the most commonly played musical instrument in the world?",
+      "question": "What commonly played musical instrument typically has six strings and comes in acoustic and electric varieties?",
       "answer": "Guitar",
       "answer_format": "write_in",
       "category": "Music",
@@ -3982,7 +3988,7 @@
     },
     {
       "slug": "janet-jackson-2004-super-bowl-halftime",
-      "question": "Which artist famously performed at the 2004 Super Bowl halftime show, leading to a controversial wardrobe malfunction?",
+      "question": "Which female artist famously performed at the 2004 Super Bowl halftime show, leading to a controversial wardrobe malfunction?",
       "answer": "Janet Jackson",
       "acceptableAnswers": [
         "Janet"
@@ -4006,7 +4012,7 @@
     },
     {
       "slug": "which-artist-famously-smashed-a-guitar-on-stage-during-a-performance-at-the-monterey-pop-festival-in-1967",
-      "question": "Which artist famously smashed a guitar on stage during a performance at the Monterey Pop Festival in 1967?",
+      "question": "Which artist famously set a guitar on fire and smashed it on stage during a performance at the Monterey Pop Festival in 1967?",
       "answer": "Jimi Hendrix",
       "acceptableAnswers": [
         "Hendrix"

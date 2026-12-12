@@ -133,7 +133,7 @@
     },
     {
       "slug": "nfl-perfect-season-team",
-      "question": "Which is the only NFL team to complete an entire season undefeated?",
+      "question": "Which is the only NFL team to complete an entire season, including the playoffs, undefeated and untied?",
       "answer": "1972 Dolphins",
       "answer_format": "write_in",
       "category": "Sports",
@@ -641,7 +641,7 @@
     },
     {
       "slug": "nfl-team-with-most-super-bowls",
-      "question": "Which NFL team has won the most Super Bowls?",
+      "question": "Which AFC East team is tied for the most Super Bowl wins?",
       "answer": "New England Patriots",
       "acceptableAnswers": [
         "Pats"
@@ -705,7 +705,7 @@
     {
       "slug": "most-wins-in-wimbledon",
       "question": "Who holds the record for the most Wimbledon singles titles?",
-      "answer": "Roger Federer",
+      "answer": "Martina Navratilova",
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "records-statistics"
@@ -764,7 +764,7 @@
     },
     {
       "slug": "nba-chicago",
-      "question": "Name the professional basketball team from Chicago.",
+      "question": "Name the NBA team from Chicago.",
       "answer": "Bulls",
       "category": "Sports",
       "difficulty": "easy",
@@ -791,7 +791,7 @@
     },
     {
       "slug": "nhl-boston",
-      "question": "Name the professional hockey team from Boston.",
+      "question": "Name the NHL team from Boston.",
       "answer": "Bruins",
       "category": "Sports",
       "difficulty": "easy",
@@ -799,7 +799,7 @@
     },
     {
       "slug": "nba-los-angeles",
-      "question": "Name the professional basketball team from Los Angeles that is not named the 'Lakers.'",
+      "question": "Name the NBA team from Los Angeles that is not named the 'Lakers.'",
       "answer": "Clippers",
       "acceptableAnswers": [
         "LA Clippers"
@@ -829,7 +829,7 @@
     },
     {
       "slug": "nhl-chicago",
-      "question": "Name the professional hockey team from Chicago.",
+      "question": "Name the NHL team from Chicago.",
       "answer": "Blackhawks",
       "acceptableAnswers": [
         "Hawks"
@@ -840,7 +840,7 @@
     },
     {
       "slug": "nba-golden-state",
-      "question": "Name the professional basketball team from the San Francisco Bay Area.",
+      "question": "Name the NBA team from the San Francisco Bay Area.",
       "answer": "Golden State Warriors",
       "acceptableAnswers": [
         "Dubs"
@@ -873,7 +873,7 @@
     },
     {
       "slug": "nhl-montreal",
-      "question": "Name the professional hockey team from Montreal.",
+      "question": "Name the NHL team from Montreal.",
       "answer": "Canadiens",
       "acceptableAnswers": [
         "Habs"
@@ -911,7 +911,7 @@
     },
     {
       "slug": "nhl-toronto",
-      "question": "Name the professional hockey team from Toronto.",
+      "question": "Name the NHL team from Toronto.",
       "answer": "Maple Leafs",
       "category": "Sports",
       "difficulty": "easy",
@@ -978,7 +978,7 @@
     },
     {
       "slug": "nhl-vancouver",
-      "question": "Name the professional hockey team from Vancouver.",
+      "question": "Name the NHL team from Vancouver.",
       "answer": "Canucks",
       "category": "Sports",
       "difficulty": "easy",
@@ -1029,7 +1029,7 @@
     },
     {
       "slug": "nhl-colorado",
-      "question": "Name the professional hockey team from Colorado.",
+      "question": "Name the NHL team from Colorado.",
       "answer": "Avalanche",
       "acceptableAnswers": [
         "Avs"
@@ -1040,7 +1040,7 @@
     },
     {
       "slug": "nba-phoenix",
-      "question": "Name the professional basketball team from Phoenix.",
+      "question": "Name the NBA team from Phoenix.",
       "answer": "Suns",
       "category": "Sports",
       "difficulty": "easy",
@@ -1075,7 +1075,7 @@
     },
     {
       "slug": "nba-indiana",
-      "question": "Name the professional basketball team from Indiana.",
+      "question": "Name the NBA team from Indiana.",
       "answer": "Pacers",
       "category": "Sports",
       "difficulty": "easy",
@@ -1113,7 +1113,7 @@
     },
     {
       "slug": "nba-utah",
-      "question": "Name the professional basketball team from Utah.",
+      "question": "Name the NBA team from Utah.",
       "answer": "Jazz",
       "category": "Sports",
       "difficulty": "easy",
@@ -1121,7 +1121,7 @@
     },
     {
       "slug": "nfl-jacksonville",
-      "question": "Name the professional football team from Jacksonville.",
+      "question": "Name the NFL team from Jacksonville.",
       "answer": "Jaguars",
       "acceptableAnswers": [
         "Jags"
@@ -1168,7 +1168,7 @@
     },
     {
       "slug": "nfl-carolina",
-      "question": "Name the professional football team from Carolina.",
+      "question": "Name the NFL team from Carolina.",
       "answer": "Panthers",
       "category": "Sports",
       "difficulty": "easy",
@@ -1176,7 +1176,7 @@
     },
     {
       "slug": "mlb-oakland",
-      "question": "Name the professional baseball team from Oakland.",
+      "question": "Name the Major League Baseball team that played in Oakland until 2024.",
       "answer": "Athletics",
       "acceptableAnswers": [
         "A's"
@@ -1219,7 +1219,7 @@
     },
     {
       "slug": "nhl-ottawa",
-      "question": "Name the professional hockey team from Ottawa.",
+      "question": "Name the NHL team from Ottawa.",
       "answer": "Senators",
       "acceptableAnswers": [
         "Sens"
@@ -1230,7 +1230,7 @@
     },
     {
       "slug": "nba-minnesota",
-      "question": "Name the professional basketball team from Minnesota.",
+      "question": "Name the NBA team from Minnesota.",
       "answer": "Timberwolves",
       "acceptableAnswers": [
         "Wolves"
@@ -1241,7 +1241,7 @@
     },
     {
       "slug": "nfl-arizona",
-      "question": "Name the professional football team from Arizona.",
+      "question": "Name the NFL team from Arizona.",
       "answer": "Cardinals",
       "acceptableAnswers": [
         "Cards"
@@ -1263,7 +1263,7 @@
     },
     {
       "slug": "nhl-calgary",
-      "question": "Name the professional hockey team from Calgary.",
+      "question": "Name the NHL team from Calgary.",
       "answer": "Flames",
       "category": "Sports",
       "difficulty": "medium",
@@ -1271,7 +1271,7 @@
     },
     {
       "slug": "nba-portland",
-      "question": "Name the professional basketball team from Portland.",
+      "question": "Name the NBA team from Portland.",
       "answer": "Trail Blazers",
       "category": "Sports",
       "difficulty": "easy",
@@ -2039,7 +2039,7 @@
     },
     {
       "slug": "what-is-the-name-of-the-traditional-japanese-martial-art-that-focuses-on-throws-joint-locks-and-pins",
-      "question": "Name the traditional Japanese martial art that emphasizes throws, joint locks, and pins.?",
+      "question": "Name the traditional Japanese Olympic martial art that emphasizes throws, joint locks, and pins.",
       "answer": "Judo",
       "category": "Sports",
       "difficulty": "medium",
@@ -2061,7 +2061,7 @@
     },
     {
       "slug": "in-which-sport-is-a-shuttlecock-used",
-      "question": "What sport uses a shuttlecock?",
+      "question": "What Olympic sport uses a shuttlecock?",
       "answer": "Badminton",
       "category": "Sports",
       "difficulty": "easy",
@@ -2252,7 +2252,7 @@
     },
     {
       "slug": "which-nfl-team-holds-the-record-for-the-most-super-bowl-victories",
-      "question": "Which NFL team holds the record for the most Super Bowl victories?",
+      "question": "Which AFC East team shares the record for the most Super Bowl victories?",
       "answer": "New England Patriots",
       "acceptableAnswers": [
         "Patriots",
@@ -2404,7 +2404,7 @@
     },
     {
       "slug": "which-martial-art-originated-in-korea-and-emphasizes-kicks",
-      "question": "Which martial art originated in Korea and emphasizes kicks?",
+      "question": "Which Olympic martial art originated in Korea and emphasizes kicks?",
       "answer": "Taekwondo",
       "acceptableAnswers": [
         "Tae Kwon Do",
@@ -2582,7 +2582,7 @@
     },
     {
       "slug": "usain-bolt-triple-triple-olympics",
-      "question": "Usain Bolt achieved a 'triple-triple' by winning gold in the 100m, 200m, and 4x100m relay at how many consecutive Olympics?",
+      "question": "At the end of the 2016 Games, Usain Bolt was credited with winning gold in the 100m, 200m, and 4x100m relay at how many consecutive Olympics?",
       "answer": "3",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -2804,13 +2804,10 @@
     {
       "slug": "hulk-hogan-wrestlemania-main-event",
       "question": "At WrestleMania III, Hulk Hogan memorably retained his WWF World Heavyweight Championship by executing the \"body slam heard 'round the world.\" Which legendary, 520-pound wrestler—who had been billed as undefeated for 15 years—did Hogan lift and defeat in this historic 'passing-of-the-torch moment?'",
-      "answer": "WrestleMania III",
+      "answer": "André the Giant",
       "answer_format": "write_in",
       "difficulty": "hard",
-      "acceptableAnswers": [
-        "Wrestlemania 3",
-        "Wrestlemania III"
-      ],
+      "acceptableAnswers": [],
       "imageUrl": null,
       "imageCredit": null,
       "category": "Sports",
@@ -2818,7 +2815,7 @@
     },
     {
       "slug": "rick-flair-wooo-catchphrase",
-      "question": "What famous catchphrase is wrestling legend Ric Flair known for?",
+      "question": "What famous one-word catchphrase is wrestling legend Ric Flair known for?",
       "answer": "Wooo!",
       "answer_format": "write_in",
       "difficulty": "easy",
@@ -2938,7 +2935,7 @@
     },
     {
       "slug": "nfl-false-start-vs-offsides",
-      "question": "In American football, which penalty occurs when a player crosses the line of scrimmage before the snap?",
+      "question": "In American football, which penalty occurs when a defensive player is in or beyond the neutral zone at the moment of the snap?",
       "answer": "Offsides",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -2950,7 +2947,7 @@
     },
     {
       "slug": "baseball-infield-fly-rule",
-      "question": "In baseball, what is the rule called that prevents a fielder from intentionally dropping a fly ball with runners on base?",
+      "question": "In baseball, what provision automatically calls the batter out on an easily catchable fair popup with runners on first and second and fewer than two outs?",
       "answer": "Infield fly rule",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3470,7 +3467,7 @@
     },
     {
       "slug": "super-bowl-most-wins-team",
-      "question": "Which NFL team holds the record for the most Super Bowl wins?",
+      "question": "Which Massachusetts-based NFL team shares the record for the most Super Bowl wins?",
       "answer": "New England Patriots",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3525,7 +3522,7 @@
     },
     {
       "slug": "nhl-single-season-goals-record",
-      "question": "Who held the NHL single-season goal record (92) before it was broken in 2022-23?",
+      "question": "Who holds the NHL single-season goal record of 92?",
       "answer": "Wayne Gretzky",
       "answer_format": "write_in",
       "difficulty": "hard",
@@ -3548,20 +3545,8 @@
       "subcategory": "records-statistics"
     },
     {
-      "slug": "mlb-single-season-strikeout-record-batter",
-      "question": "Which MLB player holds the record for most strikeouts in a single season?",
-      "answer": "Mark Reynolds",
-      "answer_format": "write_in",
-      "difficulty": "hard",
-      "acceptableAnswers": [],
-      "imageUrl": null,
-      "imageCredit": null,
-      "category": "Sports",
-      "subcategory": "records-statistics"
-    },
-    {
       "slug": "grand-slam-tennis-most-titles",
-      "question": "Which tennis player has won the most Grand Slam singles titles (24)?",
+      "question": "Which male tennis player has won the most Grand Slam singles titles (24)?",
       "answer": "Novak Djokovic",
       "answer_format": "write_in",
       "difficulty": "easy",
@@ -3764,7 +3749,7 @@
     },
     {
       "slug": "how-many-sets-must-a-male-player-win-to-claim-a-grand-slam-tennis-match",
-      "question": "How many sets must a male player win to claim a Grand Slam tennis match?",
+      "question": "How many sets must a male player win to claim a Grand Slam main-draw singles tennis match?",
       "answer": "3",
       "answer_format": "write_in",
       "category": "Sports",
@@ -3806,7 +3791,7 @@
     },
     {
       "slug": "in-which-team-sport-must-a-team-win-a-set-by-at-least-two-points",
-      "question": "In which team sport must a team win a set by at least two points?",
+      "question": "In which six-player-per-side team sport must a team win a set by at least two points?",
       "answer": "Volleyball",
       "answer_format": "write_in",
       "category": "Sports",
@@ -3834,14 +3819,12 @@
     {
       "slug": "what-is-the-maximum-number-of-points-a-player-can-score-in-a-single-frame-of-ten-pin-bowling-without-any-strikes-or-spares",
       "question": "What is the maximum number of points a player can score in a single frame of ten-pin bowling without any strikes or spares?",
-      "answer": "19",
+      "answer": "9",
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "hard",
       "subcategory": "rules-terminology",
-      "acceptableAnswers": [
-        "nineteen"
-      ]
+      "acceptableAnswers": []
     },
     {
       "slug": "what-is-the-name-of-the-competition-combining-ten-different-track-and-field-events",
@@ -3863,7 +3846,7 @@
     },
     {
       "slug": "what-is-the-only-city-to-have-hosted-the-summer-olympics-three-times",
-      "question": "What is the only city to have hosted the Summer Olympics three times?",
+      "question": "What was the first city to have hosted the Summer Olympics three times?",
       "answer": "London",
       "answer_format": "write_in",
       "category": "Sports",
@@ -3929,7 +3912,7 @@
     },
     {
       "slug": "which-racket-sport-uses-scoring-terms-such-as-love-deuce-and-advantage",
-      "question": "Which racket sport uses scoring terms such as 'love', 'deuce', and 'advantage'?",
+      "question": "Which racket sport, played at Wimbledon, uses scoring terms such as 'love', 'deuce', and 'advantage'?",
       "answer": "Tennis",
       "answer_format": "write_in",
       "category": "Sports",
@@ -4043,7 +4026,7 @@
     },
     {
       "slug": "in-soccer-what-is-awarded-if-a-player-commits-a-foul-inside-their-own-penalty-area",
-      "question": "In soccer, what is awarded if a player commits a foul inside their own penalty area?",
+      "question": "In soccer, what is awarded if a player fouls an opponent by tripping them inside their own 18-yard box?",
       "answer": "Penalty kick",
       "acceptableAnswers": [
         "Penalty",
@@ -4133,7 +4116,7 @@
     },
     {
       "slug": "what-is-the-name-of-the-professional-basketball-league-in-the-united-states-and-canada",
-      "question": "What is the name of the professional basketball league in the United States and Canada?",
+      "question": "What is the name of the top-level men's professional basketball league in the United States and Canada?",
       "answer": "NBA",
       "acceptableAnswers": [
         "National Basketball Association"
@@ -4206,7 +4189,7 @@
     },
     {
       "slug": "nfl-team-most-super-bowls-6-wins",
-      "question": "What NFL team is tied for the most Super Bowl titles with 6 wins?",
+      "question": "What NFL team, formerly coached by Bill Belichick, is tied for the most Super Bowl titles with 6 wins?",
       "answer": "New England Patriots",
       "acceptableAnswers": [
         "Patriots",
@@ -4313,7 +4296,7 @@
     },
     {
       "slug": "olympics-frequency-years",
-      "question": "The Olympics are held every how many years?",
+      "question": "The Summer Olympics are held every how many years?",
       "answer": "Four years",
       "acceptableAnswers": [
         "4",
@@ -4744,7 +4727,7 @@
     },
     {
       "slug": "first-womens-world-cup-winner",
-      "question": "Which country won the first women's World Cup?",
+      "question": "Which country won the first FIFA Women's World Cup?",
       "answer": "The United States",
       "acceptableAnswers": [
         "United States",
@@ -4805,7 +4788,7 @@
     },
     {
       "slug": "nba-titles-record-lakers",
-      "question": "What NBA team shares the record for the most NBA titles with the Los Angeles Lakers?",
+      "question": "What NBA team holds the record for the most NBA titles?",
       "answer": "Boston Celtics",
       "acceptableAnswers": [
         "Celtics",
@@ -4818,7 +4801,7 @@
     },
     {
       "slug": "nba-titles-record-celtics",
-      "question": "What NBA team shares the record for the most NBA titles with the Boston Celtics?",
+      "question": "What NBA team shared the record for the most NBA titles with the Boston Celtics before Boston's 2024 championship?",
       "answer": "Los Angeles Lakers",
       "acceptableAnswers": [
         "Lakers",
@@ -4891,7 +4874,7 @@
     },
     {
       "slug": "most-decorated-gymnast",
-      "question": "Who is the most decorated gymnast of all time, with 37 world and Olympic medals to her name?",
+      "question": "Who is the most decorated gymnast of all time, with 41 world and Olympic medals to her name?",
       "answer": "Simone Biles",
       "acceptableAnswers": [
         "Biles",

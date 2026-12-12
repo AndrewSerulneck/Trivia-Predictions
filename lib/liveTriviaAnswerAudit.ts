@@ -292,7 +292,7 @@ export const existingWidening = (item: AuditItem): { form: string; widens: strin
 
 export class AuditWriteError extends Error {}
 
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Append forms to `acceptableAnswers` of the named entries, as text edits: every other byte of the file is unchanged,
@@ -342,7 +342,7 @@ export const appendAcceptableAnswers = (source: string, additions: ReadonlyMap<s
 };
 
 /** The index just past the `}` that closes the object opening at `open` (strings respected). */
-const findEntryEnd = (source: string, open: number): number => {
+export const findEntryEnd = (source: string, open: number): number => {
   let depth = 0;
   let inString = false;
   for (let i = open; i < source.length; i++) {

@@ -131,7 +131,7 @@
     },
     {
       "slug": "dead-sea-elevation",
-      "question": "The Dead Sea borders Jordan and which other territory?",
+      "question": "The Dead Sea borders Jordan, the West Bank and which country?",
       "answer": "Israel",
       "category": "Geography",
       "difficulty": "easy",
@@ -166,7 +166,7 @@
     },
     {
       "slug": "largest-city-by-population",
-      "question": "Which city is currently considered the most populous metropolitan area in the world?",
+      "question": "Which city was long considered the world's most populous metropolitan area before Jakarta topped the UN's 2025 ranking?",
       "answer": "Tokyo",
       "category": "Geography",
       "difficulty": "medium",
@@ -229,7 +229,7 @@
     },
     {
       "slug": "country-with-most-volcanoes",
-      "question": "Which country has the highest number of active volcanoes?",
+      "question": "Which country has the highest number of historically active volcanoes?",
       "answer": "Indonesia",
       "category": "Geography",
       "difficulty": "hard",
@@ -3233,8 +3233,6 @@
       "answer": "Blue Mosque",
       "category": "Geography",
       "difficulty": "medium",
-      "imageUrl": "https://images.unsplash.com/photo-1512632578888-169bbbc64f33?w=800&fit=crop",
-      "imageCredit": "Photo by David Rodrigo on Unsplash",
       "subcategory": "landmarks-wonders"
     },
     {
@@ -5500,7 +5498,7 @@
     },
     {
       "slug": "us-states-weird-milk-fight",
-      "question": "Which midwestern state hosted a quirky historical event in 1993 where lawmakers legally designated milk as the official state beverage, only for the governor to sign the bill into law while drinking a glass of chocolate milk?",
+      "question": "Which midwestern state, known as \"America's Dairyland,\" designated milk as its official state beverage in 1987?",
       "answer": "Wisconsin",
       "category": "Geography",
       "difficulty": "easy",
@@ -5508,7 +5506,7 @@
     },
     {
       "slug": "us-states-weird-gator-lotto",
-      "question": "Which southern state has a lottery system dedicated exclusively to awarding a limited number of hunting tags for alligators each year due to the sheer population density of the reptiles?",
+      "question": "Which southern state, nicknamed the Sunshine State, awards a limited number of alligator hunting permits each year through random drawings?",
       "answer": "Florida",
       "category": "Geography",
       "difficulty": "easy",
@@ -5571,7 +5569,7 @@
     },
     {
       "slug": "us-states-weird-time-zone-split",
-      "question": "Which midwestern state is uniquely split between the Eastern and Central time zones, resulting in a confusing quirk where driving across certain county lines shifts your clock by an hour without leaving the state region?",
+      "question": "Which midwestern state, nicknamed the Hoosier State, is split between the Eastern and Central time zones, so driving across certain county lines shifts your clock by an hour?",
       "answer": "Indiana",
       "acceptableAnswers": [
         "IN"
@@ -5722,7 +5720,7 @@
     },
     {
       "slug": "through-which-country-does-the-prime-meridian-0-longitude-primarily-pass",
-      "question": "Through which country does the Prime Meridian (0\u00b0 longitude) primarily pass?",
+      "question": "In which country does the Prime Meridian (0° longitude) pass through Greenwich?",
       "answer": "United Kingdom",
       "acceptableAnswers": [
         "UK",
@@ -5821,7 +5819,7 @@
     },
     {
       "slug": "which-continent-is-entirely-in-the-northern-and-eastern-hemispheres",
-      "question": "Which continent is entirely in the Northern and Eastern Hemispheres?",
+      "question": "Which continent is entirely in the Northern Hemisphere and mostly in the Eastern Hemisphere?",
       "answer": "Europe",
       "category": "Geography",
       "difficulty": "easy",
@@ -5872,7 +5870,7 @@
     },
     {
       "slug": "which-sea-is-bordered-by-europe-to-the-north-africa-to-the-west-and-asia-to-the-east",
-      "question": "Which sea is bordered by Europe to the north, Africa to the west, and Asia to the east?",
+      "question": "Which sea is bordered by Europe to the north, Africa to the south, and Asia to the east?",
       "answer": "Mediterranean Sea",
       "acceptableAnswers": [
         "Med Sea"
@@ -5957,7 +5955,7 @@
     },
     {
       "slug": "most-snowfall-per-year-country",
-      "question": "What country gets the most snowfall every year?",
+      "question": "What country is home to Sapporo, famous for its annual snow festival?",
       "answer": "Japan",
       "category": "Geography",
       "difficulty": "medium",
@@ -6032,7 +6030,7 @@
     },
     {
       "slug": "largest-english-official-language-city",
-      "question": "What is the largest city in the world with English listed as the official language?",
+      "question": "What is Nigeria's largest city by population?",
       "answer": "Lagos",
       "category": "Geography",
       "difficulty": "hard",
@@ -6348,7 +6346,7 @@
     },
     {
       "slug": "the-nile-river-empties-into-the-mediterranean-sea-after-flowing-primarily-through-which-country",
-      "question": "The Nile River empties into the Mediterranean Sea after flowing primarily through which country?",
+      "question": "The Nile River flows through which country immediately before emptying into the Mediterranean Sea?",
       "answer": "Egypt",
       "answer_format": "write_in",
       "category": "Geography",
@@ -6393,7 +6391,7 @@
     },
     {
       "slug": "which-european-capital-city-is-renowned-for-its-numerous-bridges-and-canals-often-called-the-venice-of-the-north",
-      "question": "Which European capital city is renowned for its numerous bridges and canals, often called the \"Venice of the North\"?",
+      "question": "Which European capital city, home to the Anne Frank House, is renowned for its numerous bridges and canals, often called the \"Venice of the North\"?",
       "answer": "Amsterdam",
       "answer_format": "write_in",
       "category": "Geography",
@@ -6420,7 +6418,7 @@
     },
     {
       "slug": "which-major-mountain-range-forms-a-traditional-geographical-boundary-between-europe-and-asia",
-      "question": "Which major mountain range forms a traditional geographical boundary between Europe and Asia?",
+      "question": "Which major mountain range running north–south through Russia forms a traditional geographical boundary between Europe and Asia?",
       "answer": "Ural Mountains",
       "answer_format": "write_in",
       "category": "Geography",
@@ -6432,7 +6430,7 @@
     },
     {
       "slug": "which-mountain-range-forms-a-natural-boundary-between-europe-and-asia",
-      "question": "Which mountain range forms a natural boundary between Europe and Asia?",
+      "question": "Which north–south range forms a natural boundary between Europe and Asia?",
       "answer": "Urals",
       "answer_format": "write_in",
       "category": "Geography",
@@ -6578,7 +6576,7 @@
     },
     {
       "slug": "which-country-is-home-to-the-most-volcanoes",
-      "question": "Which country is home to the most volcanoes?",
+      "question": "Which country is home to the most historically active volcanoes?",
       "answer": "Indonesia",
       "answer_format": "write_in",
       "category": "Geography",
@@ -6617,7 +6615,7 @@
     },
     {
       "slug": "which-major-mountain-range-runs-along-the-western-side-of-north-america",
-      "question": "Which major mountain range runs along the western side of North America?",
+      "question": "Which major mountain range runs along the western side of North America, from Canada to New Mexico?",
       "answer": "Rocky Mountains",
       "acceptableAnswers": [
         "Rockies"

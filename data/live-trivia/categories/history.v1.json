@@ -115,7 +115,7 @@
     },
     {
       "slug": "ancient-greek-philosopher-plato-teacher",
-      "question": "Who was the teacher of Plato?",
+      "question": "Which teacher of Plato was executed by drinking hemlock?",
       "answer": "Socrates",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -176,7 +176,7 @@
     },
     {
       "slug": "voyage-of-beagle-scientist",
-      "question": "Which scientist traveled on the HMS Beagle?",
+      "question": "Which scientist, famous for his theory of evolution by natural selection, traveled on HMS Beagle?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -329,7 +329,7 @@
     },
     {
       "slug": "quote-marilyn-monroe-imperfect",
-      "question": "Which American actress and cultural icon famously said, 'Imperfection is beauty, madness is genius and it's better to be absolutely ridiculous than absolutely boring'?",
+      "question": "Which American actress and cultural icon is widely credited with the quote, 'Imperfection is beauty, madness is genius and it's better to be absolutely ridiculous than absolutely boring'?",
       "answer": "Marilyn Monroe",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -338,7 +338,7 @@
     },
     {
       "slug": "first-circumnavigation-leader",
-      "question": "Who led the first expedition to circumnavigate the globe?",
+      "question": "Who initially led the first expedition to circumnavigate the globe?",
       "answer": "Ferdinand Magellan",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -882,7 +882,7 @@
     },
     {
       "slug": "civil-war-president",
-      "question": "Who was the President of the United States during the Civil War?",
+      "question": "Who was the President of the United States when the Civil War began?",
       "answer": "Abraham Lincoln",
       "category": "History & Government",
       "difficulty": "easy",
@@ -900,7 +900,7 @@
     },
     {
       "slug": "russian-revolution-leader",
-      "question": "Who led the Bolshevik Revolution in Russia in 1917?",
+      "question": "Who led the Bolshevik Revolution in Russia in 1917 and became the Soviet Union's first leader?",
       "answer": "Vladimir Lenin",
       "category": "History & Government",
       "difficulty": "easy",
@@ -918,7 +918,7 @@
     },
     {
       "slug": "indian-independence-leader",
-      "question": "Who was the leader of India's independence movement against British rule?",
+      "question": "Which leader of India's independence movement against British rule led the Salt March?",
       "answer": "Mahatma Gandhi",
       "category": "History & Government",
       "difficulty": "easy",
@@ -948,7 +948,7 @@
     },
     {
       "slug": "womens-suffrage-leader",
-      "question": "Who co-founded the National Woman Suffrage Association (NWSA) in 1869 and drafted the first version of the federal constitutional amendment to grant women the right to vote in 1878?",
+      "question": "Who co-founded the National Woman Suffrage Association (NWSA) in 1869 and was arrested for voting in the 1872 presidential election?",
       "answer": "Susan B. Anthony",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1161,7 +1161,7 @@
     },
     {
       "slug": "first-european-to-reach-china",
-      "question": "Who was the first European to reach China by sea?",
+      "question": "Which Venetian traveler famously reached China via the Silk Road in the 13th century?",
       "answer": "Marco Polo",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1179,7 +1179,7 @@
     },
     {
       "slug": "first-person-to-win-oscars-for-acting-and-directing",
-      "question": "Who was the first person to win Oscars for both acting and directing?",
+      "question": "Who directed and starred in Citizen Kane?",
       "answer": "Orson Welles",
       "category": "History & Government",
       "difficulty": "medium",
@@ -1341,7 +1341,7 @@
     },
     {
       "slug": "robin-hood",
-      "question": "Was Robin Hood a real person? Answer yes or no.",
+      "question": "Has Robin Hood been proven to be a real person? Answer yes or no.",
       "answer": "no",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1350,7 +1350,7 @@
     },
     {
       "slug": "king-arthur",
-      "question": "Was King Arthur a real person? Answer yes or no.",
+      "question": "Have historians confirmed that King Arthur was a real person? Answer yes or no.",
       "answer": "no",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1823,7 +1823,7 @@
     },
     {
       "slug": "washington-farewell-warning",
-      "question": "What did George Washington explicitly warn Americans against forming in his 1796 Farewell Address?",
+      "question": "What domestic groups did George Washington explicitly warn Americans against forming in his 1796 Farewell Address?",
       "answer": "Political parties",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -1905,7 +1905,7 @@
     },
     {
       "slug": "web-du-bois-naacp",
-      "question": "Which civil rights leader co-founded the NAACP in 1909 to fight for institutional equality?",
+      "question": "Which civil rights leader, author of The Souls of Black Folk, co-founded the NAACP in 1909 to fight for institutional equality?",
       "answer": "W.E.B. Du Bois",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -2009,7 +2009,7 @@
     },
     {
       "slug": "sumerian-writing-system",
-      "question": "What system of ink-and-clay writing was developed by the ancient Sumerians in Mesopotamia?",
+      "question": "What system of writing on clay tablets was developed by the ancient Sumerians in Mesopotamia?",
       "answer": "Cuneiform",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -2872,7 +2872,7 @@
     },
     {
       "slug": "velvet-revolution",
-      "question": "What 1989 political movement saw multiple Eastern European nations overthrow their communist governments?",
+      "question": "What 1989 political movement saw Czechoslovakia overthrow its communist government?",
       "answer": "Velvet Revolution",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -4200,7 +4200,7 @@
     },
     {
       "slug": "paul-revere-midnight-ride",
-      "question": "Who made a famous midnight ride in 1775 to warn that British troops were marching toward Concord?",
+      "question": "Which Boston silversmith made a famous midnight ride in 1775 to warn that British troops were marching toward Concord?",
       "answer": "Paul Revere",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -5597,7 +5597,7 @@
     },
     {
       "slug": "which-famous-queen-of-england-reigned-for-over-60-years-and-had-an-era-named-after-her",
-      "question": "Which famous queen of England reigned for over 60 years and had an era named after her?",
+      "question": "Which famous queen of England reigned for over 60 years during the 19th century and had an era named after her?",
       "answer": "Queen Victoria",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -5618,7 +5618,7 @@
     },
     {
       "slug": "who-formulated-the-theory-of-evolution-by-natural-selection",
-      "question": "Who formulated the theory of evolution by natural selection?",
+      "question": "Who formulated the theory of evolution by natural selection and wrote On the Origin of Species?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "History & Government",

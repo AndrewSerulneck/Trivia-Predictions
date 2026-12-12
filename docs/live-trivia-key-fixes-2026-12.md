@@ -1,5 +1,7 @@
 # Live Trivia key fixes, 2026-12
 
+**Applied 2026-12-12 (Phase 11.4).** Andrew's reply: "I accept the fixes." All 175 proposed fixes (#1–175) are in `data/live-trivia/categories/`; the undecided (#176–271) and false alarms are unchanged. They reach players when Batch D merges and Sync Live Trivia runs.
+
 297 questions flagged by the answer audit, fact-checked with web search by two independent checks (589 calls, 840 searches, $21.76). Nothing has changed yet.
 
 **175 fixes proposed** (both checks agree). Reply "all", or "all except 12, 40". 96 undecided need your call: add a number ("all, plus 176") to take its proposed fix as shown. 26 were false alarms (no change).

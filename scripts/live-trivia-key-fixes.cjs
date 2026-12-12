@@ -7,6 +7,7 @@
  *   npm run live-trivia:key-fixes -- --run --limit=10  paid: fact-check (web search), then the second check
  *   npm run live-trivia:key-fixes -- --run             paid: everything not done yet (resumes from the ledger)
  *   npm run live-trivia:key-fixes -- --report          free: write data/live-trivia/key-fixes-2026-12.json and the doc
+ *   npm run live-trivia:key-fixes -- --apply           free (Phase 11.4): write the approved fixes into the category files
  *
  * Every reply is appended to LEDGER as it arrives, so a stopped run resumes without paying twice. Hard stop: the
  * ledger's total spend plus the calls in flight never pass KEY_FIXES.capDollars ($15). Spend (web search fees
@@ -17,8 +18,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { auditItems } = require("@/lib/liveTriviaAnswerAudit");
 const {
-  CHECK_SCHEMA, FIX_SCHEMA, KEY_FIXES, backedSources, checkPrompt, decide, fixItems, fixPrompt, fixReport, isPictureOnly,
-  needsCheck, numberRecords, readCheck, readFix, validRecord,
+  CHECK_SCHEMA, FIX_SCHEMA, KEY_FIXES, applyKeyFixes, backedSources, checkPrompt, decide, fixItems, fixPrompt, fixReport, isPictureOnly,
+  isApproved, needsCheck, numberRecords, readCheck, readFix, validRecord,
 } = require("@/lib/liveTriviaKeyFixes");
 const { callJson, claimFor, jsonOf } = require("@/lib/openai/responses.cjs");
 const ledger = require("@/lib/openai/ledger.cjs");
@@ -34,16 +35,17 @@ const REPORT = path.join(ROOT, "docs", "live-trivia-key-fixes-2026-12.md");
 const TOOLS = [{ type: "web_search", search_context_size: KEY_FIXES.searchContextSize }];
 
 const parseArgs = (argv) => {
-  const args = { run: false, report: false, limit: Infinity, atOnce: 4 };
+  const args = { run: false, report: false, apply: false, limit: Infinity, atOnce: 4 };
   for (const raw of argv) {
     const [flag, value = ""] = raw.split("=");
     if (raw === "--run") args.run = true;
     else if (raw === "--report") args.report = true;
+    else if (raw === "--apply") args.apply = true;
     else if (flag === "--limit" && Number.isInteger(Number(value)) && Number(value) > 0) args.limit = Number(value);
     else if (flag === "--at-once" && Number.isInteger(Number(value)) && Number(value) > 0) args.atOnce = Number(value);
     else throw new Error(`Unknown option: ${raw}`);
   }
-  if (args.run && args.report) throw new Error("Use --run or --report, not both.");
+  if ([args.run, args.report, args.apply].filter(Boolean).length > 1) throw new Error("Use one of --run, --report, --apply.");
   return args;
 };
 
@@ -160,6 +162,10 @@ const runPaid = async (args, items) => {
 };
 
 const report = (items) => {
+  // Once Andrew has answered (Phase 11.4), the list is fixed: a rewrite would read the edited files and renumber it.
+  if (fs.existsSync(RECORDS) && JSON.parse(fs.readFileSync(RECORDS, "utf8")).some((r) => r.approved !== undefined)) {
+    throw new Error("The list has Andrew's approval; --report would rewrite it. Nothing written.");
+  }
   const state = readLedger();
   const records = items.map((item) => {
     const before = { question: item.question, answer: item.answer, acceptableAnswers: item.acceptableAnswers, ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}) };
@@ -192,8 +198,28 @@ const report = (items) => {
   console.log(`Written: ${path.relative(ROOT, RECORDS)}, ${path.relative(ROOT, REPORT)}.`);
 };
 
+/** Phase 11.4: write every approved record into its category file (text edits, deep-equal checked). */
+const apply = () => {
+  const records = JSON.parse(fs.readFileSync(RECORDS, "utf8"));
+  const bad = records.filter((r) => !validRecord(r));
+  if (bad.length) throw new Error(`Invalid records, nothing written: ${bad.map((r) => r.slug).join(", ")}`);
+  const approved = records.filter(isApproved);
+  if (!approved.length) throw new Error("No approved records.");
+  const byFile = new Map();
+  for (const r of approved) byFile.set(r.file, [...(byFile.get(r.file) ?? []), r]);
+  // Every file is edited in memory first, so one refusal writes nothing at all.
+  const results = [...byFile].map(([file, list]) => ({ file, ...applyKeyFixes(fs.readFileSync(path.join(DIR, file), "utf8"), list, file) }));
+  for (const { file, text } of results) fs.writeFileSync(path.join(DIR, file), text);
+  const counts = {};
+  for (const r of approved) counts[r.fix] = (counts[r.fix] ?? 0) + 1;
+  const applied = results.reduce((n, r) => n + r.applied.length, 0), already = results.reduce((n, r) => n + r.already.length, 0);
+  console.log(`${approved.length} approved (${JSON.stringify(counts)}): ${applied} applied now, ${already} already applied.`);
+  for (const { file, applied: a } of results) if (a.length) console.log(`  ${file}: ${a.length}`);
+};
+
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
+  if (args.apply) return apply();
   const items = readItems();
   if (args.report) return report(items);
   if (args.run) return runPaid(args, items);

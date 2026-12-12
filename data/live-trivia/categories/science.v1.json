@@ -12,7 +12,7 @@
     },
     {
       "slug": "who-invented-the-light-bulb",
-      "question": "Who invented the light bulb?",
+      "question": "Which American inventor developed the first practical incandescent light bulb?",
       "answer": "Thomas Edison",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -30,7 +30,7 @@
     },
     {
       "slug": "what-gas-do-plants-absorb-from-the-atmosphere",
-      "question": "What gas do plants absorb from the atmosphere?",
+      "question": "What gas do plants absorb from the atmosphere for photosynthesis?",
       "answer": "Carbon Dioxide",
       "acceptableAnswers": [
         "CO2"
@@ -123,7 +123,7 @@
     },
     {
       "slug": "subatomic-particle-negative-charge",
-      "question": "Which subatomic particle carries a negative electric charge?",
+      "question": "Which subatomic particle found outside an atom's nucleus carries a negative electric charge?",
       "answer": "Electron",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -550,7 +550,7 @@
     },
     {
       "slug": "rarest-blood-type",
-      "question": "Which is the rarest blood type in the human population?",
+      "question": "Which is the rarest of the eight main blood types in the human population?",
       "answer": "AB Negative",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -814,7 +814,7 @@
     },
     {
       "slug": "quote-charles-darwin-adaptable",
-      "question": "Which English naturalist formulated that it is not the strongest of the species that survives, but the one most adaptable to change?",
+      "question": "Which English naturalist is often wrongly credited with the saying that it is not the strongest of the species that survives, but the one most adaptable to change?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -848,7 +848,7 @@
     },
     {
       "slug": "star-group-patterns",
-      "question": "What technical term refers to a group of stars forming a recognized pattern in the night sky?",
+      "question": "What term refers to one of the 88 officially recognized regions of the night sky, such as Orion?",
       "answer": "Constellation",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -1438,7 +1438,9 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Volcano"
+        "Volcano",
+        "Vent",
+        "Volcanic vent"
       ],
       "subcategory": "astronomy-earth-science"
     },
@@ -2192,7 +2194,7 @@
     },
     {
       "slug": "ears-nose-never-stop-growing",
-      "question": "True or False: Your ears and your nose never stop growing throughout your entire life.",
+      "question": "T/F: Your ears and your nose can become larger as you age.",
       "answer": "True",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2312,7 +2314,7 @@
     },
     {
       "slug": "brain-calorie-consumption",
-      "question": "Which organ in the human body consumes the largest share of our resting energy, burning roughly 20% of our daily calories?",
+      "question": "Which organ in the adult human body accounts for roughly 20% of our resting energy use, despite making up only about 2% of our body weight?",
       "answer": "The brain",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2627,7 +2629,7 @@
     },
     {
       "slug": "code-blue-hospital",
-      "question": "In hospital slang, what color code is universally used to broadcast an emergency announcement that a patient's heart has stopped or they have stopped breathing? Hint: \"We have a code _______!\"",
+      "question": "In hospital slang, what color code is commonly used to broadcast an emergency announcement that a patient's heart has stopped or they have stopped breathing? Hint: \"We have a code _______!\"",
       "answer": "Blue",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2648,7 +2650,7 @@
     },
     {
       "slug": "brain-no-pain-receptors",
-      "question": "Which organ in the human body is the only one that lacks pain receptors, meaning it cannot actually feel pain directly?",
+      "question": "Which organ in the human body processes pain signals but lacks pain receptors in its own tissue, meaning it cannot actually feel pain directly?",
       "answer": "The brain",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3255,7 +3257,7 @@
     },
     {
       "slug": "abo-blood-types-count",
-      "question": "How many blood types are there in humans?",
+      "question": "How many blood types are there in humans in the ABO system?",
       "answer": "Four",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3444,7 +3446,7 @@
     },
     {
       "slug": "mammogram-screening-test",
-      "question": "What medical screening test is used to detect breast cancer?",
+      "question": "What X-ray screening test is used to detect breast cancer?",
       "answer": "Mammogram",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3522,7 +3524,7 @@
     },
     {
       "slug": "titan-largest-moon",
-      "question": "Which planet in our solar system has the largest moon, named 'Titan?'",
+      "question": "Which planet in our solar system has the second-largest moon, named Titan?",
       "answer": "Saturn",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3760,7 +3762,7 @@
     },
     {
       "slug": "which-subatomic-particle-possesses-a-negative-electrical-charge",
-      "question": "Which subatomic particle possesses a negative electrical charge?",
+      "question": "Which subatomic particle found outside an atom's nucleus possesses a negative electrical charge?",
       "answer": "Electron",
       "answer_format": "write_in",
       "category": "Science & Tech",

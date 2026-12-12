@@ -1,4 +1,7 @@
-import { acceptedByKey, ANSWER_AUDIT, screenForm, type AuditItem } from "@/lib/liveTriviaAnswerAudit";
+import { isDeepStrictEqual } from "node:util";
+import {
+  acceptedByKey, ANSWER_AUDIT, AuditWriteError, escapeRegExp, findEntryEnd, screenForm, type AuditItem,
+} from "@/lib/liveTriviaAnswerAudit";
 
 // Live Trivia key fixes (docs/admin-simplification-plan.md Phase 11.3). Phase 11 flagged ~300 Live questions: a key
 // that may be wrong, a false detail, two right answers. Here each one gets a fact-check with web search (call 1), which
@@ -387,6 +390,11 @@ export interface KeyFixRecord {
   status: Status;
   reason: string;
   held: string[];
+  /** Phase 11.4: Andrew's OK on this record, his reply verbatim. Only approved proposed records are applied. */
+  approved?: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
+  approval?: string;
 }
 
 const STATUSES: readonly Status[] = ["proposed", "undecided", "no-change"];
@@ -404,6 +412,8 @@ export const validRecord = (value: unknown): value is KeyFixRecord => {
   if (!r || !Number.isInteger(r.n) || (r.n as number) < 1 || typeof r.slug !== "string" || !r.slug || typeof r.file !== "string") return false;
   if (!ALL_FIXES.includes(r.fix as FixKind) || !STATUSES.includes(r.status as Status) || !isKey(r.before)) return false;
   if (!isStrings(r.sources) || typeof r.why !== "string" || !isStrings(r.flags) || !isStrings(r.held) || typeof r.reason !== "string") return false;
+  if (r.approved !== undefined && (r.approved !== true || r.status !== "proposed" || typeof r.approvedBy !== "string" || !r.approvedBy
+    || typeof r.approvedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.approvedAt) || typeof r.approval !== "string" || !r.approval.trim())) return false;
   if (r.status !== "proposed") return r.after === null || isKey(r.after);
   if (!r.sources.length) return false;
   if (r.fix === "retire") return r.after === null;
@@ -479,4 +489,137 @@ const describe = (r: KeyFixRecord): string => {
   if (r.fix === "answer") return `New answer: ${keyText(r.after)}`;
   if (r.fix === "add") return `Add: ${[...r.held, ...r.after.acceptableAnswers.filter((a) => !r.before.acceptableAnswers.includes(a))].join(", ")}`;
   return r.fix;
+};
+
+// ── Phase 11.4: apply the approved fixes ─────────────────────────────────────────────────────────────────────────
+
+export const isApproved = (record: KeyFixRecord): boolean => record.status === "proposed" && record.approved === true;
+
+interface FileEntry { slug?: unknown; question?: unknown; answer?: unknown; acceptableAnswers?: unknown; imageUrl?: unknown; imageCredit?: unknown }
+
+const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.map((v) => text(v)).filter(Boolean) : []);
+/** The entry holds this key (spaces trimmed: a file may hold " infield fly rule"). */
+const holdsKey = (entry: FileEntry, key: After): boolean =>
+  text(entry.question) === key.question.trim() && text(entry.answer) === key.answer.trim()
+  && listOf(entry.acceptableAnswers).join("\n") === key.acceptableAnswers.map((a) => a.trim()).join("\n");
+
+const VALUE = String.raw`(?:null|true|false|-?\d[\d.eE+-]*|"(?:[^"\\]|\\.)*")`;
+
+const onlyMatch = (body: string, re: RegExp, what: string): RegExpExecArray => {
+  const all = [...body.matchAll(new RegExp(re.source, "g"))];
+  if (all.length !== 1) throw new AuditWriteError(`${what}: found ${all.length} times.`);
+  return all[0]!;
+};
+
+const setString = (body: string, key: string, value: string, what: string): string => {
+  const m = onlyMatch(body, new RegExp(String.raw`("${key}"\s*:\s*)"(?:[^"\\]|\\.)*"`), `${what} "${key}"`);
+  return body.slice(0, m.index) + m[1] + JSON.stringify(value) + body.slice(m.index! + m[0].length);
+};
+
+const setList = (body: string, list: readonly string[], what: string): string => {
+  const found = [...body.matchAll(/("acceptableAnswers"\s*:\s*\[)([\s\S]*?)(\n?([ \t]*)\])/g)];
+  if (found.length > 1) throw new AuditWriteError(`${what} "acceptableAnswers": found ${found.length} times.`);
+  const m = found[0];
+  if (m) {
+    const propPad = /^[ \t]*/.exec(body.slice(body.lastIndexOf("\n", m.index) + 1))![0];
+    const itemPad = /\n([ \t]*)"/.exec(m[2]!)?.[1] ?? `${propPad}  `;
+    const closePad = m[3]!.startsWith("\n") ? m[4] ?? "" : propPad;
+    const inner = list.length ? `${list.map((f) => `\n${itemPad}${JSON.stringify(f)}`).join(",")}\n${closePad}` : "";
+    return body.slice(0, m.index) + m[1] + inner + "]" + body.slice(m.index! + m[0].length);
+  }
+  if (!list.length) return body;
+  const answer = onlyMatch(body, /\n([ \t]*)"answer"\s*:\s*("(?:[^"\\]|\\.)*")\s*,/, `${what} "answer"`);
+  const pad = answer[1]!;
+  const insert = `\n${pad}"acceptableAnswers": [${list.map((f) => `\n${pad}  ${JSON.stringify(f)}`).join(",")}\n${pad}],`;
+  const at = answer.index! + answer[0].length;
+  return body.slice(0, at) + insert + body.slice(at);
+};
+
+/** Remove one property; its comma goes with it (the one after it, or before it when it is the last). */
+const removeProp = (body: string, key: string, what: string): string => {
+  const found = [...body.matchAll(new RegExp(String.raw`(,?)(\s*)"${key}"\s*:\s*${VALUE}(\s*,)?`, "g"))];
+  if (found.length > 1) throw new AuditWriteError(`${what} "${key}": found ${found.length} times.`);
+  const m = found[0];
+  if (!m) return body;
+  return body.slice(0, m.index) + (m[3] ? m[1]! : "") + body.slice(m.index! + m[0].length);
+};
+
+const entryBounds = (source: string, slug: string, what: string): { open: number; close: number } => {
+  const re = new RegExp(String.raw`"slug"\s*:\s*${escapeRegExp(JSON.stringify(slug))}\s*,`, "g");
+  const all = [...source.matchAll(re)];
+  if (all.length !== 1) throw new AuditWriteError(`${what}: slug found ${all.length} times.`);
+  const open = source.lastIndexOf("{", all[0]!.index);
+  const close = open < 0 ? -1 : findEntryEnd(source, open);
+  if (close < 0) throw new AuditWriteError(`${what}: can't find the entry's end.`);
+  return { open, close };
+};
+
+/** Remove a whole entry with one of its commas. */
+const removeEntry = (source: string, open: number, close: number): string => {
+  let before = open - 1;
+  while (before >= 0 && /\s/.test(source[before]!)) before--;
+  if (source[before] === ",") return source.slice(0, before) + source.slice(close);
+  let after = close;
+  while (after < source.length && /\s/.test(source[after]!)) after++;
+  if (source[after] !== ",") return source.slice(0, open) + source.slice(close);
+  after++;
+  while (after < source.length && /\s/.test(source[after]!)) after++;
+  return source.slice(0, open) + source.slice(after);
+};
+
+/**
+ * Apply approved fix records to one category file as text edits (as `appendAcceptableAnswers` does): only `question`,
+ * `answer` and `acceptableAnswers` change (a picture fix removes only `imageUrl` and `imageCredit`; a retirement removes
+ * the entry), and the result must parse to exactly the old file with those changes. A record whose entry no longer
+ * holds its `before` key is refused, unless it already holds `after` (applied on an earlier run). Nothing is written
+ * by this function.
+ */
+export const applyKeyFixes = (source: string, records: readonly KeyFixRecord[], path = "file") => {
+  const expected = structuredClone(JSON.parse(source)) as { questions: FileEntry[] };
+  let out = source;
+  const applied: string[] = [];
+  const already: string[] = [];
+  for (const record of records) {
+    const what = `${path}: ${record.slug}`;
+    if (!isApproved(record)) throw new AuditWriteError(`${what}: not approved.`);
+    if (record.file !== path.split("/").pop()) throw new AuditWriteError(`${what}: belongs to ${record.file}.`);
+    const at = expected.questions.findIndex((q) => text(q.slug) === record.slug);
+    if (at < 0) {
+      if (record.fix === "retire") { already.push(record.slug); continue; }
+      throw new AuditWriteError(`${what}: no entry.`);
+    }
+    const entry = expected.questions[at]!;
+    const after = record.after;
+    const isDone = record.fix === "picture" ? !("imageUrl" in entry) && !("imageCredit" in entry)
+      : record.fix !== "retire" && after !== null && holdsKey(entry, after);
+    if (isDone) { already.push(record.slug); continue; }
+    if (!holdsKey(entry, record.before)) throw new AuditWriteError(`${what}: the entry no longer holds the key the record was made from.`);
+    const { open, close } = entryBounds(out, record.slug, what);
+    if (record.fix === "retire") {
+      out = removeEntry(out, open, close);
+      expected.questions.splice(at, 1);
+    } else if (record.fix === "picture") {
+      const body = removeProp(removeProp(out.slice(open, close), "imageUrl", what), "imageCredit", what);
+      out = out.slice(0, open) + body + out.slice(close);
+      delete entry.imageUrl;
+      delete entry.imageCredit;
+    } else {
+      if (!after) throw new AuditWriteError(`${what}: no fixed key.`);
+      let body = out.slice(open, close);
+      if (text(entry.question) !== after.question) body = setString(body, "question", after.question, what);
+      if (text(entry.answer) !== after.answer) body = setString(body, "answer", after.answer, what);
+      if (listOf(entry.acceptableAnswers).join("\n") !== after.acceptableAnswers.join("\n")) {
+        body = setList(body, after.acceptableAnswers, what);
+        if ("acceptableAnswers" in entry || after.acceptableAnswers.length) entry.acceptableAnswers = [...after.acceptableAnswers];
+      }
+      out = out.slice(0, open) + body + out.slice(close);
+      if (text(entry.question) !== after.question) entry.question = after.question;
+      if (text(entry.answer) !== after.answer) entry.answer = after.answer;
+    }
+    applied.push(record.slug);
+  }
+  let parsed: unknown;
+  try { parsed = JSON.parse(out); } catch { throw new AuditWriteError(`${path}: the edit broke the JSON; nothing written.`); }
+  if (!isDeepStrictEqual(parsed, expected)) throw new AuditWriteError(`${path}: the edit changed more than the fixes; nothing written.`);
+  return { text: out, applied, already };
 };

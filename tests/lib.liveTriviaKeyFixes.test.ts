@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  answerInQuestion, backedSources, checkPrompt, decide, fixItems, fixPrompt, fixReport, needsCheck, numberRecords,
+  answerInQuestion, applyKeyFixes, backedSources, checkPrompt, decide, fixItems, fixPrompt, fixReport, needsCheck, numberRecords,
   readFix, validRecord, type FixItem, type FixReply, type KeyFixRecord,
 } from "@/lib/liveTriviaKeyFixes";
 
@@ -166,4 +166,91 @@ describe("key-fixes script", () => {
     expect(fs.existsSync(marker)).toBe(false);
     expect(fs.existsSync(ledger) ? fs.readFileSync(ledger, "utf8") : null).toBe(before);
   }, 60_000);
+
+  describe("Phase 11.4 apply", () => {
+    const FILE = `{
+  "categoryName": "Art",
+  "questions": [
+    {
+      "slug": "joyce",
+      "question": "Which Nobel Prize-winning Irish author wrote Ulysses?",
+      "answer": "James Joyce",
+      "answer_format": "write_in",
+      "difficulty": "medium"
+    },
+  {
+      "slug": "wimbledon",
+      "question": "Who has the most Wimbledon singles titles?",
+      "answer": "Roger Federer",
+      "acceptableAnswers": [
+        " Federer"
+      ],
+      "difficulty": "easy"
+    },
+    {
+      "slug": "mosque",
+      "question": "Which Istanbul mosque has six minarets?",
+      "answer": "Blue Mosque",
+      "acceptableAnswers": [],
+      "imageUrl": "https://example.com/m.jpg",
+      "imageCredit": "Someone"
+    },
+    {
+      "slug": "retire-me",
+      "question": "Old?",
+      "answer": "Yes"
+    }
+  ]
+}
+`;
+    const approval = { approved: true, approvedBy: "Andrew", approvedAt: "2026-12-12", approval: "I accept the fixes." };
+    const rec = (over: Partial<KeyFixRecord>): KeyFixRecord => ({
+      n: 1, slug: "joyce", file: "art.json", flags: ["wrong"], verdict: "question_wrong", fix: "reword",
+      before: { question: "Which Nobel Prize-winning Irish author wrote Ulysses?", answer: "James Joyce", acceptableAnswers: [] },
+      after: { question: "Which Irish author wrote Ulysses?", answer: "James Joyce", acceptableAnswers: [] },
+      sources: [SOURCE], why: "x", check: null, status: "proposed", reason: "", held: [], ...approval, ...over,
+    });
+    const all = [
+      rec({}),
+      rec({ n: 2, slug: "wimbledon", fix: "answer", before: { question: "Who has the most Wimbledon singles titles?", answer: "Roger Federer", acceptableAnswers: ["Federer"] },
+        after: { question: "Who has the most Wimbledon singles titles?", answer: "Martina Navratilova", acceptableAnswers: ["Navratilova"] } }),
+      rec({ n: 3, slug: "mosque", fix: "picture", verdict: "picture", before: { question: "Which Istanbul mosque has six minarets?", answer: "Blue Mosque", acceptableAnswers: [], imageUrl: "https://example.com/m.jpg" },
+        after: { question: "Which Istanbul mosque has six minarets?", answer: "Blue Mosque", acceptableAnswers: [], imageUrl: null } }),
+      rec({ n: 4, slug: "retire-me", fix: "retire", before: { question: "Old?", answer: "Yes", acceptableAnswers: [] }, after: null }),
+    ];
+
+    it("changes only the key fields, drops the picture, removes a retired entry, and nothing else", () => {
+      expect(all.every(validRecord)).toBe(true);
+      const { text, applied } = applyKeyFixes(FILE, all, "art.json");
+      expect(applied).toEqual(["joyce", "wimbledon", "mosque", "retire-me"]);
+      const json = JSON.parse(text);
+      expect(json.questions).toEqual([
+        { slug: "joyce", question: "Which Irish author wrote Ulysses?", answer: "James Joyce", answer_format: "write_in", difficulty: "medium" },
+        { slug: "wimbledon", question: "Who has the most Wimbledon singles titles?", answer: "Martina Navratilova", acceptableAnswers: ["Navratilova"], difficulty: "easy" },
+        { slug: "mosque", question: "Which Istanbul mosque has six minarets?", answer: "Blue Mosque", acceptableAnswers: [] },
+      ]);
+      // Untouched lines keep their bytes (the odd indent included).
+      expect(text).toContain(`  {\n      "slug": "wimbledon",`);
+      expect(text).toContain(`"acceptableAnswers": [\n        "Navratilova"\n      ],`);
+      // A second run is a no-op.
+      const again = applyKeyFixes(text, all, "art.json");
+      expect(again.text).toBe(text);
+      expect(again.applied).toEqual([]);
+    });
+
+    it("refuses an unapproved record, a record for another file, or a key that changed since the list was made", () => {
+      expect(() => applyKeyFixes(FILE, [rec({ approved: undefined })], "art.json")).toThrow(/not approved/);
+      expect(() => applyKeyFixes(FILE, [rec({ status: "undecided" })], "art.json")).toThrow(/not approved/);
+      expect(() => applyKeyFixes(FILE, [rec({})], "music.json")).toThrow(/belongs to art.json/);
+      const stale = rec({ before: { question: "Something else?", answer: "James Joyce", acceptableAnswers: [] } });
+      expect(() => applyKeyFixes(FILE, [stale], "art.json")).toThrow(/no longer holds/);
+    });
+
+    it("validates the approval fields", () => {
+      expect(validRecord(rec({ approvedAt: "yesterday" }))).toBe(false);
+      expect(validRecord(rec({ approval: " " }))).toBe(false);
+      expect(validRecord(rec({ status: "undecided" }))).toBe(false);
+      expect(validRecord(rec({ approved: undefined, approvedBy: undefined, approvedAt: undefined, approval: undefined }))).toBe(true);
+    });
+  });
 });
