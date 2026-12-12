@@ -1,19 +1,11 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
-`dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
-look. Batch B (`feat/live-trivia-supply`): Phases 5–6 LIVE 2026-12-11 at Andrew's request ("ship the repeat fix now"; PR #90, merge `6390fd23`; migration `20261212003259` applied). Phase 7 done locally (unpushed; handoff `docs/admin-simplification-plan_PHASE_7_HANDOFF.md`). CR-B done 2026-12-11
-(handoff `docs/admin-simplification-plan_CR-B_HANDOFF.md`). Andrew OK'd CR-B.1–CR-B.3 and answered §8 Q4 on 2026-12-11:
-**write enough that Garden State doesn't repeat** (D17). **CR-B.1 done 2026-12-11** (local commit; handoff
-`docs/admin-simplification-plan_CR-B.1_HANDOFF.md`); it also fixed F10 (admin edits went to a past night on the three
-busiest schedules) and F11. **CR-B.2 done 2026-12-11** (local commit; handoff
-`docs/admin-simplification-plan_CR-B.2_HANDOFF.md`): the Live category pick reads history; one review cap a night.
-**CR-B.3 done 2026-12-11** (local commit; handoff `docs/admin-simplification-plan_CR-B.3_HANDOFF.md`): the runway counts questions served; repeat nights; banner ✕; stuck list skips conversions. §8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands).
-**CR-B.4 done 2026-12-12** (local commits; migration `20261212043146` applied to production; writer repo branch
-`live-floor-pace` unpushed; handoff `docs/admin-simplification-plan_CR-B.4_HANDOFF.md`): the Live ask follows the floor
-(~205 a night across every category, Science & Tech first), up to 150 wait for Andrew, Publish is nightly. Next CR-B.5
-→ Ship-B (time-critical: Garden State's unseen questions run out around 2026-12-24; its Science & Tech sooner). Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
-approves every question.
+**Status (2026-12-12): Batches A and B are LIVE.** A: PR #89 (`dcacb4af`), handoff
+`docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. B (Phases 5–7, CR-B.1–CR-B.5): PR #91 merged as `43d5aec0`, CI green,
+writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
+Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
+Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phase 8 in progress.** D12: Andrew approves every question.
+D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
