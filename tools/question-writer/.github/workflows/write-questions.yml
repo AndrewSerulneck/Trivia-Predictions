@@ -16,7 +16,8 @@ permissions:
 jobs:
   write:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Admin simplification CR-B.4: Live asks ~200 a night (~6 prompts, 3 at a time: ~15 min); room for a slow night.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -49,6 +50,7 @@ jobs:
           CODEX_EFFORT: ${{ vars.CODEX_EFFORT || 'high' }}
           CODEX_GRADE_EFFORT: ${{ vars.CODEX_GRADE_EFFORT || 'medium' }}
           WRITER_GAMES: ${{ vars.WRITER_GAMES || 'speed' }}
+          WRITER_CONCURRENCY: ${{ vars.WRITER_CONCURRENCY || '3' }}
         run: node write.mjs
 
       # Codex may refresh the login while it runs; keep the new one, or the next run would start from a stale copy.

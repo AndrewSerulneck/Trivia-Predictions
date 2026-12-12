@@ -7,14 +7,35 @@ export const ASK: Readonly<{ regular: number; currentEvents: number }>;
 export const DELIVER: Readonly<{ regular: number; currentEvents: number }>;
 export const LIVE_ROUND: number;
 export const LIVE_ASK: number;
+export const LIVE_PROMPT_MAX: number;
+export const LIVE_MAX_ASK: number;
+export const LIVE_CE_ASK: number;
 export const LIVE_DAILY_REVIEW: number;
+export const LIVE_KEEP_RATE: Readonly<{ fallback: number; min: number; max: number }>;
 export const LIVE_DELIVER: Readonly<{ regular: number; currentEvents: number }>;
 export const LIVE_MAX_WEIGHT: number;
 export type LastWritten = ReadonlyMap<string, string> | Readonly<Record<string, string>> | null;
+/** CR-B.4: per category a month's questions (floor, pace) and the fewest months any active venue has left. */
+export type LivePace = {
+  floors: Readonly<Record<string, number>>;
+  paces: Readonly<Record<string, number>>;
+  soonest?: Readonly<Record<string, number | null>>;
+  keepRate?: number | null;
+};
+export function liveKeepRate(rate: unknown): number;
+export function liveAskPlan(input: {
+  categories: readonly string[];
+  pace: LivePace | null;
+  weights?: Readonly<Record<string, number>> | null;
+  lastWritten?: LastWritten;
+  today?: Date;
+  max?: number;
+}): { total: number; byCategory: Record<string, number>; order: string[] } | null;
+export function orderLiveCategories(categories: readonly string[], weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten, today?: Date): string[];
 export function pickLiveCategory(categories: readonly string[], weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten, today?: Date): string;
-export function nightPlan(game: string, categories: readonly string[], today?: Date, weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten): {
+export function nightPlan(game: string, categories: readonly string[], today?: Date, weights?: Readonly<Record<string, number>> | null, lastWritten?: LastWritten, pace?: LivePace | null): {
   categories: string[];
-  ask: { regular: number; currentEvents: number };
+  ask: { regular: number; currentEvents: number; byCategory?: Record<string, number> };
   deliver: Readonly<{ regular: number; currentEvents: number }>;
   deliverTotal: number;
 };
@@ -25,7 +46,7 @@ export function chooseSlots(input: {
   cells?: VarietyCell[];
   categories: string[];
   today?: Date;
-  ask?: { regular: number; currentEvents: number };
+  ask?: { regular: number; currentEvents: number; byCategory?: Readonly<Record<string, number>> };
   seasonal?: { id: string; name: string; date: string; category: string; area: string } | null;
 }): { regular: VarietySlot[]; currentEvents: VarietySlot[]; modern: { required: number; actual: number }; seasonal: SeasonalTag | null };
 export function checkStarCap(

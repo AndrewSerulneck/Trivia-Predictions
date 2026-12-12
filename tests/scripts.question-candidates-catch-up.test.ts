@@ -89,13 +89,13 @@ describe("nightly catch-up", () => {
   it("gives each Live catch-up only the review room tonight's runs left", async () => {
     const client = fakeClient([row("a", "2026-12-02"), row("b", "2026-12-05")]);
     const rooms: unknown[] = [];
-    const waiting = [20, 3, 0];
+    const waiting = [140, 7, 0];
     const processor = async ({ reviewRoom }: { reviewRoom?: number }) => {
       rooms.push(reviewRoom);
       return { waiting: waiting[rooms.length - 1] };
     };
     await main(["--game", "live"], { client, today: TODAY, log: () => {}, warn: () => {}, processors: { live: processor, speed: processor } });
-    expect(rooms).toEqual([25, 5, 2]);
+    expect(rooms).toEqual([150, 10, 3]); // CR-B.4: 150 a night (was 25)
     // Speed is unchanged: no room passed.
     rooms.length = 0;
     await main(["--game", "speed"], { client: fakeClient([]), today: TODAY, log: () => {}, warn: () => {}, processors: { live: processor, speed: processor } });

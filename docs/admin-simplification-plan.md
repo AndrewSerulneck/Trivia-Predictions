@@ -8,8 +8,11 @@ look. Batch B (`feat/live-trivia-supply`): Phases 5–6 LIVE 2026-12-11 at Andre
 `docs/admin-simplification-plan_CR-B.1_HANDOFF.md`); it also fixed F10 (admin edits went to a past night on the three
 busiest schedules) and F11. **CR-B.2 done 2026-12-11** (local commit; handoff
 `docs/admin-simplification-plan_CR-B.2_HANDOFF.md`): the Live category pick reads history; one review cap a night.
-**CR-B.3 done 2026-12-11** (local commit; handoff `docs/admin-simplification-plan_CR-B.3_HANDOFF.md`): the runway counts questions served; repeat nights; banner ✕; stuck list skips conversions. §8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands). Next CR-B.4 (writer pace
-for Garden State, time-critical: its unseen questions run out around 2026-12-24) → CR-B.5 → Ship-B. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
+**CR-B.3 done 2026-12-11** (local commit; handoff `docs/admin-simplification-plan_CR-B.3_HANDOFF.md`): the runway counts questions served; repeat nights; banner ✕; stuck list skips conversions. §8 Q5 answered 2026-12-11: Andrew approves every Live question himself (D12 stands).
+**CR-B.4 done 2026-12-12** (local commits; migration `20261212043146` applied to production; writer repo branch
+`live-floor-pace` unpushed; handoff `docs/admin-simplification-plan_CR-B.4_HANDOFF.md`): the Live ask follows the floor
+(~205 a night across every category, Science & Tech first), up to 150 wait for Andrew, Publish is nightly. Next CR-B.5
+→ Ship-B (time-critical: Garden State's unseen questions run out around 2026-12-24; its Science & Tech sooner). Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -110,8 +113,8 @@ Sept 1, about 6 were actually right.
 | CR-B (done) | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
 | CR-B.1 (done) | Round-replace reads the database (Live pool only, paged), not the bundled JSON; await the reset audit row; admin edits target the right night (F10) | B | Opus 5.5 / high | Deletes/overwrites question rows today if the bundle lags; shared engine; blocks Ship-B |
 | CR-B.2 (done) | Writer: stable weighted category pick; one review cap per night across catch-up runs | B | Opus 5.5 / medium | Question pipeline logic, well specified with tests |
-| CR-B.3 | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
-| CR-B.4 | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
+| CR-B.3 (done) | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
+| CR-B.4 (done) | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
 | CR-B.5 | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
@@ -144,6 +147,12 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   checks ~+$3 a month. Codex: ~340k tokens a night for Live (5× today's 68k; Speed 127k), so CR-B.4 measures the
   ChatGPT plan's headroom first. Andrew's review: ~100–150 Live questions a night (§8 Q5). Publish: daily instead of
   weekly, still no build per Publish; Sync Live Trivia runs per Publish (GitHub Actions minutes, free tier).
+  **Measured in CR-B.4 (2026-12-11):** 205 asked a night (keep rate 45.5% over 14 nights). Codex ~1.7k tokens a Live
+  question → ~350k a night; the ChatGPT plan is far from its limits (a 330k-token session used 1% of a 5-hour window
+  and 0% of the week, on Plus). Live checks ~$0.11 a night (~$3.30/month; nightly cap raised $0.25 → $0.50). The
+  writer repo is private, so its Actions minutes count: Live runs 3 prompts at a time, ~15 min a night (~450
+  min/month, was ~250); if the account's free minutes run out, ~$1–2/month. One Publish PR a night (public repo, free;
+  no Vercel build). Andrew: ~130 Live questions a night to review.
 - **B (before D17):** Live checks today cost ~$0.38 per 30 days; raising candidates from 24 to 40 a night is about +$0.25/month.
   Writing runs on Codex in Andrew's ChatGPT plan, so check its usage headroom (Phase 7). A weekly automatic Publish is at
   most one production build a week, and zero if Phase 7 shows Publish-only changes can skip the build. Andrew's time:
@@ -523,7 +532,21 @@ Fixes F3–F6. §8 Q4 answered (D17): not (b), so every active venue counts and 
 5. Stuck list (F6): exclude Live conversions (`slot->>kind` not null), matching `ownBatch`.
 6. Product copy minimal (CLAUDE.md). Proof as CR-B.1. Handoff `_CR-B.3_HANDOFF.md`.
 
-### CR-B.4 — Writer pace follows the no-repeat floor (Batch B) — from D17, 2026-12-11
+### CR-B.4 — Writer pace follows the no-repeat floor (Batch B) — from D17, 2026-12-11 — DONE 2026-12-12
+
+**Done:** measured first (handoff §5): 14 nights' keep rate 45.5% (kept ÷ decided), ~1.7k Codex tokens and ~7.5 s a
+Live question, ample ChatGPT headroom, so no stop. `slots.liveAskPlan`: ask = ceil(Σ floors ÷ 30 ÷ keep rate) (cap
+`LIVE_MAX_ASK` 240), split by need = floor + max(0, floor − pace) (largest remainder), order below-floor → soonest
+run-out at any active venue → `pickLiveCategory`; Current Events keeps `LIVE_CE_ASK` 5 a night (no floor; its old
+average). `brief.cjs`: `livePaceFromRunway`, `readLiveKeepRate` (two counts, nights 17–3 days ago, ≥ 50 decided else
+0.45), one prompt per category per ≤ 40 slots, `ask` in the brief; `readLiveLastWritten` is now one `limit 1` read per
+category (the single read would stop at 1,000 rows). Without the runway: one category of 40 (old plan).
+`LIVE_DAILY_REVIEW` 150. One batch a night still: Live posts ≤ 250 items / 512 KiB (`rules.LIVE_MAX_ITEMS`, migration
+`20261212043146`, applied); Speed stays 40 / 64 KiB. Writer: `writeDay({ concurrency })`, 3 prompts at a time, job
+timeout 60 min (writer repo branch `live-floor-pace`). Publish: nightly whenever anything is kept
+(`AUTO_PUBLISH_DAYS` gone), `LIVE_PUBLISH_LIMIT` 200 (the claim RPC's max), slug check in reads of 50. Production
+check: tonight's brief is 205 slots in 9 prompts (Science & Tech 27 first … History 24, Current Events 5). Also
+untracked 138 Finder copies CR-B.3 had committed (`bafd23f8`).
 
 Goal (D17): published Live pace per category ≥ the busiest venue's use, so Garden State never repeats. Today that is
 ~2,900 a month (~100 published a night); Phase 7 writes 40 a night and publishes ~14. Garden State's 1,200 unseen run
@@ -715,12 +738,15 @@ Phase 1 wrote these; later phases add theirs.
   `lib/liveShowdownEngine.ts`; `tests/venue-seen-questions-paging-contract.test.ts`). The round-category order is a
   seeded weighted shuffle by unseen count; never drop a category that has unseen questions; rounds stay
   category-pure. A reset row records `freed_within_730d_count` (repeats inside two years).
-- Live writing (Phase 7, CR-B.2): 40 asked, ≤ 25 waiting a night across all of the nightly's Live runs
-  (`lib/question-variety/slots.cjs`; catch-ups get only the room left, `reviewRoom`); category weights only via
-  `liveCategoryWeights` (1–3, from the runway); the night's category only via `pickLiveCategory` (weight × days since
-  last written, from `question_candidates`), never from the day number. Nothing in the pipeline sets `keep` (D12; pinned in
-  `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only `lib/liveTriviaAutoPublish.ts`
-  (kept questions only, weekly); `data/live-trivia/categories/*.json` alone never triggers a Vercel build.
+- Live writing (Phase 7, CR-B.2, CR-B.4): the night's ask only via `slots.liveAskPlan` (floors from the runway, keep
+  rate from `readLiveKeepRate`; never a hard-coded count), ≤ `LIVE_MAX_ASK` + `LIVE_CE_ASK` ≤ `rules.LIVE_MAX_ITEMS`
+  (one batch a night, checked by `question_writer_receive`; a test pins it), ≤ 40 slots per Codex prompt; ≤ 150
+  waiting a night across all of the nightly's Live runs (catch-ups get only the room left, `reviewRoom`); category
+  weights only via `liveCategoryWeights` (1–3); order and the no-runway fallback only via `pickLiveCategory` (weight ×
+  days since last written, from `question_candidates`), never from the day number. Nothing in the pipeline sets `keep`
+  (D12; pinned in `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only
+  `lib/liveTriviaAutoPublish.ts` (kept questions only, nightly); `data/live-trivia/categories/*.json` alone never
+  triggers a Vercel build.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or

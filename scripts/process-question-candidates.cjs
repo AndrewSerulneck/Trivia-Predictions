@@ -7,7 +7,7 @@
  * Live mode (the JSON is changed only by Publish). Live's repeat check reads data/live-trivia/categories from this
  * checkout (read-only).
  * Paid: Speed's bar test and repeat check spend inside SPEED_TRIVIA_MAX_DOLLARS (the nightly's approved $0.50); Live's
- * inside QUESTION_WRITER_LIVE_MAX_DOLLARS (default $0.25). A day with no ChatGPT batch writes nothing (no fallback writer, D40).
+ * inside QUESTION_WRITER_LIVE_MAX_DOLLARS (default $0.50, CR-B.4). A day with no ChatGPT batch writes nothing (no fallback writer, D40).
  * Exit code 1 on a fatal error; candidates not yet settled stay `received`, so re-running the same UTC day continues.
  *
  * Catch-up (admin simplification Phase 7): GitHub starts scheduled runs hours late, so the writer's batch can land

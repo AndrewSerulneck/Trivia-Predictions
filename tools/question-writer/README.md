@@ -20,6 +20,7 @@ is reviewed with the rest; the main repo never holds the login. Plan: `docs/spee
 | `CODEX_MODEL` | variable (optional) | Default `gpt-6-astra`. Writes and grades. |
 | `CODEX_GRADE_EFFORT` | variable (optional) | Grading effort, default `medium` (calibrated 2026-11-18). |
 | `WRITER_GAMES` | variable | `speed,live`. |
+| `WRITER_CONCURRENCY` | variable (optional) | Prompts written at once, 1–4, default 3. Live sends ~9 prompts a night (~200 questions). |
 
 ## If GitHub emails you that "Write questions" failed
 

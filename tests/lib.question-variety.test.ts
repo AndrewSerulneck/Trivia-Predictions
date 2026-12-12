@@ -189,19 +189,19 @@ describe("slot choice", () => {
     const last = new Map<string, string>();
     const nights = [0, 1, 2].map((d) => {
       const today = new Date(Date.UTC(2026, 10, 16 + d, 12));
-      const plan = slots.nightPlan("live", LIVE, today, null, last);
+      const plan = slots.nightPlan("live", LIVE, today, null, last); // no floors: CR-B.4's fallback, one category
       last.set(plan.categories[0], map.isoDay(today));
       return plan;
     });
     expect(new Set(nights.map((n) => n.categories[0]))).toEqual(new Set(LIVE));
     for (const n of nights) {
       expect(n.categories).toHaveLength(1);
-      expect(n.deliverTotal).toBe(slots.LIVE_DAILY_REVIEW);
+      expect(n.deliverTotal).toBe(slots.LIVE_ASK); // never more waiting than asked (CR-B.4)
       const ce = n.categories[0] === map.CURRENT_EVENTS;
       expect(n.ask).toEqual({ regular: ce ? 0 : slots.LIVE_ASK, currentEvents: ce ? slots.LIVE_ASK : 0 });
     }
     expect(slots.LIVE_ROUND).toBe(15);
-    expect(slots.LIVE_DAILY_REVIEW).toBe(25);
+    expect(slots.LIVE_DAILY_REVIEW).toBe(150);
     // Speed is unchanged: every category, 10 a day.
     expect(slots.nightPlan("speed", LIVE, TODAY)).toMatchObject({ categories: LIVE, ask: slots.ASK, deliver: slots.DELIVER, deliverTotal: 10 });
   });

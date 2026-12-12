@@ -58,17 +58,16 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QUESTION_WRITER_LIVE_MAX_DOLLARS: ${{ vars.QUESTION_WRITER_LIVE_MAX_DOLLARS || '0.25' }}
+          QUESTION_WRITER_LIVE_MAX_DOLLARS: ${{ vars.QUESTION_WRITER_LIVE_MAX_DOLLARS || '0.50' }}
         run: |
           node scripts/process-question-candidates.cjs --game live \
             --threshold "${{ vars.QUESTION_WRITER_LIVE_THRESHOLD || '3' }}" \
             --report "$RUNNER_TEMP/live-trivia-report"
 
-      # Admin simplification Phase 7 (D12): the weekly automatic Live Publish. The site decides: only questions Andrew
-      # kept, and only when nothing was published in the last 6 days (or 100 are waiting). Same path as his Publish
-      # button (a PR the site merges; Sync Live Trivia imports it). Nothing kept = no-op. A failure here never stops
-      # the night's other steps.
-      - name: Weekly Live Publish
+      # Admin simplification Phase 7 (D12), daily since CR-B.4 (D17): the nightly automatic Live Publish. Only questions
+      # Andrew kept (up to 200). Same path as his Publish button (a PR the site merges; Sync Live Trivia imports it; no
+      # Vercel build). Nothing kept = no-op. A failure here never stops the night's other steps.
+      - name: Live Publish
         if: always()
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}

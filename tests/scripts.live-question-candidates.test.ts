@@ -192,13 +192,16 @@ describe("processLiveDay", () => {
     expect(statusOf(client, "c2")).toMatchObject({ status: "rejected", reason: "bar-test:1", audience: expect.objectContaining({ score: 1 }) });
   });
 
-  it("stops at 25 waiting for review a night (admin simplification Phase 7)", async () => {
-    const list = Array.from({ length: 27 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
+  // CR-B.4 (D17, §8 Q5): up to 150 wait for Andrew a night (was 25, Phase 7); the ask, not the cap, sets the pace.
+  it("stops at 150 waiting for review a night (CR-B.4)", async () => {
+    const list = Array.from({ length: 152 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
     const client = memoryClient({ list });
     const report = await run(client);
-    expect(report.waitingByKind.regular).toBe(25);
+    expect(report.waitingByKind.regular).toBe(150);
     expect(report.skipped).toBe(2);
     expect(client.tables.question_candidates.filter((c) => c.reason === "daily-target")).toHaveLength(2);
+    // Nothing is ever kept here (D12): every one waits for Andrew.
+    expect(client.tables.question_candidates.filter((c) => c.status === "keep")).toHaveLength(0);
   });
 
   it("leaves only the night's remaining review room waiting (CR-B.2, F7)", async () => {

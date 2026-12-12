@@ -16,7 +16,10 @@ import type { LivePublishResult, LiveReviewItem, LiveReviewPage, LiveReviewUndoR
 // pr_open until the PR check sees it merged (published) or closed (back to keep) (Phase 4c.2).
 
 export const LIVE_REVIEW_LIMIT = 200;
-export const LIVE_PUBLISH_LIMIT = 100;
+// CR-B.4 (D17): a night's keeps (~100) in one Publish; 200 is live_candidates_publish_claim's own maximum.
+export const LIVE_PUBLISH_LIMIT = 200;
+// Slugs per trivia_questions read in the slug check, so the request URL stays short (a slug is up to ~80 characters).
+const SLUG_READ_CHUNK = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ANSWER = 120;
 const MAX_ACCEPTABLE = 8;
@@ -315,11 +318,15 @@ const NOT_RECORDED = "Published, but not recorded. Don't publish again; tell the
 /** Reads of trivia_questions.slug per Publish before a still-clashing candidate is refused (4c.9 #2). */
 export const SLUG_CHECK_ROUNDS = 3;
 
-/** The planned slugs already used in trivia_questions (any pool, any status). One read (≤ LIVE_PUBLISH_LIMIT slugs). */
+/** The planned slugs already used in trivia_questions (any pool, any status). Reads of ≤ SLUG_READ_CHUNK slugs each. */
 const slugsInDatabase = async (slugs: string[]) => {
-  const { data, error } = await admin().from("trivia_questions").select("slug").in("slug", slugs);
-  if (error) throw new PublishError("slug-check", "Couldn't check slugs.");
-  return new Set(((data ?? []) as { slug: string | null }[]).map((r) => r.slug ?? ""));
+  const out = new Set<string>();
+  for (let i = 0; i < slugs.length; i += SLUG_READ_CHUNK) {
+    const { data, error } = await admin().from("trivia_questions").select("slug").in("slug", slugs.slice(i, i + SLUG_READ_CHUNK));
+    if (error) throw new PublishError("slug-check", "Couldn't check slugs.");
+    for (const r of (data ?? []) as { slug: string | null }[]) out.add(r.slug ?? "");
+  }
+  return out;
 };
 
 /**
