@@ -170,6 +170,45 @@ describe("writeDay", () => {
     expect(LOGIN_MESSAGE).toMatch(/renew-login\.sh/);
   });
 
+  // Admin simplification CR-B.4: a Live night is ~6 prompts of <= 40; they run `concurrency` at a time, post once.
+  it("writes several prompts at most `concurrency` at a time and posts one batch in the brief's order", async () => {
+    const prompts = Array.from({ length: 6 }, (_, i) => ({ kind: "regular", prompt: `write ${i}`, schema: {}, webSearch: false,
+      slots: [{ n: 2 * i + 1 }, { n: 2 * i + 2 }], grade: block }));
+    const { api, posts } = site({ live: { ok: true, prompts } });
+    let inFlight = 0, most = 0;
+    const codex = async ({ prompt }: { prompt: string }) => {
+      inFlight++; most = Math.max(most, inFlight);
+      await new Promise(r => setTimeout(r, prompt.startsWith("RUBRIC") ? 1 : 10 - Number(prompt.split(" ")[1])));
+      inFlight--;
+      if (prompt.startsWith("RUBRIC")) return { output: { grades: [] }, tokens: 1 };
+      const i = Number(prompt.split(" ")[1]);
+      return { output: { items: [{ slot: 2 * i + 1, question: `Q${2 * i + 1}?` }, { slot: 2 * i + 2, question: `Q${2 * i + 2}?` }] }, tokens: 1 };
+    };
+    expect(await writeDay({ ...quiet, games: ["live"], api, codex, concurrency: 3 })).toEqual({ failed: false, login: false });
+    expect(most).toBe(3);
+    expect(posts).toHaveLength(1);
+    expect(posts[0].body.items.map(i => i.slot.n)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  });
+
+  it("starts no further prompt after a login failure on a writing call, and posts what finished", async () => {
+    const prompts = Array.from({ length: 6 }, (_, i) => ({ kind: "regular", prompt: `write ${i}`, schema: {}, webSearch: false, slots: [{ n: i + 1 }], grade: block }));
+    const { api, posts } = site({ live: { ok: true, prompts } });
+    const started: string[] = [];
+    const codex = async ({ prompt }: { prompt: string }) => {
+      if (prompt.startsWith("RUBRIC")) return { output: { grades: [] }, tokens: 1 };
+      started.push(prompt);
+      if (prompt === "write 1") throw loginError();
+      await new Promise(r => setTimeout(r, 5));
+      const i = Number(prompt.split(" ")[1]);
+      return { output: { items: [{ slot: i + 1, question: `Q${i + 1}?` }] }, tokens: 1 };
+    };
+    const result = await writeDay({ ...quiet, games: ["live"], api, codex, concurrency: 2 });
+    expect(result.login).toBe(true);
+    expect(started).toEqual(["write 0", "write 1"]); // write 0 was in flight and finishes; nothing starts after
+    expect(posts[0].body.items.map(i => i.slot.n)).toEqual([1]);
+    expect(readFileSync("tools/question-writer/write.mjs", "utf8")).toContain("concurrency: CONCURRENCY");
+  });
+
   it("drops a repeated slot before grading and posting", async () => {
     const { api, posts } = site({ speed: brief("speed") });
     const graded: unknown[] = [];

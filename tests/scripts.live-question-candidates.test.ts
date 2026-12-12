@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
@@ -191,13 +192,26 @@ describe("processLiveDay", () => {
     expect(statusOf(client, "c2")).toMatchObject({ status: "rejected", reason: "bar-test:1", audience: expect.objectContaining({ score: 1 }) });
   });
 
-  it("stops at one full round (15) a night", async () => {
-    const list = Array.from({ length: 17 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
+  // CR-B.4 (D17, §8 Q5): up to 150 wait for Andrew a night (was 25, Phase 7); the ask, not the cap, sets the pace.
+  it("stops at 150 waiting for review a night (CR-B.4)", async () => {
+    const list = Array.from({ length: 152 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
     const client = memoryClient({ list });
     const report = await run(client);
-    expect(report.waitingByKind.regular).toBe(15);
+    expect(report.waitingByKind.regular).toBe(150);
     expect(report.skipped).toBe(2);
     expect(client.tables.question_candidates.filter((c) => c.reason === "daily-target")).toHaveLength(2);
+    // Nothing is ever kept here (D12): every one waits for Andrew.
+    expect(client.tables.question_candidates.filter((c) => c.status === "keep")).toHaveLength(0);
+  });
+
+  it("leaves only the night's remaining review room waiting (CR-B.2, F7)", async () => {
+    const list = Array.from({ length: 8 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i + 10} on the classic album?`, subject: `Band ${i}` })));
+    const client = memoryClient({ list });
+    const report = await run(client, { reviewRoom: 5 });
+    expect(report.waiting).toBe(5);
+    expect(client.tables.question_candidates.filter((c) => c.reason === "daily-target")).toHaveLength(3);
+    const none = memoryClient({ list: list.map((c) => ({ ...c, status: "received" })) });
+    expect((await run(none, { reviewRoom: 0 })).waiting).toBe(0);
   });
 
   it("writes Current Events with the expiry on the tag", async () => {
@@ -321,5 +335,38 @@ describe("processLiveDay: conversions", () => {
     await run(client);
     expect(statusOf(client, "x").status).toBe("pending_review");
     expect(client.touched.has("live_conversion_requests")).toBe(false);
+  });
+
+  // Admin simplification Phase 7: an earlier day's batch the nightly missed is processed by a catch-up run.
+  it("catches up an earlier day's batch, leaving conversions and the sweep to tonight's run", async () => {
+    const earlier = "2026-11-14";
+    const client = memoryClient({ list: [
+      { ...candidate("old", 1, payload()), run_date: earlier },
+      conv("k1", "r1", payload({ question: "Which band recorded 'Kashmir' in 1975?", subject: "Kashmir" })),
+    ], requests: [request("r1", "k1")] });
+    client.tables.question_writer_runs.push({ game: "live", run_date: earlier, source: "chatgpt", model: "gpt-6-astra", received: 1 });
+    const report = await run(client, { runDate: earlier });
+    expect(report).toMatchObject({ examined: 1, waiting: 1 });
+    expect(statusOf(client, "old").status).toBe("pending_review");
+    expect(statusOf(client, "k1").status).toBe("received");
+    expect(client.rpcs).not.toContain("live_conversion_sweep");
+  });
+});
+
+// D12 (Andrew, 2026-12-11: "I still want to approve every question"): the pipeline never keeps a question itself.
+describe("no auto-approve (admin simplification D12)", () => {
+  it("liveProcess.cjs never sets a candidate to keep", () => {
+    const source = readFileSync("lib/question-writer/liveProcess.cjs", "utf8");
+    expect(source).not.toMatch(/status:\s*['"]keep['"]/);
+    // 'keep' appears only in the list of statuses it reads (candidates already in review).
+    const lines = source.split("\n").filter((line) => /['"]keep['"]/.test(line));
+    expect(lines).toEqual([expect.stringMatching(/^const IN_REVIEW = /)]);
+  });
+
+  it("a top-scoring candidate still waits for Andrew", async () => {
+    const client = memoryClient({ list: [candidate("c1", 1, payload())] });
+    await run(client, { createScorer: scorer({ [payload().question as string]: 5 }) });
+    expect(statusOf(client, "c1").status).toBe("pending_review");
+    expect(client.tables.question_candidates.some((c) => c.status === "keep")).toBe(false);
   });
 });

@@ -3232,9 +3232,12 @@ a banner, and applying migrations written and PGlite-tested in 7d, 7f and 7g. An
   on screen), so it can be much harder than Live, but must still be knowable for the average American (recognizable
   subject, fairly common fact, never specialist-only). Live is write-in (recall it), so it must be easier and the fact
   widely known. Code home: `factRules.RECALL_VS_RECOGNITION`.
-- **Writing volume (Andrew 2026-11-16):** Speed 10 a night (7 regular + 3 Current Events). Live one full round a
-  night: 15 questions from one category (24 asked), the category rotating daily through all nine, Current Events
-  included (`slots.nightPlan`).
+- **Writing volume (Andrew 2026-11-16):** Speed 10 a night (7 regular + 3 Current Events). Live one category a
+  night, rotating through all nine, Current Events included (`slots.nightPlan`). **Changed 2026-12-11
+  (admin-simplification-plan Phase 7, D11):** Live asks 40 and up to 25 wait for review (was 24 / 15), and
+  categories behind their runway target get up to 3 nights per cycle (`brief.liveCategoryWeights`; the pick is
+  `slots.pickLiveCategory`, weight × days since last written, since admin-simplification CR-B.2). Andrew still
+  approves every one (D12).
   - The cleanup's model answer is checked in code (every question in exactly one fact); the keep rules are applied
     in code, never left to the model. It retires only through `speed_trivia_fact_retire`, which never drops a
     duplicate whose kept question has gone.

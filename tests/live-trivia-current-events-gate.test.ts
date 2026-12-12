@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-// The admin dropdown's reads (review #8): the unranged read of every active Live row, then one bounded read per gated
+// The admin dropdown's reads (review #8): the paged read of every active Live row, then one bounded read per gated
 // category. The fake applies `.ilike("category", …)` and `.range` so the gated read sees only its own rows.
 type DbRow = { id: string; slug: string; question: string; category: string; options: string[]; correct_answer: number; question_pool: "live_showdown" };
 const db = vi.hoisted(() => ({ rows: [] as DbRow[], reads: [] as string[] }));
@@ -15,6 +15,8 @@ vi.mock("@/lib/supabaseAdmin", () => ({
       const query = {
         select: () => query,
         eq: () => query,
+        not: () => query,
+        order: () => query,
         ilike: (_column: string, value: string) => { category = value.toLowerCase(); return query; },
         range: () => { ranged = true; return query; },
         then: (resolve: (v: unknown) => void) => {

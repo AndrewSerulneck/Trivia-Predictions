@@ -7,6 +7,8 @@ export function writeDay(input: {
   codex: (call: { prompt: string; schema: unknown; webSearch?: boolean; effort?: string }) => Promise<{ output: unknown; tokens: number | null }>;
   model: string;
   gradeEffort: string;
+  /** Prompts in flight at once (CR-B.4); default 1. */
+  concurrency?: number;
   log?: (line: string) => void;
   warn?: (line: string) => void;
 }): Promise<{ failed: boolean; login: boolean }>;

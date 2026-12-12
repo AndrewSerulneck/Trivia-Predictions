@@ -25,6 +25,8 @@ describe("Vercel Ignored Build Step", () => {
     [["docs/fire-tv-app-plan.md", "docs/fire-tv-app-plan_PHASE_CR1_HANDOFF.md", "CLAUDE.md"]],
     [["data/sports-bingo/nfl-star-index.json"]],
     [[".github/workflows/ci.yml"]],
+    // A Live Publish (admin simplification Phase 7): players read Live questions from the database.
+    [["data/live-trivia/categories/history.json", "data/live-trivia/categories/science-tech.v2.json"]],
   ])("skips %j", (files) => {
     expect(canSkipBuild(files)).toBe(true);
   });
@@ -35,7 +37,9 @@ describe("Vercel Ignored Build Step", () => {
     [["vercel.json"]],
     [["package.json"]],
     [["data/category-blitz/CATEGORY_TEST.md"]],
-    [["data/live-trivia/categories/history.json"]],
+    [["data/live-trivia/categories/history.json", "lib/liveShowdownEngine.ts"]],
+    [["data/live-trivia/categories/nested/history.json"]],
+    [["data/live-trivia/README.md"]],
     [["data/sports-bingo/other.json"]],
     [["public/brand/web/logo.png"]],
   ])("builds for %j", (files) => {

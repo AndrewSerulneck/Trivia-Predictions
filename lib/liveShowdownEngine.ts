@@ -1929,22 +1929,23 @@ async function resetExhaustedVenueCategories(
     }
     if (deleteFailed) continue;
 
-    // Best-effort audit row — never blocks seeding.
-    void admin
-      .from("venue_category_resets")
-      .insert({
+    // Audit row, awaited so it is written before seeding returns (the runway's repeat count
+    // reads it; CR-B.1 F8). It never blocks seeding: a failure is logged and seeding goes on.
+    try {
+      const { error: auditError } = await admin.from("venue_category_resets").insert({
         venue_id: venueId,
         category,
         category_total: slugs.length,
         freed_count: toFree.length,
         carried_forward_count: seenInCategory.length - toFree.length,
         freed_within_730d_count: freedWithin730d,
-      })
-      .then(({ error }) => {
-        if (error) {
-          console.error("[seedOccurrenceQuestions] Failed to record category reset:", error.message);
-        }
       });
+      if (auditError) {
+        console.error("[seedOccurrenceQuestions] Failed to record category reset:", auditError.message);
+      }
+    } catch (auditFailure) {
+      console.error("[seedOccurrenceQuestions] Failed to record category reset:", auditFailure);
+    }
   }
   return freed;
 }

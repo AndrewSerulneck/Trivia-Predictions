@@ -90,8 +90,11 @@ function installSeedOccurrenceMocks(params: {
   seenSlugs?: string[];
   seenRows?: Array<{ question_id: string; seen_at: string }>;
   questions?: LiveTriviaSeedQuestion[];
+  // CR-B.1 F8: the reset audit insert settles later (or fails), to prove seeding awaits it.
+  resetInsert?: "slow" | "reject";
 }) {
   const captures: {
+    resetSettled: number;
     sessionRows: unknown[];
     sessionOptions: unknown;
     seenRows: unknown[];
@@ -107,6 +110,7 @@ function installSeedOccurrenceMocks(params: {
     deletedSlugs: [],
     resetRows: [],
     questionRanges: [],
+    resetSettled: 0,
   };
 
   // Seen rows can be provided with explicit timestamps, or derived from a slug list.
@@ -190,6 +194,16 @@ function installSeedOccurrenceMocks(params: {
       return {
         insert: vi.fn((rows: unknown) => {
           captures.resetRows.push(rows);
+          if (params.resetInsert === "reject") return Promise.reject(new Error("network down"));
+          if (params.resetInsert === "slow") {
+            return new Promise((resolve) => {
+              setTimeout(() => {
+                captures.resetSettled += 1;
+                resolve({ error: null });
+              }, 5);
+            });
+          }
+          captures.resetSettled += 1;
           return Promise.resolve({ error: null });
         }),
       };
@@ -1033,6 +1047,31 @@ describe("Live Trivia occurrence seeding", () => {
       expect(captures.resetRows[0]).toMatchObject({ category: "Music", freed_count: 3, freed_within_730d_count: 2 });
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("waits for the reset audit row before seeding resolves (CR-B.1 F8)", async () => {
+    const questions = makeCategory("Music", 6);
+    const captures = installSeedOccurrenceMocks({ questions, seenSlugs: questions.map((q) => String(q.slug)), resetInsert: "slow" });
+
+    await seedOccurrenceQuestions("schedule-1", "2026-12-12", "venue-1", 1);
+
+    expect(captures.resetRows).toHaveLength(1);
+    expect(captures.resetSettled).toBe(1);
+  });
+
+  it("still seeds when the reset audit insert fails", async () => {
+    const questions = makeCategory("Music", 6);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const captures = installSeedOccurrenceMocks({ questions, seenSlugs: questions.map((q) => String(q.slug)), resetInsert: "reject" });
+
+      await seedOccurrenceQuestions("schedule-1", "2026-12-12", "venue-1", 1);
+
+      expect(captures.sessionRows.length).toBeGreaterThan(0);
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
     }
   });
 

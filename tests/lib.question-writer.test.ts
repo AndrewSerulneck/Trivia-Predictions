@@ -13,6 +13,8 @@ const rules = require("../lib/question-writer/rules.cjs") as {
   INTEREST_RULE: string;
   SUPERLATIVE_RULE: string;
   MAX_WHY_TRUE_CHARS: number;
+  LIVE_MAX_ITEMS: number;
+  LIVE_MAX_POST_BYTES: number;
   validateLivePayload: (payload: unknown, options: { categories: string[] }) => { ok: boolean; item?: Record<string, unknown>; reason?: string };
   buildLivePrompt: (input: Record<string, unknown>) => string;
   buildSpeedPrompt: (input: Record<string, unknown>) => string;
@@ -22,18 +24,28 @@ const rules = require("../lib/question-writer/rules.cjs") as {
   cleanUrl: (value: unknown) => string | null;
 };
 const brief = require("../lib/question-writer/brief.cjs") as {
-  buildBrief: (input: { client: unknown; game: string; today?: Date; env?: Record<string, string>; conversions?: boolean; warn?: (message: string) => void }) => Promise<{
-    runDate: string; deliver: Record<string, number>;
+  buildBrief: (input: { client: unknown; game: string; today?: Date; env?: Record<string, string>; conversions?: boolean; warn?: (message: string) => void; liveWeights?: Record<string, number> | null;
+    livePace?: LivePace | null }) => Promise<{
+    runDate: string; deliver: Record<string, number>; ask?: number;
     prompts: { kind: string; webSearch: boolean; slots: { n: number; category: string; area: string | null; era: string | null }[]; prompt: string; schema: unknown;
       grade: { version: string; webSearch: boolean; fields: string[]; prompt: string; schema: { properties: { grades: { items: { required: string[]; properties: { flags: { items: { enum: string[] } } } } } } } };
       conversions?: { n: number; requestId: string }[] }[];
   }>;
   pickExamples: (rows: unknown[], today: Date, count?: number) => { category: string }[];
   GAME_CATEGORIES: Record<string, string[]>;
+  liveCategoryWeights: (rows: unknown) => Record<string, number>;
+  livePaceFromRunway: (runway: unknown) => LivePace | null;
+  readLiveKeepRate: (client: unknown, today: Date, warn?: (message: string) => void) => Promise<number | null>;
 };
+type LivePace = { floors: Record<string, number>; paces: Record<string, number>; soonest: Record<string, number | null> };
 const slots = require("../lib/question-variety/slots.cjs") as {
   LIVE_ASK: number;
-  nightPlan: (game: string, categories: string[], today?: Date) => { categories: string[] };
+  LIVE_DAILY_REVIEW: number;
+  LIVE_MAX_ASK: number;
+  LIVE_PROMPT_MAX: number;
+  LIVE_CE_ASK: number;
+  nightPlan: (game: string, categories: string[], today?: Date, weights?: Record<string, number> | null, lastWritten?: Map<string, string> | null,
+    pace?: (LivePace & { keepRate?: number | null }) | null) => { categories: string[]; deliverTotal: number; ask: { regular: number; currentEvents: number } };
 };
 const candidates = require("../lib/question-writer/candidates.cjs") as {
   parsePost: (body: unknown, game: string) => { items: { slot: unknown; payload: Item & { grade?: Record<string, unknown> } }[]; invalid: number; graded: number };
@@ -170,11 +182,38 @@ const AREAS = [
   { id: "a2", category: "Current Events", name: "Sports", eras: ["Past 12 months"], active: true },
 ];
 // `receivedToday`: conversion candidates already posted for today's run date (Phase 7f); `failConversions` makes the
-// live_conversion_brief read fail.
-const fakeClient = (examples: unknown[] = [], queued: unknown[] = [], { receivedToday = [] as unknown[], failConversions = false } = {}) => {
-  const calls: { rpc: unknown[]; from: string[] } = { rpc: [], from: [] };
-  const chainFor = (data: unknown[]) => {
-    const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: async () => ({ data, error: null }) };
+// live_conversion_brief read fail. `history`: earlier nights' Live candidates ({ run_date, category }); the history read
+// (CR-B.2, per category since CR-B.4) returns the newest row of its category. `keep`: the keep-rate counts (CR-B.4).
+const fakeClient = (examples: unknown[] = [], queued: unknown[] = [],
+  { receivedToday = [] as unknown[], failConversions = false, history = [] as { run_date: string; category: string | null }[], failHistory = false,
+    keep = null as { kept: number; decided: number } | null } = {}) => {
+  const calls: { rpc: unknown[]; from: string[]; history: unknown[][]; keep: unknown[][] } = { rpc: [], from: [], history: [], keep: [] };
+  const chainFor = (data: unknown[], table: string) => {
+    // The Live history and keep-rate reads are the only question_candidates reads that call `.is` (own batches).
+    let ownBatch = false;
+    let category: unknown = undefined;
+    const filters: unknown[] = [];
+    const chain = {
+      select: (cols: string, opts?: unknown) => { filters.push(["select", cols, ...(opts ? [opts] : [])]); return chain; },
+      eq: (k: string, v: unknown) => { if (k === "slot->>category") category = v; filters.push(["eq", k, v]); return chain; },
+      is: (k: string, v: unknown) => { ownBatch = table === "question_candidates"; filters.push(["is", k, v]); return chain; },
+      gte: (k: string, v: unknown) => { filters.push(["gte", k, v]); return chain; },
+      lt: (k: string, v: unknown) => { filters.push(["lt", k, v]); return chain; },
+      in: async (k: string, v: string[]) => {
+        filters.push(["in", k, v]);
+        calls.keep.push([...filters]);
+        if (!keep) return { count: 0, error: null };
+        return { count: v.includes("reject") ? keep.decided : keep.kept, error: null };
+      },
+      order: () => chain,
+      limit: async (n: number) => {
+        if (!ownBatch) return { data, error: null };
+        calls.history.push([...filters, ["limit", n]]);
+        if (failHistory) return { data: null, error: { message: "boom" } };
+        const rows = history.filter(r => r.category === category).sort((a, b) => b.run_date.localeCompare(a.run_date));
+        return { data: rows.slice(0, n).map(r => ({ run_date: r.run_date })), error: null };
+      },
+    };
     return chain;
   };
   return {
@@ -186,7 +225,7 @@ const fakeClient = (examples: unknown[] = [], queued: unknown[] = [], { received
       }
       return { data: { areas: AREAS, cells: [], subjects: [{ subjectKey: "madonna", subject: "Madonna", categories: ["Music"], count: 7, lastWritten: null }] }, error: null };
     },
-    from: (table: string) => { calls.from.push(table); return chainFor(table === "question_candidates" ? receivedToday : examples); },
+    from: (table: string) => { calls.from.push(table); return chainFor(table === "question_candidates" ? receivedToday : examples, table); },
   };
 };
 
@@ -237,19 +276,174 @@ describe("brief", () => {
     expect(regular.prompt).toMatch(/teams write the answer \(no options\)/);
     expect(regular.prompt).toContain("Robin Williams");
     expect((regular.schema as { properties: { items: { items: { required: string[] } } } }).properties.items.items.required).toContain("acceptableAnswers");
-    // One full round a night (Andrew, 2026-11-16): one category, 24 asked, 15 kept.
+    // Without the runway's floors: one category a night, 40 asked (Phase 7 / CR-B.2's plan; CR-B.4's fallback). Up to
+    // 150 may wait for review (CR-B.4, §8 Q5).
     const night = slots.nightPlan("live", brief.GAME_CATEGORIES.live, TODAY);
     expect(result.prompts).toHaveLength(1);
     expect(regular.slots).toHaveLength(slots.LIVE_ASK);
     expect(regular.slots.every(s => s.category === night.categories[0])).toBe(true);
-    expect(result.deliver).toEqual({ regular: 15, currentEvents: 15 });
+    expect(slots.LIVE_ASK).toBe(40);
+    expect(slots.LIVE_DAILY_REVIEW).toBe(150);
+    expect(result.deliver).toEqual({ regular: 150, currentEvents: 150 });
+  });
+
+  // Admin simplification Phase 7 (D11): categories behind their runway target get more nights.
+  it("weights Live categories by how far behind target they are", () => {
+    expect(brief.liveCategoryWeights([
+      { category: "Science & Tech", pace: 12, target: 61 },
+      { category: "History & Government", pace: 29, target: 51.5 },
+      { category: "Geography", pace: 25, target: 69 },
+      { category: "Music", pace: 95, target: 70 },
+      { category: "Current Events", pace: 12, target: 0 },
+      { category: "Broken", pace: "x", target: 10 },
+    ])).toEqual({ "Science & Tech": 3, "History & Government": 2, Geography: 2 });
+    expect(brief.liveCategoryWeights(null)).toEqual({});
+  });
+
+  it("aims the Live brief at the weighted category; Speed ignores the weights", async () => {
+    const weights = { "Science & Tech": 3 };
+    const last = new Map<string, string>();
+    const nights = Array.from({ length: 33 }, (_, d) => new Date(Date.UTC(2026, 11, 1 + d, 12)));
+    const picks = nights.map(d => {
+      const pick = slots.nightPlan("live", brief.GAME_CATEGORIES.live, d, weights, last).categories[0];
+      last.set(pick, d.toISOString().slice(0, 10));
+      return pick;
+    });
+    // Weight 3 of a total 11: about 3 nights in 11 once every category has a history (from night 9).
+    expect(picks[0]).toBe("Science & Tech");
+    expect(picks.slice(11).filter(c => c === "Science & Tech").length).toBeGreaterThanOrEqual(5);
+    for (const c of brief.GAME_CATEGORIES.live) expect(picks.slice(11), c).toContain(c);
+    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: nights[0], liveWeights: weights });
+    expect(result.prompts[0].slots.every(s => s.category === "Science & Tech")).toBe(true);
+    const speed = await brief.buildBrief({ client: fakeClient(), game: "speed", today: nights[0], liveWeights: weights });
+    expect(new Set(speed.prompts.flatMap(p => p.slots.map(s => s.category))).size).toBeGreaterThan(1);
+  });
+
+  // CR-B.2 (F2): the Live pick reads when each category was last written; one bounded read, earlier nights only.
+  it("picks the Live category from earlier nights' candidates", async () => {
+    const live = brief.GAME_CATEGORIES.live;
+    const today = new Date("2026-12-11T03:00:00Z");
+    // Every category written recently except the last one in the list, written 20 days ago; plus a conversion row.
+    const history: { run_date: string; category: string | null }[] = live.slice(0, -1)
+      .map((category, i): { run_date: string; category: string | null } => ({ run_date: `2026-12-${String(10 - (i % 5)).padStart(2, "0")}`, category }))
+      .concat([{ run_date: "2026-11-21", category: live[live.length - 1] }, { run_date: "2026-11-21", category: null }]);
+    const client = fakeClient([], [], { history });
+    const result = await brief.buildBrief({ client, game: "live", today, conversions: false });
+    expect(result.prompts[0].slots[0].category).toBe(live[live.length - 1]);
+    // CR-B.4: one `limit 1` read per category (a single newest-first read would stop at 1,000 rows, ~5 nights at 200).
+    expect(client.calls.history).toEqual(live.map(category => [
+      ["select", "run_date"], ["eq", "game", "live"], ["is", "slot->>kind", null], ["eq", "slot->>category", category],
+      ["gte", "run_date", "2026-11-11"], ["lt", "run_date", "2026-12-11"], ["limit", 1],
+    ]));
+    // Fetched twice the same day: same pick (today's own candidates are never in the read).
+    const again = await brief.buildBrief({ client: fakeClient([], [], { history }), game: "live", today: new Date("2026-12-11T21:00:00Z"), conversions: false });
+    expect(again.prompts[0].slots[0].category).toBe(result.prompts[0].slots[0].category);
+    // Speed never reads it.
+    const speedClient = fakeClient([], [], { history });
+    await brief.buildBrief({ client: speedClient, game: "speed", today });
+    expect(speedClient.calls.history).toEqual([]);
+  });
+
+  it("falls back to list order (heaviest first) when the history read fails", async () => {
+    const warnings: string[] = [];
+    const client = fakeClient([], [], { failHistory: true });
+    const result = await brief.buildBrief({ client, game: "live", today: TODAY, conversions: false, warn: m => warnings.push(m) });
+    expect(result.prompts[0].slots[0].category).toBe(brief.GAME_CATEGORIES.live[0]);
+    expect(warnings.join(" ")).toContain("Live history unavailable");
   });
 
   it("gives a Current Events night to Live in turn, with web search", async () => {
-    const day = Array.from({ length: 9 }, (_, d) => new Date(Date.UTC(2026, 10, 16 + d, 12)))
-      .find(d => slots.nightPlan("live", brief.GAME_CATEGORIES.live, d).categories[0] === "Current Events");
-    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: day });
+    const live = brief.GAME_CATEGORIES.live;
+    const history = live.filter(c => c !== "Current Events").map(category => ({ run_date: "2026-11-15", category }));
+    const result = await brief.buildBrief({ client: fakeClient([], [], { history }), game: "live", today: TODAY });
     expect(result.prompts.map(p => [p.kind, p.webSearch, p.slots.length])).toEqual([["currentEvents", true, slots.LIVE_ASK]]);
+  });
+
+  // Admin simplification CR-B.4 (D17): the night's ask follows the no-repeat floor.
+  describe("Live ask from the floors (CR-B.4)", () => {
+    const LIVE = brief.GAME_CATEGORIES.live;
+    // Production 2026-12-11 (the runway): floors, paces and Garden State's months left.
+    const RUNWAY = {
+      categories: [
+        { category: "Art, Literature and Comics", pace: 73, floor: 360 }, { category: "Geography", pace: 25, floor: 340 },
+        { category: "History & Government", pace: 29, floor: 315 }, { category: "Movies", pace: 22, floor: 360 },
+        { category: "Music", pace: 95, floor: 345 }, { category: "Science & Tech", pace: 12, floor: 345 },
+        { category: "Sports", pace: 85, floor: 335 }, { category: "Television", pace: 115, floor: 330 },
+        { category: "Current Events", pace: 12, floor: 0 },
+      ],
+      venues: [{ categories: [
+        { category: "Science & Tech", monthsLeft: 0.1 }, { category: "Art, Literature and Comics", monthsLeft: 0.3 },
+        { category: "Movies", monthsLeft: 0.44 }, { category: "Sports", monthsLeft: 0.42 }, { category: "Television", monthsLeft: 0.44 },
+        { category: "Music", monthsLeft: 0.46 }, { category: "Geography", monthsLeft: 0.67 }, { category: "History & Government", monthsLeft: 0.68 },
+        { category: "Current Events", monthsLeft: null },
+      ] }, { categories: [{ category: "Science & Tech", monthsLeft: 0.5 }] }],
+    };
+    const pace = () => brief.livePaceFromRunway(RUNWAY) as LivePace;
+    const regularSlots = (r: Awaited<ReturnType<typeof brief.buildBrief>>) => r.prompts.filter(p => p.kind === "regular").flatMap(p => p.slots);
+
+    it("reads floors, paces and the soonest run-out from the runway", () => {
+      const p = pace();
+      expect(p.floors["Science & Tech"]).toBe(345);
+      expect(p.paces["Television"]).toBe(115);
+      expect(p.soonest["Science & Tech"]).toBe(0.1);
+      expect(p.soonest["Current Events"]).toBeNull();
+      expect(brief.livePaceFromRunway({ categories: [] })).toBeNull();
+      expect(brief.livePaceFromRunway(null)).toBeNull();
+    });
+
+    it("asks ceil(floors / 30 / keep rate) across every category with a floor, Science & Tech first, in prompts of <= 40", async () => {
+      const client = fakeClient([], [], { keep: { kept: 131, decided: 286 } });
+      const result = await brief.buildBrief({ client, game: "live", today: TODAY, conversions: false, livePace: pace() });
+      const regular = regularSlots(result);
+      expect(regular).toHaveLength(Math.ceil(2730 / 30 / (131 / 286))); // 199
+      const counts = new Map<string, number>();
+      for (const slot of regular) counts.set(slot.category, (counts.get(slot.category) ?? 0) + 1);
+      expect([...counts.keys()].sort()).toEqual(LIVE.filter(c => c !== "Current Events").sort());
+      expect(Math.max(...counts.values()) - Math.min(...counts.values())).toBeLessThan(10);
+      expect(counts.get("Movies")).toBeGreaterThan(counts.get("Television") ?? 0); // the bigger gap gets more
+      expect(result.prompts[0].slots[0].category).toBe("Science & Tech");
+      for (const p of result.prompts) {
+        expect(p.slots.length).toBeLessThanOrEqual(slots.LIVE_PROMPT_MAX);
+        expect(new Set(p.slots.map(s => s.category)).size).toBe(1);
+      }
+      const ce = result.prompts.filter(p => p.kind === "currentEvents");
+      expect(ce.map(p => [p.webSearch, p.slots.length])).toEqual([[true, slots.LIVE_CE_ASK]]);
+      const numbers = result.prompts.flatMap(p => p.slots.map(s => s.n));
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+      expect(result.ask).toBe(numbers.length);
+      expect(client.calls.keep).toHaveLength(2);
+      expect(client.calls.keep[0]).toEqual(expect.arrayContaining([["gte", "run_date", "2026-10-30"], ["lt", "run_date", "2026-11-13"],
+        ["is", "slot->>kind", null]]));
+    });
+
+    it("grows with the floors and stops at the cap", async () => {
+      const at = async (scale: number) => {
+        const p = pace();
+        const floors = Object.fromEntries(Object.entries(p.floors).map(([c, f]) => [c, f * scale]));
+        return regularSlots(await brief.buildBrief({ client: fakeClient(), game: "live", today: TODAY, conversions: false, livePace: { ...p, floors } })).length;
+      };
+      const [half, full, triple] = [await at(0.5), await at(1), await at(3)];
+      expect(half).toBeLessThan(full);
+      expect(full).toBe(Math.ceil(2730 / 30 / 0.45)); // too few decided: the fallback keep rate
+      expect(triple).toBe(slots.LIVE_MAX_ASK);
+    });
+
+    it("lets every waiting question through up to Andrew's 150 and never more than was asked", () => {
+      const small = slots.nightPlan("live", LIVE, TODAY, null, null, { ...pace(), floors: { Music: 300 }, keepRate: 0.5 });
+      expect(small.ask.regular).toBe(20);
+      expect(small.deliverTotal).toBe(25); // 20 + 5 Current Events
+      const big = slots.nightPlan("live", LIVE, TODAY, null, null, { ...pace(), keepRate: 0.46 });
+      expect(big.deliverTotal).toBe(slots.LIVE_DAILY_REVIEW);
+    });
+
+    it("uses the fallback keep rate when too few were decided or the read fails", async () => {
+      expect(await brief.readLiveKeepRate(fakeClient([], [], { keep: { kept: 10, decided: 49 } }), TODAY)).toBeNull();
+      expect(await brief.readLiveKeepRate(fakeClient([], [], { keep: { kept: 30, decided: 60 } }), TODAY)).toBe(0.5);
+      const warnings: string[] = [];
+      const broken = { from: () => ({ select: () => { throw new Error("down"); } }) };
+      expect(await brief.readLiveKeepRate(broken, TODAY, m => warnings.push(m))).toBeNull();
+      expect(warnings.join(" ")).toContain("keep rate unavailable");
+    });
   });
 
   it("rotates examples daily across categories", () => {
@@ -319,6 +513,26 @@ describe("post parsing", () => {
     expect(parsed.graded).toBe(40);
     expect(Buffer.byteLength(JSON.stringify(body))).toBeLessThan(64 * 1024);
     expect(Buffer.byteLength(JSON.stringify(parsed.items))).toBeLessThan(64 * 1024); // question_writer_receive's own check
+  });
+
+  // Admin simplification CR-B.4 (D17): a Live batch carries the whole night's ask (up to 250); Speed stays at 40.
+  it("takes a Live batch of up to 250 graded items inside 512 KB, slot numbers up to 250", () => {
+    const longest = "x".repeat(200);
+    const item = (n: number) => ({ slot: { n, category: "Science & Tech", area: null, era: null },
+      payload: { question: `Which planet in our solar system is known as the Red Planet, question number ${n}?`.slice(0, 100), answer: "Mars",
+        acceptableAnswers: ["Planet Mars", "The Red Planet", "Mars planet"], answerIsPerson: false, category: "Science & Tech", area: null, era: null,
+        subject: `Mars ${n}`, difficulty: "easy", sourceUrl: null, whyTrue: longest },
+      grade: { version: "bar-test-live-v4", familiar: 5, fun: 4, estCorrect: 70, flags: ["hard-to-spell", "ambiguous"] } });
+    const body = { game: "live", model: "gpt-6-astra", graderModel: "gpt-6-astra", items: Array.from({ length: 250 }, (_, i) => item(i + 1)) };
+    const parsed = candidates.parsePost(body, "live");
+    expect(parsed.items).toHaveLength(250);
+    expect(parsed.invalid).toBe(0);
+    expect(Buffer.byteLength(JSON.stringify(parsed.items))).toBeLessThan(rules.LIVE_MAX_POST_BYTES);
+    expect(() => candidates.parsePost({ items: Array.from({ length: 251 }, (_, i) => item(i + 1)) }, "live")).toThrow(expect.objectContaining({ status: 413 }));
+    // The ask can never outgrow one batch: the regular cap plus Current Events.
+    expect(slots.LIVE_MAX_ASK + slots.LIVE_CE_ASK).toBeLessThanOrEqual(rules.LIVE_MAX_ITEMS);
+    expect(rules.LIVE_MAX_ITEMS).toBe(250);
+    expect(rules.LIVE_MAX_POST_BYTES).toBe(512 * 1024);
   });
 
   it("maps database refusals to clear statuses", async () => {

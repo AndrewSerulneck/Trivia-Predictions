@@ -58,11 +58,25 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          QUESTION_WRITER_LIVE_MAX_DOLLARS: ${{ vars.QUESTION_WRITER_LIVE_MAX_DOLLARS || '0.25' }}
+          QUESTION_WRITER_LIVE_MAX_DOLLARS: ${{ vars.QUESTION_WRITER_LIVE_MAX_DOLLARS || '0.50' }}
         run: |
           node scripts/process-question-candidates.cjs --game live \
             --threshold "${{ vars.QUESTION_WRITER_LIVE_THRESHOLD || '3' }}" \
             --report "$RUNNER_TEMP/live-trivia-report"
+
+      # Admin simplification Phase 7 (D12), daily since CR-B.4 (D17): the nightly automatic Live Publish. Only questions
+      # Andrew kept (up to 200). Same path as his Publish button (a PR the site merges; Sync Live Trivia imports it; no
+      # Vercel build). Nothing kept = no-op. A failure here never stops the night's other steps.
+      - name: Live Publish
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://hightopchallenge.com' }}
+        run: |
+          code=$(curl -sS -X POST "$SITE_URL/api/cron/live-trivia-publish" -H "Authorization: Bearer $CRON_SECRET" \
+            --max-time 150 -o "$RUNNER_TEMP/live-publish.json" -w "%{http_code}")
+          cat "$RUNNER_TEMP/live-publish.json"; echo
+          test "$code" = "200"
 
       # Phase 4a (D11, D16): refresh the Current Events visibility flag nightly; retire expired dated questions on
       # the 1st of each month (UTC). Free; the before-state is logged in the database in the same transaction.

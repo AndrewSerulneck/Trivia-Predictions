@@ -4274,7 +4274,9 @@ async function listDistinctTriviaCategories(
       .from("trivia_questions")
       .select("category")
       .eq("question_pool", questionPool)
+      .eq("status", "active")
       .not("category", "is", null)
+      .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
     for (const row of (data ?? []) as Array<{ category: string | null }>) {
@@ -4287,6 +4289,8 @@ async function listDistinctTriviaCategories(
   return Array.from(categories).sort((a, b) => a.localeCompare(b));
 }
 
+// CR-B.5: the database is the truth. The bundled JSON below is only an error fallback (local dev, outage); it lags
+// after a Publish because Publish no longer rebuilds.
 export async function listAllLiveTriviaCategories(): Promise<string[]> {
   try {
     const categories = await listDistinctTriviaCategories("live_showdown");
