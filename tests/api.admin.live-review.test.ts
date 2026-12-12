@@ -168,6 +168,19 @@ describe("Live review route", () => {
     expect((await post({ action: "undo", id: id(3) })).status).toBe(409);
   });
 
+  it("admin-simplification Phase 8: keeps or rejects selected candidates in one update, only waiting ones", async () => {
+    const body = await (await post({ action: "keep", ids: [id(1), id(3)] })).json();
+    expect(body).toMatchObject({ ok: true, decidedIds: [id(1)] });
+    expect(mocks.rows[0].status).toBe("keep");
+    expect(mocks.updates.at(-1)?.filters).toContainEqual(["status", ["pending_review"]]);
+    expect(mocks.updates.at(-1)?.filters).toContainEqual(["game", "live"]);
+    expect(await (await post({ action: "reject", ids: [id(2)] })).json()).toMatchObject({ decidedIds: [id(2)] });
+    expect(mocks.rows[1].status).toBe("reject");
+    expect((await post({ action: "keep", ids: [] })).status).toBe(400);
+    expect((await post({ action: "keep", ids: ["nope"] })).status).toBe(400);
+    expect((await post({ action: "reject", ids: Array.from({ length: 201 }, (_, n) => id(n + 10)) })).status).toBe(400);
+  });
+
   it("Phase 7g (R2 #20.9): Undo says why it didn't apply", async () => {
     const undoError = async (status: string) => {
       mocks.rows[2].status = status;

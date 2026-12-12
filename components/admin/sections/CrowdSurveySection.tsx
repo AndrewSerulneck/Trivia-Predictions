@@ -221,7 +221,8 @@ export const CrowdSurveySection = () => {
   const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1;
 
   return (
-    <div className="space-y-3">
+    // A white card like the other admin pages: the admin shell's background is near-black, and this page's text is dark.
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       {error ? <p role="alert" className="text-sm font-semibold text-rose-700">{error}</p> : null}
       {notice ? <p role="status" className="text-sm font-semibold text-slate-900">{notice}</p> : null}
       {similar.length ? (

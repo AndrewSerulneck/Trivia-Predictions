@@ -4,7 +4,9 @@ import {
   LiveReviewError,
   isLiveCategory,
   isLiveReviewId,
+  LIVE_DECIDE_MANY_LIMIT,
   liveDecide,
+  liveDecideMany,
   liveEdit,
   liveUndo,
   parseLiveEdit,
@@ -38,7 +40,7 @@ export async function GET(request: Request) {
   }
 }
 
-type PostBody = { action?: unknown; id?: unknown; answer?: unknown; acceptableAnswers?: unknown };
+type PostBody = { action?: unknown; id?: unknown; ids?: unknown; answer?: unknown; acceptableAnswers?: unknown };
 
 export async function POST(request: Request) {
   try {
@@ -46,6 +48,12 @@ export async function POST(request: Request) {
     if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
     const body = (await request.json().catch(() => ({}))) as PostBody;
 
+    if ((body.action === "keep" || body.action === "reject") && Array.isArray(body.ids)) {
+      // Question Review list: Keep / Reject selected (admin-simplification Phase 8).
+      const ids = [...new Set(body.ids)];
+      if (ids.length === 0 || ids.length > LIVE_DECIDE_MANY_LIMIT || !ids.every(isLiveReviewId)) return json({ ok: false, error: "Invalid request." }, 400);
+      return json({ ok: true, decidedIds: await liveDecideMany(ids, body.action) });
+    }
     if (body.action === "keep" || body.action === "reject") {
       if (!isLiveReviewId(body.id)) return json({ ok: false, error: "Invalid request." }, 400);
       return json({ ok: true, decided: await liveDecide(body.id, body.action) });

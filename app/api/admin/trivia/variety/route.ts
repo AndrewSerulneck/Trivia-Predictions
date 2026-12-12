@@ -7,6 +7,7 @@ import {
   columnsFor,
   parseVarietyCategory,
   parseVarietyGame,
+  readVarietyOverview,
   readVarietyReport,
   setCoverageAreaActive,
 } from "@/lib/questionVariety";
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
     const auth = await requireAdminAuth(request);
     if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
     const url = new URL(request.url);
+    if (url.searchParams.get("overview") === "1") return json({ ok: true, overview: await readVarietyOverview() });
     const game = parseVarietyGame(url.searchParams.get("game")) ?? "speed";
     const category = parseVarietyCategory(game, url.searchParams.get("category")) ?? VARIETY_CATEGORIES[game][0];
     const report = await readVarietyReport(game, category);
