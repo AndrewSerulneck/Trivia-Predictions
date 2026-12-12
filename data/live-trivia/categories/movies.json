@@ -347,6 +347,9 @@
       "slug": "action-movie-the-rock-prison",
       "question": "In Michael Bay's 1996 action thriller 'The Rock', rogue military forces seize control of which notorious, isolated former federal prison island?",
       "answer": "Alcatraz",
+      "acceptableAnswers": [
+        "Alcatraz Island"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -534,7 +537,8 @@
       "category": "Movies",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Back to the Future"
+        "Back to the Future",
+        "BTTF"
       ],
       "subcategory": "plot-quotes-trivia"
     },
@@ -2052,7 +2056,8 @@
         "Daniel Day-Lewis",
         "Daniel Day Lewis",
         "Day-Lewis",
-        "Day Lewis"
+        "Day Lewis",
+        "DDL"
       ],
       "subcategory": "awards-history-industry"
     },
@@ -2079,7 +2084,8 @@
       "acceptableAnswers": [
         "Philip Seymour Hoffman",
         "Philip Hoffman",
-        "Hoffman"
+        "Hoffman",
+        "PSH"
       ],
       "subcategory": "awards-history-industry"
     },
@@ -2689,6 +2695,9 @@
       "slug": "amadeus-tom-hulce",
       "question": "Which composer was played by Tom Hulce in the 1984 film Amadeus?",
       "answer": "Mozart",
+      "acceptableAnswers": [
+        "W. A. Mozart"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -2857,6 +2866,9 @@
       "slug": "malcolm-x-denzel-washington",
       "question": "Which civil rights leader was played by Denzel Washington in a 1992 film directed by Spike Lee?",
       "answer": "Malcolm X",
+      "acceptableAnswers": [
+        "Malcolm Little"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -2927,6 +2939,9 @@
       "slug": "w-josh-brolin",
       "question": "Which U.S. President was played by Josh Brolin in the 2008 film W?",
       "answer": "George W. Bush",
+      "acceptableAnswers": [
+        "Dubya"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -3246,6 +3261,9 @@
       "slug": "johnny-depp-pirate",
       "question": "Name that movie: Johnny Depp stars as a swashbuckling pirate in this adventure series.",
       "answer": "Pirates of the Caribbean",
+      "acceptableAnswers": [
+        "POTC"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -3374,6 +3392,9 @@
       "slug": "chris-pratt-guardians",
       "question": "Name that movie: Chris Pratt stars as a roguish space adventurer who teams up with a group of misfits to save the galaxy.",
       "answer": "Guardians of the Galaxy",
+      "acceptableAnswers": [
+        "GOTG"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -3470,6 +3491,9 @@
       "slug": "will-smith-j",
       "question": "Name that movie: Will Smith stars as Agent J, a member of a secret agency that monitors alien activity on Earth.",
       "answer": "Men in Black",
+      "acceptableAnswers": [
+        "MIB"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -3478,6 +3502,9 @@
       "slug": "tommy-lee-jones-k",
       "question": "Name that movie: Tommy Lee Jones stars as Agent K, a veteran agent who trains a new recruit to monitor alien activity.",
       "answer": "Men in Black",
+      "acceptableAnswers": [
+        "MIB"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -4461,7 +4488,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Robert Downey Junior",
-        "Robert Downey"
+        "Robert Downey",
+        "RDJ"
       ],
       "subcategory": "actors-performers"
     },
@@ -4531,6 +4559,9 @@
       "slug": "which-film-won-the-academy-award-for-best-picture-in-2020-becoming-the-first-non-english-language-film-to-do-so",
       "question": "Which film won the Academy Award for Best Picture in 2020, becoming the first non-English language film to do so?",
       "answer": "Parasite",
+      "acceptableAnswers": [
+        "Gisaengchung"
+      ],
       "category": "Movies",
       "difficulty": "hard",
       "answer_format": "write_in",

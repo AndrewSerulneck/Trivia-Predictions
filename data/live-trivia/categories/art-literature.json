@@ -197,7 +197,8 @@
       "difficulty": "hard",
       "acceptableAnswers": [
         "Malapropism",
-        "Malaprop"
+        "Malaprop",
+        "Dogberryism"
       ],
       "subcategory": "language-grammar"
     },
@@ -557,7 +558,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Rhyme",
-        "Rhymes"
+        "Rhymes",
+        "Rhyming"
       ],
       "subcategory": "language-grammar"
     },
@@ -727,7 +729,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Captain America",
-        "Steve Rogers"
+        "Steve Rogers",
+        "Cap"
       ],
       "subcategory": "comics-graphic-novels"
     },
@@ -757,6 +760,9 @@
       "slug": "spiderman-peter-parker-job",
       "question": "In the Spiderman universe, what is Peter Parker's primary occupation when he's not fighting crime?",
       "answer": "Photographer",
+      "acceptableAnswers": [
+        "Photojournalist"
+      ],
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "subcategory": "comics-graphic-novels"
@@ -1178,7 +1184,8 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Darkseid"
+        "Darkseid",
+        "Uxas"
       ],
       "subcategory": "comics-graphic-novels"
     },
@@ -1421,6 +1428,9 @@
       "slug": "history-action-comics-1",
       "question": "Action Comics #1 was published in 1938 and featured the first-ever comic book superhero. Which superhero was it?",
       "answer": "Superman",
+      "acceptableAnswers": [
+        "Kal-El"
+      ],
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "subcategory": "comics-graphic-novels"
@@ -1472,7 +1482,8 @@
       "acceptableAnswers": [
         "Fantastic Four",
         "The Fantastic Four",
-        "Fantastic Four #1"
+        "Fantastic Four #1",
+        "FF"
       ],
       "subcategory": "comics-graphic-novels"
     },
@@ -1856,7 +1867,8 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "To Kill a Mockingbird"
+        "To Kill a Mockingbird",
+        "TKAM"
       ],
       "subcategory": "classic-literature"
     },
@@ -1882,7 +1894,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Lord of the Flies",
-        "The Lord of the Flies"
+        "The Lord of the Flies",
+        "LOTF"
       ],
       "subcategory": "classic-literature"
     },
@@ -3320,7 +3333,8 @@
       "answer": "A Series of Unfortunate Events",
       "acceptableAnswers": [
         "A Series of Unfortunate Events",
-        "Series of Unfortunate Events"
+        "Series of Unfortunate Events",
+        "ASOUE"
       ],
       "answer_format": "write_in",
       "category": "Art, Literature and Comics",

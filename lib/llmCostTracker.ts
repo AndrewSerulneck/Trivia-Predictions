@@ -23,6 +23,7 @@ export type LlmUsageFeature =
   | "category_blitz_grading"
   | "category_blitz_moderation"
   | "username_moderation"
+  | "live_answer_audit"
   | "live_trivia_rewrite"
   // One row a day, written by crowd_sourced_ai_settle in the database
   | "crowd_sourced_judge";

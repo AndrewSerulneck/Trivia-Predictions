@@ -5,6 +5,9 @@
       "slug": "super-bowl-li-winner",
       "question": "Which team overcame a 28-3 deficit to win Super Bowl LI?",
       "answer": "New England Patriots",
+      "acceptableAnswers": [
+        "Pats"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "easy",
@@ -32,6 +35,9 @@
       "slug": "nba-all-time-scoring-leader",
       "question": "Who is the NBA's all-time leading regular season scorer?",
       "answer": "LeBron James",
+      "acceptableAnswers": [
+        "LBJ"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "easy",
@@ -95,6 +101,9 @@
       "slug": "world-series-most-titles",
       "question": "Which MLB team has won the most World Series championships?",
       "answer": "New York Yankees",
+      "acceptableAnswers": [
+        "NY Yankees"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "easy",
@@ -147,6 +156,10 @@
       "slug": "stanley-cup-most-wins-team",
       "question": "Which NHL team has won the most Stanley Cup titles?",
       "answer": "Montreal Canadiens",
+      "acceptableAnswers": [
+        "Habs",
+        "Montreal Habs"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "hard",
@@ -352,6 +365,9 @@
       "slug": "nba-logo-silhouette-player",
       "question": "Which player's silhouette is featured on the NBA logo?",
       "answer": "Jerry West",
+      "acceptableAnswers": [
+        "West"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "medium",
@@ -361,6 +377,9 @@
       "slug": "mlb-most-grand-slams-career",
       "question": "Which New York Yankee holds the MLB record for most career grand slams (25)?",
       "answer": "Alex Rodriguez",
+      "acceptableAnswers": [
+        "A-Rod"
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "hard",
@@ -426,6 +445,9 @@
       "slug": "tom-brady-6-super-bowls",
       "question": "Which team did Tom Brady win his first 6 Super Bowls with?",
       "answer": "New England Patriots",
+      "acceptableAnswers": [
+        "Pats"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -434,6 +456,9 @@
       "slug": "kobe-bryant-5-championships",
       "question": "Which team did Kobe Bryant win 5 NBA championships with?",
       "answer": "Los Angeles Lakers",
+      "acceptableAnswers": [
+        "LA Lakers"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -442,6 +467,9 @@
       "slug": "shaquille-oneal-4-championships",
       "question": "Which team did Shaquille O'Neal win his first 3 NBA championships with?",
       "answer": "Los Angeles Lakers",
+      "acceptableAnswers": [
+        "LA Lakers"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -450,6 +478,10 @@
       "slug": "derek-jeter-5-world-series",
       "question": "Which team did Derek Jeter win 5 World Series titles with?",
       "answer": "New York Yankees",
+      "acceptableAnswers": [
+        "Yanks",
+        "NY Yankees"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -474,6 +506,9 @@
       "slug": "magic-johnson-5-championships",
       "question": "Which team did Magic Johnson win 5 NBA championships with?",
       "answer": "Los Angeles Lakers",
+      "acceptableAnswers": [
+        "LA Lakers"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -498,6 +533,10 @@
       "slug": "mariano-rivera-5-world-series",
       "question": "Which team did Mariano Rivera win 5 World Series titles with?",
       "answer": "New York Yankees",
+      "acceptableAnswers": [
+        "NY Yankees",
+        "Yanks"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -506,6 +545,10 @@
       "slug": "lionel-messi-3-ucl-titles",
       "question": "Which team did Lionel Messi win 3 UEFA Champions League titles with?",
       "answer": "Barcelona",
+      "acceptableAnswers": [
+        "FC Barcelona",
+        "Barça"
+      ],
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "teams-franchises"
@@ -514,6 +557,9 @@
       "slug": "cristiano-ronaldo-1-ucl-title",
       "question": "Which team did Cristiano Ronaldo win his first UEFA Champions League title with?",
       "answer": "Manchester United",
+      "acceptableAnswers": [
+        "MUFC"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -586,6 +632,9 @@
       "slug": "mlb-team-with-most-world-series",
       "question": "Which MLB team has won the most World Series titles?",
       "answer": "New York Yankees",
+      "acceptableAnswers": [
+        "NY Yankees"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "historical-moments"
@@ -594,6 +643,9 @@
       "slug": "nfl-team-with-most-super-bowls",
       "question": "Which NFL team has won the most Super Bowls?",
       "answer": "New England Patriots",
+      "acceptableAnswers": [
+        "Pats"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "historical-moments"
@@ -642,6 +694,10 @@
       "slug": "first-team-to-win-5-super-bowls",
       "question": "Which NFL team was the first to win 5 Super Bowls?",
       "answer": "San Francisco 49ers",
+      "acceptableAnswers": [
+        "Niners",
+        "SF 49ers"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "notable-figures"
@@ -690,6 +746,10 @@
       "slug": "mlb-new-york",
       "question": "Name the professional baseball team from New York that plays in the American League.",
       "answer": "Yankees",
+      "acceptableAnswers": [
+        "NY Yankees",
+        "Yanks"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -722,6 +782,9 @@
       "slug": "mlb-los-angeles",
       "question": "Name the professional baseball team from Los Angeles that plays in the National League.",
       "answer": "Dodgers",
+      "acceptableAnswers": [
+        "LA Dodgers"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -738,6 +801,9 @@
       "slug": "nba-los-angeles",
       "question": "Name the professional basketball team from Los Angeles that is not named the 'Lakers.'",
       "answer": "Clippers",
+      "acceptableAnswers": [
+        "LA Clippers"
+      ],
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "teams-franchises"
@@ -754,6 +820,9 @@
       "slug": "mlb-st-louis",
       "question": "Name the professional baseball team from St. Louis.",
       "answer": "Cardinals",
+      "acceptableAnswers": [
+        "Cards"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -762,6 +831,9 @@
       "slug": "nhl-chicago",
       "question": "Name the professional hockey team from Chicago.",
       "answer": "Blackhawks",
+      "acceptableAnswers": [
+        "Hawks"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -770,6 +842,9 @@
       "slug": "nba-golden-state",
       "question": "Name the professional basketball team from the San Francisco Bay Area.",
       "answer": "Golden State Warriors",
+      "acceptableAnswers": [
+        "Dubs"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -778,6 +853,9 @@
       "slug": "nfl-kansas-city",
       "question": "Name the professional football team from Kansas City.",
       "answer": "Chiefs",
+      "acceptableAnswers": [
+        "KC Chiefs"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -786,6 +864,9 @@
       "slug": "mlb-san-francisco",
       "question": "Name the professional baseball team from San Francisco.",
       "answer": "Giants",
+      "acceptableAnswers": [
+        "SF Giants"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -794,6 +875,9 @@
       "slug": "nhl-montreal",
       "question": "Name the professional hockey team from Montreal.",
       "answer": "Canadiens",
+      "acceptableAnswers": [
+        "Habs"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -853,6 +937,9 @@
       "slug": "mlb-baltimore",
       "question": "Name the professional baseball team from Baltimore.",
       "answer": "Orioles",
+      "acceptableAnswers": [
+        "O's"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -933,6 +1020,9 @@
       "slug": "mlb-chicago-nl",
       "question": "Name the professional baseball team from Chicago that plays in the National League.",
       "answer": "Cubs",
+      "acceptableAnswers": [
+        "Cubbies"
+      ],
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "teams-franchises"
@@ -941,6 +1031,9 @@
       "slug": "nhl-colorado",
       "question": "Name the professional hockey team from Colorado.",
       "answer": "Avalanche",
+      "acceptableAnswers": [
+        "Avs"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -973,6 +1066,9 @@
       "slug": "nhl-tampa-bay",
       "question": "Name the professional hockey team from Tampa Bay.",
       "answer": "Lightning",
+      "acceptableAnswers": [
+        "Bolts"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1008,6 +1104,9 @@
       "slug": "nhl-nashville",
       "question": "Name the professional hockey team from Nashville.",
       "answer": "Predators",
+      "acceptableAnswers": [
+        "Preds"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1024,6 +1123,9 @@
       "slug": "nfl-jacksonville",
       "question": "Name the professional football team from Jacksonville.",
       "answer": "Jaguars",
+      "acceptableAnswers": [
+        "Jags"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1040,6 +1142,9 @@
       "slug": "nhl-washington",
       "question": "Name the professional hockey team from Washington, D.C.",
       "answer": "Capitals",
+      "acceptableAnswers": [
+        "Caps"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1073,6 +1178,9 @@
       "slug": "mlb-oakland",
       "question": "Name the professional baseball team from Oakland.",
       "answer": "Athletics",
+      "acceptableAnswers": [
+        "A's"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1113,6 +1221,9 @@
       "slug": "nhl-ottawa",
       "question": "Name the professional hockey team from Ottawa.",
       "answer": "Senators",
+      "acceptableAnswers": [
+        "Sens"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1121,6 +1232,9 @@
       "slug": "nba-minnesota",
       "question": "Name the professional basketball team from Minnesota.",
       "answer": "Timberwolves",
+      "acceptableAnswers": [
+        "Wolves"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1129,6 +1243,9 @@
       "slug": "nfl-arizona",
       "question": "Name the professional football team from Arizona.",
       "answer": "Cardinals",
+      "acceptableAnswers": [
+        "Cards"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1137,6 +1254,9 @@
       "slug": "mlb-philadelphia",
       "question": "Name the professional baseball team from Philadelphia.",
       "answer": "Phillies",
+      "acceptableAnswers": [
+        "Phils"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1161,6 +1281,9 @@
       "slug": "nfl-tampa-bay",
       "question": "Name the professional football team from Tampa Bay.",
       "answer": "Buccaneers",
+      "acceptableAnswers": [
+        "Bucs"
+      ],
       "category": "Sports",
       "difficulty": "easy",
       "subcategory": "teams-franchises"
@@ -1272,7 +1395,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Philadelphia"
+        "Philadelphia",
+        "Philly"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1286,7 +1410,8 @@
       "acceptableAnswers": [
         "Washington",
         "Washington D.C.",
-        "Washington DC"
+        "Washington DC",
+        "DC"
       ],
       "subcategory": "historical-moments"
     },
@@ -1299,7 +1424,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "St. Louis",
-        "St Louis"
+        "St Louis",
+        "Saint Louis"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1349,7 +1475,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Minnesota"
+        "Minnesota",
+        "MN"
       ],
       "subcategory": "historical-moments"
     },
@@ -1373,7 +1500,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Colorado"
+        "Colorado",
+        "CO"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1397,7 +1525,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Indiana"
+        "Indiana",
+        "IN"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1409,7 +1538,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "New Orleans"
+        "New Orleans",
+        "NOLA"
       ],
       "subcategory": "notable-figures"
     },
@@ -1537,7 +1667,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "St. Louis",
-        "St Louis"
+        "St Louis",
+        "STL"
       ],
       "subcategory": "historical-moments"
     },
@@ -1549,7 +1680,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "New Jersey"
+        "New Jersey",
+        "NJ"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1573,7 +1705,8 @@
       "category": "Sports",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Philadelphia"
+        "Philadelphia",
+        "Philly"
       ],
       "subcategory": "teams-franchises"
     },
@@ -1895,7 +2028,9 @@
       "question": "In tennis, what score is represented by the term 'love'?",
       "answer": "0",
       "acceptableAnswers": [
-        "zero"
+        "zero",
+        "Nought",
+        "Nil"
       ],
       "category": "Sports",
       "difficulty": "easy",
@@ -2120,7 +2255,8 @@
       "question": "Which NFL team holds the record for the most Super Bowl victories?",
       "answer": "New England Patriots",
       "acceptableAnswers": [
-        "Patriots"
+        "Patriots",
+        "NE Patriots"
       ],
       "category": "Sports",
       "difficulty": "medium",
@@ -2352,7 +2488,9 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "6th round",
-        "Sixth"
+        "Sixth",
+        "6",
+        "Round six"
       ],
       "imageUrl": null,
       "imageCredit": null,
@@ -3337,7 +3475,8 @@
       "answer_format": "write_in",
       "difficulty": "medium",
       "acceptableAnswers": [
-        "Patriots"
+        "Patriots",
+        "NE Patriots"
       ],
       "imageUrl": null,
       "imageCredit": null,
@@ -3771,6 +3910,9 @@
       "slug": "which-international-organization-governs-the-sport-of-football-soccer-worldwide",
       "question": "Which international organization governs the sport of football (soccer) worldwide?",
       "answer": "FIFA",
+      "acceptableAnswers": [
+        "F.I.F.A."
+      ],
       "answer_format": "write_in",
       "category": "Sports",
       "difficulty": "easy",
@@ -4006,7 +4148,9 @@
       "question": "What is the object hit over the net in badminton called?",
       "answer": "Shuttlecock",
       "acceptableAnswers": [
-        "Birdie"
+        "Birdie",
+        "Shuttle",
+        "Bird"
       ],
       "answer_format": "write_in",
       "category": "Sports",
@@ -4066,7 +4210,8 @@
       "answer": "New England Patriots",
       "acceptableAnswers": [
         "Patriots",
-        "New England"
+        "New England",
+        "NE Patriots"
       ],
       "answer_format": "write_in",
       "category": "Sports",
@@ -4406,7 +4551,8 @@
         "Cardinals",
         "Phoenix Cardinals",
         "St. Louis Cardinals",
-        "Chicago Cardinals"
+        "Chicago Cardinals",
+        "Cards"
       ],
       "category": "Sports",
       "difficulty": "hard",
@@ -4450,7 +4596,8 @@
         "LeBron",
         "Lebron James",
         "Lebron",
-        "King James"
+        "King James",
+        "LBJ"
       ],
       "category": "Sports",
       "difficulty": "medium",
@@ -4565,7 +4712,8 @@
         "Second",
         "2nd base",
         "2nd",
-        "second base"
+        "second base",
+        "2"
       ],
       "category": "Sports",
       "difficulty": "medium",
@@ -4720,7 +4868,8 @@
         "Chargers",
         "LA Chargers",
         "L.A. Chargers",
-        "San Diego Chargers"
+        "San Diego Chargers",
+        "Bolts"
       ],
       "category": "Sports",
       "difficulty": "easy",
@@ -4759,7 +4908,8 @@
       "answer": "Margaret Court",
       "acceptableAnswers": [
         "Court",
-        "Margaret Court Smith"
+        "Margaret Court Smith",
+        "Margaret Smith Court"
       ],
       "category": "Sports",
       "difficulty": "medium",

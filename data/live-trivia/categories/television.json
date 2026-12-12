@@ -162,6 +162,10 @@
       "slug": "seinfeld-festivus-holiday-date",
       "question": "On Seinfeld, on what specific calendar date in December does Frank Costanza's alternative holiday \"Festivus\" officially take place?",
       "answer": "December 23",
+      "acceptableAnswers": [
+        "Twenty-third",
+        "December twenty-third"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -194,6 +198,10 @@
       "slug": "friends-smelly-cat-singer",
       "question": "Which main character on Friends routinely performs the acoustic song \"Smelly Cat\" at Central Perk?",
       "answer": "Phoebe",
+      "acceptableAnswers": [
+        "Buffay",
+        "Phoebe Buffay"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "sitcoms-comedy"
@@ -278,6 +286,9 @@
       "slug": "seinfeld-puddy-favorite-nj-sports-team",
       "question": "On Seinfeld, Elaine's on-again, off-again boyfriend David Puddy is an incredibly intense sports fan who famously paints his face to support which NHL hockey team?",
       "answer": "New Jersey Devils",
+      "acceptableAnswers": [
+        "NJ Devils"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -318,6 +329,9 @@
       "slug": "seinfeld-newman-usps-profession",
       "question": "On Seinfeld, Jerry's sinister apartment building nemesis, Newman, works for which United States federal government agency?",
       "answer": "United States Postal Service",
+      "acceptableAnswers": [
+        "USPS"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "sitcoms-comedy"
@@ -394,6 +408,9 @@
       "slug": "vanderpump-rules-hiatus",
       "question": "Following the aftermath of 'Scandoval' on Vanderpump Rules, which reality show announced a filming hiatus in mid-2024?",
       "answer": "Vanderpump Rules",
+      "acceptableAnswers": [
+        "VPR"
+      ],
       "answer_format": "write_in",
       "category": "Television",
       "difficulty": "medium",
@@ -403,6 +420,9 @@
       "slug": "abbott-elementary-philadelphia-setting",
       "question": "The mockumentary sitcom Abbott Elementary centers on the dedicated teachers working at an underfunded public school located in which major U.S. city?",
       "answer": "Philadelphia",
+      "acceptableAnswers": [
+        "Philly"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "snl-late-night-recent"
@@ -411,6 +431,9 @@
       "slug": "superstore-cloud-nine-store-number",
       "question": "The retail comedy Superstore tracks the eccentric employees working at the fictional Cloud 9 big-box store located in which Midwestern city?",
       "answer": "St. Louis",
+      "acceptableAnswers": [
+        "Saint Louis"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -443,6 +466,9 @@
       "slug": "fleabag-hot-priest-drink",
       "question": "In Season 2 of Fleabag, the titular character bonds with the \"Hot Priest\" over canned gin and tonics from which upscale British supermarket chain?",
       "answer": "Marks & Spencer",
+      "acceptableAnswers": [
+        "M&S"
+      ],
       "category": "Television",
       "difficulty": "hard",
       "subcategory": "drama-cable"
@@ -791,6 +817,9 @@
       "slug": "happy-endings-max-blum-college-fraternity",
       "question": "On Happy Endings, Max Blum breaks typical TV tropes by being a messy, sports-loving, un-stereotypical gay man. At which major university did he and Dave row crew and join a fraternity?",
       "answer": "University of Illinois",
+      "acceptableAnswers": [
+        "UIUC"
+      ],
       "category": "Television",
       "difficulty": "hard",
       "subcategory": "sitcoms-comedy"
@@ -874,6 +903,9 @@
       "slug": "hey-arnold-helga-pataki-secret-shrine",
       "question": "In Hey Arnold, Helga Pataki keeps a massive, hidden love shrine dedicated to Arnold in the back of her bedroom closet. What is it made of?",
       "answer": "Chewed bubblegum",
+      "acceptableAnswers": [
+        "Gum"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "animated-series"
@@ -906,6 +938,10 @@
       "slug": "scooby-doo-velma-dinkley-lost-item",
       "question": "Whenever the Scooby-Doo gang gets ambushed or knocked down by a monster, Velma Dinkley routinely crawls along the floor blindly searching for what specific item?",
       "answer": "Her glasses",
+      "acceptableAnswers": [
+        "Eyeglasses",
+        "Spectacles"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "drama-cable"
@@ -938,6 +974,9 @@
       "slug": "simpsons-homer-favorite-snack",
       "question": "On The Simpsons, what pink-frosted, sprinkled bakery item is Homer Simpson's absolute favorite food?",
       "answer": "Donuts",
+      "acceptableAnswers": [
+        "Doughnut"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -978,6 +1017,9 @@
       "slug": "bobs-burgers-louise-hat-animal",
       "question": "On Bob's Burgers, Louise Belcher is never seen without her signature pink headgear, which features the ears of what animal?",
       "answer": "Rabbit",
+      "acceptableAnswers": [
+        "Bunny"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -994,6 +1036,9 @@
       "slug": "fairly-oddparents-timmy-fairy-godparents",
       "question": "In The Fairly OddParents, Timmy Turner's two primary floating fairy godparents are named Wanda and what?",
       "answer": "Cosmo",
+      "acceptableAnswers": [
+        "Cosmo Cosma"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "drama-cable"
@@ -1002,6 +1047,9 @@
       "slug": "tmnt-michelangelo-signature-weapon",
       "question": "In Teenage Mutant Ninja Turtles, which specific martial arts weapon consisting of two sticks connected by a short chain is wielded by Michelangelo?",
       "answer": "Nunchucks",
+      "acceptableAnswers": [
+        "Nunchaku"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -1063,7 +1111,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Korea"
+        "Korea",
+        "ROK"
       ],
       "subcategory": "snl-late-night-recent"
     },
@@ -1163,7 +1212,8 @@
       "acceptableAnswers": [
         "Sterling Cooper",
         "Sterling Cooper Advertising",
-        "Sterling Cooper Advertising Agency"
+        "Sterling Cooper Advertising Agency",
+        "SC"
       ],
       "subcategory": "drama-cable"
     },
@@ -1319,7 +1369,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "New Hampshire"
+        "New Hampshire",
+        "NH"
       ],
       "subcategory": "drama-cable"
     },
@@ -1659,7 +1710,8 @@
       "acceptableAnswers": [
         "Jawbreakers",
         "Jawbreaker",
-        "Giant jawbreakers"
+        "Giant jawbreakers",
+        "Gobstoppers"
       ],
       "subcategory": "animated-series"
     },
@@ -1736,7 +1788,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Beet",
-        "Beets"
+        "Beets",
+        "Beetroot"
       ],
       "subcategory": "sitcoms-comedy"
     },
@@ -2523,7 +2576,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Saxophone"
+        "Saxophone",
+        "Sax"
       ],
       "subcategory": "animated-series"
     },
@@ -3690,7 +3744,8 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "4.56 million",
-        "$4,560,000"
+        "$4,560,000",
+        "4.56m"
       ],
       "imageUrl": null,
       "imageCredit": null,
@@ -3834,7 +3889,9 @@
       "answer": "Louisiana",
       "answer_format": "write_in",
       "difficulty": "easy",
-      "acceptableAnswers": [],
+      "acceptableAnswers": [
+  "LA"
+],
       "imageUrl": null,
       "imageCredit": null,
       "category": "Television",
@@ -3862,6 +3919,9 @@
       "slug": "the-fantasy-novel-series-a-song-of-ice-and-fire-by-george-rr-martin-was-adapted-into-which-hbo-phenomenon",
       "question": "The fantasy novel series \"A Song of Ice and Fire\" by George R.R. Martin was adapted into which HBO phenomenon?",
       "answer": "Game of Thrones",
+      "acceptableAnswers": [
+        "GoT"
+      ],
       "answer_format": "write_in",
       "category": "Television",
       "difficulty": "hard",
@@ -4159,7 +4219,8 @@
       "acceptableAnswers": [
         "Eisenhower",
         "President Eisenhower",
-        "Dwight Eisenhower"
+        "Dwight Eisenhower",
+        "Ike"
       ],
       "subcategory": "television-history"
     },
@@ -4523,7 +4584,8 @@
       "category": "Television",
       "difficulty": "hard",
       "acceptableAnswers": [
-        "San Francisco"
+        "San Francisco",
+        "SF"
       ],
       "subcategory": "television-history"
     },
@@ -4736,7 +4798,8 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "Star Trek",
-        "Star Trek: The Original Series"
+        "Star Trek: The Original Series",
+        "TOS"
       ],
       "subcategory": "television-history"
     },

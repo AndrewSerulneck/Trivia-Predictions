@@ -10,7 +10,10 @@ Variety and Crowd Survey still needs Andrew. D12: Andrew approves every question
 **Batch D (branch `feat/admin-grading-gate`, local, unpushed):** Phase 10 DONE 2026-12-12: the grading gate PASSED on
 `gpt-6.1-sol` (D18); handoff `docs/admin-simplification-plan_PHASE_10_HANDOFF.md`. Phase 10.1 DONE 2026-12-12 (F-D1:
 no credit for a different number or a 1–2 letter near miss; unpushed); handoff
-`docs/admin-simplification-plan_PHASE_10.1_HANDOFF.md`. Next: Phase 11 (answer-key audit).
+`docs/admin-simplification-plan_PHASE_10.1_HANDOFF.md`. Phase 11 DONE 2026-12-12: 509 answer forms added to 459 Live
+questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on Andrew in
+`docs/live-trivia-answer-audit-2026-12.md`. Phase 11.1 DONE (F-D2, F-D3, grader). Crowd Survey admin fix LIVE
+(migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Next: Phase 12.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -127,7 +130,7 @@ Sept 1, about 6 were actually right.
 | Ship-C (done) | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 (done) | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
 | 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
-| 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
+| 11 (done) | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
@@ -164,7 +167,7 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   most one production build a week, and zero if Phase 7 shows Publish-only changes can skip the build. Andrew's time:
   ~40 Live candidates a night to review instead of 24 (D12). The runway reads
   ≤ ~6k rows per admin page load, admin-only.
-- **D:** gate < $0.50; audit ~$3 (cap $10), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
+- **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
   **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
   `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
@@ -775,7 +778,15 @@ Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
    correct answer since Sep 1 flips. Past answers are not re-scored (D15; §8 Q1). No migration. Handoff
    `_PHASE_10.1_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks (it changes points live).
 
-### Phase 11 — Answer-key audit (Batch D, data change)
+### Phase 11 — Answer-key audit (Batch D, data change) — DONE 2026-12-12
+
+**Result:** `npm run live-trivia:answer-audit` (dry run free; `-- --run`; `-- --apply`). 3,922 questions, 222 calls,
+$1.99 of the $10 cap (ledger `data/live-trivia/answer-audit-2026-12.jsonl`). 509 forms added to 459 questions
+(both checks agreed; twins' forms cross-checked); 9 rejected by the second check; 871 held because the word-subset
+rule would also credit a shorter answer (Phase 12 judge rules on those); 114 "wrong" + 193 "unsure" keys and 172
+ambiguous questions listed for Andrew; 29 near-duplicate pairs (§8 Q2). Step 3 confirmed: the Sync Live Trivia
+workflow upserts `options` on existing slugs, so the keys reach production when Batch D merges; no database change.
+
 
 1. `scripts/live-trivia-answer-audit.cjs`: reads the canonical JSON (`data/live-trivia/categories/`), 20 questions per
    call (`gpt-6.1-sol`, as live checks): other correct forms people commonly type (incl. common misspellings), whether
@@ -917,6 +928,11 @@ Phase 1 wrote these; later phases add theirs.
   text (pinned in `tests/lib.liveTriviaAiJudge.test.ts`), never a forfeit, a blank or a closest-guess question
   (`liveJudgeable`). A change to its model or instructions must pass `npm run live-trivia:judge-gate -- --run`
   (`LIVE_GATE`: agreement ≥ 97%, false accepts ≤ 1%, p95 ≤ 2 s, no injection) and raise `promptVersion`.
+- Live answer keys (Phase 11, 11.1): an answer is added to `acceptableAnswers` only through
+  `lib/liveTriviaAnswerAudit.ts` rules: two agreeing AI checks (D14), not already accepted, and `screenForm` = `add`
+  (a form that would let a shorter answer score, e.g. "Washington Capitals" making "Washington" count, is held). JSON
+  edits are in-place text appends (`appendAcceptableAnswers`): never reorder, remove or reformat. The grader's alias rules
+  compare whole answers; a word subset of only generic words never scores (`tests/lib.live-showdown-acceptable-answers.test.ts`).
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
