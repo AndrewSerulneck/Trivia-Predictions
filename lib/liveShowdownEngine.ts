@@ -333,6 +333,27 @@ function seededShuffle<T>(items: readonly T[], seed: number): T[] {
   return result;
 }
 
+// Seeded weighted shuffle (Efraimidis–Spirakis): an item's chance of coming first is
+// proportional to its weight. Every item stays in the result; weight ≤ 0 counts as 1.
+function seededWeightedShuffle<T>(items: readonly T[], weightOf: (item: T) => number, seed: number): T[] {
+  const order = seededShuffle(items, seed);
+  let state = (seed ^ 0x85ebca6b) >>> 0;
+  const next = (): number => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return order
+    .map((item) => {
+      const weight = Math.max(1, weightOf(item));
+      const u = Math.max(next(), Number.EPSILON);
+      return { item, key: Math.log(u) / weight };
+    })
+    .sort((a, b) => b.key - a.key)
+    .map((entry) => entry.item);
+}
+
 function normalizeLiveTriviaCategory(value: string | null | undefined): string {
   const normalized = String(value ?? "")
     .trim()
@@ -723,6 +744,7 @@ export function buildLiveTriviaOccurrenceSeedSlots(params: {
     return { slots: [], usedSeen: false, repeatedQuestions: false, usedRecentCategory: false, usedOverflow: false };
   }
 
+  const unseenWeight = (category: string): number => categoryInventoryByCategory.get(category)?.unseenCount ?? 0;
   const selectedCategories: string[] = [];
   const selectedFreshCapacityByCategory = new Map<string, number>();
   let cycleIndex = 0;
@@ -759,9 +781,11 @@ export function buildLiveTriviaOccurrenceSeedSlots(params: {
           (selectedFreshCapacityByCategory.get(category) ?? 0) <
             (categoryInventoryByCategory.get(category)?.unseenRoundCapacity ?? 0)
       );
+      // Phase 6 (admin-simplification): a category with more unseen questions comes up
+      // more often, so a thin one lasts longer; none is ever dropped.
       return [
-        ...seededShuffle(effectiveFreshCategories, freshSeed),
-        ...seededShuffle(tierCooledCategories, cooledSeed),
+        ...seededWeightedShuffle(effectiveFreshCategories, unseenWeight, freshSeed),
+        ...seededWeightedShuffle(tierCooledCategories, unseenWeight, cooledSeed),
       ];
     })();
     let addedThisCycle = 0;
@@ -802,8 +826,8 @@ export function buildLiveTriviaOccurrenceSeedSlots(params: {
       );
       const tierCooledCategories = tierCategories.filter((category) => effectiveCooledCategorySet.has(category));
       return [
-        ...seededShuffle(effectiveFreshCategories, freshSeed),
-        ...seededShuffle(tierCooledCategories, cooledSeed),
+        ...seededWeightedShuffle(effectiveFreshCategories, unseenWeight, freshSeed),
+        ...seededWeightedShuffle(tierCooledCategories, unseenWeight, cooledSeed),
       ];
     });
     let addedThisCycle = 0;
@@ -1800,6 +1824,40 @@ async function loadRecentVenueLiveTriviaCategories(
   }
 }
 
+const VENUE_SEEN_PAGE_SIZE = 1000;
+
+// Every question a venue has been served, with when it first saw it. Paged: PostgREST
+// returns at most 1,000 rows per read, and an unpaged read silently dropped the rest,
+// so busy venues were served questions they had already seen (Phase 6, 2026-12-11).
+export async function loadVenueSeenQuestions(
+  admin: NonNullable<typeof supabaseAdmin>,
+  venueId: string
+): Promise<Map<string, string>> {
+  const seenAtBySlug = new Map<string, string>();
+  for (let from = 0; ; from += VENUE_SEEN_PAGE_SIZE) {
+    const { data, error } = await admin
+      .from("venue_seen_questions")
+      .select("question_id, seen_at")
+      .eq("venue_id", venueId)
+      .order("question_id")
+      .range(from, from + VENUE_SEEN_PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(error.message || "Failed to load venue seen questions.");
+    }
+    const rows = (data ?? []) as Array<{ question_id: string | null; seen_at?: string | null }>;
+    for (const r of rows) {
+      const slug = String(r.question_id ?? "").trim();
+      if (slug) seenAtBySlug.set(slug, String(r.seen_at ?? ""));
+    }
+    if (rows.length < VENUE_SEEN_PAGE_SIZE) break;
+  }
+  return seenAtBySlug;
+}
+
+// A reset that frees a question this venue first saw less than this long ago is a
+// repeat inside the two-year target (D11); it is counted on the reset row.
+const REPEAT_GUARD_DAYS = 730;
+
 // How many full rounds' worth of recently-seen questions to carry forward (hold
 // back) when a category's epoch resets, so a question never reappears back-to-back
 // across the reset seam.
@@ -1830,6 +1888,7 @@ async function resetExhaustedVenueCategories(
   }
 
   const freed = new Set<string>();
+  const repeatGuardFromMs = Date.now() - REPEAT_GUARD_DAYS * 86_400_000;
   for (const [category, slugs] of slugsByCategory) {
     const seenInCategory = slugs.filter((slug) => seenAtBySlug.has(slug));
     // Only reset once a category is fully exhausted. A 1-question category can't be
@@ -1846,6 +1905,10 @@ async function resetExhaustedVenueCategories(
       .sort((a, b) => (seenAtBySlug.get(a) ?? "").localeCompare(seenAtBySlug.get(b) ?? ""));
     const toFree = oldestFirst.slice(0, Math.max(0, seenInCategory.length - carryForward));
     if (toFree.length === 0) continue;
+    const freedWithin730d = toFree.filter((slug) => {
+      const seenMs = Date.parse(seenAtBySlug.get(slug) ?? "");
+      return Number.isFinite(seenMs) && seenMs >= repeatGuardFromMs;
+    }).length;
 
     let deleteFailed = false;
     for (let start = 0; start < toFree.length; start += 100) {
@@ -1875,6 +1938,7 @@ async function resetExhaustedVenueCategories(
         category_total: slugs.length,
         freed_count: toFree.length,
         carried_forward_count: seenInCategory.length - toFree.length,
+        freed_within_730d_count: freedWithin730d,
       })
       .then(({ error }) => {
         if (error) {
@@ -1916,18 +1980,7 @@ export async function seedOccurrenceQuestions(
   }
 
   // Slugs already used at this venue, with recency for per-category epoch resets.
-  const { data: seenData, error: seenError } = await admin
-    .from("venue_seen_questions")
-    .select("question_id, seen_at")
-    .eq("venue_id", safeVenueId);
-  if (seenError) {
-    throw new Error(seenError.message || "Failed to load venue seen questions.");
-  }
-  const seenAtBySlug = new Map<string, string>();
-  for (const r of (seenData ?? []) as Array<{ question_id: string | null; seen_at?: string | null }>) {
-    const slug = String(r.question_id ?? "").trim();
-    if (slug) seenAtBySlug.set(slug, String(r.seen_at ?? ""));
-  }
+  const seenAtBySlug = await loadVenueSeenQuestions(admin, safeVenueId);
 
   // Active question pool in a deterministic base order, with source metadata
   // from DB columns or canonical JSON fallback.
@@ -2126,20 +2179,11 @@ export async function reseedOccurrenceQuestionsForFreshness(params: {
     }
   }
 
-  const { data: seenData, error: seenError } = await admin
-    .from("venue_seen_questions")
-    .select("question_id, seen_at")
-    .eq("venue_id", safeVenueId);
-  if (seenError) {
-    throw new Error(seenError.message || "Failed to load venue seen questions.");
-  }
+  const seenAtBySlug = await loadVenueSeenQuestions(admin, safeVenueId);
 
   const adjustedSeenSlugs = new Set<string>();
   const oldSeenSlugs = new Set<string>();
-  for (const row of (seenData ?? []) as Array<{ question_id: string | null; seen_at?: string | null }>) {
-    const slug = String(row.question_id ?? "").trim();
-    if (!slug) continue;
-    const seenAt = String(row.seen_at ?? "");
+  for (const [slug, seenAt] of seenAtBySlug) {
     const occurrenceCreatedAt = existingCreatedAtBySlug.get(slug) ?? "";
     const introducedByThisOccurrence =
       existingSlugSet.has(slug) && occurrenceCreatedAt && (!seenAt || seenAt >= occurrenceCreatedAt);

@@ -133,7 +133,15 @@ function installSeedOccurrenceMocks(params: {
 
     if (table === "venue_seen_questions") {
       return {
-        select: vi.fn(() => makeAwaitableQuery({ data: seenRowData, error: null })),
+        // Emulates PostgREST's 1,000-row cap: an unpaged read sees only the first 1,000 rows.
+        select: vi.fn(() => {
+          const query = makeAwaitableQuery({ data: seenRowData.slice(0, 1000), error: null });
+          query.range.mockImplementation((from: number, to: number) => {
+            query.data = seenRowData.slice(from, Math.min(to + 1, from + 1000));
+            return query;
+          });
+          return query;
+        }),
         upsert: vi.fn((rows: unknown[], options: unknown) => {
           captures.seenRows = rows;
           captures.seenOptions = options;
@@ -210,6 +218,19 @@ describe("Live Trivia occurrence seeding", () => {
       expect(roundSlots.map((slot) => slot.questionIndex)).toEqual([1, 2, 3]);
     }
     expect(new Set(result.slots.map((slot) => slot.slug)).size).toBe(6);
+  });
+
+  it("draws a thin category less often, never excludes it, and keeps rounds single-category", () => {
+    const questions = [...makeCategory("Thick", 300), ...makeCategory("Thin", 30)];
+    const counts = { Thick: 0, Thin: 0 };
+    for (let day = 0; day < 300; day += 1) {
+      const date = new Date(Date.UTC(2026, 0, 1) + day * 86_400_000).toISOString().slice(0, 10);
+      const result = seedSlots({ questions, occurrenceDate: date, numRounds: 1, questionsPerRound: 3 });
+      expect(new Set(result.slots.map((slot) => slot.category)).size).toBe(1);
+      counts[result.slots[0]!.category as "Thick" | "Thin"] += 1;
+    }
+    expect(counts.Thin).toBeGreaterThan(0);
+    expect(counts.Thin / 300).toBeLessThan(0.25);
   });
 
   it("is deterministic for the same occurrence inputs", () => {
@@ -980,6 +1001,39 @@ describe("Live Trivia occurrence seeding", () => {
 
     expect(captures.deletedSlugs).toEqual([]);
     expect(captures.resetRows).toEqual([]);
+  });
+
+  // ── Admin simplification Phase 6: repeat guard ───────────────────────────
+  it("reads every seen question, not only the first 1,000 rows", async () => {
+    const questions = makeCategory("Music", 1050);
+    // 1,035 seen, the 15 newest-numbered unseen. Seen rows sorted so the last 35 fall past row 1,000.
+    const seenRows = questions.slice(0, 1035).map((q) => ({ question_id: String(q.slug), seen_at: "2026-11-01T00:00:00Z" }));
+    const captures = installSeedOccurrenceMocks({ questions, seenRows });
+
+    await seedOccurrenceQuestions("schedule-1", "2026-12-12", "venue-1", 1);
+
+    const seeded = (captures.sessionRows as Array<{ question_id: string }>).map((row) => row.question_id);
+    const unseen = new Set(questions.slice(1035).map((q) => String(q.slug)));
+    expect(seeded).toHaveLength(15);
+    expect(seeded.every((slug) => unseen.has(slug))).toBe(true);
+  });
+
+  it("records how many freed questions the venue saw within 730 days", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T00:00:00Z"));
+    try {
+      const questions = makeCategory("Music", 6);
+      // Oldest first: one seen > 730 days ago, the rest recent. 3 oldest are freed: 1 old + 2 recent.
+      const seenAt = ["2024-06-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06"];
+      const seenRows = questions.map((q, index) => ({ question_id: String(q.slug), seen_at: `${seenAt[index]}T00:00:00Z` }));
+      const captures = installSeedOccurrenceMocks({ questions, seenRows });
+
+      await seedOccurrenceQuestions("schedule-1", "2026-12-12", "venue-1", 1);
+
+      expect(captures.resetRows[0]).toMatchObject({ category: "Music", freed_count: 3, freed_within_730d_count: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not reset categories when the occurrence is already seeded", async () => {

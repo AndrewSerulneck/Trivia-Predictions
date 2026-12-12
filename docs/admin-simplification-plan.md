@@ -1,8 +1,9 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–4, CR-A and CR-A.1–CR-A.3 done locally on `feat/admin-simplification` (unpushed;
-latest handoff `docs/admin-simplification-plan_CR-A.3_HANDOFF.md`). CR-A.3's migration `20261211231914` is applied to
-production; its code goes live with Ship-A. Next: Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
+**Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
+`dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
+look. Batch B (`feat/live-trivia-supply`): Phases 5–6 shipped early 2026-12-11 at Andrew's request ("ship the repeat fix now"; handoffs `_PHASE_5_HANDOFF.md`, `docs/admin-simplification-plan_PHASE_6_HANDOFF.md`; migration `20261212003259` applied); Phase 7 in progress. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
+approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
@@ -55,6 +56,8 @@ Sept 1, about 6 were actually right.
 | Publishing | Live Publish (`publishLive`, `lib/liveTriviaReview.ts:357`) merges a PR to `main` that appends to `data/live-trivia/categories/`; that path isn't in `scripts/vercel-ignore-build.cjs` SKIPPABLE, so every Publish is a paid production build. |
 | Squares / Brackets | Their pages hold each season's setup and the only manual score fixes ("corrections are never automatic", squares plan standing rules). Windows: `SEASONAL_GAME_WINDOWS` in `lib/seasonalGames.ts` (Squares 2027-02-01→02-15; Brackets teaser 03-01, 03-14→04-06). |
 | Players | 276 accounts, 274 venue-player (`users`) rows. |
+| Seen list cap (Phase 6) | `seedOccurrenceQuestions` read `venue_seen_questions` unpaged; production returns ≤ 1,000 rows. Venues over 1,000 seen (Garden State 2,722, Riverside 2,336, Brunswick 1,440, Carrabba's 1,335, Pacific Street 1,225) were served seen questions as new. Seeded repeats since Sep 1: Garden State 8,544 of 9,450, Riverside 2,563 of 3,150, Pacific Street 155 of 480, Carrabba's 120 of 1,125. Fixed in Phase 6. |
+| Garden State schedule | 14 rounds (210 questions), Wed/Thu/Fri: ~2,700 questions a month against a 3,922 bank. Players answered on 8 nights since Sep 1 (12 players, 231 answers). Phase 5's "~280/month" counted only new questions, held down by the cap. See §8 Q4. |
 | Username moderation | Automatic at sign-up and rename (`lib/usernameModerator.ts`, used by `app/api/join/account` and `app/api/auth/username/update`). The page only lists `username_change_attempts`. |
 
 ## 3. Decisions
@@ -90,9 +93,9 @@ Sept 1, about 6 were actually right.
 | CR-A.1 | Players page: drop stale list replies | A | Sonnet 5.5 / medium | Small, well-specified UI fix with a test |
 | CR-A.2 | Batch A tidy-up (dead code, comments, Cancel button, tranche fallback, arrow functions) | A | Sonnet 5.5 / low | Mechanical, no data or API change |
 | CR-A.3 | Admin Delete uses the player self-delete RPC | A | Opus 5.5 / high | Data deletion path near `auth.users`; needs Andrew's answer first |
-| Ship-A | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
-| 5 | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
-| 6 | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
+| Ship-A (done) | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
+| 5 (done) | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
+| 6 (done) | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
 | 7 | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
 | CR-B | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
@@ -295,7 +298,7 @@ no `users` row); `deletePlayerAccountByAccount` in `lib/playerAccountDeletion.ts
 Push, one PR, `gh pr checks <n> --watch`, merge. Read-only production check: `/admin` menu matches D9/D10; Players → All
 venues total ≈ accounts count (276 on 2026-12-11); Crowd Survey opens on the list. Report to Andrew.
 
-### Phase 5 — Runway numbers, Inventory page, alert (Batch B)
+### Phase 5 — Runway numbers, Inventory page, alert (Batch B) — DONE 2026-12-11 (local commit; handoff `_PHASE_5_HANDOFF.md`)
 
 Goal: answer "will any venue see a repeat soon?" at a glance (D11).
 
@@ -311,7 +314,16 @@ Goal: answer "will any venue see a repeat soon?" at a glance (D11).
    pace < target. Keep it to one bounded read per admin page load.
 4. Tests: runway math on fixtures (zero use, hidden venue excluded, category with 0 left).
 
-### Phase 6 — Repeat guard in the Live engine (Batch B)
+### Phase 6 — Repeat guard in the Live engine (Batch B) — DONE 2026-12-11 (local commit; migration `20261212003259` applied; handoff `_PHASE_6_HANDOFF.md`)
+
+**Found and fixed:** the seeder read a venue's seen list unpaged, and PostgREST returns at most 1,000 rows, so every venue past
+1,000 seen questions was served questions it had already seen as if new. Since Sep 1, 8,544 of 9,450 questions seeded
+at Garden State were repeats, and 2,563 of 3,150 at Riverside. All three readers (seeder, freshness reseed, admin
+replace) now use the paged `loadVenueSeenQuestions`; `tests/venue-seen-questions-paging-contract.test.ts` pins it.
+Item 1: schedules don't fix categories, so the engine's category order is now a seeded weighted shuffle by unseen
+count. Item 2: new column `venue_category_resets.freed_within_730d_count`; the runway sums it, and the alert fires on
+any such repeat in the last 30 days.
+
 
 Read `lib/liveShowdownEngine.ts` seeding (around `seedOccurrenceQuestions` and `resetExhaustedVenueCategories`, ~1804–1880)
 and SYSTEM_CONTEXT §4 (rounds are category-pure).
@@ -452,6 +464,13 @@ and the share of answers judged with §5.
    record (never a partner's). Default: yes. **Taken as yes 2026-12-11** (Andrew said "Execute CR-A.3" without
    overriding the default; to switch to "no", drop the auth step for the admin path only, see the CR-A.3 handoff).
 
+4. (Phase 6) Garden State runs 14 rounds three nights a week (~2,700 questions a month; the bank is 3,922). Now that the
+   engine sees every question it has asked, Garden State will go through its ~1,200 unseen in about two weeks, then
+   cycle categories (each reset keeps the last 30 asked back). No writing pace can stop that, and Phase 5's target
+   (1.5 × busiest venue) will read ~4,000 a month for every category, so the banner stays on. Options: (a) cut Garden
+   State's rounds, (b) base the target on venues where players answer, (c) accept repeats there. Default: (c), and
+   Phase 7 keeps 40 a night. Needs Andrew before CR-B.
+
 ## 9. Standing rules
 
 Phase 1 wrote these; later phases add theirs.
@@ -469,6 +488,10 @@ Phase 1 wrote these; later phases add theirs.
   `GET /api/admin/users` (no `venueId` = `listAdminAccounts`, one embedded query per page, ≤ 50 rows). Points are
   edited only with a venue chosen; All venues has no Edit (no account-edit write exists).
 - Live supply: pace ≥ 1.5 × the busiest venue's use per category (D11); runway math only in `lib/liveTriviaRunway.ts`.
+- Live repeat guard (Phase 6): read `venue_seen_questions` only paged (`loadVenueSeenQuestions` in
+  `lib/liveShowdownEngine.ts`; `tests/venue-seen-questions-paging-contract.test.ts`). The round-category order is a
+  seeded weighted shuffle by unseen count; never drop a category that has unseen questions; rounds stay
+  category-pure. A reset row records `freed_within_730d_count` (repeats inside two years).
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or
