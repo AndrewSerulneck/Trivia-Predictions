@@ -1,8 +1,9 @@
 # Admin Simplification Plan
 
-**Status (2026-12-11): Phases 1–4, CR-A and CR-A.1–CR-A.3 done locally on `feat/admin-simplification` (unpushed;
-latest handoff `docs/admin-simplification-plan_CR-A.3_HANDOFF.md`). CR-A.3's migration `20261211231914` is applied to
-production; its code goes live with Ship-A. Next: Ship-A. D12 changed 2026-12-11: no auto-approve; Andrew approves every question.
+**Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
+`dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
+look. Batch B (`feat/live-trivia-supply`) started: Phase 5 in progress. D12 changed 2026-12-11: no auto-approve; Andrew
+approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
 `docs/crowd-sourced-plan.md`, `docs/squares-and-brackets-plan.md`, `docs/speed-trivia-backlog-and-quality-plan.md`
@@ -90,7 +91,7 @@ Sept 1, about 6 were actually right.
 | CR-A.1 | Players page: drop stale list replies | A | Sonnet 5.5 / medium | Small, well-specified UI fix with a test |
 | CR-A.2 | Batch A tidy-up (dead code, comments, Cancel button, tranche fallback, arrow functions) | A | Sonnet 5.5 / low | Mechanical, no data or API change |
 | CR-A.3 | Admin Delete uses the player self-delete RPC | A | Opus 5.5 / high | Data deletion path near `auth.users`; needs Andrew's answer first |
-| Ship-A | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
+| Ship-A (done) | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
 | 5 | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
 | 6 | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
 | 7 | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
