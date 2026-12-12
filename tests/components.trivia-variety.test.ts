@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { TriviaVarietySection, thinThreshold } from "@/components/admin/sections/TriviaVarietySection";
+import { TriviaVarietySection, barWidth, overviewHeader, thinAreas, thinThreshold } from "@/components/admin/sections/TriviaVarietySection";
 import { CategorySelect } from "@/components/trivia/CategorySelect";
 import type { VarietyReport } from "@/types/questionVariety";
 
@@ -18,6 +18,12 @@ const report = (): VarietyReport => ({
   ],
   tagged: 11, unmapped: 0, untagged: 4, topSubjects: [{ subject: "Madonna", count: 4 }], top5Share: 0.5,
 });
+const overview = {
+  live: [{ category: "Music", tagged: 3000, unmapped: 60, untagged: null, areas: [
+    { id: "a", name: "Pop", active: true, total: 100 }, { id: "b", name: "Jazz", active: true, total: 10 }, { id: "c", name: "Off", active: false, total: 0 }] }],
+  speed: [{ category: "Music", tagged: 1000, unmapped: 40, untagged: 5, areas: [{ id: "d", name: "Pop", active: true, total: 11 }] }],
+};
+const openMusic = async () => { fireEvent.click(await screen.findByTestId("overview-speed-Music")); };
 const posts: Record<string, unknown>[] = [];
 const respond = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
 
@@ -25,14 +31,46 @@ beforeEach(() => {
   posts.length = 0;
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") { posts.push(JSON.parse(String(init.body))); return respond({ ok: true }); }
+    if (String(input).includes("overview=1")) return respond({ ok: true, overview });
     return respond({ ok: true, categories: { speed: ["Music", "Current Events"], live: ["Music"] }, report: report(), columns: ["1980s", "1990s", "2000s"] });
   }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+describe("Variety overview", () => {
+  it("opens on totals and one block per category, thin areas marked", async () => {
+    render(createElement(TriviaVarietySection));
+    expect((await screen.findByTestId("variety-header")).textContent).toBe("Live 3,000 · Speed 1,000 · 98% mapped");
+    expect(screen.getByTestId("overview-live-Music")).toBeTruthy();
+    const thin = [...document.querySelectorAll("[data-thin]")].map((el) => el.textContent);
+    expect(thin.length).toBe(1);
+    expect(thin[0]).toContain("Jazz");
+  });
+
+  it("helpers: header, bars, thin areas", () => {
+    expect(overviewHeader(overview as never)).toBe("Live 3,000 · Speed 1,000 · 98% mapped");
+    expect(barWidth(0, 10)).toBe("w-0");
+    expect(barWidth(1, 1000)).toBe("w-[10%]");
+    expect(barWidth(10, 10)).toBe("w-full");
+    expect([...thinAreas(overview.live[0] as never)]).toEqual(["b"]);
+  });
+
+  it("drill-down shows row and column totals and a way back", async () => {
+    render(createElement(TriviaVarietySection));
+    await openMusic();
+    await screen.findByText("Country");
+    expect([...document.querySelectorAll('[data-testid="row-total"]')].map((c) => c.textContent)).toEqual(["11", "0"]);
+    expect([...document.querySelectorAll('[data-testid="column-total"]')].map((c) => c.textContent)).toEqual(["10", "1", "0"]);
+    expect(screen.getByTestId("grand-total").textContent).toBe("11");
+    fireEvent.click(screen.getByRole("button", { name: "All categories" }));
+    expect(await screen.findByTestId("variety-header")).toBeTruthy();
+  });
+});
+
 describe("Variety page", () => {
   it("shows counts per era, tints thin cells and summarizes the category", async () => {
     render(createElement(TriviaVarietySection));
+    await openMusic();
     expect(await screen.findByText("Pop")).toBeTruthy();
     expect(screen.getByTestId("variety-summary").textContent).toBe("11 tagged · 4 untagged · Top 5 subjects 50%");
     const thin = document.querySelectorAll("td[data-thin]");
@@ -44,6 +82,7 @@ describe("Variety page", () => {
 
   it("switches an area and adds one, then says Saved.", async () => {
     render(createElement(TriviaVarietySection));
+    await openMusic();
     fireEvent.click(await screen.findByRole("switch", { name: "Country on" }));
     await screen.findByText("Saved.");
     expect(posts[0]).toEqual({ game: "speed", category: "Music", action: "toggle", id: "00000000-0000-4000-8000-000000000002", active: true });

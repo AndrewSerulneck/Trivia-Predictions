@@ -28,3 +28,13 @@ export type VarietyReport = {
 };
 
 export type VarietyCategories = Record<VarietyGame, string[]>;
+
+export type VarietyOverviewCategory = {
+  category: string;
+  tagged: number;
+  unmapped: number;
+  untagged: number | null;
+  areas: { id: string; name: string; active: boolean; total: number }[];
+};
+
+export type VarietyOverview = Record<VarietyGame, VarietyOverviewCategory[]>;

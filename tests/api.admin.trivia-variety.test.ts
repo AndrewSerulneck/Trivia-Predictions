@@ -73,3 +73,33 @@ describe("Variety route", () => {
     expect((await post({ action: "delete", game: "speed" })).status).toBe(400);
   });
 });
+
+describe("Variety overview", () => {
+  it("requires an admin and reads every category once", async () => {
+    mocks.auth.mockResolvedValue({ ok: false, status: 401, error: "Admin login required." });
+    expect((await GET(new Request("https://example.invalid/api/admin/trivia/variety?overview=1"))).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("totals equal the sum of the per-category reports", async () => {
+    const reportFor = (category: string) => ({
+      areas: [
+        { id: "a", name: "Pop", eras: ["Timeless"], note: null, active: true, counts: { Timeless: category.length, X: 2 } },
+        { id: "b", name: "Off", eras: ["Timeless"], note: null, active: false, counts: {} },
+      ],
+      tagged: category.length + 2, unmapped: 1, untagged: null, topSubjects: [], top5Share: null,
+    });
+    mocks.rpc.mockImplementation(async (_name: string, args: { p_category: string }) => ({ data: reportFor(args.p_category), error: null }));
+    const body = await (await GET(new Request("https://example.invalid/api/admin/trivia/variety?overview=1"))).json();
+    const { VARIETY_CATEGORIES } = await import("@/lib/questionVariety");
+    expect(mocks.rpc).toHaveBeenCalledTimes(VARIETY_CATEGORIES.speed.length + VARIETY_CATEGORIES.live.length);
+    for (const game of ["speed", "live"] as const) {
+      expect(body.overview[game].map((c: { category: string }) => c.category)).toEqual(VARIETY_CATEGORIES[game]);
+      for (const c of body.overview[game]) {
+        expect(c.tagged).toBe(c.category.length + 2);
+        expect(c.areas[0].total).toBe(c.category.length + 2);
+        expect(c.areas[1].total).toBe(0);
+      }
+    }
+  });
+});

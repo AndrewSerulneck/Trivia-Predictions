@@ -4,7 +4,7 @@ import { CURRENT_EVENTS, CURRENT_EVENTS_ERA, eraSetFor, isGame, validateNewArea,
 import type { DraftMap } from "@/lib/question-variety/map.cjs";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { TRIVIA_CATEGORIES } from "@/lib/triviaCategories";
-import type { VarietyArea, VarietyCategories, VarietyGame, VarietyReport } from "@/types/questionVariety";
+import type { VarietyArea, VarietyCategories, VarietyGame, VarietyOverview, VarietyOverviewCategory, VarietyReport } from "@/types/questionVariety";
 
 // Admin -> Trivia Questions -> Variety (docs/speed-trivia-backlog-and-quality-plan.md Phase 4a, D14).
 // One bounded RPC per page view; adding or switching an area is one small write. Free.
@@ -57,6 +57,32 @@ export const readVarietyReport = async (game: VarietyGame, category: string): Pr
     topSubjects: row.topSubjects ?? [],
     top5Share: row.top5Share === null || row.top5Share === undefined ? null : Number(row.top5Share),
   };
+};
+
+/** Per-category totals from a report: the overview and the drill-down can't disagree. */
+export const summarizeReport = (report: VarietyReport): VarietyOverviewCategory => ({
+  category: report.category,
+  tagged: report.tagged,
+  unmapped: report.unmapped,
+  untagged: report.untagged,
+  areas: report.areas.map((area) => ({
+    id: area.id,
+    name: area.name,
+    active: area.active,
+    total: Object.values(area.counts).reduce((sum, count) => sum + count, 0),
+  })),
+});
+
+/** Every category of both games: one RPC each (about 18), admin-only, on opening the page. */
+export const readVarietyOverview = async (): Promise<VarietyOverview> => {
+  const games = Object.keys(VARIETY_CATEGORIES) as VarietyGame[];
+  const entries = await Promise.all(
+    games.map(async (game) => {
+      const reports = await Promise.all(VARIETY_CATEGORIES[game].map((category) => readVarietyReport(game, category)));
+      return [game, reports.map(summarizeReport)] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as VarietyOverview;
 };
 
 export const addCoverageArea = async (

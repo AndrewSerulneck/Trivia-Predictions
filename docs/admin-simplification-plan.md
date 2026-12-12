@@ -4,8 +4,8 @@
 `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. B (Phases 5–7, CR-B.1–CR-B.5): PR #91 merged as `43d5aec0`, CI green,
 writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
-Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phase 8 done** (local commit, unpushed; handoff
-`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`). Next Phase 9. D12: Andrew approves every question.
+Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
+`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). Next CR-C. D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -111,7 +111,7 @@ Sept 1, about 6 were actually right.
 | CR-B.5 (done) | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 (done) | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
-| 9 | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
+| 9 (done) | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
 | CR-C | Code review of 8–9 | C | Opus 5.5 / high | Approval paths |
 | Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
 | 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
@@ -609,7 +609,9 @@ Goal: see and approve every waiting question with Quick Review off (D4).
    (check `convert-live-export` callers). Keep the Speed JSON export (CLAUDE.md: Admin Review PR flow).
 5. Test that must fail first: with one Live candidate `pending_review` and Quick Review off, the list shows it.
 
-### Phase 9 — Variety overview (Batch C)
+### Phase 9 — Variety overview (Batch C) — DONE 2026-12-12 (local commit; handoff `_PHASE_9_HANDOFF.md`)
+
+**Done:** `GET /api/admin/trivia/variety?overview=1` → `readVarietyOverview` (`lib/questionVariety.ts`, one RPC per category, ~18, parallel) → `summarizeReport` (per-area totals = sum of the report's counts). Page opens on the overview; click a category for the table, now with row/column/grand totals and count shading; "All categories" returns.
 
 1. `GET /api/admin/trivia/variety?overview=1`: server loops the categories of both games through
    `question_variety_report` (no migration) and returns, per category: tagged, unmapped, and per-area totals.
