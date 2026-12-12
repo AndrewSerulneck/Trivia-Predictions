@@ -2,7 +2,7 @@
 
 **Status (2026-12-11): Batch A (Phases 1–4, CR-A, CR-A.1–CR-A.3) is LIVE: PR #89 merged, CI green, production on
 `dcacb4af`; handoff `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. Signed-in admin screens still need Andrew's one
-look. Batch B (`feat/live-trivia-supply`): Phases 5–6 shipped early 2026-12-11 at Andrew's request ("ship the repeat fix now"; handoffs `_PHASE_5_HANDOFF.md`, `docs/admin-simplification-plan_PHASE_6_HANDOFF.md`; migration `20261212003259` applied); Phase 7 in progress. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
+look. Batch B (`feat/live-trivia-supply`): Phases 5–6 LIVE 2026-12-11 at Andrew's request ("ship the repeat fix now"; PR #90, merge `6390fd23`; migration `20261212003259` applied). Phase 7 done locally (unpushed; handoff `docs/admin-simplification-plan_PHASE_7_HANDOFF.md`); next CR-B. Phase 6 found a live repeat bug (seen list capped at 1,000 rows) and §8 Q4. D12 changed 2026-12-11: no auto-approve; Andrew
 approves every question.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -94,9 +94,9 @@ Sept 1, about 6 were actually right.
 | CR-A.2 | Batch A tidy-up (dead code, comments, Cancel button, tranche fallback, arrow functions) | A | Sonnet 5.5 / low | Mechanical, no data or API change |
 | CR-A.3 | Admin Delete uses the player self-delete RPC | A | Opus 5.5 / high | Data deletion path near `auth.users`; needs Andrew's answer first |
 | Ship-A (done) | PR, CI, merge, live check | A | Sonnet 5.5 / medium | Known routine |
-| 5 (done) | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
-| 6 (done) | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
-| 7 | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
+| 5 (live) | Runway numbers, Inventory page, admin alert | B | Sonnet 5.5 / medium | Read-only math and UI; the writer reuses the numbers |
+| 6 (live) | Repeat guard in the Live engine | B | Opus 5.5 / high | Shared game engine |
+| 7 (done) | Writer pace, targeting, weekly Publish, stuck runs | B | Opus 5.5 / high | Question pipeline, two repos, publish cost |
 | CR-B | Code review of 5–7 | B | Opus 5.5 / high | Engine + pipeline |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
@@ -335,7 +335,20 @@ and SYSTEM_CONTEXT §4 (rounds are category-pure).
    add columns to `venue_category_resets` via a new migration, or log it, whichever is smaller. Phase 5's alert shows it.
 3. Tests that fail first: a thin category is drawn less often; a reset inside 730 days is recorded; rounds stay single-category.
 
-### Phase 7 — Writer pace, targeting, weekly Publish (Batch B)
+### Phase 7 — Writer pace, targeting, weekly Publish (Batch B) — DONE 2026-12-11 (local commit; handoff `_PHASE_7_HANDOFF.md`)
+
+**Done:** Live asks 40 a night and up to 25 wait for Andrew (`slots.LIVE_ASK`, `LIVE_DAILY_REVIEW`; the writer repo
+needs no change, it writes whatever the brief asks). The night's category comes from a weighted rotation
+(`slots.weightedRotation`): behind-target categories get 2–3 nights per cycle (`brief.liveCategoryWeights`, from the
+runway; today Science & Tech 3, Geography/Movies/History 2). Nothing sets `keep` (test). Weekly Publish: the nightly
+calls `POST /api/cron/live-trivia-publish` (CRON_SECRET), which publishes Andrew's kept questions when the last Live
+import is ≥ 6 days old or 100 are waiting; `data/live-trivia/categories/*.json` is now SKIPPABLE (no build per
+Publish). Stuck runs: GitHub starts scheduled runs 8–22 h late, so batches landed after their night's run (Live
+12-02) or the run crashed (Speed 11-23: no message; 12-09: `speed_trivia_corpus_delta` verification); 12-03 has no
+batch because the writer's 12-03 run started on 12-04 (UTC). The nightly now catches up ≤ 2 earlier days from the last
+14 and settles older leftovers `skipped`/`stale`; the admin alert lists batches `received` > 24 h. Codex: Live used
+41k tokens for 24 on 12-10 (Speed 127k), so ~68k for 40: +16% a night.
+
 
 Read `lib/question-writer/brief.cjs`, `liveProcess.cjs`, `lib/liveTriviaReview.ts`, `.github/workflows/trivia-nightly.yml`,
 `sync-live-trivia.yml`, and the writer repo `AndrewSerulneck/hightop-question-writer` (Codex writes there).
@@ -492,6 +505,10 @@ Phase 1 wrote these; later phases add theirs.
   `lib/liveShowdownEngine.ts`; `tests/venue-seen-questions-paging-contract.test.ts`). The round-category order is a
   seeded weighted shuffle by unseen count; never drop a category that has unseen questions; rounds stay
   category-pure. A reset row records `freed_within_730d_count` (repeats inside two years).
+- Live writing (Phase 7): 40 asked, ≤ 25 waiting a night (`lib/question-variety/slots.cjs`); category weights only via
+  `liveCategoryWeights` (1–3, from the runway). Nothing in the pipeline sets `keep` (D12; pinned in
+  `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only `lib/liveTriviaAutoPublish.ts`
+  (kept questions only, weekly); `data/live-trivia/categories/*.json` alone never triggers a Vercel build.
 - Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
   agreeing checks (D14) and goes to the canonical JSON.
 - Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or

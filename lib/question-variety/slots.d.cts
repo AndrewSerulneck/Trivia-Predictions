@@ -7,8 +7,11 @@ export const ASK: Readonly<{ regular: number; currentEvents: number }>;
 export const DELIVER: Readonly<{ regular: number; currentEvents: number }>;
 export const LIVE_ROUND: number;
 export const LIVE_ASK: number;
+export const LIVE_DAILY_REVIEW: number;
 export const LIVE_DELIVER: Readonly<{ regular: number; currentEvents: number }>;
-export function nightPlan(game: string, categories: readonly string[], today?: Date): {
+export const LIVE_MAX_WEIGHT: number;
+export function weightedRotation(categories: readonly string[], weights?: Readonly<Record<string, number>> | null): string[];
+export function nightPlan(game: string, categories: readonly string[], today?: Date, weights?: Readonly<Record<string, number>> | null): {
   categories: string[];
   ask: { regular: number; currentEvents: number };
   deliver: Readonly<{ regular: number; currentEvents: number }>;

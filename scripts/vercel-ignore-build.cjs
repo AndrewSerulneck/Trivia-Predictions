@@ -2,8 +2,10 @@
 // Vercel "Ignored Build Step" (vercel.json `ignoreCommand`). Exit 0 = skip this build; exit 1 = build.
 //
 // Skips a build only when every changed file is one the site never reads: plan/handoff docs, top-level
-// Markdown, GitHub workflow files, and the weekly NFL star snapshot (F41 in docs/fire-tv-app-plan.md;
-// lib/ never reads it at runtime). Tailwind only scans app/, components/ and lib/, so docs can't change CSS.
+// Markdown, GitHub workflow files, the weekly NFL star snapshot (F41 in docs/fire-tv-app-plan.md;
+// lib/ never reads it at runtime), and the Live Trivia question files (admin simplification Phase 7): players get
+// Live questions from the database (Sync Live Trivia imports them), Publish reads them from GitHub, and the only
+// runtime reader, Image Review's list, can wait for the next build. So a Publish costs no build. Tailwind only scans app/, components/ and lib/, so docs can't change CSS.
 // Anything unexpected (no earlier deployment, shallow clone, git error, empty diff) builds.
 // Andrew, 2026-11-24: fewer builds, with zero risk to Hightop Challenge.
 //
@@ -18,6 +20,7 @@ const SKIPPABLE = [
   /^[^/]+\.md$/,
   /^\.github\//,
   /^data\/sports-bingo\/nfl-star-index\.json$/,
+  /^data\/live-trivia\/categories\/[^/]+\.json$/,
 ];
 
 const isSkippablePath = (file) => SKIPPABLE.some((re) => re.test(file));

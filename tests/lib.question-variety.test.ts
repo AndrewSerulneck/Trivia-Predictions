@@ -184,17 +184,18 @@ describe("slot choice", () => {
     expect(slots.DELIVER).toEqual({ regular: 7, currentEvents: 3 });
   });
 
-  it("Live writes one full round a night: one category, rotating through all of them, Current Events included", () => {
+  it("Live writes one category a night, rotating through all of them, Current Events included", () => {
     const LIVE = ["Movies", "Music", map.CURRENT_EVENTS];
     const nights = [0, 1, 2].map((d) => slots.nightPlan("live", LIVE, new Date(Date.UTC(2026, 10, 16 + d, 12))));
     expect(new Set(nights.map((n) => n.categories[0]))).toEqual(new Set(LIVE));
     for (const n of nights) {
       expect(n.categories).toHaveLength(1);
-      expect(n.deliverTotal).toBe(15);
+      expect(n.deliverTotal).toBe(slots.LIVE_DAILY_REVIEW);
       const ce = n.categories[0] === map.CURRENT_EVENTS;
       expect(n.ask).toEqual({ regular: ce ? 0 : slots.LIVE_ASK, currentEvents: ce ? slots.LIVE_ASK : 0 });
     }
     expect(slots.LIVE_ROUND).toBe(15);
+    expect(slots.LIVE_DAILY_REVIEW).toBe(25);
     // Speed is unchanged: every category, 10 a day.
     expect(slots.nightPlan("speed", LIVE, TODAY)).toMatchObject({ categories: LIVE, ask: slots.ASK, deliver: slots.DELIVER, deliverTotal: 10 });
   });
@@ -265,5 +266,37 @@ describe("star cap (D15)", () => {
       { subjectKey: "mars", subject: "Mars", categories: ["Science"], count: 9, lastWritten: null },
     ];
     expect(slots.avoidList(subjects, "Music", now)).toEqual(["Beyoncé", "Prince"]);
+  });
+});
+
+// Admin simplification Phase 7 (D11): Live nights lean toward categories behind target, without dropping any.
+describe("weighted Live rotation", () => {
+  const CATS = ["Art", "Geography", "Science & Tech", "Sports", map.CURRENT_EVENTS];
+
+  it("is the plain rotation when every weight is 1 (or missing)", () => {
+    expect(slots.weightedRotation(CATS)).toEqual(CATS);
+    expect(slots.weightedRotation(CATS, { Art: 1, Bogus: 3 })).toEqual(CATS);
+    for (let d = 0; d < 10; d++) {
+      const today = new Date(Date.UTC(2026, 11, 1 + d, 12));
+      const day = Math.floor(Date.parse(map.isoDay(today)) / 86_400_000);
+      expect(slots.nightPlan("live", CATS, today, null).categories[0]).toBe(CATS[day % CATS.length]);
+    }
+  });
+
+  it("gives a category `weight` nights per cycle, spread out, heaviest first, capped at 3", () => {
+    const rotation = slots.weightedRotation(CATS, { "Science & Tech": 3, Geography: 2, Sports: 9 });
+    expect(rotation).toHaveLength(3 + 2 + 3 + 1 + 1);
+    expect(rotation[0]).toBe("Science & Tech");
+    const count = (c: string) => rotation.filter((x) => x === c).length;
+    expect([count("Science & Tech"), count("Geography"), count("Sports"), count("Art"), count(map.CURRENT_EVENTS)]).toEqual([3, 2, 3, 1, 1]);
+    // Never the same category two nights running inside the cycle.
+    for (let i = 1; i < rotation.length; i++) expect(rotation[i]).not.toBe(rotation[i - 1]);
+  });
+
+  it("still writes every category over a cycle", () => {
+    const weights = { "Science & Tech": 3, Geography: 3 };
+    const nights = Array.from({ length: 30 }, (_, d) => slots.nightPlan("live", CATS, new Date(Date.UTC(2026, 11, 1 + d, 12)), weights).categories[0]);
+    expect(new Set(nights)).toEqual(new Set(CATS));
+    expect(nights.filter((c) => c === "Science & Tech").length).toBeGreaterThan(nights.filter((c) => c === "Art").length);
   });
 });

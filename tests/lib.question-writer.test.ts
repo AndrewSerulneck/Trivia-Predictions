@@ -22,7 +22,7 @@ const rules = require("../lib/question-writer/rules.cjs") as {
   cleanUrl: (value: unknown) => string | null;
 };
 const brief = require("../lib/question-writer/brief.cjs") as {
-  buildBrief: (input: { client: unknown; game: string; today?: Date; env?: Record<string, string>; conversions?: boolean; warn?: (message: string) => void }) => Promise<{
+  buildBrief: (input: { client: unknown; game: string; today?: Date; env?: Record<string, string>; conversions?: boolean; warn?: (message: string) => void; liveWeights?: Record<string, number> | null }) => Promise<{
     runDate: string; deliver: Record<string, number>;
     prompts: { kind: string; webSearch: boolean; slots: { n: number; category: string; area: string | null; era: string | null }[]; prompt: string; schema: unknown;
       grade: { version: string; webSearch: boolean; fields: string[]; prompt: string; schema: { properties: { grades: { items: { required: string[]; properties: { flags: { items: { enum: string[] } } } } } } } };
@@ -30,10 +30,12 @@ const brief = require("../lib/question-writer/brief.cjs") as {
   }>;
   pickExamples: (rows: unknown[], today: Date, count?: number) => { category: string }[];
   GAME_CATEGORIES: Record<string, string[]>;
+  liveCategoryWeights: (rows: unknown) => Record<string, number>;
 };
 const slots = require("../lib/question-variety/slots.cjs") as {
   LIVE_ASK: number;
-  nightPlan: (game: string, categories: string[], today?: Date) => { categories: string[] };
+  LIVE_DAILY_REVIEW: number;
+  nightPlan: (game: string, categories: string[], today?: Date, weights?: Record<string, number> | null) => { categories: string[] };
 };
 const candidates = require("../lib/question-writer/candidates.cjs") as {
   parsePost: (body: unknown, game: string) => { items: { slot: unknown; payload: Item & { grade?: Record<string, unknown> } }[]; invalid: number; graded: number };
@@ -237,12 +239,39 @@ describe("brief", () => {
     expect(regular.prompt).toMatch(/teams write the answer \(no options\)/);
     expect(regular.prompt).toContain("Robin Williams");
     expect((regular.schema as { properties: { items: { items: { required: string[] } } } }).properties.items.items.required).toContain("acceptableAnswers");
-    // One full round a night (Andrew, 2026-11-16): one category, 24 asked, 15 kept.
+    // One category a night (Andrew, 2026-11-16); 40 asked, up to 25 waiting for review (admin simplification Phase 7).
     const night = slots.nightPlan("live", brief.GAME_CATEGORIES.live, TODAY);
     expect(result.prompts).toHaveLength(1);
     expect(regular.slots).toHaveLength(slots.LIVE_ASK);
     expect(regular.slots.every(s => s.category === night.categories[0])).toBe(true);
-    expect(result.deliver).toEqual({ regular: 15, currentEvents: 15 });
+    expect(slots.LIVE_ASK).toBe(40);
+    expect(slots.LIVE_DAILY_REVIEW).toBe(25);
+    expect(result.deliver).toEqual({ regular: 25, currentEvents: 25 });
+  });
+
+  // Admin simplification Phase 7 (D11): categories behind their runway target get more nights.
+  it("weights Live categories by how far behind target they are", () => {
+    expect(brief.liveCategoryWeights([
+      { category: "Science & Tech", pace: 12, target: 61 },
+      { category: "History & Government", pace: 29, target: 51.5 },
+      { category: "Geography", pace: 25, target: 69 },
+      { category: "Music", pace: 95, target: 70 },
+      { category: "Current Events", pace: 12, target: 0 },
+      { category: "Broken", pace: "x", target: 10 },
+    ])).toEqual({ "Science & Tech": 3, "History & Government": 2, Geography: 2 });
+    expect(brief.liveCategoryWeights(null)).toEqual({});
+  });
+
+  it("aims the Live brief at the weighted category; Speed ignores the weights", async () => {
+    const weights = { "Science & Tech": 3 };
+    const nights = Array.from({ length: 11 }, (_, d) => new Date(Date.UTC(2026, 11, 1 + d, 12)));
+    const picks = nights.map(d => slots.nightPlan("live", brief.GAME_CATEGORIES.live, d, weights).categories[0]);
+    expect(picks.filter(c => c === "Science & Tech")).toHaveLength(3);
+    const day = nights[picks.indexOf("Science & Tech")];
+    const result = await brief.buildBrief({ client: fakeClient(), game: "live", today: day, liveWeights: weights });
+    expect(result.prompts[0].slots.every(s => s.category === "Science & Tech")).toBe(true);
+    const speed = await brief.buildBrief({ client: fakeClient(), game: "speed", today: day, liveWeights: weights });
+    expect(new Set(speed.prompts.flatMap(p => p.slots.map(s => s.category))).size).toBeGreaterThan(1);
   });
 
   it("gives a Current Events night to Live in turn, with web search", async () => {

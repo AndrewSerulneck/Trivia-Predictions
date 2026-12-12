@@ -64,6 +64,21 @@ jobs:
             --threshold "${{ vars.QUESTION_WRITER_LIVE_THRESHOLD || '3' }}" \
             --report "$RUNNER_TEMP/live-trivia-report"
 
+      # Admin simplification Phase 7 (D12): the weekly automatic Live Publish. The site decides: only questions Andrew
+      # kept, and only when nothing was published in the last 6 days (or 100 are waiting). Same path as his Publish
+      # button (a PR the site merges; Sync Live Trivia imports it). Nothing kept = no-op. A failure here never stops
+      # the night's other steps.
+      - name: Weekly Live Publish
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://hightopchallenge.com' }}
+        run: |
+          code=$(curl -sS -X POST "$SITE_URL/api/cron/live-trivia-publish" -H "Authorization: Bearer $CRON_SECRET" \
+            --max-time 150 -o "$RUNNER_TEMP/live-publish.json" -w "%{http_code}")
+          cat "$RUNNER_TEMP/live-publish.json"; echo
+          test "$code" = "200"
+
       # Phase 4a (D11, D16): refresh the Current Events visibility flag nightly; retire expired dated questions on
       # the 1st of each month (UTC). Free; the before-state is logged in the database in the same transaction.
       - name: Dated questions housekeeping
