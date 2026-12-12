@@ -6,8 +6,8 @@ writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
 Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
 `docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). **CR-C done 2026-12-12** (handoff
-`docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **awaiting Andrew's OK**;
-CR-C.1 should land before Ship-C. D12: Andrew approves every question.
+`docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **approved by Andrew and done 2026-12-12** (local commits, unpushed; handoffs `_CR-C.1_HANDOFF.md`, `_CR-C.2_HANDOFF.md`, `_CR-C.3_HANDOFF.md`);
+next is Ship-C. D12: Andrew approves every question.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -608,7 +608,8 @@ Goal: see and approve every waiting question with Quick Review off (D4).
 2. Live list = `readLiveReviewQueue` (same rows as Live Quick Review): question, answer + accepted answers, category,
    score; per row Keep · Reject · Edit; checkboxes + Keep selected / Reject selected; **Publish** (existing
    `publishLive`) with the kept count. Speed list = `speed_trivia_review_queue` (same as Speed Quick Review); approve and
-   reject through the same RPCs, which hold the repeat and admission checks. Never a plain status update.
+   reject through the same RPCs, which hold the repeat and admission checks. Never a plain status update: the old
+   `/api/admin/trivia/questions` bulk route is deleted (CR-C.3) and `tests/components.question-review-lists.test.ts` pins that it stays gone.
 3. Quick Review = a "One at a time" toggle over the same queue.
 4. Remove the old Live pending list (reads `trivia_questions`, always empty) and controls that only served it
    (check `convert-live-export` callers). Keep the Speed JSON export (CLAUDE.md: Admin Review PR flow).
@@ -655,7 +656,7 @@ blanks an option and saves; it is not seen to have happened.
 | F7 | One at a time stays enabled while a list is busy; switching unmounts the list mid-request. Counts on the tabs don't change while in One at a time | `components/admin/sections/TriviaPendingReviewSection.tsx:38-41`, `:65-70` | introduced (Phase 8) | nit | Andrew clicks Publish, then One at a time: the Publish finishes on the server but its notice and PR link never show; he may Publish again (harmless: rows settle when the PR opens, but confusing) | Lists report busy through an `onBusy` prop; the toggle is disabled while either list is busy. Tab counts: unchanged (the lists remount with fresh counts when One at a time closes); note this in the shell comment | CR-C.2 |
 | F8 | `/api/admin/trivia/questions` (GET list and POST approve / delete / status, including the paid streaming Speed approve and a plain `trivia_questions` status update for any pool) has no caller since Phase 8; only `lib/triviaBulkAction.ts` (itself uncalled) and tests reach it. §9's Question Review rule says decisions never go through a plain status update | `app/api/admin/trivia/questions/route.ts:125-220`; `lib/triviaBulkAction.ts`, `lib/triviaReviewParser.ts`, `lib/triviaReviewApproval.ts` (`runProgressiveTriviaApproval`) | introduced (Phase 8 removed the last caller) | nit | A stale tab or script posts `approve` with Live ids: they go `active` in `trivia_questions` with no review, outside the Quick Review RPCs | Confirm no caller (grep `components lib app scripts`, the writer repo, `docs/*runbook*`); then delete `app/api/admin/trivia/questions/route.ts` (keep `[id]/` and `export-speed-json/`), `lib/triviaBulkAction.ts`, `lib/triviaReviewParser.ts`, `runProgressiveTriviaApproval` if nothing else imports it, and their tests. Keep `approveSpeedTrivia`, `openSpeedTriviaAdmission` and `lib/triviaReviewTransport.ts` (used by other routes) | CR-C.3 |
 
-### CR-C.1 — Review lists show the warnings; Speed Edit keeps the right answer (Batch C) — Awaiting Andrew's OK
+### CR-C.1 — Review lists show the warnings; Speed Edit keeps the right answer (Batch C) — DONE 2026-12-12 (local commit; handoff `_CR-C.1_HANDOFF.md`)
 
 Branch `feat/admin-content-pages` (Ship-C waits for this phase). Read §9 "Question Review (Phase 8)" and D12 first.
 
@@ -676,7 +677,7 @@ Branch `feat/admin-content-pages` (Ship-C waits for this phase). Read §9 "Quest
    else (D1).
 4. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit locally. Handoff `_CR-C.1_HANDOFF.md`.
 
-### CR-C.2 — Batch C tidy-up (Batch C) — Awaiting Andrew's OK
+### CR-C.2 — Batch C tidy-up (Batch C) — DONE 2026-12-12 (local commit; handoff `_CR-C.2_HANDOFF.md`)
 
 Branch `feat/admin-content-pages`. Each item: write the test, see it fail, fix.
 
@@ -696,7 +697,7 @@ Branch `feat/admin-content-pages`. Each item: write the test, see it fail, fix.
    `writingMonths(today)` gives the same area total in the overview and the table's sum.
 6. Proof as CR-C.1. Handoff `_CR-C.2_HANDOFF.md`.
 
-### CR-C.3 — Remove the uncalled paid bulk-approve route (Batch C) — Awaiting Andrew's OK
+### CR-C.3 — Remove the uncalled paid bulk-approve route (Batch C) — DONE 2026-12-12 (local commit; handoff `_CR-C.3_HANDOFF.md`)
 
 Branch `feat/admin-content-pages`.
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -182,5 +183,10 @@ describe("Question Review lists", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "One at a time" }) as HTMLButtonElement).disabled).toBe(true));
     release();
     await waitFor(() => expect((screen.getByRole("button", { name: "One at a time" }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("has no plain status-update approve route", () => {
+    // Decisions go through the Quick Review RPCs only; this route once set trivia_questions.status with no review.
+    expect(existsSync("app/api/admin/trivia/questions/route.ts")).toBe(false);
   });
 });
