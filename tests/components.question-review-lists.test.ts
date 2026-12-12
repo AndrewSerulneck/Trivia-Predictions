@@ -30,6 +30,9 @@ let request: ReturnType<typeof vi.fn<typeof fetch>>;
 type LiveFixture = Omit<typeof liveItem, "sourceUrl" | "whyTrue" | "audience"> & { sourceUrl: string | null; whyTrue: string | null; audience: { score: number; familiar: number; fun: number; estCorrect: number; flags: string[] } };
 type SpeedFixture = Omit<typeof speedItem, "audience"> & { audience: LiveFixture["audience"] | null; match?: { id: string; question: string; answer: string }; note?: string; whyTrue?: string; sourceUrl?: string };
 let live: LiveFixture[];
+const ANSWER = { questionSlug: "pompeii-volcano", keyHash: "b".repeat(32), normalizedAnswer: "vesuvio", promptVersion: 2,
+  question: "Which volcano buried Pompeii?", answer: "Mount Vesuvius", createdAt: "2026-12-12T01:00:00Z" };
+let answers: typeof ANSWER[];
 let speed: SpeedFixture[];
 const posts = (path: string) => request.mock.calls
   .filter(([url, init]) => String(url).startsWith(path) && init?.method === "POST")
@@ -38,8 +41,13 @@ const posts = (path: string) => request.mock.calls
 beforeEach(() => {
   live = [liveItem];
   speed = [speedItem];
+  answers = [];
   request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
     const path = String(url);
+    if (path.startsWith("/api/admin/trivia/live-answers")) {
+      if (init?.method === "POST") return json({ ok: true, decided: true });
+      return json({ ok: true, items: answers });
+    }
     if (path.startsWith("/api/admin/trivia/live-review")) {
       if (init?.method === "POST") return json({ ok: true, decidedIds: JSON.parse(String(init.body)).ids });
       return json({ ok: true, items: live, total: live.length, kept: 3, categories: ["Music"], waiting: { waiting: 0, prUrl: "" } });
@@ -59,6 +67,36 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Question Review lists", () => {
+  it("Phase 13: shows Answers only when the two AI checks disagree on one, and saves Andrew's call", async () => {
+    render(createElement(TriviaPendingReviewSection));
+    await screen.findByTestId(`live-row-${LIVE_ID}`);
+    expect(screen.queryByRole("button", { name: /^Answers/ })).toBeNull();
+    cleanup();
+
+    answers = [ANSWER];
+    render(createElement(TriviaPendingReviewSection));
+    const tab = await screen.findByRole("button", { name: /^Answers/ });
+    expect(tab.textContent).toBe("Answers1");
+    fireEvent.click(tab);
+    const row = await screen.findByTestId("answer-row-pompeii-volcano");
+    expect(row.textContent).toContain("Which volcano buried Pompeii?");
+    expect(row.textContent).toContain("Mount Vesuvius");
+    expect(row.textContent).toContain("vesuvio");
+    fireEvent.click(within(row).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.queryByTestId("answer-row-pompeii-volcano")).toBeNull());
+    expect(posts("/api/admin/trivia/live-answers")).toEqual([{ action: "accept", key: {
+      questionSlug: "pompeii-volcano", keyHash: "b".repeat(32), normalizedAnswer: "vesuvio", promptVersion: 2 } }]);
+    expect(screen.getByRole("status").textContent).toBe("Saved.");
+    expect(screen.getByRole("button", { name: /^Answers/ }).textContent).toBe("Answers0");
+  });
+
+  it("Phase 13: shows the key check's doubt about a waiting question's answer", async () => {
+    live = [{ ...liveItem, keyNote: "Answer may be wrong: Freddie Mercury sang it." } as LiveFixture];
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`live-row-${LIVE_ID}`);
+    expect(row.textContent).toContain("Answer may be wrong: Freddie Mercury sang it.");
+  });
+
   it("lists a waiting Live candidate with One at a time off, and keeps the selected through the Live route", async () => {
     render(createElement(TriviaPendingReviewSection));
     const row = await screen.findByTestId(`live-row-${LIVE_ID}`);

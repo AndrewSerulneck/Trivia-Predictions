@@ -24,6 +24,8 @@ export type LlmUsageFeature =
   | "category_blitz_moderation"
   | "username_moderation"
   | "live_answer_audit"
+  // The nightly second check of the Live judge's "correct" rulings (admin-simplification Phase 13)
+  | "live_answer_fold"
   | "live_trivia_rewrite"
   // One row a day, written by crowd_sourced_ai_settle in the database
   | "crowd_sourced_judge"

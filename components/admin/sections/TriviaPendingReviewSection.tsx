@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { LiveAnswersList } from "@/components/admin/sections/LiveAnswersList";
 import { LiveReviewList } from "@/components/admin/sections/LiveReviewList";
 import { LiveTriviaQuickReview } from "@/components/admin/sections/LiveTriviaQuickReview";
 import { SpeedReviewList } from "@/components/admin/sections/SpeedReviewList";
@@ -8,8 +9,10 @@ import { SpeedTriviaQuickReview } from "@/components/admin/sections/SpeedTriviaQ
 
 // Question Review (docs/admin-simplification-plan.md Phase 8, D4): one list per game over the real queues, Live
 // (question_candidates) and Speed (speed_trivia_review_queue). "One at a time" is Quick Review over the same queue.
+// Answers (Phase 13): Live answers the two AI checks disagree on; its tab shows only when one waits.
 
 type Game = "live" | "speed";
+type Tab = Game | "answers";
 type Totals = Record<Game, number | null>;
 
 const TABS: ReadonlyArray<{ game: Game; label: string }> = [
@@ -18,7 +21,8 @@ const TABS: ReadonlyArray<{ game: Game; label: string }> = [
 ];
 
 export const TriviaPendingReviewSection = () => {
-  const [game, setGame] = useState<Game>("live");
+  const [game, setGame] = useState<Tab>("live");
+  const [answers, setAnswers] = useState(0);
   const [oneAtATime, setOneAtATime] = useState(false);
   const [totals, setTotals] = useState<Totals>({ live: null, speed: null });
   // Lists remount (fresh read) after One at a time, which decides from the same queue; that is why the tab counts
@@ -51,9 +55,9 @@ export const TriviaPendingReviewSection = () => {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mr-2 text-base font-semibold text-slate-900">Question Review</h2>
-        {TABS.map((tab) => {
+        {[...TABS, ...(answers > 0 || game === "answers" ? [{ game: "answers" as const, label: "Answers" }] : [])].map((tab) => {
           const active = tab.game === game;
-          const total = totals[tab.game];
+          const total = tab.game === "answers" ? answers : totals[tab.game];
           return (
             <button key={tab.game} type="button" aria-pressed={active} onClick={() => setGame(tab.game)}
               className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium ${
@@ -68,7 +72,7 @@ export const TriviaPendingReviewSection = () => {
             </button>
           );
         })}
-        <button type="button" aria-pressed={oneAtATime} disabled={busy.live || busy.speed} onClick={toggleOneAtATime}
+        <button type="button" aria-pressed={oneAtATime} disabled={busy.live || busy.speed || game === "answers"} onClick={toggleOneAtATime}
           className={`ml-auto rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${
             oneAtATime ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
           }`}>
@@ -76,7 +80,8 @@ export const TriviaPendingReviewSection = () => {
         </button>
       </div>
 
-      {oneAtATime ? (
+      <div className={game === "answers" ? "" : "hidden"}><LiveAnswersList onTotal={setAnswers} /></div>
+      {oneAtATime && game !== "answers" ? (
         game === "speed" ? <SpeedTriviaQuickReview /> : <LiveTriviaQuickReview />
       ) : (
         <>

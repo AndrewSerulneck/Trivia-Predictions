@@ -63,6 +63,7 @@
     "live-trivia:answer-audit": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-answer-audit.cjs",
     "live-trivia:picture-audit": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-picture-audit.cjs",
     "live-trivia:key-fixes": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-key-fixes.cjs",
+    "live-trivia:fold-verdicts": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-fold-verdicts.cjs",
     "crowd-sourced:test-channels": "node --env-file=.env.local scripts/test-crowd-sourced-channels.cjs",
     "test:crowd-sourced-sql": "node scripts/test-crowd-sourced-sql.cjs",
     "test:catchphrase-sql": "node scripts/test-catchphrase-sql.cjs",

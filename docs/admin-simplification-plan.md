@@ -23,7 +23,10 @@ fact-checked with web search ($21.76; cap raised to $25, D19): 175 fixes propose
 `docs/live-trivia-key-fixes-2026-12.md`; handoff `docs/admin-simplification-plan_PHASE_11.3_HANDOFF.md`. Phase 11.4
 DONE 2026-12-12: Andrew approved all 175 ("I accept the fixes."); applied to `data/live-trivia/categories/` (3,922 → 3,912
 Live questions; 156 reworded, 5 new answers, 3 answers added, 10 retired, 1 picture dropped); 1 past answer flips
-(credited "Roger Federer"; not re-scored, D15); handoff `docs/admin-simplification-plan_PHASE_11.4_HANDOFF.md`. Next: 13.
+(credited "Roger Federer"; not re-scored, D15); handoff `docs/admin-simplification-plan_PHASE_11.4_HANDOFF.md`. Phase 13
+DONE 2026-12-12: writer-time keys (two checks on each new question's accepted answers), nightly second check of the
+judge's "correct" rulings folded into the key by Live Publish, Question Review → Answers; migration `20261212191436`
+applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. Next: CR-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -147,7 +150,7 @@ Sept 1, about 6 were actually right.
 | 11.3 (done) | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
 | 11.4 (done) | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
 | 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
-| 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
+| 13 (done) | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
 
@@ -986,7 +989,20 @@ With the flag off, grading is unchanged except one verdict read per answer the r
 5. Tests: ladder order; a saved verdict skips the AI; timeout falls back; forfeit and closest-guess never sent; the
    prompt has no user or venue id; a fuzzy-only or word-subset-only match is judged.
 
-### Phase 13 — Learn and fold (Batch D)
+### Phase 13 — Learn and fold (Batch D) — DONE 2026-12-12 (local commit; migration `20261212191436` applied; handoff `_PHASE_13_HANDOFF.md`)
+
+**Done.** (1) `lib/liveTriviaKeyCheck.ts` (`checkKeys`, `createKeyCheckAsk`): the writer already wrote accepted answers;
+after the nightly admits a question to review, `liveProcess.cjs` step 5 runs Phase 11's propose + confirm on it (batches
+of 20, on the night's `QUESTION_WRITER_LIVE_MAX_DOLLARS` budget). Only confirmed forms stay in
+`payload.acceptableAnswers`; the writer's list is kept as `payload.writerAcceptableAnswers`, the result as
+`payload.keyCheck`; a doubt about the official answer shows on the review row (`keyNote`). A failed call leaves the
+writer's forms. The nightly's Live step now runs with `--import tsx`. (2) Departure: the second check is its own
+script, `npm run live-trivia:fold-verdicts` (nightly step before Live Publish, $0.25 cap, feature `live_answer_fold`),
+and the fold itself is in `publishLive` (`lib/liveTriviaVerdictFold.ts` `planFold`, `lib/liveTriviaVerdicts.ts`): the
+Publish PR is made on the server, so that is where the JSON edit can ride. A fold rides only in a Publish that has
+kept questions. Rows are marked `fold = folded/held` (columns added by `20261212191436`), not `source = 'fold'`, so the
+'ai'/'admin' origin stays. (3) Question Review → **Answers** tab (`LiveAnswersList`, `/api/admin/trivia/live-answers`),
+shown only when one waits. (4) The script prints the last 7 days' share of answers the AI judged.
 
 1. New questions arrive with full keys: the Live writer outputs accepted answers, and `liveProcess.cjs` runs Phase 11's
    two-check step on each candidate before review.
@@ -1002,6 +1018,11 @@ With the flag off, grading is unchanged except one verdict read per answer the r
 CR as before. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
 deploy) only if the Phase 10 gate passed. Watch the first live game's rulings (read-only). After 7 days, compare spend
 and the share of answers judged with §5.
+
+- **Phase 13 (2026-12-12):** writer-time key check ~$0.0005 a question in batches of 20 → ~$0.08 a night at ~150
+  waiting (~$2.40/month), inside the nightly Live cap ($0.50; checks used ~$0.11). Smoke test on 3 questions: $0.0045.
+  Second check of rulings: ~40 a month, pennies (cap $0.25 a run). Reads: one bounded verdict read (≤ 200) per Publish
+  and per nightly; Answers tab ≤ 100 rows plus ≤ 2 slug reads per open.
 
 ## 7. Facts and traps for every phase
 
@@ -1102,6 +1123,12 @@ Phase 1 wrote these; later phases add theirs.
   while the judge can rule. Verdicts are keyed by slug, `key_hash`, normalized answer and `promptVersion`; the table
   holds no player, venue or game (pinned in `tests/lib.live-trivia-grading-ladder.test.ts`). The judge never sees a
   player or venue; a permanent key change needs two agreeing checks (D14) and goes to the canonical JSON.
+- Live learn and fold (Phase 13): a ruling joins the key only when two checks agree — the judge plus the nightly
+  second check (`second_check = 'agree'`), or Andrew's Accept in Question Review → Answers (`source = 'admin'`) — and
+  only through `planFold` in a Live Publish PR (in-place appends; held when the question is gone or reworded, or the
+  form would let a shorter answer score). "Incorrect" rulings are never folded. A new question's accepted answers are
+  only the forms the key check confirmed (`lib/liveTriviaKeyCheck.ts`); the writer's list stays in the payload for
+  audit. The checks see question, key and typed text only.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
   `speed_trivia_review_queue` (view `waiting`). Decisions only through `liveDecide` / `liveDecideMany` and the Quick
   Review RPCs, never a plain `trivia_questions` status update; nothing keeps a question without Andrew's click (D12).

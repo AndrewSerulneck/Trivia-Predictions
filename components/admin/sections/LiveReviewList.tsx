@@ -225,6 +225,7 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
                     ) : null}
                     {item.fromSpeed ? <p className="mt-1 text-xs text-slate-500">From Speed: {item.fromSpeed.question} ({item.fromSpeed.answer})</p> : null}
                     {item.overStarCap ? <p className="mt-1 text-xs text-amber-700">Over star cap</p> : null}
+                    {item.keyNote ? <p className="mt-1 text-xs text-amber-700">{item.keyNote}</p> : null}
                     {item.audience && item.audience.flags.length > 0 ? (
                       <p className="mt-1 text-xs text-slate-500">{item.audience.flags.map((flag) => LIVE_FLAG_LABELS[flag] ?? flag).join(" · ")}</p>
                     ) : null}
