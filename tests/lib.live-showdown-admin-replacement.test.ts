@@ -22,6 +22,7 @@ function makeAwaitableQuery<T extends Record<string, unknown>>(result: T) {
     not: vi.fn(),
     order: vi.fn(),
     limit: vi.fn(),
+    range: vi.fn(),
     maybeSingle: vi.fn(),
   };
   query.eq.mockReturnValue(query);
@@ -29,6 +30,7 @@ function makeAwaitableQuery<T extends Record<string, unknown>>(result: T) {
   query.not.mockReturnValue(query);
   query.order.mockReturnValue(query);
   query.limit.mockReturnValue(query);
+  query.range.mockReturnValue(query);
   query.maybeSingle.mockReturnValue(query);
   return query;
 }

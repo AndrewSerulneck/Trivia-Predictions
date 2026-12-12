@@ -92,11 +92,32 @@ describe("computeLiveTriviaRunway", () => {
       seen: [{ venue_id: "a", question_id: "music-120" }],
       questions,
       resets: [
-        { venue_id: "a", category: "Music", freed_count: 24, created_at: daysAgo(10) },
-        { venue_id: "a", category: "Music", freed_count: 24, created_at: daysAgo(200) },
+        { venue_id: "a", category: "Music", freed_within_730d_count: 24, created_at: daysAgo(10) },
+        { venue_id: "a", category: "Music", freed_within_730d_count: 24, created_at: daysAgo(200) },
       ],
       now: NOW,
     });
     expect(runway.venues[0].repeats90).toBe(24);
+  });
+
+  it("alerts on repeats inside two years from the last 30 days only (Phase 6)", () => {
+    const base = {
+      venues: [{ id: "a", name: "A", hidden: false }],
+      summary: [],
+      seen: [{ venue_id: "a", question_id: "music-120" }],
+      questions: questions.map((q) => ({ ...q, created_at: daysAgo(5) })),
+      now: NOW,
+    };
+    const old = computeLiveTriviaRunway({
+      ...base,
+      resets: [{ venue_id: "a", category: "Music", freed_within_730d_count: 5, created_at: daysAgo(45) }],
+    });
+    expect(old.venues[0].repeats90).toBe(5);
+    expect(old.alert).toBe(false);
+    const recent = computeLiveTriviaRunway({
+      ...base,
+      resets: [{ venue_id: "a", category: "Music", freed_within_730d_count: 5, created_at: daysAgo(3) }],
+    });
+    expect(recent.alert).toBe(true);
   });
 });

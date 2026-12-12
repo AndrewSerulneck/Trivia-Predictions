@@ -19,7 +19,13 @@ export type RunwayVenueInput = { id: string; name: string; hidden: boolean | nul
 export type RunwaySummaryRow = { venue_id: string; category: string; unseen_active: number };
 export type RunwaySeenRow = { venue_id: string; question_id: string };
 export type RunwayQuestionRow = { slug: string; category: string | null; created_at: string };
-export type RunwayResetRow = { venue_id: string; category: string; freed_count: number; created_at: string };
+export type RunwayResetRow = {
+  venue_id: string;
+  category: string;
+  /** Freed questions the venue first saw < 730 days before the reset (Phase 6 repeat guard). */
+  freed_within_730d_count: number;
+  created_at: string;
+};
 
 export type RunwayVenueCategory = {
   category: string;
@@ -32,7 +38,7 @@ export type RunwayVenue = {
   venueId: string;
   venueName: string;
   categories: RunwayVenueCategory[];
-  /** Questions served again after a category reset in the last 90 days. */
+  /** Questions freed for reuse in the last 90 days that the venue saw within two years (D11 repeats). */
   repeats90: number;
 };
 export type RunwayCategory = {
@@ -45,7 +51,10 @@ export type RunwayCategory = {
 export type LiveTriviaRunway = {
   categories: RunwayCategory[];
   venues: RunwayVenue[];
-  /** True when any category is behind its target or any venue category has < 2 months left. */
+  /**
+   * True when any category is behind its target, any venue category has < 2 months left, or a venue
+   * had repeats inside two years in the last 30 days.
+   */
   alert: boolean;
   generatedAt: string;
 };
@@ -93,9 +102,14 @@ export const computeLiveTriviaRunway = (input: {
 
   const repeatsByVenue = new Map<string, number>();
   const resetFrom = input.now.getTime() - RUNWAY_USE_WINDOW_DAYS * DAY_MS;
+  const alertResetFrom = input.now.getTime() - RUNWAY_PACE_WINDOW_DAYS * DAY_MS;
+  let recentRepeats = false;
   for (const r of input.resets) {
-    if (Date.parse(r.created_at) < resetFrom) continue;
-    repeatsByVenue.set(r.venue_id, (repeatsByVenue.get(r.venue_id) ?? 0) + Math.max(0, r.freed_count));
+    const at = Date.parse(r.created_at);
+    const repeats = Math.max(0, r.freed_within_730d_count);
+    if (at < resetFrom || repeats === 0) continue;
+    repeatsByVenue.set(r.venue_id, (repeatsByVenue.get(r.venue_id) ?? 0) + repeats);
+    if (at >= alertResetFrom && active.some((v) => v.id === r.venue_id)) recentRepeats = true;
   }
 
   const busiest = new Map<string, number>();
@@ -134,7 +148,7 @@ export const computeLiveTriviaRunway = (input: {
   return {
     categories,
     venues,
-    alert: lowAnywhere || categories.some((c) => c.behind),
+    alert: lowAnywhere || recentRepeats || categories.some((c) => c.behind),
     generatedAt: input.now.toISOString(),
   };
 };
@@ -197,7 +211,7 @@ export const loadLiveTriviaRunway = async (): Promise<LiveTriviaRunway> => {
     readAll<RunwayResetRow>((from, to) =>
       admin
         .from("venue_category_resets")
-        .select("venue_id, category, freed_count, created_at")
+        .select("venue_id, category, freed_within_730d_count, created_at")
         .gte("created_at", since)
         .order("created_at")
         .range(from, to),

@@ -8,6 +8,7 @@ import {
   djb2,
   getLiveShowdownState,
   loadActiveLiveTriviaSeedQuestionPool,
+  loadVenueSeenQuestions,
   type TriviaScheduleRow as EngineScheduleRow,
 } from "@/lib/liveShowdownEngine";
 import {
@@ -194,18 +195,7 @@ export async function replaceSessionQuestion(
 
   let venueSeenSlugs = new Set<string>();
   if (safeVenueId) {
-    const { data: seenData, error: seenError } = await admin
-      .from("venue_seen_questions")
-      .select("question_id")
-      .eq("venue_id", safeVenueId);
-    if (seenError) {
-      throw new Error(seenError.message || "Failed to load venue seen questions.");
-    }
-    venueSeenSlugs = new Set(
-      ((seenData ?? []) as Array<{ question_id: string | null }>)
-        .map((row) => String(row.question_id ?? "").trim())
-        .filter(Boolean)
-    );
+    venueSeenSlugs = new Set((await loadVenueSeenQuestions(admin, safeVenueId)).keys());
   }
 
   // Active candidates in a deterministic base order (exclude the deleted slug).
