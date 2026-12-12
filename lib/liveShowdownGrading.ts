@@ -147,24 +147,6 @@ function normalizeCountryNames(value: string): string {
 }
 
 /**
- * Normalize historical terms and regions to their modern country equivalents.
- * E.g., "Mesopotamia" → "iraq", "Persia" → "iran"
- */
-function normalizeHistoricalTerms(value: string): string {
-  let normalized = ` ${value} `;
-  
-  for (const [canonical, aliases] of HISTORICAL_TERM_ALIASES) {
-    for (const alias of aliases) {
-      const pattern = alias.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
-    }
-  }
-  
-  return collapseWhitespace(normalized);
-}
-
-/**
  * Normalize person names to include common abbreviations and nicknames.
  * E.g., "JFK" → "john f. kennedy", "FDR" → "franklin d. roosevelt"
  */
@@ -240,21 +222,41 @@ function isCountryMatch(userAnswer: string, correctAnswer: string): boolean {
 }
 
 /**
- * Check if two values represent the same historical region.
- * E.g., "mesopotamia" matches "iraq"
+ * F-D3 (admin-simplification Phase 11.1): the alias rules compare WHOLE answers. They used to test for the alias
+ * anywhere in the text, so "un" (United Nations) matched "Hungary" and "Mount Etna", "india" matched "Indiana",
+ * and "washington" matched "Denzel Washington".
+ */
+function aliasForm(value: string): string {
+  return stripLeadingArticle(
+    stripPunctuationPossessivesAndHyphens(flattenDiacritics(normalizeCaseAndWhitespace(value)))
+  );
+}
+
+function isWholeAlias(
+  aliasMap: Map<string, string[]>,
+  userAnswer: string,
+  correctAnswer: string,
+  correctMayBeAlias: boolean
+): boolean {
+  const user = aliasForm(userAnswer);
+  const correct = aliasForm(correctAnswer);
+  if (!user || !correct) return false;
+  for (const [canonical, aliases] of aliasMap) {
+    const forms = aliases.map(aliasForm);
+    const target = aliasForm(canonical);
+    const userIn = user === target || forms.includes(user);
+    const correctIn = correct === target || (correctMayBeAlias && forms.includes(correct));
+    if (userIn && correctIn) return true;
+  }
+  return false;
+}
+
+/**
+ * Check if two values represent the same historical region: a modern country for the region ("Iraq" for
+ * "Mesopotamia"). Two modern countries of one region are different answers ("Iraq" is not "Syria").
  */
 function isHistoricalTermMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  // Check if user answer is an alias for the correct answer
-  for (const [canonical, aliases] of HISTORICAL_TERM_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
-  }
-  
-  return false;
+  return isWholeAlias(HISTORICAL_TERM_ALIASES, userAnswer, correctAnswer, false);
 }
 
 /**
@@ -262,16 +264,7 @@ function isHistoricalTermMatch(userAnswer: string, correctAnswer: string): boole
  * E.g., "jfk" matches "john f. kennedy"
  */
 function isPersonNameMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  for (const [canonical, aliases] of PERSON_NAME_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
-  }
-  
-  return false;
+  return isWholeAlias(PERSON_NAME_ALIASES, userAnswer, correctAnswer, true);
 }
 
 /**
@@ -279,16 +272,7 @@ function isPersonNameMatch(userAnswer: string, correctAnswer: string): boolean {
  * E.g., "ww2" matches "world war ii"
  */
 function isEventMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  for (const [canonical, aliases] of EVENT_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
-  }
-  
-  return false;
+  return isWholeAlias(EVENT_ALIASES, userAnswer, correctAnswer, true);
 }
 
 function stripLeadingArticle(value: string): string {
@@ -303,7 +287,8 @@ function normalizeForTriviaComparison(value: string): string {
   normalized = normalizeCommonAbbreviations(normalized);
   // NEW: Normalize countries, historical terms, people, and events
   normalized = normalizeCountryNames(normalized);
-  normalized = normalizeHistoricalTerms(normalized);
+  // F-D3: no normalizeHistoricalTerms here. It rewrote each modern country to its region on BOTH sides, so "Lebanon"
+  // equalled "Israel" (both "fertile crescent"). isHistoricalTermMatch (rule 4) accepts a country for its region.
   normalized = normalizePersonNames(normalized);
   normalized = normalizeEventNames(normalized);
   normalized = stripLeadingArticle(normalized);
@@ -366,6 +351,8 @@ function userWordsSubsetOfCorrect(userNorm: string, correctNorm: string): boolea
   const userWords = userNorm.split(" ").filter(Boolean);
   const correctWords = correctNorm.split(" ").filter(Boolean);
   if (userWords.length === 0 || userWords.length >= correctWords.length) return false;
+  // F-D2 (Phase 11.1): generic words alone ("New" for New York, "Mount" for Mount Vesuvius) name nothing.
+  if (userWords.every(isGenericToken)) return false;
   for (const userWord of userWords) {
     if (!correctWords.some((cw) => wordMatchesVariant(userWord, cw))) return false;
   }
@@ -394,6 +381,8 @@ const GENERIC_TOKENS = new Set([
   "for", "from", "with", "as", "is", "are", "was", "be", "do",
   "new", "old", "big", "little", "great", "good", "bad", "long", "short",
   "mr", "mrs", "ms", "dr", "sir", "st", "mt",
+  // F-D2 (Phase 11.1): these alone name nothing either ("Mount" for Mount Vesuvius, "Party" for Republican Party).
+  "mount", "saint", "fort", "cape", "bay", "ocean", "mountain", "desert", "party", "team", "house",
   "city", "town", "state", "country", "island", "river", "lake", "sea",
   "north", "south", "east", "west",
 ]);

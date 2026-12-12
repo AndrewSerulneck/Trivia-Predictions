@@ -131,4 +131,58 @@ describe("live showdown acceptable answers", () => {
     expect(gradeWriteInAnswer("1972 Dolfins", "1972 Dolphins")).toBe(true);
     expect(gradeWriteInAnswer("Oceans Eleven", "Ocean's 11")).toBe(true);
   });
+
+  // F-D3 (Phase 11.1): the alias rules matched letters inside words ("un" for United Nations, "india", "washington").
+  it("never credits a different answer through letters inside an alias", () => {
+    expect(gradeWriteInAnswer("Mount Etna", "Mount Vesuvius")).toBe(false);
+    expect(gradeWriteInAnswer("Mount Kilimanjaro", "Mount Everest")).toBe(false);
+    expect(gradeWriteInAnswer("Hungary", "United Kingdom")).toBe(false);
+    expect(gradeWriteInAnswer("Brunei", "Hungary")).toBe(false);
+    expect(gradeWriteInAnswer("Thunder", "Sun")).toBe(false);
+    expect(gradeWriteInAnswer("Neptune", "Mount Rushmore")).toBe(false);
+    expect(gradeWriteInAnswer("Iraq", "Syria")).toBe(false);
+    expect(gradeWriteInAnswer("Lebanon", "Israel")).toBe(false);
+    expect(gradeWriteInAnswer("Pakistan", "India")).toBe(false);
+    expect(gradeWriteInAnswer("Indiana", "India")).toBe(false);
+    expect(gradeWriteInAnswer("Denzel Washington", "George Washington")).toBe(false);
+    expect(gradeWriteInAnswer("Lewis Hamilton", "Alexander Hamilton")).toBe(false);
+    expect(gradeWriteInAnswer("Vince Lombardi", "William Shakespeare")).toBe(false);
+  });
+
+  it("still credits a whole alias", () => {
+    expect(gradeWriteInAnswer("UN", "United Nations")).toBe(true);
+    expect(gradeWriteInAnswer("U.N.", "United Nations")).toBe(true);
+    expect(gradeWriteInAnswer("WW2", "World War II")).toBe(true);
+    expect(gradeWriteInAnswer("Second World War", "World War II")).toBe(true);
+    expect(gradeWriteInAnswer("NATO", "North Atlantic Treaty Organization")).toBe(true);
+    expect(gradeWriteInAnswer("JFK", "John F. Kennedy")).toBe(true);
+    expect(gradeWriteInAnswer("FDR", "Franklin D. Roosevelt")).toBe(true);
+    expect(gradeWriteInAnswer("Lincoln", "Abraham Lincoln")).toBe(true);
+    expect(gradeWriteInAnswer("Washington", "George Washington")).toBe(true);
+    expect(gradeWriteInAnswer("MLK", "Martin Luther King Jr.")).toBe(true);
+    expect(gradeWriteInAnswer("Iraq", "Mesopotamia")).toBe(true);
+    expect(gradeWriteInAnswer("UK", "Great Britain")).toBe(true);
+    expect(gradeWriteInAnswer("Burma", "Myanmar")).toBe(true);
+  });
+
+  // F-D2 (Phase 11.1): a word subset made only of generic words ("New", "Mount", "The") scored.
+  it("never credits a part of the answer made only of generic words", () => {
+    expect(gradeWriteInAnswer("New", "New York")).toBe(false);
+    expect(gradeWriteInAnswer("Mount", "Mount Vesuvius")).toBe(false);
+    expect(gradeWriteInAnswer("Mt", "Mount Everest")).toBe(false);
+    expect(gradeWriteInAnswer("The", "The Beatles Anthology")).toBe(false);
+    expect(gradeWriteInAnswer("North", "North Carolina")).toBe(false);
+    expect(gradeWriteInAnswer("Jr", "George S. Patton Jr.")).toBe(false);
+  });
+
+  it("still credits a part of the answer that names it", () => {
+    expect(gradeWriteInAnswer("Vesuvius", "Mount Vesuvius")).toBe(true);
+    expect(gradeWriteInAnswer("York", "New York")).toBe(true);
+    expect(gradeWriteInAnswer("Nixon", "Richard Nixon")).toBe(true);
+    expect(gradeWriteInAnswer("Oilers", "Edmonton Oilers")).toBe(true);
+    expect(gradeWriteInAnswer("Moe's", "Moe's Tavern")).toBe(true);
+    expect(gradeWriteInAnswer("Louisiana", "Louisiana Purchase")).toBe(true);
+    expect(gradeWriteInAnswer("Pacific", "Pacific Ocean")).toBe(true);
+    expect(gradeWriteInAnswer("Notre Dame", "Notre-Dame Cathedral")).toBe(true);
+  });
 });

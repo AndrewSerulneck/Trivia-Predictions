@@ -128,6 +128,7 @@ Sept 1, about 6 were actually right.
 | 10 (done) | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
 | 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
 | 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
+| 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
 | 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
@@ -754,6 +755,8 @@ Branch `feat/admin-content-pages`.
 | # | Finding | file:line | Kind | Severity | Failure scenario | Fix | Phase |
 |---|---|---|---|---|---|---|---|
 | F-D1 | The fuzzy rule pays points for a different number with the same unit, and for a different 2-letter answer one letter off | `lib/liveShowdownGrading.ts:628` (`isSimilarShortAnswer`, :464; rule 7 lets differing numbers fall through, :587) | pre-existing | high (wrong points, live) | "5 minutes" for key "10 minutes" (distance 2, similarity 0.8) and "Sa"/"Tn" for "Sn" (length ≤ 4, distance 1) were marked right and paid; 3 of the 13 fuzzy-only accepts since Sep 1 | Fail when both sides hold a number and the numbers differ (before rules 9–10); a target of ≤ 2 characters needs an exact match | 10.1 |
+| F-D2 | The word-subset rule scores any single word of the answer, generic words included | `lib/liveShowdownGrading.ts` (`userWordsSubsetOfCorrect`) | pre-existing | medium (wrong points, live) | "New" for New York, "Mount" for Mount Vesuvius, "George" for George Washington; since Sep 1 it paid 16 answers, 2 doubtful ("Pablo" for Pablo Picasso, "The channel" for English Channel) | Refuse a subset made only of generic words (`GENERIC_TOKENS`, extended: mount, saint, ocean, party…); Phase 12 also judges subset-only matches (first names) | 11.1 (done), 12 |
+| F-D3 | The alias rules match an alias anywhere inside the text, and the historical normalizer turned two modern countries into one region | `lib/liveShowdownGrading.ts` (`isEventMatch`, `isPersonNameMatch`, `isHistoricalTermMatch`, `normalizeHistoricalTerms`) | pre-existing | high (wrong points, live; 149 keys contain "un") | "Mount Etna" for Mount Vesuvius and "Hungary" for United Kingdom (both contain "un", the UN alias), "Iraq" for Syria, "Lebanon" for Israel, "Indiana" for India, "Denzel Washington" for George Washington. No real answer since Sep 1 hit it | Alias rules compare whole answers; a modern country counts only for its region, never for another country of it; drop the two-sided historical rewrite | 11.1 (done) |
 
 ### Phase 10.1 — Fuzzy rule: no credit for a different number or a 2-letter near miss (Batch D) — DONE 2026-12-12
 
@@ -785,6 +788,22 @@ Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
 3. Confirm the JSON → `trivia_questions` sync updates `options` on existing slugs; if it doesn't, fix it (production
    data change: follow CLAUDE.md "Database changes"; record the undo).
 
+### Phase 11.1 — Grader: whole-answer aliases, no generic-only subsets (Batch D) — DONE 2026-12-12
+
+Found while building Phase 11 (its screens use the grader). Andrew, 2026-12-12: "Fix both now."
+
+1. Tests first in `tests/lib.live-showdown-acceptable-answers.test.ts` (four tests; the two "never credits" ones failed
+   before the fix): "Mount Etna"/"Mount Vesuvius", "Hungary"/"United Kingdom", "Iraq"/"Syria", "Lebanon"/"Israel",
+   "Indiana"/"India", "Denzel Washington"/"George Washington", "New"/"New York", "Mount"/"Mount Vesuvius" are false;
+   "UN", "WW2", "JFK", "Lincoln", "Iraq" for "Mesopotamia", "UK" for "Great Britain", "Vesuvius", "Nixon", "Oilers",
+   "Notre Dame" stay true.
+2. `isEventMatch`, `isPersonNameMatch`, `isHistoricalTermMatch` call `isWholeAlias` (whole answers after case,
+   accents, punctuation and a leading article); historical: the key must be the region itself. `normalizeHistoricalTerms`
+   removed from `normalizeForTriviaComparison`. `userWordsSubsetOfCorrect` refuses a subset of only generic words;
+   `GENERIC_TOKENS` gains mount, saint, fort, cape, bay, ocean, mountain, desert, party, team, house.
+3. Checked on 300 graded real answers since Sep 1 (old grader vs new, read-only): 0 change. Past answers are not
+   re-scored (D15).
+
 ### Phase 12 — AI judge in Live grading (Batch D, flag off)
 
 1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
@@ -796,13 +815,14 @@ Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
    Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
    counts. (b) A saved verdict for this question + answer. (c) Otherwise, if the answer isn't empty or `__FORFEIT__`,
    the question isn't closest-guess, the flag is on and the day's cap isn't reached: the AI judge (3 s timeout, one
-   retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity` or
+   retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity`, `word_subset` (F-D2:
+   "George" for George Washington, "Pablo" for Picasso; Andrew 2026-12-12) or
    `token_fuzzy_subset` (`explainWriteInAnswerMatchWithVariants`) also goes to (b)/(c): this is what stops wrong credit.
 3. Check the on-time test runs before judging, so judging can't make an on-time answer late.
 4. Flag `LIVE_TRIVIA_AI_JUDGE_ENABLED` (server-only, off; one reader). Cap $1/day. Log `llm_usage_logs` feature
    `live_trivia_answer_judge`.
 5. Tests: ladder order; a saved verdict skips the AI; timeout falls back; forfeit and closest-guess never sent; the
-   prompt has no user or venue id; a fuzzy-only match is judged.
+   prompt has no user or venue id; a fuzzy-only or word-subset-only match is judged.
 
 ### Phase 13 — Learn and fold (Batch D)
 
