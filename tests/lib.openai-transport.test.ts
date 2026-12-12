@@ -230,3 +230,69 @@ describe("pictures", () => {
     expect(withPicture.dollars).toBeGreaterThan(plain.dollars);
   });
 });
+
+// Admin simplification Phase 11.3: web search for the Live key fact-check.
+describe("web search", () => {
+  const searchReply = (searches: { sources?: string[] }[], citations: string[] = []) => new Response(JSON.stringify({
+    model: "gpt-6.1-sol", status: "completed", service_tier: "default",
+    output: [
+      ...searches.map((s) => ({ type: "web_search_call", status: "completed",
+        action: { type: "search", query: "q", sources: (s.sources ?? []).map((url) => ({ type: "url", url })) } })),
+      { type: "message", content: [{ type: "output_text", text: "{}", annotations: citations.map((url) => ({ type: "url_citation", url })) }] },
+    ],
+    usage: { input_tokens: 1000, output_tokens: 100, output_tokens_details: { reasoning_tokens: 50 } },
+  }), { status: 200 });
+
+  const send = async (extra: Record<string, unknown>, reply = searchReply([])) => {
+    const transport = vi.fn(async (_url: string, _init: RequestInit) => reply);
+    const result = await openai.callJson({ model: "gpt-6.1-sol", apiKey: "k", prompt: "Q", schema, maxOutputTokens: 256,
+      transport: transport as unknown as typeof fetch, ...extra });
+    return { body: JSON.parse(String(transport.mock.calls[0][1].body)), raw: String(transport.mock.calls[0][1].body), result };
+  };
+
+  it("sends exactly today's body when no tools are given", async () => {
+    const today = JSON.stringify({ model: "gpt-6.1-sol", input: "Q", store: false, max_output_tokens: 256,
+      text: { format: { type: "json_schema", name: "result", strict: true, schema } }, reasoning: { effort: "low" } });
+    expect((await send({})).raw).toBe(today);
+    expect((await send({ tools: [] })).raw).toBe(today);
+    const { result } = await send({}, openaiResponse("{}", { model: "gpt-6.1-sol" }));
+    expect(result).not.toHaveProperty("searches");
+    expect(result).not.toHaveProperty("sources");
+  });
+
+  it("asks for search, caps the searches and asks for every source consulted", async () => {
+    const { body } = await send({ tools: [{ type: "web_search", search_context_size: "low" }], maxToolCalls: 3 });
+    expect(body.tools).toEqual([{ type: "web_search", search_context_size: "low" }]);
+    expect(body.max_tool_calls).toBe(3);
+    expect(body.tool_choice).toBe("required");
+    expect(body.include).toEqual(["web_search_call.action.sources"]);
+    expect(body.text.format.strict).toBe(true);
+  });
+
+  it("charges each search on top of the tokens and returns the URLs consulted", async () => {
+    const reply = searchReply([{ sources: ["https://a.example/x", "https://b.example/y"] }, { sources: ["https://a.example/x"] }], ["https://c.example/z"]);
+    const { result } = await send({ tools: [{ type: "web_search" }], maxToolCalls: 3 }, reply);
+    const tokens = openai.priceOf("gpt-6.1-sol", 1000, 100);
+    expect(result.searches).toBe(2);
+    expect(result.usage.dollars).toBeCloseTo(tokens + 2 * openai.WEB_SEARCH.feePerCall, 10);
+    expect(result.sources).toEqual(["https://a.example/x", "https://b.example/y", "https://c.example/z"]);
+  });
+
+  it("refuses any other tool, or search without a cap on searches, before sending", async () => {
+    const transport = vi.fn();
+    const go = (extra: Record<string, unknown>) => openai.callJson({ model: "gpt-6.1-sol", apiKey: "k", prompt: "Q", schema, maxOutputTokens: 256,
+      transport: transport as unknown as typeof fetch, ...extra });
+    await expect(go({ tools: [{ type: "code_interpreter" }], maxToolCalls: 1 })).rejects.toThrow("openai-unknown-tool");
+    await expect(go({ tools: [{ type: "web_search_preview" }], maxToolCalls: 1 })).rejects.toThrow("openai-unknown-tool");
+    await expect(go({ tools: [{ type: "web_search" }] })).rejects.toThrow("openai-invalid-tool-cap");
+    await expect(go({ tools: [{ type: "web_search" }], maxToolCalls: 0 })).rejects.toThrow("openai-invalid-tool-cap");
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("reserves the fee and the search content of every allowed search", () => {
+    const plain = openai.claimFor({ model: "gpt-6.1-sol", prompt: "Q", maxOutputTokens: 256 });
+    const searched = openai.claimFor({ model: "gpt-6.1-sol", prompt: "Q", maxOutputTokens: 256, searches: 3 });
+    expect(searched.inputTokens - plain.inputTokens).toBe(3 * openai.WEB_SEARCH.reserveTokensPerCall);
+    expect(searched.dollars - plain.dollars).toBeCloseTo(3 * openai.WEB_SEARCH.feePerCall + openai.priceOf("gpt-6.1-sol", 3 * openai.WEB_SEARCH.reserveTokensPerCall, 0), 10);
+  });
+});

@@ -18,7 +18,10 @@ questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on An
 DONE 2026-12-12: the grading ladder with the AI judge, flag off (`LIVE_TRIVIA_AI_JUDGE_ENABLED`); migration
 `20261212153607` applied; handoff `docs/admin-simplification-plan_PHASE_12_HANDOFF.md`. Phase 11.2 DONE 2026-12-12: all
 327 picture questions checked by sight ($0.73); 1 wrong picture (Blue Mosque) goes to 11.3; handoff
-`docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. Next: Phase 11.3.
+`docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. Phase 11.3 DONE 2026-12-12: 297 flagged questions
+fact-checked with web search ($21.76; cap raised to $25, D19): 175 fixes proposed, 96 undecided, 26 false alarms, in
+`docs/live-trivia-key-fixes-2026-12.md`; handoff `docs/admin-simplification-plan_PHASE_11.3_HANDOFF.md`. **Awaiting
+Andrew's OK on that list** ("all", "all except …", "plus …"); then Phase 11.4 applies it.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -100,6 +103,7 @@ Sept 1, about 6 were actually right.
 | D15 | A ruling counts from then on; past answers are not re-scored (planning default; §8 Q1). | Points already paid; same as Crowd Sourced |
 | D17 | **Write enough that Garden State doesn't repeat** (§8 Q4 answered). Its rounds are not cut and it is not left out of the target. The no-repeat floor per category is the busiest active venue's use of that category, counted from questions served (CR-B.3); today Garden State's ~2,900 a month, ~100 published a night. The writer sizes its nightly ask to reach the floor first (CR-B.4); D11's 1.5× stays the goal line on the Inventory page. D12 still holds: Andrew approves every question (§8 Q5). | Andrew, 2026-12-11: "I'd like to write enough questions so that Garden State doesn't repeat." |
 | D18 | **The Live judge is `gpt-6.1-sol`** (standard tier, reasoning effort low, prompt 2), not `gpt-6-luna` Fast. It is the only model that passed the gate with no wrong answer counted; a timeout falls back to the rules' verdict, so its misses can't pay points. ~$0.0012 a call, median 1.3 s. | Phase 10 gate, 2026-12-12; plan Phase 10 step 3 ("if it fails, `gpt-6.1-sol`") |
+| D19 | **Phase 11.3's cap is $25, not $15.** Both checks keep web search. | Andrew, 2026-12-12, after the 10-question pilot cost $0.078 a question (~$0.04 a call, half of it search fees) and projected ~$24 |
 | D16 | Spending caps: answer-key audit ≤ $10 once; runtime judge ≤ $1/day. Expected: ~$3 once, under $0.10 a month. | Global cost rule |
 
 ## 4. Phases
@@ -137,8 +141,8 @@ Sept 1, about 6 were actually right.
 | 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
 | 11 (done) | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
 | 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
-| 11.2 | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
-| 11.3 | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
+| 11.2 (done) | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
+| 11.3 (done) | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
 | 11.4 | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
 | 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
@@ -176,7 +180,7 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   ~40 Live candidates a night to review instead of 24 (D12). The runway reads
   ≤ ~6k rows per admin page load, admin-only.
 - **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); picture check ~$1.30 (cap $3,
-  Phase 11.2; **measured: $0.73**) and fix list ~$12 (cap $15, web search, Phase 11.3), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
+  Phase 11.2; **measured: $0.73**) and fix list ~$12 (cap $15, web search, Phase 11.3; **pilot projected ~$24, cap raised to $25, D19**), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
   **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
   `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
@@ -869,6 +873,14 @@ whose key it doesn't support goes into 11.3's fix list.
 
 ### Phase 11.3 — Fact-check the flagged questions and propose fixes (Batch D, no key change)
 
+**DONE 2026-12-12** (local commit; handoff `_PHASE_11.3_HANDOFF.md`). `npm run live-trivia:key-fixes` (dry run free;
+`-- --run`; `-- --report`). 297 items (114 wrong, 27 unsure, 172 two-answer, 1 picture; merged per slug), 589 calls,
+840 searches, **$21.76** (pilot projected ~$24 > $15; Andrew raised the cap to $25, D19). 175 proposed (retire 10, new
+answer 5, reword 156, add 3, drop picture 1), 96 undecided, 26 no change. Departures: the "contains its answer" check
+refuses only a giveaway the fix brings in (the grader's run match flags 596 of today's 3,922 questions); the second
+check's prompt is v2 (it no longer refuses over another spelling of the same answer); the Blue Mosque picture fix is
+a `picture` record (drop `imageUrl`/`imageCredit`) with no AI call.
+
 Goal: one short list Andrew can approve in one reply, with a concrete fix for every bad question. Nothing changes in the
 JSON here (D12: Andrew approves every question; §9: Live keys change only through the audit or by Andrew).
 
@@ -917,7 +929,7 @@ Events), the 172 "two right answers", and 11.2's picture mismatches. About 300 i
    date). Apply only approved records.
 2. `scripts/live-trivia-key-fixes.cjs --apply`: in-place text edits to the entry with that slug in
    `data/live-trivia/categories/`, as `appendAcceptableAnswers` does: change only `question`, `answer` and
-   `acceptableAnswers`, or remove the entry, then deep-equal the parsed file against the expected result (nothing else
+   `acceptableAnswers` (a `picture` fix, from 11.2: remove only `imageUrl` and `imageCredit`), or remove the entry, then deep-equal the parsed file against the expected result (nothing else
    moved). Reword and new answer keep the slug, so a venue that has seen the question still won't get it again. For
    `answer`, the old answer and its accepted forms leave the key only where the record lists them. Retire = remove the
    entry; Sync Live Trivia's prune marks the row `deleted` (`pruneOrphanedLiveShowdownQuestions`,
@@ -1023,6 +1035,8 @@ and the share of answers judged with §5.
    by kind: retire, new answer, reword, add a second answer. Approve it in one reply ("all", or "all except 12, 40"),
    or go through every row? Default: one reply; anything both checks didn't agree on is listed separately for you.
    Each change still needs your OK (D12).
+   **Ready 2026-12-12:** `docs/live-trivia-key-fixes-2026-12.md` (175 proposed #1–175, 96 undecided #176–271, 26 false
+   alarms). Waiting on his reply.
 
 ## 9. Standing rules
 
