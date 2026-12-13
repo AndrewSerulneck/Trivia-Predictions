@@ -32,8 +32,9 @@ applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. CR-D DONE
 rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; no migration, table still empty; handoff
 `docs/admin-simplification-plan_CR-D.1_HANDOFF.md`). CR-D.2 DONE 2026-12-13 (F-D5: "South Korea" no longer scores for
 "North Korea"; country aliases rewrite only whole answers, two different known names never match; 0 of 326 real answers
-change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). Next: CR-D.3 (Andrew OK'd it 2026-12-13), then
-Ship-D.
+change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). CR-D.3 DONE 2026-12-13 (F-D6–F-D8: "Already
+decided." instead of "Saved.", Answers tab shows on a load error, key check lists every dropped form; handoff
+`docs/admin-simplification-plan_CR-D.3_HANDOFF.md`). Next: Ship-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -161,7 +162,7 @@ Sept 1, about 6 were actually right.
 | CR-D (done) | Code review of 10–13 | D | Opus 5.5 / high | Points path |
 | CR-D.1 (done) | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
 | CR-D.2 (done) | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
-| CR-D.3 (OK'd) | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
+| CR-D.3 (done) | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
 
 **Order.** A → B → C → D. B is the most time-sensitive: Garden State's Science & Tech runs out in weeks. Inside B:
@@ -1125,7 +1126,10 @@ answer keys" and Phase 11.1.
    flip in the handoff. Past answers are not re-scored (D15).
 5. Proof: tests, lint, typecheck. Handoff `_CR-D.2_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks.
 
-### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — OK'd by Andrew 2026-12-13
+### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — DONE 2026-12-13
+
+Done (OK'd by Andrew 2026-12-13): handoff `docs/admin-simplification-plan_CR-D.3_HANDOFF.md`. The steps below are kept
+as the record.
 
 Branch `feat/admin-grading-gate`. Each test fails before its fix.
 

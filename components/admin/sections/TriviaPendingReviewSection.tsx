@@ -9,7 +9,8 @@ import { SpeedTriviaQuickReview } from "@/components/admin/sections/SpeedTriviaQ
 
 // Question Review (docs/admin-simplification-plan.md Phase 8, D4): one list per game over the real queues, Live
 // (question_candidates) and Speed (speed_trivia_review_queue). "One at a time" is Quick Review over the same queue.
-// Answers (Phase 13): Live answers the two AI checks disagree on; its tab shows only when one waits.
+// Answers (Phase 13): Live answers the two AI checks disagree on; its tab shows only when one waits or its load failed
+// (F-D7, CR-D.3).
 
 type Game = "live" | "speed";
 type Tab = Game | "answers";
@@ -23,6 +24,8 @@ const TABS: ReadonlyArray<{ game: Game; label: string }> = [
 export const TriviaPendingReviewSection = () => {
   const [game, setGame] = useState<Tab>("live");
   const [answers, setAnswers] = useState(0);
+  const [answersFailed, setAnswersFailed] = useState(false);
+  const onAnswersError = useCallback((message: string | null) => setAnswersFailed(message !== null), []);
   const [oneAtATime, setOneAtATime] = useState(false);
   const [totals, setTotals] = useState<Totals>({ live: null, speed: null });
   // Lists remount (fresh read) after One at a time, which decides from the same queue; that is why the tab counts
@@ -55,7 +58,7 @@ export const TriviaPendingReviewSection = () => {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mr-2 text-base font-semibold text-slate-900">Question Review</h2>
-        {[...TABS, ...(answers > 0 || game === "answers" ? [{ game: "answers" as const, label: "Answers" }] : [])].map((tab) => {
+        {[...TABS, ...(answers > 0 || answersFailed || game === "answers" ? [{ game: "answers" as const, label: "Answers" }] : [])].map((tab) => {
           const active = tab.game === game;
           const total = tab.game === "answers" ? answers : totals[tab.game];
           return (
@@ -80,7 +83,7 @@ export const TriviaPendingReviewSection = () => {
         </button>
       </div>
 
-      <div className={game === "answers" ? "" : "hidden"}><LiveAnswersList onTotal={setAnswers} /></div>
+      <div className={game === "answers" ? "" : "hidden"}><LiveAnswersList onTotal={setAnswers} onError={onAnswersError} /></div>
       {oneAtATime && game !== "answers" ? (
         game === "speed" ? <SpeedTriviaQuickReview /> : <LiveTriviaQuickReview />
       ) : (

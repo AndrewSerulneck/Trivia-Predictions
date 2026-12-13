@@ -93,7 +93,9 @@ export const checkKeys = async (inputs: readonly KeyCheckInput[], ask: KeyCheckA
     for (const form of forms) {
       const { screen } = screenForm(official, form);
       if (screen === "add" || screen === "redundant") pairs.push({ item: official, form, id });
-      else if (screen === "widens") dropped.set(id, [...(dropped.get(id) ?? []), form]);
+      // F-D8 (CR-D.3): a form refused outright (too long, control characters, a closest-guess question) is dropped
+      // too, so the review row says so; only a repeat of the official answer is left out.
+      else if (screen === "widens" || !sameText(form, item.answers[0]!)) dropped.set(id, [...(dropped.get(id) ?? []), form]);
     }
   }
   const verdicts = new Map<string, boolean>();

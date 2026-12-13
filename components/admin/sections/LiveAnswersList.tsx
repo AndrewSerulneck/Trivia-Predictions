@@ -11,12 +11,16 @@ const ENDPOINT = "/api/admin/trivia/live-answers";
 
 const keyOf = (item: AnswerDisagreement) => `${item.questionSlug}\n${item.keyHash}\n${item.normalizedAnswer}\n${item.promptVersion}`;
 
-export const LiveAnswersList = ({ onTotal }: { onTotal: (total: number) => void }) => {
+type Props = { onTotal: (total: number) => void; onError: (message: string | null) => void };
+
+export const LiveAnswersList = ({ onTotal, onError }: Props) => {
   const [items, setItems] = useState<AnswerDisagreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // A failed decision reloads the list (F-D6, CR-D.3): what is still waiting may have changed elsewhere.
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -28,14 +32,18 @@ export const LiveAnswersList = ({ onTotal }: { onTotal: (total: number) => void 
         if (!live) return;
         setItems(payload.items ?? []);
         onTotal((payload.items ?? []).length);
+        onError(null);
       } catch (err) {
-        if (live) setError(getErrorMessage(err, "Couldn't load answers."));
+        if (!live) return;
+        const message = getErrorMessage(err, "Couldn't load answers.");
+        setError(message);
+        onError(message);
       } finally {
         if (live) setLoading(false);
       }
     })();
     return () => { live = false; };
-  }, [onTotal]);
+  }, [onTotal, onError, reload]);
 
   const decide = useCallback(async (item: AnswerDisagreement, action: "accept" | "reject") => {
     if (busy) return;
@@ -56,6 +64,7 @@ export const LiveAnswersList = ({ onTotal }: { onTotal: (total: number) => void 
       setNotice("Saved.");
     } catch (err) {
       setError(getErrorMessage(err, "Save failed."));
+      setReload((prev) => prev + 1);
     } finally {
       setBusy(false);
     }

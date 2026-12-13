@@ -42,4 +42,12 @@ describe("live-answers route", () => {
     }
     expect(mocks.decide).toHaveBeenCalledTimes(2);
   });
+
+  // F-D6 (CR-D.3): the ruling was already decided (the tab open twice), so nothing was saved; never say "Saved.".
+  it("refuses a ruling that was already decided", async () => {
+    mocks.decide.mockResolvedValue(false);
+    const response = await post({ action: "accept", key: KEY });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ ok: false, error: "Already decided." });
+  });
 });

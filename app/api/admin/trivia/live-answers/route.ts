@@ -29,6 +29,8 @@ export async function POST(request: Request) {
     }
     const { questionSlug, keyHash, normalizedAnswer, promptVersion } = body.key;
     const decided = await decideAnswer({ questionSlug, keyHash, normalizedAnswer, promptVersion }, body.action === "accept");
+    // F-D6 (CR-D.3): no row changed, so it was decided already (e.g. in another tab); nothing was saved.
+    if (!decided) return json({ ok: false, error: "Already decided." }, 409);
     return json({ ok: true, decided });
   } catch {
     return json({ ok: false, error: "Save failed." }, 500);

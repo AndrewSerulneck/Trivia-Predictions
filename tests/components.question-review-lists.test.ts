@@ -25,7 +25,7 @@ const speedItem = {
   category: "Science", difficulty: "easy", createdAt: "2026-12-12T01:00:00Z", recent: true, source: "chatgpt", contentHash: HASH, audience: null,
 };
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 let request: ReturnType<typeof vi.fn<typeof fetch>>;
 type LiveFixture = Omit<typeof liveItem, "sourceUrl" | "whyTrue" | "audience"> & { sourceUrl: string | null; whyTrue: string | null; audience: { score: number; familiar: number; fun: number; estCorrect: number; flags: string[] } };
 type SpeedFixture = Omit<typeof speedItem, "audience"> & { audience: LiveFixture["audience"] | null; match?: { id: string; question: string; answer: string }; note?: string; whyTrue?: string; sourceUrl?: string };
@@ -33,6 +33,8 @@ let live: LiveFixture[];
 const ANSWER = { questionSlug: "pompeii-volcano", keyHash: "b".repeat(32), normalizedAnswer: "vesuvio", promptVersion: 2,
   question: "Which volcano buried Pompeii?", answer: "Mount Vesuvius", createdAt: "2026-12-12T01:00:00Z" };
 let answers: typeof ANSWER[];
+let answersGet: { body: unknown; status: number } | null;
+let answersPost: { body: unknown; status: number };
 let speed: SpeedFixture[];
 const posts = (path: string) => request.mock.calls
   .filter(([url, init]) => String(url).startsWith(path) && init?.method === "POST")
@@ -42,10 +44,13 @@ beforeEach(() => {
   live = [liveItem];
   speed = [speedItem];
   answers = [];
+  answersGet = null;
+  answersPost = { body: { ok: true, decided: true }, status: 200 };
   request = vi.fn<typeof fetch>().mockImplementation(async (url, init) => {
     const path = String(url);
     if (path.startsWith("/api/admin/trivia/live-answers")) {
-      if (init?.method === "POST") return json({ ok: true, decided: true });
+      if (init?.method === "POST") return json(answersPost.body, answersPost.status);
+      if (answersGet) return json(answersGet.body, answersGet.status);
       return json({ ok: true, items: answers });
     }
     if (path.startsWith("/api/admin/trivia/live-review")) {
@@ -88,6 +93,32 @@ describe("Question Review lists", () => {
       questionSlug: "pompeii-volcano", keyHash: "b".repeat(32), normalizedAnswer: "vesuvio", promptVersion: 2 } }]);
     expect(screen.getByRole("status").textContent).toBe("Saved.");
     expect(screen.getByRole("button", { name: /^Answers/ }).textContent).toBe("Answers0");
+  });
+
+  // F-D6 (CR-D.3): a ruling already decided elsewhere says so and reloads the list, never "Saved.".
+  it("says when an answer was already decided, and reloads the list", async () => {
+    answers = [ANSWER];
+    answersPost = { body: { ok: false, error: "Already decided." }, status: 409 };
+    render(createElement(TriviaPendingReviewSection));
+    fireEvent.click(await screen.findByRole("button", { name: /^Answers/ }));
+    const row = await screen.findByTestId("answer-row-pompeii-volcano");
+    const gets = () => request.mock.calls.filter(([url, init]) => String(url).startsWith("/api/admin/trivia/live-answers") && init?.method !== "POST").length;
+    expect(gets()).toBe(1);
+    answers = [];
+    fireEvent.click(within(row).getByRole("button", { name: "Accept" }));
+    expect(await screen.findByText("Already decided.")).toBeTruthy();
+    await waitFor(() => expect(gets()).toBe(2));
+    await waitFor(() => expect(screen.queryByTestId("answer-row-pompeii-volcano")).toBeNull());
+    expect(screen.queryByText("Saved.")).toBeNull();
+    expect(screen.getByText("Already decided.")).toBeTruthy();
+  });
+
+  // F-D7 (CR-D.3): a failed load shows the Answers tab with its error, not nothing.
+  it("shows the Answers tab and its error when the answers can't load", async () => {
+    answersGet = { body: { ok: false, error: "Couldn't load answers." }, status: 500 };
+    render(createElement(TriviaPendingReviewSection));
+    fireEvent.click(await screen.findByRole("button", { name: /^Answers/ }));
+    expect(await screen.findByText("Couldn't load answers.")).toBeTruthy();
   });
 
   it("Phase 13: shows the key check's doubt about a waiting question's answer", async () => {

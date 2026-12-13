@@ -46,6 +46,17 @@ describe("checkKeys", () => {
     expect(calls.some((c) => c.name === "confirm")).toBe(false);
   });
 
+  // F-D8 (CR-D.3): a writer form the screen refuses outright (too long, control characters, a closest-guess question)
+  // is listed as dropped, so the review row says it is gone; a repeat of the official answer is not.
+  it("lists a writer form refused as invalid among the dropped, but not a repeat of the official answer", async () => {
+    const long = "The Mount Vesuvius stratovolcano in the Campania region of Italy";
+    expect(long.length).toBeGreaterThan(60);
+    const { ask, calls } = fakeAsk({ "Which volcano buried Pompeii?": right(["MOUNT VESUVIUS"]) }, {});
+    const out = await checkKeys([{ id: "a", question: "Which volcano buried Pompeii?", answer: "Mount Vesuvius", forms: [long] }], ask);
+    expect(out.get("a")).toMatchObject({ accepted: [], dropped: [long] });
+    expect(calls.some((c) => c.name === "confirm")).toBe(false);
+  });
+
   it("leaves a candidate out when a call covering it fails, so its writer's forms stand", async () => {
     const input = [{ id: "a", question: "Which volcano buried Pompeii?", answer: "Mount Vesuvius", forms: ["Vesuvio"] }];
     const proposals = { "Which volcano buried Pompeii?": right() };
