@@ -126,43 +126,26 @@ function normalizeCommonAbbreviations(value: string): string {
 }
 
 /**
- * Normalize country names and aliases to their canonical form.
- * E.g., "USSR" → "russia", "Persia" → "iran", "UK" → "great britain"
+ * F-D5 (CR-D.2): a country alias is rewritten to its canonical only when it is the WHOLE answer ("Holland" →
+ * "netherlands"). The old rewrite changed it anywhere in the text, so "korea" inside "North Korea" became "north south
+ * korea" and different countries normalized alike. The first entry holding a form wins ("united kingdom" → "great
+ * britain"), the same as before.
  */
-function normalizeCountryNames(value: string): string {
-  let normalized = ` ${value} `;
-  
-  // Normalize country aliases
+const COUNTRY_FORM_TO_CANONICAL: ReadonlyMap<string, string> = (() => {
+  const forms = new Map<string, string>();
   for (const [canonical, aliases] of COUNTRY_ALIASES) {
-    // Build regex patterns for both canonical and aliases
-    const allVariants = [canonical, ...aliases];
-    for (const variant of allVariants) {
-      const pattern = variant.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
+    for (const variant of [canonical, ...aliases]) {
+      const form = aliasForm(variant);
+      if (form && !forms.has(form)) forms.set(form, aliasForm(canonical));
     }
   }
-  
-  return collapseWhitespace(normalized);
-}
+  return forms;
+})();
 
-/**
- * Normalize person names to include common abbreviations and nicknames.
- * E.g., "JFK" → "john f. kennedy", "FDR" → "franklin d. roosevelt"
- */
-function normalizePersonNames(value: string): string {
-  let normalized = ` ${value} `;
-  
-  for (const [canonical, aliases] of PERSON_NAME_ALIASES) {
-    for (const alias of aliases) {
-      const pattern = alias.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
-    }
-  }
-  
-  return collapseWhitespace(normalized);
-}
+const normalizeCountryNames = (value: string): string => COUNTRY_FORM_TO_CANONICAL.get(aliasForm(value)) ?? value;
+
+// F-D5 (CR-D.2): person aliases are no longer rewritten inside the text. A bare surname alias ("hamilton") rewritten to
+// one person stopped "Hamilton" from even partly matching *Lewis Hamilton*; isPersonNameMatch credits whole aliases.
 
 /**
  * Normalize historical event names to include common abbreviations.
@@ -275,6 +258,38 @@ function isEventMatch(userAnswer: string, correctAnswer: string): boolean {
   return isWholeAlias(EVENT_ALIASES, userAnswer, correctAnswer, true);
 }
 
+/** For each whole form, the alias-map entries (by canonical) that hold it as the canonical or an alias. */
+const entriesByForm = (aliasMap: Map<string, string[]>): ReadonlyMap<string, ReadonlySet<string>> => {
+  const byForm = new Map<string, Set<string>>();
+  for (const [canonical, aliases] of aliasMap) {
+    for (const variant of [canonical, ...aliases]) {
+      const form = aliasForm(variant);
+      if (!form) continue;
+      const entries = byForm.get(form) ?? new Set<string>();
+      entries.add(canonical);
+      byForm.set(form, entries);
+    }
+  }
+  return byForm;
+};
+
+const KNOWN_NAME_ENTRIES = [COUNTRY_ALIASES, PERSON_NAME_ALIASES, EVENT_ALIASES].map(entriesByForm);
+
+/**
+ * F-D5 (CR-D.2): both answers are whole names from one alias list and no entry holds both, so they name different
+ * things ("South Korea" / "North Korea", "WW1" / "World War II"). The typo and part-of-answer rules must not pay them.
+ */
+function areDifferentKnownNames(userAnswer: string, correctAnswer: string): boolean {
+  const user = aliasForm(userAnswer);
+  const correct = aliasForm(correctAnswer);
+  return KNOWN_NAME_ENTRIES.some((byForm) => {
+    const userEntries = byForm.get(user);
+    const correctEntries = byForm.get(correct);
+    if (!userEntries || !correctEntries) return false;
+    return ![...userEntries].some((entry) => correctEntries.has(entry));
+  });
+}
+
 function stripLeadingArticle(value: string): string {
   return value.replace(/^(the|a|an)\s+/, "").trim();
 }
@@ -289,7 +304,6 @@ function normalizeForTriviaComparison(value: string): string {
   normalized = normalizeCountryNames(normalized);
   // F-D3: no normalizeHistoricalTerms here. It rewrote each modern country to its region on BOTH sides, so "Lebanon"
   // equalled "Israel" (both "fertile crescent"). isHistoricalTermMatch (rule 4) accepts a country for its region.
-  normalized = normalizePersonNames(normalized);
   normalized = normalizeEventNames(normalized);
   normalized = stripLeadingArticle(normalized);
   normalized = normalizeSpelledNumbersToDigits(normalized);
@@ -598,6 +612,9 @@ function evaluateWriteInAnswerAgainstTarget(userSubmitted: string, correctTarget
 
   // 6. NEW: Historical event matching (WW2 ↔ World War II, NATO ↔ North Atlantic Treaty Organization)
   if (isEventMatch(submittedRaw, targetRaw)) return pass("event_alias");
+
+  // 6b. F-D5: two different known countries, people or events never match by a typo or a shared word.
+  if (areDifferentKnownNames(submittedRaw, targetRaw)) return fail();
 
   // 7. Numeric + measurement: when the correct answer is a number paired with a unit
   //    (e.g. "4000 feet", "206 mph"), accept a submission that supplies just the

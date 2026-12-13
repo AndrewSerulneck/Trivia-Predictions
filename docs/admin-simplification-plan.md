@@ -30,8 +30,10 @@ applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. CR-D DONE
 `docs/admin-simplification-plan_CR-D_HANDOFF.md`): F-D4 (rulings saved under a rewritten answer; blocks Ship-D), F-D5
 (live today: "South Korea" scores for "North Korea"; none paid yet), F-D6–F-D8 nits. CR-D.1 DONE 2026-12-13 (F-D4:
 rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; no migration, table still empty; handoff
-`docs/admin-simplification-plan_CR-D.1_HANDOFF.md`). Next: CR-D.2 → CR-D.3 (Andrew OK'd running CR-D.1; CR-D.2 and
-CR-D.3 still **await his OK**), then Ship-D.
+`docs/admin-simplification-plan_CR-D.1_HANDOFF.md`). CR-D.2 DONE 2026-12-13 (F-D5: "South Korea" no longer scores for
+"North Korea"; country aliases rewrite only whole answers, two different known names never match; 0 of 326 real answers
+change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). Next: CR-D.3 (Andrew OK'd it 2026-12-13), then
+Ship-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -158,8 +160,8 @@ Sept 1, about 6 were actually right.
 | 13 (done) | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D (done) | Code review of 10–13 | D | Opus 5.5 / high | Points path |
 | CR-D.1 (done) | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
-| CR-D.2 | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
-| CR-D.3 | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
+| CR-D.2 (done) | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
+| CR-D.3 (OK'd) | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
 
 **Order.** A → B → C → D. B is the most time-sensitive: Garden State's Science & Tech runs out in weeks. Inside B:
@@ -1094,7 +1096,15 @@ handoffs. Must land before Ship-D turns the judge on.
    Andrew (old rows would never be found again).
 5. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Handoff `_CR-D.1_HANDOFF.md`.
 
-### CR-D.2 — Grader rewrites aliases only for whole answers (Batch D) — awaiting Andrew's OK
+### CR-D.2 — Grader rewrites aliases only for whole answers (Batch D) — DONE 2026-12-13
+
+Done: handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`. Andrew OK'd CR-D.2 and CR-D.3 on 2026-12-13. Two
+departures from the steps below, both pinned by tests: (a) a whole-answer rewrite alone still paid "South Korea" for
+"North Korea" ("south korea" / "north korea" pass the typo rule), so rule 6b `areDifferentKnownNames` refuses two whole
+names from one alias list that no entry shares (countries, people, events; also fixes "WW1" / "World War I" for "World
+War II"); (b) person aliases are not rewritten at all (`isPersonNameMatch` already credits whole aliases): rewriting a
+bare "Hamilton" to "alexander hamilton" stopped it partly matching *Lewis Hamilton* and "Lincoln" *Lincoln Memorial*.
+Events keep the in-text rewrite. The steps below are kept as the record.
 
 Branch `feat/admin-grading-gate`, after CR-D.1 (both touch `lib/liveShowdownGrading.ts`). Points path. Read §9 "Live
 answer keys" and Phase 11.1.
@@ -1115,7 +1125,7 @@ answer keys" and Phase 11.1.
    flip in the handoff. Past answers are not re-scored (D15).
 5. Proof: tests, lint, typecheck. Handoff `_CR-D.2_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks.
 
-### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — awaiting Andrew's OK
+### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — OK'd by Andrew 2026-12-13
 
 Branch `feat/admin-grading-gate`. Each test fails before its fix.
 
@@ -1171,6 +1181,10 @@ Branch `feat/admin-grading-gate`. Each test fails before its fix.
    Each change still needs your OK (D12).
    **Ready 2026-12-12:** `docs/live-trivia-key-fixes-2026-12.md` (175 proposed #1–175, 96 undecided #176–271, 26 false
    alarms). Waiting on his reply.
+8. (CR-D.2) The typo rule still pays answers that differ only by a Roman numeral or one letter of a short name:
+   "Henry VII" for *Henry VIII*, "WW1 veterans" for *WW2 veterans*, "Iran" for *Iraq* (pre-existing; none in the 326
+   real answers since Sept 1). These are weak matches, so once the AI judge is on it rules on them; with the judge off
+   they pay. Add a remedial phase to refuse them in the rules too? Default: no, the judge covers it.
 
 ## 9. Standing rules
 
@@ -1216,6 +1230,9 @@ Phase 1 wrote these; later phases add theirs.
   (a form that would let a shorter answer score, e.g. "Washington Capitals" making "Washington" count, is held). JSON
   edits are in-place text appends (`appendAcceptableAnswers`): never reorder, remove or reformat. The grader's alias rules
   compare whole answers; a word subset of only generic words never scores (`tests/lib.live-showdown-acceptable-answers.test.ts`).
+  CR-D.2 (F-D5): `normalizeForTriviaComparison` rewrites a country alias only when it is the whole answer
+  (`COUNTRY_FORM_TO_CANONICAL`) and never rewrites a person alias; two whole names from one alias list that no entry
+  shares never match by a typo or a shared word (`areDifferentKnownNames`, rule 6b).
 - Live question fixes (Phases 11.2–11.4): a Live question's text or official answer changes, or a question is
   retired, only from a fix list Andrew approved (`data/live-trivia/key-fixes-*.json`, `approved: true`) or by Andrew
   himself. A fix is proposed only when two independent checks with sources agree. Reworded and re-keyed questions keep

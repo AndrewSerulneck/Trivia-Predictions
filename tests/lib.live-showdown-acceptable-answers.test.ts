@@ -175,6 +175,54 @@ describe("live showdown acceptable answers", () => {
     expect(gradeWriteInAnswer("Jr", "George S. Patton Jr.")).toBe(false);
   });
 
+  // F-D5 (CR-D.2): the country and person rewrites changed an alias anywhere in the text ("korea" inside "North Korea"),
+  // so two different answers normalized alike and a typo rule paid.
+  it("never credits a different country or person that shares an alias's words", () => {
+    expect(gradeWriteInAnswer("South Korea", "North Korea")).toBe(false);
+    expect(gradeWriteInAnswer("North Korea", "South Korea")).toBe(false);
+    expect(gradeWriteInAnswer("Korea", "North Korea")).toBe(false);
+    expect(gradeWriteInAnswer("DPRK", "South Korea")).toBe(false);
+    expect(gradeWriteInAnswer("WW1", "World War II")).toBe(false);
+    expect(gradeWriteInAnswer("World War I", "World War II")).toBe(false);
+    expect(gradeWriteInAnswer("Teddy Roosevelt", "Franklin D. Roosevelt")).toBe(false);
+    expect(gradeWriteInAnswer("George Washington", "Washington D.C.")).toBe(false);
+  });
+
+  it("still credits a whole country, person or event alias after the F-D5 fix", () => {
+    expect(gradeWriteInAnswer("Korea", "South Korea")).toBe(true);
+    expect(gradeWriteInAnswer("DPRK", "North Korea")).toBe(true);
+    expect(gradeWriteInAnswer("North Korea", "DPRK")).toBe(true);
+    expect(gradeWriteInAnswer("USA", "United States")).toBe(true);
+    expect(gradeWriteInAnswer("America", "United States")).toBe(true);
+    expect(gradeWriteInAnswer("The United States of America", "USA")).toBe(true);
+    expect(gradeWriteInAnswer("Holland", "Netherlands")).toBe(true);
+    expect(gradeWriteInAnswer("Holland", "The Netherlands")).toBe(true);
+    expect(gradeWriteInAnswer("Soviet Union", "Russia")).toBe(true);
+    expect(gradeWriteInAnswer("UK", "Great Britain")).toBe(true);
+    expect(gradeWriteInAnswer("Britain", "United Kingdom")).toBe(true);
+    expect(gradeWriteInAnswer("United Kingdom", "Great Britain")).toBe(true);
+    expect(gradeWriteInAnswer("Persia", "Iran")).toBe(true);
+    expect(gradeWriteInAnswer("Ottoman Empire", "Turkey")).toBe(true);
+    expect(gradeWriteInAnswer("JFK", "John F. Kennedy")).toBe(true);
+    expect(gradeWriteInAnswer("John F. Kennedy", "JFK")).toBe(true);
+    expect(gradeWriteInAnswer("Lincoln", "Abraham Lincoln")).toBe(true);
+    expect(gradeWriteInAnswer("Abe Lincoln", "Abraham Lincoln")).toBe(true);
+    expect(gradeWriteInAnswer("Hamilton", "Alexander Hamilton")).toBe(true);
+    expect(gradeWriteInAnswer("Steph Curry", "Stephen Curry")).toBe(true);
+    expect(gradeWriteInAnswer("Teddy Roosevelt", "Theodore Roosevelt")).toBe(true);
+    expect(gradeWriteInAnswer("WWII", "World War 2")).toBe(true);
+    expect(gradeWriteInAnswer("WW2 veterans", "World War II veterans")).toBe(true);
+  });
+
+  // A bare surname alias ("Hamilton", "Lincoln") is still a part of another answer that holds it, not a different person.
+  it("keeps a surname alias as a part of a longer answer", async () => {
+    const lewis = await explainWriteInAnswerMatchWithVariants("Hamilton", "Lewis Hamilton");
+    expect(lewis.matched).toBe(true);
+    expect(lewis.matchedBy).toBe("word_subset");
+    expect(gradeWriteInAnswer("Lincoln", "Lincoln Memorial")).toBe(true);
+    expect(gradeWriteInAnswer("Washington", "Washington D.C.")).toBe(true);
+  });
+
   it("still credits a part of the answer that names it", () => {
     expect(gradeWriteInAnswer("Vesuvius", "Mount Vesuvius")).toBe(true);
     expect(gradeWriteInAnswer("York", "New York")).toBe(true);
