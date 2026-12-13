@@ -26,7 +26,10 @@ Live questions; 156 reworded, 5 new answers, 3 answers added, 10 retired, 1 pict
 (credited "Roger Federer"; not re-scored, D15); handoff `docs/admin-simplification-plan_PHASE_11.4_HANDOFF.md`. Phase 13
 DONE 2026-12-12: writer-time keys (two checks on each new question's accepted answers), nightly second check of the
 judge's "correct" rulings folded into the key by Live Publish, Question Review → Answers; migration `20261212191436`
-applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. Next: CR-D.
+applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. CR-D DONE 2026-12-12 (handoff
+`docs/admin-simplification-plan_CR-D_HANDOFF.md`): F-D4 (rulings saved under a rewritten answer; blocks Ship-D), F-D5
+(live today: "South Korea" scores for "North Korea"; none paid yet), F-D6–F-D8 nits. Next: CR-D.1 → CR-D.2 → CR-D.3,
+**awaiting Andrew's OK**, then Ship-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -151,7 +154,10 @@ Sept 1, about 6 were actually right.
 | 11.4 (done) | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
 | 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 (done) | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
-| CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
+| CR-D (done) | Code review of 10–13 | D | Opus 5.5 / high | Points path |
+| CR-D.1 | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
+| CR-D.2 | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
+| CR-D.3 | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
 
 **Order.** A → B → C → D. B is the most time-sensitive: Garden State's Science & Tech runs out in weeks. Inside B:
@@ -1015,7 +1021,7 @@ shown only when one waits. (4) The script prints the last 7 days' share of answe
 
 ### CR-D and Ship-D (Batch D)
 
-CR as before. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
+CR: done (below). Ship waits for CR-D.1 (F-D4) at least. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
 deploy) only if the Phase 10 gate passed. Watch the first live game's rulings (read-only). After 7 days, compare spend
 and the share of answers judged with §5.
 
@@ -1023,6 +1029,101 @@ and the share of answers judged with §5.
   waiting (~$2.40/month), inside the nightly Live cap ($0.50; checks used ~$0.11). Smoke test on 3 questions: $0.0045.
   Second check of rulings: ~40 a month, pennies (cap $0.25 a run). Reads: one bounded verdict read (≤ 200) per Publish
   and per nightly; Answers tab ≤ 100 rows plus ≤ 2 slug reads per open.
+
+### CR-D — Code review of 10–13 (Batch D) — DONE 2026-12-12
+
+`/code-review high` over `origin/main...feat/admin-grading-gate` (`a1decbab..86c3dd57`), then each finding checked by
+hand: grader probes run under `tsx` (`--conditions=react-server`), `main`'s grader compared with the branch's, and
+read-only production reads. Handoff `docs/admin-simplification-plan_CR-D_HANDOFF.md`. Production facts (2026-12-12):
+`live_trivia_answer_verdicts` has **0 rows** (the judge flag is off, so nothing is saved yet); 5 real answers exist on
+the North/South Korea and Hamilton/Washington questions, none paid wrongly.
+
+**Findings.** Each fix phase waits for Andrew's OK. F-D5 is wrong points possible live today (pre-existing, not seen to
+have happened), so it is at the top of the handoff.
+
+| # | Finding | file:line | Type | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F-D4 | Saved rulings are keyed, second-checked, folded and shown on `normalizeWriteInForStorage`, the grader's comparison form. It rewrites aliases inside the text, and running it twice rewrites again ("hamilton" → "alexander hamilton" → "alexander alexander hamilton"; "holland" and "dutch" → "netherlands"). `liveVerdictKeyHash` hashes the official answer the same way, so any grader change orphans every saved ruling | `lib/liveTriviaGradingLadder.ts:84`, `:130`; `lib/liveTriviaVerdictFold.ts:54-55`; `scripts/live-trivia-fold-verdicts.cjs:80`; `components/admin/sections/LiveAnswersList.tsx:90` | introduced (Phases 12–13) | important (blocks Ship-D) | With the judge on: "Hamilton" for *Lewis Hamilton* is judged right and saved as "alexander hamilton". Either the second check agrees and Publish appends "alexander hamilton" to the key, so a typed "Alexander Hamilton" then scores as an exact match with no judge (checked), or it disagrees and the Answers tab shows "alexander hamilton" as what was typed. A ruling on "Holland" also answers "Dutch" | Add `normalizeWriteInForVerdict` in `lib/liveShowdownGrading.ts` = today's `aliasForm` (case, accents, punctuation, whitespace, leading article; no alias rewrites; same result when run twice). Use it for the verdict key, `liveVerdictKeyHash`'s official answer, `planFold`'s form and its "already" check, the fold script's second check, and the Answers tab. No migration: the table is empty | CR-D.1 |
+| F-D5 | `normalizeCountryNames` and `normalizePersonNames` rewrite an alias wherever it appears inside the answer, so different answers normalize alike. Phase 11.1 (F-D3) fixed the alias *match* rules but not these rewrites, which feed every rule | `lib/liveShowdownGrading.ts:132-168` (called from `normalizeForTriviaComparison`, :282) | pre-existing (same on `main`) | high (wrong points live, not seen) | "South Korea" for key "North Korea" (`what-fictional-country-is-the-primary-setting-for-the-highly-popular-k-drama-crash-landing-on-you`; its likely wrong answer) normalizes to "south south korea" vs "north south korea" and scores via `fuzzy_similarity`; "North Korea" scores on the three South Korea questions; "Korea" scores for "North Korea" via `word_subset`. With the judge off, weak matches pay | Rewrite an alias only when it is the whole answer (as `isWholeAlias` does): if `aliasForm(value)` is a country or person alias, use its canonical; otherwise leave the text. Then re-run Phase 11.1's 300-real-answer old/new comparison and list every flip | CR-D.2 |
+| F-D6 | Answers POST returns `ok: true` when `decideAnswer` matched no row; the list removes the row and says "Saved." | `app/api/admin/trivia/live-answers/route.ts:31-32`; `LiveAnswersList.tsx:51-56` | introduced (Phase 13) | nit | The Answers tab open twice: Accept in both; the second updates 0 rows but says "Saved." | `decided === false` → 409 `{ ok: false, error: "Already decided." }`; the list shows it and reloads | CR-D.3 |
+| F-D7 | The Answers tab shows only when its count is > 0; a failed load never sets the count, so the tab and its error stay hidden | `components/admin/sections/TriviaPendingReviewSection.tsx:58`, `:83`; `LiveAnswersList.tsx:26-27` | introduced (Phase 13) | nit | `readAnswerDisagreements` fails (e.g. a `trivia_questions` read error) while disagreements wait: no tab, no error | `LiveAnswersList` gets `onError(message | null)`; the section shows the Answers tab while there is an error | CR-D.3 |
+| F-D8 | The writer-time key check silently drops writer forms that `screenForm` calls `invalid` (> 60 characters, control characters, any form on a closest-guess question); they are in neither `accepted` nor `dropped` | `lib/liveTriviaKeyCheck.ts:93-96` | introduced (Phase 13) | nit | A writer gives a 65-character accepted answer: after the nightly it is gone from the key and `keyCheck.dropped` is empty, so the review row doesn't say so | Push `invalid` forms into `dropped`, except an exact repeat of the official answer | CR-D.3 |
+
+**Dismissed (checked):**
+- "A slow AI ruling lands after the question closes and standings miss it" (`lib/liveShowdownSubmission.ts:423`). Points
+  are awarded inline in the submit request; each answer phase is followed by a 15 s rest (`REST_WARNING_MS`,
+  `lib/liveShowdownEngine.ts:31`), longer than the 4.5 s judge budget; the winner and ranked sweeps read standings only
+  after the occurrence ends (cron). Ship-D's first-game watch measures the real latency.
+- "Verdict read on every unmatched answer while the flag is off" (`lib/liveTriviaGradingLadder.ts`). Recorded in Phase
+  12; one indexed single-row read per answer the rules don't match strongly (a few hundred a game night at most), and
+  needed once Ship-D turns the judge on.
+- "Rulings fold only in a Publish with kept questions" (`lib/liveTriviaReview.ts`). Phase 13's recorded departure;
+  `added` rows stay unmarked and retry at the next Publish, so nothing is lost.
+- "Publish folds only the published categories' files". `readLiveFiles` reads every file in the Live folder
+  (`lib/liveTriviaGithub.ts:67-85`), so no ruling is wrongly held as "gone".
+- "New helpers are `function` declarations" (`lib/liveShowdownGrading.ts:229`, `:235`, `:328`). The file's 32 other
+  helpers are declarations; switching three would mix styles. Leave as is.
+
+### CR-D.1 — Rulings keyed and folded on the answer as typed (Batch D) — awaiting Andrew's OK
+
+Branch `feat/admin-grading-gate`. Read §9 "Live grading ladder" and "Live answer keys", and Phase 12's and 13's
+handoffs. Must land before Ship-D turns the judge on.
+
+1. Tests first (each must fail before the fix):
+   - `tests/lib.live-trivia-grading-ladder.test.ts`: submitted "Hamilton" (weak match on a *Lewis Hamilton* key) → the
+     key passed to `memory.find` has `normalizedAnswer` "hamilton"; "Holland" and "Dutch" give different keys;
+     `normalizeWriteInForVerdict(normalizeWriteInForVerdict(x)) === normalizeWriteInForVerdict(x)` for "Hamilton",
+     "North Korea", "JFK", "The Beatles".
+   - `liveVerdictKeyHash("Q", "North Korea")` equals the hash of the light form (pin the value), so a grader change
+     can't move it.
+   - `tests/lib.liveTriviaVerdictFold.test.ts`: a foldable row with `normalizedAnswer` "hamilton" on a *Lewis
+     Hamilton* item appends "hamilton" (or is held by `screenForm`), never "alexander hamilton"; "already" when the key
+     holds "Hamilton".
+2. In `lib/liveShowdownGrading.ts`: `export const normalizeWriteInForVerdict = (value: string): string =>
+   aliasForm(String(value ?? ""))`. Leave `normalizeWriteInForStorage` as is (it fills `live_showdown_answers`).
+3. Use the new form in `lib/liveTriviaGradingLadder.ts` (`liveVerdictKeyHash` official answer, ~line 84; the key,
+   ~line 130) and `lib/liveTriviaVerdictFold.ts` (the "already" check, ~line 55). `scripts/live-trivia-fold-verdicts.cjs`
+   and `LiveAnswersList.tsx` already use the stored value, which becomes the light form. Check with
+   `grep -rn "normalizeWriteInForStorage" lib scripts components app` that nothing else keys a verdict.
+4. Don't raise `LIVE_AI_JUDGE.promptVersion` (the judge's input is unchanged; raising it requires a gate run, §9).
+   Before committing, re-check read-only that `live_trivia_answer_verdicts` still has 0 rows; if not, stop and tell
+   Andrew (old rows would never be found again).
+5. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Handoff `_CR-D.1_HANDOFF.md`.
+
+### CR-D.2 — Grader rewrites aliases only for whole answers (Batch D) — awaiting Andrew's OK
+
+Branch `feat/admin-grading-gate`, after CR-D.1 (both touch `lib/liveShowdownGrading.ts`). Points path. Read §9 "Live
+answer keys" and Phase 11.1.
+
+1. Tests first in `tests/lib.live-showdown-acceptable-answers.test.ts` (fail before the fix): `gradeWriteInAnswer`
+   is `false` for ("South Korea", "North Korea"), ("North Korea", "South Korea"), ("Korea", "North Korea"). Must stay
+   `true`: ("Korea", "South Korea"), ("DPRK", "North Korea"), ("USA", "United States"), ("America", "United States"),
+   ("Holland", "Netherlands"), ("Soviet Union", "Russia"), ("UK", "Great Britain"), ("JFK", "John F. Kennedy"),
+   ("Lincoln", "Abraham Lincoln"), ("Hamilton", "Alexander Hamilton"), ("Steph Curry", "Stephen Curry"), plus every
+   case Phase 11.1 and 10.1 pinned.
+2. In `normalizeCountryNames` and `normalizePersonNames`: replace only when `aliasForm(value)` equals an alias or the
+   canonical (whole answer); otherwise return the value unchanged. Keep `normalizeEventNames` as is unless a test
+   shows the same problem (check "WW2 veterans" vs "World War II").
+3. Stored variants are compared with `normalizeForTriviaComparison` on both sides at lookup time
+   (`lib/liveShowdownGrading.ts` ~line 784), so none is orphaned. `live_showdown_answers.normalized_answer` for new
+   rows changes form; nothing re-reads it for grading (closest-guess uses numbers). Confirm with a grep.
+4. Re-run Phase 11.1's check: the 300 graded real answers since 2026-09-01 (read-only), old grader vs new; list every
+   flip in the handoff. Past answers are not re-scored (D15).
+5. Proof: tests, lint, typecheck. Handoff `_CR-D.2_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks.
+
+### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — awaiting Andrew's OK
+
+Branch `feat/admin-grading-gate`. Each test fails before its fix.
+
+1. F-D6: `tests/api.admin.live-answers.test.ts`: `decideAnswer` resolves `false` → 409 `{ ok: false, error: "Already
+   decided." }`. Route: return that. `LiveAnswersList`: on a non-ok reply show the error and reload the list.
+2. F-D7: `tests/components.question-review-lists.test.ts` (or a new component test): the list's load fails → the
+   Answers tab shows with the error. Add `onError` to `LiveAnswersList`; `TriviaPendingReviewSection` shows the tab
+   when `answers > 0 || answersError || game === "answers"`.
+3. F-D8: `tests/lib.liveTriviaKeyCheck.test.ts`: a 65-character writer form ends in `dropped`. In
+   `lib/liveTriviaKeyCheck.ts` (~line 96), `invalid` forms go to `dropped` unless the form equals the official answer
+   (case-insensitive).
+4. Product copy stays minimal (CLAUDE.md). Proof: tests, lint, typecheck. Handoff `_CR-D.3_HANDOFF.md`.
 
 ## 7. Facts and traps for every phase
 
