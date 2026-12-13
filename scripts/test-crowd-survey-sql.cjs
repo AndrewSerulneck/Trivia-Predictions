@@ -15,6 +15,7 @@ const ADMIN = "supabase/migrations/20261205180000_crowd_survey_admin.sql";
 const WINDOW = "supabase/migrations/20261205200000_crowd_survey_window.sql";
 const QUESTIONS = "supabase/migrations/20261211163736_crowd_survey_questions.sql";
 const QUESTIONS_LIST = "supabase/migrations/20261211164943_crowd_survey_questions_list.sql";
+const NO_COUNTS = "supabase/migrations/20261213200512_crowd_survey_answer_no_counts.sql";
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 // `test_clock` is a clock a test can move: the migration is applied with clock_timestamp() pointing at it.
@@ -27,7 +28,7 @@ const SCHEMA = `
 
 const setup = async (db) => {
   await db.exec(SCHEMA);
-  for (const file of [SURVEY, ADMIN, WINDOW, QUESTIONS, QUESTIONS_LIST]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
+  for (const file of [SURVEY, ADMIN, WINDOW, QUESTIONS, QUESTIONS_LIST, NO_COUNTS]) await db.exec(read(file).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -51,11 +52,15 @@ async function run() {
   const one = async (sql, params = []) => (await rows(sql, params))[0];
   const start = (n, codes, ref = null, source = null) =>
     call(db, "crowd_survey_start", { p_respondent_hash: hash(n), p_codes: codes, p_source: source, p_ref_code: ref });
-  const answer = (n, question, text, more = {}) =>
-    call(db, "crowd_survey_answer", {
+  // Every reply is checked: no count of any kind leaves the function (D116).
+  const answer = async (n, question, text, more = {}) => {
+    const reply = await call(db, "crowd_survey_answer", {
       p_respondent_hash: hash(n), p_question_id: question, p_answer: text ?? null,
       p_normalized: text ? text.toLowerCase() : null, p_flagged: more.flagged ?? false, p_skipped: text === null, ...LIMITS, ...more.limits,
     });
+    assert.deepEqual(Object.keys(reply).filter((k) => k === "same" || k === "total"), [], `a count in ${JSON.stringify(reply)}`);
+    return reply;
+  };
   const people = async (question) => (await one(`select people from crowd_survey_progress where question_id = $1`, [question]))?.people ?? 0;
   const gap = () => advanceClock(db, 2000);
 
@@ -116,14 +121,14 @@ async function run() {
     await assert.rejects(start(6, ["bad"]), /check/, "a code must be six letters from the alphabet");
     await assert.rejects(start(6, ["EEEEEE"], null, "Has Spaces"), /check/, "a source must be plain");
 
-    // ── Answers: counts for the match line, one per person, a repeat changes nothing ────────────────────────
+    // ── Answers: no counts back (D116), one per person, a repeat changes nothing ── ────────────────────────
     await gap();
-    assert.deepEqual(await answer(1, "cs-208", "Beer"), { status: "saved", same: 1, total: 1 });
-    assert.deepEqual(await answer(2, "cs-208", "Beer"), { status: "saved", same: 2, total: 2 });
-    assert.deepEqual(await answer(3, "cs-208", "Wine"), { status: "saved", same: 1, total: 3 });
+    assert.deepEqual(await answer(1, "cs-208", "Beer"), { status: "saved" });
+    assert.deepEqual(await answer(2, "cs-208", "Beer"), { status: "saved" });
+    assert.deepEqual(await answer(3, "cs-208", "Wine"), { status: "saved" });
     assert.equal(await people("cs-208"), 3);
     await gap();
-    assert.deepEqual(await answer(3, "cs-208", "Beer"), { status: "repeat", same: 1, total: 3 }, "a repeat answers for the first answer");
+    assert.deepEqual(await answer(3, "cs-208", "Beer"), { status: "repeat" }, "a repeat says only that");
     assert.equal(await people("cs-208"), 3, "a repeat counts once");
     assert.equal((await one(`select answer from crowd_survey_answers where respondent_hash = $1 and question_id = 'cs-208'`, [hash(3)])).answer, "Wine");
 
@@ -135,7 +140,7 @@ async function run() {
 
     // Flagged text is saved and counted like any other (the route never sends it back).
     await gap();
-    assert.deepEqual(await answer(1, "cs-203", "Rude", { flagged: true }), { status: "saved", same: 1, total: 1 });
+    assert.deepEqual(await answer(1, "cs-203", "Rude", { flagged: true }), { status: "saved" });
     assert.equal((await one(`select flagged from crowd_survey_answers where respondent_hash = $1 and question_id = 'cs-203'`, [hash(1)])).flagged, true);
 
     // ── Too fast, limits, unknown person ────────────────────────────────────────────────────────────────────
@@ -144,7 +149,7 @@ async function run() {
     await gap();
     assert.deepEqual(await answer(1, "cs-204", "Tacos", { limits: { p_minute_max: 3 } }), { status: "limited" }, "a minute's worth");
     assert.deepEqual(await answer(1, "cs-204", "Tacos", { limits: { p_day_max: 3 } }), { status: "limited" }, "a day's worth");
-    assert.deepEqual(await answer(1, "cs-204", "Tacos"), { status: "saved", same: 1, total: 1 });
+    assert.deepEqual(await answer(1, "cs-204", "Tacos"), { status: "saved" });
     assert.deepEqual(await answer(99, "cs-204", "Tacos"), { status: "unknown" });
     await assert.rejects(answer(2, "cs-205", "x".repeat(61)), /crowd_survey_answers_shape/, "61 characters");
     await assert.rejects(answer(2, "cs-205", " Beer"), /crowd_survey_answers_shape/, "untrimmed");
@@ -153,7 +158,7 @@ async function run() {
     // ── A dropped person: saved, never toward people ─────────────────────────────────────────────────────────
     await db.query(`update crowd_survey_respondents set status = 'dropped' where respondent_hash = $1`, [hash(2)]);
     await gap();
-    assert.deepEqual(await answer(2, "cs-204", "Tacos"), { status: "saved", same: 2, total: 2 });
+    assert.deepEqual(await answer(2, "cs-204", "Tacos"), { status: "saved" });
     assert.equal(await people("cs-204"), 1);
 
     // ── Two at once: PGlite runs them one after the other; each counts once ─────────────────────────────────
@@ -161,7 +166,8 @@ async function run() {
     await start(8, ["HHHHHH"]);
     await gap();
     const both = await Promise.all([answer(7, "cs-206", "Pizza"), answer(8, "cs-206", "pizza")]);
-    assert.deepEqual(both.map((b) => b.total).sort(), [1, 2]);
+    assert.deepEqual(both.map((b) => b.status), ["saved", "saved"]);
+    assert.equal((await one(`select count(*)::int as n from crowd_survey_answers where question_id = 'cs-206'`)).n, 2);
     assert.equal(await people("cs-206"), 2);
     const twice = await Promise.all([answer(7, "cs-207", null), answer(7, "cs-207", null)]);
     assert.deepEqual(twice.map((t) => t.status).sort(), ["repeat", "saved"]);

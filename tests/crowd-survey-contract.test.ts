@@ -16,6 +16,7 @@ const ADMIN_MIGRATION = read("supabase/migrations/20261205180000_crowd_survey_ad
 const WINDOW_MIGRATION = read("supabase/migrations/20261205200000_crowd_survey_window.sql");
 const QUESTIONS_MIGRATION = read("supabase/migrations/20261211163736_crowd_survey_questions.sql");
 const QUESTIONS_LIST_MIGRATION = read("supabase/migrations/20261211164943_crowd_survey_questions_list.sql");
+const NO_COUNTS_MIGRATION = read("supabase/migrations/20261213200512_crowd_survey_answer_no_counts.sql");
 const ROUTES = files("app/api/ask").sort();
 const SURVEY_CODE = [
   ...ROUTES, ...files("app/ask"), ...files("components/ask"), ...files("lib/crowdSourced/survey"),
@@ -52,7 +53,7 @@ describe("the database", () => {
   it("keeps nothing that names a person, and nothing for the browser", () => {
     // The questions migration's seed is question text; only its statements are checked.
     const questionsSql = QUESTIONS_MIGRATION.replace(/-- seed:begin[^]*-- seed:end/, "");
-    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}${questionsSql}${QUESTIONS_LIST_MIGRATION}`.replace(/--.*$/gm, "");
+    const sql = `${MIGRATION}${ADMIN_MIGRATION}${WINDOW_MIGRATION}${questionsSql}${QUESTIONS_LIST_MIGRATION}${NO_COUNTS_MIGRATION}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/auth\.users|references public\.(users|accounts|venues)|\b(ip|email|user_id|account_id|user_agent)\b/i);
     expect(sql).not.toMatch(/grant [^;]* to [^;]*\b(anon|authenticated)\b/i);
   });
@@ -131,6 +132,16 @@ describe("the routes", () => {
     }
     expect(existsSync("components/ask/ResultLine.tsx")).toBe(false);
     expect(read("app/privacy/page.tsx")).not.toMatch(/how many people gave/i);
+  });
+
+  it("the database never counts an answer back: the latest crowd_survey_answer returns no count (S7.2)", () => {
+    const latest = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort()
+      .map((f) => read(path.join("supabase/migrations", f)).replace(/--.*$/gm, ""))
+      .filter((sql) => /create or replace function public\.crowd_survey_answer\(/.test(sql)).at(-1) ?? "";
+    const body = latest.slice(latest.indexOf("create or replace function public.crowd_survey_answer("));
+    expect(body.slice(0, body.indexOf("\n$$;"))).not.toMatch(/'same'|'total'|count\(\*\)::integer/);
+    expect(latest).toMatch(/revoke all on function public\.crowd_survey_answer\([^)]*\) from public, anon, authenticated;/);
+    expect(latest).toMatch(/grant execute on function public\.crowd_survey_answer\([^)]*\) to service_role;/);
   });
 
   it("never send another person's answer", () => {

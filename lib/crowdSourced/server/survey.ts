@@ -118,7 +118,7 @@ export const findRespondent = async (
 
 export type SavedAnswer =
   | { status: "saved" | "repeat"; skipped: true }
-  | { status: "saved" | "repeat"; skipped?: false; same: number; total: number }
+  | { status: "saved" | "repeat"; skipped?: false }
   | { status: "too_fast" | "limited" | "unknown" | "unknown_question" };
 
 export const saveAnswer = async (input: {

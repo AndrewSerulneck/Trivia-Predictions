@@ -1,10 +1,11 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 built, not pushed.** Andrew doesn't want `/ask` to
+**Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 and S7.2 built, not pushed.** Andrew doesn't want `/ask` to
 tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
 an answer the whole crowd cheers once and the next question pops in with sparks; nothing else. Branch
 `feat/ask-no-counts` (from `main`); S7.1 done: the page, and `/api/ask/answer` stops sending counts
-([handoff](crowd-sourced-plan_PHASE_S7.1_HANDOFF.md)). Next: S7.2 (the database stops counting).
+([handoff](crowd-sourced-plan_PHASE_S7.1_HANDOFF.md)); S7.2 done: migration `20261213200512_crowd_survey_answer_no_counts`
+written and tested, **not applied** ([handoff](crowd-sourced-plan_PHASE_S7.2_HANDOFF.md)). Next: S7.3 (ship, then apply it).
 
 **Status (2026-12-11): the survey's questions are now in the database (`crowd_survey_questions`, applied to production); the
 live site switches to it when [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) ships at its Phase 6.
@@ -285,7 +286,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
 | **S7.1** | **Done 2026-12-13.** Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
-| **S7.2** | `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
+| **S7.2** | **Done 2026-12-13** (migration `20261213200512`, not applied). `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
 | **S7.3** | Ship: one PR for S7.1–S7.2, CI, merge, apply S7.2's migration after the deploy, check `/ask` live; Andrew tries it on his phone | Agent, then Andrew | Sonnet 5.5 / low | The usual batch steps plus one `supabase db push` already written and tested | S7.1, S7.2 |
 
 **Batches** (one PR each): **A** = 0–11 (with 5.1), CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes,
@@ -1725,6 +1726,12 @@ repeat. Stop it at the source, so no count can leave again by accident.
    this phase** (S7.3 does it after the deploy; the new function works with today's live code too, which would just show
    the quoted answer with no count for a few minutes, but there's no reason to).
 5. Cost: removes two indexed `count(*)` reads per answer; nothing added.
+
+**S7.2 as built (2026-12-13):** migration `supabase/migrations/20261213200512_crowd_survey_answer_no_counts.sql`; its body
+differs from `20261211163736` only in the two returns and the dropped `v_normalized`. Beyond the steps above,
+`tests/crowd-survey-contract.test.ts` now also checks that the latest migration defining `crowd_survey_answer` returns no
+`'same'` / `'total'` / `count(*)::integer` and keeps its revoke / grant, and adds this migration to the "nothing for the
+browser" scan. Not applied to production (S7.3).
 
 #### S7.3 — Ship (Sonnet 5.5 / low)
 
