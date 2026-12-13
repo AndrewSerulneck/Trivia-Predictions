@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +10,7 @@ vi.mock("@/lib/triviaAnswerVariants", () => ({
   getAnswerVariants: async (_questionId: string, index: number) => variants.byIndex.get(index) ?? [],
 }));
 
-import { explainWriteInAnswerMatchWithVariants } from "@/lib/liveShowdownGrading";
+import { explainWriteInAnswerMatchWithVariants, normalizeWriteInForVerdict } from "@/lib/liveShowdownGrading";
 import { LIVE_AI_JUDGE, type LiveJudgeItem, type LiveJudgeOutcome } from "@/lib/liveTriviaAiJudge";
 import {
   gradeLiveAnswer,
@@ -205,6 +206,32 @@ describe("the verdict key", () => {
     expect(liveVerdictKeyHash(" Who painted Guernica? ", "pablo picasso")).toBe(base);
     expect(liveVerdictKeyHash("Who painted Guernica in 1937?", "Pablo Picasso")).not.toBe(base);
     expect(liveVerdictKeyHash("Who painted Guernica?", "Joan Miro")).not.toBe(base);
+  });
+
+  // CR-D.1 (F-D4): the key holds the answer as typed (light form), never the grader's alias-rewritten form, so a
+  // ruling on "Hamilton" isn't saved as "alexander hamilton" and a grader change can't orphan saved rulings.
+  it("keys the answer as typed: no alias rewrites", async () => {
+    const { deps, calls } = fakeDeps({ ask: null });
+    const lewis = { questionSlug: "f1-champion", question: "Which British driver has won seven F1 titles?", answers: ["Lewis Hamilton"] };
+    await gradeLiveAnswer(input("Hamilton", WORD_SUBSET, lewis), deps);
+    await gradeLiveAnswer(input("Holland", NO_MATCH, lewis), deps);
+    await gradeLiveAnswer(input("Dutch", NO_MATCH, lewis), deps);
+    expect(calls.find.map((key) => key.normalizedAnswer)).toEqual(["hamilton", "holland", "dutch"]);
+  });
+
+  it("the light form is the same when run twice", () => {
+    for (const value of ["Hamilton", "North Korea", "JFK", "The Beatles", "  Mt. Saint-Hélène's  "]) {
+      expect(normalizeWriteInForVerdict(normalizeWriteInForVerdict(value))).toBe(normalizeWriteInForVerdict(value));
+    }
+    expect(normalizeWriteInForVerdict("The Beatles")).toBe("beatles");
+    expect(normalizeWriteInForVerdict("North Korea")).toBe("north korea");
+  });
+
+  it("hashes the official answer's light form (pinned)", () => {
+    expect(liveVerdictKeyHash("Q", "North Korea")).toBe("855728a75f0fd4bd410e751717d418ce");
+    expect(liveVerdictKeyHash("Q", "North Korea")).toBe(
+      createHash("sha256").update(JSON.stringify(["Q", "north korea"])).digest("hex").slice(0, 32),
+    );
   });
 });
 

@@ -1,5 +1,5 @@
 import { appendAcceptableAnswers, auditItems, screenForm, wideningForms, type AuditItem } from "@/lib/liveTriviaAnswerAudit";
-import { normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
+import { normalizeWriteInForVerdict } from "@/lib/liveShowdownGrading";
 import { liveVerdictKeyHash } from "@/lib/liveTriviaGradingLadder";
 
 // Learn and fold (docs/admin-simplification-plan.md Phase 13 step 2, D14). A "correct" ruling joins the canonical
@@ -52,7 +52,7 @@ export const planFold = (files: ReadonlyMap<string, string | null>, rows: readon
       continue;
     }
     const form = row.normalizedAnswer;
-    if (item.answers.some((a) => normalizeWriteInForStorage(a) === form)) { outcomes.push({ row, result: "already" }); continue; }
+    if (item.answers.some((a) => normalizeWriteInForVerdict(a) === form)) { outcomes.push({ row, result: "already" }); continue; }
     const { screen } = screenForm(item, form);
     const ok = screen === "add" || (screen === "redundant" && wideningForms(item.answers, form).length === 0);
     if (!ok) { outcomes.push({ row, result: "held", reason: screen }); continue; }

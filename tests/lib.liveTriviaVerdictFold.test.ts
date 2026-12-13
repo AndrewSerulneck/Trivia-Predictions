@@ -76,6 +76,39 @@ describe("planFold", () => {
     expect(text.slice(text.indexOf('"slug": "dc-hockey"'))).toBe(FILE.slice(FILE.indexOf('"slug": "dc-hockey"')));
   });
 
+  // CR-D.1 (F-D4): rulings are stored and compared in the light form, never the grader's alias-rewritten one.
+  it("compares the key in the light form: never 'alexander hamilton' for Lewis Hamilton", () => {
+    const f1 = (answers: string[]) => `{
+  "categoryName": "Sports",
+  "questions": [
+    {
+      "slug": "f1-champion",
+      "question": "Which British driver has won seven F1 titles?",
+      "answer": "Lewis Hamilton",${answers.length ? `\n      "acceptableAnswers": ${JSON.stringify(answers)},` : ""}
+      "answer_format": "write_in",
+      "category": "Sports"
+    }
+  ]
+}
+`;
+    const F1 = liveVerdictKeyHash("Which British driver has won seven F1 titles?", "Lewis Hamilton");
+    const hamilton = row({ questionSlug: "f1-champion", keyHash: F1, normalizedAnswer: "hamilton" });
+    const sports = "data/live-trivia/categories/sports.json";
+
+    const fresh = planFold(new Map([[sports, f1([])]]), [hamilton]);
+    expect(fresh.outcomes).toHaveLength(1);
+    for (const text of fresh.files.values()) {
+      expect(text).not.toContain("alexander");
+      expect(JSON.parse(text).questions[0].acceptableAnswers ?? []).toEqual(
+        fresh.outcomes[0].result === "added" ? ["hamilton"] : [],
+      );
+    }
+
+    const held = planFold(new Map([[sports, f1(["Hamilton"])]]), [hamilton]);
+    expect(held.outcomes.map((o) => o.result)).toEqual(["already"]);
+    expect(held.files.size).toBe(0);
+  });
+
   it("writes nothing when nothing is added", () => {
     const plan = planFold(new Map([[PATH, FILE]]), [row({ questionSlug: "dc-hockey", keyHash: HOCKEY, normalizedAnswer: "caps" })]);
     expect(plan.files.size).toBe(0);

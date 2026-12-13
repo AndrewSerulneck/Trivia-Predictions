@@ -8,7 +8,7 @@ import {
   type LiveJudgeUsage,
   type LiveJudgeVerdict,
 } from "@/lib/liveTriviaAiJudge";
-import { isWeakOnlyMatch, normalizeWriteInForStorage, type WriteInAnswerEvaluation } from "@/lib/liveShowdownGrading";
+import { isWeakOnlyMatch, normalizeWriteInForVerdict, type WriteInAnswerEvaluation } from "@/lib/liveShowdownGrading";
 
 /**
  * The Live Trivia grading ladder (docs/admin-simplification-plan.md Phase 12). In order:
@@ -81,7 +81,7 @@ const warn = (what: string, error: unknown): void =>
  */
 export const liveVerdictKeyHash = (question: string, officialAnswer: string): string =>
   createHash("sha256")
-    .update(JSON.stringify([String(question ?? "").trim(), normalizeWriteInForStorage(String(officialAnswer ?? ""))]))
+    .update(JSON.stringify([String(question ?? "").trim(), normalizeWriteInForVerdict(String(officialAnswer ?? ""))]))
     .digest("hex")
     .slice(0, 32);
 
@@ -127,7 +127,7 @@ export const gradeLiveAnswer = async (input: LiveGradeInput, deps: LiveJudgeDeps
 
   const fallback: LiveGrade = { isCorrect: input.rules.matched, source: "rules_fallback" };
   const item: LiveJudgeItem = { question: input.question, answers: input.answers };
-  const normalizedAnswer = normalizeWriteInForStorage(input.submitted);
+  const normalizedAnswer = normalizeWriteInForVerdict(input.submitted);
   const official = input.answers[0] ?? "";
   // Never a forfeit, a blank or a closest-guess question; nothing to look up for an answer that can't be stored.
   if (!liveJudgeable(item, input.submitted) || !normalizedAnswer || normalizedAnswer.length > MAX_STORED_ANSWER) {

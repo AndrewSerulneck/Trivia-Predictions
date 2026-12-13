@@ -837,6 +837,13 @@ export function normalizeWriteInForStorage(value: string): string {
 }
 
 /**
+ * The answer as typed, lightly cleaned (case, accents, punctuation, whitespace, a leading article), for keying and
+ * folding saved Live rulings (CR-D.1, F-D4). No alias rewrites, so "Hamilton" stays "hamilton", "Holland" and
+ * "Dutch" stay apart, running it twice changes nothing, and a grader change can't orphan a saved ruling.
+ */
+export const normalizeWriteInForVerdict = (value: string): string => aliasForm(String(value ?? ""));
+
+/**
  * True when grading can ever match this answer: it doesn't normalize to nothing ("$", "-", "%"). The grader drops an
  * empty target (uniqueAnswerTargets), so Quick Review's edit refuses one (Phase 4c.9 #6).
  */

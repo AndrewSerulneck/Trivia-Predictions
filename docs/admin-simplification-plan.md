@@ -28,8 +28,10 @@ DONE 2026-12-12: writer-time keys (two checks on each new question's accepted an
 judge's "correct" rulings folded into the key by Live Publish, Question Review → Answers; migration `20261212191436`
 applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. CR-D DONE 2026-12-12 (handoff
 `docs/admin-simplification-plan_CR-D_HANDOFF.md`): F-D4 (rulings saved under a rewritten answer; blocks Ship-D), F-D5
-(live today: "South Korea" scores for "North Korea"; none paid yet), F-D6–F-D8 nits. Next: CR-D.1 → CR-D.2 → CR-D.3,
-**awaiting Andrew's OK**, then Ship-D.
+(live today: "South Korea" scores for "North Korea"; none paid yet), F-D6–F-D8 nits. CR-D.1 DONE 2026-12-13 (F-D4:
+rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; no migration, table still empty; handoff
+`docs/admin-simplification-plan_CR-D.1_HANDOFF.md`). Next: CR-D.2 → CR-D.3 (Andrew OK'd running CR-D.1; CR-D.2 and
+CR-D.3 still **await his OK**), then Ship-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -155,7 +157,7 @@ Sept 1, about 6 were actually right.
 | 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
 | 13 (done) | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
 | CR-D (done) | Code review of 10–13 | D | Opus 5.5 / high | Points path |
-| CR-D.1 | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
+| CR-D.1 (done) | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
 | CR-D.2 | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
 | CR-D.3 | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
@@ -1064,7 +1066,9 @@ have happened), so it is at the top of the handoff.
 - "New helpers are `function` declarations" (`lib/liveShowdownGrading.ts:229`, `:235`, `:328`). The file's 32 other
   helpers are declarations; switching three would mix styles. Leave as is.
 
-### CR-D.1 — Rulings keyed and folded on the answer as typed (Batch D) — awaiting Andrew's OK
+### CR-D.1 — Rulings keyed and folded on the answer as typed (Batch D) — DONE 2026-12-13
+
+Done: handoff `docs/admin-simplification-plan_CR-D.1_HANDOFF.md`. The steps below are kept as the record.
 
 Branch `feat/admin-grading-gate`. Read §9 "Live grading ladder" and "Live answer keys", and Phase 12's and 13's
 handoffs. Must land before Ship-D turns the judge on.
@@ -1221,7 +1225,9 @@ Phase 1 wrote these; later phases add theirs.
   `lib/liveTriviaGradingLadder.ts`; the game reaches it only through `gradeLiveShowdownSubmission`
   (`lib/liveTriviaJudging.ts`), called after the answering-phase check. `LIVE_TRIVIA_AI_JUDGE_ENABLED` is read only in
   `lib/liveTriviaJudging.ts`. Weak rules (`word_subset`, `token_fuzzy_subset`, `fuzzy_similarity`) never pay alone
-  while the judge can rule. Verdicts are keyed by slug, `key_hash`, normalized answer and `promptVersion`; the table
+  while the judge can rule. Verdicts are keyed by slug, `key_hash`, normalized answer and `promptVersion`; the
+normalized answer and the official answer inside `key_hash` use `normalizeWriteInForVerdict` (the light form: no alias
+rewrites, same when run twice; CR-D.1), never the grader's `normalizeWriteInForStorage`; the table
   holds no player, venue or game (pinned in `tests/lib.live-trivia-grading-ladder.test.ts`). The judge never sees a
   player or venue; a permanent key change needs two agreeing checks (D14) and goes to the canonical JSON.
 - Live learn and fold (Phase 13): a ruling joins the key only when two checks agree — the judge plus the nightly
