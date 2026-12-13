@@ -432,9 +432,11 @@ export const SURVEY_THEME = {
   ring:    "border-[#BEF264]",
   /** Canvas colours (components/ask/scene.ts). */
   canvas:  {
-    top: "#5C1440", bottom: "#22081A", figures: ["#8C4A70", "#7A3B5E", "#9A5A7E"], lit: "#BEF264", you: "#FFFFFF",
-    cream: "#FFF1C9", pink: "#F9A8D4", beam: "255,241,201",
+    top: "#5C1440", bottom: "#22081A", figures: ["#8C4A70", "#7A3B5E", "#9A5A7E"], lit: "#BEF264",
+    cream: "#FFF1C9", pink: "#F9A8D4",
   },
+  /** The sparks around the next question (components/ask/QuestionSparks.tsx), alternating. */
+  spark:   ["bg-[#BEF264]", "bg-[#FFF1C9]"],
 } as const;
 
 /** Partner Results uses the existing brand cyan palette, with neutral supporting details.

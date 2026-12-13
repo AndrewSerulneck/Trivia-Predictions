@@ -12,8 +12,8 @@ export interface SurveyReply {
   answered?: number;
   questions?: ServedQuestion[];
   sitting?: string;
-  same?: number;
-  total?: number;
+  /** An answer was kept (a quiet refusal is a bare `{ ok: true }`). */
+  saved?: boolean;
   skipped?: boolean;
 }
 
@@ -50,7 +50,7 @@ export const startRequest = (payload: { adult: true; s?: string; r?: string; web
 
 export const nextRequest = (): Promise<Reply> => once("next", {});
 
-/** A lost connection retries once with the same question: the server answers a repeat with the first answer's counts. */
+/** A lost connection retries once with this question: the server answers a repeat as it answered the first. */
 export const answerRequest = async (
   payload: { sitting: string; questionId: string; website: string } & ({ answer: string } | { skip: true }),
 ): Promise<Reply> => {

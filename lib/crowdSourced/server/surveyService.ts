@@ -15,8 +15,8 @@ import { type RateLimitBucket, rateLimit } from "@/lib/rateLimit";
 
 // What /api/ask/start, /answer and /next do (docs/crowd-sourced-plan.md S1 steps 5–7; D92, D93, D96, D97, D100).
 //
-// Never sent: any other person's answer, or anything about others before this person answers (D93). An answer gets
-// back only how many gave the same one and how many answered: `{ same, total }`, `same` counting this one.
+// Never sent: any other person's answer, or anything about others, before or after this person answers (D93, D116). A
+// saved answer gets back only `{ saved: true }`, so the page can count it toward 25 / 50 / 100; no count of any kind.
 
 /** One sitting's questions, as the page shows them. */
 export interface ServedQuestion { id: string; question: string }
@@ -129,6 +129,6 @@ export const answerSurvey = async (request: Request, { body, key, now }: SurveyR
       return respond(200, { ok: true });
     default:
       // Flagged text is counted like any other and, like any other, never sent back.
-      return respond(200, saved.skipped ? { ok: true, skipped: true } : { ok: true, same: saved.same, total: saved.total });
+      return respond(200, saved.skipped ? { ok: true, skipped: true } : { ok: true, saved: true });
   }
 };
