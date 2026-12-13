@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hasWords, resultOf, resultSentence, shareLink } from "@/lib/crowdSourced/survey/page";
+import { hasWords, shareLink } from "@/lib/crowdSourced/survey/page";
 
 // The survey page (docs/crowd-sourced-plan.md S3) against a made-up server. createElement, not JSX (*.test.ts glob).
 // Whether it all fits at 289×568 is checked in a browser: jsdom can't lay out.
@@ -17,7 +17,7 @@ interface Call { route: string; body: Record<string, unknown>; at: number }
 
 const questions = (from: number, n = 10) => Array.from({ length: n }, (_, i) => ({ id: `cs-${from + i}`, question: `Question ${from + i}?` }));
 const sitting = (from = 101, answered = 0, n = 10) => ({ status: 200, body: { ok: true, code: "ABC234", answered, questions: questions(from, n), sitting: `s${from}` } });
-const counts = (same: number, total: number): Reply => ({ status: 200, body: { ok: true, same, total } });
+const saved: Reply = { status: 200, body: { ok: true, saved: true } };
 
 let calls: Call[] = [];
 let replies: Record<string, Reply[]> = {};
@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const route = url.replace("/api/ask/", "");
     calls.push({ route, body: JSON.parse(String(init.body)) as Record<string, unknown>, at: Date.now() });
-    const reply = replies[route]?.shift() ?? (route === "answer" ? counts(31, 100) : sitting());
+    const reply = replies[route]?.shift() ?? (route === "answer" ? saved : sitting());
     if (reply === "lost") throw new TypeError("no connection");
     return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
   }));
@@ -57,6 +57,9 @@ const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeA
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const box = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Your answer" });
 const panel = () => document.querySelector("[data-moment]") as HTMLElement;
+const sparks = () => document.querySelector("[data-sparks]");
+const page = () => document.body.textContent ?? "";
+const NO_COUNTS = /said that|so far|first to say|in 100|First!|Skipped|others?\b/i;
 const burst = () => document.querySelector("[data-burst]") as HTMLElement | null;
 const said = () => screen.getAllByRole("status").map((node) => node.textContent).join("");
 const answers = () => calls.filter((c) => c.route === "answer");
@@ -117,15 +120,16 @@ describe("welcome", () => {
 });
 
 describe("an answer", () => {
-  it("is saved, then the next question is ready under its result", async () => {
+  it("is saved, then the next question is ready, with no count and no answer shown back", async () => {
     await open();
     await answer("  My charger ");
     expect(answers()[0].body).toEqual({ sitting: "s101", questionId: "cs-101", answer: "My charger", website: "" });
     expect(heading()).toBe("Question 102?");
     expect(box().value).toBe("");
     expect(screen.getByText("2 of 10")).toBeTruthy();
-    expect(screen.getByText("“My charger”")).toBeTruthy();
-    expect(said()).toContain("You and 31 in 100 said that");
+    expect(page()).not.toMatch(NO_COUNTS);
+    expect(page()).not.toContain("My charger");
+    expect(said()).toBe("Saved.");
     expect(haptics.mock.calls).toEqual([["selection"]]);
   });
 
@@ -133,7 +137,7 @@ describe("an answer", () => {
     await open();
     const before = Number(panel().dataset.momentId);
     await answer();
-    expect([panel().dataset.moment, Number(panel().dataset.momentId), panel().dataset.done]).toEqual(["common", before + 1, "false"]);
+    expect([panel().dataset.moment, Number(panel().dataset.momentId), panel().dataset.done]).toEqual(["cheer", before + 1, "false"]);
     await pass(5_000);
     expect(Number(panel().dataset.momentId)).toBe(before + 1);
     fireEvent.click(panel());
@@ -142,20 +146,42 @@ describe("an answer", () => {
     expect([Number(panel().dataset.momentId), panel().dataset.done]).toEqual([before + 2, "false"]);
   });
 
-  it.each([
-    ["rare", counts(2, 100), "rare", "You and only 2 in 100 said that"],
-    ["first", counts(1, 40), "first", "You're the first to say that"],
-    ["under 20 answers", counts(4, 12), "common", "You and 3 others so far"],
-    ["one other", counts(2, 5), "common", "You and 1 other so far"],
-    ["quietly refused: no number", { status: 200, body: { ok: true } } as Reply, "none", ""],
-  ])("%s", async (_name, reply, moment, line) => {
+  it("never brings a count back, even from an old server that still sends one", async () => {
     await open();
-    serve("answer", reply);
+    serve("answer", { status: 200, body: { ok: true, same: 1, total: 1 } }, { status: 200, body: { ok: true, same: 2, total: 100 } });
     await answer();
-    expect(panel().dataset.moment).toBe(moment);
-    expect(said()).toBe(line);
+    expect(page()).not.toMatch(NO_COUNTS);
+    await answer();
+    expect(page()).not.toMatch(NO_COUNTS);
+    expect(said()).not.toMatch(NO_COUNTS);
+    expect(heading()).toBe("Question 103?");
+  });
+
+  it("is quietly refused with nothing at all: no cheer, no sparks, on to the next", async () => {
+    await open();
+    serve("answer", { status: 200, body: { ok: true } });
+    await answer();
+    expect([panel().dataset.moment, sparks(), said()]).toEqual(["none", null, ""]);
     expect(heading()).toBe("Question 102?");
-    expect(Boolean(screen.queryByText("First!"))).toBe(moment === "first");
+  });
+
+  it("cheers the whole crowd and pops the next question with sparks", async () => {
+    await open();
+    expect(sparks()).toBeNull();
+    await answer();
+    expect(panel().dataset.moment).toBe("cheer");
+    expect(sparks()).not.toBeNull();
+    expect(sparks()?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("heading").className).toContain("animate-ask-q-pop");
+  });
+
+  it("has no sparks under Reduce Motion, and the question just fades in", async () => {
+    reduce = true;
+    await open();
+    await answer();
+    expect(panel().dataset.moment).toBe("cheer");
+    expect(sparks()).toBeNull();
+    expect(screen.getByRole("heading").className).toContain("motion-reduce:animate-ask-fade");
   });
 
   it("needs a letter or a number", async () => {
@@ -191,7 +217,7 @@ describe("an answer", () => {
 
   it("survives a lost connection: one retry with the same question", async () => {
     await open();
-    serve("answer", "lost", counts(31, 100));
+    serve("answer", "lost", saved);
     await answer();
     await pass(1_100);
     expect(answers().map((c) => c.body.questionId)).toEqual(["cs-101", "cs-101"]);
@@ -264,6 +290,7 @@ describe("skip", () => {
     await skip();
     expect(answers()[0].body).toEqual({ sitting: "s101", questionId: "cs-101", skip: true, website: "" });
     expect(panel().dataset.moment).toBe("skip");
+    expect(sparks()).toBeNull();
     expect(said()).toBe("Skipped.");
     expect(heading()).toBe("Question 102?");
     expect(haptics).not.toHaveBeenCalled();
@@ -305,7 +332,7 @@ describe("every ten", () => {
 
   it("ends the burst by itself, and says when there is nothing left", async () => {
     await open(sitting(101, 0, 2));
-    replies.answer = [counts(3, 50), counts(3, 50)];
+    replies.answer = [saved, saved];
     await answer();
     await answer();
     expect(heading()).toBe("2 done.");
@@ -351,11 +378,10 @@ describe("25, 50 and 100 answers", () => {
 });
 
 describe("Reduce Motion", () => {
-  it("drops the ten's burst, keeps the milestone's number and shows counts at once", async () => {
+  it("drops the ten's burst and keeps the milestone's number", async () => {
     reduce = true;
     await open(sitting(101, 24, 2));
     await answer();
-    expect(screen.getByText("31")).toBeTruthy();
     expect(burst()?.dataset.burst).toBe("milestone");
     await pass(1_000);
     await answer();
@@ -406,18 +432,7 @@ describe("sharing", () => {
   });
 });
 
-describe("what the page says about a count", () => {
-  it("turns counts into the plan's words (D93, D107)", () => {
-    const say = (same: number, total: number) => resultSentence(resultOf("x", same, total));
-    expect(say(1, 1)).toBe("You're the first to say that");
-    expect(say(4, 19)).toBe("You and 3 others so far");
-    expect(say(5, 20)).toBe("You and 25 in 100 said that");
-    expect(say(3, 100)).toBe("You and only 3 in 100 said that");
-    expect(say(4, 100)).toBe("You and 4 in 100 said that");
-    expect(say(2, 900)).toBe("You and only 1 in 100 said that");
-    expect(say(40, 40)).toBe("You and 100 in 100 said that");
-  });
-
+describe("what the page knows", () => {
   it("knows what can be sent, and the link to share", () => {
     expect(["a", "7", "é", "ok!"].every(hasWords)).toBe(true);
     expect(["", " ", "?!", "🍕"].some(hasWords)).toBe(false);

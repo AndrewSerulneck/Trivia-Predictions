@@ -121,7 +121,19 @@ describe("the routes", () => {
     for (const file of SURVEY_CODE) expect(read(file), file).not.toMatch(/Crowd Sourced/i);
   });
 
-  it("never send another person's answer: only counts go back", () => {
+  it("never send a count of any kind back, or the page show one (D116)", () => {
+    const service = read("lib/crowdSourced/server/surveyService.ts");
+    const bodies = [...service.matchAll(/respond\(\d{3}, ([^;]*)\)/g)].map((m) => m[1]);
+    for (const body of bodies) expect(body).not.toMatch(/\bsame\b|\btotal\b/);
+    for (const file of [...files("components/ask"), "lib/crowdSourced/survey/page.ts"]) {
+      // "same-origin" is the fetch credentials mode, not a count.
+      expect(read(file), file).not.toMatch(/\bsame\b(?!-origin)|\btotal\b|in ?100\b|first to say/i);
+    }
+    expect(existsSync("components/ask/ResultLine.tsx")).toBe(false);
+    expect(read("app/privacy/page.tsx")).not.toMatch(/how many people gave/i);
+  });
+
+  it("never send another person's answer", () => {
     const service = read("lib/crowdSourced/server/surveyService.ts");
     const bodies = [...service.matchAll(/respond\(\d{3}, ([^;]*)\)/g)].map((m) => m[1]);
     expect(bodies.length).toBeGreaterThan(5);

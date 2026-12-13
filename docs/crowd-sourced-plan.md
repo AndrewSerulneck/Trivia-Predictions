@@ -1,9 +1,10 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7").** Andrew doesn't want `/ask` to
+**Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 built, not pushed.** Andrew doesn't want `/ask` to
 tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
 an answer the whole crowd cheers once and the next question pops in with sparks; nothing else. Branch
-`feat/ask-no-counts` (from `main`); plan only, nothing built ([handoff](crowd-sourced-plan_PHASE_S7-PLAN_HANDOFF.md)). Next: S7.1.
+`feat/ask-no-counts` (from `main`); S7.1 done: the page, and `/api/ask/answer` stops sending counts
+([handoff](crowd-sourced-plan_PHASE_S7.1_HANDOFF.md)). Next: S7.2 (the database stops counting).
 
 **Status (2026-12-11): the survey's questions are now in the database (`crowd_survey_questions`, applied to production); the
 live site switches to it when [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) ships at its Phase 6.
@@ -283,7 +284,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR3.4 | Privacy words; survey key (F31, F32). **Done 2026-12-05** | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
-| **S7.1** | Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
+| **S7.1** | **Done 2026-12-13.** Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
 | **S7.2** | `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
 | **S7.3** | Ship: one PR for S7.1–S7.2, CI, merge, apply S7.2's migration after the deploy, check `/ask` live; Andrew tries it on his phone | Agent, then Andrew | Sonnet 5.5 / low | The usual batch steps plus one `supabase db push` already written and tested | S7.1, S7.2 |
 
@@ -1249,13 +1250,13 @@ strangers, presence, display and cost.
 - **Analytics names:** `GameAnalyticsType` must stay inside the `game_sessions` check: migration first, then the code.
 - **Wording:** "round", never "board"; "in 100", never "people" for a share (D12).
 - **Survey page (§13):** only real people's answers (D9). Nobody sees another person's answer; after answering, a person
-  sees only the share that gave theirs (D93). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
+  sees no count of any kind (D116). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
   answers (D97). No account, name, email or raw IP is kept. `CROWD_SURVEY_ENABLED` is read
   only in `lib/crowdSourced/flags.ts`. Survey questions come only from `crowd_survey_questions`, read only in
   `lib/crowdSourced/server/survey.ts` (D110; seeded from the sheet on 2026-12-11; the sheet is now the build's copy, refreshed only by `crowd-sourced:survey-pull`). Survey
   counts reach rounds only through the build's `--survey` snapshot, never typed into the sheet. The survey's tables are
-  reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; counts go
-  back only with a saved answer (D102). `tests/crowd-survey-contract.test.ts` pins this.
+  reached only from `lib/crowdSourced/server/survey.ts`, and answers are written only by `crowd_survey_answer`; no count
+  goes back to the page (D116); a saved answer gets `{ ok: true, saved: true }`, a quiet refusal a bare `{ ok: true }` (D102). `tests/crowd-survey-contract.test.ts` pins this.
 - **Survey admin and export (S4):** nothing is deleted except a whole question with its answers, permanently (D112), only
   through `crowd_survey_question_delete` (needs the answer count the admin was shown); otherwise the one change is a
   person's `status`, only through `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
@@ -1289,7 +1290,7 @@ sends it to 10 people, asks them to send it on, and so on; it also goes on Reddi
 His choices: D92–D95. Planning's defaults: D96.
 
 **How it works for a visitor.** Open the link → one tap "I'm 18 or older" → a question, a box, Skip → after answering,
-a quick pop and "You and 18 in 100 said that" (or "You're the first to say that"), D98 → next. Questions come in a
+the crowd cheers once and the next question pops in with sparks, no count shown (D116) → next. Questions come in a
 random order for each person (D97), from the open tranche (D100). After 10: a big **Send it to friends** button
 (the phone's own share sheet, or copy link) and "10 more?". The person's link carries their own short code, so the admin
 page can see how far each chain went.
@@ -1693,6 +1694,11 @@ Read first: this doc's Standing rules ("Survey page (§13)"), `components/ask/*`
    routes mocked; never Andrew's :3000), at 390×844 and 289×568: answer, skip, reach 10, Reduce Motion on. Confirm the
    question and box still fit with the keyboard space (`useGameFrame` compact mode) and nothing reads as a count. Record a
    short GIF for the handoff. Product copy check: no new visible words.
+
+**S7.1 as built (2026-12-13)**, where it differs from the steps above: the eight sparks start on the question's edges and
+corners (a 42 px ring from its centre landed inside the words) and are 10 px, not 6 px (6 px barely showed); a quiet
+refusal is `last.kind: "plain"` (pop, no sparks, nothing said); the privacy page's "you see only how many people gave the
+same answer" is deleted (step 2 missed it); no GIF (no tool for it here).
 
 #### S7.2 — The database stops counting (Opus 5.5 / high)
 

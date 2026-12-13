@@ -198,11 +198,6 @@ const config: Config = {
           "100%": { opacity: "0" },
         },
         // The survey page's answer moments (docs/crowd-sourced-plan.md S3; D98, D107). Transform and opacity only.
-        "ask-pop": {
-          "0%": { transform: "scale(0.8)", opacity: "0" },
-          "55%": { transform: "scale(1.1)", opacity: "1" },
-          "100%": { transform: "scale(1)", opacity: "1" },
-        },
         "ask-dot": { "0%": { transform: "scale(0)" }, "60%": { transform: "scale(1.7)" }, "100%": { transform: "scale(1)" } },
         "ask-in": { "0%": { opacity: "0", transform: "translateY(10px)" }, "100%": { opacity: "1", transform: "none" } },
         "ask-fade": { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
@@ -212,6 +207,16 @@ const config: Config = {
           "100%": { transform: "scale(1)", opacity: "1" },
         },
         "ask-ring": { "0%": { transform: "scale(0.3)", opacity: "0.9" }, "100%": { transform: "scale(1.9)", opacity: "0" } },
+        // The next question pops in, with sparks (docs/crowd-sourced-plan.md S7; D116).
+        "ask-q-pop": {
+          "0%": { transform: "scale(0.6)", opacity: "0" },
+          "60%": { transform: "scale(1.08)", opacity: "1" },
+          "100%": { transform: "scale(1)", opacity: "1" },
+        },
+        "ask-spark": {
+          "0%": { transform: "translateY(0) scale(1)", opacity: "1" },
+          "100%": { transform: "translateY(-42px) scale(0.2)", opacity: "0" },
+        },
         "catchphrase-flip": {
           "0%": { transform: "rotateX(90deg)" },
           "100%": { transform: "rotateX(0deg)" },
@@ -241,14 +246,14 @@ const config: Config = {
         "coupon-spark": "coupon-spark 0.6s ease-out forwards",
         "coupon-flash": "coupon-flash 0.5s ease-out forwards",
         "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 7s forwards",
-        "ask-pop": "ask-pop 0.26s ease-out both",
         "catchphrase-flip": "catchphrase-flip 0.28s ease-out both",
-        "ask-pop-big": "ask-pop 0.38s ease-out both",
         "ask-dot": "ask-dot 0.32s ease-out both",
         "ask-in": "ask-in 0.26s ease-out both",
         "ask-fade": "ask-fade 0.2s ease-out both",
         "ask-big": "ask-big 0.5s ease-out both",
         "ask-ring": "ask-ring 0.9s ease-out forwards",
+        "ask-q-pop": "ask-q-pop 0.34s ease-out both",
+        "ask-spark": "ask-spark 0.45s ease-out forwards",
       },
       colors: {
         ht: {

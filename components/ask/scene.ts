@@ -5,13 +5,13 @@ import { SURVEY_THEME } from "@/lib/themeTokens";
 
 const INK = SURVEY_THEME.canvas;
 
-export type MomentKind = "none" | "intro" | "all" | "common" | "rare" | "first" | "skip";
+export type MomentKind = "none" | "intro" | "all" | "cheer" | "skip";
 
 export interface Moment {
   /** Counts up: one per moment, so each plays once. */
   id: number;
   kind: MomentKind;
-  /** How many light up beside you. */
+  /** Kept for the intro: how many figures it lights. */
   count: number;
   ms: number;
   /** Tapped away. */
@@ -22,8 +22,7 @@ const YOU = 87;
 const COLUMNS = 25;
 const ROWS = 4;
 const JUMP_MS = 320;
-
-const ease = (x: number): number => Math.max(0, Math.min(1, x));
+const CHEER_RIPPLE_MS = 300;
 
 interface Spot {
   x: number;
@@ -56,12 +55,15 @@ export const litPeople = (kind: MomentKind, count: number, seed: number): Map<nu
     for (let i = 0; i < ROWS * COLUMNS; i += 1) lit.set(i, (((i * 37) % 100) / 100) * 600);
     return lit;
   }
-  if (kind !== "intro") lit.set(YOU, 0);
-  if (kind === "first") return lit;
+  if (kind === "cheer") {
+    // Everyone, in a ripple out from the middle column.
+    for (let i = 0; i < ROWS * COLUMNS; i += 1) lit.set(i, (Math.abs((i % COLUMNS) - (COLUMNS - 1) / 2) / ((COLUMNS - 1) / 2)) * CHEER_RIPPLE_MS);
+    return lit;
+  }
   const others = Array.from({ length: ROWS * COLUMNS }, (_, i) => i).filter((i) => i !== YOU);
   others.sort((a, b) => ((a * 37 + seed * 17) % 101) - ((b * 37 + seed * 17) % 101));
   const n = Math.max(0, Math.min(others.length, count));
-  const spread = kind === "intro" ? 600 : 260;
+  const spread = 600;
   for (let j = 0; j < n; j += 1) lit.set(others[j], 60 + (j / Math.max(1, n)) * spread);
   return lit;
 };
@@ -89,64 +91,26 @@ export const drawCrowd = (
   const spots = places(w, h);
   const lit = litPeople(kind, moment.count, moment.id);
 
-  if (kind === "rare" && lit.size) {
-    let sum = 0;
-    for (const i of lit.keys()) sum += spots[i].x;
-    const x = sum / lit.size;
-    const strength = settled ? 1 : ease(t / 300);
-    const beam = c.createLinearGradient(0, 0, 0, h);
-    beam.addColorStop(0, `rgba(${INK.beam},${0.34 * strength})`);
-    beam.addColorStop(1, `rgba(${INK.beam},0)`);
-    c.fillStyle = beam;
-    c.beginPath();
-    c.moveTo(x - 6, 0);
-    c.lineTo(x + 6, 0);
-    c.lineTo(x + w * 0.16, h);
-    c.lineTo(x - w * 0.16, h);
-    c.closePath();
-    c.fill();
-  }
-
-  const jumps = kind === "common" || kind === "first" || kind === "all" || kind === "intro";
+  const jumps = kind === "cheer" || kind === "all" || kind === "intro";
   spots.forEach((spot, i) => {
     const delay = lit.get(i);
     let fill: string = INK.figures[i % INK.figures.length];
     let pose: "stand" | "up" | "shrug" = "stand";
     let lift = 0;
-    let alpha = 1;
-    if (kind === "rare" && delay === undefined) alpha = settled ? 0.4 : 1 - 0.6 * ease(t / 300);
     if (kind === "skip" && !settled && t < 650) pose = "shrug";
     if (delay !== undefined) {
       const q = settled ? 1 : (t - delay) / JUMP_MS;
-      if (q >= 0) {
-        fill = i === YOU && kind !== "all" ? INK.you : INK.lit;
-        if (!settled && jumps && q < 1) {
-          const height = i === YOU && kind === "first" ? 16 : kind === "intro" ? 5 : 10;
-          lift = (Math.sin(Math.PI * q) * height * spot.scale) / 1.8;
-          if (kind !== "intro") pose = "up";
-        }
+      const airborne = !settled && jumps && q >= 0 && q < 1;
+      // A cheering figure is lime only while in the air; the resting crowd never looks agreed.
+      if (kind !== "cheer" && q >= 0) fill = INK.lit;
+      if (airborne) {
+        if (kind === "cheer") fill = INK.lit;
+        lift = (Math.sin(Math.PI * q) * (kind === "intro" ? 5 : 10) * spot.scale) / 1.8;
+        if (kind !== "intro") pose = "up";
       }
     }
-    c.globalAlpha = alpha;
     personAt(c, spot.x, spot.y - lift, spot.scale, fill, pose);
-    c.globalAlpha = 1;
   });
-
-  // The first to say it: a burst around you.
-  if (kind === "first" && !settled && t < 700) {
-    const you = spots[YOU];
-    const q = ease(t / 650);
-    const radius = 8 + 46 * (1 - (1 - q) ** 2);
-    for (let j = 0; j < 14; j += 1) {
-      const angle = (j / 14) * Math.PI * 2;
-      c.fillStyle = j % 2 ? INK.lit : INK.cream;
-      c.globalAlpha = 1 - q;
-      c.beginPath();
-      c.arc(you.x + Math.cos(angle) * radius, you.y - (10 * you.scale) / 1.8 + Math.sin(angle) * radius * 0.8, 2.6, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.globalAlpha = 1;
-  }
 };
 
 export interface Flyer {

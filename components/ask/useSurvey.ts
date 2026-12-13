@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Reply, type ServedQuestion, answerRequest, nextRequest, startRequest, wait } from "@/components/ask/api";
 import type { Moment, MomentKind } from "@/components/ask/scene";
-import { type Result, SURVEY_COPY, SURVEY_PAGE as PAGE, hasWords, resultOf, shareLink } from "@/lib/crowdSourced/survey/page";
+import { SURVEY_COPY, SURVEY_PAGE as PAGE, hasWords, shareLink } from "@/lib/crowdSourced/survey/page";
 import { haptic } from "@/lib/haptics";
 import { sharePayload } from "@/lib/nativeShare";
 
@@ -20,8 +20,8 @@ export interface SurveyState {
   index: number;
   marks: Mark[];
   draft: string;
-  /** The last question's result, shown while the next one is asked. */
-  result: (Result & { id: number }) | null;
+  /** How the last question ended, while the next one is asked: it pops in, with sparks after an answer. `plain` is a quiet refusal. */
+  last: { id: number; kind: "answer" | "skip" | "plain" } | null;
   /** On the end screen: the milestone reached on the sitting's last answer. */
   reached: number | null;
   busy: boolean;
@@ -39,7 +39,7 @@ const INITIAL: SurveyState = {
   index: 0,
   marks: [],
   draft: "",
-  result: null,
+  last: null,
   reached: null,
   busy: false,
   failed: null,
@@ -81,7 +81,7 @@ export const useSurvey = () => {
     person.current.sitting = reply.body.sitting ?? "";
     person.current.answered = reply.body.answered ?? 0;
     clock.current.served = Date.now();
-    const fresh = { index: 0, marks: questions.map((): Mark => ""), draft: "", result: null, reached: null, failed: null, burst: null };
+    const fresh = { index: 0, marks: questions.map((): Mark => ""), draft: "", last: null, reached: null, failed: null, burst: null };
     patch(questions.length
       ? { ...fresh, screen: "question", questions, moment: moment("none", 0, 0) }
       : { ...fresh, screen: "done", questions, moment: moment("all", 0, 0) });
@@ -125,28 +125,25 @@ export const useSurvey = () => {
   };
 
   /** The question is saved: its moment, then the next question or the end of the sitting. */
-  const advance = (reply: Reply, text: string, skip: boolean): void => {
-    const { same, total } = reply.body;
-    const result: Result = skip || reply.body.skipped
-      ? { kind: "skip" }
-      : typeof same === "number" && typeof total === "number" ? resultOf(text, same, total) : { kind: "plain", text };
-    const counted = result.kind === "common" || result.kind === "rare" || result.kind === "first";
+  const advance = (reply: Reply, skip: boolean): void => {
+    const skipped = skip || reply.body.skipped === true;
+    const counted = !skipped && reply.body.saved === true;
     if (counted) person.current.answered += 1;
     const reached = counted && PAGE.milestones.includes(person.current.answered) ? person.current.answered : null;
 
     const { index, questions } = now.current;
     const marks = [...now.current.marks];
-    marks[index] = result.kind === "skip" ? "s" : "a";
+    marks[index] = skipped ? "s" : "a";
 
     if (index + 1 >= questions.length) {
       haptic("success");
       const everyone = moment("all", 0, PAGE.endCrowdMs);
-      patch({ screen: "end", marks, draft: "", result: null, reached, moment: everyone, burst: { kind: "ten", id: everyone.id } });
+      patch({ screen: "end", marks, draft: "", last: null, reached, moment: everyone, burst: { kind: "ten", id: everyone.id } });
       return;
     }
-    const played = moment(result.kind === "plain" ? "none" : result.kind, "count" in result ? result.count : 0);
+    const played = moment(skipped ? "skip" : counted ? "cheer" : "none");
     patch({
-      index: index + 1, marks, draft: "", result: { ...result, id: played.id }, moment: played,
+      index: index + 1, marks, draft: "", last: { id: played.id, kind: skipped ? "skip" : counted ? "answer" : "plain" }, moment: played,
       burst: reached ? { kind: "milestone", id: played.id, n: reached } : null,
     });
   };
@@ -167,12 +164,12 @@ export const useSurvey = () => {
       const { code } = reply.body;
       if (reply.status === 200 && reply.body.ok) {
         clock.current.sent = Date.now();
-        advance(reply, text, skip);
+        advance(reply, skip);
       } else if (reply.status === 401) {
         await join();
       } else if (code === "unknown_question" && index + 1 < questions.length) {
         // Switched off or deleted while it was on screen: on to the next one of this sitting, like a skip.
-        advance(reply, text, true);
+        advance(reply, true);
       } else if (code === "stale" || code === "unknown_question") {
         // The sitting ran out (a day old), or nothing is left of it: fresh questions.
         await more();

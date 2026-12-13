@@ -212,7 +212,7 @@ describe("limits by address", () => {
     const b = await newPerson({}, OTHER_ADDRESS);
     spend("crowdSurveyAnswerIpDay", 1_999);
     await tick(2000);
-    expect((await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "Last one")).body).toMatchObject({ ok: true, total: 1 });
+    expect((await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "Last one")).body).toEqual({ ok: true, saved: true });
     await tick(2000);
     const limited = { status: 429, body: { ok: false, code: "limited" } };
     expect(await answer(a.cookie, a.served.sitting, a.served.questions[1].id, "Too many")).toEqual(limited);
@@ -232,7 +232,7 @@ describe("limits by address", () => {
     expect((await answer(a.cookie, a.served.sitting, "cs-99999", "Hi")).body).toEqual({ ok: false, code: "unknown_question" });
     expect((await answer(a.cookie, "nonsense", first.id, "Hi")).body).toEqual({ ok: false, code: "stale" });
     await answer(a.cookie, a.served.sitting, first.id, "Hi", { website: "x" });
-    expect(await answer(a.cookie, a.served.sitting, first.id, "Real")).toMatchObject({ status: 200, body: { ok: true, total: 1 } });
+    expect(await answer(a.cookie, a.served.sitting, first.id, "Real")).toEqual({ status: 200, body: { ok: true, saved: true } });
   });
 
   it("makes at most 60 new people a day from one address", async () => {
@@ -247,16 +247,16 @@ describe("limits by address", () => {
 });
 
 describe("answer", () => {
-  it("saves it and says only how many gave the same answer, of how many", async () => {
+  it("saves it and says only that it saved (D116)", async () => {
     const a = await newPerson();
     await tick(2000);
-    expect(await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "  Beer  ")).toEqual({ status: 200, body: { ok: true, same: 1, total: 1 } });
+    expect(await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "  Beer  ")).toEqual({ status: 200, body: { ok: true, saved: true } });
     const stored = await rows<{ answer: string; normalized: string; flagged: boolean }>("select answer, normalized, flagged from crowd_survey_answers");
     expect(stored).toEqual([{ answer: "Beer", normalized: "beer", flagged: false }]);
     expect(await rows("select people from crowd_survey_progress")).toEqual([{ people: 1 }]);
   });
 
-  it("counts others who gave the same answer, and never sends theirs", async () => {
+  it("never sends a count or anyone's answer, however many gave the same", async () => {
     const a = await newPerson();
     const id = a.served.questions[0].id;
     // Two people who answered before, straight through the SQL.
@@ -269,11 +269,11 @@ describe("answer", () => {
       });
     }
     await tick(2000);
-    expect(await answer(a.cookie, a.served.sitting, id, "Beers")).toEqual({ status: 200, body: { ok: true, same: 2, total: 3 } });
+    expect(await answer(a.cookie, a.served.sitting, id, "Beers")).toEqual({ status: 200, body: { ok: true, saved: true } });
     // A repeat answers for the first answer: nothing changes, and no text comes back.
     await tick(2000);
     const repeat = await answer(a.cookie, a.served.sitting, id, "Wine");
-    expect(repeat).toEqual({ status: 200, body: { ok: true, same: 2, total: 3 } });
+    expect(repeat).toEqual({ status: 200, body: { ok: true, saved: true } });
     expect(await rows("select people from crowd_survey_progress")).toEqual([{ people: 3 }]);
   });
 
@@ -281,11 +281,11 @@ describe("answer", () => {
     const a = await newPerson();
     await tick(2000);
     const result = await answer(a.cookie, a.served.sitting, a.served.questions[0].id, "porn");
-    expect(result.body).toEqual({ ok: true, same: 1, total: 1 });
+    expect(result.body).toEqual({ ok: true, saved: true });
     expect(await rows("select flagged from crowd_survey_answers")).toEqual([{ flagged: true }]);
   });
 
-  it("a repeat changes nothing and gives the first answer's counts", async () => {
+  it("a repeat changes nothing and replies as the first did", async () => {
     const a = await newPerson();
     const id = a.served.questions[0].id;
     await tick(2000);

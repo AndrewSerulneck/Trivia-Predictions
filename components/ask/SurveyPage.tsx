@@ -7,10 +7,10 @@ import { Share } from "lucide-react";
 import { useSyncExternalStore, type FormEvent } from "react";
 import { BurstOverlay } from "@/components/ask/BurstOverlay";
 import { CrowdPanel } from "@/components/ask/CrowdPanel";
-import { ResultLine } from "@/components/ask/ResultLine";
+import { QuestionSparks } from "@/components/ask/QuestionSparks";
 import { type Survey, type SurveyState, useSurvey } from "@/components/ask/useSurvey";
 import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
-import { SURVEY_COPY as COPY, hasWords, resultSentence } from "@/lib/crowdSourced/survey/page";
+import { SURVEY_COPY as COPY, hasWords } from "@/lib/crowdSourced/survey/page";
 import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 import { SURVEY_THEME as THEME } from "@/lib/themeTokens";
 
@@ -34,11 +34,6 @@ const BODY = `text-[clamp(15px,4.4vw,17px)] font-semibold leading-snug ${THEME.m
 /** The screens that aren't a question: the words sit at the bottom, under a tall crowd. */
 const BOTTOM = `flex grow flex-col justify-end ${GAP}`;
 
-const crowdLabel = ({ screen, result }: SurveyState): string => {
-  if (screen !== "question" || !result || result.kind === "skip" || result.kind === "plain") return "A crowd of 100 people";
-  return `${resultSentence(result)}. Tap to skip.`;
-};
-
 const couldNotSave = ({ failed }: SurveyState): boolean => failed === "answer" || failed === "skip";
 
 const Dots = ({ marks, index }: Pick<SurveyState, "marks" | "index">) => (
@@ -57,23 +52,28 @@ const Dots = ({ marks, index }: Pick<SurveyState, "marks" | "index">) => (
   </div>
 );
 
-const Question = ({ survey, compact }: { survey: Survey; compact: boolean }) => {
+const Question = ({ survey, compact, reduce }: { survey: Survey; compact: boolean; reduce: boolean }) => {
   const { state } = survey;
   const question = state.questions[state.index];
   const failed = couldNotSave(state);
   const ready = failed || hasWords(state.draft);
+  // The first question of a sitting slides in; each one after an answer or a skip pops, with sparks after an answer.
+  const entrance = state.last ? "motion-safe:animate-ask-q-pop" : "motion-safe:animate-ask-in";
   const submit = (event: FormEvent) => {
     event.preventDefault();
     survey.submit();
   };
   return (
     <form onSubmit={submit} className={`flex shrink-0 flex-col ${GAP} ${compact ? "" : "grow"}`}>
-      <h1
-        key={question.id}
-        className="text-pretty text-[clamp(21px,6.7vw,26px)] font-black leading-tight tracking-tight motion-safe:animate-ask-in motion-reduce:animate-ask-fade"
-      >
-        {question.question}
-      </h1>
+      <div className="relative shrink-0">
+        <h1
+          key={question.id}
+          className={`text-pretty text-[clamp(21px,6.7vw,26px)] font-black leading-tight tracking-tight ${entrance} motion-reduce:animate-ask-fade`}
+        >
+          {question.question}
+        </h1>
+        {state.last?.kind === "answer" && !reduce ? <QuestionSparks key={state.last.id} /> : null}
+      </div>
       <input
         aria-label={COPY.placeholder}
         placeholder={COPY.placeholder}
@@ -133,7 +133,6 @@ export const SurveyPage = () => {
   const reduce = useReducedMotion();
   const { state } = survey;
   const asking = state.screen === "question";
-  const failed = couldNotSave(state);
   // While a question is on screen the crowd is what gives way: the question, the box and the buttons always fit.
   const height = asking
     ? compact ? "!min-h-0 shrink grow basis-0" : "!min-h-0 shrink basis-[calc(var(--cs-height,100dvh)*0.24)]"
@@ -146,28 +145,15 @@ export const SurveyPage = () => {
           className={`mx-auto flex w-full max-w-md flex-col px-[clamp(14px,5.1vw,20px)] ${asking ? "h-full" : "min-h-full"} ${compact ? "gap-1.5 py-1" : `pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),20px)] ${GAP}`}`}
         >
           {asking ? <Dots marks={state.marks} index={state.index} /> : null}
-          <CrowdPanel moment={state.moment} reduce={reduce} label={crowdLabel(state)} className={height} onTap={survey.skipMoment}>
-            {asking && state.result?.kind === "first" ? (
-              <span
-                key={state.result.id}
-                className={`absolute inset-x-0 text-center font-black tracking-tight ${compact ? "top-0 text-[22px]" : "top-3.5 text-[clamp(29px,9.2vw,36px)]"} motion-safe:animate-ask-pop-big motion-reduce:animate-ask-fade ${THEME.accent}`}
-              >
-                {COPY.firstBurst}
-              </span>
-            ) : null}
-          </CrowdPanel>
+          <CrowdPanel moment={state.moment} reduce={reduce} label="A crowd of 100 people" className={height} onTap={survey.skipMoment} />
 
           {asking ? (
             <>
-              {/* A short screen with the error showing: the last result makes way for the button. */}
-              <div className={`shrink-0 flex-col items-center justify-center text-center ${compact && failed ? "hidden" : "flex"} ${compact ? "min-h-[40px]" : "min-h-[58px]"}`}>
-                {/* Said once, whole; the number counting up is for the eyes. */}
-                <p role="status" className="sr-only">
-                  {state.result ? resultSentence(state.result) : ""}
-                </p>
-                {state.result ? <ResultLine key={state.result.id} result={state.result} still={reduce || state.moment.done} /> : null}
-              </div>
-              <Question survey={survey} compact={compact} />
+              {/* For screen readers only: nothing about the answer is shown (D116). */}
+              <p role="status" className="sr-only">
+                {state.last?.kind === "answer" ? COPY.saved : state.last?.kind === "skip" ? COPY.skipped : ""}
+              </p>
+              <Question survey={survey} compact={compact} reduce={reduce} />
             </>
           ) : null}
 
