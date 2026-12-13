@@ -1,6 +1,7 @@
 # Hightop Challenge TV: remote control (screen picker, game reminders, change venue)
 
-**Status (2026-12-13):** plan written, nothing built. Next: Phase 1 (mockups) and, in parallel, Phase 3 (native
+**Status (2026-12-13):** plan written and revised (100 m nearby list, any button opens the menu, D13–D15 test
+loops), nothing built. Next: Phase 1 (mockups) and, in parallel, Phase 3 (native
 shells). Branch: `feat/tv-remote-control` (plan commit only, not pushed).
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
@@ -12,8 +13,8 @@ D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-prega
 Today a TV running the Hightop Challenge TV app shows whatever the automatic rotation picks. Nobody at the bar can
 change it except through the hidden ☰ button → Change venue. After this plan:
 
-- **Press OK on the remote** (or in the Amazon Fire TV phone app, which works as the same remote) and a menu
-  slides up. Pick what this TV shows: **Auto** (today's rotation), **Live Trivia**, **Pick 'Em**, **Leaderboard**,
+- **Press any button on the remote** (OK, ☰ or an arrow; the Amazon Fire TV phone app works as the same remote)
+  and a menu slides up. **Change venue** is always on it, so a salesperson finds it without being told. Pick what this TV shows: **Auto** (today's rotation), **Live Trivia**, **Pick 'Em**, **Leaderboard**,
   **Prizes**, **Category Blitz** or **Catchphrase**. Each TV remembers its own choice, so one TV in a row of sports
   TVs can stay on Pick 'Em all day.
 - **Live Trivia is never missed.** A TV set to another screen gets a smooth pop-up 60 and 30 minutes before a
@@ -24,6 +25,10 @@ change it except through the hidden ☰ button → Change venue. After this plan
 - **Sales:** a salesperson signed in on their phone scans the TV's QR and taps the prospect's bar from a list of
   venues near them. No typing on the TV.
 - **Cost:** no new scheduled jobs, no extra requests per TV.
+
+- **Testing while it's built:** tweak screens in Chrome on the Mac with the keyboard as the remote (D14), or on a
+  Fire TV with the phone app showing your Mac's latest code within seconds (D15). The Amazon Fire TV phone app
+  can't control a Mac: it only finds Fire TV devices.
 
 What you'll do: review mockups (Phase 2), and test on a real TV with the remote and the phone app (Phase 11). Store
 releases of the TV app happen automatically (Phase 3).
@@ -40,18 +45,21 @@ releases of the TV app happen automatically (Phase 3).
 | D6 | **The menu is a website screen** (fire-tv D5), shown only inside the TV app (`isTvAppUserAgent` in `lib/tvApp.ts`), and only on a shell new enough to pass Back and ☰ to the page (D7). The Display URL in Silk is unchanged. | Planner. Reason: one menu for Fire OS and Vega, changed without a store review. |
 | D7 | **The shells pass Back and ☰ to the page first.** Today Back on the display exits the app and ☰ opens a native dialog. New shells (Fire OS 1.1.0, Vega 1.1.0) ask the page first; a page that doesn't answer gets today's behaviour, so old and new site versions both work. | Planner. Reason: Back must close the menu, not quit the app. |
 | D8 | **Change venue offers three ways:** venues this TV has used (up to 5, kept on the TV, one press each), typing the display code (the TV shows the venue name to confirm), and the phone QR. **No venue-name search on the TV.** | Planner. Reason: typing names with a remote is slow, and a public TV listing every venue would expose the whole venue list. |
-| D9 | **Sales nearby list lives on the phone.** A phone signed in to `/admin` that scans the TV's QR sees venues within 1 km of the phone, including hidden ones (prospects), and connects one. The TV still gets a venue id only (fire-tv D9). A Fire TV can't know where it is, so the phone's location is used. | Planner, from Andrew's "scan for nearby venues" idea. |
+| D9 | **Sales nearby list lives on the phone.** A phone signed in to `/admin` that scans the TV's QR sees venues within **100 m** of the phone, including hidden ones (prospects), and connects one. The TV still gets a venue id only (fire-tv D9). A Fire TV can't know where it is, so the phone's location is used. If the bar isn't listed (indoor GPS can be 20–50 m off, or the venue's pin is off), the salesperson types the display code. | Planner, from Andrew's "scan for nearby venues" idea; radius 100 m by Andrew, 2026-12-13 ("1km is much too large"). |
 | D10 | **Precedence still lives only in `selectVenueScreenState`.** The TV's choice is one more input (`view`), never a second rule set in the client. | Planner. Reason: existing standing rule. |
 | D11 | **A set screen with nothing to show falls back to Auto** until it has something (for example Live Trivia with no game scheduled). The screen is never blank. | Planner. Phase 1 mockups show it; Andrew can change it in Phase 2. |
 | D12 | **Squares and Bracket are not in the menu** while they stay off every display (fire-tv D21 / R2b). | Planner, from fire-tv D21. |
+| D13 | **Any button opens the menu** (OK, ☰, any arrow) when it's closed; Back still leaves the app from the display, as every Fire TV app does. **Change venue** is a fixed item on the menu, one move below the screen tiles. The "OK · Menu" hint still shows for 5 s after the display opens and after a venue change. Sales path: any button → Change venue → scan the QR → tap the bar. | Planner, from Andrew's question "Will my sales people know how to navigate to the change venue button?" (2026-12-13). Reason: people press whatever button they see first; the hint is gone by the time a salesperson walks up. |
+| D14 | **Keyboard test mode in Chrome, development builds only.** `localhost:3000/tv/<venue>?tvtest=1` acts as a 1.1.0 TV app: arrows and Enter are the remote, Escape is Back, M is ☰. Off in production builds, so the website never shows the menu outside the TV app (D6). | Planner, from Andrew's request to test and tweak on the Mac (2026-12-13). Reason: the Fire TV phone app pairs only with Fire TV devices, so it can't drive the Mac; the keyboard sends the same key events the TV page receives. |
+| D15 | **Real-remote dev loop:** a debug Fire OS build that loads the Mac's dev server (`-PtvStartUrl`, already in `native-tv/app/build.gradle.kts`), installed on a Fire TV over Wi-Fi with `adb`. The phone app or remote drives it and each saved change shows after a reload. Optional: mirror the Fire TV onto the Mac with `scrcpy` (free). | Planner, same request. Reason: the feel of the real remote and focus ring can only be judged on a Fire TV. |
 
 ## Phases, model and effort
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
-| 1 | Mockups: menu, screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Not started |
+| 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Not started |
 | 2 | Mockup review | Andrew | none | His call | Waiting on 1 |
-| 3 | Native shells pass Back and ☰ to the page; release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Not started (can run now, parallel to 1) |
+| 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Not started (can run now, parallel to 1) |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started |
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 2, 3, 4 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Waiting on 5 |
@@ -110,7 +118,7 @@ One HTML file, `docs/tv-remote-control-plan_PHASE_1_MOCKUPS.src.html`, 1920×108
 1. Display with the "OK · Menu" hint (shown 5 s after the display opens and after a venue change; nothing else).
 2. Menu open: a row of screen tiles (Auto, Live Trivia, Pick 'Em, Leaderboard, Prizes, Category Blitz,
    Catchphrase), the current one marked, focus ring on one; below them **Change venue** and **Reload**. Venue name
-   small at the top. Minimal copy (CLAUDE.md).
+   small at the top. Minimal copy (CLAUDE.md). Change venue must read as a clear button a first-timer finds (D13).
 3. Change venue panel: recent venues (up to 5) as buttons, then "Option 1 · Scan with your phone" / "Option 2 · Type
    your display code" as on the Connect screen (fire-tv D10), and the typed-code confirm ("Connect to <venue>?").
 4. Live Trivia reminder pop-up at 60 / 30 minutes: "Live Trivia · 8:00 PM", countdown, "OK · Show now". Describe the
@@ -144,7 +152,14 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
    `BUILD_NUMBER`. The UA token carries the version; Phase 5 shows the web menu only when it's ≥ 1.1.0
    (`readTvAppVersion` style helper in `lib/tvApp.ts`).
 5. Test against the live site (no hooks yet → today's behaviour) and against a local page that defines the hooks.
-6. Release per CLAUDE.md "Native app releases": `npm run fire-tv:release`; the Vega release script and runbook named
+6. **Dev loop (D15):** add `npm run fire-tv:dev [<fire-tv-ip>]`: finds the Mac's Wi-Fi address, builds the debug
+   APK with `-PtvStartUrl=http://<mac-ip>:3000/tv-app`, `adb connect <fire-tv-ip>:5555`, installs it. `adb` is in
+   `~/Library/Android/sdk/platform-tools/` (not on PATH). Andrew turns on Fire TV Settings → My Fire TV → Developer
+   options → ADB debugging once. Check whether `next.config` needs the Mac's address in `allowedDevOrigins` for the
+   dev server to answer the TV; don't change `proxy.ts`. Write a short how-to (including optional `brew install
+   scrcpy` to mirror the TV on the Mac) in the Phase 3 handoff and in `native-tv/README.md` if it exists. The debug
+   build never goes to a store. Vega: its Virtual Device on the Mac is enough; no phone-app loop.
+7. Release per CLAUDE.md "Native app releases": `npm run fire-tv:release`; the Vega release script and runbook named
    in `docs/fire-tv-app-plan.md` Phase 14.1. Record versions submitted in the handoff.
 
 ### Phase 4 — Engine (Opus 5.5 / high)
@@ -168,7 +183,7 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 ### Phase 5 — Menu overlay and screen picker (Sonnet 5.5 / high)
 
 1. In `VenueScreenClient`, only when the TV app shell is ≥ 1.1.0 (D6): register `window.HightopTvRemote`. OK
-   (Enter) or ☰ opens the menu; Back or ☰ closes it; arrows move focus; OK picks. Focus ring and border rules as
+   (Enter), ☰ or any arrow opens the menu (D13); Back or ☰ closes it; arrows move focus; OK picks. Focus ring and border rules as
    `TvConnectScreen`. The menu closes itself after 20 s untouched.
 2. The choice saves to localStorage through new helpers in `lib/tvApp.ts` (`readTvView` / `rememberTvView`) and is
    sent as `&view=` on every poll; changing it polls at once.
@@ -176,8 +191,11 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
    slide.
 4. The "OK · Menu" hint (Phase 1 frame 1). No stinger replay on a menu action (display-hype standing rules).
 5. Reload in the menu reloads the page; Change venue opens Phase 7's panel (until then, today's `?change=1` route).
-6. Tests: keyboard-driven component tests for open, move, pick, Back, timeout; old shell (< 1.1.0) and Silk show no
-   menu.
+6. Keyboard test mode (D14): `?tvtest=1` honoured only when `process.env.NODE_ENV !== "production"`; it fakes a
+   1.1.0 shell for the menu check and maps Escape → `HightopTvRemote.back()`, M → `menu()`. Read only through
+   `lib/tvApp.ts`.
+7. Tests: keyboard-driven component tests for open (each key), move, pick, Back, timeout; old shell (< 1.1.0) and
+   Silk show no menu; `?tvtest=1` does nothing in a production build.
 
 ### Phase 6 — Reminders and auto-switch (Sonnet 5.5 / high)
 
@@ -201,13 +219,13 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 ### Phase 8 — Sales: nearby venues on the phone (Opus 5.5 / high)
 
 1. On `app/owner/display/connect/page.tsx` (opened by the TV's QR): if the phone has a valid admin session
-   (`lib/adminSession.ts`), show "Nearby" first: the phone's location (asked only on tap), then venues within 1 km
+   (`lib/adminSession.ts`), show "Nearby" first: the phone's location (asked only on tap), then venues within 100 m
    (D9), hidden ones included, nearest first, max 10.
 2. New `POST /api/admin/tv-app/connect` (admin session, rate-limited) calls a new `claimTvPairingAsAdmin` in
    `lib/tvConnect.ts`: same unexpired, unclaimed checks, no ownership check. The TV still gets a venue id only.
 3. AZ1 / fire-tv D40 still holds: nothing reached from the QR offers signup, pricing or billing.
 4. A partner (non-admin) sees today's page unchanged.
-5. Tests: admin vs owner vs signed-out; expired code; a venue 1.1 km away excluded; no signup link (extend the AZ1
+5. Tests: admin vs owner vs signed-out; expired code; a venue 110 m away excluded, 90 m included; no signup link (extend the AZ1
    contract test).
 
 ### Phase 9 — Code review (Opus 5.5 / high)
@@ -223,7 +241,8 @@ Update the Status line and memory.
 ### Phase 11 — Real-TV check (Andrew + Sonnet 5.5 / medium)
 
 On a Fire TV with the 1.1.0 store build, with the remote and then the Amazon Fire TV phone app: open the menu, pick
-each screen, Back closes the menu and doesn't exit, ☰ opens it, change venue three ways, a scheduled Live Trivia
+each screen, Back closes the menu and doesn't exit, every button opens the menu, a person who hasn't seen it finds
+Change venue without help, ☰ opens it, change venue three ways, a scheduled Live Trivia
 test game (60 / 30 reminders and the 15-minute switch, return after final), a Category Blitz pop-up, a salesperson
 QR with Nearby. Then the same core steps on Vega. Add the list to `docs/tv-display-physical-device-checklist.md` as a
 new section.
@@ -235,6 +254,8 @@ to Andrew.
 
 ## Andrew's steps
 
+- **Any time after Phase 3:** to see work on a real TV, turn on ADB debugging on a Fire TV once (Settings → My Fire
+  TV → Developer options), keep `npm run dev` running, and ask the agent to run `npm run fire-tv:dev`.
 - **Phase 2:** open the mockups file the Phase 1 handoff names; pick or change each frame.
 - **Phase 11:** update the Hightop Challenge TV app on a Fire TV (it updates itself once Amazon approves 1.1.0), then
   follow the checklist with the remote and with the Amazon Fire TV app on your phone.
@@ -246,4 +267,6 @@ to Andrew.
 - The TV's chosen screen is an input to `selectVenueScreenState`; no precedence logic in the client.
 - A TV set to any screen still shows Live Trivia from 15 minutes before a scheduled game until its final standings.
 - The chosen screen and recent venues live on the TV; a connection still grants a venue id only.
-- No venue list or search on the TV; the nearby list exists only on a phone with an admin session.
+- No venue list or search on the TV; the nearby list exists only on a phone with an admin session, within 100 m.
+- Change venue is always on the menu, and any button opens the menu.
+- `?tvtest=1` works only in development builds; the debug TV build never goes to a store.
