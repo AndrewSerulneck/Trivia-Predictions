@@ -177,7 +177,7 @@ export const openPublishPr = async (baseSha: string, changes: PublishChange[], s
       body: [
         summary,
         "",
-        "Append-only (D10): existing entries are unchanged; new entries are added at the end of each file.",
+        "Append-only (D10): new entries are added at the end of each file; an existing entry changes only by accepted answers two checks agreed on (Phase 13).",
         "Kept in Admin → Quick Review (Live). Merging runs Sync Live Trivia (check, then import).",
         "",
         recordComment(record),

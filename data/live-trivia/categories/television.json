@@ -162,6 +162,10 @@
       "slug": "seinfeld-festivus-holiday-date",
       "question": "On Seinfeld, on what specific calendar date in December does Frank Costanza's alternative holiday \"Festivus\" officially take place?",
       "answer": "December 23",
+      "acceptableAnswers": [
+        "Twenty-third",
+        "December twenty-third"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -194,6 +198,10 @@
       "slug": "friends-smelly-cat-singer",
       "question": "Which main character on Friends routinely performs the acoustic song \"Smelly Cat\" at Central Perk?",
       "answer": "Phoebe",
+      "acceptableAnswers": [
+        "Buffay",
+        "Phoebe Buffay"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "sitcoms-comedy"
@@ -278,6 +286,9 @@
       "slug": "seinfeld-puddy-favorite-nj-sports-team",
       "question": "On Seinfeld, Elaine's on-again, off-again boyfriend David Puddy is an incredibly intense sports fan who famously paints his face to support which NHL hockey team?",
       "answer": "New Jersey Devils",
+      "acceptableAnswers": [
+        "NJ Devils"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -307,17 +318,12 @@
       "subcategory": "sitcoms-comedy"
     },
     {
-      "slug": "friends-monica-geller-middle-name",
-      "question": "On Friends, while Chandler's middle name is Muriel, what is Monica Geller's middle name, which is briefly revealed during the show?",
-      "answer": "E.M.",
-      "category": "Television",
-      "difficulty": "hard",
-      "subcategory": "sitcoms-comedy"
-    },
-    {
       "slug": "seinfeld-newman-usps-profession",
       "question": "On Seinfeld, Jerry's sinister apartment building nemesis, Newman, works for which United States federal government agency?",
       "answer": "United States Postal Service",
+      "acceptableAnswers": [
+        "USPS"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "sitcoms-comedy"
@@ -394,6 +400,9 @@
       "slug": "vanderpump-rules-hiatus",
       "question": "Following the aftermath of 'Scandoval' on Vanderpump Rules, which reality show announced a filming hiatus in mid-2024?",
       "answer": "Vanderpump Rules",
+      "acceptableAnswers": [
+        "VPR"
+      ],
       "answer_format": "write_in",
       "category": "Television",
       "difficulty": "medium",
@@ -403,6 +412,9 @@
       "slug": "abbott-elementary-philadelphia-setting",
       "question": "The mockumentary sitcom Abbott Elementary centers on the dedicated teachers working at an underfunded public school located in which major U.S. city?",
       "answer": "Philadelphia",
+      "acceptableAnswers": [
+        "Philly"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "snl-late-night-recent"
@@ -411,6 +423,9 @@
       "slug": "superstore-cloud-nine-store-number",
       "question": "The retail comedy Superstore tracks the eccentric employees working at the fictional Cloud 9 big-box store located in which Midwestern city?",
       "answer": "St. Louis",
+      "acceptableAnswers": [
+        "Saint Louis"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "sitcoms-comedy"
@@ -443,6 +458,9 @@
       "slug": "fleabag-hot-priest-drink",
       "question": "In Season 2 of Fleabag, the titular character bonds with the \"Hot Priest\" over canned gin and tonics from which upscale British supermarket chain?",
       "answer": "Marks & Spencer",
+      "acceptableAnswers": [
+        "M&S"
+      ],
       "category": "Television",
       "difficulty": "hard",
       "subcategory": "drama-cable"
@@ -603,14 +621,6 @@
       "subcategory": "sitcoms-comedy"
     },
     {
-      "slug": "modern-family-claire-dunphy-college-boyfriend",
-      "question": "On Modern Family, before marrying Phil, Claire Dunphy had a serious, wild college relationship with a man who later becomes a wealthy professor and returns in multiple episodes. What is his name?",
-      "answer": "Professor Ronnie LaFontaine",
-      "category": "Television",
-      "difficulty": "hard",
-      "subcategory": "sitcoms-comedy"
-    },
-    {
       "slug": "the-simpsons-homer-bar-hangout",
       "question": "On The Simpsons, what is the name of the dingy Springfield tavern where Homer Simpson routinely drinks Duff Beer with his friends?",
       "answer": "Moe's Tavern",
@@ -686,22 +696,6 @@
       "subcategory": "sitcoms-comedy"
     },
     {
-      "slug": "arrested-development-lucille-bluth-private-investigator",
-      "question": "On Arrested Development, Lucille Bluth hires a slick, smooth-talking private investigator played by Martin Short to spy on her family, though he operates entirely from a small motorized wheelchair. What is his name?",
-      "answer": "Uncle Jack",
-      "category": "Television",
-      "difficulty": "hard",
-      "subcategory": "sitcoms-comedy"
-    },
-    {
-      "slug": "arrested-development-george-michael-fake-girlfriend",
-      "question": "On Arrested Development, to prove his maturity, George Michael fabricates a completely fictional girlfriend supposedly living in Canada. What is the hilarious name he invents for her?",
-      "answer": "Ann Hog",
-      "category": "Television",
-      "difficulty": "hard",
-      "subcategory": "sitcoms-comedy"
-    },
-    {
       "slug": "always-sunny-charlie-kelly-favorite-food",
       "question": "On It's Always Sunny in Philadelphia, Charlie Kelly frequently mentions his absolute favorite food, which he insists on eating raw or boiling with jellybeans. What is this food item?",
       "answer": "Milk steak",
@@ -745,14 +739,6 @@
       "subcategory": "drama-cable"
     },
     {
-      "slug": "i-love-lucy-ethel-mertz-middle-name",
-      "question": "On I Love Lucy, while Fred Mertz's middle name is Hobart, what is his wife Ethel's middle name, which is used to mock her in a few episodes?",
-      "answer": "Roberta",
-      "category": "Television",
-      "difficulty": "hard",
-      "subcategory": "drama-cable"
-    },
-    {
       "slug": "new-girl-winston-bishop-beloved-cat",
       "question": "On New Girl, Winston Bishop forms an incredibly intense, borderline-unhealthy emotional bond with a pet cat he takes custody of. What is the cat's name?",
       "answer": "Ferguson",
@@ -791,6 +777,9 @@
       "slug": "happy-endings-max-blum-college-fraternity",
       "question": "On Happy Endings, Max Blum breaks typical TV tropes by being a messy, sports-loving, un-stereotypical gay man. At which major university did he and Dave row crew and join a fraternity?",
       "answer": "University of Illinois",
+      "acceptableAnswers": [
+        "UIUC"
+      ],
       "category": "Television",
       "difficulty": "hard",
       "subcategory": "sitcoms-comedy"
@@ -874,6 +863,9 @@
       "slug": "hey-arnold-helga-pataki-secret-shrine",
       "question": "In Hey Arnold, Helga Pataki keeps a massive, hidden love shrine dedicated to Arnold in the back of her bedroom closet. What is it made of?",
       "answer": "Chewed bubblegum",
+      "acceptableAnswers": [
+        "Gum"
+      ],
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "animated-series"
@@ -906,6 +898,10 @@
       "slug": "scooby-doo-velma-dinkley-lost-item",
       "question": "Whenever the Scooby-Doo gang gets ambushed or knocked down by a monster, Velma Dinkley routinely crawls along the floor blindly searching for what specific item?",
       "answer": "Her glasses",
+      "acceptableAnswers": [
+        "Eyeglasses",
+        "Spectacles"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "drama-cable"
@@ -938,6 +934,9 @@
       "slug": "simpsons-homer-favorite-snack",
       "question": "On The Simpsons, what pink-frosted, sprinkled bakery item is Homer Simpson's absolute favorite food?",
       "answer": "Donuts",
+      "acceptableAnswers": [
+        "Doughnut"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -978,6 +977,9 @@
       "slug": "bobs-burgers-louise-hat-animal",
       "question": "On Bob's Burgers, Louise Belcher is never seen without her signature pink headgear, which features the ears of what animal?",
       "answer": "Rabbit",
+      "acceptableAnswers": [
+        "Bunny"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -994,6 +996,9 @@
       "slug": "fairly-oddparents-timmy-fairy-godparents",
       "question": "In The Fairly OddParents, Timmy Turner's two primary floating fairy godparents are named Wanda and what?",
       "answer": "Cosmo",
+      "acceptableAnswers": [
+        "Cosmo Cosma"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "drama-cable"
@@ -1002,6 +1007,9 @@
       "slug": "tmnt-michelangelo-signature-weapon",
       "question": "In Teenage Mutant Ninja Turtles, which specific martial arts weapon consisting of two sticks connected by a short chain is wielded by Michelangelo?",
       "answer": "Nunchucks",
+      "acceptableAnswers": [
+        "Nunchaku"
+      ],
       "category": "Television",
       "difficulty": "easy",
       "subcategory": "animated-series"
@@ -1063,7 +1071,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Korea"
+        "Korea",
+        "ROK"
       ],
       "subcategory": "snl-late-night-recent"
     },
@@ -1163,7 +1172,8 @@
       "acceptableAnswers": [
         "Sterling Cooper",
         "Sterling Cooper Advertising",
-        "Sterling Cooper Advertising Agency"
+        "Sterling Cooper Advertising Agency",
+        "SC"
       ],
       "subcategory": "drama-cable"
     },
@@ -1235,7 +1245,7 @@
     },
     {
       "slug": "schitts-creek-motel",
-      "question": "Purchased by Johnny Rose as a joke, what is the name of the run-down roadside lodging where the Rose family is forced to live in Schitt's Creek?",
+      "question": "What is the eventual name of the run-down roadside lodging where the Rose family is forced to live in Schitt's Creek?",
       "answer": "Rosebud Motel",
       "answer_format": "write_in",
       "category": "Television",
@@ -1319,7 +1329,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "New Hampshire"
+        "New Hampshire",
+        "NH"
       ],
       "subcategory": "drama-cable"
     },
@@ -1659,7 +1670,8 @@
       "acceptableAnswers": [
         "Jawbreakers",
         "Jawbreaker",
-        "Giant jawbreakers"
+        "Giant jawbreakers",
+        "Gobstoppers"
       ],
       "subcategory": "animated-series"
     },
@@ -1736,7 +1748,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Beet",
-        "Beets"
+        "Beets",
+        "Beetroot"
       ],
       "subcategory": "sitcoms-comedy"
     },
@@ -2523,7 +2536,8 @@
       "category": "Television",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Saxophone"
+        "Saxophone",
+        "Sax"
       ],
       "subcategory": "animated-series"
     },
@@ -3445,7 +3459,7 @@
     },
     {
       "slug": "which-hbo-series-features-dragons-and-warring-noble-houses-vying-for-the-iron-throne",
-      "question": "Name the HBO series known for its dragons and warring noble houses vying for the Iron Throne.?",
+      "question": "Name the HBO series featuring Jon Snow, dragons and warring noble houses vying for the Iron Throne.",
       "answer": "Game of Thrones",
       "acceptableAnswers": [
         "GoT"
@@ -3471,7 +3485,7 @@
     },
     {
       "slug": "kardashian-jenner-family-reality-series",
-      "question": "What is the name of the reality TV series that follows the Kardashian-Jenner family?",
+      "question": "What reality TV series following Kim, Kourtney, Khloé and their family premiered on E! in 2007?",
       "answer": "Keeping Up with the Kardashians",
       "acceptableAnswers": [
         "KUWTK"
@@ -3536,7 +3550,7 @@
     },
     {
       "slug": "big-brother-head-of-household",
-      "question": "In Big Brother, what is the name of the weekly competition that grants a player power over nominations?",
+      "question": "In Big Brother, what is the name of the weekly competition that grants a player the power to choose the initial nominees for eviction?",
       "answer": "Head of Household",
       "answer_format": "write_in",
       "difficulty": "easy",
@@ -3669,20 +3683,6 @@
       "subcategory": "reality-competition"
     },
     {
-      "slug": "masked-singer-judge-robin",
-      "question": "On The Masked Singer, which former New Kids on the Block member serves as a judge?",
-      "answer": "Joey McIntyre",
-      "answer_format": "write_in",
-      "difficulty": "easy",
-      "acceptableAnswers": [
-        "Joey Mac"
-      ],
-      "imageUrl": null,
-      "imageCredit": null,
-      "category": "Television",
-      "subcategory": "reality-competition"
-    },
-    {
       "slug": "squid-game-reality-show-prize",
       "question": "What was the prize money amount for the Netflix reality show Squid Game: The Challenge?",
       "answer": "$4.56 million",
@@ -3690,7 +3690,8 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "4.56 million",
-        "$4,560,000"
+        "$4,560,000",
+        "4.56m"
       ],
       "imageUrl": null,
       "imageCredit": null,
@@ -3834,7 +3835,9 @@
       "answer": "Louisiana",
       "answer_format": "write_in",
       "difficulty": "easy",
-      "acceptableAnswers": [],
+      "acceptableAnswers": [
+  "LA"
+],
       "imageUrl": null,
       "imageCredit": null,
       "category": "Television",
@@ -3862,6 +3865,9 @@
       "slug": "the-fantasy-novel-series-a-song-of-ice-and-fire-by-george-rr-martin-was-adapted-into-which-hbo-phenomenon",
       "question": "The fantasy novel series \"A Song of Ice and Fire\" by George R.R. Martin was adapted into which HBO phenomenon?",
       "answer": "Game of Thrones",
+      "acceptableAnswers": [
+        "GoT"
+      ],
       "answer_format": "write_in",
       "category": "Television",
       "difficulty": "hard",
@@ -4091,17 +4097,6 @@
       "subcategory": "television-history"
     },
     {
-      "slug": "first-color-broadcast-series",
-      "question": "What was the first television series to air an episode in color on a commercially available color system?",
-      "answer": "The Colgate Comedy Hour",
-      "category": "Television",
-      "difficulty": "hard",
-      "acceptableAnswers": [
-        "Colgate Comedy Hour"
-      ],
-      "subcategory": "television-history"
-    },
-    {
       "slug": "year-kennedy-nixon-debate",
       "question": "In what year did the first televised presidential debate air?",
       "answer": "1960",
@@ -4159,7 +4154,8 @@
       "acceptableAnswers": [
         "Eisenhower",
         "President Eisenhower",
-        "Dwight Eisenhower"
+        "Dwight Eisenhower",
+        "Ike"
       ],
       "subcategory": "television-history"
     },
@@ -4255,7 +4251,7 @@
     },
     {
       "slug": "star-trek-interracial-kiss-first-show-name",
-      "question": "What show made history by airing the first interracial kiss on American television?",
+      "question": "What show is widely credited with airing the first interracial kiss on American television?",
       "answer": "Star Trek",
       "category": "Television",
       "difficulty": "medium",
@@ -4291,7 +4287,7 @@
     },
     {
       "slug": "dukakis-bush-interactive-poll-first-year",
-      "question": "The first interactive presidential debate allowing real-time audience polling featured Michael Dukakis and George H.W. Bush in what year?",
+      "question": "Michael Dukakis and George H.W. Bush faced each other in televised presidential debates in what year?",
       "answer": "1988",
       "category": "Television",
       "difficulty": "hard",
@@ -4336,19 +4332,6 @@
       "subcategory": "television-history"
     },
     {
-      "slug": "vatican-first-pope-on-tv",
-      "question": "Which pope made the first televised papal appearance in 1932?",
-      "answer": "Pope Pius XI",
-      "category": "Television",
-      "difficulty": "hard",
-      "acceptableAnswers": [
-        "Pius XI",
-        "Pope Pius",
-        "Pius"
-      ],
-      "subcategory": "television-history"
-    },
-    {
       "slug": "what-year-was-tivo-launched",
       "question": "In what year was TiVo, the first commercially successful digital video recorder, launched?",
       "answer": "1999",
@@ -4367,17 +4350,6 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "I Love Lucy"
-      ],
-      "subcategory": "television-history"
-    },
-    {
-      "slug": "first-scripted-pay-cable-original-series",
-      "question": "What was the first original scripted series produced by a premium cable network, debuting on HBO in 1983?",
-      "answer": "The Hitchhiker",
-      "category": "Television",
-      "difficulty": "hard",
-      "acceptableAnswers": [
-        "The Hitchhiker"
       ],
       "subcategory": "television-history"
     },
@@ -4463,7 +4435,7 @@
     },
     {
       "slug": "netflix-first-streaming-original-series",
-      "question": "What was the name of Netflix's first original series, which premiered in 2013 and launched the era of streaming-first content?",
+      "question": "What Netflix original political drama premiered in 2013, starring Kevin Spacey as Frank Underwood?",
       "answer": "House of Cards",
       "category": "Television",
       "difficulty": "easy",
@@ -4497,12 +4469,10 @@
     {
       "slug": "tonight-show-johnny-carson-debut-year",
       "question": "Who holds the record for the longest-running late-night talk show host of all time?",
-      "answer": "Johnny Carson",
+      "answer": "David Letterman",
       "category": "Television",
       "difficulty": "medium",
-      "acceptableAnswers": [
-        "Johnny Carson"
-      ],
+      "acceptableAnswers": [],
       "subcategory": "television-history"
     },
     {
@@ -4523,7 +4493,8 @@
       "category": "Television",
       "difficulty": "hard",
       "acceptableAnswers": [
-        "San Francisco"
+        "San Francisco",
+        "SF"
       ],
       "subcategory": "television-history"
     },
@@ -4574,7 +4545,7 @@
     },
     {
       "slug": "first-african-american-tv-host",
-      "question": "Who became the first African American host of a nationally televised talk show in 1986?",
+      "question": "Which African American woman launched her nationally syndicated talk show in 1986?",
       "answer": "Oprah Winfrey",
       "category": "Television",
       "difficulty": "easy",
@@ -4632,7 +4603,7 @@
     },
     {
       "slug": "most-watched-broadcast-all-time",
-      "question": "What 1969 event remains the most-watched television broadcast in history, with an estimated 600 million viewers worldwide?",
+      "question": "What 1969 event was watched on television by an estimated 600 million viewers worldwide?",
       "answer": "Moon Landing",
       "category": "Television",
       "difficulty": "easy",
@@ -4730,19 +4701,20 @@
     },
     {
       "slug": "first-tv-series-canceled-and-brought-back",
-      "question": "What 1960s sci-fi series was famously canceled after three seasons and then brought back due to an unprecedented fan write-in campaign?",
+      "question": "What 1960s sci-fi series was famously saved from cancellation after its second season by a fan write-in campaign?",
       "answer": "Star Trek",
       "category": "Television",
       "difficulty": "medium",
       "acceptableAnswers": [
         "Star Trek",
-        "Star Trek: The Original Series"
+        "Star Trek: The Original Series",
+        "TOS"
       ],
       "subcategory": "television-history"
     },
     {
       "slug": "first-tv-holiday-special",
-      "question": "What 1964 animated special was the first prime-time holiday television special?",
+      "question": "What 1964 animated special is America's longest-running Christmas television special?",
       "answer": "Rudolph the Red-Nosed Reindeer",
       "category": "Television",
       "difficulty": "medium",
@@ -4754,7 +4726,7 @@
     },
     {
       "slug": "nielsen-ratings-introduced-year",
-      "question": "What is the name for the ratings system that measures television audiences?",
+      "question": "What is the name of the best-known ratings system for measuring television audiences in the United States?",
       "answer": "Nielsen ratings",
       "category": "Television",
       "difficulty": "hard",
@@ -4766,7 +4738,7 @@
     },
     {
       "slug": "first-tv-series-international-co-production",
-      "question": "What 1970s children's show was the first television series to be co-produced by different countries' broadcasters?",
+      "question": "What children's show, which debuted in 1969, features Big Bird and Cookie Monster?",
       "answer": "Sesame Street",
       "category": "Television",
       "difficulty": "medium",

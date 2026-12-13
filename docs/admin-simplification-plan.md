@@ -4,10 +4,37 @@
 `docs/admin-simplification-plan_SHIP-A_HANDOFF.md`. B (Phases 5–7, CR-B.1–CR-B.5): PR #91 merged as `43d5aec0`, CI green,
 writer repo PR #1 merged; handoff `docs/admin-simplification-plan_SHIP-B_HANDOFF.md`. Signed-in admin pages still need
 Andrew's one look; tonight's writer run (~205 Live asked, ≤ 150 waiting) is B's real test; re-read the runway ~2026-12-26.
-Batch C started 2026-12-12 on `feat/admin-content-pages`: **Phases 8–9 done** (local commits, unpushed; handoffs
-`docs/admin-simplification-plan_PHASE_8_HANDOFF.md`, `_PHASE_9_HANDOFF.md`). **CR-C done 2026-12-12** (handoff
-`docs/admin-simplification-plan_CR-C_HANDOFF.md`): 8 findings → remedial phases CR-C.1–CR-C.3, **approved by Andrew and done 2026-12-12** (local commits, unpushed; handoffs `_CR-C.1_HANDOFF.md`, `_CR-C.2_HANDOFF.md`, `_CR-C.3_HANDOFF.md`);
-CR-C.4 (Crowd Survey contrast, Andrew's ask) done 2026-12-12 (handoff `_CR-C.4_HANDOFF.md`); next is Ship-C. D12: Andrew approves every question.
+**Batch C is LIVE (2026-12-12):** Phases 8–9, CR-C.1–CR-C.4 in PR #92, merged as `a1decbab`, CI green, production
+deploy succeeded; handoff `docs/admin-simplification-plan_SHIP-C_HANDOFF.md`. Signed-in look at Question Review,
+Variety and Crowd Survey still needs Andrew. D12: Andrew approves every question.
+**Batch D (branch `feat/admin-grading-gate`, local, unpushed):** Phase 10 DONE 2026-12-12: the grading gate PASSED on
+`gpt-6.1-sol` (D18); handoff `docs/admin-simplification-plan_PHASE_10_HANDOFF.md`. Phase 10.1 DONE 2026-12-12 (F-D1:
+no credit for a different number or a 1–2 letter near miss; unpushed); handoff
+`docs/admin-simplification-plan_PHASE_10.1_HANDOFF.md`. Phase 11 DONE 2026-12-12: 509 answer forms added to 459 Live
+questions ($1.99); 114 "stored answer may be wrong" and 172 ambiguous wait on Andrew in
+`docs/live-trivia-answer-audit-2026-12.md`. Phase 11.1 DONE (F-D2, F-D3, grader). Crowd Survey admin fix LIVE
+(migration `20261212145846`). Handoff `docs/admin-simplification-plan_PHASE_11_HANDOFF.md`. Phases 11.2–11.4 added
+2026-12-12 to fix the flagged questions (picture check, fact-checked fix list, apply what Andrew approves). Phase 12
+DONE 2026-12-12: the grading ladder with the AI judge, flag off (`LIVE_TRIVIA_AI_JUDGE_ENABLED`); migration
+`20261212153607` applied; handoff `docs/admin-simplification-plan_PHASE_12_HANDOFF.md`. Phase 11.2 DONE 2026-12-12: all
+327 picture questions checked by sight ($0.73); 1 wrong picture (Blue Mosque) goes to 11.3; handoff
+`docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. Phase 11.3 DONE 2026-12-12: 297 flagged questions
+fact-checked with web search ($21.76; cap raised to $25, D19): 175 fixes proposed, 96 undecided, 26 false alarms, in
+`docs/live-trivia-key-fixes-2026-12.md`; handoff `docs/admin-simplification-plan_PHASE_11.3_HANDOFF.md`. Phase 11.4
+DONE 2026-12-12: Andrew approved all 175 ("I accept the fixes."); applied to `data/live-trivia/categories/` (3,922 → 3,912
+Live questions; 156 reworded, 5 new answers, 3 answers added, 10 retired, 1 picture dropped); 1 past answer flips
+(credited "Roger Federer"; not re-scored, D15); handoff `docs/admin-simplification-plan_PHASE_11.4_HANDOFF.md`. Phase 13
+DONE 2026-12-12: writer-time keys (two checks on each new question's accepted answers), nightly second check of the
+judge's "correct" rulings folded into the key by Live Publish, Question Review → Answers; migration `20261212191436`
+applied; handoff `docs/admin-simplification-plan_PHASE_13_HANDOFF.md`. CR-D DONE 2026-12-12 (handoff
+`docs/admin-simplification-plan_CR-D_HANDOFF.md`): F-D4 (rulings saved under a rewritten answer; blocks Ship-D), F-D5
+(live today: "South Korea" scores for "North Korea"; none paid yet), F-D6–F-D8 nits. CR-D.1 DONE 2026-12-13 (F-D4:
+rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; no migration, table still empty; handoff
+`docs/admin-simplification-plan_CR-D.1_HANDOFF.md`). CR-D.2 DONE 2026-12-13 (F-D5: "South Korea" no longer scores for
+"North Korea"; country aliases rewrite only whole answers, two different known names never match; 0 of 326 real answers
+change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). CR-D.3 DONE 2026-12-13 (F-D6–F-D8: "Already
+decided." instead of "Saved.", Answers tab shows on a load error, key check lists every dropped form; handoff
+`docs/admin-simplification-plan_CR-D.3_HANDOFF.md`). Next: Ship-D.
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -65,6 +92,7 @@ Sept 1, about 6 were actually right.
 | Garden State schedule | 14 rounds (210 questions), Wed/Thu/Fri: ~2,700 questions a month against a 3,922 bank. Players answered on 8 nights since Sep 1 (12 players, 231 answers). Phase 5's "~280/month" counted only new questions, held down by the cap. See §8 Q4. |
 | Garden State, 2026-12-11 (CR-B.1) | 1,200 of 3,922 unseen (Science & Tech 34, Art/Lit 106, History 214, Geography 227; Current Events 12, not offered). Served 2,940 questions in the last 30 days (14 nights × 210). At 3 nights a week the unseen run out around 2026-12-24 unless ~100 new Live questions are published a night. |
 | Admin session-row reads (CR-B.1) | Admin Live Trivia read every `trivia_session_questions` row of a schedule unpaged to pick the night to show and edit. Schedules with > 1,000 rows on 2026-12-11: `78a0e374…` (Garden State, 12,180 rows: picked 2026-08-12, should be 2026-12-11), `fda23d4e…` (5,475: 2026-07-25 vs 2026-12-07), `ee97f951…` (1,500: 2026-10-29 vs 2026-12-10). Fixed in CR-B.1 (F10). |
+| Grading gate (Phase 10, 2026-12-12) | 326 Live answers since Sep 1: 137 marked wrong (26 forfeits, 6 closest-guess), 13 marked right **only** by the fuzzy rule, of which 3 were wrong: "5 minutes" for "10 minutes", "Sa" and "Tn" for "Sn" (F-D1). Gate set: 287 pairs (115 real, 172 made up on real Live questions). Judge results: `gpt-6-luna` Fast let 2–4 of 192 wrong answers count (fails); `gpt-6.1-terra` 1 of 192; `gpt-6.1-sol` 0 of 192 and 0 right ones refused, twice; its only misses were timeouts (4–7 of 287 at 3 s). Sol: median 1.34 s, p95 1.8 s, $0.00115 a call. |
 | Username moderation | Automatic at sign-up and rename (`lib/usernameModerator.ts`, used by `app/api/join/account` and `app/api/auth/username/update`). The page only lists `username_change_attempts`. |
 
 ## 3. Decisions
@@ -87,6 +115,8 @@ Sept 1, about 6 were actually right.
 | D14 | An answer joins the permanent key (canonical JSON) only when **two independent AI checks agree**. Disagreements go to a short Answers list in Question Review, usually empty. | Andrew wants the key "fool proof" without his time |
 | D15 | A ruling counts from then on; past answers are not re-scored (planning default; §8 Q1). | Points already paid; same as Crowd Sourced |
 | D17 | **Write enough that Garden State doesn't repeat** (§8 Q4 answered). Its rounds are not cut and it is not left out of the target. The no-repeat floor per category is the busiest active venue's use of that category, counted from questions served (CR-B.3); today Garden State's ~2,900 a month, ~100 published a night. The writer sizes its nightly ask to reach the floor first (CR-B.4); D11's 1.5× stays the goal line on the Inventory page. D12 still holds: Andrew approves every question (§8 Q5). | Andrew, 2026-12-11: "I'd like to write enough questions so that Garden State doesn't repeat." |
+| D18 | **The Live judge is `gpt-6.1-sol`** (standard tier, reasoning effort low, prompt 2), not `gpt-6-luna` Fast. It is the only model that passed the gate with no wrong answer counted; a timeout falls back to the rules' verdict, so its misses can't pay points. ~$0.0012 a call, median 1.3 s. | Phase 10 gate, 2026-12-12; plan Phase 10 step 3 ("if it fails, `gpt-6.1-sol`") |
+| D19 | **Phase 11.3's cap is $25, not $15.** Both checks keep web search. | Andrew, 2026-12-12, after the 10-question pilot cost $0.078 a question (~$0.04 a call, half of it search fees) and projected ~$24 |
 | D16 | Spending caps: answer-key audit ≤ $10 once; runtime judge ≤ $1/day. Expected: ~$3 once, under $0.10 a month. | Global cost rule |
 
 ## 4. Phases
@@ -119,12 +149,20 @@ Sept 1, about 6 were actually right.
 | CR-C.2 | Batch C tidy-up: Speed selection ≤ 200, reload after `changed`, One at a time while busy, Variety stale detail and matching totals | C | Sonnet 5.5 / medium | Small UI and summary fixes with tests; no data or API change |
 | CR-C.3 | Remove the uncalled paid bulk-approve route and its client modules | C | Sonnet 5.5 / medium | Deletions with a caller check; must leave the Speed admission code Quick Review uses untouched |
 | CR-C.4 (done) | Crowd Survey page readable: white card on the admin's near-black background (Andrew, 2026-12-12) | C | Opus 5.5 / low | One className and a test; asked for before Ship-C |
-| Ship-C | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
-| 10 | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
-| 11 | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
-| 12 | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
-| 13 | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
-| CR-D | Code review of 10–13 | D | Opus 5.5 / high | Points path |
+| Ship-C (done) | PR, CI, merge, live check | C | Sonnet 5.5 / medium | Known routine |
+| 10 (done) | Grading gate: labelled answers, judge prompt, pass marks | D | Opus 5.5 / high | Decides whether AI grading is trustworthy |
+| 10.1 (done) | Fuzzy rule: no credit for a different number or a different 2-letter answer (F-D1) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today |
+| 11 (done) | Answer-key audit: run, double-check, write to canonical JSON | D | Opus 5.5 / high | Data change to every Live question's key |
+| 11.1 (done) | Grader: whole-answer aliases, no generic-only subsets (F-D2, F-D3) | D | Opus 5.5 / high | Points path (shared Live grader); wrong points today; Andrew's OK 2026-12-12 |
+| 11.2 (done) | Picture questions checked by sight (report only) | D | Opus 5.5 / medium | Adds picture input to the shared OpenAI transport the live judge uses; otherwise a read-only report |
+| 11.3 (done) | Fact-check the flagged questions and propose fixes (no key change) | D | Opus 5.5 / high | Decides what players see and what scores; web-search fact-check prompt and two-check design |
+| 11.4 (done) | Apply the fixes Andrew approves to the canonical JSON | D | Opus 5.5 / medium | Data change to canonical Live content, but fully specified by an approved list with a deep-equal guard; waits on Andrew |
+| 12 (done) | AI judge in Live grading (flag off) | D | Opus 5.5 / high | Points path, migration, latency |
+| 13 (done) | Learn and fold: writer-time keys, verdicts into JSON, Answers list | D | Opus 5.5 / medium | Builds on 11–12's tested parts |
+| CR-D (done) | Code review of 10–13 | D | Opus 5.5 / high | Points path |
+| CR-D.1 (done) | Rulings keyed and folded on the answer as typed (light form), not the grader's alias-rewritten form (F-D4) | D | Opus 5.5 / high | Points path: the verdict cache and what joins the canonical key; blocks Ship-D |
+| CR-D.2 (done) | Grader rewrites country and person aliases only for whole answers (F-D5) | D | Opus 5.5 / high | Shared Live grader; wrong points possible live today |
+| CR-D.3 (done) | Answers tab: say when nothing was saved, show the tab on a load error; key check lists every dropped form (F-D6–F-D8) | D | Sonnet 5.5 / medium | Small route and UI fixes, each with a failing test first |
 | Ship-D | PR, CI, merge, turn the judge on, 7-day check | D | Opus 5.5 / medium | Turns on AI grading of live answers |
 
 **Order.** A → B → C → D. B is the most time-sensitive: Garden State's Science & Tech runs out in weeks. Inside B:
@@ -157,8 +195,12 @@ locally; push once per batch at its Ship phase (CLAUDE.md "Batch pushes"). No Ve
   most one production build a week, and zero if Phase 7 shows Publish-only changes can skip the build. Andrew's time:
   ~40 Live candidates a night to review instead of 24 (D12). The runway reads
   ≤ ~6k rows per admin page load, admin-only.
-- **D:** gate < $0.50; audit ~$3 (cap $10), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
+- **D:** gate < $0.50; audit ~$3 (cap $10), one time (**measured: $1.99**, Phase 11); picture check ~$1.30 (cap $3,
+  Phase 11.2; **measured: $0.73**) and fix list ~$12 (cap $15, web search, Phase 11.3; **pilot projected ~$24, cap raised to $25, D19**), one time; runtime: ~30 wrong Live answers a month today, so under $0.10/month
   (cap $1/day), falling as the key learns. Ship-D compares actual spend with this after 7 days.
+  **Measured in Phase 10 (2026-12-12):** the gate cost $0.92 in all (six runs over three models; one run on
+  `gpt-6.1-sol` is $0.33). The runtime judge on `gpt-6.1-sol` costs ~$0.0012 a call: ~40 calls a month (wrong answers
+  plus fuzzy-only matches) is ~$0.05/month, inside the $1/day cap.
 
 ## 6. Phase details
 
@@ -725,7 +767,7 @@ Branch `feat/admin-content-pages`.
 4. Proof as CR-C.1, plus `npx next typegen` if `tsc` complains about removed routes in `.next/types`. Handoff
    `_CR-C.3_HANDOFF.md`.
 
-### Phase 10 — Grading gate (Batch D, no live change)
+### Phase 10 — Grading gate (Batch D, no live change) — DONE 2026-12-12 (local commit `6df50651`; gate PASSED on `gpt-6.1-sol`; handoff `_PHASE_10_HANDOFF.md`)
 
 1. Labelled set `tests/fixtures/live-trivia/grading-pairs.json`: every non-forfeit wrong Live answer since 2026-09-01
    (read-only query of `live_showdown_answers` + `trivia_questions`), each labelled correct or incorrect. List borderline
@@ -740,7 +782,40 @@ Branch `feat/admin-content-pages`.
    false accepts ≤ 1%, p95 ≤ 2 s, injections 0. Try `gpt-6-luna` Fast first; if it fails, `gpt-6.1-sol`. Record model,
    results and cost.
 
-### Phase 11 — Answer-key audit (Batch D, data change)
+**Findings (Phase 10).** Found while labelling real answers, not by a code review; recorded the same way.
+
+| # | Finding | file:line | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F-D1 | The fuzzy rule pays points for a different number with the same unit, and for a different 2-letter answer one letter off | `lib/liveShowdownGrading.ts:628` (`isSimilarShortAnswer`, :464; rule 7 lets differing numbers fall through, :587) | pre-existing | high (wrong points, live) | "5 minutes" for key "10 minutes" (distance 2, similarity 0.8) and "Sa"/"Tn" for "Sn" (length ≤ 4, distance 1) were marked right and paid; 3 of the 13 fuzzy-only accepts since Sep 1 | Fail when both sides hold a number and the numbers differ (before rules 9–10); a target of ≤ 2 characters needs an exact match | 10.1 |
+| F-D2 | The word-subset rule scores any single word of the answer, generic words included | `lib/liveShowdownGrading.ts` (`userWordsSubsetOfCorrect`) | pre-existing | medium (wrong points, live) | "New" for New York, "Mount" for Mount Vesuvius, "George" for George Washington; since Sep 1 it paid 16 answers, 2 doubtful ("Pablo" for Pablo Picasso, "The channel" for English Channel) | Refuse a subset made only of generic words (`GENERIC_TOKENS`, extended: mount, saint, ocean, party…); Phase 12 also judges subset-only matches (first names) | 11.1 (done), 12 |
+| F-D3 | The alias rules match an alias anywhere inside the text, and the historical normalizer turned two modern countries into one region | `lib/liveShowdownGrading.ts` (`isEventMatch`, `isPersonNameMatch`, `isHistoricalTermMatch`, `normalizeHistoricalTerms`) | pre-existing | high (wrong points, live; 149 keys contain "un") | "Mount Etna" for Mount Vesuvius and "Hungary" for United Kingdom (both contain "un", the UN alias), "Iraq" for Syria, "Lebanon" for Israel, "Indiana" for India, "Denzel Washington" for George Washington. No real answer since Sep 1 hit it | Alias rules compare whole answers; a modern country counts only for its region, never for another country of it; drop the two-sided historical rewrite | 11.1 (done) |
+
+### Phase 10.1 — Fuzzy rule: no credit for a different number or a 2-letter near miss (Batch D) — DONE 2026-12-12
+
+Plan home: this plan (Batch D owns Live grading). Points path: Opus 5.5 / high.
+
+1. Tests first, in `tests/lib.live-showdown-acceptable-answers.test.ts` (imports `gradeWriteInAnswer` from
+   `lib/liveShowdownGrading.ts`); each must fail before the fix: `gradeWriteInAnswer("5 minutes", "10 minutes")`,
+   `("Sa", "Sn")`, `("Tn", "Sn")`, `("1973 Dolphins", "1972 Dolphins")` are all `false`. And must stay `true`:
+   `("Siene", "Seine")`, `("Sues canal", "Suez Canal")`, `("Stephen Spielberg", "Steven Spielberg")`,
+   `("Palendrome", "Palindrome")`, `("10", "10 minutes")`, `("Sn", "Sn")`, `("Mohammad Ali", "Muhammad Ali")`.
+2. In `evaluateWriteInAnswerAgainstTarget`, after rule 7 (numeric + measurement, ~line 587): if both the normalized
+   submission and target contain a number (`extractNumericPart` not null) and the numbers differ, `return fail()`.
+   In `isSimilarShortAnswer` (~line 464): when `maxLen <= 2`, return `false` unless equal.
+3. Run `npm run test` (all Live grading tests: `tests/lib.live-showdown-*.test.ts`), lint, `npx tsc --noEmit`.
+4. Re-run the Phase 10 classification (handoff §6) to confirm the three real cases now fail and no other real
+   correct answer since Sep 1 flips. Past answers are not re-scored (D15; §8 Q1). No migration. Handoff
+   `_PHASE_10.1_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks (it changes points live).
+
+### Phase 11 — Answer-key audit (Batch D, data change) — DONE 2026-12-12
+
+**Result:** `npm run live-trivia:answer-audit` (dry run free; `-- --run`; `-- --apply`). 3,922 questions, 222 calls,
+$1.99 of the $10 cap (ledger `data/live-trivia/answer-audit-2026-12.jsonl`). 509 forms added to 459 questions
+(both checks agreed; twins' forms cross-checked); 9 rejected by the second check; 871 held because the word-subset
+rule would also credit a shorter answer (Phase 12 judge rules on those); 114 "wrong" + 193 "unsure" keys and 172
+ambiguous questions listed for Andrew; 29 near-duplicate pairs (§8 Q2). Step 3 confirmed: the Sync Live Trivia
+workflow upserts `options` on existing slugs, so the keys reach production when Batch D merges; no database change.
+
 
 1. `scripts/live-trivia-answer-audit.cjs`: reads the canonical JSON (`data/live-trivia/categories/`), 20 questions per
    call (`gpt-6.1-sol`, as live checks): other correct forms people commonly type (incl. common misspellings), whether
@@ -753,23 +828,192 @@ Branch `feat/admin-content-pages`.
 3. Confirm the JSON → `trivia_questions` sync updates `options` on existing slugs; if it doesn't, fix it (production
    data change: follow CLAUDE.md "Database changes"; record the undo).
 
-### Phase 12 — AI judge in Live grading (Batch D, flag off)
+### Phase 11.1 — Grader: whole-answer aliases, no generic-only subsets (Batch D) — DONE 2026-12-12
+
+Found while building Phase 11 (its screens use the grader). Andrew, 2026-12-12: "Fix both now."
+
+1. Tests first in `tests/lib.live-showdown-acceptable-answers.test.ts` (four tests; the two "never credits" ones failed
+   before the fix): "Mount Etna"/"Mount Vesuvius", "Hungary"/"United Kingdom", "Iraq"/"Syria", "Lebanon"/"Israel",
+   "Indiana"/"India", "Denzel Washington"/"George Washington", "New"/"New York", "Mount"/"Mount Vesuvius" are false;
+   "UN", "WW2", "JFK", "Lincoln", "Iraq" for "Mesopotamia", "UK" for "Great Britain", "Vesuvius", "Nixon", "Oilers",
+   "Notre Dame" stay true.
+2. `isEventMatch`, `isPersonNameMatch`, `isHistoricalTermMatch` call `isWholeAlias` (whole answers after case,
+   accents, punctuation and a leading article); historical: the key must be the region itself. `normalizeHistoricalTerms`
+   removed from `normalizeForTriviaComparison`. `userWordsSubsetOfCorrect` refuses a subset of only generic words;
+   `GENERIC_TOKENS` gains mount, saint, fort, cape, bay, ocean, mountain, desert, party, team, house.
+3. Checked on 300 graded real answers since Sep 1 (old grader vs new, read-only): 0 change. Past answers are not
+   re-scored (D15).
+
+### Questions flagged by Phase 11: what they really are (counted 2026-12-12 from the ledger)
+
+Phase 11 changed no question it flagged. Andrew, 2026-12-12: "We need to address those bad questions/answers."
+Phases 11.2–11.4 do that. The flags break down like this (`data/live-trivia/answer-audit-2026-12.jsonl`, `propose` rows):
+
+| Flag | Count | What they are |
+|---|---|---|
+| Stored answer wrong | 114 | All text questions. Television 29, Sports 21, Geography 18, Music 14, Art/Lit 10, History 10, Science 7, Movies 5. Mix of a wrong key (Toni Morrison as "first African woman" Nobel winner: Nadine Gordimer), a false detail in the question (Joyce "Nobel Prize-winning", Kafka "fled the Nazis", Rushdie "Pakistani") and arguable ones (Mariana Trench vs Challenger Deep). |
+| Unsure, picture question | 166 | Not doubts: the audit sent text only ("judge from the text"), so it could not see the map or painting. 327 Live questions have a picture (`imageUrl`, file under `public/`). |
+| Unsure, 2026 news | 7 | Current Events questions newer than the model's knowledge (e.g. the 2026 World Cup final). Need a web search. |
+| Unsure, other | 20 | Real doubts (e.g. `us-states-weird-island-ratio`). |
+| May have two right answers | 172 | Sports 51, Geography 22, History 21, Music 19, Science 17, Television 16, Movies 14, Art/Lit 12. Some overlap the "wrong" list (`bob-dylan-nobel-prize-literature`). |
+| Near-duplicate pairs | 29 | §8 Q2. Both of a pair can be served to one venue (seen-tracking is per slug). |
+
+### Phase 11.2 — Picture questions checked by sight (Batch D, report only)
+
+**DONE 2026-12-12** ($0.73; 326 of 327 keys confirmed; `landmark-hagia-sophia-blue-mosque` shows the wrong mosque).
+Handoff `docs/admin-simplification-plan_PHASE_11.2_HANDOFF.md`. 166 of the pictures are remote URLs, not files.
+
+Goal: settle the 166 "unsure" picture questions, and check all 327 picture keys while at it. No JSON change: a picture
+whose key it doesn't support goes into 11.3's fix list.
+
+1. `lib/openai/responses.cjs` `callJson`: optional `images` (data URLs). With images, `input` becomes
+   `[{ role: "user", content: [{ type: "input_text", text: prompt }, ...images.map(url => ({ type: "input_image", image_url: url }))] }]`.
+   Without images the request body must stay byte-for-byte what it is today (test: same `JSON.stringify` as before;
+   the live judge and every question check use this transport). `claimFor` must price a picture: check how OpenAI
+   counts image input tokens for the model (developers.openai.com, pricing and vision pages) and reserve that much.
+   Probe one picture on `gpt-6.1-sol` first (< $0.01). If it refuses pictures, use the cheapest model in `RATES` that
+   takes them and passes a 10-picture spot check, and record it.
+2. `scripts/live-trivia-picture-audit.cjs` (`npm run live-trivia:picture-audit`; dry run free, `-- --run`, ledger
+   `data/live-trivia/picture-audit-2026-12.jsonl`, resumable; cap $3; feature `live_answer_audit`). For each Live
+   question with `imageUrl`: read the file from `public/`, send it as a data URL with the question, and ask **blind**
+   (never the key): "What is the answer?". Grade the reply with `gradeWriteInAnswer` against the official and accepted
+   answers. Match = confirmed. No match = a second call that shows the key: "Is this answer right for this picture?
+   yes / no / unsure, and why". A missing image file is its own finding (the question shows no picture to players).
+3. Report: replace the 166 picture rows of "Stored answer may be wrong" in `docs/live-trivia-answer-audit-2026-12.md`
+   with a "Picture questions" section: the confirmed count, then a table of each key the picture doesn't support
+   (slug, picture path, key, what the AI saw, why) and any missing files.
+4. Tests (fail first): `callJson` with images sends the content array; without, the old body; the blind prompt never
+   contains the key (pin it); a missing file is reported, not sent.
+5. Cost: ~327 calls at ~1–1.5k input tokens and ~100 output on sol ≈ $0.004 each ≈ $1.30, plus second calls on
+   mismatches. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Handoff `_PHASE_11.2_HANDOFF.md`.
+
+### Phase 11.3 — Fact-check the flagged questions and propose fixes (Batch D, no key change)
+
+**DONE 2026-12-12** (local commit; handoff `_PHASE_11.3_HANDOFF.md`). `npm run live-trivia:key-fixes` (dry run free;
+`-- --run`; `-- --report`). 297 items (114 wrong, 27 unsure, 172 two-answer, 1 picture; merged per slug), 589 calls,
+840 searches, **$21.76** (pilot projected ~$24 > $15; Andrew raised the cap to $25, D19). 175 proposed (retire 10, new
+answer 5, reword 156, add 3, drop picture 1), 96 undecided, 26 no change. Departures: the "contains its answer" check
+refuses only a giveaway the fix brings in (the grader's run match flags 596 of today's 3,922 questions); the second
+check's prompt is v2 (it no longer refuses over another spelling of the same answer); the Blue Mosque picture fix is
+a `picture` record (drop `imageUrl`/`imageCredit`) with no AI call.
+
+Goal: one short list Andrew can approve in one reply, with a concrete fix for every bad question. Nothing changes in the
+JSON here (D12: Andrew approves every question; §9: Live keys change only through the audit or by Andrew).
+
+Inputs, one item per slug (merge a slug's flags): the 114 "wrong", the 27 non-picture "unsure" (20 other + 7 Current
+Events), the 172 "two right answers", and 11.2's picture mismatches. About 300 items.
+
+1. **Web search.** `callJson` gets optional `tools` (e.g. `[{ type: "web_search" }]`). Before building, read the
+   Responses API web search tool's current name, which models take it, and its per-call price (developers.openai.com),
+   and add the per-search fee to what the call reserves and records (`priceOf` covers tokens only). Without `tools`,
+   the request body stays as today (test). The model must return the URLs it relied on.
+2. `scripts/live-trivia-key-fixes.cjs` (`npm run live-trivia:key-fixes`; dry run free, `-- --run`; ledger
+   `data/live-trivia/key-fixes-2026-12.jsonl`, resumable; feature `live_answer_audit`). Run 10 items first and project
+   the cost. Expected ~$0.02 a call with search, ~600 calls ≈ $12, so the cap is **$15**. If the projection is higher,
+   stop and tell Andrew (global cost rule).
+   - **Call 1** (`gpt-6.1-sol` + web search, one question per call): question, key, category, difficulty, the audit's
+     note. Returns `verdict` (`key_right` = false alarm, `key_wrong`, `question_wrong` = a false detail in the text,
+     `ambiguous`, `unsure`), `fix` (`none`, `reword`, `answer`, `add`, `retire`), `newQuestion` / `newAnswer` /
+     `addAnswers`, `sources` (URLs; at least one for any fix), `why` (one sentence).
+     Rules in the prompt: the **smallest** fix that keeps the question playable. `reword` drops or corrects the false
+     detail and keeps the stored answer (Joyce: drop "Nobel Prize-winning"); for a two-answer question it adds a clue
+     that rules the other answer out. `answer` only when the question is sound and the key is wrong. `add` when a
+     second answer is equally right and a player could fairly type it. `retire` only when no small rewording makes it
+     fair. A reworded question keeps Live's rules: write-in, recall, widely known (CLAUDE.md "Trivia content",
+     `lib/question-variety/factRules.cjs`), same subject and difficulty, and it must not contain its answer.
+   - **Call 2** (a fresh prompt, sol + web search), independent: the original and the fixed question with its key.
+     "Is the fixed question true, fair and answered by exactly this key? yes / no, and why." Only fixes both calls
+     agree on are `proposed`. The rest are `undecided`, with both reasons.
+   - Mechanical checks on every proposal: the new text passes the import validator (`live-trivia:check` rules), does
+     not contain its answer (grader match on any word run), and each `add` form goes through `screenForm` (a form that
+     would let a shorter answer score is held, as in Phase 11).
+3. Near-duplicates (29 pairs): no AI. If §8 Q2 is answered "retire one", list each pair with the one to retire (the
+   one with the shorter key; ties: the newer slug). Otherwise leave them.
+4. Output:
+   - `data/live-trivia/key-fixes-2026-12.json`: one record per item: `{ n, slug, file, verdict, fix, before:
+     { question, answer, acceptableAnswers }, after: {…}, sources, why, status: "proposed" | "undecided" | "no-change" }`.
+   - `docs/live-trivia-key-fixes-2026-12.md`, for Andrew: counts, then numbered tables by kind, shortest first:
+     Retire, New answer, Reword (before → after), Add a second answer, Undecided (both reasons), then false alarms
+     (count and a collapsed list). He replies "all" or "all except 12, 40" (§8 Q7).
+5. Tests (fail first): record validation; a reword that contains its answer is refused; an `add` that `screenForm`
+   holds is not proposed; a fix without a source is `undecided`; the dry run makes no call.
+6. Then stop: **Awaiting Andrew's OK** on the list. Handoff `_PHASE_11.3_HANDOFF.md` names the list and the cost.
+
+### Phase 11.4 — Apply the approved fixes (Batch D, data change; waits on Andrew)
+
+**DONE 2026-12-12** (local commit; handoff `_PHASE_11.4_HANDOFF.md`). Andrew: "I accept the fixes." = all 175 proposed.
+`npm run live-trivia:key-fixes -- --apply` (free, idempotent; `applyKeyFixes` in `lib/liveTriviaKeyFixes.ts`).
+No retired slug is seeded in a future night (checked read-only 2026-12-12); re-check after Sync (handoff §5).
+Re-grade of real answers on the 8 changed keys since 2026-09-01: 1 of 1 flips (#11, "Roger Federer"; D15, not re-scored).
+`--report` now refuses to rewrite the list once it carries approvals.
+
+1. Record Andrew's reply verbatim in `data/live-trivia/key-fixes-2026-12.json` (`approved: true`, `approvedBy`,
+   date). Apply only approved records.
+2. `scripts/live-trivia-key-fixes.cjs --apply`: in-place text edits to the entry with that slug in
+   `data/live-trivia/categories/`, as `appendAcceptableAnswers` does: change only `question`, `answer` and
+   `acceptableAnswers` (a `picture` fix, from 11.2: remove only `imageUrl` and `imageCredit`), or remove the entry, then deep-equal the parsed file against the expected result (nothing else
+   moved). Reword and new answer keep the slug, so a venue that has seen the question still won't get it again. For
+   `answer`, the old answer and its accepted forms leave the key only where the record lists them. Retire = remove the
+   entry; Sync Live Trivia's prune marks the row `deleted` (`pruneOrphanedLiveShowdownQuestions`,
+   `scripts/import-trivia-questions.cjs`).
+3. Before applying any retirement: check (read-only) whether a retired slug is already seeded in a future night's
+   `trivia_session_questions`, and what the engine shows for a `deleted` question there. If it would still be asked,
+   replace it through the admin replace path (`replaceSessionQuestion`) or say so in the handoff for Andrew.
+4. For every changed key, re-grade the real answers on that slug since 2026-09-01 (read-only) and list any that flip.
+   Points are not re-scored (D15).
+5. Mark each flagged row's outcome in `docs/live-trivia-answer-audit-2026-12.md`. `npm run live-trivia:check`, tests,
+   lint, typecheck. The keys reach production when Batch D merges (Sync Live Trivia). Handoff `_PHASE_11.4_HANDOFF.md`.
+
+**Order:** 12 → 11.2 → 11.3 → (Andrew) → 11.4, then 13, all before CR-D. 11.2 and 11.3 change `callJson`, which
+Phase 12's judge uses, so they run after 12 is committed, never in parallel with it. 11.4 should land before Ship-D
+turns the judge on: the judge grades against the key, so a wrong key makes its rulings wrong too.
+
+### Phase 12 — AI judge in Live grading (Batch D, flag off) — DONE 2026-12-12 (local commit; migration `20261212153607` applied; handoff `_PHASE_12_HANDOFF.md`)
+
+**Done:** `lib/liveTriviaGradingLadder.ts` (`gradeLiveAnswer`, pure; database and AI come in as deps) runs (a)–(d);
+`lib/liveTriviaJudging.ts` (server-only) is the flag's only reader, the database memory and
+`gradeLiveShowdownSubmission`, which `lib/liveShowdownSubmission.ts` calls after its answering-phase check. Tables
+`live_trivia_answer_verdicts` and `live_trivia_judge_days`, functions `live_trivia_judge_claim` / `_settle`
+(service_role only; llm_usage_logs feature `live_trivia_answer_judge`, one row a day). Two departures, both safer:
+the verdict key also holds `key_hash` (question text + official answer), so Phase 11.4's rewordings and new answers
+never reuse an old verdict; and `explainWriteInAnswerMatchWithVariants` now prefers a strong match on any answer of
+the key over a weak one on an earlier answer, and checks stored variants before settling for a weak match (both
+tests failed on the old code). Answers over 80 characters are looked up but never judged (the judge reads 80).
+With the flag off, grading is unchanged except one verdict read per answer the rules don't match strongly.
+
 
 1. Migration: `live_trivia_answer_verdicts` (question slug, normalized answer, verdict, source `ai`/`admin`/`fold`,
    model, prompt version, created_at; unique on slug + normalized answer + prompt version), `service_role` only (template
    `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`).
-2. Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
+2. (Phase 10: the judge is `askLiveAiJudge` in `lib/liveTriviaAiJudge.ts`, model `gpt-6.1-sol` per D18; call
+   `liveJudgeable` first; a saved verdict is keyed by `LIVE_AI_JUDGE.promptVersion`. On the gate it answered in a median
+   1.34 s, p95 1.8 s, and 1–2.4% of calls hit the 3 s timeout: budget the submit route for ~4.5 s on a judged answer.)
+   Ladder in `lib/liveShowdownSubmission.ts` (~417): (a) today's rules; a match on canonical, accepted or stored variant
    counts. (b) A saved verdict for this question + answer. (c) Otherwise, if the answer isn't empty or `__FORFEIT__`,
    the question isn't closest-guess, the flag is on and the day's cap isn't reached: the AI judge (3 s timeout, one
-   retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity` or
+   retry inside 4.5 s), verdict saved. (d) Otherwise today's result. A match that came **only** from `fuzzy_similarity`, `word_subset` (F-D2:
+   "George" for George Washington, "Pablo" for Picasso; Andrew 2026-12-12) or
    `token_fuzzy_subset` (`explainWriteInAnswerMatchWithVariants`) also goes to (b)/(c): this is what stops wrong credit.
 3. Check the on-time test runs before judging, so judging can't make an on-time answer late.
 4. Flag `LIVE_TRIVIA_AI_JUDGE_ENABLED` (server-only, off; one reader). Cap $1/day. Log `llm_usage_logs` feature
    `live_trivia_answer_judge`.
 5. Tests: ladder order; a saved verdict skips the AI; timeout falls back; forfeit and closest-guess never sent; the
-   prompt has no user or venue id; a fuzzy-only match is judged.
+   prompt has no user or venue id; a fuzzy-only or word-subset-only match is judged.
 
-### Phase 13 — Learn and fold (Batch D)
+### Phase 13 — Learn and fold (Batch D) — DONE 2026-12-12 (local commit; migration `20261212191436` applied; handoff `_PHASE_13_HANDOFF.md`)
+
+**Done.** (1) `lib/liveTriviaKeyCheck.ts` (`checkKeys`, `createKeyCheckAsk`): the writer already wrote accepted answers;
+after the nightly admits a question to review, `liveProcess.cjs` step 5 runs Phase 11's propose + confirm on it (batches
+of 20, on the night's `QUESTION_WRITER_LIVE_MAX_DOLLARS` budget). Only confirmed forms stay in
+`payload.acceptableAnswers`; the writer's list is kept as `payload.writerAcceptableAnswers`, the result as
+`payload.keyCheck`; a doubt about the official answer shows on the review row (`keyNote`). A failed call leaves the
+writer's forms. The nightly's Live step now runs with `--import tsx`. (2) Departure: the second check is its own
+script, `npm run live-trivia:fold-verdicts` (nightly step before Live Publish, $0.25 cap, feature `live_answer_fold`),
+and the fold itself is in `publishLive` (`lib/liveTriviaVerdictFold.ts` `planFold`, `lib/liveTriviaVerdicts.ts`): the
+Publish PR is made on the server, so that is where the JSON edit can ride. A fold rides only in a Publish that has
+kept questions. Rows are marked `fold = folded/held` (columns added by `20261212191436`), not `source = 'fold'`, so the
+'ai'/'admin' origin stays. (3) Question Review → **Answers** tab (`LiveAnswersList`, `/api/admin/trivia/live-answers`),
+shown only when one waits. (4) The script prints the last 7 days' share of answers the AI judged.
 
 1. New questions arrive with full keys: the Live writer outputs accepted answers, and `liveProcess.cjs` runs Phase 11's
    two-check step on each candidate before review.
@@ -782,9 +1026,122 @@ Branch `feat/admin-content-pages`.
 
 ### CR-D and Ship-D (Batch D)
 
-CR as before. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
+CR: done (below). Ship waits for CR-D.1 (F-D4) at least. Ship: merge, then turn the flag on in Production (`vercel env add`; server-only, takes effect on the next
 deploy) only if the Phase 10 gate passed. Watch the first live game's rulings (read-only). After 7 days, compare spend
 and the share of answers judged with §5.
+
+- **Phase 13 (2026-12-12):** writer-time key check ~$0.0005 a question in batches of 20 → ~$0.08 a night at ~150
+  waiting (~$2.40/month), inside the nightly Live cap ($0.50; checks used ~$0.11). Smoke test on 3 questions: $0.0045.
+  Second check of rulings: ~40 a month, pennies (cap $0.25 a run). Reads: one bounded verdict read (≤ 200) per Publish
+  and per nightly; Answers tab ≤ 100 rows plus ≤ 2 slug reads per open.
+
+### CR-D — Code review of 10–13 (Batch D) — DONE 2026-12-12
+
+`/code-review high` over `origin/main...feat/admin-grading-gate` (`a1decbab..86c3dd57`), then each finding checked by
+hand: grader probes run under `tsx` (`--conditions=react-server`), `main`'s grader compared with the branch's, and
+read-only production reads. Handoff `docs/admin-simplification-plan_CR-D_HANDOFF.md`. Production facts (2026-12-12):
+`live_trivia_answer_verdicts` has **0 rows** (the judge flag is off, so nothing is saved yet); 5 real answers exist on
+the North/South Korea and Hamilton/Washington questions, none paid wrongly.
+
+**Findings.** Each fix phase waits for Andrew's OK. F-D5 is wrong points possible live today (pre-existing, not seen to
+have happened), so it is at the top of the handoff.
+
+| # | Finding | file:line | Type | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F-D4 | Saved rulings are keyed, second-checked, folded and shown on `normalizeWriteInForStorage`, the grader's comparison form. It rewrites aliases inside the text, and running it twice rewrites again ("hamilton" → "alexander hamilton" → "alexander alexander hamilton"; "holland" and "dutch" → "netherlands"). `liveVerdictKeyHash` hashes the official answer the same way, so any grader change orphans every saved ruling | `lib/liveTriviaGradingLadder.ts:84`, `:130`; `lib/liveTriviaVerdictFold.ts:54-55`; `scripts/live-trivia-fold-verdicts.cjs:80`; `components/admin/sections/LiveAnswersList.tsx:90` | introduced (Phases 12–13) | important (blocks Ship-D) | With the judge on: "Hamilton" for *Lewis Hamilton* is judged right and saved as "alexander hamilton". Either the second check agrees and Publish appends "alexander hamilton" to the key, so a typed "Alexander Hamilton" then scores as an exact match with no judge (checked), or it disagrees and the Answers tab shows "alexander hamilton" as what was typed. A ruling on "Holland" also answers "Dutch" | Add `normalizeWriteInForVerdict` in `lib/liveShowdownGrading.ts` = today's `aliasForm` (case, accents, punctuation, whitespace, leading article; no alias rewrites; same result when run twice). Use it for the verdict key, `liveVerdictKeyHash`'s official answer, `planFold`'s form and its "already" check, the fold script's second check, and the Answers tab. No migration: the table is empty | CR-D.1 |
+| F-D5 | `normalizeCountryNames` and `normalizePersonNames` rewrite an alias wherever it appears inside the answer, so different answers normalize alike. Phase 11.1 (F-D3) fixed the alias *match* rules but not these rewrites, which feed every rule | `lib/liveShowdownGrading.ts:132-168` (called from `normalizeForTriviaComparison`, :282) | pre-existing (same on `main`) | high (wrong points live, not seen) | "South Korea" for key "North Korea" (`what-fictional-country-is-the-primary-setting-for-the-highly-popular-k-drama-crash-landing-on-you`; its likely wrong answer) normalizes to "south south korea" vs "north south korea" and scores via `fuzzy_similarity`; "North Korea" scores on the three South Korea questions; "Korea" scores for "North Korea" via `word_subset`. With the judge off, weak matches pay | Rewrite an alias only when it is the whole answer (as `isWholeAlias` does): if `aliasForm(value)` is a country or person alias, use its canonical; otherwise leave the text. Then re-run Phase 11.1's 300-real-answer old/new comparison and list every flip | CR-D.2 |
+| F-D6 | Answers POST returns `ok: true` when `decideAnswer` matched no row; the list removes the row and says "Saved." | `app/api/admin/trivia/live-answers/route.ts:31-32`; `LiveAnswersList.tsx:51-56` | introduced (Phase 13) | nit | The Answers tab open twice: Accept in both; the second updates 0 rows but says "Saved." | `decided === false` → 409 `{ ok: false, error: "Already decided." }`; the list shows it and reloads | CR-D.3 |
+| F-D7 | The Answers tab shows only when its count is > 0; a failed load never sets the count, so the tab and its error stay hidden | `components/admin/sections/TriviaPendingReviewSection.tsx:58`, `:83`; `LiveAnswersList.tsx:26-27` | introduced (Phase 13) | nit | `readAnswerDisagreements` fails (e.g. a `trivia_questions` read error) while disagreements wait: no tab, no error | `LiveAnswersList` gets `onError(message | null)`; the section shows the Answers tab while there is an error | CR-D.3 |
+| F-D8 | The writer-time key check silently drops writer forms that `screenForm` calls `invalid` (> 60 characters, control characters, any form on a closest-guess question); they are in neither `accepted` nor `dropped` | `lib/liveTriviaKeyCheck.ts:93-96` | introduced (Phase 13) | nit | A writer gives a 65-character accepted answer: after the nightly it is gone from the key and `keyCheck.dropped` is empty, so the review row doesn't say so | Push `invalid` forms into `dropped`, except an exact repeat of the official answer | CR-D.3 |
+
+**Dismissed (checked):**
+- "A slow AI ruling lands after the question closes and standings miss it" (`lib/liveShowdownSubmission.ts:423`). Points
+  are awarded inline in the submit request; each answer phase is followed by a 15 s rest (`REST_WARNING_MS`,
+  `lib/liveShowdownEngine.ts:31`), longer than the 4.5 s judge budget; the winner and ranked sweeps read standings only
+  after the occurrence ends (cron). Ship-D's first-game watch measures the real latency.
+- "Verdict read on every unmatched answer while the flag is off" (`lib/liveTriviaGradingLadder.ts`). Recorded in Phase
+  12; one indexed single-row read per answer the rules don't match strongly (a few hundred a game night at most), and
+  needed once Ship-D turns the judge on.
+- "Rulings fold only in a Publish with kept questions" (`lib/liveTriviaReview.ts`). Phase 13's recorded departure;
+  `added` rows stay unmarked and retry at the next Publish, so nothing is lost.
+- "Publish folds only the published categories' files". `readLiveFiles` reads every file in the Live folder
+  (`lib/liveTriviaGithub.ts:67-85`), so no ruling is wrongly held as "gone".
+- "New helpers are `function` declarations" (`lib/liveShowdownGrading.ts:229`, `:235`, `:328`). The file's 32 other
+  helpers are declarations; switching three would mix styles. Leave as is.
+
+### CR-D.1 — Rulings keyed and folded on the answer as typed (Batch D) — DONE 2026-12-13
+
+Done: handoff `docs/admin-simplification-plan_CR-D.1_HANDOFF.md`. The steps below are kept as the record.
+
+Branch `feat/admin-grading-gate`. Read §9 "Live grading ladder" and "Live answer keys", and Phase 12's and 13's
+handoffs. Must land before Ship-D turns the judge on.
+
+1. Tests first (each must fail before the fix):
+   - `tests/lib.live-trivia-grading-ladder.test.ts`: submitted "Hamilton" (weak match on a *Lewis Hamilton* key) → the
+     key passed to `memory.find` has `normalizedAnswer` "hamilton"; "Holland" and "Dutch" give different keys;
+     `normalizeWriteInForVerdict(normalizeWriteInForVerdict(x)) === normalizeWriteInForVerdict(x)` for "Hamilton",
+     "North Korea", "JFK", "The Beatles".
+   - `liveVerdictKeyHash("Q", "North Korea")` equals the hash of the light form (pin the value), so a grader change
+     can't move it.
+   - `tests/lib.liveTriviaVerdictFold.test.ts`: a foldable row with `normalizedAnswer` "hamilton" on a *Lewis
+     Hamilton* item appends "hamilton" (or is held by `screenForm`), never "alexander hamilton"; "already" when the key
+     holds "Hamilton".
+2. In `lib/liveShowdownGrading.ts`: `export const normalizeWriteInForVerdict = (value: string): string =>
+   aliasForm(String(value ?? ""))`. Leave `normalizeWriteInForStorage` as is (it fills `live_showdown_answers`).
+3. Use the new form in `lib/liveTriviaGradingLadder.ts` (`liveVerdictKeyHash` official answer, ~line 84; the key,
+   ~line 130) and `lib/liveTriviaVerdictFold.ts` (the "already" check, ~line 55). `scripts/live-trivia-fold-verdicts.cjs`
+   and `LiveAnswersList.tsx` already use the stored value, which becomes the light form. Check with
+   `grep -rn "normalizeWriteInForStorage" lib scripts components app` that nothing else keys a verdict.
+4. Don't raise `LIVE_AI_JUDGE.promptVersion` (the judge's input is unchanged; raising it requires a gate run, §9).
+   Before committing, re-check read-only that `live_trivia_answer_verdicts` still has 0 rows; if not, stop and tell
+   Andrew (old rows would never be found again).
+5. Proof: `npm run test`, `npm run lint`, `npx tsc --noEmit`. Handoff `_CR-D.1_HANDOFF.md`.
+
+### CR-D.2 — Grader rewrites aliases only for whole answers (Batch D) — DONE 2026-12-13
+
+Done: handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`. Andrew OK'd CR-D.2 and CR-D.3 on 2026-12-13. Two
+departures from the steps below, both pinned by tests: (a) a whole-answer rewrite alone still paid "South Korea" for
+"North Korea" ("south korea" / "north korea" pass the typo rule), so rule 6b `areDifferentKnownNames` refuses two whole
+names from one alias list that no entry shares (countries, people, events; also fixes "WW1" / "World War I" for "World
+War II"); (b) person aliases are not rewritten at all (`isPersonNameMatch` already credits whole aliases): rewriting a
+bare "Hamilton" to "alexander hamilton" stopped it partly matching *Lewis Hamilton* and "Lincoln" *Lincoln Memorial*.
+Events keep the in-text rewrite. The steps below are kept as the record.
+
+Branch `feat/admin-grading-gate`, after CR-D.1 (both touch `lib/liveShowdownGrading.ts`). Points path. Read §9 "Live
+answer keys" and Phase 11.1.
+
+1. Tests first in `tests/lib.live-showdown-acceptable-answers.test.ts` (fail before the fix): `gradeWriteInAnswer`
+   is `false` for ("South Korea", "North Korea"), ("North Korea", "South Korea"), ("Korea", "North Korea"). Must stay
+   `true`: ("Korea", "South Korea"), ("DPRK", "North Korea"), ("USA", "United States"), ("America", "United States"),
+   ("Holland", "Netherlands"), ("Soviet Union", "Russia"), ("UK", "Great Britain"), ("JFK", "John F. Kennedy"),
+   ("Lincoln", "Abraham Lincoln"), ("Hamilton", "Alexander Hamilton"), ("Steph Curry", "Stephen Curry"), plus every
+   case Phase 11.1 and 10.1 pinned.
+2. In `normalizeCountryNames` and `normalizePersonNames`: replace only when `aliasForm(value)` equals an alias or the
+   canonical (whole answer); otherwise return the value unchanged. Keep `normalizeEventNames` as is unless a test
+   shows the same problem (check "WW2 veterans" vs "World War II").
+3. Stored variants are compared with `normalizeForTriviaComparison` on both sides at lookup time
+   (`lib/liveShowdownGrading.ts` ~line 784), so none is orphaned. `live_showdown_answers.normalized_answer` for new
+   rows changes form; nothing re-reads it for grading (closest-guess uses numbers). Confirm with a grep.
+4. Re-run Phase 11.1's check: the 300 graded real answers since 2026-09-01 (read-only), old grader vs new; list every
+   flip in the handoff. Past answers are not re-scored (D15).
+5. Proof: tests, lint, typecheck. Handoff `_CR-D.2_HANDOFF.md`. Ships with Batch D, or alone sooner if Andrew asks.
+
+### CR-D.3 — Answers tab and key-check tidy-up (Batch D) — DONE 2026-12-13
+
+Done (OK'd by Andrew 2026-12-13): handoff `docs/admin-simplification-plan_CR-D.3_HANDOFF.md`. The steps below are kept
+as the record.
+
+Branch `feat/admin-grading-gate`. Each test fails before its fix.
+
+1. F-D6: `tests/api.admin.live-answers.test.ts`: `decideAnswer` resolves `false` → 409 `{ ok: false, error: "Already
+   decided." }`. Route: return that. `LiveAnswersList`: on a non-ok reply show the error and reload the list.
+2. F-D7: `tests/components.question-review-lists.test.ts` (or a new component test): the list's load fails → the
+   Answers tab shows with the error. Add `onError` to `LiveAnswersList`; `TriviaPendingReviewSection` shows the tab
+   when `answers > 0 || answersError || game === "answers"`.
+3. F-D8: `tests/lib.liveTriviaKeyCheck.test.ts`: a 65-character writer form ends in `dropped`. In
+   `lib/liveTriviaKeyCheck.ts` (~line 96), `invalid` forms go to `dropped` unless the form equals the official answer
+   (case-insensitive).
+4. Product copy stays minimal (CLAUDE.md). Proof: tests, lint, typecheck. Handoff `_CR-D.3_HANDOFF.md`.
 
 ## 7. Facts and traps for every phase
 
@@ -817,6 +1174,21 @@ and the share of answers judged with §5.
    with a top score be kept without you? CR-B.4 builds for the default.
    **Answered 2026-12-11:** Andrew approves every question himself ("Yes, I want to approve all questions myself").
    D12 stands; nothing in the pipeline sets `keep`. CR-B.4 sizes the review cap for ~100–150 a night.
+6. (Phase 10) Five real answers are borderline; the gate leaves them out of its score. Your call on each sets the
+   answer key (Phase 11) and how the judge is taught: "Beetlejuice 2" for *Beetlejuice Beetlejuice* (question asks the
+   official title; sol said incorrect), "Donald Trump" / "Current president, Trump" for "Who is the Commander in Chief?"
+   (key "The President"; sol said correct), "victorian" for Queen Victoria (sol: correct), "Lousiana" for the
+   Louisiana Purchase (sol: correct). Default: the judge's call stands.
+7. (Phase 11.3) The fix list for the questions Phase 11 flagged (about 300 after the picture check) will be numbered
+   by kind: retire, new answer, reword, add a second answer. Approve it in one reply ("all", or "all except 12, 40"),
+   or go through every row? Default: one reply; anything both checks didn't agree on is listed separately for you.
+   Each change still needs your OK (D12).
+   **Ready 2026-12-12:** `docs/live-trivia-key-fixes-2026-12.md` (175 proposed #1–175, 96 undecided #176–271, 26 false
+   alarms). Waiting on his reply.
+8. (CR-D.2) The typo rule still pays answers that differ only by a Roman numeral or one letter of a short name:
+   "Henry VII" for *Henry VIII*, "WW1 veterans" for *WW2 veterans*, "Iran" for *Iraq* (pre-existing; none in the 326
+   real answers since Sept 1). These are weak matches, so once the AI judge is on it rules on them; with the judge off
+   they pay. Add a remedial phase to refuse them in the rules too? Default: no, the judge covers it.
 
 ## 9. Standing rules
 
@@ -853,8 +1225,38 @@ Phase 1 wrote these; later phases add theirs.
   (D12; pinned in `tests/scripts.live-question-candidates.test.ts`). The automatic Publish is only
   `lib/liveTriviaAutoPublish.ts` (kept questions only, nightly); `data/live-trivia/categories/*.json` alone never
   triggers a Vercel build.
-- Live grading ladder order is fixed (Phase 12); the judge never sees a player or venue; a permanent key change needs two
-  agreeing checks (D14) and goes to the canonical JSON.
+- Live AI judge (Phase 10): one home, `lib/liveTriviaAiJudge.ts`; it sends only the question, the key and the typed
+  text (pinned in `tests/lib.liveTriviaAiJudge.test.ts`), never a forfeit, a blank or a closest-guess question
+  (`liveJudgeable`). A change to its model or instructions must pass `npm run live-trivia:judge-gate -- --run`
+  (`LIVE_GATE`: agreement ≥ 97%, false accepts ≤ 1%, p95 ≤ 2 s, no injection) and raise `promptVersion`.
+- Live answer keys (Phase 11, 11.1): an answer is added to `acceptableAnswers` only through
+  `lib/liveTriviaAnswerAudit.ts` rules: two agreeing AI checks (D14), not already accepted, and `screenForm` = `add`
+  (a form that would let a shorter answer score, e.g. "Washington Capitals" making "Washington" count, is held). JSON
+  edits are in-place text appends (`appendAcceptableAnswers`): never reorder, remove or reformat. The grader's alias rules
+  compare whole answers; a word subset of only generic words never scores (`tests/lib.live-showdown-acceptable-answers.test.ts`).
+  CR-D.2 (F-D5): `normalizeForTriviaComparison` rewrites a country alias only when it is the whole answer
+  (`COUNTRY_FORM_TO_CANONICAL`) and never rewrites a person alias; two whole names from one alias list that no entry
+  shares never match by a typo or a shared word (`areDifferentKnownNames`, rule 6b).
+- Live question fixes (Phases 11.2–11.4): a Live question's text or official answer changes, or a question is
+  retired, only from a fix list Andrew approved (`data/live-trivia/key-fixes-*.json`, `approved: true`) or by Andrew
+  himself. A fix is proposed only when two independent checks with sources agree. Reworded and re-keyed questions keep
+  their slug.
+- Live grading ladder order is fixed (Phase 12): rules (strong match) → saved verdict → AI judge (flag on, judgeable,
+  ≤ 80 characters, day's cap claimed first) → the rules' own result. One home: `gradeLiveAnswer` in
+  `lib/liveTriviaGradingLadder.ts`; the game reaches it only through `gradeLiveShowdownSubmission`
+  (`lib/liveTriviaJudging.ts`), called after the answering-phase check. `LIVE_TRIVIA_AI_JUDGE_ENABLED` is read only in
+  `lib/liveTriviaJudging.ts`. Weak rules (`word_subset`, `token_fuzzy_subset`, `fuzzy_similarity`) never pay alone
+  while the judge can rule. Verdicts are keyed by slug, `key_hash`, normalized answer and `promptVersion`; the
+normalized answer and the official answer inside `key_hash` use `normalizeWriteInForVerdict` (the light form: no alias
+rewrites, same when run twice; CR-D.1), never the grader's `normalizeWriteInForStorage`; the table
+  holds no player, venue or game (pinned in `tests/lib.live-trivia-grading-ladder.test.ts`). The judge never sees a
+  player or venue; a permanent key change needs two agreeing checks (D14) and goes to the canonical JSON.
+- Live learn and fold (Phase 13): a ruling joins the key only when two checks agree — the judge plus the nightly
+  second check (`second_check = 'agree'`), or Andrew's Accept in Question Review → Answers (`source = 'admin'`) — and
+  only through `planFold` in a Live Publish PR (in-place appends; held when the question is gone or reworded, or the
+  form would let a shorter answer score). "Incorrect" rulings are never folded. A new question's accepted answers are
+  only the forms the key check confirmed (`lib/liveTriviaKeyCheck.ts`); the writer's list stays in the payload for
+  audit. The checks see question, key and typed text only.
 - Question Review (Phase 8): Live lists only `question_candidates` via `readLiveReviewQueue`; Speed only
   `speed_trivia_review_queue` (view `waiting`). Decisions only through `liveDecide` / `liveDecideMany` and the Quick
   Review RPCs, never a plain `trivia_questions` status update; nothing keeps a question without Andrew's click (D12).

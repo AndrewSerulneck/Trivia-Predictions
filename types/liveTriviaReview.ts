@@ -26,6 +26,8 @@ export type LiveReviewItem = {
   fromSpeed: { question: string; answer: string } | null;
   /** A rewrite's subject is over the star cap (shown, never a reject). */
   overStarCap: boolean;
+  /** Phase 13: the key check doubts the official answer ("Answer may be wrong: …"). */
+  keyNote?: string | null;
 };
 
 /** categories: the Live writer's categories, for the filter. */
@@ -55,4 +57,17 @@ export type LivePublishResult = {
   /** Couldn't be published (e.g. Current Events without an expiry); sent back to review as rejected. */
   refused: number;
   files: string[];
+};
+
+/** Question Review → Answers (admin-simplification Phase 13): a saved Live ruling the two AI checks disagree on. */
+export type AnswerDisagreement = {
+  questionSlug: string;
+  keyHash: string;
+  /** The typed answer as the grader stores it. */
+  normalizedAnswer: string;
+  promptVersion: number;
+  question: string;
+  /** The official answer. */
+  answer: string;
+  createdAt: string;
 };

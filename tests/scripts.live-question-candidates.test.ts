@@ -100,11 +100,39 @@ const judge = (verdicts: Record<string, Row> = {}) => () => ({
 });
 const env = { OPENAI_API_KEY: "test" };
 const run = (client: ReturnType<typeof memoryClient>, over: Row = {}) => live.processLiveDay({
-  client, today: TODAY, env, corpus: [], createScorer: scorer(), createChecker: judge(), ...over,
+  client, today: TODAY, env, corpus: [], createScorer: scorer(), createChecker: judge(), createKeyCheck: () => null, ...over,
 });
 const statusOf = (client: ReturnType<typeof memoryClient>, id: string) => client.tables.question_candidates.find((c) => c.id === id)!;
 
 describe("processLiveDay", () => {
+  it("Phase 13: keeps only the accepted answers both key checks confirmed, and records the writer's list and the check", async () => {
+    const client = memoryClient({ list: [candidate("c1", 1, payload({ acceptableAnswers: ["Zeppelin", "Led Zep"] }))] });
+    const seen: Row[][] = [];
+    const report = await run(client, {
+      createKeyCheck: () => async (inputs: Row[]) => {
+        seen.push(inputs);
+        return new Map([["c1", { accepted: ["Led Zep"], dropped: ["Zeppelin"], flag: "unsure", ambiguous: false, note: "Check the year.", model: "gpt-6.1-sol" }]]);
+      },
+    }) as Report & { keys: Row };
+    expect(seen).toEqual([[{ id: "c1", question: payload().question, answer: "Led Zeppelin", forms: ["Zeppelin", "Led Zep"] }]]);
+    expect(statusOf(client, "c1")).toMatchObject({ status: "pending_review" });
+    expect(statusOf(client, "c1").payload).toMatchObject({
+      acceptableAnswers: ["Led Zep"], writerAcceptableAnswers: ["Zeppelin", "Led Zep"],
+      keyCheck: { model: "gpt-6.1-sol", dropped: ["Zeppelin"], flag: "unsure", ambiguous: false, note: "Check the year." },
+    });
+    expect(report.keys).toEqual({ checked: 1, unchecked: 0, dropped: 1, flagged: 1 });
+  });
+
+  it("Phase 13: a failed or missing key check leaves the writer's answers as they were", async () => {
+    for (const check of [async () => { throw new Error("boom"); }, async () => new Map()]) {
+      const client = memoryClient({ list: [candidate("c1", 1, payload())] });
+      const report = await run(client, { createKeyCheck: () => check, warn: () => {} }) as Report & { keys: Row };
+      expect(statusOf(client, "c1")).toMatchObject({ status: "pending_review" });
+      expect(statusOf(client, "c1").payload).toEqual(payload());
+      expect(report.keys).toEqual({ checked: 0, unchecked: 1, dropped: 0, flagged: 0 });
+    }
+  });
+
   it("leaves a passing candidate waiting in Quick Review with its slug, score and tag, and never touches trivia_questions", async () => {
     const client = memoryClient({ list: [candidate("c1", 1, payload())] });
     const report = await run(client);

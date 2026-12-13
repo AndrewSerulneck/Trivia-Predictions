@@ -5,6 +5,9 @@
       "slug": "king-of-pop-nickname",
       "question": "Which artist is widely known as the 'King of Pop'?",
       "answer": "Michael Jackson",
+      "acceptableAnswers": [
+        "MJ"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -129,7 +132,8 @@
       "category": "Music",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Dark Side of the Moon"
+        "Dark Side of the Moon",
+        "DSOTM"
       ],
       "subcategory": "albums-songs-lyrics"
     },
@@ -176,6 +180,9 @@
       "slug": "led-zeppelin-stairway-to-heaven-album",
       "question": "On which Led Zeppelin album does 'Stairway to Heaven' appear?",
       "answer": "Led Zeppelin IV",
+      "acceptableAnswers": [
+        "Zoso"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -240,7 +247,7 @@
     },
     {
       "slug": "frank-sinatra-nickname",
-      "question": "What was Frank Sinatra's famous nickname?",
+      "question": "What famous nickname did Frank Sinatra earn for his striking gaze?",
       "answer": "Ol' Blue Eyes",
       "answer_format": "write_in",
       "category": "Music",
@@ -285,7 +292,7 @@
     },
     {
       "slug": "amy-winehouse-27-club",
-      "question": "Amy Winehouse is a member of the '27 Club'; which other legendary guitarist died at that same age?",
+      "question": "Amy Winehouse is a member of the '27 Club'; which legendary guitarist known for 'Purple Haze' died at that same age?",
       "answer": "Jimi Hendrix",
       "answer_format": "write_in",
       "category": "Music",
@@ -323,6 +330,9 @@
       "slug": "guitar-low-e-string-frequency",
       "question": "In standard tuning, what is the note of the thickest string on a guitar?",
       "answer": "E",
+      "acceptableAnswers": [
+        "E2"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -398,6 +408,10 @@
       "slug": "stevie-wonder-album-songs-in-the-key-of-life",
       "question": "In which decade did Stevie Wonder release 'Songs in the Key of Life'?",
       "answer": "1970s",
+      "acceptableAnswers": [
+        "Seventies",
+        "70s"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -443,6 +457,9 @@
       "slug": "marvin-gaye-whats-going-on-label",
       "question": "Which iconic record label released Marvin Gaye's 'What's Going On'?",
       "answer": "Motown",
+      "acceptableAnswers": [
+        "Tamla"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -488,6 +505,9 @@
       "slug": "prince-paisley-park-location",
       "question": "In which US state is Prince's famous Paisley Park studio complex located?",
       "answer": "Minnesota",
+      "acceptableAnswers": [
+        "MN"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -596,6 +616,9 @@
       "slug": "led-zeppelin-drummer",
       "question": "Who was the legendary drummer of Led Zeppelin?",
       "answer": "John Bonham",
+      "acceptableAnswers": [
+        "Bonzo"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -720,7 +743,7 @@
     },
     {
       "slug": "elton-john-real-name",
-      "question": "What is the real name of Elton John?",
+      "question": "What was Elton John's birth name?",
       "answer": "Reginald Dwight",
       "answer_format": "write_in",
       "category": "Music",
@@ -740,6 +763,9 @@
       "slug": "u2-sunday-bloody-sunday-event",
       "question": "The U2 song 'Sunday Bloody Sunday' describes an incident in which city?",
       "answer": "Derry",
+      "acceptableAnswers": [
+        "Londonderry"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -770,6 +796,9 @@
       "slug": "music-easy-king-of-pop",
       "question": "Known worldwide as the 'King of Pop', this iconic American singer and dancer released 'Thriller', the best-selling album of all time.",
       "answer": "Michael Jackson",
+      "acceptableAnswers": [
+        "MJ"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -804,7 +833,7 @@
     },
     {
       "slug": "music-easy-mozart",
-      "question": "This legendary 18th-century Austrian child prodigy and classical composer wrote timeless masterpieces like 'The Marriage of Figaro' and 'Twinkle, Twinkle, Little Star'.",
+      "question": "This legendary 18th-century Austrian child prodigy and classical composer wrote timeless masterpieces like 'The Marriage of Figaro'.",
       "answer": "Wolfgang Amadeus Mozart",
       "answer_format": "write_in",
       "category": "Music",
@@ -890,6 +919,9 @@
       "slug": "music-easy-madonna",
       "question": "An absolute icon of visual reinvention and pop culture, this singer is widely recognized as the 'Queen of Pop' with hits like 'Like a Virgin'.",
       "answer": "Madonna",
+      "acceptableAnswers": [
+        "Madge"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -935,6 +967,9 @@
       "slug": "music-easy-abba",
       "question": "This Swedish pop group swept the world in the 1970s with infectious hits like 'Dancing Queen' and 'Mamma Mia'.",
       "answer": "ABBA",
+      "acceptableAnswers": [
+        "A.B.B.A."
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -1092,6 +1127,9 @@
       "slug": "backstreet-boys-members",
       "question": "Name the boy band that consists of AJ McLean, Howie Dorough, Brian Littrell, Nick Carter, and Kevin Richardson.",
       "answer": "Backstreet Boys",
+      "acceptableAnswers": [
+        "BSB"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1108,6 +1146,9 @@
       "slug": "one-direction-members",
       "question": "Name the boy band that consists of Harry Styles, Niall Horan, Liam Payne, Louis Tomlinson, and Zayn Malik.",
       "answer": "One Direction",
+      "acceptableAnswers": [
+        "1D"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1196,6 +1237,9 @@
       "slug": "red-hot-chili-peppers-members",
       "question": "Name the rock band that consists of Anthony Kiedis, Flea, John Frusciante, and Chad Smith.",
       "answer": "Red Hot Chili Peppers",
+      "acceptableAnswers": [
+        "RHCP"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1250,7 +1294,7 @@
     },
     {
       "slug": "the-temptations-members",
-      "question": "Name the R&B group that wrote 'My Girl,' and consists of Otis Williams, Melvin Franklin, Paul Williams, Eddie Kendricks, and David Ruffin.",
+      "question": "Name the R&B group that recorded 'My Girl,' and whose classic lineup consisted of Otis Williams, Melvin Franklin, Paul Williams, Eddie Kendricks, and David Ruffin.",
       "answer": "The Temptations",
       "category": "Music",
       "difficulty": "easy",
@@ -1260,6 +1304,9 @@
       "slug": "earth-wind-and-fire-members",
       "question": "Name the funk band that wrote 'September,' and consists of Maurice White, Verdine White, Ralph Johnson, and Al McKay.",
       "answer": "Earth, Wind & Fire",
+      "acceptableAnswers": [
+        "EWF"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1332,6 +1379,9 @@
       "slug": "linkin-park-members",
       "question": "Name the rock band that consists of Chester Bennington, Mike Shinoda, Brad Delson, Dave Farrell, Joe Hahn, and Rob Bourdon.",
       "answer": "Linkin Park",
+      "acceptableAnswers": [
+        "LP"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1388,6 +1438,9 @@
       "slug": "system-of-a-down-members",
       "question": "Name the metal band that consists of Serj Tankian, Daron Malakian, Shavo Odadjian, and John Dolmayan.",
       "answer": "System of a Down",
+      "acceptableAnswers": [
+        "SOAD"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1436,6 +1489,9 @@
       "slug": "pearl-jam-members",
       "question": "Name the rock band that consists of Eddie Vedder, Jeff Ament, Stone Gossard, Mike McCready, and Matt Cameron.",
       "answer": "Pearl Jam",
+      "acceptableAnswers": [
+        "PJ"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1444,6 +1500,9 @@
       "slug": "alice-in-chains-members",
       "question": "Name the rock band that consists of Layne Staley, Jerry Cantrell, Mike Starr, and Sean Kinney.",
       "answer": "Alice in Chains",
+      "acceptableAnswers": [
+        "AIC"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1460,6 +1519,9 @@
       "slug": "stone-temple-pilots-members",
       "question": "Name the rock band that consists of Scott Weiland, Dean DeLeo, Robert DeLeo, and Eric Kretz.",
       "answer": "Stone Temple Pilots",
+      "acceptableAnswers": [
+        "STP"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1468,6 +1530,9 @@
       "slug": "rage-against-the-machine-members",
       "question": "Name the rap-metal band that consists of Zack de la Rocha, Tom Morello, Tim Commerford, and Brad Wilk.",
       "answer": "Rage Against the Machine",
+      "acceptableAnswers": [
+        "RATM"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1484,6 +1549,9 @@
       "slug": "fall-out-boy-members",
       "question": "Name the pop-punk band that consists of Patrick Stump, Pete Wentz, Joe Trohman, and Andy Hurley.",
       "answer": "Fall Out Boy",
+      "acceptableAnswers": [
+        "FOB"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1492,6 +1560,9 @@
       "slug": "my-chemical-romance-members",
       "question": "Name the rock band that consists of Gerard Way, Mikey Way, Ray Toro, Frank Iero, and Bob Bryar.",
       "answer": "My Chemical Romance",
+      "acceptableAnswers": [
+        "MCR"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1548,6 +1619,9 @@
       "slug": "twenty-one-pilots-members",
       "question": "Name the pop duo that consists of Tyler Joseph and Josh Dun.",
       "answer": "Twenty One Pilots",
+      "acceptableAnswers": [
+        "TOP"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1636,6 +1710,9 @@
       "slug": "less-than-jake-members",
       "question": "Name the ska-punk band that consists of Chris DeMakes, Roger Lima, Vinnie Fiorello, Buddy Schaub, and Peter Wasilewski.",
       "answer": "Less Than Jake",
+      "acceptableAnswers": [
+        "LTJ"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1652,6 +1729,9 @@
       "slug": "my-chemical-romance-members-2",
       "question": "Name the rock band that consists of Gerard Way, Mikey Way, Ray Toro, Frank Iero, and Bob Bryar.",
       "answer": "My Chemical Romance",
+      "acceptableAnswers": [
+        "MCR"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1668,6 +1748,9 @@
       "slug": "all-time-low-members",
       "question": "Name the pop-punk band that consists of Alex Gaskarth, Jack Barakat, Zack Merrick, and Rian Dawson.",
       "answer": "All Time Low",
+      "acceptableAnswers": [
+        "ATL"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1676,6 +1759,9 @@
       "slug": "new-found-glory-members",
       "question": "Name the pop-punk band that consists of Jordan Pundik, Chad Gilbert, Ian Grushka, and Cyrus Bolooki.",
       "answer": "New Found Glory",
+      "acceptableAnswers": [
+        "NFG"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1692,6 +1778,9 @@
       "slug": "the-all-american-rejects-members",
       "question": "Name the pop-punk band that consists of Tyson Ritter, Nick Wheeler, Mike Kennerty, and Chris Gaylor.",
       "answer": "The All-American Rejects",
+      "acceptableAnswers": [
+        "AAR"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1700,6 +1789,9 @@
       "slug": "good-charlotte-members",
       "question": "Name the pop-punk band that consists of Joel Madden, Benji Madden, Paul Thomas, Billy Martin, and Dean Butterworth.",
       "answer": "Good Charlotte",
+      "acceptableAnswers": [
+        "GC"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "band-lineups"
@@ -1891,7 +1983,7 @@
     {
       "slug": "thriller-michael-jackson",
       "question": "Complete this Michael Jackson lyric from 'Thriller': ''Cause this is thriller, thriller night. And no one's gonna save you from the _________ about to strike.'",
-      "answer": "Thriller",
+      "answer": "Beast",
       "category": "Music",
       "difficulty": "medium",
       "subcategory": "albums-songs-lyrics"
@@ -1938,7 +2030,7 @@
     },
     {
       "slug": "every-breath-you-take-the-police-2",
-      "question": "Complete this The Police lyric from 'Every Breath You Take': 'Every little thing she does is _____.'",
+      "question": "Complete this lyric by The Police: 'Every little thing she does is _____.'",
       "answer": "Magic",
       "category": "Music",
       "difficulty": "medium",
@@ -2130,7 +2222,7 @@
     },
     {
       "slug": "love-me-like-you-do-ellie-goulding",
-      "question": "Complete this Ellie Goulding lyric from 'Love Me Like You Do': 'I didn't know that I was _____ for somebody like you.'",
+      "question": "Complete this Ellie Goulding lyric from 'Love Me Like You Do': 'What are you _____ for?'",
       "answer": "Waiting",
       "category": "Music",
       "difficulty": "medium",
@@ -2138,7 +2230,7 @@
     },
     {
       "slug": "cheap-thrills-sia",
-      "question": "Complete this Sia lyric from 'Cheap Thrills': 'I don't need no _____, I just need a beat.'",
+      "question": "Complete this Sia lyric from 'Cheap Thrills': 'Baby, I don't need _____ bills to have fun tonight.'",
       "answer": "Dollar",
       "category": "Music",
       "difficulty": "medium",
@@ -2172,6 +2264,9 @@
       "slug": "kendrick-lamar-super-bowl-2025",
       "question": "Which rapper headlined the 2025 Super Bowl Halftime Show in New Orleans?",
       "answer": "Kendrick Lamar",
+      "acceptableAnswers": [
+        "K-Dot"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -2430,7 +2525,7 @@
     },
     {
       "slug": "which-composer-wrote-the-famous-fifth-symphony",
-      "question": "Which composer wrote the famous 'Fifth Symphony'?",
+      "question": "Which composer wrote the famous 'Fifth Symphony', with its 'da-da-da-DUM' opening?",
       "answer": "Ludwig van Beethoven",
       "acceptableAnswers": [
         "Beethoven",
@@ -2445,6 +2540,9 @@
       "slug": "which-artist-is-known-as-the-queen-of-pop",
       "question": "Which iconic artist is widely known as the 'Queen of Pop'?",
       "answer": "Madonna",
+      "acceptableAnswers": [
+        "Madge"
+      ],
       "category": "Music",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -2521,7 +2619,7 @@
     },
     {
       "slug": "which-reggae-icon-sang-no-woman-no-cry",
-      "question": "Who sang the iconic reggae song \"No Woman, No Cry\"?",
+      "question": "Who originally sang the iconic reggae song \"No Woman, No Cry\"?",
       "answer": "Bob Marley",
       "acceptableAnswers": [
         "Marley"
@@ -2566,7 +2664,8 @@
       "question": "Who released the groundbreaking album \"Lemonade\" in 2016?",
       "answer": "Beyonc\u00e9",
       "acceptableAnswers": [
-        "Beyonce"
+        "Beyonce",
+        "Bey"
       ],
       "category": "Music",
       "difficulty": "medium",
@@ -2638,7 +2737,7 @@
     },
     {
       "slug": "which-classical-composer-was-deaf-for-a-significant-portion-of-his-career-but-continued-to-compose",
-      "question": "What famous classical composer continued to compose despite being deaf for a significant portion of his career?",
+      "question": "What famous German classical composer continued to compose despite being deaf for a significant portion of his career?",
       "answer": "Beethoven",
       "acceptableAnswers": [
         "Ludwig van Beethoven",
@@ -2715,7 +2814,7 @@
     },
     {
       "slug": "which-instrument-is-commonly-associated-with-traditional-scottish-folk-music",
-      "question": "Which instrument is commonly associated with traditional Scottish folk music?",
+      "question": "Which instrument, played by squeezing an air-filled bag, is commonly associated with traditional Scottish folk music?",
       "answer": "Bagpipes",
       "acceptableAnswers": [
         "Pipes",
@@ -2859,6 +2958,9 @@
       "slug": "jimi-hendrix-cause-of-death",
       "question": "What was the official cause of death listed for music legend Jimi Hendrix?",
       "answer": "Asphyxia",
+      "acceptableAnswers": [
+        "Asphyxiation"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -3051,7 +3153,7 @@
     },
     {
       "slug": "sabrina-carpenter-please-please-please-hit",
-      "question": "Sabrina Carpenter became the first artist since Olivia Rodrigo to top the charts with a song called what in 2024?",
+      "question": "Sabrina Carpenter first topped the Billboard Hot 100 with what song in 2024?",
       "answer": "Please Please Please",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3208,7 +3310,7 @@
     },
     {
       "slug": "elvis-presley-first-tv-appearance",
-      "question": "Elvis Presley made his national television debut in 1956 on which variety show?",
+      "question": "Elvis Presley made his first appearance on which variety show on September 9, 1956?",
       "answer": "The Ed Sullivan Show",
       "answer_format": "write_in",
       "difficulty": "medium",
@@ -3308,6 +3410,9 @@
       "slug": "what-instrument-is-louis-armstrong-famously-associated-with",
       "question": "What instrument is Louis Armstrong famously associated with?",
       "answer": "Trumpet",
+      "acceptableAnswers": [
+        "Cornet"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -3347,6 +3452,9 @@
       "slug": "what-is-the-smallest-interval-in-western-tonal-music",
       "question": "What is the smallest interval in Western tonal music?",
       "answer": "Semitone",
+      "acceptableAnswers": [
+        "Half-step"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -3383,6 +3491,9 @@
       "slug": "which-city-is-famously-associated-with-the-formation-and-early-career-of-the-beatles",
       "question": "Which city is famously associated with the formation and early career of The Beatles?",
       "answer": "Liverpool",
+      "acceptableAnswers": [
+        "L'pool"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -3401,6 +3512,9 @@
       "slug": "which-jazz-legend-is-famous-for-his-trumpet-playing-and-distinctive-gravelly-voice-with-hits-like-what-a-wonderful-world",
       "question": "Which jazz legend is famous for his trumpet playing and distinctive gravelly voice, with hits like 'What a Wonderful World'?",
       "answer": "Louis Armstrong",
+      "acceptableAnswers": [
+        "Satchmo"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "medium",
@@ -3428,6 +3542,9 @@
       "slug": "which-pop-and-rb-icon-released-the-2008-hit-song-single-ladies-put-a-ring-on-it",
       "question": "Which pop and R&B icon released the 2008 hit song 'Single Ladies (Put a Ring on It)'?",
       "answer": "Beyonc\u00e9",
+      "acceptableAnswers": [
+        "Bey"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -3437,6 +3554,9 @@
       "slug": "which-pop-icon-is-widely-credited-with-popularizing-the-moonwalk-dance-move",
       "question": "Which pop icon is widely credited with popularizing the 'Moonwalk' dance move?",
       "answer": "Michael Jackson",
+      "acceptableAnswers": [
+        "MJ"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -3455,6 +3575,9 @@
       "slug": "which-singer-is-famously-known-as-the-queen-of-pop",
       "question": "Which singer is famously known as the 'Queen of Pop'?",
       "answer": "Madonna",
+      "acceptableAnswers": [
+        "Madge"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -3509,6 +3632,9 @@
       "slug": "which-singer-is-widely-known-by-the-nickname-queen-of-pop",
       "question": "Which singer is widely known by the nickname \"Queen of Pop\"?",
       "answer": "Madonna",
+      "acceptableAnswers": [
+        "Madge"
+      ],
       "answer_format": "write_in",
       "category": "Music",
       "difficulty": "easy",
@@ -3617,7 +3743,7 @@
     },
     {
       "slug": "what-is-generally-considered-the-most-commonly-played-musical-instrument-in-the-world",
-      "question": "What is generally considered the most commonly played musical instrument in the world?",
+      "question": "What commonly played musical instrument typically has six strings and comes in acoustic and electric varieties?",
       "answer": "Guitar",
       "answer_format": "write_in",
       "category": "Music",
@@ -3629,7 +3755,8 @@
       "question": "What is the smallest interval in Western music, also known as a semitone?",
       "answer": "Half step",
       "acceptableAnswers": [
-        "Half-step"
+        "Half-step",
+        "Semitone"
       ],
       "answer_format": "write_in",
       "category": "Music",
@@ -3861,7 +3988,7 @@
     },
     {
       "slug": "janet-jackson-2004-super-bowl-halftime",
-      "question": "Which artist famously performed at the 2004 Super Bowl halftime show, leading to a controversial wardrobe malfunction?",
+      "question": "Which female artist famously performed at the 2004 Super Bowl halftime show, leading to a controversial wardrobe malfunction?",
       "answer": "Janet Jackson",
       "acceptableAnswers": [
         "Janet"
@@ -3885,7 +4012,7 @@
     },
     {
       "slug": "which-artist-famously-smashed-a-guitar-on-stage-during-a-performance-at-the-monterey-pop-festival-in-1967",
-      "question": "Which artist famously smashed a guitar on stage during a performance at the Monterey Pop Festival in 1967?",
+      "question": "Which artist famously set a guitar on fire and smashed it on stage during a performance at the Monterey Pop Festival in 1967?",
       "answer": "Jimi Hendrix",
       "acceptableAnswers": [
         "Hendrix"
@@ -4381,7 +4508,8 @@
       "acceptableAnswers": [
         "Side 2",
         "Side B",
-        "second side"
+        "second side",
+        "B"
       ]
     },
     {
@@ -4427,7 +4555,8 @@
         "Crosby, Stills",
         "Crosby, Stills & Nash",
         "Crosby Stills Nash",
-        "Stills Nash"
+        "Stills Nash",
+        "CSN"
       ]
     },
     {
@@ -4764,7 +4893,8 @@
       "question": "Nick, Joe and Kevin make up what sibling trio that released 'The Album' in 2023?",
       "answer": "Jonas Brothers",
       "acceptableAnswers": [
-        "The Jonas Brothers"
+        "The Jonas Brothers",
+        "JoBros"
       ],
       "answer_format": "write_in",
       "category": "Music",

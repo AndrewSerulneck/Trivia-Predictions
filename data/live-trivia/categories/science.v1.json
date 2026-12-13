@@ -12,7 +12,7 @@
     },
     {
       "slug": "who-invented-the-light-bulb",
-      "question": "Who invented the light bulb?",
+      "question": "Which American inventor developed the first practical incandescent light bulb?",
       "answer": "Thomas Edison",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -30,8 +30,11 @@
     },
     {
       "slug": "what-gas-do-plants-absorb-from-the-atmosphere",
-      "question": "What gas do plants absorb from the atmosphere?",
+      "question": "What gas do plants absorb from the atmosphere for photosynthesis?",
       "answer": "Carbon Dioxide",
+      "acceptableAnswers": [
+        "CO2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -50,6 +53,9 @@
       "slug": "gas-plants-absorb",
       "question": "Which gas do plants primarily absorb from the atmosphere for photosynthesis?",
       "answer": "Carbon Dioxide",
+      "acceptableAnswers": [
+        "CO2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -95,6 +101,9 @@
       "slug": "blood-type-universal-donor",
       "question": "Which blood type is considered the universal donor?",
       "answer": "O negative",
+      "acceptableAnswers": [
+        "O-"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -104,6 +113,9 @@
       "slug": "most-abundant-gas-atmosphere",
       "question": "What is the most abundant gas in Earth's atmosphere?",
       "answer": "Nitrogen",
+      "acceptableAnswers": [
+        "N2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -111,7 +123,7 @@
     },
     {
       "slug": "subatomic-particle-negative-charge",
-      "question": "Which subatomic particle carries a negative electric charge?",
+      "question": "Which subatomic particle found outside an atom's nucleus carries a negative electric charge?",
       "answer": "Electron",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -176,6 +188,9 @@
       "slug": "periodic-table-first-element",
       "question": "What is the first element on the periodic table?",
       "answer": "Hydrogen",
+      "acceptableAnswers": [
+        "H"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -248,6 +263,9 @@
       "slug": "photosynthesis-byproduct",
       "question": "What primary gas do plants release as a byproduct of photosynthesis?",
       "answer": "Oxygen",
+      "acceptableAnswers": [
+        "O2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -266,6 +284,9 @@
       "slug": "human-stomach-acid",
       "question": "Which acid is primarily found in the human stomach?",
       "answer": "Hydrochloric Acid",
+      "acceptableAnswers": [
+        "HCl"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -383,6 +404,9 @@
       "slug": "mercury-state-at-room-temperature",
       "question": "Which metal is the only one that is liquid at room temperature?",
       "answer": "Mercury",
+      "acceptableAnswers": [
+        "Quicksilver"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -405,7 +429,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Moon"
+        "Moon",
+        "Luna"
       ],
       "subcategory": "physics-concepts"
     },
@@ -422,6 +447,9 @@
       "slug": "blood-clotting-cells",
       "question": "Which component of blood is responsible for clotting?",
       "answer": "Platelets",
+      "acceptableAnswers": [
+        "Thrombocytes"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -476,6 +504,9 @@
       "slug": "main-gas-in-the-sun",
       "question": "What is the most abundant element in the Sun?",
       "answer": "Hydrogen",
+      "acceptableAnswers": [
+        "H"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -519,7 +550,7 @@
     },
     {
       "slug": "rarest-blood-type",
-      "question": "Which is the rarest blood type in the human population?",
+      "question": "Which is the rarest of the eight main blood types in the human population?",
       "answer": "AB Negative",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -530,6 +561,9 @@
       "slug": "earth-most-abundant-gas",
       "question": "Which gas makes up approximately 78% of Earth's atmosphere?",
       "answer": "Nitrogen",
+      "acceptableAnswers": [
+        "N2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -557,6 +591,9 @@
       "slug": "dry-ice-composition",
       "question": "Dry ice is the solid form of which substance?",
       "answer": "Carbon Dioxide",
+      "acceptableAnswers": [
+        "CO2"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -602,6 +639,9 @@
       "slug": "which-chemical-element-has-the-highest-melting-point",
       "question": "Which chemical element has the highest melting point?",
       "answer": "Tungsten",
+      "acceptableAnswers": [
+        "Wolfram"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "hard",
@@ -647,6 +687,9 @@
       "slug": "blood-red-color-protein",
       "question": "What is the name of the protein in red blood cells that carries oxygen?",
       "answer": "Hemoglobin",
+      "acceptableAnswers": [
+        "Hb"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -771,7 +814,7 @@
     },
     {
       "slug": "quote-charles-darwin-adaptable",
-      "question": "Which English naturalist formulated that it is not the strongest of the species that survives, but the one most adaptable to change?",
+      "question": "Which English naturalist is often wrongly credited with the saying that it is not the strongest of the species that survives, but the one most adaptable to change?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -805,7 +848,7 @@
     },
     {
       "slug": "star-group-patterns",
-      "question": "What technical term refers to a group of stars forming a recognized pattern in the night sky?",
+      "question": "What term refers to one of the 88 officially recognized regions of the night sky, such as Orion?",
       "answer": "Constellation",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -1050,7 +1093,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Light-year",
-        "Light year"
+        "Light year",
+        "ly"
       ],
       "subcategory": "physics-concepts"
     },
@@ -1328,7 +1372,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Ohm",
-        "Ohms"
+        "Ohms",
+        "Ω"
       ],
       "subcategory": "physics-concepts"
     },
@@ -1393,7 +1438,9 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Volcano"
+        "Volcano",
+        "Vent",
+        "Volcanic vent"
       ],
       "subcategory": "astronomy-earth-science"
     },
@@ -1516,7 +1563,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Kinetic energy"
+        "Kinetic energy",
+        "KE"
       ],
       "subcategory": "physics-concepts"
     },
@@ -1568,7 +1616,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Melting",
-        "Liquefaction"
+        "Liquefaction",
+        "Fusion"
       ],
       "subcategory": "physics-concepts"
     },
@@ -1614,6 +1663,9 @@
       "slug": "which-gas-is-responsible-for-the-characteristic-smell-of-rotten-eggs",
       "question": "Which gas is responsible for the characteristic smell of rotten eggs?",
       "answer": "Hydrogen Sulfide",
+      "acceptableAnswers": [
+        "H2S"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "hard",
@@ -1623,6 +1675,9 @@
       "slug": "which-element-has-the-atomic-number-1",
       "question": "Which element has the atomic number 1?",
       "answer": "Hydrogen",
+      "acceptableAnswers": [
+        "H"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "hard",
@@ -1662,7 +1717,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Copper"
+        "Copper",
+        "Cu"
       ],
       "subcategory": "chemistry-periodic-table"
     },
@@ -1687,7 +1743,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Gold"
+        "Gold",
+        "Au"
       ],
       "subcategory": "chemistry-periodic-table"
     },
@@ -1699,7 +1756,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Silver"
+        "Silver",
+        "Ag"
       ],
       "subcategory": "chemistry-periodic-table"
     },
@@ -1735,7 +1793,8 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Dermis"
+        "Dermis",
+        "Corium"
       ],
       "subcategory": "biology-human-body"
     },
@@ -1926,6 +1985,9 @@
       "slug": "foot-specialist-medical-term",
       "question": "What is the medical term for a professional who specializes in the study and treatment of the feet?",
       "answer": "Podiatrist",
+      "acceptableAnswers": [
+        "Chiropodist"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -2132,7 +2194,7 @@
     },
     {
       "slug": "ears-nose-never-stop-growing",
-      "question": "True or False: Your ears and your nose never stop growing throughout your entire life.",
+      "question": "T/F: Your ears and your nose can become larger as you age.",
       "answer": "True",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2185,6 +2247,9 @@
       "slug": "only-eradicated-human-disease",
       "question": "What highly contagious disease, wiped out globally in 1980, remains the only human infectious disease to be completely eradicated through vaccination?",
       "answer": "Smallpox",
+      "acceptableAnswers": [
+        "Variola"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "hard",
@@ -2194,6 +2259,9 @@
       "slug": "hemoglobin-oxygen-pigment",
       "question": "What is the specific name of the pigment found in red blood cells that uses iron to transport oxygen throughout the body?",
       "answer": "Hemoglobin",
+      "acceptableAnswers": [
+        "Hb"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -2236,6 +2304,9 @@
       "slug": "blood-sugar-chemical-name",
       "question": "What is the chemical name for the main sugar found in the blood, which serves as the body's primary source of energy?",
       "answer": "Glucose",
+      "acceptableAnswers": [
+        "Dextrose"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -2243,7 +2314,7 @@
     },
     {
       "slug": "brain-calorie-consumption",
-      "question": "Which organ in the human body consumes the largest share of our resting energy, burning roughly 20% of our daily calories?",
+      "question": "Which organ in the adult human body accounts for roughly 20% of our resting energy use, despite making up only about 2% of our body weight?",
       "answer": "The brain",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2373,6 +2444,9 @@
       "slug": "mercury-syphilis-treatment",
       "question": "What heavy metal, historically nicknamed \"quicksilver,\" was used for centuries as a standard\u2014and toxic\u2014treatment for syphilis before antibiotics were discovered?",
       "answer": "Mercury",
+      "acceptableAnswers": [
+        "Hg"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "hard",
@@ -2555,7 +2629,7 @@
     },
     {
       "slug": "code-blue-hospital",
-      "question": "In hospital slang, what color code is universally used to broadcast an emergency announcement that a patient's heart has stopped or they have stopped breathing? Hint: \"We have a code _______!\"",
+      "question": "In hospital slang, what color code is commonly used to broadcast an emergency announcement that a patient's heart has stopped or they have stopped breathing? Hint: \"We have a code _______!\"",
       "answer": "Blue",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2576,7 +2650,7 @@
     },
     {
       "slug": "brain-no-pain-receptors",
-      "question": "Which organ in the human body is the only one that lacks pain receptors, meaning it cannot actually feel pain directly?",
+      "question": "Which organ in the human body processes pain signals but lacks pain receptors in its own tissue, meaning it cannot actually feel pain directly?",
       "answer": "The brain",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2645,6 +2719,9 @@
       "slug": "which-celestial-body-is-at-the-center-of-our-solar-system",
       "question": "What celestial body is at the center of our solar system?",
       "answer": "Sun",
+      "acceptableAnswers": [
+        "Sol"
+      ],
       "category": "Science & Tech",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -2849,7 +2926,8 @@
       "question": "What common non-invasive medical device clips onto a finger to measure oxygen saturation in the blood?",
       "answer": "Pulse oximeter",
       "acceptableAnswers": [
-        "Oximeter"
+        "Oximeter",
+        "Pulse ox"
       ],
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2862,7 +2940,8 @@
       "answer": "Defibrillator",
       "acceptableAnswers": [
         "AED",
-        "Automated External Defibrillator"
+        "Automated External Defibrillator",
+        "Defib"
       ],
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -2887,7 +2966,8 @@
       "question": "What is the standard unit of measurement for radiation exposure?",
       "answer": "Roentgen",
       "acceptableAnswers": [
-        "Roentgen (R)"
+        "Roentgen (R)",
+        "R"
       ],
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3008,7 +3088,8 @@
       "question": "Which gland at the base of the brain is often called the 'master gland' because it produces hormones that regulat vital bodily funcitons like growth, metabolism and reproduction?",
       "answer": "Pituitary gland",
       "acceptableAnswers": [
-        "Pituitary"
+        "Pituitary",
+        "Hypophysis"
       ],
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3127,6 +3208,9 @@
       "slug": "oxygen-carrying-protein",
       "question": "What protein in red blood cells carries oxygen throughout the body?",
       "answer": "Hemoglobin",
+      "acceptableAnswers": [
+        "Hb"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3173,7 +3257,7 @@
     },
     {
       "slug": "abo-blood-types-count",
-      "question": "How many blood types are there in humans?",
+      "question": "How many blood types are there in humans in the ABO system?",
       "answer": "Four",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3330,6 +3414,9 @@
       "slug": "java-script-original-name",
       "question": "What popular programming language was originally called Mocha, but changed to its current name for marketing purposes?",
       "answer": "JavaScript",
+      "acceptableAnswers": [
+        "JS"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -3359,7 +3446,7 @@
     },
     {
       "slug": "mammogram-screening-test",
-      "question": "What medical screening test is used to detect breast cancer?",
+      "question": "What X-ray screening test is used to detect breast cancer?",
       "answer": "Mammogram",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3373,6 +3460,9 @@
       "slug": "earth-satellite-name",
       "question": "What is the name of Earth's only natural satellite?",
       "answer": "Moon",
+      "acceptableAnswers": [
+        "Luna"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3434,7 +3524,7 @@
     },
     {
       "slug": "titan-largest-moon",
-      "question": "Which planet in our solar system has the largest moon, named 'Titan?'",
+      "question": "Which planet in our solar system has the second-largest moon, named Titan?",
       "answer": "Saturn",
       "answer_format": "write_in",
       "category": "Science & Tech",
@@ -3521,6 +3611,9 @@
       "slug": "first-space-shuttle-name",
       "question": "What was the name of the first space shuttle to orbit Earth?",
       "answer": "Columbia",
+      "acceptableAnswers": [
+        "OV-102"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "medium",
@@ -3530,6 +3623,9 @@
       "slug": "lightest-element",
       "question": "What is the lightest element on the periodic table?",
       "answer": "Hydrogen",
+      "acceptableAnswers": [
+        "H"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3575,6 +3671,9 @@
       "slug": "most-abundant-element-universe",
       "question": "What is the most abundant element in the universe?",
       "answer": "Hydrogen",
+      "acceptableAnswers": [
+        "H"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3623,6 +3722,9 @@
       "slug": "in-physics-what-is-the-unit-of-electrical-resistance",
       "question": "In physics, what is the unit of electrical resistance?",
       "answer": "Ohm",
+      "acceptableAnswers": [
+        "Ω"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3632,6 +3734,9 @@
       "slug": "what-is-the-standard-unit-of-force-in-the-international-system-of-units-si",
       "question": "What is the standard unit of force in the International System of Units (SI)?",
       "answer": "Newton",
+      "acceptableAnswers": [
+        "N"
+      ],
       "answer_format": "write_in",
       "category": "Science & Tech",
       "difficulty": "easy",
@@ -3657,7 +3762,7 @@
     },
     {
       "slug": "which-subatomic-particle-possesses-a-negative-electrical-charge",
-      "question": "Which subatomic particle possesses a negative electrical charge?",
+      "question": "Which subatomic particle found outside an atom's nucleus possesses a negative electrical charge?",
       "answer": "Electron",
       "answer_format": "write_in",
       "category": "Science & Tech",

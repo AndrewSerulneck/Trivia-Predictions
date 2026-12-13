@@ -5,6 +5,9 @@
       "slug": "first-emperor-of-rome",
       "question": "Who was the first official emperor of the Roman Empire?",
       "answer": "Augustus",
+      "acceptableAnswers": [
+        "Octavian"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -93,6 +96,9 @@
       "slug": "apartheid-end-south-africa",
       "question": "Who was the first black president of South Africa after Apartheid?",
       "answer": "Nelson Mandela",
+      "acceptableAnswers": [
+        "Madiba"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -109,7 +115,7 @@
     },
     {
       "slug": "ancient-greek-philosopher-plato-teacher",
-      "question": "Who was the teacher of Plato?",
+      "question": "Which teacher of Plato was executed by drinking hemlock?",
       "answer": "Socrates",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -138,6 +144,10 @@
       "slug": "women-suffrage-us-amendment",
       "question": "Which amendment to the US Constitution granted women the right to vote?",
       "answer": "19th",
+      "acceptableAnswers": [
+        "Nineteenth",
+        "19"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -147,6 +157,9 @@
       "slug": "mali-empire-richest-man",
       "question": "Who was the 14th-century ruler of the Mali Empire, often cited as the wealthiest person in history?",
       "answer": "Mansa Musa",
+      "acceptableAnswers": [
+        "Musa I"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -163,7 +176,7 @@
     },
     {
       "slug": "voyage-of-beagle-scientist",
-      "question": "Which scientist traveled on the HMS Beagle?",
+      "question": "Which scientist, famous for his theory of evolution by natural selection, traveled on HMS Beagle?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -201,6 +214,9 @@
       "slug": "battle-of-waterloo-loser",
       "question": "Which leader was defeated at the Battle of Waterloo?",
       "answer": "Napoleon Bonaparte",
+      "acceptableAnswers": [
+        "Napoleon I"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -210,6 +226,9 @@
       "slug": "renaissance-birthplace",
       "question": "In which city is the Renaissance generally considered to have started?",
       "answer": "Florence",
+      "acceptableAnswers": [
+        "Firenze"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -237,6 +256,9 @@
       "slug": "mongol-empire-founder",
       "question": "Who founded the Mongol Empire?",
       "answer": "Genghis Khan",
+      "acceptableAnswers": [
+        "Temujin"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -307,7 +329,7 @@
     },
     {
       "slug": "quote-marilyn-monroe-imperfect",
-      "question": "Which American actress and cultural icon famously said, 'Imperfection is beauty, madness is genius and it's better to be absolutely ridiculous than absolutely boring'?",
+      "question": "Which American actress and cultural icon is widely credited with the quote, 'Imperfection is beauty, madness is genius and it's better to be absolutely ridiculous than absolutely boring'?",
       "answer": "Marilyn Monroe",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -316,7 +338,7 @@
     },
     {
       "slug": "first-circumnavigation-leader",
-      "question": "Who led the first expedition to circumnavigate the globe?",
+      "question": "Who initially led the first expedition to circumnavigate the globe?",
       "answer": "Ferdinand Magellan",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -484,6 +506,9 @@
       "slug": "magellan-strait-discovery",
       "question": "Ferdinand Magellan was the first European to sail across which ocean?",
       "answer": "Pacific",
+      "acceptableAnswers": [
+        "Pacific Ocean"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -547,6 +572,9 @@
       "slug": "apartheid-country",
       "question": "Which country enforced the system of racial segregation known as Apartheid?",
       "answer": "South Africa",
+      "acceptableAnswers": [
+        "RSA"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -601,6 +629,9 @@
       "slug": "conquest-of-england-duke",
       "question": "Which Norman Duke became King of England in 1066?",
       "answer": "William the Conqueror",
+      "acceptableAnswers": [
+        "William I"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -841,6 +872,9 @@
       "slug": "french-revolution-leader",
       "question": "Who was the revolutionary leader who became Emperor of France in 1804?",
       "answer": "Napoleon Bonaparte",
+      "acceptableAnswers": [
+        "Napoleon I"
+      ],
       "category": "History & Government",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -848,7 +882,7 @@
     },
     {
       "slug": "civil-war-president",
-      "question": "Who was the President of the United States during the Civil War?",
+      "question": "Who was the President of the United States when the Civil War began?",
       "answer": "Abraham Lincoln",
       "category": "History & Government",
       "difficulty": "easy",
@@ -866,7 +900,7 @@
     },
     {
       "slug": "russian-revolution-leader",
-      "question": "Who led the Bolshevik Revolution in Russia in 1917?",
+      "question": "Who led the Bolshevik Revolution in Russia in 1917 and became the Soviet Union's first leader?",
       "answer": "Vladimir Lenin",
       "category": "History & Government",
       "difficulty": "easy",
@@ -884,7 +918,7 @@
     },
     {
       "slug": "indian-independence-leader",
-      "question": "Who was the leader of India's independence movement against British rule?",
+      "question": "Which leader of India's independence movement against British rule led the Salt March?",
       "answer": "Mahatma Gandhi",
       "category": "History & Government",
       "difficulty": "easy",
@@ -895,6 +929,9 @@
       "slug": "south-africa-apartheid-leader",
       "question": "Who was the first Black President of South Africa after the end of apartheid?",
       "answer": "Nelson Mandela",
+      "acceptableAnswers": [
+        "Madiba"
+      ],
       "category": "History & Government",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -911,7 +948,7 @@
     },
     {
       "slug": "womens-suffrage-leader",
-      "question": "Who co-founded the National Woman Suffrage Association (NWSA) in 1869 and drafted the first version of the federal constitutional amendment to grant women the right to vote in 1878?",
+      "question": "Who co-founded the National Woman Suffrage Association (NWSA) in 1869 and was arrested for voting in the 1872 presidential election?",
       "answer": "Susan B. Anthony",
       "category": "History & Government",
       "difficulty": "easy",
@@ -949,6 +986,9 @@
       "slug": "youngest-us-president",
       "question": "Who was the youngest U.S. President to assume office at the age of 42?",
       "answer": "Theodore Roosevelt",
+      "acceptableAnswers": [
+        "TR"
+      ],
       "category": "History & Government",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -1003,6 +1043,9 @@
       "slug": "first-emperor-of-roman-empire",
       "question": "Who was the first Emperor of the Roman Empire?",
       "answer": "Augustus",
+      "acceptableAnswers": [
+        "Octavian"
+      ],
       "category": "History & Government",
       "difficulty": "easy",
       "answer_format": "write_in",
@@ -1087,6 +1130,9 @@
       "slug": "first-country-to-grant-women-vote",
       "question": "Which was the first country to grant women the right to vote in national elections?",
       "answer": "New Zealand",
+      "acceptableAnswers": [
+        "NZ"
+      ],
       "category": "History & Government",
       "difficulty": "medium",
       "answer_format": "write_in",
@@ -1115,7 +1161,7 @@
     },
     {
       "slug": "first-european-to-reach-china",
-      "question": "Who was the first European to reach China by sea?",
+      "question": "Which Venetian traveler famously reached China via the Silk Road in the 13th century?",
       "answer": "Marco Polo",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1133,7 +1179,7 @@
     },
     {
       "slug": "first-person-to-win-oscars-for-acting-and-directing",
-      "question": "Who was the first person to win Oscars for both acting and directing?",
+      "question": "Who directed and starred in Citizen Kane?",
       "answer": "Orson Welles",
       "category": "History & Government",
       "difficulty": "medium",
@@ -1295,7 +1341,7 @@
     },
     {
       "slug": "robin-hood",
-      "question": "Was Robin Hood a real person? Answer yes or no.",
+      "question": "Has Robin Hood been proven to be a real person? Answer yes or no.",
       "answer": "no",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1304,7 +1350,7 @@
     },
     {
       "slug": "king-arthur",
-      "question": "Was King Arthur a real person? Answer yes or no.",
+      "question": "Have historians confirmed that King Arthur was a real person? Answer yes or no.",
       "answer": "no",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1555,7 +1601,8 @@
       "acceptableAnswers": [
         "Bubonic Plague",
         "The Plague",
-        "Plague"
+        "Plague",
+        "Black Plague"
       ],
       "subcategory": "ancient-medieval"
     },
@@ -1563,6 +1610,9 @@
       "slug": "peloponnesian-war-rival",
       "question": "What city-state was the fierce military rival of Athens during the Peloponnesian War?",
       "answer": "Sparta",
+      "acceptableAnswers": [
+        "Lacedaemon"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1773,7 +1823,7 @@
     },
     {
       "slug": "washington-farewell-warning",
-      "question": "What did George Washington explicitly warn Americans against forming in his 1796 Farewell Address?",
+      "question": "What domestic groups did George Washington explicitly warn Americans against forming in his 1796 Farewell Address?",
       "answer": "Political parties",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -1855,7 +1905,7 @@
     },
     {
       "slug": "web-du-bois-naacp",
-      "question": "Which civil rights leader co-founded the NAACP in 1909 to fight for institutional equality?",
+      "question": "Which civil rights leader, author of The Souls of Black Folk, co-founded the NAACP in 1909 to fight for institutional equality?",
       "answer": "W.E.B. Du Bois",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -1959,7 +2009,7 @@
     },
     {
       "slug": "sumerian-writing-system",
-      "question": "What system of ink-and-clay writing was developed by the ancient Sumerians in Mesopotamia?",
+      "question": "What system of writing on clay tablets was developed by the ancient Sumerians in Mesopotamia?",
       "answer": "Cuneiform",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -1970,6 +2020,9 @@
       "slug": "feudal-japan-warrior-class",
       "question": "What professional military class served the daimyo in feudal Japan?",
       "answer": "Samurai",
+      "acceptableAnswers": [
+        "Bushi"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -1984,7 +2037,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Aztec",
-        "Aztec Empire"
+        "Aztec Empire",
+        "Mexica"
       ],
       "subcategory": "cultural-social-history"
     },
@@ -2049,7 +2103,8 @@
       "category": "History & Government",
       "difficulty": "medium",
       "acceptableAnswers": [
-        "British East India Company"
+        "British East India Company",
+        "EIC"
       ],
       "subcategory": "ancient-medieval"
     },
@@ -2297,6 +2352,9 @@
       "slug": "marshall-plan",
       "question": "What massive U.S. financial aid package helped rebuild Western Europe's economy after World War II?",
       "answer": "Marshall Plan",
+      "acceptableAnswers": [
+        "ERP"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -2339,6 +2397,9 @@
       "slug": "quote-nelson-mandela-impossible",
       "question": "Which South African anti-apartheid revolutionary and president famously noted, 'It always seems impossible until it's done'?",
       "answer": "Nelson Mandela",
+      "acceptableAnswers": [
+        "Madiba"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "easy",
@@ -2439,7 +2500,8 @@
       "question": "Which US President advocated for a foreign policy philosophy of speaking softly and carrying a big stick?",
       "answer": "Theodore Roosevelt",
       "acceptableAnswers": [
-        "Teddy Roosevelt"
+        "Teddy Roosevelt",
+        "TR"
       ],
       "answer_format": "write_in",
       "category": "History & Government",
@@ -2502,7 +2564,8 @@
       "answer": "MLK",
       "acceptableAnswers": [
         "Martin Luther King",
-        "Martin Luther King Jr."
+        "Martin Luther King Jr.",
+        "Dr King"
       ],
       "answer_format": "write_in",
       "category": "History & Government",
@@ -2809,7 +2872,7 @@
     },
     {
       "slug": "velvet-revolution",
-      "question": "What 1989 political movement saw multiple Eastern European nations overthrow their communist governments?",
+      "question": "What 1989 political movement saw Czechoslovakia overthrow its communist government?",
       "answer": "Velvet Revolution",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -3804,7 +3867,8 @@
       "category": "History & Government",
       "difficulty": "hard",
       "acceptableAnswers": [
-        "Saladin"
+        "Saladin",
+        "Salahuddin"
       ],
       "subcategory": "ancient-medieval"
     },
@@ -3817,7 +3881,8 @@
       "difficulty": "hard",
       "acceptableAnswers": [
         "Sun Tzu",
-        "Sunzi"
+        "Sunzi",
+        "Sun Wu"
       ],
       "subcategory": "ancient-medieval"
     },
@@ -4025,7 +4090,8 @@
       "category": "History & Government",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Mount Rushmore"
+        "Mount Rushmore",
+        "Mt. Rushmore"
       ],
       "subcategory": "cultural-social-history"
     },
@@ -4127,13 +4193,14 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Wright Brothers",
-        "Orville and Wilbur Wright"
+        "Orville and Wilbur Wright",
+        "Wilbur and Orville Wright"
       ],
       "subcategory": "famous-figures-quotes"
     },
     {
       "slug": "paul-revere-midnight-ride",
-      "question": "Who made a famous midnight ride in 1775 to warn that British troops were marching toward Concord?",
+      "question": "Which Boston silversmith made a famous midnight ride in 1775 to warn that British troops were marching toward Concord?",
       "answer": "Paul Revere",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -4662,7 +4729,8 @@
       "difficulty": "medium",
       "acceptableAnswers": [
         "Vice President",
-        "VP"
+        "VP",
+        "VPOTUS"
       ],
       "subcategory": "us-history-government"
     },
@@ -4741,7 +4809,8 @@
       "acceptableAnswers": [
         "21st Amendment",
         "Twenty-first Amendment",
-        "Amendment XXI"
+        "Amendment XXI",
+        "21"
       ],
       "subcategory": "us-history-government"
     },
@@ -4755,7 +4824,8 @@
       "acceptableAnswers": [
         "22nd Amendment",
         "Twenty-second Amendment",
-        "Amendment XXII"
+        "Amendment XXII",
+        "22"
       ],
       "subcategory": "us-history-government"
     },
@@ -4769,7 +4839,8 @@
       "acceptableAnswers": [
         "26th Amendment",
         "Twenty-sixth Amendment",
-        "Amendment XXVI"
+        "Amendment XXVI",
+        "26"
       ],
       "subcategory": "us-history-government"
     },
@@ -4783,7 +4854,8 @@
       "acceptableAnswers": [
         "Article I",
         "Article 1",
-        "Article One"
+        "Article One",
+        "I"
       ],
       "subcategory": "us-history-government"
     },
@@ -4797,7 +4869,8 @@
       "acceptableAnswers": [
         "Article II",
         "Article 2",
-        "Article Two"
+        "Article Two",
+        "II"
       ],
       "subcategory": "us-history-government"
     },
@@ -4950,7 +5023,8 @@
       "acceptableAnswers": [
         "Dwight D. Eisenhower",
         "Eisenhower",
-        "Dwight Eisenhower"
+        "Dwight Eisenhower",
+        "Ike"
       ],
       "subcategory": "us-history-government"
     },
@@ -5150,7 +5224,8 @@
       "acceptableAnswers": [
         "Capitalism",
         "Market economy",
-        "Free market"
+        "Free market",
+        "Capitalist economy"
       ],
       "subcategory": "cultural-social-history"
     },
@@ -5178,7 +5253,8 @@
       "acceptableAnswers": [
         "The President",
         "President",
-        "President of the United States"
+        "President of the United States",
+        "POTUS"
       ],
       "subcategory": "famous-figures-quotes"
     },
@@ -5192,7 +5268,8 @@
       "acceptableAnswers": [
         "The President",
         "President",
-        "President of the United States"
+        "President of the United States",
+        "POTUS"
       ],
       "subcategory": "us-history-government"
     },
@@ -5219,7 +5296,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Democratic and Republican",
-        "Democrats and Republicans"
+        "Democrats and Republicans",
+        "Republican and Democratic"
       ],
       "subcategory": "cultural-social-history"
     },
@@ -5519,7 +5597,7 @@
     },
     {
       "slug": "which-famous-queen-of-england-reigned-for-over-60-years-and-had-an-era-named-after-her",
-      "question": "Which famous queen of England reigned for over 60 years and had an era named after her?",
+      "question": "Which famous queen of England reigned for over 60 years during the 19th century and had an era named after her?",
       "answer": "Queen Victoria",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -5540,7 +5618,7 @@
     },
     {
       "slug": "who-formulated-the-theory-of-evolution-by-natural-selection",
-      "question": "Who formulated the theory of evolution by natural selection?",
+      "question": "Who formulated the theory of evolution by natural selection and wrote On the Origin of Species?",
       "answer": "Charles Darwin",
       "answer_format": "write_in",
       "category": "History & Government",
@@ -5569,6 +5647,9 @@
       "slug": "who-was-the-first-emperor-of-the-roman-empire-effectively-ending-the-roman-republic",
       "question": "Who was the first emperor of the Roman Empire, effectively ending the Roman Republic?",
       "answer": "Augustus",
+      "acceptableAnswers": [
+        "Octavian"
+      ],
       "answer_format": "write_in",
       "category": "History & Government",
       "difficulty": "medium",
@@ -5993,7 +6074,8 @@
       "acceptableAnswers": [
         "Roosevelt",
         "Teddy Roosevelt",
-        "Theodore 'Teddy' Roosevelt"
+        "Theodore 'Teddy' Roosevelt",
+        "TR"
       ],
       "answer_format": "write_in",
       "category": "History & Government",
@@ -6006,7 +6088,9 @@
       "answer": "Mount Everest",
       "acceptableAnswers": [
         "Everest",
-        "Mt. Everest"
+        "Mt. Everest",
+        "Sagarmatha",
+        "Chomolungma"
       ],
       "answer_format": "write_in",
       "category": "History & Government",
