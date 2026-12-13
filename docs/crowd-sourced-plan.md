@@ -1,5 +1,10 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7").** Andrew doesn't want `/ask` to
+tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
+an answer the whole crowd cheers once and the next question pops in with sparks; nothing else. Branch
+`feat/ask-no-counts` (from `main`); plan only, nothing built ([handoff](crowd-sourced-plan_PHASE_S7-PLAN_HANDOFF.md)). Next: S7.1.
+
 **Status (2026-12-11): the survey's questions are now in the database (`crowd_survey_questions`, applied to production); the
 live site switches to it when [crowd-survey-question-admin-plan.md](crowd-survey-question-admin-plan.md) ships at its Phase 6.
 Its Phase 2 is done ([handoff](crowd-survey-question-admin-plan_PHASE_2_HANDOFF.md)); the `/admin` editor is Phases 3–4 (D110–D115).**
@@ -226,6 +231,9 @@ with real people (Phase 12).
 | D113 | Andrew's 2026-12-11 sheet edits (25 reworded, 29 switched off) ship on their own first | Andrew, 2026-12-11 |
 | D114 | The question editor is desktop admin only, beside the Crowd Survey panel | Planning default, 2026-12-11 |
 | D115 | Editable: question, topic, style, tranche, On/Off. Ids are never typed or reused | Planning default, 2026-12-11 |
+| D116 | **No counts on the survey page.** After answering, a person never learns how many people answered a question or gave their answer: no "First!", "You're the first to say that", "You and 18 in 100 said that" or "You and 3 others so far", and no crowd that lights up to show it. The server sends no counts at all. Replaces D93's "sees the share that gave theirs" and D107's count words and the common / rare / first moments | Andrew, 2026-12-13 |
+| D117 | **After each answer:** the whole crowd cheers once (every figure jumps in lime, the same every time, then back to normal) and the next question pops in with a quick spark burst. The typed answer is not shown back. After a Skip: the crowd shrugs (as now) and the next question pops in without sparks | Andrew, 2026-12-13 (chose the recommended options) |
+| D118 | Rewards that count only the person's own answers stay: the burst every 10 ("10 done."), and 25 / 50 / 100 answers | Andrew, 2026-12-13 |
 
 ## 3. Phases
 
@@ -275,6 +283,9 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR3.4 | Privacy words; survey key (F31, F32). **Done 2026-12-05** | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
 | **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
+| **S7.1** | Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
+| **S7.2** | `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
+| **S7.3** | Ship: one PR for S7.1–S7.2, CI, merge, apply S7.2's migration after the deploy, check `/ask` live; Andrew tries it on his phone | Agent, then Andrew | Sonnet 5.5 / low | The usual batch steps plus one `supabase db push` already written and tested | S7.1, S7.2 |
 
 **Batches** (one PR each): **A** = 0–11 (with 5.1), CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes,
 behind the prize flag. **C** = the 972 questions (D89, D90), S1–S4, CR3 and its fixes, and S5's docs; shipped at the end
@@ -1608,3 +1619,113 @@ out (student exchange). Reddit refuses automated reading, so its rules are Andre
 2. If tranche 1 won't be full within 4 weeks of launch (D94): read Prolific's and CloudResearch Connect's current prices,
    propose a capped run for tranche 1's gap (questions, people, dollars) and wait for Andrew's yes. Say when Phase 12 can start.
 3. Suggest questions to mark `ask = no` (people don't agree on an answer, or many skip it) as a list; Andrew decides.
+
+### S7 — No counts on the survey page (D116–D118, planned 2026-12-13)
+
+Andrew (2026-12-13): "I don't like how the surveys … tell the user how many people have given the same response … I just
+want people to submit answers and move on to the next question. The website should have some reaction/animations that act
+as a positive stimulus … Just make the next question POP onto the screen with a popping/sparking animation … a quick
+animation will work, doesn't have to be anything outrageous or fancy." He then chose: the whole crowd cheers on every
+answer; the typed answer is not shown back; own-progress rewards stay (D117, D118).
+
+Branch `feat/ask-no-counts` (from `main` at `524a7fa8`). Commit each phase locally; S7.3 pushes once.
+
+**What changes for a visitor.** Submit → the crowd strip above the question does one quick cheer (every figure hops once,
+lime while in the air, then back to its normal colour; identical every time) → the next question pops in (scale up with a
+small overshoot) with a ring of sparks around it, ≈ 0.4 s in all. The box stays focused and the keyboard stays up, as now.
+Skip → the crowd shrugs (today's skip moment) and the next question pops in with no sparks. No line under the crowd any
+more: no quoted answer, no count, no "Skipped.". Unchanged: dots, "N of 10", the end screen with its burst every 10
+("10 done."), the 25 / 50 / 100 milestone, share, "10 more", error and retry. Reduce Motion: no cheer, no sparks, the
+question fades in (as now).
+
+#### S7.1 — The page, and the route stops sending counts (Sonnet 5.5 / high)
+
+Read first: this doc's Standing rules ("Survey page (§13)"), `components/ask/*`, `lib/crowdSourced/survey/page.ts`,
+`lib/crowdSourced/server/surveyService.ts`.
+
+1. **Tests first (must fail before the change).** In `tests/components.ask.test.ts` add: after an answer the page shows no
+   `said that`, `so far`, `first`, `First!` or quoted answer anywhere (visible or `role=status`), with the server replying
+   `{ ok: true, saved: true }` **and** with an old-style `{ ok: true, same: 1, total: 1 }` (a stale server must not bring
+   the words back); the crowd's `data-moment` is `cheer` after an answer and `skip` after a Skip; a spark burst element
+   (`data-sparks`) is present after an answer and absent after a Skip and under Reduce Motion; the 25 / 50 / 100 milestone
+   still fires on the right answer. In `tests/crowd-survey-contract.test.ts` add: no `respond(…)` body in
+   `surveyService.ts` contains `same` or `total`; `components/ask/*` and `lib/crowdSourced/survey/page.ts` never mention
+   `same`, `total`, `in 100`, `first to say`. In `tests/api.ask.test.ts` change the expectations at lines ≈215, 235, 253,
+   272, 276, 284 from `{ ok: true, same, total }` to `{ ok: true, saved: true }`; keep the parts that prove nobody else's
+   answer text is sent.
+2. **Server reply** (`lib/crowdSourced/server/surveyService.ts` ≈ line 132): a saved or repeated non-skip answer replies
+   `{ ok: true, saved: true }`; a skip stays `{ ok: true, skipped: true }`; the quiet refusals (too soon, `too_fast`) stay
+   `{ ok: true }`. `saved: true` tells the page to count the answer toward 25 / 50 / 100, as the presence of counts did
+   before; it reveals nothing the counts didn't. Update the file's header comment (line ≈19).
+3. **Copy and rules** (`lib/crowdSourced/survey/page.ts`): delete `firstBurst`, `first`, `resultOf`, `resultWords`,
+   `resultSentence`, the `Result` type, `shareFrom`, `rareAt`, `countUpMs`. Add `saved: "Saved."` (screen readers only).
+   Add `sparkMs` (≈ 450). Keep `skipped: "Skipped."` for screen readers only.
+4. **State** (`components/ask/useSurvey.ts`): `advance` no longer reads `same` / `total`. An answer counts toward
+   milestones when the reply has `saved: true` (not on a bare `{ ok: true }`). Replace `result` with
+   `last: { id: number; kind: "answer" | "skip" } | null`. Moment after an answer: `moment("cheer", 0, PAGE.momentMs)`;
+   after a skip: `moment("skip", …)` as now. `components/ask/api.ts`: `SurveyReply` drops `same` / `total`, adds `saved`.
+   Fix the comment on `answerRequest` ("answers a repeat with the first answer's counts").
+5. **Crowd** (`components/ask/scene.ts`): `MomentKind` drops `common`, `rare`, `first`; adds `cheer`. In `litPeople`,
+   `cheer` lights all 100 with a ripple from the centre outward (delay by distance from the middle column, ≤ 300 ms).
+   In `drawCrowd`, a `cheer` figure is lime and `up` only while it is in the air, and back to its normal fill once landed
+   and when `settled` (so the resting crowd never looks "100 % agreed"). Delete the rare spotlight and the first-burst code.
+6. **Page** (`components/ask/SurveyPage.tsx`): remove the "First!" child of `CrowdPanel`, the result block (the
+   `min-h-[58px]` div and `ResultLine`), and `crowdLabel`'s count sentence (label is always "A crowd of 100 people").
+   Keep one `sr-only` `role=status` that says `Saved.` / `Skipped.` for the last question. Delete
+   `components/ask/ResultLine.tsx`. Pass `popped` (the `last` id and kind) to `Question`.
+7. **Pop and sparks**: in `Question`, the heading keeps `key={question.id}`; when `last` is set it uses a new
+   `motion-safe:animate-ask-q-pop` (first question of a sitting keeps `animate-ask-in`). New `components/ask/QuestionSparks.tsx`:
+   `pointer-events-none`, `aria-hidden`, absolutely placed over the heading's centre, keyed by `last.id`, rendered only for
+   `kind === "answer"` and not under Reduce Motion; 8 sparks, each a wrapper with a fixed `rotate-[0deg]` … `rotate-[315deg]`
+   class holding a 6 px dot (`bg-[#BEF264]` / `bg-[#FFF1C9]` alternating — add them to `SURVEY_THEME` in
+   `lib/themeTokens.ts` as `spark`, don't hard-code in the component) that runs `animate-ask-spark`; it carries
+   `data-sparks`. Removes itself after `PAGE.sparkMs` (or `onAnimationEnd`). New keyframes in `tailwind.config.ts`
+   beside the other `ask-*` ones, transform and opacity only:
+   `ask-q-pop`: 0 % `scale(0.6)` opacity 0 → 60 % `scale(1.08)` opacity 1 → 100 % `scale(1)`, 0.34 s ease-out both;
+   `ask-spark`: 0 % `translateY(0) scale(1)` opacity 1 → 100 % `translateY(-42px) scale(0.2)` opacity 0, 0.45 s ease-out
+   forwards. Tailwind only, no inline `style`. The heading's transform must not move the box (it doesn't: transforms
+   don't change layout) and the sparks must not catch taps.
+8. **Docs in the same commit:** the "Survey page (§13)" Standing rule — replace "after answering, a person sees only the
+   share that gave theirs (D93)" with "after answering, a person sees no count of any kind (D116)", and "counts go back only
+   with a saved answer (D102)" with "no count goes back to the page (D116)"; §13's "How it works for a visitor" sentence
+   that quotes "You and 18 in 100 said that"; the status line at the top.
+9. **Check:** `npm run test`, `npm run lint`, `npx tsc --noEmit`. In a browser from a scratchpad clone (no `.env.local`,
+   routes mocked; never Andrew's :3000), at 390×844 and 289×568: answer, skip, reach 10, Reduce Motion on. Confirm the
+   question and box still fit with the keyboard space (`useGameFrame` compact mode) and nothing reads as a count. Record a
+   short GIF for the handoff. Product copy check: no new visible words.
+
+#### S7.2 — The database stops counting (Opus 5.5 / high)
+
+Nothing reads `same` / `total` after S7.1, but `crowd_survey_answer` still runs two `count(*)` reads on every answer and
+repeat. Stop it at the source, so no count can leave again by accident.
+
+1. **Test first:** in `scripts/test-crowd-survey-sql.cjs` (`npm run test:crowd-survey-sql`, PGlite, no network) change the
+   expectations to `{ status: "saved" }` / `{ status: "repeat" }` (lines ≈121–164); replace the "two at once" check that
+   used `total` (≈164) with a row count on `crowd_survey_answers` for `cs-206` (2) plus the existing `people` check; add an
+   assertion that no reply from `crowd_survey_answer` has a `same` or `total` key. Add the new migration to the `setup`
+   list. It must fail before the migration exists.
+2. **Migration** `supabase migration new crowd_survey_answer_no_counts`: `create or replace function
+   public.crowd_survey_answer(...)` with the **identical signature** (9 args) and body copied from
+   `20261211163736_crowd_survey_questions.sql` lines 1191–1277, changing only the two returns: the repeat path returns
+   `jsonb_build_object('status', 'repeat')` (skipped repeat unchanged), the saved path `jsonb_build_object('status',
+   'saved')`. Drop `v_normalized` if unused. Repeat in the same file `revoke all … from public, anon, authenticated` and
+   `grant execute … to service_role` for this function (`tests/security-definer-execute-contract.test.ts`). Header comment
+   with the undo: re-run the function from `20261211163736_crowd_survey_questions.sql`. No table or row changes; keep the
+   index `crowd_survey_answers_question_normalized` (the export and admin use it).
+3. **Code:** `lib/crowdSourced/server/survey.ts` `SavedAnswer` drops `same` / `total`. `surveyService.ts` already maps
+   `saved` / `repeat` to `saved: true` after S7.1.
+4. **Check:** `npm run test:crowd-survey-sql`, `npm run test`, `npm run lint`, `npx tsc --noEmit`;
+   `supabase migration list` and `supabase db push --dry-run` show only this migration. **Don't push to production in
+   this phase** (S7.3 does it after the deploy; the new function works with today's live code too, which would just show
+   the quoted answer with no count for a few minutes, but there's no reason to).
+5. Cost: removes two indexed `count(*)` reads per answer; nothing added.
+
+#### S7.3 — Ship (Sonnet 5.5 / low)
+
+1. Push `feat/ask-no-counts`, open one PR (S7.1, S7.2 and these docs), `gh pr checks <n> --watch` once, merge when green.
+2. After Vercel's production deploy is Ready: `supabase migration list`, `supabase db push --dry-run` (only S7.2's
+   migration), then `supabase db push`. Check without writing data: `select pg_get_functiondef('public.crowd_survey_answer(text,text,text,text,boolean,boolean,integer,integer,integer)'::regprocedure)`
+   has no `count(*)` in its saved / repeat returns, and `has_function_privilege('anon', …, 'execute')` is false.
+3. Open `https://hightopchallenge.com/ask` (no answering needed: real answers are real data). Tell Andrew to try it on his
+   phone: answer two, skip one, see the cheer and the pop, no counts.
+4. Record PR number, migration name and the check in the handoff, the status line and this phase table.
