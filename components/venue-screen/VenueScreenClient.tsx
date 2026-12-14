@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
 import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
@@ -22,10 +22,17 @@ import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGo
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
+import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
 import { tvScreenKey } from "@/lib/crowdSourced/tv";
+import {
+  applyVenueScreenCrowdSourcedMessage,
+  crowdSourcedTvMessageAsksAgain,
+  mergeCrowdSourcedPoll,
+  venueScreenCrowdSourcedChannel,
+} from "@/lib/venueScreenCrowdSourced";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -321,6 +328,17 @@ export function VenueScreenClient({
     venueScreenCatchphraseChannel(state, { poll, debug: debugMode !== null }),
     onCatchphraseEvent,
   );
+  // Crowd Sourced: listen to the game on screen (docs/crowd-sourced-tv-display-plan.md D3). A message that says the game
+  // left the TV, or a lobby closed, makes the TV ask again at once.
+  const pollNow = useRef<() => void>(() => undefined);
+  const onCrowdSourcedMessage = useCallback((payload: unknown) => {
+    if (crowdSourcedTvMessageAsksAgain(payload)) pollNow.current();
+    setState((prev) => applyVenueScreenCrowdSourcedMessage(prev, payload));
+  }, []);
+  const crowdSourcedConnected = useCrowdSourcedTvChannel(
+    venueScreenCrowdSourcedChannel(state, { poll, debug: debugMode !== null }),
+    onCrowdSourcedMessage,
+  );
 
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
@@ -383,8 +401,8 @@ export function VenueScreenClient({
         previousMode = json.mode;
         currentState = json;
         failures = 0;
-        // A Catchphrase reply never takes back a letter a broadcast already showed.
-        setState((prev) => mergeVenueScreenPoll(prev, json));
+        // A Catchphrase reply never takes back a letter a broadcast already showed, nor a Crowd Sourced one a move.
+        setState((prev) => mergeCrowdSourcedPoll(prev, mergeVenueScreenPoll(prev, json)));
         setError(null);
         setFailureCount(0);
         setNowMs(Date.now());
@@ -407,20 +425,30 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(currentState, { realtimeConnected: catchphraseConnected.current });
+              : getVenueScreenPollIntervalMs(currentState, {
+                  // Only the channel of what is on screen is open.
+                  realtimeConnected: catchphraseConnected.current || crowdSourcedConnected.current,
+                });
           schedule(nextDelayMs);
         }
       }
     };
 
     timeoutId = window.setTimeout(load, getVenueScreenPollIntervalMs(currentState));
+    // Now, unless a request is already on its way.
+    pollNow.current = () => {
+      if (!active || activeController) return;
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      void load();
+    };
     return () => {
       active = false;
+      pollNow.current = () => undefined;
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [catchphraseConnected, debugMode, initialState, poll, venueId]);
+  }, [catchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, venueId]);
 
   const themeMode: VenueScreenMode = state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode;
   const theme = getVenueScreenTheme(themeMode, {

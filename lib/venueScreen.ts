@@ -213,7 +213,10 @@ export type VenueScreenSelectionInput = {
   categoryBlitzEnabled?: boolean;
   /** Squares and Bracket (D21); defaults to VENUE_SCREEN_RESERVED_GAMES_ENABLED (tests set it to check R2b's precedence). */
   reservedGamesEnabled?: boolean;
-  /** A Crowd Sourced game night or pick-up game somebody is playing here (getCrowdSourcedTv). */
+  /**
+   * A Crowd Sourced game night or pick-up game somebody is playing here, or else a lobby forming (getCrowdSourcedTv;
+   * a lobby ranks lower, D8 of docs/crowd-sourced-tv-display-plan.md).
+   */
   crowdSourced?: CrowdSourcedTv | null;
   /** The room as the TV sees it; null when Catchphrase is off or wasn't read. Shown only while `live`. */
   catchphrase?: CatchphrasePublicState | null;
@@ -551,13 +554,15 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
 };
 
 // Display precedence (one place only): Live Trivia active, incl. final standings >
-// pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game) >
+// pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game, its result included) >
 // Category Blitz (only while someone is playing) > Catchphrase (only while a match is in play) >
 // pre-game 60 → 15 minutes > Squares > March Madness > idle
 // (docs/fire-tv-app-plan.md D13/D14; docs/crowd-sourced-plan.md D121; docs/catchphrase-plan.md D9;
 // docs/crowd-sourced-tv-display-plan.md Phase 0).
+// A Crowd Sourced lobby forming ranks lower: below any game in play, above the pre-game's 60 → 15 minutes
+// (docs/crowd-sourced-tv-display-plan.md D8).
 // With Squares and March Madness still off (D21; today) that is: Live Trivia > pre-game's last 15 minutes >
-// Crowd Sourced > Category Blitz > Catchphrase > pre-game hour > idle.
+// Crowd Sourced > Category Blitz > Catchphrase > Crowd Sourced lobby > pre-game hour > idle.
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
   const { venue, liveTrivia, updatedAt } = input;
   const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
@@ -636,22 +641,24 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
   if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
     return pregameState(pregame);
   }
+  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenState => ({
+    ok: true,
+    mode: "crowd-sourced",
+    venue,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: null,
+    crowdSourced,
+    updatedAt,
+  });
+  const crowdLobby =
+    input.crowdSourced?.kind === "game" && input.crowdSourced.view.phase === "lobby" ? input.crowdSourced : null;
+  const crowdGame = crowdLobby ? null : (input.crowdSourced ?? null);
   // A Crowd Sourced game people are playing keeps the screen from here down, the pre-game hour included (D121).
-  if (input.crowdSourced) {
-    return {
-      ok: true,
-      mode: "crowd-sourced",
-      venue,
-      liveTrivia: null,
-      categoryBlitz: null,
-      idle: null,
-      crowdSourced: input.crowdSourced,
-      updatedAt,
-    };
-  }
+  if (crowdGame) return crowdSourcedState(crowdGame);
   // 60 → 15 minutes out: a Category Blitz round or Catchphrase match people are already playing keeps the screen
-  // (D14; Catchphrase D9).
-  if (pregame && !categoryBlitz.session && !catchphrase) {
+  // (D14; Catchphrase D9), and so does a Crowd Sourced lobby (D8).
+  if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {
     return pregameState(pregame);
   }
 
@@ -695,6 +702,9 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
       updatedAt,
     };
   }
+
+  // A lobby never takes the screen from a game in play (D8).
+  if (crowdLobby) return crowdSourcedState(crowdLobby);
 
   if (pregame) return pregameState(pregame);
 

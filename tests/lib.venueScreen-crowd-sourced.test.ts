@@ -14,7 +14,7 @@ vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn() }))
 
 import { driveVenueCategoryBlitz, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
-import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
+import type { CrowdSourcedTv, CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { getVenueScreenState, selectVenueScreenState, type VenueScreenSelectionInput } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
@@ -61,6 +61,14 @@ const catchphrase = { live: true } as CatchphrasePublicState;
 const select = (nowMs: number, more: Partial<VenueScreenSelectionInput> = {}) =>
   selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, crowdSourced: crowd, updatedAt: nowMs, ...more }).mode;
 
+/** The `?mode=crowd-sourced` fixture's game, put back in its lobby. */
+const lobbyOf = (): CrowdSourcedTvGame => {
+  const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(false), categoryBlitz: noBlitz, updatedAt: 0 });
+  const game = applyVenueScreenDebugMode(idle, "crowd-sourced", 0);
+  if (game.mode !== "crowd-sourced" || game.crowdSourced.kind !== "game") throw new Error("expected the game fixture");
+  return { ...game.crowdSourced, joinCode: "BCDF", view: { ...game.crowdSourced.view, phase: "lobby", board: null } };
+};
+
 describe("display precedence with Crowd Sourced (D121)", () => {
   it("a live Live Trivia game wins", () => {
     expect(select(startMs + 60_000, { liveTrivia: activeLive() })).toBe("live-trivia");
@@ -97,6 +105,21 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     );
   });
 
+  it("a lobby forming ranks below any game in play and above the pre-game hour (TV plan D8)", () => {
+    const now = startMs - 3 * 60 * 60_000;
+    const hour = startMs - 30 * 60_000;
+    const lobby = lobbyOf();
+    expect(select(now, { crowdSourced: lobby })).toBe("crowd-sourced");
+    expect(select(now, { crowdSourced: lobby, categoryBlitz: blitz(now), categoryBlitzEnabled: true })).toBe("category-blitz");
+    expect(select(now, { crowdSourced: lobby, catchphrase })).toBe("catchphrase");
+    expect(select(hour, { crowdSourced: lobby })).toBe("crowd-sourced");
+    expect(select(startMs - 60_000, { crowdSourced: lobby })).toBe("live-trivia-pregame");
+    expect(select(startMs + 60_000, { crowdSourced: lobby, liveTrivia: activeLive() })).toBe("live-trivia");
+    // The same game once it has started is a game in play again.
+    const started = { ...lobby, view: { ...lobby.view, phase: "board_intro" } } as CrowdSourcedTv;
+    expect(select(now, { crowdSourced: started, categoryBlitz: blitz(now), categoryBlitzEnabled: true })).toBe("crowd-sourced");
+  });
+
   it("is the one place the order lives", () => {
     const src = readFileSync("lib/venueScreen.ts", "utf8");
     const at = (needle: string): number => {
@@ -107,10 +130,11 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     const order = [
       "if (liveTrivia.isGameActive) {",
       "LIVE_TRIVIA_PREGAME_PRIORITY_MS) {",
-      "if (input.crowdSourced) {",
-      "if (pregame && !categoryBlitz.session && !catchphrase) {",
+      "if (crowdGame) return crowdSourcedState(crowdGame);",
+      "if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {",
       "if (categoryBlitz.session) {",
       "if (catchphrase) {",
+      "if (crowdLobby) return crowdSourcedState(crowdLobby);",
       "if (pregame) return pregameState(pregame);",
       "if (reservedGamesEnabled && input.squares) {",
       "if (reservedGamesEnabled && input.bracket) {",
@@ -169,5 +193,14 @@ describe("the TV's pace and fixtures", () => {
     const night = applyVenueScreenDebugMode(game, "crowd-sourced-night", 0);
     expect(night.mode === "crowd-sourced" && night.crowdSourced.kind).toBe("night");
     expect(getVenueScreenPollIntervalMs(night)).toBe(4_000);
+  });
+
+  it("with the game's channel up, a game polls every 10 s; a night isn't on a channel (TV plan D3)", () => {
+    const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(false), categoryBlitz: noBlitz, updatedAt: 0 });
+    const game = applyVenueScreenDebugMode(idle, "crowd-sourced", 0);
+    expect(getVenueScreenPollIntervalMs(game, { realtimeConnected: true })).toBe(10_000);
+    expect(getVenueScreenPollIntervalMs(game, { realtimeConnected: false })).toBe(2_000);
+    const night = applyVenueScreenDebugMode(game, "crowd-sourced-night", 0);
+    expect(getVenueScreenPollIntervalMs(night, { realtimeConnected: true })).toBe(4_000);
   });
 });

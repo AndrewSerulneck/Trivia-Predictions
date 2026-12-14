@@ -21,6 +21,8 @@ const PRIZES = "supabase/migrations/20261201170000_crowd_sourced_night_prizes.sq
 const CHANGE = "supabase/migrations/20261202120000_crowd_sourced_schedule_change.sql";
 const ANSWERS = "supabase/migrations/20261202140000_crowd_sourced_night_prize_answers.sql";
 const TV = "supabase/migrations/20261205130000_crowd_sourced_tv.sql";
+const TV_LOBBY = "supabase/migrations/20261214011217_crowd_sourced_tv_lobby.sql";
+const TV_CHANNEL = "supabase/migrations/20261214011219_crowd_sourced_tv_channel.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -69,6 +71,8 @@ const setup = async (db) => {
   await db.exec(read(CHANGE).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(ANSWERS));
   await db.exec(read(TV).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(TV_LOBBY).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(TV_CHANNEL));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -961,7 +965,7 @@ async function run() {
       assert.equal((await one(`select has_table_privilege('service_role', $1, 'select, insert, update, delete') ok`, [table])).ok, true);
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
-    // 32 since Phase 15: crowd_sourced_set_tv and crowd_sourced_tv.
+    // 32 since Phase 15: crowd_sourced_set_tv and crowd_sourced_tv (replaced in place by the TV plan's Phase 3).
     assert.equal(functions.length, 32);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
@@ -974,6 +978,8 @@ async function run() {
     const key = "AbCdEfGhIjKlMnOpQrSt_-01";
     const topics = {
       [`crowd-sourced:game:${key}`]: 1, [`crowd-sourced:team:${key}`]: 1, "crowd-sourced:team:%": 0, "crowd-sourced:%": 0,
+      // A bar's TV (TV display plan Phase 3): the same shape, listen only.
+      [`crowd-sourced:tv:${key}`]: 1, "crowd-sourced:tv:%": 0, [`crowd-sourced:tv:${key}x`]: 0, [`crowd-sourced:tv:${key.slice(1)}`]: 0,
       [`crowd-sourced:host:${key}`]: 0, [`crowd-sourced:game:${key}x`]: 0, [`x:crowd-sourced:game:${key}`]: 0, "": 0,
     };
     await db.exec(`insert into realtime.messages(topic, extension) values ('t', 'broadcast'), ('t', 'presence')`);

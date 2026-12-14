@@ -184,18 +184,27 @@ export const commitGame = async (input: {
   });
 };
 
-/** What a bar's TV may show (Phase 15): its game night, or its oldest pick-up game with somebody still at it. */
+/** A game or lobby as the TV read returns it. `code` only for a lobby. */
+export interface TvGameRow {
+  id: string;
+  state: StoredState;
+  content: Content | null;
+  code: string | null;
+  seats: { seat_id: string; name: string }[];
+}
+
+/**
+ * What a bar's TV may show (Phase 15): its game night, or its oldest pick-up game with somebody still at it; and while no
+ * game is in play, its oldest open lobby (TV display plan Phase 3, D8).
+ */
 export interface TvRow<Night> {
   now_ms: number;
   hidden: boolean;
   /** `Night` is the night's state: games don't know the shape of nights. */
   night: { id: string; state: Night; members: { member_id: string; name: string; last_seen_ms: number }[] } | null;
-  game: {
-    id: string;
-    state: StoredState;
-    content: Content | null;
-    seats: { seat_id: string; name: string }[];
-  } | null;
+  game: TvGameRow | null;
+  /** Missing before 20261214011217_crowd_sourced_tv_lobby.sql. */
+  lobby?: TvGameRow | null;
 }
 
 /** Marks nobody present and writes nothing. Null: no such venue. */

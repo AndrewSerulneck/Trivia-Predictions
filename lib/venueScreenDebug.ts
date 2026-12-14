@@ -25,6 +25,9 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
   return {
     kind: "game",
     gameId: "debug-crowd-sourced",
+    // A fixture never listens (venueScreenCrowdSourcedChannel).
+    channel: "crowd-sourced:tv:debug",
+    joinCode: null,
     serverNowMs: nowMs,
     people: { r1: { name: "Casey" }, r2: { name: "Jess" }, r3: { name: "Dre" }, w1: { name: "Big Mike" }, w2: { name: "Tony" } },
     view: {

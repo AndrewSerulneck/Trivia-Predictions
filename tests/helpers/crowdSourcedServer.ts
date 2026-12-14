@@ -19,7 +19,10 @@ export interface Sent { topic: string; event: string; payload: Record<string, un
 
 interface World {
   db: PGlite | null;
+  /** What phones were sent. */
   sent: Sent[];
+  /** What bars' TVs were sent (TV display plan D3), kept apart so `sent` stays the phones'. */
+  tvSent: Sent[];
   /** Overrides one function's answer, e.g. an error. */
   rpcOverride: ((name: string, args: Record<string, unknown>) => { data: unknown; error: unknown } | null) | null;
   /** Runs just before a commit reaches the database: another phone getting there first. */
@@ -33,7 +36,7 @@ interface World {
   presence: { status: string; expires_at: string } | null;
 }
 
-export const world: World = { db: null, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
+export const world: World = { db: null, sent: [], tvSent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null };
 
 const travel = async (): Promise<void> => {
   if (world.latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, world.latencyMs));
@@ -70,7 +73,8 @@ export const fakeAdmin = {
   },
   channel: (topic: string, options?: { config?: { private?: boolean } }) => ({
     httpSend: async (event: string, payload: Record<string, unknown>) => {
-      world.sent.push({ topic, event, payload: JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, isPrivate: options?.config?.private === true });
+      const sent = { topic, event, payload: JSON.parse(JSON.stringify(payload)) as Record<string, unknown>, isPrivate: options?.config?.private === true };
+      (topic.startsWith("crowd-sourced:tv:") ? world.tvSent : world.sent).push(sent);
       return { success: true };
     },
   }),
@@ -126,7 +130,7 @@ export const PLAYABLE = [40, 25, 15, 8];
 export const openWorld = async (): Promise<void> => {
   const db = new PGlite();
   await sql.setup(db);
-  Object.assign(world, { db, sent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
+  Object.assign(world, { db, sent: [], tvSent: [], rpcOverride: null, beforeCommit: null, beforeNightCommit: null, calls: [], latencyMs: 0, limited: false, presence: null });
   await db.exec(`insert into venues values ('v1', false), ('v2', false), ('hidden', true)`);
   for (let n = 1; n < 40; n += 1) {
     await db.query(`insert into users values ($1, $2, $3, null)`, [uid(n), n < 20 ? "v1" : n < 30 ? "v2" : "hidden", `Player ${n}`]);

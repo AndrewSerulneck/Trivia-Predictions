@@ -13,6 +13,10 @@ export interface CrowdSourcedTvGame {
   kind: "game";
   /** Keys the TV's moments; never used to reach the game. */
   gameId: string;
+  /** The private channel that brings each change of this game (TV display plan D3). Listen only. */
+  channel: string;
+  /** While the game is a lobby, its join code for the TV's QR (D1); null once it has started. */
+  joinCode: string | null;
   view: TvView;
   people: People;
   serverNowMs: number;
@@ -91,9 +95,10 @@ export const tvFinish = (tv: CrowdSourcedTvGame): { title: string; sub: string; 
   return { title, sub: tv.view.result?.reason === "forfeit" ? `The ${teamName(loser)} left` : "", tone };
 };
 
-/** How often the TV asks again while this is on it. */
-export const tvPollMs = (tv: CrowdSourcedTv): number => {
+/** How often the TV asks again while this is on it. `listening`: the game's channel is up, so a poll is a safety net. */
+export const tvPollMs = (tv: CrowdSourcedTv, listening = false): number => {
   if (tv.kind === "night") return TV.slowPollMs;
+  if (listening) return TV.channelPollMs;
   const { phase } = tv.view;
   return phase === "complete" || phase === "halftime" ? TV.slowPollMs : TV.pollMs;
 };

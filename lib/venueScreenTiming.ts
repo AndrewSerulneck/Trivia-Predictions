@@ -122,8 +122,9 @@ export function getVenueScreenPollIntervalMs(
   if (state.mode === "category-blitz") {
     return state.categoryBlitz.phase === "round" ? 1_000 : 4_000;
   }
-  // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase.
-  if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced);
+  // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase; while the
+  // game's channel is up it brings every change, and a poll is a safety net (docs/crowd-sourced-tv-display-plan.md D3).
+  if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced, options.realtimeConnected === true);
   if (state.mode === "catchphrase") {
     return options.realtimeConnected ? CATCHPHRASE_TV_POLL_MS : CATCHPHRASE_TV_FALLBACK_POLL_MS;
   }

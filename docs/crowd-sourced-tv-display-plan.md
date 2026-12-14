@@ -6,8 +6,11 @@ privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's 
 **Phase 2 done** (guess log and MVP in `tvView`, which the TV read now returns; committed locally, not pushed;
 [handoff](crowd-sourced-tv-display-plan_PHASE_2_HANDOFF.md)). **Phase 7 done** (a scanned lobby QR survives sign-in; no app
 banner on the game page, app offer on its result screen; idle "Play Crowd Sourced" slide; committed locally, not pushed;
-[handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)). Decisions D1–D12 below; Andrew answered the four questions the
-same day. Next: Phase 3 (needs 0 and 2); Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
+[handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)). **Phase 3 done** (lobbies on the TV, applied to production
+2026-12-14; each change of a game sent on its own private TV channel; 10 s / 2 s poll; committed locally, not pushed; the
+channel's listen policy is written but **not applied, awaiting Andrew's OK**; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)).
+Decisions D1–D12 below, plus D3a, D3b, D8a from Phase 3; Andrew answered the four questions the same day. Next: Phase 4, which
+waits on Andrew's answers to the mockups (record them as D13+).
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -65,6 +68,9 @@ Details in §7.
 | D10 | **Sound** is a partner switch in the existing display settings, default off. Sounds are synthesized originals (parent plan §4: no buzzer or "ding" imitation). If the TV's browser blocks audio, the TV plays silently; it never shows a "tap to enable" prompt. | Plan, from D4 |
 | D11 | **The idle invite slide** shows only where Crowd Sourced is open at that bar (`isCrowdSourcedOpenAt`: public, or a hidden venue in rehearsal; built in Phase 7 from the TV's existing read, no new request), carries its own QR to start a lobby, and hides the corner app QR while it shows (one QR per screen), like the "Get the app" slide. It sits before "Get the app", so where it shows the carousel is six slides, a 90 s loop (amends fire-tv D20's five / 75 s for those bars only). Not in the Try demo. | Plan, from D1/D4 |
 | D12 | **Game nights' TV stays as Phase 15 built it** (standings). Nights are off (prize switch). Their waiting room on the TV is out of scope until nights go on. | Plan |
+| D3a | **The TV channel is private, listen only**, not public as §6 first said: on a public Realtime channel any visitor can send, so anyone could put words on a bar's TV. A policy on `realtime.messages` (`crowd_sourced_tv_listen`, like the phones' `crowd_sourced_listen`) lets anon/authenticated listen to `crowd-sourced:tv:<24 chars>` and nobody but the server send. It carries only what the venue screen's read already shows anyone. **Policy migration awaits Andrew's OK** (it adds an RLS read rule); until applied the TV runs on its 2 s fallback poll. | Plan (Phase 3), Andrew to confirm |
+| D3b | **One channel per game, not per venue**: `crowd-sourced:tv:<sha256(gameId) first 24 base64url>` (`tvChannelOf`), named in the TV's read. The TV hears only the game it shows, so it never sorts out other games' messages; the service needs no venue id at commit time. Never derived from the game's secret channel keys. | Plan (Phase 3) |
+| D8a | **"Open lobby" on the TV = somebody in it was heard from in the last 45 s** (`seenWithinMs`, the window the phones' own open-games list uses), not the 10-minute `staleLobbyAfterMs`, which is when a deserted lobby gets closed. A lobby is looked for only while no game is in play; a finished game's result (60 s) comes before it. The read returns the lobby beside a finished game so Phase 5 can follow a rematch sooner by changing only `getCrowdSourcedTv`'s pick. | Plan (Phase 3) |
 
 ---
 
@@ -105,7 +111,7 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 | 0 | Land Phase 15: new branch, merge `main`, resolve the nine conflicts, re-place Crowd Sourced in today's TV precedence, all tests green | Agent | Opus 5.5 / high | Shared display precedence (`selectVenueScreenState`) and an already-applied migration; a wrong merge breaks every bar's TV | Nothing |
 | 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK (**done 2026-12-13**, awaiting his answers) | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
 | 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) (**done 2026-12-13**) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
-| 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
+| 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace (**done 2026-12-13**; lobby read applied 2026-12-14; channel policy awaits Andrew, D3a; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)) | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
 | 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
 | 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
 | 6 | Sound: synthesized original cues, partner switch (default off), silent fallback | Agent | Opus 5.5 / medium | One small migration (a display setting) and the owner settings page; medium because the sounds and switch are small, top model because of the migration | 4 |
@@ -177,13 +183,19 @@ forming (would add to every display mode; worth it only if lobbies prove hard to
   already returns it (moved forward from Phase 3: a one-line swap). Tests: `publicView` deep-equal with and without the new
   fields; the simulation scans `tvView` after every event for hidden labels and unjudged or unsafe words, and checks the MVP
   against its own count.
-- **Server (Phase 3):** new migration replacing `crowd_sourced_tv` to return an open lobby too (D8), with `service_role`
-  grants only, as the old one. `getCrowdSourcedTv` returns `tvView`. After each commit of a game with `show_on_tv`, the
-  service sends the same payload the TV read returns to `crowd-sourced:tv:<hash(venueId)>` (public channel, hashed name
-  like Catchphrase's, send by `service_role` only, payload = what the TV already shows). Lobby joins and team switches are
-  commits, so the lobby screen is live too.
-- **Display (Phases 3–5):** mode `crowd-sourced` in `lib/venueScreen.ts` (one place for precedence); lobby rank per D8;
-  `lib/venueScreenTiming.ts` poll 10 s with channel / 2 s without; merge polls and broadcasts by `view.version`;
+- **Server (Phase 3, built):** `20261214011217_crowd_sourced_tv_lobby.sql` replaces `crowd_sourced_tv` in place (same
+  arguments, `service_role` only) and adds `lobby` beside `game` (D8a). `CrowdSourcedTvGame` gained `channel` (D3b) and
+  `joinCode` (a lobby's code for the QR, D1; null once started). One builder, `tvGame` in `lib/crowdSourced/server/tv.ts`,
+  makes both the read's game and the channel's message. The service's `tellEveryone` also calls `tellTv` (skipped when
+  `show_on_tv` is off), awaited beside the phones' send; turning "Show on TV" off sends `{ kind: "off", gameId }`
+  (`tellTvOff`). Event `TV_EVENT` ("tv"). Private channel with a listen-only policy,
+  `20261214011219_crowd_sourced_tv_channel.sql` (D3a). Lobby joins and team switches are commits, so the lobby is live too.
+  Creating a lobby is not a commit: an idle TV finds a new lobby on its next poll (idle 20 s, CDN-cached 15 s).
+- **Display (Phases 3–5):** mode `crowd-sourced` in `lib/venueScreen.ts` (one place for precedence); lobby rank per D8
+  (built: `crowdGame` before Category Blitz, `crowdLobby` after Catchphrase and before the pre-game hour);
+  `lib/venueScreenTiming.ts` poll 10 s with channel / 2 s without (built: `tvPollMs(tv, listening)`, `channelPollMs`);
+  merge polls and broadcasts by `view.version` (built: `lib/venueScreenCrowdSourced.ts`, hook
+  `components/venue-screen/useCrowdSourcedTvChannel.ts`; an "off" or abandoned message makes the TV poll at once);
   `components/venue-screen/CrowdSourcedTvScreen.tsx` splits into small per-screen files; crowd engine still only through
   `next/dynamic`.
 - **Join path (Phase 7):** carry the lobby code through sign-in by the existing return mechanism in the join flow
@@ -213,6 +225,10 @@ skipping them would need a "TV seen recently" read per commit, which costs more 
 ---
 
 ## 8. Open questions for Andrew
+
+0. **(Phase 3, D3a)** May the TV channel's listen-only policy go on production (`20261214011219_crowd_sourced_tv_channel.sql`)?
+   It lets anyone listen to `crowd-sourced:tv:*` (content the venue screen already shows anyone) and nobody but the server
+   send. Without it the TV still works on a 2 s poll. Needed before Ship; not before Phase 4.
 
 1. D8 (a lobby never takes the TV from a game in play) is my call; say if a forming lobby should rank higher.
 2. After Phase 6: keep sound or drop it?
@@ -313,3 +329,7 @@ against §7. One paragraph to Andrew.
   forwards it (`CrowdSourcedReturnFromUrl`). It can lead only to `/crowd-sourced`; nothing typed is echoed (Phase 7).
 - No app banner on `/crowd-sourced` (`PLAYER_PROMOTION_PATH_PATTERN`); the app is offered on its result screen only, and only
   where a banner would show (`PlayerAppOffer`, `appOfferStore`).
+- The TV channel is private and listen-only (D3a); the server sends with `tellTv` / `tellTvOff` in
+  `lib/crowdSourced/server/tv.ts`, called only from `service.ts`. Its name comes from the game id (`tvChannelOf`), never from
+  the game's own channel keys (`tests/crowd-sourced-tv.test.ts`, `tests/crowd-sourced-server-contract.test.ts`).
+- A started game's join code never reaches the TV; a lobby's does, for its QR (D1).

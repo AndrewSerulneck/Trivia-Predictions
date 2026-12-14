@@ -19,6 +19,7 @@ import {
   type CommitOutcome, type Load, type LoadedGame, type Lobbies, type SeatChange,
 } from "@/lib/crowdSourced/server/store";
 import { payGame } from "@/lib/crowdSourced/server/points";
+import { tellTv, tellTvOff } from "@/lib/crowdSourced/server/tv";
 import { EMPTY_SUGGESTIONS, addSuggestion, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
 import type { Board, GameEvent, GameState, Judging, RejectReason, TeamId } from "@/lib/crowdSourced/types";
 import { publicView, seatView } from "@/lib/crowdSourced/view";
@@ -87,8 +88,14 @@ const broadcastOf = (game: LoadedGame, state: GameState): GameBroadcast => ({
   serverNowMs: game.nowMs,
 });
 
-const tellEveryone = (game: LoadedGame, state: GameState): Promise<boolean> =>
-  broadcastPrivate(gameChannel(game.channelKey), GAME_EVENT, { ...broadcastOf(game, state) });
+/** Every phone in the game, and the bar's TV if the game is on it (TV display plan D3). Both sends at once. */
+const tellEveryone = async (gameId: string, game: LoadedGame, state: GameState): Promise<boolean> => {
+  const [phones] = await Promise.all([
+    broadcastPrivate(gameChannel(game.channelKey), GAME_EVENT, { ...broadcastOf(game, state) }),
+    tellTv(gameId, game, state),
+  ]);
+  return phones;
+};
 
 const payloadOf = (
   gameId: string,
@@ -238,13 +245,13 @@ const apply = async (input: ApplyInput): Promise<Applied> => {
     const judging = result.effects.find((e) => e.type === "judge");
     if (judging?.type !== "judge") {
       // The points never hold up the ending, and can't fail it.
-      await Promise.all([tellEveryone(told, next), next.phase === "complete" ? payGame(input.gameId, null) : null]);
+      await Promise.all([tellEveryone(input.gameId, told, next), next.phase === "complete" ? payGame(input.gameId, null) : null]);
       return { ok: true, game: told, state: next, changed: true };
     }
     // The answer is locked in. Judge it while the phones hear that it's being judged.
     const board = judgedBoard(next, judging.judging);
     const [, verdicts] = await Promise.all([
-      tellEveryone(told, next),
+      tellEveryone(input.gameId, told, next),
       board
         ? judgeSubmissions(board, judging.judging, judgeDeps()).catch((error: unknown) => {
             console.error("[CrowdSourced] judge-failed", { message: error instanceof Error ? error.message : String(error) });
@@ -458,6 +465,8 @@ export const showOnTv = async (userId: string, gameId: string, show: boolean): P
   if (state.phase !== "lobby") return fail(409, "started");
   await requirePresence(userId, game.seatVenueId);
   if (game.showOnTv !== show && !(await setShowOnTv(gameId, show))) return fail(409, "over");
+  // A TV showing this lobby lets it go now, not on its next poll.
+  if (game.showOnTv && !show) await tellTvOff(gameId);
   return { ok: true, body: payloadOf(gameId, game, state, game.seatId, { changed: game.showOnTv !== show, showOnTv: show }) };
 };
 

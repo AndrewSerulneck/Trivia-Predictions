@@ -114,4 +114,6 @@ export const CROWD_SOURCED_TV = {
   pollMs: seconds(2),
   /** On a result, between rounds of a night, or while a night waits. */
   slowPollMs: seconds(4),
+  /** A safety poll while the TV's channel brings every change of a game (TV display plan D3). */
+  channelPollMs: seconds(10),
 } as const;

@@ -3,7 +3,8 @@ import {
   advanceClock, api, closeWorld, openWorld, passTime, query, runUntil, secretBoards, seatPlayers, serverNow, startGame, uid, world,
 } from "./helpers/crowdSourcedServer";
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
-import { getCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
+import { getCrowdSourcedTv, tvChannelOf } from "@/lib/crowdSourced/server/tv";
+import { TV_EVENT } from "@/lib/crowdSourced/live";
 import { tvFinish, tvPollMs, tvScreenKey, tvWords, type CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import type { PublicView } from "@/lib/crowdSourced/view";
 
@@ -35,9 +36,9 @@ afterEach(async () => {
 });
 
 describe("which game the TV shows", () => {
-  it("none before a game starts, and never another bar's", async () => {
+  it("never another bar's", async () => {
     const table = await seatPlayers([1], [2]);
-    expect(await game()).toBeNull();
+    expect(await game("v2")).toBeNull();
     await startGame(table);
     expect((await game())?.gameId).toBe(table.id);
     expect(await game("v2")).toBeNull();
@@ -80,6 +81,119 @@ describe("which game the TV shows", () => {
     await startGame(table);
     await query(`update crowd_sourced_games set phase = 'abandoned', ended_at = public.test_now() where id = $1`, [table.id]);
     expect(await game()).toBeNull();
+  });
+});
+
+describe("a lobby on the TV (TV plan Phase 3, D8)", () => {
+  it("shows while no game is in play, with its join code", async () => {
+    const table = await seatPlayers([1], [2]);
+    const tv = await game();
+    expect(tv?.gameId).toBe(table.id);
+    expect(tv?.view.phase).toBe("lobby");
+    expect(tv?.joinCode).toBe(table.code);
+  });
+
+  it("the oldest open lobby", async () => {
+    const first = await seatPlayers([1], [2]);
+    await advanceClock(1_000);
+    await seatPlayers([3], [4]);
+    expect((await game())?.gameId).toBe(first.id);
+  });
+
+  it("never one with Show on TV off, nor one everybody walked away from", async () => {
+    const off = await seatPlayers([1], [2]);
+    await api.act(1, off.id, { type: "tv", show: false });
+    expect(await game()).toBeNull();
+    const table = await seatPlayers([3], [4]);
+    expect((await game())?.gameId).toBe(table.id);
+    await advanceClock(TV.seenWithinMs + 1_000);
+    expect(await game()).toBeNull();
+  });
+
+  it("a game in play comes first, even a newer one; its result, then the lobby", async () => {
+    const lobby = await seatPlayers([1], [2]);
+    await advanceClock(1_000);
+    const played = await seatPlayers([3], [4]);
+    await startGame(played);
+    expect((await game())?.gameId).toBe(played.id);
+    await runUntil(played, (v) => v.phase === "complete");
+    await passTime(lobby, 0);
+    expect((await game())?.gameId).toBe(played.id);
+    await passTime(lobby, TV.finalMs + 1_000);
+    expect((await game())?.gameId).toBe(lobby.id);
+  });
+
+  it("the join code leaves the TV once the game starts", async () => {
+    const table = await seatPlayers([1], [2]);
+    await startGame(table);
+    const tv = await game();
+    expect(tv?.joinCode).toBeNull();
+    expect(JSON.stringify(tv)).not.toContain(table.code);
+  });
+});
+
+describe("the TV channel (D3)", () => {
+  const toTv = () => world.tvSent;
+  const toPhones = () => world.sent.filter((s) => s.topic.startsWith("crowd-sourced:game:"));
+  const withoutClock = (value: unknown): unknown => ({ ...(value as object), serverNowMs: 0 });
+
+  it("every change to a game on TV is sent on a private channel, as the TV's own read", async () => {
+    const table = await seatPlayers([1], [2]);
+    const lobby = await game();
+    expect(toTv().at(-1)?.payload).toEqual({ ...lobby, serverNowMs: toTv().at(-1)?.payload.serverNowMs });
+    await startGame(table);
+    const read = await game();
+    const last = toTv().at(-1);
+    expect(last?.isPrivate).toBe(true);
+    expect(last?.event).toBe(TV_EVENT);
+    expect(last?.topic).toBe(read?.channel);
+    expect(withoutClock(last?.payload)).toEqual(withoutClock(read));
+  });
+
+  it("its name fits the listen policy and gives nothing away", async () => {
+    const table = await seatPlayers([1], [2]);
+    const tv = await game();
+    const [row] = await query<{ channel_key: string; team_channel_keys: Record<string, string> }>(
+      `select channel_key, team_channel_keys from crowd_sourced_games where id = $1`, [table.id],
+    );
+    expect(tv?.channel).toMatch(/^crowd-sourced:tv:[A-Za-z0-9_-]{24}$/);
+    for (const secret of [table.id, row.channel_key, ...Object.values(row.team_channel_keys)]) {
+      expect(tv?.channel).not.toContain(secret);
+    }
+  });
+
+  it("follows a whole game: one send per change, never a key, the code only in the lobby", async () => {
+    const table = await seatPlayers([1, 3], [2, 4]);
+    world.sent = [];
+    world.tvSent = [];
+    await startGame(table);
+    await runUntil(table, (v) => v.phase === "complete");
+    const [row] = await query<{ channel_key: string; team_channel_keys: Record<string, string> }>(
+      `select channel_key, team_channel_keys from crowd_sourced_games where id = $1`, [table.id],
+    );
+    const sends = toTv();
+    expect(sends.length).toBeGreaterThan(20);
+    expect(sends.length).toBe(toPhones().length);
+    for (const send of sends) {
+      const text = JSON.stringify(send.payload);
+      for (const secret of [row.channel_key, ...Object.values(row.team_channel_keys)]) expect(text).not.toContain(secret);
+      expect(text).not.toMatch(/SECRETSOURCE|suggestions|seed/);
+      expect(send.payload.joinCode).toBeNull();
+    }
+    expect((sends.at(-1)?.payload.view as PublicView).phase).toBe("complete");
+  });
+
+  it("nothing while Show on TV is off; turning it off tells the TV to look again", async () => {
+    const table = await seatPlayers([1], [2]);
+    world.tvSent = [];
+    await api.act(1, table.id, { type: "tv", show: false });
+    expect(toTv()).toEqual([{ topic: tvChannelOf(table.id), event: TV_EVENT, payload: { kind: "off", gameId: table.id }, isPrivate: true }]);
+    world.sent = [];
+    world.tvSent = [];
+    await startGame(table);
+    await runUntil(table, (v) => v.phase === "tip_off");
+    expect(toPhones().length).toBeGreaterThan(0);
+    expect(toTv()).toEqual([]);
   });
 });
 
