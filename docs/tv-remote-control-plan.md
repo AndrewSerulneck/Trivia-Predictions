@@ -1,8 +1,8 @@
 # Hightop Challenge TV: remote control (screen picker, game reminders, change venue)
 
-**Status (2026-12-13):** plan written and revised (100 m nearby list, any button opens the menu, D13–D15 test
-loops), nothing built. Next: Phase 1 (mockups) and, in parallel, Phase 3 (native
-shells). Branch: `feat/tv-remote-control` (plan commit only, not pushed).
+**Status (2026-12-13):** Phase 1 done (mockups: https://claude.ai/artifact/33GRxaPLkiWEzzHVxiBSZ3); nothing built.
+Next: Phase 2 (Andrew reviews) and, in parallel, Phase 3 (native shells). Branch: `feat/tv-remote-control` (not
+pushed). Handoff: `docs/tv-remote-control-plan_PHASE_1_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -57,8 +57,8 @@ releases of the TV app happen automatically (Phase 3).
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
-| 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Not started |
-| 2 | Mockup review | Andrew | none | His call | Waiting on 1 |
+| 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
+| 2 | Mockup review | Andrew | none | His call | Waiting on Andrew |
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Not started (can run now, parallel to 1) |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started |
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 2, 3, 4 |
