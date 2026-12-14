@@ -9,12 +9,28 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
+ * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
  * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
  *   puzzle in play)
  * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
  */
+/** The screens of a pick-up game's lobby and round, for `?mode=crowd-sourced-<scene>`. */
+export const CROWD_SOURCED_DEBUG_SCENES = [
+  "lobby",
+  "intro",
+  "tip-off",
+  "tip-off-reveal",
+  "hit",
+  "miss",
+  "swing",
+  "swing-result",
+  "board-reveal",
+] as const;
+export type CrowdSourcedDebugScene = (typeof CROWD_SOURCED_DEBUG_SCENES)[number];
+
 export type VenueScreenDebugMode =
   | VenueScreenState["mode"]
+  | `crowd-sourced-${CrowdSourcedDebugScene}`
   | "category-blitz-results"
   | "catchphrase-solved"
   | "catchphrase-standings"
@@ -46,6 +62,7 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "catchphrase-standings",
   "crowd-sourced",
   "crowd-sourced-night",
+  ...CROWD_SOURCED_DEBUG_SCENES.map((scene) => `crowd-sourced-${scene}` as const),
   "idle",
   "pregame-hour",
   "carousel",

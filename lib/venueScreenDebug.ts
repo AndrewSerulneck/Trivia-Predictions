@@ -12,7 +12,7 @@ import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
-import type { VenueScreenDebugMode } from "@/lib/venueScreenTiming";
+import { CROWD_SOURCED_DEBUG_SCENES, type CrowdSourcedDebugScene, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
 
 /**
  * `?mode=crowd-sourced`: a made-up pick-up game, Round 2, the Regulars' turn with one miss, and the round's guesses so
@@ -60,6 +60,79 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
     },
   };
 };
+
+/** `?mode=crowd-sourced-<scene>`: the fixture's game moved to one screen of its lobby or round. */
+const debugCrowdSourcedScene = (scene: CrowdSourcedDebugScene, nowMs: number): CrowdSourcedTv => {
+  const base = debugCrowdSourcedGame(nowMs);
+  if (base.kind !== "game" || !base.view.board) return base;
+  const { view } = base;
+  const board = view.board as NonNullable<typeof view.board>;
+  const hidden = board.answers.map((a) => ({ rank: a.rank, shown: null }));
+  const at = (patch: Partial<typeof view>, boardPatch: Partial<typeof board>): CrowdSourcedTv => ({
+    ...base,
+    view: { ...view, moment: `debug-${scene}`, ...patch, board: { ...board, ...boardPatch } },
+  });
+  const judged = [
+    { seatId: "r1", team: "regulars" as const, text: "pool", label: "Pool", points: 17 },
+    { seatId: "w1", team: "walk_ins" as const, text: "Darts", label: null, points: 0 },
+  ];
+  const start = { answers: hidden, pot: 0, misses: 0, holder: null, activeSeatId: null };
+  const tipHit = { rank: 3, shown: { label: "Pool", points: 17, by: "regulars" as const, order: 0 } };
+  switch (scene) {
+    case "lobby":
+      return { ...base, joinCode: "KTRV", view: { ...view, phase: "lobby", board: null, log: [], deadlineAt: null, moment: "debug-lobby" } };
+    case "intro":
+      return at({ phase: "board_intro", log: [], deadlineAt: nowMs + 4_000 }, start);
+    case "tip-off":
+      return at({ phase: "tip_off", log: [], deadlineAt: nowMs + 14_000 }, { ...start, answered: ["walk_ins"] });
+    case "tip-off-reveal":
+      return at(
+        { phase: "tip_off_reveal", log: view.log.slice(0, 2), deadlineAt: nowMs + 4_000 },
+        { answers: hidden.map((a) => (a.rank === 3 ? tipHit : a)), pot: 17, misses: 0, tipOffResult: { judged, winner: "regulars" } },
+      );
+    case "hit":
+      return at(
+        { phase: "turn_result", log: view.log.slice(0, 3), deadlineAt: nowMs + 3_000 },
+        { misses: 0, activeSeatId: "r2", turnResult: { seatId: "r2", team: "regulars", text: "singing", label: "Singing", points: 29, outcome: "hit", cleared: false } },
+      );
+    case "miss":
+      return at(
+        { phase: "turn_result", deadlineAt: nowMs + 3_000 },
+        { activeSeatId: "r3", turnResult: { seatId: "r3", team: "regulars", text: "Trivia", label: null, points: 0, outcome: "miss", cleared: false } },
+      );
+    case "swing":
+      return at({ phase: "swing", deadlineAt: nowMs + 24_000 }, { misses: 3, activeSeatId: "w2" });
+    case "swing-result":
+      return at(
+        { phase: "swing_result", deadlineAt: nowMs + 4_000, scores: { regulars: 87, walk_ins: 53 }, log: [...view.log, { seatId: "w2", team: "walk_ins", kind: "swing", outcome: "miss", text: "Karaoke", label: null, points: 0 }] },
+        {
+          misses: 3,
+          activeSeatId: "w2",
+          paid: { team: "regulars", points: 46 },
+          swingResult: { seatId: "w2", team: "walk_ins", text: "Karaoke", label: null, points: 0, outcome: "miss", cleared: false },
+        },
+      );
+    case "board-reveal": {
+      const points = [29, 24, 17, 12, 6];
+      const labels = ["Singing", "Dancing", "Pool", "Fighting", "Flirting"];
+      return at(
+        { phase: "board_reveal", deadlineAt: nowMs + 6_000, scores: { regulars: 87, walk_ins: 53 } },
+        {
+          misses: 3,
+          activeSeatId: null,
+          paid: { team: "regulars", points: 46 },
+          answers: board.answers.map((a, i) => ({
+            rank: a.rank,
+            shown: a.shown ?? { label: labels[i], points: points[i], by: null, order: 5 - i },
+          })),
+        },
+      );
+    }
+  }
+};
+
+const debugSceneOf = (mode: VenueScreenDebugMode): CrowdSourcedDebugScene | null =>
+  CROWD_SOURCED_DEBUG_SCENES.find((scene) => mode === `crowd-sourced-${scene}`) ?? null;
 
 /** `?mode=crowd-sourced-night`: a made-up game night between rounds 1 and 2. */
 const debugCrowdSourcedNight = (nowMs: number): CrowdSourcedTv => ({
@@ -215,7 +288,8 @@ export function applyVenueScreenDebugMode(
     };
   }
 
-  if (mode === "crowd-sourced" || mode === "crowd-sourced-night") {
+  const scene = debugSceneOf(mode);
+  if (mode === "crowd-sourced" || mode === "crowd-sourced-night" || scene) {
     return {
       ok: true,
       mode: "crowd-sourced",
@@ -223,7 +297,11 @@ export function applyVenueScreenDebugMode(
       liveTrivia: null,
       categoryBlitz: null,
       idle: null,
-      crowdSourced: mode === "crowd-sourced" ? debugCrowdSourcedGame(nowMs) : debugCrowdSourcedNight(nowMs),
+      crowdSourced: scene
+        ? debugCrowdSourcedScene(scene, nowMs)
+        : mode === "crowd-sourced"
+          ? debugCrowdSourcedGame(nowMs)
+          : debugCrowdSourcedNight(nowMs),
       updatedAt: nowMs,
     };
   }

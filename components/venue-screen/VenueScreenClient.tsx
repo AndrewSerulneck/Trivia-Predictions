@@ -33,6 +33,7 @@ import {
   mergeCrowdSourcedPoll,
   venueScreenCrowdSourcedChannel,
 } from "@/lib/venueScreenCrowdSourced";
+import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -464,6 +465,8 @@ export function VenueScreenClient({
     state.mode === "catchphrase" ||
     (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
     (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
+  // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
+  const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
   const screenTransform =
     state.mode === "idle" ||
     state.mode === "squares" ||
@@ -492,7 +495,7 @@ export function VenueScreenClient({
               className="flex h-full flex-col will-change-transform"
               style={{ transform: screenTransform }}
             >
-              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
+              {state.mode !== "idle" && !wholeScreen ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
               state.mode === "category-blitz" ? (

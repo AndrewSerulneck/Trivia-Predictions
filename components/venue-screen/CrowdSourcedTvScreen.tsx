@@ -5,6 +5,8 @@ import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { fitPlay, playFor, sceneOf } from "@/components/crowd-sourced/fx/plays";
 import { createStageEngine } from "@/components/crowd-sourced/fx/stage";
+import { TvCsLobby } from "@/components/venue-screen/crowdSourced/TvCsLobby";
+import { TvCsRound } from "@/components/venue-screen/crowdSourced/TvCsRound";
 import { TvCrowdSourcedNight } from "@/components/venue-screen/TvCrowdSourcedNight";
 import { useFx } from "@/components/venue-screen/fx/useFx";
 import { CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
@@ -25,6 +27,7 @@ import {
   type Tone,
 } from "@/lib/crowdSourced/words";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { tvShot } from "@/lib/venueScreenCrowdSourcedRound";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -157,7 +160,8 @@ const Interval = ({ game, title, sub, tone }: { game: GameNow; title: string; su
   );
 };
 
-const GameScreen = ({ state, tv, nowMs }: { state: CrowdSourcedState; tv: CrowdSourcedTvGame; nowMs: number }) => {
+/** Halftime, Closing Time and the end. */
+const FinaleScreen = ({ state, tv, nowMs }: { state: CrowdSourcedState; tv: CrowdSourcedTvGame; nowMs: number }) => {
   const game = useMemo<GameNow>(() => ({ view: tv.view, people: tv.people, me: null }), [tv]);
   const stage = useTvStage(tv, game);
   const fx = useFx();
@@ -233,6 +237,12 @@ const GameScreen = ({ state, tv, nowMs }: { state: CrowdSourcedState; tv: CrowdS
       </div>
     </div>
   );
+};
+
+const GameScreen = ({ state, tv, nowMs }: { state: CrowdSourcedState; tv: CrowdSourcedTvGame; nowMs: number }) => {
+  if (tv.view.phase === "lobby") return <TvCsLobby tv={tv} />;
+  if (tvShot(tv.view)) return <TvCsRound tv={tv} updatedAt={state.updatedAt} nowMs={nowMs} />;
+  return <FinaleScreen state={state} tv={tv} nowMs={nowMs} />;
 };
 
 /** Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15): a game night, or one pick-up game. */

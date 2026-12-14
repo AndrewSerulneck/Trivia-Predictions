@@ -236,3 +236,27 @@ export function withAlpha(hexColor: string, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
+
+/** Crowd Sourced's own screens on the bar's TV (docs/crowd-sourced-tv-display-plan.md Phase 4; the Phase 1 mockups). */
+export const CROWD_SOURCED_TV_COLORS = {
+  team: { regulars: "#7DD3FC", walk_ins: "#FB923C" },
+  /** A group's back rows are darker, so a crowd in one colour still reads as people. */
+  shade: {
+    regulars: ["#7DD3FC", "#5EB7E2", "#4A9CC6"],
+    walk_ins: ["#FB923C", "#E27B2B", "#C4661F"],
+    lit: ["#FFF1C9", "#E6D5AA", "#C9B88E"],
+  },
+  crowd: ["#8C4A70", "#7A3B5E", "#9A5A7E"],
+  lime: "#BEF264",
+  limeInk: "#1a2e05",
+  cream: "#FFF1C9",
+  ink: "#FFF8E7",
+  muted: "#E7C9D8",
+  faded: "#B8A4B0",
+  rose: "#FDA4AF",
+  amber: "#fbbf24",
+  card: "#22081A",
+  cardInk: "#120612",
+  panel: "rgba(2,6,23,0.55)",
+  rule: "rgba(255,248,231,0.14)",
+} as const;
