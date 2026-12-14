@@ -145,9 +145,23 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 /* 3. Change venue */
 .cv { position: absolute; inset: 0; padding: 56px 100px 60px; display: flex; flex-direction: column; gap: 30px; }
 .cv h4 { margin: 0; font-size: 84px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
-.recent-l { font-size: 30px; font-weight: 800; color: #94a3b8; margin-bottom: 14px; }
-.recent { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
-.recent div { height: 128px; border-radius: 28px; border: 4px solid rgba(148,163,184,.45); background-color: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 16px; font-size: 36px; font-weight: 900; line-height: 1.1; }
+.opt .sub { font-size: 34px; font-weight: 800; color: #94a3b8; margin-top: -10px; }
+/* Phone after scanning (3B): a phone drawn on a 1920x1080 stage, about 1.25x real size */
+.desk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 90px; }
+.phone { width: 500px; height: 1000px; border-radius: 64px; border: 14px solid #1e293b; background: #070d1b; box-shadow: 0 40px 90px rgba(0,0,0,.6); padding: 70px 30px 30px; display: flex; flex-direction: column; gap: 20px; }
+.phone .ttl { font-size: 32px; font-weight: 900; text-align: center; padding-bottom: 14px; border-bottom: 2px solid rgba(148,163,184,.2); }
+.phone .nb { font-size: 22px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #67e8f9; margin-top: 8px; }
+.phone .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 22px; border-radius: 22px; border: 2px solid rgba(148,163,184,.25); background: rgba(255,255,255,.05); }
+.phone .row b { display: block; font-size: 28px; font-weight: 900; line-height: 1.15; }
+.phone .row small { display: block; font-size: 21px; font-weight: 700; color: #94a3b8; margin-top: 4px; }
+.phone .row span { flex: none; height: 56px; padding: 0 22px; border-radius: 16px; background: #06b6d4; color: #020617; font-size: 23px; font-weight: 900; display: flex; align-items: center; }
+.phone .foot { margin-top: auto; text-align: center; font-size: 21px; font-weight: 700; color: #94a3b8; }
+.desk .arrow { font-size: 120px; font-weight: 900; color: #67e8f9; }
+.desk .tvmini { width: 760px; height: 428px; border-radius: 18px; border: 10px solid #1e293b; background: radial-gradient(120% 90% at 12% 0%, rgba(6,182,212,.20), transparent 48%), #020617; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.desk .tvmini .v { font-size: 64px; font-weight: 900; letter-spacing: -.03em; }
+.desk .tvmini .s { font-size: 30px; font-weight: 800; color: #94a3b8; }
+/* The remote's ring with its middle button lit: used wherever the TV asks for a press */
+.rk { flex: none; display: block; }
 .opts { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr); min-height: 0; }
 .opt { border-radius: 36px; border: 4px solid rgba(148,163,184,.28); background: rgba(255,255,255,.04); padding: 26px 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
 .opt .tag { font-size: 28px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: #67e8f9; background: rgba(34,211,238,.12); border: 2px solid rgba(103,232,249,.35); border-radius: 999px; padding: 2px 24px; }
@@ -162,11 +176,12 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 .confirm .b div { width: 420px; height: 124px; border-radius: 999px; border: 4px solid rgba(148,163,184,.45); display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 900; }
 
 /* 4 and 6. Pop-ups */
-.pop { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; align-items: center; gap: 70px; height: 220px; padding: 0 48px 0 60px; border-radius: 44px; border: 4px solid #67e8f9; background: linear-gradient(135deg, #0b1f3d, #1a1147); box-shadow: 0 0 70px rgba(34,211,238,.55), 0 30px 70px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; }
+.pop { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; align-items: center; gap: 56px; height: 220px; padding: 0 48px 0 60px; border-radius: 44px; border: 4px solid #67e8f9; background: linear-gradient(135deg, #0b1f3d, #1a1147); box-shadow: 0 0 70px rgba(34,211,238,.55), 0 30px 70px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; }
 .pop .time { font-size: 44px; font-weight: 800; color: #cbd5e1; margin-top: 16px; }
 .pop .count { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .2em; color: #94a3b8; }
 .pop .count b { display: block; font-size: 112px; letter-spacing: -.02em; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 6px; }
-.go { display: flex; align-items: center; gap: 20px; height: 116px; padding: 0 44px 0 22px; border-radius: 999px; border: 4px solid; font-size: 48px; font-weight: 900; }
+.go { display: flex; align-items: center; gap: 22px; height: 156px; padding: 0 48px 0 22px; border-radius: 999px; border: 4px solid; font-size: 46px; font-weight: 900; line-height: 1.1; }
+.go small { display: block; font-size: 34px; font-weight: 800; color: #cbd5e1; margin-top: 6px; }
 .pop .shine { position: absolute; top: 0; bottom: 0; width: 260px; left: -300px; background: linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent); }
 .pop.blitz { border-color: #f0abfc; background: linear-gradient(135deg, #2a0f3d, #1b0b2e); box-shadow: 0 0 70px rgba(232,121,249,.55), 0 30px 70px rgba(0,0,0,.6); }
 .pop.catch { border-color: #fcd34d; background: linear-gradient(135deg, #1e1b4b, #0f0f2e); box-shadow: 0 0 70px rgba(251,191,36,.45), 0 30px 70px rgba(0,0,0,.6); }
@@ -184,6 +199,7 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 <header style="display:flex;flex-direction:column;gap:10px">
   <h1>TV remote mockups</h1>
   <p class="lede">Phase 1 of the remote control plan. Names, scores and times are made up. Nothing is built yet. Mark each part Keep or Change, answer the four choices, then copy your answers into the chat.</p>
+  <p class="lede"><b>Updated after your first notes:</b> prompts now say which remote button to press (1, 4, 6), and Change venue lists the venues near the phone instead of venues the TV used before (3).</p>
 </header>
 
 <nav aria-label="Screens">
@@ -191,8 +207,8 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 </nav>
 
 <section id="s1">
-  <h2>1 · "OK · Menu" hint</h2>
-  <p class="lede">Shows for 5 seconds after the display opens and after a venue change, then fades. Bottom left, never over a QR code.</p>
+  <h2>1 · Menu hint</h2>
+  <p class="lede">Shows for 5 seconds after the display opens and after a venue change, then fades. Bottom left, never over a QR code. Every prompt on the TV now names the button in plain words and shows the remote's ring with the button lit. "OK" isn't printed on a Fire TV remote.</p>
   <div class="row two">
     <figure><div class="frame" data-screen="hint" data-play="hint"></div><figcaption><b>The display with the hint</b><button class="btn-sm" type="button" data-replay="hint">Replay</button></figcaption></figure>
   </div>
@@ -201,7 +217,7 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 
 <section id="s2">
   <h2>2 · Menu</h2>
-  <p class="lede">Any button opens it (OK, ☰ or an arrow). It slides up over the screen that's showing. Back closes it, and so does 20 seconds with no press. The amber check marks what this TV is set to. The blue ring is where the remote is.</p>
+  <p class="lede">Any button opens it (the middle button, ☰ or an arrow). It slides up over the screen that's showing. Back closes it, and so does 20 seconds with no press. The amber check marks what this TV is set to. The blue ring is where the remote is.</p>
   <div class="row">
     <figure><div class="frame" data-screen="menuA" data-play="menu"></div><figcaption><b>2A · Just opened, TV on Auto</b><button class="btn-sm" type="button" data-replay="menuA">Replay</button></figcaption></figure>
   </div>
@@ -214,10 +230,13 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 
 <section id="s3">
   <h2>3 · Change venue</h2>
-  <p class="lede">Venues this TV has used come first, one press each (up to 5, not counting the current one; the row is hidden if there are none). Below them, the same two options as the Connect screen. This panel stays up while someone scans; Back returns to the menu.</p>
+  <p class="lede">A Fire TV has no GPS or location service, so it can't tell which bar it's in. The phone can. Scan the TV's code and the phone lists the venues within 100 m, nearest first. Tap one and the TV switches. No list of past venues is kept on the TV. If the bar isn't listed (GPS indoors can be off by 20–50 m), type the display code on the TV instead. The nearby list is for a phone signed in to /admin. A partner who scans sees only their own venues, as today. This panel stays up while someone scans; Back returns to the menu.</p>
+  <div class="row">
+    <figure><div class="frame" data-screen="change"></div><figcaption><b>3A · Panel</b></figcaption></figure>
+  </div>
   <div class="row two">
-    <figure><div class="frame" data-screen="change"></div><figcaption><b>3A · Panel</b><span>remote on the last venue used</span></figcaption></figure>
-    <figure><div class="frame" data-screen="confirm"></div><figcaption><b>3B · After typing a code</b><span>checks the venue first</span></figcaption></figure>
+    <figure><div class="frame" data-screen="nearby"></div><figcaption><b>3B · The phone after scanning</b><span>tap Connect, the TV switches</span></figcaption></figure>
+    <figure><div class="frame" data-screen="confirm"></div><figcaption><b>3C · After typing a code</b><span>checks the venue first</span></figcaption></figure>
   </div>
   <div class="decide" data-sec="3" data-name="Change venue"></div>
 </section>
@@ -231,7 +250,7 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
   <div class="card"><ul>
     <li>Drops from the top in 0.6 s, glows once as it lands, one shine across it. Nothing loops.</li>
     <li>Stays 20 s (shortened to 4 s here), slides back up, and leaves a small countdown chip bottom left until the switch.</li>
-    <li>While it's up: <b>OK</b> shows Live Trivia now, <b>Back</b> dismisses it, arrows and ☰ open the menu.</li>
+    <li>While it's up: the <b>middle button</b> shows Live Trivia now, <b>Back</b> dismisses it, arrows and ☰ open the menu. The Amazon Fire TV phone app has the same middle button.</li>
     <li>It never covers the "Get the app" QR.</li>
   </ul></div>
   <div class="row three">
@@ -294,7 +313,7 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
   </div>
   <div class="decide" data-q="Buttons while a pop-up is up (4)">
     <span class="lbl">While a pop-up is up</span>
-    <span class="seg"><label><input type="radio" name="ok" value="OK shows the game, Back dismisses, arrows open the menu" checked><span>OK shows the game (as drawn)</span></label><label><input type="radio" name="ok" value="OK opens the menu as usual"><span>OK opens the menu</span></label></span>
+    <span class="seg"><label><input type="radio" name="ok" value="middle button shows the game, Back dismisses, arrows open the menu" checked><span>Middle button shows the game (as drawn)</span></label><label><input type="radio" name="ok" value="middle button opens the menu as usual"><span>Middle button opens the menu</span></label></span>
   </div>
   <label for="out" style="font-weight:800">Copy this into the Claude Code chat</label>
   <textarea id="out" readonly></textarea>
@@ -347,7 +366,15 @@ function pregame(time) {
 }
 
 /* ---------- 1. hint, chip ---------- */
-function hint() { return '<div class="hint">' + key("OK") + "· Menu</div>"; }
+/* The top of a Fire TV remote: the ring (four arrow ticks) and the middle button, lit. */
+function remote(px) {
+  return '<svg class="rk" viewBox="0 0 48 48" style="width:' + px + 'px;height:' + px + 'px" aria-hidden="true">' +
+    '<circle cx="24" cy="24" r="21" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.4"/>' +
+    '<path d="M24 6.5l-2.6 3.2h5.2zM24 41.5l-2.6-3.2h5.2zM6.5 24l3.2-2.6v5.2zM41.5 24l-3.2-2.6v5.2z" fill="#94a3b8"/>' +
+    '<circle cx="24" cy="24" r="10.5" fill="#22d3ee" stroke="#fff" stroke-width="2"/></svg>';
+}
+function press(line1, line2, px) { return remote(px) + "<div><b>" + line1 + "</b><small>" + line2 + "</small></div>"; }
+function hint() { return '<div class="hint">' + remote(58) + "Press any button for the menu</div>"; }
 function chip(t) { return '<div class="chip"><i></i>Live Trivia · ' + t + "</div>"; }
 
 /* ---------- 2. menu ---------- */
@@ -372,9 +399,16 @@ function menu(current, focus) {
 
 /* ---------- 3. change venue ---------- */
 function changeVenue() {
-  var recent = ["The Dive Bar", "Murphy's Taproom", "Sunset Grill", "The Corner Pocket", "Harbor House"].map(function (n, i) { return '<div class="' + (i === 0 ? "focus" : "") + '">' + n + "</div>"; }).join("");
-  return '<div class="bar"></div><div class="cv"><h4>Change venue</h4><div><div class="recent-l">Used on this TV</div><div class="recent">' + recent + "</div></div>" +
-    '<div class="opts"><div class="opt"><div class="tag">Option 1</div><div class="h">Scan with your phone</div>' + plate(330, PAIR_URL) + '</div><div class="or">OR</div><div class="opt"><div class="tag">Option 2</div><div class="h">Type your display code</div><div class="code"><div></div><div></div><div></div><div></div></div></div></div></div>';
+  return '<div class="bar"></div><div class="cv"><h4>Change venue</h4>' +
+    '<div class="opts"><div class="opt"><div class="tag">Option 1</div><div class="h">Scan with your phone</div><div class="sub">to see the venues near you</div>' + plate(480, PAIR_URL) + '</div><div class="or">OR</div><div class="opt"><div class="tag">Option 2</div><div class="h">Type the display code</div><div class="code"><div class="focus"></div><div></div><div></div><div></div></div></div></div></div>';
+}
+function nearby() {
+  var rows = [["Murphy's Taproom", "25 m"], ["The Corner Pocket", "70 m"], ["Sunset Grill", "95 m"]].map(function (r) {
+    return '<div class="row"><div><b>' + r[0] + "</b><small>" + r[1] + "</small></div><span>Connect</span></div>";
+  }).join("");
+  return '<div class="desk"><div class="phone"><div class="ttl">Connect TV</div><div class="nb">Nearby</div>' + rows +
+    '<div class="foot">Not listed? Type the code on the TV.</div></div><div class="arrow">→</div>' +
+    '<div class="tvmini"><div class="v">Murphy\'s Taproom</div><div class="s">The TV switches</div></div></div>';
 }
 function confirmScreen() {
   return '<div class="bar"></div><div class="confirm"><div class="q">Connect to</div><div class="v">Murphy\'s Taproom?</div><div class="b"><div class="focus">Connect</div><div>Cancel</div></div></div>';
@@ -382,10 +416,10 @@ function confirmScreen() {
 
 /* ---------- 4 and 6. pop-ups ---------- */
 function popLive(t) {
-  return '<div class="pop"><div><div class="wm" style="font-size:86px">LIVE TRIVIA</div><div class="time">8:00 PM</div></div><div class="count">STARTS IN<b>' + t + '</b></div><div class="go focus">' + key("OK") + 'Show now</div><div class="shine"></div></div>';
+  return '<div class="pop"><div><div class="wm" style="font-size:86px">LIVE TRIVIA</div><div class="time">8:00 PM</div></div><div class="count">STARTS IN<b>' + t + '</b></div><div class="go focus">' + press("Press the middle button", "on your remote to show it now", 104) + '</div><div class="shine"></div></div>';
 }
 function popOn(cls, name, icon) {
-  return '<div class="pop ' + cls + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:96px;height:96px;margin-right:-34px">' + icon + '</svg><div class="big">' + name + ' is on</div><div class="go focus">' + key("OK") + "Show</div></div>";
+  return '<div class="pop ' + cls + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:96px;height:96px;margin-right:-34px">' + icon + '</svg><div class="big">' + name + ' is on</div><div class="go focus">' + press("Press the middle button", "on your remote to show it", 104) + "</div></div>";
 }
 
 /* ---------- 5. switch ---------- */
@@ -404,6 +438,7 @@ var SCREENS = {
   menuB: ["pick", function () { return pickBoard(true) + menu("Pick 'Em", "venue"); }],
   held: ["pick", function () { return pickBoard(true); }],
   change: ["idle", changeVenue],
+  nearby: ["idle", nearby],
   confirm: ["idle", confirmScreen],
   popDemo: ["pick", function () { return pickBoard(true) + popLive("59:58") + chip("59:34"); }],
   popMid: ["pick", function () { return pickBoard(true) + popLive("59:59").replace('class="pop"', 'class="pop" style="top:-96px;opacity:.75"'); }],
