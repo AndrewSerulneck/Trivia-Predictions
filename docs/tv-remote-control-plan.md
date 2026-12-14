@@ -14,8 +14,9 @@ ones included) for the remote to pick, on both the Change venue panel and the fi
 Migration `20261214133740_tv_pairing_nearby` **applied to production**. **Phase 9 done (2026-12-14):** code review
 of Phases 3–8, five findings (none live, none a security hole), written up as remedial phases **9.1–9.5, awaiting
 Andrew's OK**. **Phase 9.1 done (2026-12-14):** a venue whose display is off is never listed nearby or connected by
-typed code. 9.2–9.5 await his OK. Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
-Handoff: `docs/tv-remote-control-plan_PHASE_9.1_HANDOFF.md`.
+typed code. **Phase 9.2 done (2026-12-14):** a rate-limited scan says to type the code; Escape works over the list in
+keyboard test mode. 9.3–9.5 await his OK. Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
+Handoff: `docs/tv-remote-control-plan_PHASE_9.2_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -92,7 +93,7 @@ releases of the TV app happen automatically (Phase 3).
 | 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks. Includes the rework of built pieces: Phase 7's Change venue panel, the first-time Connect screen, the phone Connect page and the AZ1 contract test (kept in this phase so no commit leaves the QR flow half-changed) | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Done 2026-12-14 (migration applied) |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Done 2026-12-14 (5 findings → 9.1–9.5) |
 | 9.1 | Venues whose display is off are never offered (nearby list, typed-code confirm) (F2) | Agent | Sonnet 5.5 / medium | Two well-specified read filters plus tests | Done 2026-12-14 |
-| 9.2 | Phone page: a rate-limited scan says "Type your code on the TV."; Escape reaches keyboard test mode over the list (F3, F4) | Agent | Sonnet 5.5 / medium | Small UI fixes with component tests | Awaiting Andrew's OK |
+| 9.2 | Phone page: a rate-limited scan says "Type your code on the TV."; Escape reaches keyboard test mode over the list (F3, F4) | Agent | Sonnet 5.5 / medium | Small UI fixes with component tests | Done 2026-12-14 |
 | 9.3 | New `function` declarations become arrow functions (F5) | Agent | Haiku 5.5 / low | Mechanical style edit | Awaiting Andrew's OK |
 | 9.4 | A late page answer never adds a second action to the shell's own: shells pass a deadline, the page drops a late question, timeout 1 s (F1) | Agent | Opus 5.5 / high | Shared contract across the page and two native shells; a mistake traps or doubles the remote | Awaiting Andrew's OK |
 | 9.5 | Release Fire OS and Vega 1.1.1 with 9.4's shell change | Agent | Sonnet 5.5 / medium | Scripted store release; the code is proven in 9.4 | Waiting on 9.4 and Amazon approving 1.1.0; doesn't block Phase 10 |

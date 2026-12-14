@@ -204,6 +204,16 @@ describe("the Connect page (any phone, no sign-in)", () => {
     noWayOut();
   });
 
+  // Remote plan CR (F3): the scan limit lasts up to an hour, so Try again can't help.
+  it("a rate-limited scan says to type the code, with no Try again", async () => {
+    setGeolocation(located);
+    answer({ ok: false, code: "rate_limited", error: "Try again in a minute." }, 429);
+    await open();
+    await waitFor(() => expect(result()).toBe("Type your code on the TV."));
+    expect(screen.queryByTestId("tv-connect-retry")).toBeNull();
+    noWayOut();
+  });
+
   it("a failure offers Try again, which sends once more", async () => {
     setGeolocation(located);
     answer({ ok: false, code: "unavailable", error: "x" }, 503);

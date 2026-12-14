@@ -269,6 +269,25 @@ describe("TvConnectScreen nearby list (remote plan Phase 8)", () => {
     expect(remembered).toEqual([]);
   });
 
+  // Remote plan F4: keyboard test mode's Escape is Back, heard by a later window listener (`installTvTestKeys`).
+  it("Escape passes the list and the confirm, to whoever treats it as Back", async () => {
+    const heard: string[] = [];
+    const listener = (event: KeyboardEvent) => heard.push(event.key);
+    window.addEventListener("keydown", listener);
+    await mount();
+    await scan([
+      { venueId: "v1", name: "Bar 1" },
+      { venueId: "v2", name: "Bar 2" },
+    ]);
+    await key("Escape");
+    await key("Enter");
+    expect(screen.queryByTestId("tv-venue-confirm")).not.toBeNull();
+    await key("Escape");
+    window.removeEventListener("keydown", listener);
+    // The picker still takes Enter; only Escape gets through.
+    expect(heard).toEqual(["Escape", "Escape"]);
+  });
+
   it("none: 'No venues found nearby' by the code boxes", async () => {
     await mount();
     await scan([]);

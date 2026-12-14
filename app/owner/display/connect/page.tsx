@@ -61,7 +61,8 @@ const OwnerDisplayConnectPage = () => {
       const json = (await res.json().catch(() => null)) as TvNearbyResult | null;
       if (json?.ok) setOutcome(position && json.count > 0 ? "pick" : "type");
       else if (json?.code === "expired") setOutcome("expired");
-      else if (json?.code === "too_many") setOutcome("type");
+      // A scan limit lasts up to an hour, so there is nothing to try again: the TV's code boxes still work.
+      else if (json?.code === "too_many" || json?.code === "rate_limited") setOutcome("type");
       else setOutcome("error");
     } catch {
       setOutcome("error");

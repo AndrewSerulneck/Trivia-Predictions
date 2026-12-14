@@ -229,6 +229,8 @@ export const TvConnectScreen = () => {
   useEffect(() => {
     if (!picking) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      // Keyboard test mode's Back (`installTvTestKeys`, a later listener). A shell calls `back()` itself.
+      if (event.key === "Escape") return;
       if (!pickerRef.current.key(event.key, event.repeat)) return;
       event.preventDefault();
       event.stopPropagation();
