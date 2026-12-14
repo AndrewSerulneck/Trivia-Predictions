@@ -348,6 +348,18 @@ describe("the screens", () => {
     expect(render(fixture("crowd-sourced-board-reveal"))).toMatch(/visibility:hidden" data-testid="tv-cs-clock"/);
   });
 
+  it("keeps the stage's words clear: no label under the Tip-Off, the banner below the lit groups", () => {
+    const tv = fixture("crowd-sourced-tip-off-reveal");
+    const shot = tvShot(tv.view)!;
+    expect(shot.tipOff).not.toBeNull();
+    expect(shot.slots.some(Boolean)).toBe(true);
+    const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
+    expect(html).not.toContain("data-slot");
+    const stage = readFileSync("components/venue-screen/crowdSourced/TvCsStage.tsx", "utf8");
+    expect(stage).toContain("const BANNER_TOP = GROUP_FLOOR + 30;");
+    expect(stage).toContain("top: BANNER_TOP");
+  });
+
   it("lets reduced motion stop the rolling digits and the sliding beam: no inline transition beats the class", () => {
     for (const file of ["TvCsOdometer", "TvCsDugout"]) {
       const source = readFileSync(`components/venue-screen/crowdSourced/${file}.tsx`, "utf8");
