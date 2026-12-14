@@ -20,7 +20,9 @@ correct; two fix phases added, **CR1.1–CR1.2**; [handoff](crowd-sourced-tv-dis
 **CR1.1 done** (2026-12-14: the TV's three QRs name the bar; a phone saved at another bar goes through the bar switch first;
 D16; committed locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_CR1.1_HANDOFF.md)).
 Decisions D1–D16 below, plus D3a, D3b, D8a from Phase 3.
-Next: CR1.2, then Ship.
+**CR1.2 done** (2026-12-14: "Game sounds" shows only where Crowd Sourced is on; its save route has real tests; committed
+locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_CR1.2_HANDOFF.md)).
+Next: Ship.
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -132,7 +134,7 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 | 7 | Join path and idle invite: keep `?code=` through sign-in; no app banner during a lobby/game, app offer on the phone's result screen; idle "Play Crowd Sourced" slide (**done 2026-12-13**, [handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)) | Agent | Opus 5.5 / high | Touches the sign-in redirect next to `proxy.ts`'s auth gate and the join flow's standing rules | 0 |
 | CR1 | Code review of Phases 0–7 (**done 2026-12-14**, [handoff](crowd-sourced-tv-display-plan_PHASE_CR1_HANDOFF.md)) | Agent | Opus 5.5 / high | Public channel content, migration, auth redirect, shared display engine | 7 |
 | CR1.1 | The TV's QRs name the bar: a signed-in player whose saved bar is another one still lands in this bar's lobby (F1) (**done 2026-12-14**, [handoff](crowd-sourced-tv-display-plan_PHASE_CR1.1_HANDOFF.md)) | Agent | Opus 5.5 / high | Touches `proxy.ts`'s redirect and the join flow's venue switch (geofence), under their standing rules | Andrew's OK (given 2026-12-14) |
-| CR1.2 | "Game sounds" switch only where Crowd Sourced is on (F2); real tests for its save route (F3) | Agent | Sonnet 5.5 / medium | One UI gate and route tests, fully specified below | Andrew's OK |
+| CR1.2 | "Game sounds" switch only where Crowd Sourced is on (F2); real tests for its save route (F3) (**done 2026-12-14**, [handoff](crowd-sourced-tv-display-plan_PHASE_CR1.2_HANDOFF.md)) | Agent | Sonnet 5.5 / medium | One UI gate and route tests, fully specified below | Andrew's OK (given 2026-12-14) |
 | Ship | One PR for Phases 0–7 and CR1 fixes; CI once; merge; no migration left to apply (Phases 3, 5 and 6's are applied) | Agent | Sonnet 5.5 / low | The usual batch steps | CR1.1, CR1.2 done |
 | 8 | Real-TV rehearsal: a full game on a hidden venue on a Fire TV Stick and a Display URL TV; frame rate, readability from 10 ft, QR scan from across the room, sound; Andrew watches | Andrew + agent | Sonnet 5.5 / medium | Checklist and small fixes | Ship (the TV loads the live site) |
 | 9 | Two-week cost check after Crowd Sourced launches: TV requests and channel messages per game against §7 | Agent | Haiku 5.5 / low | Reads numbers, writes one paragraph | Parent plan Phase 12 launched + 14 days |
@@ -361,8 +363,8 @@ here (CLAUDE.md §Code review).
 | # | Finding | File:line | Kind | Severity | Failure scenario | Fix | Phase |
 |---|---|---|---|---|---|---|---|
 | F1 | The TV's three QRs don't name the bar, and the game finds a code, and opens Play, only at the player's **saved** bar (`users.venue_id`) | `lib/crowdSourced/lobby.ts:10`; `components/venue-screen/TvCrowdSourcedSlide.tsx:30`; `components/venue-screen/crowdSourced/TvCsRematch.tsx:51`; `supabase/migrations/20261130132017_crowd_sourced_games.sql:307` (`crowd_sourced_find`) | Introduced (the TV QRs; the lookup is the parent plan's) | Medium | A regular who last played at bar A, still signed in, scans bar B's TV lobby QR: `proxy.ts` lets them straight through to `/crowd-sourced?code=…`, which looks at bar A: "No game with that code." The idle slide's and "Run it back?" QR open bar A's lobbies, and a game started there goes on bar A's TV. Phase 7 fixed only the signed-out path. | TV QRs carry `v=<venueId>`; `/crowd-sourced` with a `v` that isn't the player's bar goes through the existing bar switch `/?v=<v>&cs=<code or play>` (JoinFlow's geofence, then Venue Home forwards, Phase 7's path); signed out, `proxy.ts` keeps that `v` on its redirect | CR1.1 (done) |
-| F2 | "Game sounds" shows to every partner, though nothing plays a sound until Crowd Sourced is on | `app/owner/display/page.tsx:232` | Introduced (Phase 6) | Low | After Ship, all partners see a switch on Venue Display that changes nothing anywhere and doesn't say what it is for | Show the card only when `isCrowdSourcedEnabled()`; Phase 8 sets the rehearsal venue's column directly | CR1.2 |
-| F3 | The sound route's only test is a source-text order check | `tests/venue-screen-crowd-sourced-sound.test.ts:307` | Nit (test coverage) | Low | A refactor that writes before the venue check in another way, or accepts `on: "yes"`, still passes | Route tests like `tests/api.owner.venues-location.test.ts`: 401, 400, 403, 500, 200 with the update scoped to that venue | CR1.2 |
+| F2 | "Game sounds" shows to every partner, though nothing plays a sound until Crowd Sourced is on | `app/owner/display/page.tsx:232` | Introduced (Phase 6) | Low | After Ship, all partners see a switch on Venue Display that changes nothing anywhere and doesn't say what it is for | Show the card only when `isCrowdSourcedEnabled()`; Phase 8 sets the rehearsal venue's column directly | CR1.2 (done) |
+| F3 | The sound route's only test is a source-text order check | `tests/venue-screen-crowd-sourced-sound.test.ts:307` | Nit (test coverage) | Low | A refactor that writes before the venue check in another way, or accepts `on: "yes"`, still passes | Route tests like `tests/api.owner.venues-location.test.ts`: 401, 400, 403, 500, 200 with the update scoped to that venue | CR1.2 (done) |
 | F4 | `listOwnerVenues`'s 42703 fallback now drops display codes too if `screen_sound_enabled` is missing | `lib/ownerVenueList.ts:48` | Nit | — | Only if the column were dropped; it is applied on production | None: the handoff already says never drop the column while this code is live | — |
 | F5 | The TV's clocks (`tvSecondsLeft`, `tvRunItBack`) mix the TV's clock with the server's, like the other display screens: a TV whose clock is fast cuts the turn clock and the winner's 20 s short; a slow one freezes the ring between messages | `lib/venueScreenCrowdSourcedRound.ts:481`, `lib/venueScreenCrowdSourcedFinale.ts:233` | Pre-existing pattern (plausible, unverified) | Low | A Display URL TV with a wrong clock | Look in Phase 8: note the TV's clock offset; fix only if a real TV is off by more than ~2 s | Phase 8 checklist |
 
@@ -421,6 +423,8 @@ against §7. One paragraph to Andrew.
   only through `useTvCsSound`, which claims every moment through the fx gate whether sound is on or not; made in the browser
   from `lib/crowdSourced/synth.ts`, never a sound file; a TV that won't play without a tap stays silent and never asks
   (`tests/venue-screen-crowd-sourced-sound.test.ts`). The TV never imports the phones' `components/crowd-sourced/fx/`.
+- `/owner/display` shows "Game sounds" only when `isCrowdSourcedEnabled()`: nothing else on the TV makes a sound. A second
+  game with sound widens that gate (`tests/app.owner-display-sound.test.ts`).
 - MVP pays nothing and is never stored (D7): `mvpOf` works it out from each seat's `found` count on every read.
 - The guess log is written only by `logGuess` (`engine.ts`) and reaches only the TV, through `tvView`; `publicView` and the
   phones' broadcasts never carry it (D6; `tests/lib.crowdSourced.engine.test.ts`, `tests/crowd-sourced-server-contract.test.ts`).

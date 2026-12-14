@@ -8,6 +8,7 @@ import { OwnerShell } from "@/components/owner/OwnerShell";
 import { withIntroDisabled } from "@/components/venue-screen/stingerTimeline";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { displayCodePath, displayShortUrl, displayShortUrlLabel } from "@/lib/displayCode";
 import { gameUrl } from "@/lib/domainSplit";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
@@ -80,6 +81,7 @@ const OwnerDisplayPage = () => {
   const shownUrl = displayCode ? displayShortUrlLabel(displayCode) : screenUrl;
 
   // The TV's game sounds (docs/crowd-sourced-tv-display-plan.md Phase 6, D10): off until the partner turns them on.
+  // Only Crowd Sourced makes a sound, so the switch shows only where it's on.
   const soundOn = selectedVenue?.screenSound === true;
   const setSound = (venueId: string, on: boolean) =>
     setVenues((list) => list.map((v) => (v.id === venueId ? { ...v, screenSound: on } : v)));
@@ -229,31 +231,33 @@ const OwnerDisplayPage = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-ht-hairline bg-ht-surface p-4 shadow-ht-card">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={soundOn}
-                onClick={() => void toggleSound()}
-                disabled={soundSaving}
-                className="flex min-h-11 w-full items-center justify-between gap-3 text-left disabled:opacity-70"
-              >
-                <span className="text-sm font-bold text-ht-primary">Game sounds</span>
-                <span
-                  aria-hidden="true"
-                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
-                    soundOn ? "bg-ht-cyan-500" : "bg-ht-elevated-2"
-                  }`}
+            {isCrowdSourcedEnabled() ? (
+              <div className="rounded-2xl border border-ht-hairline bg-ht-surface p-4 shadow-ht-card">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={soundOn}
+                  onClick={() => void toggleSound()}
+                  disabled={soundSaving}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 text-left disabled:opacity-70"
                 >
+                  <span className="text-sm font-bold text-ht-primary">Game sounds</span>
                   <span
-                    className={`h-5 w-5 rounded-full bg-white transition-transform motion-reduce:transition-none ${
-                      soundOn ? "translate-x-5" : "translate-x-0"
+                    aria-hidden="true"
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
+                      soundOn ? "bg-ht-cyan-500" : "bg-ht-elevated-2"
                     }`}
-                  />
-                </span>
-              </button>
-              {soundError ? <p className="mt-2 text-sm font-semibold text-ht-muted">Couldn&apos;t save. Try again.</p> : null}
-            </div>
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white transition-transform motion-reduce:transition-none ${
+                        soundOn ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </span>
+                </button>
+                {soundError ? <p className="mt-2 text-sm font-semibold text-ht-muted">Couldn&apos;t save. Try again.</p> : null}
+              </div>
+            ) : null}
 
             <div className="overflow-hidden rounded-2xl border border-ht-hairline bg-ht-surface shadow-ht-card">
               <div className="flex items-center justify-between px-4 pt-4">
