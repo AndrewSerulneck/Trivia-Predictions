@@ -4,8 +4,10 @@
 locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). **Phase 1 done** (mockups published
 privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's Keep/Change; [handoff](crowd-sourced-tv-display-plan_PHASE_1_HANDOFF.md)).
 **Phase 2 done** (guess log and MVP in `tvView`, which the TV read now returns; committed locally, not pushed;
-[handoff](crowd-sourced-tv-display-plan_PHASE_2_HANDOFF.md)). Decisions D1–D12 below; Andrew answered the four questions the
-same day. Next: Phase 3 (needs 0 and 2) and Phase 7; Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
+[handoff](crowd-sourced-tv-display-plan_PHASE_2_HANDOFF.md)). **Phase 7 done** (a scanned lobby QR survives sign-in; no app
+banner on the game page, app offer on its result screen; idle "Play Crowd Sourced" slide; committed locally, not pushed;
+[handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)). Decisions D1–D12 below; Andrew answered the four questions the
+same day. Next: Phase 3 (needs 0 and 2); Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -61,7 +63,7 @@ Details in §7.
 | D8 | **A lobby on TV ranks below any game in play** (Crowd Sourced, Category Blitz, Catchphrase) and above the pre-game's 60→15 min and the idle carousel. A lobby never takes the TV from people mid-round. Only a lobby with "Show on TV" on; the oldest open one; a stale lobby (10 min, `staleLobbyAfterMs`) drops off. | Plan; tell Andrew at Phase 3, change if he disagrees |
 | D9 | **The lobby screen also explains the game** to the room: a three-step loop under the teams (few words, pictures first). Spectators who never played can follow from round 1. | Plan (Andrew: "understand what is happening") |
 | D10 | **Sound** is a partner switch in the existing display settings, default off. Sounds are synthesized originals (parent plan §4: no buzzer or "ding" imitation). If the TV's browser blocks audio, the TV plays silently; it never shows a "tap to enable" prompt. | Plan, from D4 |
-| D11 | **The idle invite slide** shows only where Crowd Sourced is reachable (`isCrowdSourcedReachable()`), carries its own QR to start a lobby, and hides the corner app QR while it shows (one QR per screen), like the "Get the app" slide. | Plan, from D1/D4 |
+| D11 | **The idle invite slide** shows only where Crowd Sourced is open at that bar (`isCrowdSourcedOpenAt`: public, or a hidden venue in rehearsal; built in Phase 7 from the TV's existing read, no new request), carries its own QR to start a lobby, and hides the corner app QR while it shows (one QR per screen), like the "Get the app" slide. It sits before "Get the app", so where it shows the carousel is six slides, a 90 s loop (amends fire-tv D20's five / 75 s for those bars only). Not in the Try demo. | Plan, from D1/D4 |
 | D12 | **Game nights' TV stays as Phase 15 built it** (standings). Nights are off (prize switch). Their waiting room on the TV is out of scope until nights go on. | Plan |
 
 ---
@@ -107,7 +109,7 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 | 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
 | 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
 | 6 | Sound: synthesized original cues, partner switch (default off), silent fallback | Agent | Opus 5.5 / medium | One small migration (a display setting) and the owner settings page; medium because the sounds and switch are small, top model because of the migration | 4 |
-| 7 | Join path and idle invite: keep `?code=` through sign-in; no app banner during a lobby/game, app offer on the phone's result screen; idle "Play Crowd Sourced" slide | Agent | Opus 5.5 / high | Touches the sign-in redirect next to `proxy.ts`'s auth gate and the join flow's standing rules | 0 |
+| 7 | Join path and idle invite: keep `?code=` through sign-in; no app banner during a lobby/game, app offer on the phone's result screen; idle "Play Crowd Sourced" slide (**done 2026-12-13**, [handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)) | Agent | Opus 5.5 / high | Touches the sign-in redirect next to `proxy.ts`'s auth gate and the join flow's standing rules | 0 |
 | CR1 | Code review of Phases 0–7 | Agent | Opus 5.5 / high | Public channel content, migration, auth redirect, shared display engine | 7 |
 | CR1.x | Fixes from CR1 (added by the review) | Agent | per finding | — | Andrew's OK |
 | Ship | One PR for Phases 0–7 and CR1 fixes; CI once; merge; apply Phase 3/6 migrations per §Database changes | Agent | Sonnet 5.5 / low | The usual batch steps | CR1.x done |
@@ -306,3 +308,8 @@ against §7. One paragraph to Andrew.
 - MVP pays nothing and is never stored (D7): `mvpOf` works it out from each seat's `found` count on every read.
 - The guess log is written only by `logGuess` (`engine.ts`) and reaches only the TV, through `tvView`; `publicView` and the
   phones' broadcasts never carry it (D6; `tests/lib.crowdSourced.engine.test.ts`, `tests/crowd-sourced-server-contract.test.ts`).
+- A Crowd Sourced QR's return rides sign-in only as `?cs=` (a cleaned join code or `play`) through `lib/crowdSourced/joinReturn.ts`:
+  proxy.ts adds it to its existing redirect (never changes the gate), every `JoinFlow` venue exit carries it, Venue Home
+  forwards it (`CrowdSourcedReturnFromUrl`). It can lead only to `/crowd-sourced`; nothing typed is echoed (Phase 7).
+- No app banner on `/crowd-sourced` (`PLAYER_PROMOTION_PATH_PATTERN`); the app is offered on its result screen only, and only
+  where a banner would show (`PlayerAppOffer`, `appOfferStore`).

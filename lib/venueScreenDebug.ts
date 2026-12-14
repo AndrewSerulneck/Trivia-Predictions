@@ -6,6 +6,7 @@ import {
   REVEAL_INTERVAL_MS,
   SOLVED_HOLD_MS,
 } from "@/lib/catchphraseShared";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
@@ -256,9 +257,10 @@ export function applyVenueScreenDebugMode(
 
   // `idle` keeps its old look (no carousel data); the carousel modes fill slides 2–4 (docs/fire-tv-app-plan.md
   // Phase 9 step 7). The next game is 26 hours out, outside the 60-minute pre-game window.
+  // `carousel` also has "Play Crowd Sourced" (TV display plan D11), only in a build where the game is public.
   const carousel =
     mode === "carousel"
-      ? debugCarousel("sunday", nowMs)
+      ? { ...debugCarousel("sunday", nowMs), crowdSourced: isCrowdSourcedEnabled() }
       : mode === "carousel-weeknight"
         ? debugCarousel("weeknight", nowMs)
         : EMPTY_CAROUSEL;

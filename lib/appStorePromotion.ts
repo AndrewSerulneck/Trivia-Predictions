@@ -5,7 +5,9 @@ import { nativeAppPrePaintGuard } from "@/lib/nativeApp";
 
 export type StoreDevice = "ios" | "android" | "desktop";
 export const APP_STORE_PROMOTION_DISMISSED_KEY = "htc:app-store-promotion-dismissed";
-export const PLAYER_PROMOTION_PATH_PATTERN = "^/(?:owner|admin|tv|tv-app|info|faqs|advertise|app|api|ask|in-app-notice)(?:/|$)";
+// `crowd-sourced`: nothing slows a player joining a lobby or a game; the result screen offers the app instead
+// (`PlayerAppOffer`, docs/crowd-sourced-tv-display-plan.md Phase 7).
+export const PLAYER_PROMOTION_PATH_PATTERN = "^/(?:owner|admin|tv|tv-app|info|faqs|advertise|app|api|ask|in-app-notice|crowd-sourced)(?:/|$)";
 
 /** Build-time public switch. Keep off until both listings are approved and live. */
 export const isAppStorePromotionEnabled = (): boolean =>
@@ -50,6 +52,16 @@ export const isPlayerPromotionPath = (pathname: string): boolean =>
 export const isSafariStoreBrowser = (ua: string, touchPoints = 0): boolean =>
   storeDevice(ua, touchPoints) === "ios" && /Safari/.test(ua)
   && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV/i.test(ua);
+
+/**
+ * The one store a page's own app offer points to, only where a banner would show on a player page: Android's small bar
+ * (unless dismissed) or Safari's own banner on iOS. The caller has already checked the switch, host, app and PWA.
+ */
+export const appOfferStore = (ua: string, touchPoints: number, dismissed: boolean): "ios" | "android" | null => {
+  const device = storeDevice(ua, touchPoints);
+  if (device === "android") return dismissed ? null : "android";
+  return isSafariStoreBrowser(ua, touchPoints) ? "ios" : null;
+};
 
 /** Runs in <head> before hydration. Host/UA checks keep the root layout static. */
 export const smartAppBannerScript = (stores: StoreUrls = STORE_URLS, enabled = isAppStorePromotionEnabled()): string | null => {

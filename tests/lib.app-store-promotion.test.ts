@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_URLS } from "@/lib/appDownloadLink";
 import { playHost } from "@/lib/domainSplit";
 import {
-  appStorePromotionReady, isAppStorePromotionEnabled, isPlayerPromotionPath, isPromotionHost, promotionHosts,
+  appOfferStore, appStorePromotionReady, isAppStorePromotionEnabled, isPlayerPromotionPath, isPromotionHost, promotionHosts,
   smartAppBannerScript, storeDevice,
 } from "@/lib/appStorePromotion";
 
@@ -41,6 +41,31 @@ describe("store launch gate", () => {
   it("excludes partner, admin and marketing paths with exact prefix boundaries", () => {
     for (const path of ["/owner", "/owner/dashboard", "/admin", "/tv", "/info", "/app", "/api/app/config"]) expect(isPlayerPromotionPath(path)).toBe(false);
     for (const path of ["/", "/join", "/venue/demo", "/sports-bingo", "/ownership"]) expect(isPlayerPromotionPath(path)).toBe(true);
+  });
+});
+
+describe("Crowd Sourced (TV display plan Phase 7)", () => {
+  it("no banner during a lobby or a game: the whole game page is skipped, by the head script too", () => {
+    for (const path of ["/crowd-sourced", "/crowd-sourced/"]) expect(isPlayerPromotionPath(path)).toBe(false);
+    expect(isPlayerPromotionPath("/crowd-sourcedx")).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_APP_STORE_LINKS_ENABLED", "true");
+    expect(smartAppBannerScript(stores)).toContain("crowd-sourced");
+  });
+
+  it("the result screen offers one store, only where a banner would have shown", () => {
+    const android = "Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36";
+    expect(appOfferStore(iphone, 5, false)).toBe("ios");
+    expect(appOfferStore(iphone, 5, true)).toBe("ios");
+    expect(appOfferStore(`${iphone} CriOS/140`, 5, false)).toBeNull();
+    expect(appOfferStore(android, 5, false)).toBe("android");
+    expect(appOfferStore(android, 5, true)).toBeNull();
+    expect(appOfferStore("Mozilla/5.0 (Windows NT 10.0) Chrome/140", 0, false)).toBeNull();
+  });
+
+  it("the offer reads the banner's own switch, host, app and PWA checks, and sits on the result screen", () => {
+    const component = readFileSync("components/native/AppStorePromotion.tsx", "utf8");
+    expect(component).toMatch(/export function PlayerAppOffer[\s\S]{0,400}useStoreBrowser\(\)[\s\S]{0,300}isPromotionHost/);
+    expect(readFileSync("components/crowd-sourced/phases/FinishPhase.tsx", "utf8")).toContain("<PlayerAppOffer");
   });
 });
 

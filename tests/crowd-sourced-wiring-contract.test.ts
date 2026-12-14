@@ -68,7 +68,12 @@ describe("Venue Home", () => {
 
   it("asks for nothing because of it: no request, no prefetch, no code of the game's", () => {
     const hub = read("components/venue/VenueHubClient.tsx");
-    expect(hub.match(/crowd-?sourced/gi)).toEqual(["crowd-sourced"]); // its place in the order
+    // Its place in the order, and the `?cs=` forwarder from a QR scanned before signing in (TV display plan Phase 7),
+    // which brings only the code check with it.
+    expect(hub.replace(/CrowdSourcedReturnFromUrl/g, "").match(/crowd-?sourced/gi)).toEqual(["crowd-sourced"]);
+    const imports = (file: string) => [...read(file).matchAll(/^import (?!type ).* from "([^"]+)";$/gm)].map((m) => m[1]);
+    expect(imports("components/venue/CrowdSourcedReturnFromUrl.tsx").filter((f) => /crowd-?sourced/i.test(f))).toEqual(["@/lib/crowdSourced/joinReturn"]);
+    expect(imports("lib/crowdSourced/joinReturn.ts")).toEqual(["@/lib/crowdSourced/live"]);
     expect(hub).toMatch(/const VENUE_HUB_GAME_ORDER: VenueGameKey\[\] = \[[^\]]*"crowd-sourced"/);
     for (const file of ["components/venue/VenueGamesPanel.tsx", "components/venue/venueHubShared.tsx"]) {
       expect(read(file), file).not.toMatch(/crowd-sourced\/|crowdSourced\//);

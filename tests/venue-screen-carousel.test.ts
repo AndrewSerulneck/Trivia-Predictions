@@ -117,6 +117,18 @@ describe("carousel markup", () => {
     expect(app).not.toContain('data-testid="tv-app-dock"');
   });
 
+  it("Play Crowd Sourced carries its own QR to the game and hides the corner one (Crowd Sourced TV display plan D11)", () => {
+    const html = render("crowd-sourced", idleState({ ...sunday, crowdSourced: true }));
+    expect(html).toContain('data-slide="crowd-sourced"');
+    expect(html).toContain('data-testid="tv-crowd-sourced-qr"');
+    expect(html).not.toContain('data-testid="app-download-qr"');
+    expect(html).not.toContain('data-testid="tv-app-dock"');
+    expect(html.match(/data-active="(true|false)"/g)).toHaveLength(6);
+    expect(html).toContain("Scan to start a game");
+    // Not where the game isn't open: the pin is ignored.
+    expect(render("crowd-sourced")).not.toContain('data-slide="crowd-sourced"');
+  });
+
   it("carries the ticker on every slide when there are games, and drops it when there are none (D15)", () => {
     for (const slide of TV_CAROUSEL_ORDER) expect(render(slide)).toContain('data-testid="tv-ticker"');
     expect(render("app", idleState(EMPTY_CAROUSEL))).not.toContain('data-testid="tv-ticker"');
