@@ -11,9 +11,10 @@ screen picker, the menu hint and keyboard test mode; a picked screen is sent on 
 "Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 done (2026-12-14):** anyone scans the
 QR with no sign-in, the phone sends its location, and the TV lists the venues players can see within 100 m (Add Venue
 ones included) for the remote to pick, on both the Change venue panel and the first-time Connect screen (D22–D25).
-Migration `20261214133740_tv_pairing_nearby` **applied to production**. Next: Phase 9 (code review). Branch:
-`feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
-`docs/tv-remote-control-plan_PHASE_8_HANDOFF.md`.
+Migration `20261214133740_tv_pairing_nearby` **applied to production**. **Phase 9 done (2026-12-14):** code review
+of Phases 3–8, five findings (none live, none a security hole), written up as remedial phases **9.1–9.5, awaiting
+Andrew's OK**. Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
+Handoff: `docs/tv-remote-control-plan_PHASE_9_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -88,8 +89,13 @@ releases of the TV app happen automatically (Phase 3).
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Done 2026-12-14 |
 | 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks. Includes the rework of built pieces: Phase 7's Change venue panel, the first-time Connect screen, the phone Connect page and the AZ1 contract test (kept in this phase so no commit leaves the QR flow half-changed) | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Done 2026-12-14 (migration applied) |
-| 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Can run now |
-| 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
+| 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Done 2026-12-14 (5 findings → 9.1–9.5) |
+| 9.1 | Venues whose display is off are never offered (nearby list, typed-code confirm) (F2) | Agent | Sonnet 5.5 / medium | Two well-specified read filters plus tests | Awaiting Andrew's OK |
+| 9.2 | Phone page: a rate-limited scan says "Type your code on the TV."; Escape reaches keyboard test mode over the list (F3, F4) | Agent | Sonnet 5.5 / medium | Small UI fixes with component tests | Awaiting Andrew's OK |
+| 9.3 | New `function` declarations become arrow functions (F5) | Agent | Haiku 5.5 / low | Mechanical style edit | Awaiting Andrew's OK |
+| 9.4 | A late page answer never adds a second action to the shell's own: shells pass a deadline, the page drops a late question, timeout 1 s (F1) | Agent | Opus 5.5 / high | Shared contract across the page and two native shells; a mistake traps or doubles the remote | Awaiting Andrew's OK |
+| 9.5 | Release Fire OS and Vega 1.1.1 with 9.4's shell change | Agent | Sonnet 5.5 / medium | Scripted store release; the code is proven in 9.4 | Waiting on 9.4 and Amazon approving 1.1.0; doesn't block Phase 10 |
+| 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on Andrew's OK and 9.1–9.4 (9.5 doesn't block it) |
 | 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
 | 12 | Cost compare one week after Phase 10 | Agent | Haiku 5.5 / low | Read counters, compare, report | Waiting on 10 + 7 days |
 | 13 | Remove the old phone connect path that Phase 8 leaves unused (D25) | Agent | Sonnet 5.5 / medium | Deleting a route, a function and their tests; no data or migration | Waiting on 10 + 1 day |
@@ -343,6 +349,118 @@ shell's) and takes every press while the list or confirm is up; on 1.0.x shells 
 
 `/code-review high` over Phases 3–8. Findings become phases 9.1, 9.2… in this plan (CLAUDE.md "Code review findings
 become remedial phases"), awaiting Andrew's OK.
+
+**Done 2026-12-14** (Opus 5.5 / high) over `main...feat/tv-remote-control` at `48e58923`. Every finding below was
+checked against the code by hand. **Nothing is live** (the website side ships in Phase 10; the 1.1.0 shells are in
+Amazon review), so none is a live hole. The new public endpoint was also read by hand, as the Phase 8 handoff asked:
+the phone learns only a count, the per-code scan cap's conditional update holds under a race, and the TV's status read
+carries ids and names only. Nothing to add there. Handoff: `docs/tv-remote-control-plan_PHASE_9_HANDOFF.md`.
+
+#### Phase 9 findings
+
+| # | Finding | file:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | One remote press can do two things. When the page answers after the shell's 300 ms timeout, the shell has already run its own action, and the page's hook still runs when the queued script finally executes (both shells ignore the late answer, but can't undo what the hook did) | `native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt:321-337`; `native-tv-vega/src/App.tsx:183-193`; `native-tv/app/src/main/java/com/hightopchallenge/tv/TvPolicy.kt:141,146`; `lib/tvApp.ts:111,142` | Introduced (Phase 3; the Phase 3 handoff's emulator test "page busy 2 s" shows the shell acting, not the page also acting later) | Medium | A Fire TV Stick Lite, menu open, the main thread busy past 300 ms (a carousel transition, a poll landing). Back: the timeout runs `handleBack()` and the app exits; the page closes its menu too, unseen. ☰: the page's menu opens and the native Change venue / Reload dialog opens over it. | Shells pass a deadline into the hook; the page's `registerTvRemote` wrapper answers `false` without running the hook once it is near or past the deadline; the timeout rises to 1 s so a merely slow page still wins. Details below. | 9.4, 9.5 |
+| F2 | The nearby list (and the typed-code confirm) can offer a venue whose display is switched off. Connecting saves that id on the TV, the display page 404s, and every launch reopens the 404 | `lib/tvNearby.ts:80-83` (`findTvNearbyVenues` filters `hidden` only); `lib/displayCodeLookup.ts:28-38` (`findVenueByDisplayCode`); the 404 comes from `lib/venueScreen.ts:921` (`screen_enabled = false` → `null` → `notFound()` in `app/venue/[venueId]/screen/page.tsx:20`) | Introduced (nearby, Phase 8); pre-existing for the typed code on the first-time Connect screen, widened to the Change venue panel in Phase 7 | Medium; latent (production 2026-12-14: 0 of 13 venues have `screen_enabled = false`) | A partner turns their display off. A phone at a nearby TV scans; the TV lists that venue; the remote confirms; `rememberTvVenueId` stores it; `/venue/<id>/screen` is a 404 on this and every later launch until someone presses ☰ → Change venue (the shell's native menu: the 404 page has no web menu). | Select `screen_enabled` in both reads and skip a row where it is `false` (null counts as on, as `getVenueScreenBranding` in `lib/venueScreen.ts` does). | 9.1 |
+| F3 | A rate-limited scan shows "Something went wrong." with a Try again that can't succeed for up to an hour | `app/owner/display/connect/page.tsx:62-65`; limit `lib/rateLimit.ts:172` (`tvPairNearby`, 30 an hour per IP) | Nit (introduced, Phase 8) | Low | A busy bar on one Wi-Fi address: the 31st scan in an hour gets 429 `rate_limited`; the page shows the generic error; every Try again is another 429 (and another limiter row). | Map `rate_limited` to the `"type"` outcome ("Type your code on the TV."), no Try again. Leave `unavailable` (503) on the error with Try again. | 9.2 |
+| F4 | In keyboard test mode, Escape doesn't step out of the nearby list or confirm on the first-time Connect screen | `components/venue-screen/TvConnectScreen.tsx:228-237` (capture-phase listener stops every key the picker takes); `components/venue-screen/TvNearbyPicker.tsx:66-90` (`key()` returns `true` for any key while a pick shows); `lib/tvApp.ts` `installTvTestKeys` (bubble-phase window listener) | Nit (introduced, Phase 8; development only: a real 1.1.0 shell sends Back through the hook, not a key event) | Low | `localhost:3000/tv-app?tvtest=1`, a scan shows the list, Escape: the capture listener stops it, so `installTvTestKeys` never calls `back()`; the list can't be left with the keyboard. | In `TvConnectScreen`'s capture listener, return early for `Escape` before asking the picker, so it reaches `installTvTestKeys`. | 9.2 |
+| F5 | New code uses `function` declarations; CLAUDE.md asks for arrow functions | `lib/venueScreen.ts:598,643,778`; `components/venue-screen/TvLiveTriviaPregame.tsx:65`; `components/venue-screen/TvGameWaiting.tsx:27` | Nit | Low | Style rule only. (`lib/venueScreen.ts` and `TvLiveTriviaPregame.tsx` already use `function` elsewhere; convert only these five, which this branch added.) | Rewrite as `const … = (…) => …` / `export const … = (…) => …`. | 9.3 |
+
+#### Phase 9 remedial phase details
+
+All on branch `feat/tv-remote-control` in the main checkout (`/Users/andrewserulneck/Documents/Trivia-Predictions`).
+Commit locally after each phase; **don't push** (one PR in Phase 10). No migration in any of them. Proof for every
+phase: `npm run test`, `npm run lint`, `npx tsc --noEmit` (not at the same time as a build), plus what's named below.
+Leave `docs/crowd-sourced-tv-display-plan.md` (untracked, another plan) alone. Each phase writes its handoff
+`docs/tv-remote-control-plan_PHASE_9.<n>_HANDOFF.md` and updates the Status line and its phase-table row.
+
+##### 9.1 — Venues whose display is off are never offered (Sonnet 5.5 / medium) (F2)
+
+1. **Tests first, see them fail.** `tests/lib.tvNearby.test.ts`: a venue 50 m away, `hidden` false, pin set,
+   `screen_enabled: false` is **not** listed; the same with `screen_enabled: null` **is** listed (null = on). Add the
+   column to the test's venue fixtures. For the typed code: in the tests that cover `findVenueByDisplayCode` (`tests/api.tv-display-code.test.ts`,
+   `tests/api.tv-app.test.ts`), a code whose venue has `screen_enabled: false` gets the same answer as an unknown
+   code.
+2. `lib/tvNearby.ts` `findTvNearbyVenues`: add `screen_enabled` to the `select` and to `VenueRow`; in the loop,
+   `if (row.screen_enabled === false) continue;`. Filter in JS, not with a second `.or(...)`: the box read is tiny (10
+   pinned visible venues today) and a JS check keeps the one existing `.or` unambiguous. Update the header comment
+   ("venues players can see whose display is on").
+3. `lib/displayCodeLookup.ts` `findVenueByDisplayCode`: select `screen_enabled`; return `null` when it is `false`.
+   Update its doc comment. **Leave `findVenueIdByDisplayCode` (the `/tv/<code>` short link) as it is:** it redirects
+   to the display, which 404s either way, and changing it changes nothing for anyone.
+4. Plan Standing rules: change "never a hidden venue" to "never a hidden venue or one whose display is off".
+
+##### 9.2 — Phone page rate limit; Escape in keyboard test mode (Sonnet 5.5 / medium) (F3, F4)
+
+1. **F3, test first:** in `tests/tv-connect-signin-only-contract.test.ts` (the Connect-page part), a `429` answer
+   `{ ok: false, code: "rate_limited", error: "Try again in a minute." }` shows "Type your code on the TV." and **no**
+   `tv-connect-retry` button. See it fail (today it shows "Something went wrong." and Try again). Then in
+   `app/owner/display/connect/page.tsx`, treat `json?.code === "rate_limited"` like `too_many` (→ `"type"`). Keep
+   `unavailable` on `"error"` with Try again. No new copy.
+2. **F4, test first:** in `tests/components.tvConnectScreen.test.ts`, with a nearby list showing, add a bubble-phase
+   `window` keydown listener in the test and dispatch `Escape`: the listener must receive it (today the capture
+   listener stops it). Then in `components/venue-screen/TvConnectScreen.tsx`'s capture `onKeyDown` (the effect under
+   "While the list or confirm is up…"), add `if (event.key === "Escape") return;` first. Don't change
+   `useTvVenuePicker.key()`: the Change venue panel calls it through `useTvMenu`, and returning `false` there would
+   change what the menu does with other keys. If cheap, also check by hand at `localhost:3000/tv-app?tvtest=1` in a
+   scratchpad clone (CLAUDE.md §Manual testing; never Andrew's :3000 server for writes).
+
+##### 9.3 — Arrow functions (Haiku 5.5 / low) (F5)
+
+Convert exactly these five: `venueScreenWillBeIdle`, `selectScreen`, `selectAutoScreen` (`lib/venueScreen.ts`),
+`TvJoinSteps` (`components/venue-screen/TvLiveTriviaPregame.tsx`), `TvGameWaiting`
+(`components/venue-screen/TvGameWaiting.tsx`) to `const` / `export const` arrow functions with the same names and
+types. A `const` isn't hoisted: if any of them is called at module load before its definition, move the definition up
+rather than leave a `function`. Nothing else changes; the Auto golden fixture (`tests/fixtures/venue-screen/
+auto-golden.json`) must still pass byte for byte. No new test (a style change); the existing suite is the proof.
+
+##### 9.4 — A late page answer never adds a second action (Opus 5.5 / high) (F1)
+
+Goal: for one press, either the page acts or the shell does, never both. The page can't tell today when it is asked
+too late, because the shells call `back()` / `menu()` with no arguments. Code for both sides lands in this one commit
+(the contract test pins the shells' and the page's timeout to the same number). The page part ships with Phase 10;
+the shells ship in 9.5. Old and new mix safely: a 1.1.0 shell calls with no deadline (the page acts as today), and an
+old page ignores the new argument.
+
+1. **Contract** (`lib/tvApp.ts`, the only reader): the shells call `HightopTvRemote.back(deadlineMs)` /
+   `.menu(deadlineMs)`, where `deadlineMs` is the device's epoch milliseconds at which the shell stops waiting
+   (`now + TV_REMOTE_ANSWER_TIMEOUT_MS`). New constant `TV_REMOTE_ANSWER_MARGIN_MS = 200`. `registerTvRemote`'s
+   installed wrappers take `(deadline?: unknown)`; when `deadline` is a finite number and
+   `Date.now() > deadline - TV_REMOTE_ANSWER_MARGIN_MS`, return `false` **without calling the hook**. The margin
+   covers the answer's trip back: a page that acts just before the deadline could still lose to the shell's timer.
+   No deadline (1.1.0 shells, keyboard test mode) → exactly today's behaviour. Update the section comment and the
+   `TvRemoteHooks` doc.
+2. **Timeout to 1 s:** `TV_REMOTE_ANSWER_TIMEOUT_MS = 1000` (`lib/tvApp.ts`), `REMOTE_ANSWER_TIMEOUT_MS = 1000L`
+   (`native-tv/.../TvPolicy.kt:141`), `REMOTE_ANSWER_TIMEOUT_MS = 1000` (`native-tv-vega/src/policy.ts:72`). Why: the
+   wait happens only when the page is slow (a page with no hooks answers `false` at once), and a slow page should
+   still get its say; 1 s is still short enough that a hung page doesn't feel like a dead remote.
+3. **Fire OS:** `remoteAskScript(button, deadlineMs: Long)` calls `r.${button.hook}(${deadlineMs})`;
+   `MainActivity.remotePressed` passes `System.currentTimeMillis() + REMOTE_ANSWER_TIMEOUT_MS`. Update
+   `TvPolicyTest.kt` (the script carries the deadline as a plain number).
+4. **Vega:** `askRemoteScript(button, id, deadlineMs)` passes it to the bridge's `askRemote(button, id, deadline)`
+   (`native-tv-vega/src/bridge.ts:34`), which calls the hook with it; `askPage` (`App.tsx:183`) passes
+   `Date.now() + REMOTE_ANSWER_TIMEOUT_MS`. Coerce the deadline to an integer in the script (as `id` is).
+5. **Tests, the first must fail before the fix:** `tests/tv-app-contract.test.ts` (or a `lib/tvApp` unit test): a
+   wrapper called with a deadline already past does **not** call the hook and returns `false` (fails today: the hook
+   runs); within the margin → not called; well before → called and its answer returned; no argument → called. Update
+   the pinned timeout (line 79, `toBe(300)` → `1000`) and the two shell-constant checks (lines 118, 124 follow the
+   constant). `tests/tv-vega-contract.test.ts`: the bridge's `askRemote` passes the deadline to the hook (run in the
+   VM as today). `tests/tv-vega-app.test.ts`: its "300 ms timeout + late answer" case moves to 1 s; the injected script
+   carries a deadline. Fire OS: `testDebugUnitTest` and `lintDebug` in `native-tv` (the Phase 3 handoff got 32/32).
+6. **Check on the Android TV emulator** (`hightop_tv_api29`, debug build on a scratch page that defines the hooks, as
+   in the Phase 3 handoff §6): a page busy for 2 s → after 1 s the shell's own action, and the page's menu does
+   **not** open or close afterwards; a page busy 500 ms → the page acts, the shell doesn't.
+7. Don't bump versions here; 9.5's release does.
+
+##### 9.5 — Release Fire OS and Vega 1.1.1 (Sonnet 5.5 / medium)
+
+Starts once 9.4 is committed **and** Amazon has approved 1.1.0 (Fire OS vc5, Vega build 2; `npm run fire-tv:release`
+stops while a release is in review). Doesn't block Phase 10, and Phase 10 doesn't block it. Per CLAUDE.md "Native app
+releases": run `npm run test` and `npm run lint` first; `npm run fire-tv:release` (it bumps from `build.gradle.kts`
+itself: 1.1.1 / vc6; don't bump by hand); Vega 1.1.1 with the next `BUILD_NUMBER` (`native-tv-vega/src/config.ts`,
+`package.json` and lock root version) by the Vega runbook named in `docs/fire-tv-app-plan.md` Phase 14.1. Amazon
+console traps are in `docs/tv-remote-control-plan_PHASE_3_HANDOFF.md` §5. Record what was submitted in the handoff
+and the Status line.
 
 ### Phase 10 — Ship (Sonnet 5.5 / medium)
 
