@@ -115,7 +115,7 @@ describe("the client", () => {
   });
 
   it("keeps the go-live detection and the entrance moment key", () => {
-    expect(client).toContain("const flippedLive = isGoLiveTransition(previousMode, json.mode);");
+    expect(client).toContain("const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);");
     expect(readFileSync("components/venue-screen/TvLiveTriviaPregame.tsx", "utf8")).toContain("useFxMoment(`pregame:${gameId}`)");
   });
 });

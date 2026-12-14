@@ -18,7 +18,7 @@ import {
   type TvPairingCreated,
   type TvPairingStatus,
 } from "@/lib/tvConnectShared";
-import { getVenueScreenTheme, SCREEN_COLORS } from "@/lib/venueScreenBrand";
+import { getVenueScreenTheme, SCREEN_COLORS, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
 // The Hightop Challenge TV app's Connect screen, /tv-app (docs/fire-tv-app-plan.md Phase 3, D2, D10; mockups v2
 // section A). Two equal choices: Option 1 scan the QR with a signed-in phone, OR Option 2 type the 4-character
@@ -35,12 +35,6 @@ const QR_PX = 380;
 const QR_QUIET_PX = 32;
 
 const theme = getVenueScreenTheme("idle");
-// Every focusable control has a 4px border, so the ring swaps the whole border (never mix `border` + `borderColor`).
-const FOCUS_RING = {
-  border: `4px solid ${SCREEN_COLORS.cyan300}`,
-  boxShadow: "0 0 0 8px rgba(34,211,238,0.28), 0 0 48px rgba(34,211,238,0.55)",
-  background: "rgba(34,211,238,0.12)",
-} as const;
 
 export const tvDisplayHref = (venueId: string): string => gameHref(`/venue/${encodeURIComponent(venueId)}/screen`);
 
@@ -439,7 +433,7 @@ export const TvConnectScreen = () => {
               color: "#cbd5e1",
               border: "4px solid rgba(148,163,184,0.45)",
               padding: "12px 44px",
-              ...(focused === "demo" ? { ...FOCUS_RING, color: SCREEN_COLORS.white } : null),
+              ...(focused === "demo" ? { ...SCREEN_FOCUS_RING, color: SCREEN_COLORS.white } : null),
             }}
           >
             Try demo
@@ -501,7 +495,7 @@ export const TvConnectScreen = () => {
                     fontSize: 98,
                     border: "4px solid rgba(148,163,184,0.45)",
                     background: "rgba(255,255,255,0.05)",
-                    ...(i === activeBox ? FOCUS_RING : null),
+                    ...(i === activeBox ? SCREEN_FOCUS_RING : null),
                   }}
                 >
                   {ch}

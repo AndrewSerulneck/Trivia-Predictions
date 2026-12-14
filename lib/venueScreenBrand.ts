@@ -51,6 +51,16 @@ export const SCREEN_COLORS = {
   white: "#ffffff",
 } as const;
 
+/**
+ * The remote's focus ring on the TV app's controls (Connect screen, screen menu). Every focusable control has a 4px
+ * border, so the ring swaps the whole border (never mix `border` + `borderColor`).
+ */
+export const SCREEN_FOCUS_RING = {
+  border: `4px solid ${SCREEN_COLORS.cyan300}`,
+  boxShadow: "0 0 0 8px rgba(34,211,238,0.28), 0 0 48px rgba(34,211,238,0.55)",
+  background: "rgba(34,211,238,0.12)",
+} as const;
+
 export type VenueScreenTheme = {
   /** Full-bleed background gradient for the game's stage. */
   stageGradient: string;

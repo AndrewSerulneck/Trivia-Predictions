@@ -60,6 +60,20 @@ describe("GET /tv/<code>", () => {
     expect(mocks.eq).toHaveBeenCalledWith("display_code", "K7M2");
   });
 
+  // docs/tv-remote-control-plan.md D14: the keyboard test flag survives the redirect in development only.
+  it("forwards ?tvtest=1 in development, never in production", async () => {
+    const open = async () =>
+      (
+        await GET(new Request("https://hightopchallenge.com/tv/K7M2?tvtest=1&x=1") as never, {
+          params: Promise.resolve({ code: "K7M2" }),
+        })
+      ).headers.get("location");
+    expect(await open()).toBe(gameUrl("/venue/venue-abc/screen?tvtest=1"));
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await open()).toBe(gameUrl("/venue/venue-abc/screen"));
+    vi.unstubAllEnvs();
+  });
+
   it("sends an unknown code to /info", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
     const res = await call("ZZZZ");

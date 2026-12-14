@@ -8,6 +8,7 @@
 // Pure and client-safe; server code passes a request's UA to `isTvAppUserAgent`.
 
 import { TV_VENUE_STORAGE_KEY } from "@/lib/tvConnectShared";
+import { DEFAULT_TV_VIEW, parseTvView, type TvView } from "@/lib/tvView";
 
 export const TV_APP_UA_TOKEN = "HightopChallengeTV/";
 const UA_TOKEN_PATTERN = /HightopChallengeTV\/(\d+(?:\.\d+){0,2})/;
@@ -153,6 +154,55 @@ export const registerTvRemote = (hooks: TvRemoteHooks): (() => void) => {
   return () => {
     if (target[TV_REMOTE_GLOBAL] === installed) delete target[TV_REMOTE_GLOBAL];
   };
+};
+
+// ---- The screen this TV picked from the menu (docs/tv-remote-control-plan.md D1, Phase 5) ----
+
+/** Per TV, in the page's storage only: shells 1.1.0 have no bridge method for it, so a cleared WebView is Auto. */
+export const TV_VIEW_STORAGE_KEY = "tp_tv_view";
+
+export const readTvView = (): TvView => {
+  try {
+    return parseTvView(safeLocalStorage()?.getItem(TV_VIEW_STORAGE_KEY));
+  } catch {
+    return DEFAULT_TV_VIEW;
+  }
+};
+
+export const rememberTvView = (view: TvView): void => {
+  try {
+    safeLocalStorage()?.setItem(TV_VIEW_STORAGE_KEY, view);
+  } catch {
+    // Private mode or storage off: the choice lasts until the page reloads.
+  }
+};
+
+// ---- The menu and keyboard test mode (D6, D14) ----
+
+/**
+ * `?tvtest=1` in a development build: the browser acts as a 1.1.0 TV app (arrows and Enter are the remote, Escape is
+ * Back, M is ☰). Always false in a production build.
+ */
+export const isTvTestMode = (): boolean => {
+  if (process.env.NODE_ENV === "production" || typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("tvtest") === "1";
+};
+
+/** D6: the screen menu exists only in a TV app new enough to pass Back and ☰ to the page. */
+export const tvRemoteMenuAvailable = (): boolean =>
+  typeof window !== "undefined" && (isTvTestMode() || tvAppHasRemoteHooks(window.navigator?.userAgent));
+
+/** Test mode's stand-in for the shell: Escape asks `back()`, M asks `menu()`. Does nothing outside test mode. */
+export const installTvTestKeys = (): (() => void) => {
+  if (!isTvTestMode()) return () => undefined;
+  const onKey = (event: KeyboardEvent) => {
+    const button = event.key === "Escape" ? "back" : event.key.toLowerCase() === "m" ? "menu" : null;
+    if (!button || event.repeat) return;
+    const hooks = (window as unknown as Record<string, unknown>)[TV_REMOTE_GLOBAL] as TvRemoteHooks | undefined;
+    if (hooks?.[button]()) event.preventDefault();
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
 };
 
 /** The TV app's name as shown in the Amazon Appstore and on the website. */

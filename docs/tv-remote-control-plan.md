@@ -4,9 +4,10 @@
 approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the page about Back and ☰ first; **Fire OS
 1.1.0 (vc5) and Vega 1.1.0 (build 2) submitted to Amazon 2026-12-13**, awaiting review; `npm run fire-tv:dev` added.
 **Phase 4 done (2026-12-13):** the engine takes `view`, switches set screens to the pre-game at 15 minutes, sends
-`upcoming`, and draws the Category Blitz / Catchphrase waiting screen. Next: Phase 5 (menu) and Phase 8 (sales, can
-run in parallel). Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
-Handoff: `docs/tv-remote-control-plan_PHASE_4_HANDOFF.md`.
+`upcoming`, and draws the Category Blitz / Catchphrase waiting screen. **Phase 5 done (2026-12-13):** the menu, the
+screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
+Next: Phase 6 (reminders) and Phase 8 (sales, can run in parallel). Branch: `feat/tv-remote-control` (local commits,
+not pushed; the website side ships in Phase 10). Handoff: `docs/tv-remote-control-plan_PHASE_5_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -72,9 +73,9 @@ releases of the TV app happen automatically (Phase 3).
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-13 (approved as drawn, D18–D21) |
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Done 2026-12-13; both builds in Amazon review |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param, waiting screen (D18) | Agent | Opus 5.5 / high | Shared display engine and cache keys | Done 2026-12-13 |
-| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Can run now |
-| 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Waiting on 5 |
-| 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Waiting on 5 |
+| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
+| 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Can run now |
+| 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Can run now |
 | 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Can run now (independent of 5–7) |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
@@ -217,6 +218,14 @@ by `tests/fixtures/venue-screen/auto-golden.json`. Baseline in the Phase 4 hando
    `lib/tvApp.ts`.
 7. Tests: keyboard-driven component tests for open (each key), move, pick, Back, timeout; old shell (< 1.1.0) and
    Silk show no menu; `?tvtest=1` does nothing in a production build.
+
+*As built (2026-12-13):* `components/venue-screen/useTvMenu.ts` (keys, hooks, focus, 20 s, hint),
+`TvMenu.tsx` (sheet and hint), `TvRemoteRing.tsx` (the D16 icon, for Phase 6). The choice is in localStorage
+`tp_tv_view` only: shells 1.1.0 have no bridge method for it (D1's "shell's copy" isn't there). A TV app with the menu
+sends `view=` on every poll, `auto` included; browsers and older shells send none. The first answer after a pick never
+plays the "We're live" takeover. A held slide keeps the ticker and corner QR, no dots. Test at
+`localhost:3000/venue/<venue id>/screen?tvtest=1` (`/tv/<code>` keeps the flag in development, but its redirect follows
+the configured site URL).
 
 ### Phase 6 — Reminders and auto-switch (Sonnet 5.5 / high)
 
