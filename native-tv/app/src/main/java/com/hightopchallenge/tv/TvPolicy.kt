@@ -132,6 +132,57 @@ fun backActionFor(url: String?): BackAction {
     return if (path.startsWith("/tv-app/")) BackAction.GO_BACK else BackAction.EXIT
 }
 
+// ---- Back and ☰: the page first (docs/tv-remote-control-plan.md D7) ----
+
+/** The page's hooks, `window.HightopTvRemote` (lib/tvApp.ts `registerTvRemote`). */
+const val TV_REMOTE_NAME = "HightopTvRemote"
+
+/** A hung page can't trap the remote: after this long without an answer the shell does its own thing. */
+const val REMOTE_ANSWER_TIMEOUT_MS = 300L
+
+enum class RemoteButton(val hook: String) { BACK("back"), MENU("menu") }
+
+/** Asks the page whether it handled the press. Evaluates to `true` only then; never throws inside the page. */
+fun remoteAskScript(button: RemoteButton): String =
+    "(function(){try{var r=window.$TV_REMOTE_NAME;" +
+        "return !!(r&&typeof r.${button.hook}===\"function\"&&r.${button.hook}()===true);" +
+        "}catch(e){return false;}})()"
+
+/** `evaluateJavascript`'s JSON result: only a literal `true` means the page handled it. */
+fun pageHandledRemote(result: String?): Boolean = result?.trim() == "true"
+
+/** "Can't connect." and a gone renderer keep today's behaviour without asking (there is no page to ask). */
+fun shouldAskPage(offlineShown: Boolean, webViewGone: Boolean): Boolean = !offlineShown && !webViewGone
+
+/**
+ * One question at a time, settled once: by the page's answer or by the timeout, whichever comes first. A press while a
+ * question is open is dropped (it lasts at most [REMOTE_ANSWER_TIMEOUT_MS]).
+ */
+class RemoteQuestion {
+    private var lastId = 0
+    private var openId: Int? = null
+
+    /** A new question's id, or null while one is open. */
+    fun ask(): Int? {
+        if (openId != null) return null
+        lastId += 1
+        openId = lastId
+        return lastId
+    }
+
+    /** True for the first settle of the open question; false for a late or stale one. */
+    fun settle(id: Int): Boolean {
+        if (openId != id) return false
+        openId = null
+        return true
+    }
+
+    /** The app left the screen: nothing pending may act later. */
+    fun cancel() {
+        openId = null
+    }
+}
+
 /** The Connect screen with "forget the remembered venue" (TvConnectScreen reads `?change=1`). */
 fun changeVenueUrl(startUrl: String): String {
     val base = startUrl.substringBefore('#').substringBefore('?')

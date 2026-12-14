@@ -56,12 +56,17 @@ releases of the TV app happen automatically (Phase 3).
 | D16 | **Every prompt on the TV names the button in plain words and shows the remote's ring with the middle button lit.** Pop-ups: "Press the middle button / on your remote to show it now" (Live Trivia) or "… to show it" (Category Blitz, Catchphrase). Menu hint: "Press any button for the menu". The word "OK" never appears on the TV. | Andrew, 2026-12-13 ("the current language is too vague and people who are not tech-savvy may not understand"). The Fire TV remote's middle button has no label; the Amazon Fire TV phone app has the same middle button. |
 | D17 | **Change venue lists the venues near the phone, not venues the TV used before.** The TV keeps no list of past venues. The TV panel shows the QR ("Scan with your phone / to see the venues near you") and the typed code. On the phone, for an admin session, the page asks for location as soon as it opens (no extra tap) and lists venues within 100 m, nearest first, each with Connect; "Not listed? Type the code on the TV." A partner session sees its own venues, as today. | Andrew, 2026-12-13 ("I'd prefer it to automatically just list the venues that are within range … the number of venues sales people will have visited will be massive"). A Fire TV has no GPS or location service, so the phone's location is used (D9). |
 
+| D18 | **A TV set to Category Blitz or Catchphrase with no round running shows a waiting screen** (frames 7A / 7B: the game's name, then 1 Get the app / 2 Sign in / 3 Tap <Game>, the step-1 QR the only QR). Not Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show (D11). | Andrew, 2026-12-13 (approved the mockups as drawn) |
+| D19 | **Category Blitz / Catchphrase pop-up: once per sitting**, not every round: no new pop-up for that game until nobody has played it for 15 minutes. Client state only. | Andrew, 2026-12-13 (approved the recommendation) |
+| D20 | **Keep "Rotates" under Auto** on the menu tile. | Andrew, 2026-12-13 (approved as drawn) |
+| D21 | **While a pop-up is up:** the middle button shows the game, Back dismisses the pop-up (the page answers `true`), arrows and ☰ open the menu. | Andrew, 2026-12-13 (approved as drawn) |
+
 ## Phases, model and effort
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
 | 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
-| 2 | Mockup review | Andrew | none | His call | Waiting on Andrew |
+| 2 | Mockup review | Andrew | none | His call | Done 2026-12-13 (approved as drawn, D18–D21) |
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Not started (can run now, parallel to 1) |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started |
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 2, 3, 4 |
@@ -173,8 +178,8 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 3. Any other view: Live Trivia active (incl. final standings) wins; pre-game wins only in the last 15 minutes
    (D4), not the 60-minute window; otherwise the chosen view. `live-trivia` view keeps today's 60-minute pre-game.
    Pick 'Em / Leaderboard / Prizes return `mode: "idle"` with a `heldSlide` the client holds instead of rotating.
-   Category Blitz / Catchphrase return their live mode when live; otherwise per Phase 2's choice (waiting screen or
-   Auto, D11). A view with nothing to show falls back to Auto (D11).
+   Category Blitz / Catchphrase return their live mode when live; otherwise a waiting mode for that game (D18), never
+   Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes with nothing to show fall back to Auto (D11).
 4. Every response gains `upcoming: { liveTrivia: { startsAt, title } | null; categoryBlitzLive: boolean;
    catchphraseLive: boolean }`, built from reads `getVenueScreenState` already does. No new reads.
 5. Cache headers stay keyed by mode; `view` is in the URL so shared caching stays correct. Add `view` to the usage
@@ -204,7 +209,9 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 1. From `upcoming.liveTrivia`, on a TV whose view isn't `auto` or `live-trivia`: pop-up at 60 and 30 minutes before
    (D4), the middle button (Enter) switches the view to `live-trivia` for this game only (returns after final standings). Corner chip
    until the 15-minute switch. Phase 4 makes the switch itself; the client only animates it.
-2. Category Blitz / Catchphrase pop-ups from `upcoming` flags (D5), once per round / match.
+2. Category Blitz / Catchphrase pop-ups from `upcoming` flags (D5), once per sitting (D19): after one shows, no new
+   pop-up for that game until its flag has been false for 15 minutes (client state, no requests). While any pop-up is
+   up: middle button shows the game, Back dismisses (`back()` returns `true`), arrows and ☰ open the menu (D21).
 3. Animations through `useFx` / `useFxMoment` keys only, keyed so a poll tick never replays one (display-hype rules).
 4. Tests with fake timers for 60 / 30 / 15-minute edges, dismiss, and a missed poll around an edge.
 

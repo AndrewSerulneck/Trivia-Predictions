@@ -2,12 +2,13 @@
 // the bridge is injected before the page runs with the remembered venue already inside, and writes are posted back.
 // That gives the page the same three methods as Fire OS, so the website needs no Vega code. It holds a venue id only.
 
-import { isStorableVenueId, TV_BRIDGE_NAME } from "./policy";
+import { isStorableVenueId, type RemoteButton, TV_BRIDGE_NAME, TV_REMOTE_NAME } from "./policy";
 
 export type ShellMessage =
   | { type: "set-venue"; venueId: string }
   | { type: "clear-venue" }
-  | { type: "location"; url: string; depth: number };
+  | { type: "location"; url: string; depth: number }
+  | { type: "remote-answer"; id: number; handled: boolean };
 
 /** A value the page can't guess, so only the injected script in the top frame can speak to the shell. */
 export const createNonce = (): string =>
@@ -15,7 +16,8 @@ export const createNonce = (): string =>
 
 /**
  * `location` messages exist because Vega's WebView can't be asked for its URL: pushState (Try demo) loads nothing.
- * Iframes get no bridge.
+ * `askRemote` is for the shell only (askRemoteScript): it asks the page's Back / ☰ hooks and posts the answer, so the
+ * nonce never leaves the bridge. Iframes get no bridge.
  */
 export const bridgeScript = (venueId: string | null, nonce: string): string => `(function () {
   if (window.top !== window || window.${TV_BRIDGE_NAME}) return;
@@ -28,7 +30,18 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
   window.${TV_BRIDGE_NAME} = {
     getVenueId: function () { return venueId; },
     setVenueId: function (id) { venueId = String(id).trim(); send({ type: "set-venue", venueId: venueId }); },
-    clearVenueId: function () { venueId = null; send({ type: "clear-venue" }); }
+    clearVenueId: function () { venueId = null; send({ type: "clear-venue" }); },
+    askRemote: function (button, id) {
+      if ((button !== "back" && button !== "menu") || typeof id !== "number") return;
+      var handled = false;
+      try {
+        var hooks = window.${TV_REMOTE_NAME};
+        handled = !!(hooks && typeof hooks[button] === "function" && hooks[button]() === true);
+      } catch (error) {
+        handled = false;
+      }
+      send({ type: "remote-answer", id: id, handled: handled });
+    }
   };
   var report = function () { send({ type: "location", url: String(location.href), depth: history.length }); };
   ["pushState", "replaceState"].forEach(function (name) {
@@ -39,6 +52,10 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
   report();
 })();
 true;`;
+
+/** Asks the page about a Back / ☰ press; the answer comes back as a `remote-answer` message. No bridge, no answer. */
+export const askRemoteScript = (button: RemoteButton, id: number): string =>
+  `(function(){var b=window.${TV_BRIDGE_NAME};if(b&&typeof b.askRemote==="function")b.askRemote(${JSON.stringify(button)},${Math.trunc(id)});})();true;`;
 
 /** Loads `url`, even when it's the page already open. The result is checked like any link (onShouldStartLoad...). */
 export const navigateScript = (url: string): string => `location.replace(${JSON.stringify(url)});true;`;
@@ -54,6 +71,9 @@ export const parseShellMessage = (data: unknown, nonce: string): ShellMessage | 
     if (fields.type === "clear-venue") return { type: "clear-venue" };
     if (fields.type === "location" && typeof fields.url === "string" && typeof fields.depth === "number") {
       return { type: "location", url: fields.url, depth: fields.depth };
+    }
+    if (fields.type === "remote-answer" && Number.isInteger(fields.id) && typeof fields.handled === "boolean") {
+      return { type: "remote-answer", id: fields.id as number, handled: fields.handled };
     }
     return null;
   } catch {

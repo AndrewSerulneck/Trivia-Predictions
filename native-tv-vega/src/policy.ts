@@ -64,6 +64,14 @@ export const allowsRequest = (url: string, siteHosts: readonly string[]): boolea
 export const backActionFor = (url: string): "go-back" | "exit" =>
   parseUrl(url)?.path.startsWith("/tv-app/") ? "go-back" : "exit";
 
+// ---- Back and ☰: the page first (docs/tv-remote-control-plan.md D7; TvPolicy.kt's twin) ----
+
+/** The page's hooks, `window.HightopTvRemote` (lib/tvApp.ts `registerTvRemote`). */
+export const TV_REMOTE_NAME = "HightopTvRemote";
+/** A hung page can't trap the remote: after this long without an answer the shell does its own thing. */
+export const REMOTE_ANSWER_TIMEOUT_MS = 300;
+export type RemoteButton = "back" | "menu";
+
 /** The Connect screen with "forget the remembered venue" (TvConnectScreen reads `?change=1`). */
 export const changeVenueUrl = (startUrl: string): string => `${startUrl.split("#")[0].split("?")[0]}?change=1`;
 

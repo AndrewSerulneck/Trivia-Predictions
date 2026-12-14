@@ -105,11 +105,21 @@ vi.mock("@amazon-devices/react-native-w3cmedia", () => ({
 }));
 
 const web = () => native.web as WebProps;
+const injected = (): string[] => native.inject.mock.calls.map(([js]) => String(js));
 /** Every load the shell asked for: the first through `source`, the rest injected. */
 const loads = (): string[] => [
   web().source.uri,
-  ...native.inject.mock.calls.map(([js]) => JSON.parse(/^location\.replace\((.+)\);true;$/.exec(String(js))?.[1] ?? '"?"') as string),
+  ...injected().flatMap((js) => {
+    const target = /^location\.replace\((.+)\);true;$/.exec(js)?.[1];
+    return target ? [JSON.parse(target) as string] : [];
+  }),
 ];
+/** Every Back / ☰ question put to the page, oldest first. */
+const asks = (): Array<{ button: string; id: number }> =>
+  injected().flatMap((js) => {
+    const match = /b\.askRemote\("(back|menu)",(\d+)\)/.exec(js);
+    return match ? [{ button: match[1], id: Number(match[2]) }] : [];
+  });
 const lastLoad = () => loads().at(-1);
 const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const event = (fields: Record<string, unknown>) => ({ nativeEvent: fields });
@@ -123,6 +133,9 @@ const press = (eventType: string) => act(() => native.key({ eventType, eventKeyA
 const nonce = () => /var nonce = "([^"]+)"/.exec(web().injectedJavaScriptBeforeContentLoaded)?.[1];
 const say = (message: Record<string, unknown>) =>
   act(() => web().onMessage(event({ data: JSON.stringify({ ...message, nonce: nonce() }) })));
+/** The page answers the last question, as the injected bridge would. */
+const answer = (handled: boolean) => say({ type: "remote-answer", id: asks().at(-1)?.id, handled });
+const back = () => act(() => void native.back());
 
 const open = async (stored: string | null = null) => {
   native.stored = stored;
@@ -278,14 +291,17 @@ describe("Vega shell", () => {
     finish(START);
     say({ type: "location", url: `${START}/demo`, depth: 2 });
     expect(native.back()).toBe(true);
+    answer(false);
     expect(native.goBack).toHaveBeenCalledOnce();
     expect(native.exitApp).not.toHaveBeenCalled();
     // A demo page with no history (reloaded) goes to the start page instead of nowhere.
     say({ type: "location", url: `${START}/demo`, depth: 1 });
-    act(() => void native.back());
+    back();
+    answer(false);
     expect(lastLoad()).toBe(START);
     finish(DISPLAY);
     expect(native.back()).toBe(true);
+    answer(false);
     expect(native.exitApp).toHaveBeenCalledOnce();
   });
 
@@ -293,14 +309,19 @@ describe("Vega shell", () => {
     await open("venue_1");
     finish(DISPLAY);
     press("menu");
+    answer(false);
     expect(screen.queryByText("Reload")).not.toBeNull();
-    act(() => void native.back());
+    const asked = asks().length;
+    back();
+    expect(asks().length).toBe(asked);
     expect(screen.queryByText("Reload")).toBeNull();
     expect(native.exitApp).not.toHaveBeenCalled();
     press("menu");
+    answer(false);
     fireEvent.click(screen.getByText("Reload"));
     expect(lastLoad()).toBe(DISPLAY);
     press("menu");
+    answer(false);
     fireEvent.click(screen.getByText("Change venue"));
     expect(lastLoad()).toBe(`${START}?change=1`);
     expect(native.removeItem).toHaveBeenCalledWith("venue_id");
@@ -315,9 +336,12 @@ describe("Vega shell", () => {
     }
     act(() => native.net({ isConnected: false }));
     act(() => native.net({ isConnected: true }));
+    finish(START);
     press("menu");
+    answer(false);
     fireEvent.click(screen.getByText("Reload"));
     press("menu");
+    answer(false);
     fireEvent.click(screen.getByText("Change venue"));
     expect(native.mounts).toBe(1);
     expect(web().source.uri).toBe(START);
@@ -326,6 +350,80 @@ describe("Vega shell", () => {
     expect(web().injectedJavaScriptBeforeContentLoaded).toContain("var venueId = null;");
     say({ type: "set-venue", venueId: "venue_2" });
     expect(web().injectedJavaScriptBeforeContentLoaded).toContain('var venueId = "venue_2";');
+  });
+
+  it("Back and ☰ go to the page first; what it handles, the shell leaves alone (D7)", async () => {
+    await open("venue_1");
+    finish(DISPLAY);
+    expect(native.back()).toBe(true);
+    expect(asks()).toEqual([{ button: "back", id: 1 }]);
+    answer(true);
+    await advance(1_000);
+    expect(native.exitApp).not.toHaveBeenCalled();
+    press("menu");
+    expect(asks().at(-1)).toEqual({ button: "menu", id: 2 });
+    answer(true);
+    await advance(1_000);
+    expect(screen.queryByText("Reload")).toBeNull();
+  });
+
+  it("a page that doesn't answer within 300 ms gets the shell's own action; a late answer changes nothing", async () => {
+    await open();
+    finish(DISPLAY);
+    back();
+    await advance(299);
+    expect(native.exitApp).not.toHaveBeenCalled();
+    await advance(1);
+    expect(native.exitApp).toHaveBeenCalledOnce();
+    answer(true);
+    press("menu");
+    await advance(300);
+    expect(screen.queryByText("Reload")).not.toBeNull();
+    answer(false);
+    expect(native.exitApp).toHaveBeenCalledOnce();
+  });
+
+  it("one question at a time: a second press while asking is dropped", async () => {
+    await open();
+    finish(DISPLAY);
+    back();
+    back();
+    press("menu");
+    expect(asks()).toHaveLength(1);
+    answer(false);
+    expect(native.exitApp).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Reload")).toBeNull();
+  });
+
+  it("an answer without the nonce or for another question is ignored", async () => {
+    await open();
+    finish(DISPLAY);
+    back();
+    act(() => web().onMessage(event({ data: JSON.stringify({ type: "remote-answer", id: 1, handled: true, nonce: "x" }) })));
+    say({ type: "remote-answer", id: 99, handled: true });
+    await advance(300);
+    expect(native.exitApp).toHaveBeenCalledOnce();
+  });
+
+  it("Can't connect. never asks the page: Back exits, ☰ opens the menu", async () => {
+    await open();
+    act(() => web().onError(event({ url: START, code: -2 })));
+    press("menu");
+    expect(screen.queryByText("Reload")).not.toBeNull();
+    back();
+    expect(screen.queryByText("Reload")).toBeNull();
+    back();
+    expect(native.exitApp).toHaveBeenCalledOnce();
+    expect(asks()).toEqual([]);
+  });
+
+  it("leaving the screen drops an open question", async () => {
+    await open();
+    finish(DISPLAY);
+    back();
+    act(() => native.state("background"));
+    await advance(1_000);
+    expect(native.exitApp).not.toHaveBeenCalled();
   });
 
   it("a load replaced by a newer one (ERR_ABORTED) isn't a failure", async () => {

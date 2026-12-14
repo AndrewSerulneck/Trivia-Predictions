@@ -38,7 +38,8 @@ import java.io.ByteArrayInputStream
  * on the website (plan D5); this shell adds only what a browser tab can't do (plan D7):
  *  - the screen never sleeps (FLAG_KEEP_SCREEN_ON while visible),
  *  - a native "Can't connect." screen that retries by itself,
- *  - remote handling: Back leaves Try demo or the app, Menu offers Change venue and Reload,
+ *  - remote handling: Back and Menu go to the page first (window.HightopTvRemote, docs/tv-remote-control-plan.md D7);
+ *    unhandled, Back leaves Try demo or the app and Menu offers Change venue and Reload,
  *  - the remembered venue in app storage (window.HightopTV, lib/tvApp.ts).
  */
 class MainActivity : Activity() {
@@ -65,6 +66,10 @@ class MainActivity : Activity() {
     private var pausedAtMs = 0L
 
     private val retryRunnable = Runnable { retryNow() }
+
+    /** The open Back / Menu question to the page, and its timeout. */
+    private val remoteQuestion = RemoteQuestion()
+    private var remoteTimeout: Runnable? = null
     private val networkLostRunnable = Runnable { if (!hasNetwork()) connectionLost() }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
@@ -285,17 +290,57 @@ class MainActivity : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         when (event.keyCode) {
             KeyEvent.KEYCODE_MENU -> {
-                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) showMenu()
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) remotePressed(RemoteButton.MENU)
                 return true
             }
             KeyEvent.KEYCODE_BACK -> {
-                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) handleBack()
+                if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) remotePressed(RemoteButton.BACK)
                 return true
             }
         }
         // A retry loading behind the overlay takes the focus; the remote must still press Retry.
         if (isOfflineShown() && !retryButton.hasFocus()) retryButton.requestFocus()
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * The page gets the first say (its menu closes on Back, opens on Menu). No hooks, `false`, an error or no answer
+     * within [REMOTE_ANSWER_TIMEOUT_MS]: today's behaviour, so old and new site versions both work.
+     */
+    private fun remotePressed(button: RemoteButton) {
+        val ownAction = {
+            when (button) {
+                RemoteButton.BACK -> handleBack()
+                RemoteButton.MENU -> showMenu()
+            }
+        }
+        if (!shouldAskPage(isOfflineShown(), webViewGone)) {
+            ownAction()
+            return
+        }
+        val id = remoteQuestion.ask() ?: return
+        val timeout = Runnable {
+            if (remoteQuestion.settle(id)) {
+                remoteTimeout = null
+                Log.w(TAG, "No answer from the page for ${button.hook}; using the shell's own")
+                ownAction()
+            }
+        }
+        remoteTimeout = timeout
+        handler.postDelayed(timeout, REMOTE_ANSWER_TIMEOUT_MS)
+        webView.evaluateJavascript(remoteAskScript(button)) { result ->
+            if (!remoteQuestion.settle(id)) return@evaluateJavascript
+            handler.removeCallbacks(timeout)
+            remoteTimeout = null
+            if (BuildConfig.DEBUG) Log.d(TAG, "Page answered ${button.hook}: $result")
+            if (!pageHandledRemote(result)) ownAction()
+        }
+    }
+
+    private fun cancelRemoteQuestion() {
+        remoteQuestion.cancel()
+        remoteTimeout?.let { handler.removeCallbacks(it) }
+        remoteTimeout = null
     }
 
     private fun handleBack() {
@@ -375,6 +420,7 @@ class MainActivity : Activity() {
         paused = true
         handler.removeCallbacks(retryRunnable)
         handler.removeCallbacks(networkLostRunnable)
+        cancelRemoteQuestion()
         if (!webViewGone) {
             webView.onPause()
             webView.pauseTimers()
