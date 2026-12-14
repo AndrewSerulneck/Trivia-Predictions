@@ -145,7 +145,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
             <TvAllTimeLeaderboard venueName={venueName} entries={allTimeLeaderboard} />
           ) : null}
           {active === "prizes" && prizes ? <TvPrizesSlide prizes={prizes} /> : null}
-          {active === "crowd-sourced" ? <TvCrowdSourcedSlide /> : null}
+          {active === "crowd-sourced" ? <TvCrowdSourcedSlide venueId={state.venue.id} /> : null}
           {active === "app" ? (
             <TvIdleAttract venueName={venueName} nextLiveTrivia={next} tickerVisible={chrome} nowMs={nowMs} />
           ) : null}

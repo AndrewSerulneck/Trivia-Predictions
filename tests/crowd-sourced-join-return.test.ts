@@ -13,12 +13,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
 
 import { CrowdSourcedReturnFromUrl } from "@/components/venue/CrowdSourcedReturnFromUrl";
 import {
+  cleanVenueId,
   crowdSourcedReturnForPath,
   crowdSourcedReturnFrom,
   crowdSourcedReturnTarget,
+  crowdSourcedVenueHop,
   withCrowdSourcedReturn,
 } from "@/lib/crowdSourced/joinReturn";
-import { CROWD_SOURCED_PATH } from "@/lib/crowdSourced/lobby";
+import { CROWD_SOURCED_PATH, crowdSourcedStartUrl, lobbyJoinUrl } from "@/lib/crowdSourced/lobby";
 import { signInListPath } from "@/lib/pushLanding";
 import { proxy } from "@/proxy";
 
@@ -100,6 +102,16 @@ describe("proxy.ts", () => {
     expect(signedOut("/redeem-prizes?code=BCDF")).toBe("/");
   });
 
+  it("keeps the bar a TV's QR names, so sign-in opens that bar (CR1.1)", () => {
+    expect(signedOut("/crowd-sourced?code=BCDF&v=venue-b")).toBe("/?v=venue-b&cs=BCDF");
+    expect(signedOut("/crowd-sourced?v=venue-b")).toBe("/?v=venue-b&cs=play");
+    // A bar id that isn't one is dropped; the code still rides.
+    expect(signedOut("/crowd-sourced?code=BCDF&v=%2F%2Fevil.example")).toBe("/?cs=BCDF");
+    expect(signedOut("/crowd-sourced?code=BCDF&v=")).toBe("/?cs=BCDF");
+    vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
+    expect(signedOut("/crowd-sourced?code=BCDF&v=venue-b")).toBe("/");
+  });
+
   it("still lets a signed-in player straight through (the gate itself is unchanged)", () => {
     const res = proxy(
       new NextRequest(new URL("https://play.hightopchallenge.com/crowd-sourced?code=BCDF"), {
@@ -164,5 +176,72 @@ describe("Venue Home", () => {
 
   it("is mounted on Venue Home and waits for its content", () => {
     expect(read("components/venue/VenueHubClient.tsx")).toMatch(/<CrowdSourcedReturnFromUrl ready=\{contentReady\} \/>/);
+  });
+});
+
+// CR1.1 (F1): a player signed in at another bar scans this bar's TV. The QRs name the bar, and the game page sends a
+// player whose saved bar is another one through the join flow's bar switch (its location check) first.
+describe("the TV's QRs name the bar", () => {
+  it("a lobby's QR carries its code and its bar", () => {
+    expect(lobbyJoinUrl("BCDF", "venue-b")).toBe("https://play.hightopchallenge.com/crowd-sourced?code=BCDF&v=venue-b");
+    expect(lobbyJoinUrl("BCDF")).toBe("https://play.hightopchallenge.com/crowd-sourced?code=BCDF");
+    expect(lobbyJoinUrl("BCDF", "bad/id")).toBe("https://play.hightopchallenge.com/crowd-sourced?code=BCDF");
+  });
+
+  it("the start QR carries the bar", () => {
+    expect(crowdSourcedStartUrl("venue-b")).toBe("https://play.hightopchallenge.com/crowd-sourced?v=venue-b");
+    expect(crowdSourcedStartUrl(null)).toBe("https://play.hightopchallenge.com/crowd-sourced");
+  });
+
+  it("the TV lobby, the idle slide and Run it back all pass the bar", () => {
+    expect(read("components/venue-screen/crowdSourced/TvCsLobby.tsx")).toMatch(/lobbyJoinUrl\(tv\.joinCode, venueId\)/);
+    expect(read("components/venue-screen/crowdSourced/TvCsRematch.tsx")).toMatch(/crowdSourcedStartUrl\(venueId\)/);
+    expect(read("components/venue-screen/TvCrowdSourcedSlide.tsx")).toMatch(/crowdSourcedStartUrl\(venueId\)/);
+    const screen = read("components/venue-screen/CrowdSourcedTvScreen.tsx");
+    expect(screen).toMatch(/<TvCsLobby tv=\{tv\} venueId=\{state\.venue\.id\} \/>/);
+    expect(screen).toMatch(/<TvCsRematch tv=\{tv\} venueId=\{state\.venue\.id\} \/>/);
+    expect(read("components/venue-screen/TvCarousel.tsx")).toMatch(/<TvCrowdSourcedSlide venueId=\{state\.venue\.id\} \/>/);
+    // No QR on the TV opens the game without naming the bar.
+    for (const file of ["components/venue-screen/crowdSourced/TvCsRematch.tsx", "components/venue-screen/TvCrowdSourcedSlide.tsx"]) {
+      expect(read(file), file).not.toMatch(/\$\{JOIN_QR_URL\}\$\{CROWD_SOURCED_PATH\}/);
+    }
+  });
+
+  it("a bar id is the shape a venue id has, nothing else", () => {
+    expect(cleanVenueId(" venue-b ")).toBe("venue-b");
+    expect(cleanVenueId("brunswick_grove-2")).toBe("brunswick_grove-2");
+    for (const bad of ["", "a/b", "//evil.example", "v b", "<x>", "a".repeat(65), null, undefined]) {
+      expect(cleanVenueId(bad), String(bad)).toBeNull();
+    }
+  });
+
+  it("a scan for another bar goes through the bar switch, with its code", () => {
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: "venue-b", code: "bcdf" })).toBe("/?v=venue-b&cs=BCDF");
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: "venue-b", code: null })).toBe("/?v=venue-b&cs=play");
+    // A code that isn't one opens the game's start screen there.
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: "venue-b", code: "ABCD" })).toBe("/?v=venue-b&cs=play");
+    // No saved bar on this phone: the join flow still opens the scanned one.
+    expect(crowdSourcedVenueHop({ currentVenueId: null, v: "venue-b", code: "BCDF" })).toBe("/?v=venue-b&cs=BCDF");
+  });
+
+  it("stays put at the player's own bar, or when the bar isn't named or isn't one", () => {
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-b", v: "venue-b", code: "BCDF" })).toBeNull();
+    expect(crowdSourcedVenueHop({ currentVenueId: " venue-b ", v: "venue-b", code: "BCDF" })).toBeNull();
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: null, code: "BCDF" })).toBeNull();
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: "", code: "BCDF" })).toBeNull();
+    expect(crowdSourcedVenueHop({ currentVenueId: "venue-a", v: "//evil.example", code: "BCDF" })).toBeNull();
+  });
+
+  it("the game page reads the bar and hops before anything else, replacing itself so Back can't loop", () => {
+    expect(read("app/crowd-sourced/page.tsx")).toMatch(/initialVenueId=\{cleanVenueId\(/);
+    const page = read("components/crowd-sourced/CrowdSourced.tsx");
+    expect(page).toMatch(/crowdSourcedVenueHop\(\{ currentVenueId: venueId, v: initialVenueId, code: initialCode \}\)/);
+    expect(page).toMatch(/window\.location\.replace\(hop\)/);
+    expect(page).not.toMatch(/window\.location\.assign/);
+  });
+
+  it("the app's own scanner on the code screen hops the same way", () => {
+    const screen = read("components/crowd-sourced/CodeScreen.tsx");
+    expect(screen).toMatch(/crowdSourcedVenueHop\(\{ currentVenueId: getVenueId\(\), v: outcome\.venueId, code: outcome\.code \}\)/);
   });
 });

@@ -12,9 +12,8 @@ import {
   inviteFrame,
   type InviteFrame,
 } from "@/components/venue-screen/crowdSourcedInviteScene";
-import { CROWD_SOURCED_PATH } from "@/lib/crowdSourced/lobby";
+import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
 import { drawPerson } from "@/lib/crowdFigure";
-import { JOIN_QR_URL } from "@/lib/joinQr";
 import { getVenueScreenTheme } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -25,9 +24,6 @@ import { getVenueScreenTheme } from "@/lib/venueScreenBrand";
  * reduced motion or when the frame watchdog has turned effects off. Layout in the 1920×1080 design frame; the bottom
  * 150 px stay free for the dots and ticker.
  * ------------------------------------------------------------------ */
-
-/** Where the slide's QR goes: the game, signed in or not (proxy.ts carries it through sign-in). */
-export const CROWD_SOURCED_START_URL = `${JOIN_QR_URL}${CROWD_SOURCED_PATH}`;
 
 const THEME = getVenueScreenTheme("crowd-sourced");
 const CROWD = ["#7A3B5E", "#8C4A70", "#9A5A7E"] as const;
@@ -100,7 +96,8 @@ const MiniCrowd = () => {
   );
 };
 
-export const TvCrowdSourcedSlide = () => (
+/** `venueId`: this TV's bar. The QR opens the game there, signed in or not, saved at another bar or not (CR1.1). */
+export const TvCrowdSourcedSlide = ({ venueId }: { venueId: string }) => (
   <TvSlideCanvas background={THEME.stageGradient} testId="tv-crowd-sourced-invite">
     <div className="absolute flex items-center" style={{ inset: "0 0 150px", padding: "80px 110px 0", gap: 70 }}>
       <div className="flex flex-1 flex-col" style={{ minWidth: 0, gap: 18 }}>
@@ -115,7 +112,7 @@ export const TvCrowdSourcedSlide = () => (
       <div className="flex flex-col items-center" style={{ gap: 24 }} data-testid="tv-crowd-sourced-qr">
         <div className="rounded-[28px] bg-white" style={{ padding: QUIET }}>
           <QRCodeSVG
-            value={CROWD_SOURCED_START_URL}
+            value={crowdSourcedStartUrl(venueId)}
             size={QR_SIZE}
             level="M"
             marginSize={0}

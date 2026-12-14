@@ -197,7 +197,7 @@ describe("the end", () => {
     expect(tvRunItBack(g.view, at, at + TV.celebrateMs - 1, at)).toBe(false);
     expect(tvRunItBack(g.view, at, at + TV.celebrateMs, at)).toBe(true);
     expect(TV.celebrateMs).toBeLessThan(TV.finalMs);
-    const html = draw(TvCsRematch, { tv: g.tv });
+    const html = draw(TvCsRematch, { tv: g.tv, venueId: "v" });
     expect(text(html)).toContain("Run it back?");
     expect(html.match(/data-testid="tv-cs-join-qr"/g)).toHaveLength(1);
     expect(draw(TvCsEnd, { tv: g.tv })).not.toContain("tv-cs-join-qr");

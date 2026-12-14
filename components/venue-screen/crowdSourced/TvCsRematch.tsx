@@ -5,19 +5,18 @@ import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { TvCsJoinQr } from "@/components/venue-screen/crowdSourced/TvCsJoinQr";
 import { useTvCsPlay } from "@/components/venue-screen/crowdSourced/useTvCsPlay";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
-import { CROWD_SOURCED_PATH } from "@/lib/crowdSourced/lobby";
+import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
 import { CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS } from "@/lib/crowdSourced/types";
-import { JOIN_QR_URL } from "@/lib/joinQr";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE } from "@/lib/venueScreenBrand";
 import { rematchPlay, rematchShot } from "@/lib/venueScreenCrowdSourcedFinale";
 
 /**
  * "Run it back?" (TV plan D1, D14). No lobby exists until somebody taps Rematch, so the QR opens the game's start
- * screen; once one does, the TV moves to it, with its code and join QR.
+ * screen at this bar (`venueId`, CR1.1); once one does, the TV moves to it, with its code and join QR.
  */
-export const TvCsRematch = ({ tv }: { tv: CrowdSourcedTvGame }) => {
+export const TvCsRematch = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: string }) => {
   const { shot, pending } = useTvCsPlay(tv, rematchShot, rematchPlay, "rematch");
   if (!shot) return null;
   return (
@@ -48,7 +47,7 @@ export const TvCsRematch = ({ tv }: { tv: CrowdSourcedTvGame }) => {
               </p>
             ))}
           </motion.div>
-          <TvCsJoinQr value={`${JOIN_QR_URL}${CROWD_SOURCED_PATH}`} label="Scan to play" title="Play Crowd Sourced" />
+          <TvCsJoinQr value={crowdSourcedStartUrl(venueId)} label="Scan to play" title="Play Crowd Sourced" />
         </div>
       </TvDesignFrame>
     </div>

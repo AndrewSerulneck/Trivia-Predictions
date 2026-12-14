@@ -319,7 +319,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 describe("the screens", () => {
   it("the lobby: both teams, the code, the join QR and how to play", () => {
     const tv = fixture("crowd-sourced-lobby");
-    const html = renderToStaticMarkup(React.createElement(TvCsLobby, { tv }));
+    const html = renderToStaticMarkup(React.createElement(TvCsLobby, { tv, venueId: "v" }));
     for (const words of ["Crowd Sourced", "Regulars", "Walk-Ins", "Casey", "Ready", "KTRV", "Scan to join", "Guess what 100 people said"]) {
       expect(text(html)).toContain(words);
     }

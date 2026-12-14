@@ -4,6 +4,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { lobbyJoinUrl } from "@/lib/crowdSourced/lobby";
 import { JOIN_QR_LEVEL, JOIN_QR_MARGIN } from "@/lib/joinQr";
+import { getVenueId } from "@/lib/storage";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -39,7 +40,7 @@ export const LobbyCode = ({ code, alone }: { code: string; alone: boolean }) => 
       {open || auto ? (
         <div className={`shrink-0 flex-col items-center gap-1.5 py-1 ${open ? "flex" : "hidden [@media(min-height:700px)]:flex"}`}>
           <div className="overflow-hidden rounded-2xl bg-white">
-            <QRCodeSVG value={lobbyJoinUrl(code)} size={150} level={JOIN_QR_LEVEL} marginSize={JOIN_QR_MARGIN} title="QR code to join" />
+            <QRCodeSVG value={lobbyJoinUrl(code, getVenueId())} size={150} level={JOIN_QR_LEVEL} marginSize={JOIN_QR_MARGIN} title="QR code to join" />
           </div>
           <div aria-label={`Code ${spelled}`} className={`text-[44px] font-black leading-[48px] tracking-[0.08em] ${THEME.accent}`}>
             {code}

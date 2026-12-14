@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isVenueScreenPath } from "@/lib/venueScreenPaths";
 import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
-import { CROWD_SOURCED_RETURN_PARAM, crowdSourcedReturnForPath } from "@/lib/crowdSourced/joinReturn";
+import { CROWD_SOURCED_RETURN_PARAM, crowdSourcedReturnForPath, crowdSourcedVenueForPath } from "@/lib/crowdSourced/joinReturn";
 import { apexHost, decideDomainSplit } from "@/lib/domainSplit";
 import { isNativeUserAgent } from "@/lib/nativeApp";
 import { webOnlyNoticePath, webOnlyPageFor } from "@/lib/nativeLinkOut";
@@ -177,6 +177,9 @@ export function proxy(request: NextRequest) {
   // Only a valid code (or "play") is carried; the gate above is unchanged.
   const gameReturn = isCrowdSourcedReachable() ? crowdSourcedReturnForPath(pathname, request.nextUrl.searchParams) : null;
   if (gameReturn) {
+    // A TV's QR names its bar (CR1.1): sign-in opens that bar, as a `/venue/<id>` path does.
+    const gameVenue = crowdSourcedVenueForPath(pathname, request.nextUrl.searchParams);
+    if (gameVenue) redirectUrl.searchParams.set("v", gameVenue);
     redirectUrl.searchParams.set(CROWD_SOURCED_RETURN_PARAM, gameReturn);
   }
   console.warn(`[Middleware] Redirecting unauthenticated request: ${pathname} → / (hasEntryHandoff=false, hasCookies=false)`);

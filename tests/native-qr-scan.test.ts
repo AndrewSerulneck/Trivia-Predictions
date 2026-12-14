@@ -66,6 +66,9 @@ describe("parseHightopQr", () => {
 describe("a Crowd Sourced lobby's QR", () => {
   it("round-trips the code the lobby shows", () => {
     expect(parseLobbyQr(lobbyJoinUrl("KRVT"))).toBe("KRVT");
+    // A TV's QR also names its bar (CR1.1); the code still reads.
+    expect(parseLobbyQr(lobbyJoinUrl("KRVT", "venue-b"))).toBe("KRVT");
+    expect(parseHightopQr(lobbyJoinUrl("KRVT", "venue-b"))).toBeNull();
     expect(parseLobbyQr("https://hightopchallenge.com/crowd-sourced/?code=krvt&x=1")).toBe("KRVT");
   });
 
@@ -88,9 +91,17 @@ describe("a Crowd Sourced lobby's QR", () => {
 
   it("is read by the same scanner", async () => {
     stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: lobbyJoinUrl("KRVT"), format: 0 }));
-    await expect(scanLobbyQr()).resolves.toEqual({ status: "scanned", code: "KRVT" });
+    await expect(scanLobbyQr()).resolves.toEqual({ status: "scanned", code: "KRVT", venueId: null });
     stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: JOIN_QR_URL, format: 0 }));
     await expect(scanLobbyQr()).resolves.toEqual({ status: "invalid" });
+  });
+
+  it("gives back the bar a TV's QR names, or none (CR1.1)", async () => {
+    stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: lobbyJoinUrl("KRVT", "venue-b"), format: 0 }));
+    await expect(scanLobbyQr()).resolves.toEqual({ status: "scanned", code: "KRVT", venueId: "venue-b" });
+    const junk = "https://play.hightopchallenge.com/crowd-sourced?code=KRVT&v=%2F%2Fevil.example";
+    stubApp(["CapacitorBarcodeScanner"], vi.fn().mockResolvedValue({ ScanResult: junk, format: 0 }));
+    await expect(scanLobbyQr()).resolves.toEqual({ status: "scanned", code: "KRVT", venueId: null });
   });
 });
 

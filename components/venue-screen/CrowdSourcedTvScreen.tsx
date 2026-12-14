@@ -21,14 +21,14 @@ const GameScreen = ({ state, tv, nowMs, sound }: { state: CrowdSourcedState; tv:
   useTvCsSound(tv, sound);
   const { view } = tv;
   const clock = { updatedAt: state.updatedAt, nowMs };
-  if (view.phase === "lobby") return <TvCsLobby tv={tv} />;
+  if (view.phase === "lobby") return <TvCsLobby tv={tv} venueId={state.venue.id} />;
   if (tvShot(view)) return <TvCsRound tv={tv} {...clock} />;
   if (view.phase === "halftime") return <TvCsHalftime tv={tv} />;
   if (view.phase === "closing_intro") return <TvCsClosingSign tv={tv} />;
   if (view.phase === "closing_reveal") return <TvCsClosingReveal tv={tv} />;
   if (view.phase === "closing" || view.phase === "judging") return <TvCsClosingAsk tv={tv} {...clock} />;
   if (view.phase !== "complete") return null;
-  return tvRunItBack(view, state.updatedAt, nowMs, tv.serverNowMs) ? <TvCsRematch tv={tv} /> : <TvCsEnd tv={tv} />;
+  return tvRunItBack(view, state.updatedAt, nowMs, tv.serverNowMs) ? <TvCsRematch tv={tv} venueId={state.venue.id} /> : <TvCsEnd tv={tv} />;
 };
 
 /**

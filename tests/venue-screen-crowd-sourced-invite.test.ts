@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CROWD_SOURCED_START_URL } from "@/components/venue-screen/TvCrowdSourcedSlide";
 import { INVITE_CANVAS, INVITE_CYCLE_MS, inviteFrame } from "@/components/venue-screen/crowdSourcedInviteScene";
+import { crowdSourcedStartUrl } from "@/lib/crowdSourced/lobby";
 
 // The idle carousel's "Play Crowd Sourced" slide (docs/crowd-sourced-tv-display-plan.md D11, Phase 7).
 
 describe("its QR", () => {
-  it("opens the game on the fixed public address, with no code and no venue", () => {
-    expect(CROWD_SOURCED_START_URL).toBe("https://play.hightopchallenge.com/crowd-sourced");
+  it("opens the game on the fixed public address, at this bar, with no code (CR1.1)", () => {
+    expect(crowdSourcedStartUrl("venue-b")).toBe("https://play.hightopchallenge.com/crowd-sourced?v=venue-b");
   });
 });
 
