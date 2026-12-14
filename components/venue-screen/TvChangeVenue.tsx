@@ -10,6 +10,7 @@ import {
   tvOptionCardStyle,
   TvPairingQr,
 } from "@/components/venue-screen/TvConnectScreen";
+import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing } from "@/components/venue-screen/useTvPairing";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { rememberTvVenueId } from "@/lib/tvApp";
@@ -22,10 +23,11 @@ import {
 } from "@/lib/tvConnectShared";
 import { getVenueScreenTheme, SCREEN_COLORS, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
-// Change venue, from the display's menu (docs/tv-remote-control-plan.md Phase 7, D8, D17; mockup frames 3A and 3C).
-// Two ways: scan the QR with a phone (the Connect page there switches this TV; no confirm on the TV, the phone is the
-// confirm), or type the display code with the remote, then "Connect to <name>?". The TV keeps its venue until one is
-// confirmed, so Back always returns to the display as it was. No list of venues on the TV (D17).
+// Change venue, from the display's menu (docs/tv-remote-control-plan.md Phases 7 and 8, D17, D22; frames 3A and 3C).
+// Two ways: scan the QR with any phone (it sends its location and this TV lists the venues players can see within
+// 100 m: one → "Connect to <name>?", several → a list, then the confirm; `TvNearbyPicker`), or type the display code with
+// the remote, then the same confirm. The TV keeps its venue until one is confirmed, so Back always returns to the
+// display as it was. The only list is the scan's (D22); no venue search.
 //
 // Every remote press reaches this panel through `useTvMenu` (`TvChangeVenueControls`); only the hidden code input
 // takes real focus, and only on the middle button, because a focused input opens the TV's on-screen keyboard.
@@ -43,24 +45,12 @@ export type TvChangeVenueControls = {
   back: () => boolean;
 };
 
-type Step = "entry" | "checking" | "confirm" | "connected";
-type Found = { venueId: string; venueName: string };
+type Step = "entry" | "checking" | "connected";
 
 /** D16: name the button in plain words; never "OK" on this TV screen. */
 const RENEW_COPY = { expired: "Press the middle button for a new code", error: "Press the middle button to try again" };
 const QR_SIZE = 440;
 const theme = getVenueScreenTheme("idle");
-
-const pillStyle = (focused: boolean) => ({
-  width: 420,
-  height: 124,
-  borderRadius: 999,
-  fontSize: 52,
-  // Inline, or the global button styles thin it.
-  fontWeight: 900,
-  border: "4px solid rgba(148,163,184,0.45)",
-  ...(focused ? { ...SCREEN_FOCUS_RING, color: SCREEN_COLORS.white } : null),
-});
 
 type TvChangeVenueProps = {
   controlsRef: RefObject<TvChangeVenueControls | null>;
@@ -71,8 +61,6 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
   const [step, setStep] = useState<Step>("entry");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [found, setFound] = useState<Found | null>(null);
-  const [onConnect, setOnConnect] = useState(true);
   const [presses, setPresses] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
   const stepRef = useRef<Step>("entry");
@@ -94,7 +82,9 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
     [go],
   );
 
-  const { pairing, createPairing, canRenew } = useTvPairing({ active: step !== "connected", onConnected: connect });
+  const { pairing, nearby, createPairing, canRenew } = useTvPairing({ active: step !== "connected", onConnected: connect });
+  const picker = useTvVenuePicker({ nearby, onConnect: connect });
+  const { confirm: confirmVenue } = picker;
 
   useEffect(() => {
     aliveRef.current = true;
@@ -132,9 +122,10 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
         const json = (await response.json()) as TvDisplayCodeResult;
         if (!aliveRef.current || (stepRef.current as Step) !== "checking") return;
         if (json.ok) {
-          setFound({ venueId: json.venueId, venueName: json.venueName || parsed });
-          setOnConnect(true);
-          go("confirm");
+          // Cancel or Back from the confirm returns to empty boxes.
+          setCode("");
+          go("entry");
+          confirmVenue({ venueId: json.venueId, name: json.venueName || parsed });
           return;
         }
         error = json.error || error;
@@ -148,7 +139,7 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
       // The input was disabled while checking, which closed the keyboard; open it again to retype.
       reopenKeyboardRef.current = true;
     },
-    [go],
+    [confirmVenue, go],
   );
 
   useEffect(() => {
@@ -156,12 +147,6 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
     reopenKeyboardRef.current = false;
     codeRef.current?.focus();
   }, [step]);
-
-  const backToCode = useCallback(() => {
-    setFound(null);
-    setCode("");
-    go("entry");
-  }, [go]);
 
   const onCodeChange = (raw: string) => {
     setPresses((count) => count + 1);
@@ -178,15 +163,7 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
       key: (key, repeat) => {
         setPresses((count) => count + 1);
         const current = stepRef.current;
-        if (current === "confirm") {
-          if (key === "ArrowLeft") setOnConnect(true);
-          else if (key === "ArrowRight") setOnConnect(false);
-          else if (key === "Enter" && !repeat) {
-            if (onConnect && found) connect(found.venueId);
-            else backToCode();
-          }
-          return true;
-        }
+        if (current === "connected" || picker.key(key, repeat)) return true;
         if (current === "entry" && key === "Enter" && !repeat) {
           // One press does one thing (as the Connect screen, F66): renew a failed QR, else open the keyboard.
           if (document.activeElement === codeRef.current) void submitCode(code);
@@ -197,16 +174,15 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
       },
       back: () => {
         setPresses((count) => count + 1);
-        const current = stepRef.current;
-        if (current === "confirm") {
-          backToCode();
-          return true;
-        }
-        return current === "connected";
+        if (stepRef.current === "connected") return true;
+        // Confirm → the list it came from → the QR and code; from there, Back closes the panel.
+        return picker.back();
       },
     }),
-    [backToCode, canRenew, code, connect, createPairing, found, onConnect, submitCode],
+    [canRenew, code, createPairing, picker, submitCode],
   );
+
+  const shownStep = step === "connected" ? step : (picker.pick?.kind ?? step);
 
   const chars = Array.from({ length: DISPLAY_CODE_LENGTH }, (_, i) => code[i] ?? "");
   const activeBox = step === "entry" ? Math.min(code.length, DISPLAY_CODE_LENGTH - 1) : -1;
@@ -217,7 +193,7 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
         className="absolute inset-0 text-white"
         style={{ background: theme.stageGradient }}
         data-testid="tv-change-venue"
-        data-step={step}
+        data-step={shownStep}
       >
         <div
           aria-hidden
@@ -226,26 +202,9 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
         />
         {step === "connected" ? <TvConnectedNotice /> : null}
 
-        {step === "confirm" && found ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ gap: 40, padding: "0 120px" }} data-testid="tv-change-venue-confirm">
-            <div className="font-extrabold" style={{ fontSize: 56, color: "#94a3b8" }}>
-              Connect to
-            </div>
-            <div className="max-w-full font-black" style={{ fontSize: 130, letterSpacing: "-0.035em", lineHeight: 1.05, overflowWrap: "anywhere" }}>
-              {found.venueName}?
-            </div>
-            <div className="flex" style={{ gap: 36, marginTop: 30 }}>
-              <button type="button" data-focused={onConnect} onClick={() => connect(found.venueId)} className="flex items-center justify-center outline-none" style={pillStyle(onConnect)}>
-                Connect
-              </button>
-              <button type="button" data-focused={!onConnect} onClick={backToCode} className="flex items-center justify-center outline-none" style={pillStyle(!onConnect)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : null}
+        {step !== "connected" ? <TvVenuePickerView picker={picker} onConnect={connect} /> : null}
 
-        {step === "entry" || step === "checking" ? (
+        {(step === "entry" || step === "checking") && !picker.pick ? (
           <div className="absolute inset-0 flex flex-col" style={{ padding: "56px 100px 60px", gap: 30 }}>
             <h1 className="font-black" style={{ fontSize: 84, letterSpacing: "-0.04em", lineHeight: 1 }}>
               Change venue
@@ -315,7 +274,7 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
                   />
                 </label>
                 <div className="font-bold" style={{ fontSize: 32, minHeight: "1.3em", color: SCREEN_COLORS.amber300 }} aria-live="polite">
-                  {codeError}
+                  {codeError ?? (picker.empty ? TV_NEARBY_NONE_COPY : null)}
                 </div>
               </div>
             </div>

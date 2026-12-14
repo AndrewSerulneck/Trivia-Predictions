@@ -8,11 +8,12 @@ approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the
 screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
 **Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
 15-minute title card. **Phase 7 done (2026-12-14):** Change venue is a panel on the display (QR or typed code with
-"Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 rewritten (2026-12-14, Andrew):** anyone scans the QR, the
-phone sends its location, and the TV lists the venues players can see within 100 m (which includes every venue added
-with `/admin` → Venues → Add Venue) for the remote to pick (D22–D25); no admin path. Next: Phase 8 (not started). Branch:
+"Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 done (2026-12-14):** anyone scans the
+QR with no sign-in, the phone sends its location, and the TV lists the venues players can see within 100 m (Add Venue
+ones included) for the remote to pick, on both the Change venue panel and the first-time Connect screen (D22–D25).
+Migration `20261214133740_tv_pairing_nearby` **applied to production**. Next: Phase 9 (code review). Branch:
 `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
-`docs/tv-remote-control-plan_PHASE_7_HANDOFF.md`.
+`docs/tv-remote-control-plan_PHASE_8_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -86,8 +87,8 @@ releases of the TV app happen automatically (Phase 3).
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Done 2026-12-14 |
-| 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks. Includes the rework of built pieces: Phase 7's Change venue panel, the first-time Connect screen, the phone Connect page and the AZ1 contract test (kept in this phase so no commit leaves the QR flow half-changed) | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Rewritten 2026-12-14; can run now |
-| 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
+| 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks. Includes the rework of built pieces: Phase 7's Change venue panel, the first-time Connect screen, the phone Connect page and the AZ1 contract test (kept in this phase so no commit leaves the QR flow half-changed) | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Done 2026-12-14 (migration applied) |
+| 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Can run now |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
 | 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
 | 12 | Cost compare one week after Phase 10 | Agent | Haiku 5.5 / low | Read counters, compare, report | Waiting on 10 + 7 days |
@@ -132,10 +133,10 @@ updates the Status line above.
 - Connect: `lib/tvConnect.ts` (`claimTvPairing` checks `ownerVenueIds`), `app/api/owner/tv-app/connect/route.ts`,
   phone page `app/owner/display/connect/page.tsx`, `app/api/tv-app/display-code/route.ts`,
   `lib/displayCodeLookup.ts`. TV side of the QR: `components/venue-screen/useTvPairing.ts` (the only poll),
-  `TvChangeVenue.tsx` (panel), `app/api/tv-app/pairings/status/route.ts`. Nearby (Phase 8): the players' visible-venue
-  filter in `lib/venues.ts` (`hidden.is.null,hidden.eq.false`); distance helpers in `lib/venueClaim.ts`
-  (`claimableDistanceMeters`) and `lib/nearbyVenue.ts`; table `tv_device_pairings`
-  (`supabase/migrations/20261122114719_tv_device_pairings.sql`).
+  `TvChangeVenue.tsx` (panel), `app/api/tv-app/pairings/status/route.ts`. Nearby (Phase 8, as built): `lib/tvNearby.ts`
+  (`recordTvPairingNearby`, `findTvNearbyVenues`), `app/api/tv-app/pairings/nearby/route.ts`,
+  `components/venue-screen/TvNearbyPicker.tsx` (`useTvVenuePicker`, list and confirm views); table `tv_device_pairings`
+  (`supabase/migrations/20261122114719_tv_device_pairings.sql`, plus `20261214133740_tv_pairing_nearby.sql`).
 
 ### Phase 1 — Mockups (Sonnet 5.5 / high)
 
@@ -323,6 +324,20 @@ one-venue case reuses frame 3C. Out of scope: anything admin-only, hidden venues
    tests can stay); location refused; on the TV, one venue → confirm, several → list → confirm, none → message, and
    Back from each, in both `TvChangeVenue` and `TvConnectScreen`. `tests/tv-app-contract.test.ts` still finds the
    poll only in `useTvPairing`; `tests/supabase-migration-grants-contract.test.ts` passes.
+
+*As built (2026-12-14):* the migration also adds `nearby_scans smallint` (the per-code cap needs a counter: 5 scans,
+`TV_NEARBY_SCANS_MAX`, taken by a conditional update so two racing scans can't share the last slot). The phone with no
+location still posts `{ code }`, which writes an empty list so the TV can say "No venues found nearby" (D22); bad or
+half coordinates are a 400. Its own rate-limit bucket, `tvPairNearby` (30 an hour per IP), so a bar's guests scanning
+don't use up the TV's typed-code budget. The box is 10% wider than 100 m (the distance helper's Earth is smaller than
+the box's degree), then exact distance; `claimableDistanceMeters` wasn't reusable (it is fixed at the signup's 150 m),
+so it reuses `calculateDistanceMeters` and `isPlaceholderVenueRow`. Status answers `nearby: { at, venues }` (`at` =
+`nearby_at`, so a re-scan with the same list still shows again). The phone says "Pick your venue on the TV." only when
+something was found, else "Type your code on the TV."; expired: "Scan the TV again."; a failure offers Try again. On
+the TV, the list is one column up to 5, two columns of 5 beyond (arrows: up/down one, left/right five). The panel's
+typed-code confirm now uses the same picker. The Connect screen registers `HightopTvRemote` for Back (☰ stays the
+shell's) and takes every press while the list or confirm is up; on 1.0.x shells Back there still leaves the app. Phase
+7's expiry rule stays: a code running out closes the panel, list and all.
 
 ### Phase 9 — Code review (Opus 5.5 / high)
 

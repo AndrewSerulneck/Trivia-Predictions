@@ -164,6 +164,12 @@ export const SIGNUP_RATE_LIMITS = {
    * the display (already public via /tv/<code>, which has no limit); this cap just slows anyone walking the codes.
    */
   tvDisplayCode: { windowSeconds: 3600, max: 30 },
+  /**
+   * POST /api/tv-app/pairings/nearby (docs/tv-remote-control-plan.md Phase 8, D22) — anyone's phone that scanned a TV's
+   * QR sends its location. Public, per IP. A visit is one or two scans per TV; a bar's guests share one IP. Each code
+   * also takes at most 5 scans (`TV_NEARBY_SCANS_MAX`), so this cap only slows someone probing locations.
+   */
+  tvPairNearby: { windowSeconds: 3600, max: 30 },
   /** POST /api/owner/tv-app/connect — a signed-in partner connecting a TV. Per owner; a few TVs per visit. */
   tvConnectOwner: { windowSeconds: 3600, max: 30 },
   /**

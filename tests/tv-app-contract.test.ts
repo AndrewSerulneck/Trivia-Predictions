@@ -243,7 +243,8 @@ describe("Connect screen copy (D10)", () => {
   it("never auto-focuses the code input; the boxes take focus and OK opens it", () => {
     // F64: tokens, not exact lines. The original Phase 5 bug was `autoFocus` on the input.
     expect(screen).not.toMatch(/autoFocus/);
-    const connectEffect = screen.match(/useEffect\(\(\) => \{\s*if \(view === "connect"\)([^}]*)\}, \[view\]\)/);
+    // Phase 8 (remote plan): the same effect also blurs while the nearby list is up.
+    const connectEffect = screen.match(/useEffect\(\(\) => \{\s*if \(view !== "connect"\) return;([\s\S]*?)\}, \[picking, view\]\)/);
     expect(connectEffect?.[1]).toContain("boxesRef.current?.focus()");
     expect(connectEffect?.[1]).not.toContain("codeRef");
     expect(screen).toContain("ref={boxesRef}");

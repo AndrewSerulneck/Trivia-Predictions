@@ -1,148 +1,101 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { OwnerShell } from "@/components/owner/OwnerShell";
-import { Dropdown } from "@/components/ui/Dropdown";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { OWNER_AUTH_NO_VENUE, ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
-import {
-  parsePairCode,
-  TV_CONNECT_COPY,
-  TV_CONNECT_PATH,
-  type TvConnectResult,
-} from "@/lib/tvConnectShared";
+import { parsePairCode, type TvNearbyResult } from "@/lib/tvConnectShared";
 
-// /owner/display/connect?c=<pairCode> — the page a partner's phone opens from the QR on a Hightop Challenge TV
-// (docs/fire-tv-app-plan.md Phase 3). Pick the venue (only when there are several) and tap Connect; the TV
-// switches to that venue's display within a few seconds. Signed out → sign in, then back here with the code.
+// /owner/display/connect?c=<pairCode> — the page any phone opens from the QR on a Hightop Challenge TV
+// (docs/tv-remote-control-plan.md Phase 8, D22–D25). It asks for the phone's location as it opens and sends it; the TV
+// then lists the venues within 100 m and the person with the remote picks one. No sign-in, no venue picker: the phone
+// grants nothing (D23). The URL is unchanged (`TV_CONNECT_PATH`), so every TV's QR keeps working.
 //
-// Sign-in and Connect only (plan D40, Phase AZ1): Amazon treats this page as part of the TV app, so nothing on it
-// leads to signup, pricing or billing. No Back to the dashboard, no partner menu, and a signed-in partner with no
-// venue is told so here instead of being sent to signup (ownerAuthRecoveryPath is deliberately not used).
+// Nothing here leads to signup, pricing, billing or a home page (fire-tv-app-plan D40, Phase AZ1): Amazon treats this
+// page as part of the TV app. No links at all.
 
-type Venue = { id: string; name: string };
-type Outcome = { kind: "connected" } | { kind: "expired" } | { kind: "error"; message: string } | null;
+type Outcome = "locating" | "pick" | "type" | "expired" | "error";
 
-/** A 401 from an owner API: true when signed in with no venue (say so here); false → sign in, then come back. */
-const isNoVenue401 = async (res: Response): Promise<boolean> => {
-  const body = (await res.json().catch(() => ({}))) as { code?: string };
-  return body.code === OWNER_AUTH_NO_VENUE;
+const COPY: Record<Exclude<Outcome, "locating">, string> = {
+  pick: "Pick your venue on the TV.",
+  type: "Type your code on the TV.",
+  expired: "Scan the TV again.",
+  error: "Something went wrong.",
 };
 
-const OwnerDisplayConnectPage = () => {
-  const router = useRouter();
-  const [pairCode, setPairCode] = useState<string | null | undefined>(undefined);
-  const [venues, setVenues] = useState<Venue[]>([]);
-  const [venueId, setVenueId] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome>(null);
+const LOCATION_OPTIONS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 };
 
-  useEffect(() => {
-    const code = parsePairCode(new URLSearchParams(window.location.search).get("c"));
-    setPairCode(code);
-    if (!code) {
-      setLoading(false);
+const currentPosition = (): Promise<GeolocationPosition | null> =>
+  new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      resolve(null);
       return;
     }
-    const load = async () => {
-      try {
-        const res = await fetch("/api/owner/venues");
-        if (res.status === 401) {
-          if (!(await isNoVenue401(res))) {
-            router.replace(ownerLoginWithReturn(`${TV_CONNECT_PATH}?c=${code}`));
-          }
-          return;
-        }
-        const json = (await res.json()) as { ok: boolean; venues?: Venue[] };
-        const loaded = json.venues ?? [];
-        setVenues(loaded);
-        setVenueId(loaded[0]?.id ?? "");
-      } catch {
-        setOutcome({ kind: "error", message: "Something went wrong. Try again." });
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
-  }, [router]);
+    navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), LOCATION_OPTIONS);
+  });
 
-  const connect = async () => {
-    if (!pairCode || !venueId || submitting) return;
-    setSubmitting(true);
-    setOutcome(null);
-    try {
-      const res = await fetch("/api/owner/tv-app/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pairCode, venueId }),
-      });
-      if (res.status === 401) {
-        if (!(await isNoVenue401(res))) {
-          router.replace(ownerLoginWithReturn(`${TV_CONNECT_PATH}?c=${pairCode}`));
-        } else {
-          setVenues([]);
-          setVenueId("");
-        }
-        return;
-      }
-      const json = (await res.json()) as TvConnectResult;
-      if (json.ok) setOutcome({ kind: "connected" });
-      else if (json.code === "expired") setOutcome({ kind: "expired" });
-      else setOutcome({ kind: "error", message: json.error });
-    } catch {
-      setOutcome({ kind: "error", message: "Something went wrong. Try again." });
-    } finally {
-      setSubmitting(false);
+const OwnerDisplayConnectPage = () => {
+  const [outcome, setOutcome] = useState<Outcome>("locating");
+  const runningRef = useRef(false);
+
+  const run = useCallback(async () => {
+    if (runningRef.current) return;
+    const code = parsePairCode(new URLSearchParams(window.location.search).get("c"));
+    if (!code) {
+      setOutcome("expired");
+      return;
     }
-  };
+    runningRef.current = true;
+    setOutcome("locating");
+    try {
+      const position = await currentPosition();
+      // No location still tells the TV, so it says "No venues found nearby" next to the code boxes.
+      const body = position
+        ? { code, latitude: position.coords.latitude, longitude: position.coords.longitude }
+        : { code };
+      const res = await fetch("/api/tv-app/pairings/nearby", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json().catch(() => null)) as TvNearbyResult | null;
+      if (json?.ok) setOutcome(position && json.count > 0 ? "pick" : "type");
+      else if (json?.code === "expired") setOutcome("expired");
+      else if (json?.code === "too_many") setOutcome("type");
+      else setOutcome("error");
+    } catch {
+      setOutcome("error");
+    } finally {
+      runningRef.current = false;
+    }
+  }, []);
 
-  const selected = venues.find((venue) => venue.id === venueId);
+  useEffect(() => {
+    void run();
+  }, [run]);
 
   return (
     <OwnerShell title="Connect TV" variant="dark" hideMenu>
-      {loading || pairCode === undefined ? (
+      {outcome === "locating" ? (
         <HightopLoader size="lg" className="py-10" />
       ) : (
         <div className="space-y-5 rounded-2xl border border-ht-hairline bg-ht-surface p-5 shadow-ht-card">
-          {outcome?.kind === "connected" ? (
-            <p className="text-center text-2xl font-black text-ht-primary" data-testid="tv-connect-result">
-              {TV_CONNECT_COPY.connected}
-            </p>
-          ) : outcome?.kind === "expired" || pairCode === null ? (
-            <p className="text-center text-base font-bold text-ht-primary" data-testid="tv-connect-result">
-              {TV_CONNECT_COPY.expired}
-            </p>
-          ) : venues.length === 0 ? (
-            <p className="text-center text-sm font-semibold text-ht-muted">No venue found for this account.</p>
-          ) : (
-            <>
-              {venues.length > 1 ? (
-                <Dropdown
-                  value={venueId}
-                  onChange={setVenueId}
-                  options={venues.map((venue) => ({ value: venue.id, label: venue.name }))}
-                  ariaLabel="Venue"
-                  className="min-h-12 w-full rounded-xl border border-ht-elevated-2 bg-ht-elevated px-3 text-base font-bold text-ht-primary outline-none focus:border-ht-cyan-400"
-                />
-              ) : (
-                <p className="text-center text-xl font-black text-ht-primary">{selected?.name}</p>
-              )}
-              <button
-                type="button"
-                onClick={() => void connect()}
-                disabled={submitting || !venueId}
-                className="min-h-12 w-full rounded-xl bg-ht-cyan-500 px-4 text-base font-black text-slate-950 disabled:opacity-50"
-                data-testid="tv-connect-button"
-              >
-                {submitting ? "Connecting…" : "Connect"}
-              </button>
-              {outcome?.kind === "error" ? (
-                <p className="text-center text-sm font-semibold text-rose-300">{outcome.message}</p>
-              ) : null}
-            </>
-          )}
+          <p
+            className={`text-center font-black text-ht-primary ${outcome === "pick" ? "text-2xl" : "text-xl"}`}
+            data-testid="tv-connect-result"
+          >
+            {COPY[outcome]}
+          </p>
+          {outcome === "error" ? (
+            <button
+              type="button"
+              onClick={() => void run()}
+              className="min-h-12 w-full rounded-xl bg-ht-cyan-500 px-4 text-base font-black text-slate-950"
+              data-testid="tv-connect-retry"
+            >
+              Try again
+            </button>
+          ) : null}
         </div>
       )}
     </OwnerShell>

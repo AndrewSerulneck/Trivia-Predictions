@@ -5,8 +5,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { gameHref } from "@/lib/domainSplit";
+import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing, type TvPairing } from "@/components/venue-screen/useTvPairing";
-import { forgetTvVenueId, readRememberedTvVenueId, rememberTvVenueId } from "@/lib/tvApp";
+import {
+  forgetTvVenueId,
+  installTvTestKeys,
+  readRememberedTvVenueId,
+  registerTvRemote,
+  rememberTvVenueId,
+} from "@/lib/tvApp";
 import {
   normalizeTvCode,
   parseTypedDisplayCode,
@@ -17,8 +24,12 @@ import {
 import { getVenueScreenTheme, SCREEN_COLORS, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
 // The Hightop Challenge TV app's Connect screen, /tv-app (docs/fire-tv-app-plan.md Phase 3, D2, D10; mockups v2
-// section A). Two equal choices: Option 1 scan the QR with a signed-in phone, OR Option 2 type the 4-character
-// display code with the remote. Try demo sits top right. Authored at 1920×1080 and scaled to the viewport.
+// section A). Two equal choices: Option 1 scan the QR with any phone, OR Option 2 type the 4-character display code
+// with the remote. Try demo sits top right. Authored at 1920×1080 and scaled to the viewport.
+//
+// A phone's scan sends its location and this screen lists the venues players can see within 100 m for the remote to
+// pick (docs/tv-remote-control-plan.md Phase 8, D22; `TvNearbyPicker`). While that list or its confirm is up it takes
+// every press, and Back (1.1.0 shells ask the page first) steps out of it. A typed code still connects at once.
 //
 // The QR's create-and-poll loop (and its cost) is `useTvPairing`, shared with the display menu's Change venue panel
 // (docs/tv-remote-control-plan.md Phase 7), which also reuses this file's option cards, QR slot and "Connected." mark.
@@ -194,7 +205,37 @@ export const TvConnectScreen = () => {
     window.setTimeout(() => window.location.replace(tvDisplayHref(venueId)), TV_CONNECTED_HOLD_MS);
   }, []);
 
-  const { pairing, createPairing, canRenew } = useTvPairing({ active: view === "connect", onConnected: goToDisplay });
+  const { pairing, nearby, createPairing, canRenew } = useTvPairing({ active: view === "connect", onConnected: goToDisplay });
+  const picker = useTvVenuePicker({ nearby, onConnect: goToDisplay });
+  const picking = picker.pick !== null;
+  const pickerRef = useRef(picker);
+  useEffect(() => {
+    pickerRef.current = picker;
+  }, [picker]);
+
+  // Back from the list or its confirm steps out (1.1.0 shells ask the page first; older ones leave the app as before).
+  // ☰ stays the shell's. In keyboard test mode (development) Escape is Back.
+  useEffect(() => {
+    const unregister = registerTvRemote({ back: () => pickerRef.current.back(), menu: () => false });
+    const uninstallKeys = installTvTestKeys();
+    return () => {
+      unregister();
+      uninstallKeys();
+    };
+  }, []);
+
+  // While the list or confirm is up it takes every arrow and the middle button, before the code boxes or the renew
+  // handler see them.
+  useEffect(() => {
+    if (!picking) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!pickerRef.current.key(event.key, event.repeat)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [picking]);
 
   // First open: a remembered venue goes straight to its display. `?change=1` (the remote's Menu → Change venue)
   // forgets it and shows this screen.
@@ -214,13 +255,19 @@ export const TvConnectScreen = () => {
     void createPairing();
   }, [createPairing]);
 
+  // The list takes over from the code: close the TV keyboard while it's up, and give the boxes focus back after.
   useEffect(() => {
-    if (view === "connect") boxesRef.current?.focus();
-  }, [view]);
+    if (view !== "connect") return;
+    if (picking) {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    } else {
+      boxesRef.current?.focus();
+    }
+  }, [picking, view]);
 
   // An expired or failed code renews only on OK / Enter (or a tap), and not before a 429's Retry-After has passed.
   useEffect(() => {
-    if (view !== "connect" || (pairing.state !== "expired" && pairing.state !== "error")) return;
+    if (view !== "connect" || picking || (pairing.state !== "expired" && pairing.state !== "error")) return;
     const renew = () => {
       if (canRenew()) void createPairing();
     };
@@ -233,7 +280,7 @@ export const TvConnectScreen = () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", renew);
     };
-  }, [canRenew, createPairing, pairing.state, view]);
+  }, [canRenew, createPairing, pairing.state, picking, view]);
 
   const submitCode = useCallback(
     async (value: string) => {
@@ -318,8 +365,17 @@ export const TvConnectScreen = () => {
     );
   }
 
+  if (picking) {
+    return (
+      <FitCanvas>
+        <TvVenuePickerView picker={picker} onConnect={goToDisplay} />
+      </FitCanvas>
+    );
+  }
+
   const chars = Array.from({ length: DISPLAY_CODE_LENGTH }, (_, i) => code[i] ?? "");
   const activeBox = focused === "code" ? Math.min(code.length, DISPLAY_CODE_LENGTH - 1) : -1;
+  const hint = codeError ?? (picker.empty ? TV_NEARBY_NONE_COPY : null);
 
   return (
     <FitCanvas>
@@ -444,8 +500,8 @@ export const TvConnectScreen = () => {
                 className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
               />
             </label>
-            <div className="font-bold" style={{ fontSize: 32, color: codeError ? SCREEN_COLORS.amber300 : "#94a3b8" }} aria-live="polite">
-              {codeError ?? "On your dashboard under Display"}
+            <div className="font-bold" style={{ fontSize: 32, color: hint ? SCREEN_COLORS.amber300 : "#94a3b8" }} aria-live="polite">
+              {hint ?? "On your dashboard under Display"}
             </div>
           </div>
         </div>

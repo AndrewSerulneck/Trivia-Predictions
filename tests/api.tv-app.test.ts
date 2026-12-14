@@ -10,11 +10,16 @@ const mocks = vi.hoisted(() => ({
   readTvPairingStatus: vi.fn(),
   claimTvPairing: vi.fn(),
   findVenueByDisplayCode: vi.fn(),
+  recordTvPairingNearby: vi.fn(),
 }));
 
 vi.mock("@/lib/rateLimit", () => ({ rateLimit: mocks.rateLimit }));
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: mocks.requireOwnerAuth }));
 vi.mock("@/lib/displayCodeLookup", () => ({ findVenueByDisplayCode: mocks.findVenueByDisplayCode }));
+vi.mock("@/lib/tvNearby", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/tvNearby")>("@/lib/tvNearby");
+  return { ...actual, recordTvPairingNearby: mocks.recordTvPairingNearby };
+});
 vi.mock("@/lib/tvConnect", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tvConnect")>("@/lib/tvConnect");
   return {
@@ -28,6 +33,7 @@ vi.mock("@/lib/tvConnect", async () => {
 import { POST as createRoute } from "@/app/api/tv-app/pairings/route";
 import { GET as statusRoute } from "@/app/api/tv-app/pairings/status/route";
 import { POST as displayCodeRoute } from "@/app/api/tv-app/display-code/route";
+import { POST as nearbyRoute } from "@/app/api/tv-app/pairings/nearby/route";
 import { POST as connectRoute } from "@/app/api/owner/tv-app/connect/route";
 
 const SECRET = "s".repeat(43);
@@ -115,6 +121,60 @@ describe("POST /api/tv-app/display-code", () => {
     const res = await call({ code: "K7M2" });
     expect(res.status).toBe(429);
     expect(mocks.findVenueByDisplayCode).not.toHaveBeenCalled();
+  });
+});
+
+// docs/tv-remote-control-plan.md Phase 8 (D22, D23): any phone's scan. Public; the phone learns a count only.
+describe("POST /api/tv-app/pairings/nearby", () => {
+  const call = (body: unknown) =>
+    nearbyRoute(new Request("https://x/api/tv-app/pairings/nearby", { method: "POST", body: JSON.stringify(body) }));
+
+  it("needs no session, is limited per IP, and answers a count only", async () => {
+    mocks.recordTvPairingNearby.mockResolvedValue({ ok: true, count: 2 });
+    const res = await call({ code: "7k3m9q", latitude: 40.7, longitude: -74 });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ ok: true, count: 2 });
+    expect(mocks.recordTvPairingNearby).toHaveBeenCalledWith("7K3M9Q", { latitude: 40.7, longitude: -74 });
+    expect(mocks.rateLimit).toHaveBeenCalledWith(expect.any(Request), "tvPairNearby");
+    expect(mocks.requireOwnerAuth).not.toHaveBeenCalled();
+  });
+
+  it("a phone with no location still tells the TV (an empty list)", async () => {
+    mocks.recordTvPairingNearby.mockResolvedValue({ ok: true, count: 0 });
+    await call({ code: "7K3M9Q" });
+    expect(mocks.recordTvPairingNearby).toHaveBeenCalledWith("7K3M9Q", null);
+  });
+
+  it("bad coordinates or a malformed code cost no read and no rate-limit slot", async () => {
+    for (const body of [
+      { code: "7K3M9Q", latitude: 91, longitude: 0 },
+      { code: "7K3M9Q", latitude: "40.7", longitude: "-74" },
+      { code: "7K3M9Q", latitude: 40.7 },
+      { code: "7K3", latitude: 40.7, longitude: -74 },
+      {},
+      "x".repeat(600),
+    ]) {
+      const res = await call(body);
+      expect(res.status).toBe(400);
+    }
+    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.recordTvPairingNearby).not.toHaveBeenCalled();
+  });
+
+  it("429s over the limit before any read", async () => {
+    mocks.rateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+    const res = await call({ code: "7K3M9Q", latitude: 40.7, longitude: -74 });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(mocks.recordTvPairingNearby).not.toHaveBeenCalled();
+  });
+
+  it("an expired code is 410 and a code out of scans is 429", async () => {
+    mocks.recordTvPairingNearby.mockResolvedValue({ ok: false, code: "expired", error: "Scan the TV again." });
+    expect((await call({ code: "7K3M9Q" })).status).toBe(410);
+    mocks.recordTvPairingNearby.mockResolvedValue({ ok: false, code: "too_many", error: "Type your code on the TV." });
+    expect((await call({ code: "7K3M9Q" })).status).toBe(429);
   });
 });
 

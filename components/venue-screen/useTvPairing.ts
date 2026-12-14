@@ -5,6 +5,7 @@ import {
   TV_PAIR_POLL_MS,
   TV_PAIR_SECRET_HEADER,
   TV_PAIR_TTL_MS,
+  type TvNearbyList,
   type TvPairingCreated,
   type TvPairingStatus,
 } from "@/lib/tvConnectShared";
@@ -16,6 +17,9 @@ import {
 // Cost (fire-tv plan "Connecting a TV"): one create, then one status read every 3 s only while `active`, the page is
 // visible and the code is unexpired (≤ 200 per code, plus one last read at the deadline). An expired code never
 // renews by itself. The deadline is receipt time + TTL (the TV's clock may be off); the server's `expired` wins.
+//
+// `nearby` (docs/tv-remote-control-plan.md Phase 8, D22): when anyone's phone scans the QR, the same status read carries
+// the venues near that phone. A new scan (a new `at`) replaces the list; a new code clears it.
 
 export type TvPairing =
   | { state: "loading" }
@@ -31,6 +35,7 @@ type Options = {
 
 export const useTvPairing = ({ active, onConnected }: Options) => {
   const [pairing, setPairing] = useState<TvPairing>({ state: "loading" });
+  const [nearby, setNearby] = useState<TvNearbyList | null>(null);
   const creatingRef = useRef(false);
   const retryAfterMsRef = useRef(0);
   const onConnectedRef = useRef(onConnected);
@@ -42,6 +47,7 @@ export const useTvPairing = ({ active, onConnected }: Options) => {
     if (creatingRef.current) return;
     creatingRef.current = true;
     setPairing({ state: "loading" });
+    setNearby(null);
     try {
       const response = await fetch("/api/tv-app/pairings", { method: "POST", cache: "no-store" });
       const json = (await response.json()) as TvPairingCreated | { ok: false };
@@ -101,6 +107,11 @@ export const useTvPairing = ({ active, onConnected }: Options) => {
             setPairing({ state: "expired" });
             return;
           }
+          if (json.ok && json.state === "waiting" && json.nearby) {
+            const list = json.nearby;
+            // Same scan → same object, so the picker doesn't reset on every poll.
+            setNearby((current) => (current?.at === list.at ? current : list));
+          }
         }
       } catch {
         // A dropped request just waits for the next tick.
@@ -129,5 +140,5 @@ export const useTvPairing = ({ active, onConnected }: Options) => {
     };
   }, [active, pairing]);
 
-  return { pairing, createPairing, canRenew };
+  return { pairing, nearby, createPairing, canRenew };
 };

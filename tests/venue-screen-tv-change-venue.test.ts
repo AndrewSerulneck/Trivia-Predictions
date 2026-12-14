@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// docs/tv-remote-control-plan.md Phase 7: Change venue inside the TV's menu. A phone scan of the QR switches the TV;
-// a typed display code asks "Connect to <name>?" first; the venue is remembered through the shell's bridge too; Back
+// docs/tv-remote-control-plan.md Phases 7 and 8: Change venue inside the TV's menu. A phone scan of the QR lists the
+// venues near that phone for the remote to pick (Phase 8); a typed display code asks "Connect to <name>?" first; the venue is remembered through the shell's bridge too; Back
 // and an expired code leave the TV on the venue it had.
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -201,7 +201,112 @@ describe("the panel (frame 3A)", () => {
   });
 });
 
-describe("a phone scans the QR", () => {
+const scan = async (venues: Array<{ venueId: string; name: string }>, at = "2026-12-14T20:00:00.000Z") => {
+  status = { ok: true, state: "waiting", expiresAt: "", nearby: { at, venues } };
+  await advance(TV_PAIR_POLL_MS);
+};
+const step = () => panel()?.getAttribute("data-step");
+const focusedRow = () => screen.getByTestId("tv-venue-list").querySelector('[data-focused="true"]')?.textContent;
+
+// Phase 8 (D22): the scan lists venues on the TV; the remote confirms.
+describe("a phone scans the QR: the nearby list", () => {
+  it("one venue: asks 'Connect to <name>?' and switches only on Connect", async () => {
+    installBridge();
+    await openPanel();
+    await scan([{ venueId: "venue-2", name: "Murphy's Taproom" }]);
+    expect(step()).toBe("confirm");
+    expect(screen.getByTestId("tv-venue-confirm").textContent).toContain("Murphy's Taproom?");
+    expect(bridge?.setVenueId).not.toHaveBeenCalled();
+    await press("Enter");
+    expect(bridge?.setVenueId).toHaveBeenCalledWith("venue-2");
+    await advance(TV_CONNECTED_HOLD_MS);
+    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen");
+  });
+
+  it("one venue: Back returns to the QR and code, and the same poll doesn't reopen it", async () => {
+    await openPanel();
+    await scan([{ venueId: "venue-2", name: "Murphy's Taproom" }]);
+    expect(await ask("back")).toBe(true);
+    expect(step()).toBe("entry");
+    await advance(TV_PAIR_POLL_MS * 2);
+    expect(step()).toBe("entry");
+    // A new scan shows it again.
+    await scan([{ venueId: "venue-2", name: "Murphy's Taproom" }], "2026-12-14T20:01:00.000Z");
+    expect(step()).toBe("confirm");
+    expect(window.localStorage.getItem(TV_VENUE_STORAGE_KEY)).toBe("venue-1");
+  });
+
+  it("several: a list, nearest first; arrows move, the middle button asks, Back walks out", async () => {
+    await openPanel();
+    const venues = Array.from({ length: 7 }, (_, i) => ({ venueId: `v${i}`, name: `Bar ${i}` }));
+    await scan(venues);
+    expect(step()).toBe("list");
+    expect([...screen.getByTestId("tv-venue-list").querySelectorAll("button")].map((b) => b.textContent)).toEqual(
+      venues.map((v) => v.name),
+    );
+    expect(focusedRow()).toBe("Bar 0");
+    await press("ArrowDown");
+    await press("ArrowDown");
+    expect(focusedRow()).toBe("Bar 2");
+    await press("ArrowRight"); // second column: five rows on
+    expect(focusedRow()).toBe("Bar 2");
+    await press("ArrowUp");
+    await press("ArrowRight");
+    expect(focusedRow()).toBe("Bar 6");
+    await press("Enter");
+    expect(step()).toBe("confirm");
+    expect(screen.getByTestId("tv-venue-confirm").textContent).toContain("Bar 6?");
+    // Back: confirm → the list (same row) → the QR and code → (panel closes).
+    expect(await ask("back")).toBe(true);
+    expect(step()).toBe("list");
+    expect(focusedRow()).toBe("Bar 6");
+    expect(await ask("back")).toBe(true);
+    expect(step()).toBe("entry");
+    expect(await ask("back")).toBe(true);
+    expect(panel()).toBeNull();
+    expect(window.localStorage.getItem(TV_VENUE_STORAGE_KEY)).toBe("venue-1");
+  });
+
+  it("several: Cancel on the confirm goes back to the list; Connect switches", async () => {
+    installBridge();
+    await openPanel();
+    await scan([
+      { venueId: "v1", name: "Bar 1" },
+      { venueId: "v2", name: "Bar 2" },
+    ]);
+    await press("ArrowDown");
+    await press("Enter");
+    await press("ArrowRight");
+    await press("Enter");
+    expect(step()).toBe("list");
+    await press("Enter");
+    await press("Enter");
+    expect(bridge?.setVenueId).toHaveBeenCalledWith("v2");
+  });
+
+  it("none (or no location): says so by the code boxes, which still work", async () => {
+    await openPanel();
+    await scan([]);
+    expect(step()).toBe("entry");
+    expect(panel()?.textContent).toContain("No venues found nearby");
+    await typeCode("K7M2");
+    expect(step()).toBe("confirm");
+  });
+
+  it("Phase 7's expiry rule stays: the code running out closes the panel, list and all", async () => {
+    await openPanel();
+    await scan([
+      { venueId: "v1", name: "Bar 1" },
+      { venueId: "v2", name: "Bar 2" },
+    ]);
+    status = { ok: true, state: "expired" };
+    await advance(TV_PAIR_POLL_MS);
+    expect(panel()).toBeNull();
+    expect(window.localStorage.getItem(TV_VENUE_STORAGE_KEY)).toBe("venue-1");
+  });
+});
+
+describe("an old phone page claims the code (kept one release, D25)", () => {
   it("switches the TV to the phone's venue, through the shell's bridge too", async () => {
     installBridge();
     await openPanel();
@@ -224,7 +329,7 @@ describe("typing the display code (frame 3C)", () => {
     const lookup = calls.find((call) => call.url === "/api/tv-app/display-code");
     expect(lookup?.method).toBe("POST");
     expect(JSON.parse(lookup?.body ?? "{}")).toEqual({ code: "K7M2" });
-    const confirm = screen.getByTestId("tv-change-venue-confirm");
+    const confirm = screen.getByTestId("tv-venue-confirm");
     expect(confirm.textContent).toContain("Connect to");
     expect(confirm.textContent).toContain("Murphy's Taproom?");
     expect(confirm.querySelector('[data-focused="true"]')?.textContent).toBe("Connect");
@@ -242,7 +347,7 @@ describe("typing the display code (frame 3C)", () => {
     await openPanel();
     await typeCode("K7M2");
     await press("ArrowRight");
-    expect(screen.getByTestId("tv-change-venue-confirm").querySelector('[data-focused="true"]')?.textContent).toBe("Cancel");
+    expect(screen.getByTestId("tv-venue-confirm").querySelector('[data-focused="true"]')?.textContent).toBe("Cancel");
     await press("Enter");
     expect(panel()?.getAttribute("data-step")).toBe("entry");
     await typeCode("K7M2");
