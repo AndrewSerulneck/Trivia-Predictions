@@ -115,7 +115,7 @@ describe("the client", () => {
   });
 
   it("keeps the go-live detection and the entrance moment key", () => {
-    expect(client).toContain("const flippedLive = isGoLiveTransition(previousMode, json.mode);");
+    expect(client).toContain("const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);");
     expect(readFileSync("components/venue-screen/TvLiveTriviaPregame.tsx", "utf8")).toContain("useFxMoment(`pregame:${gameId}`)");
   });
 });
@@ -127,7 +127,7 @@ describe("the app QR is never covered, and settles on weak TVs", () => {
 
   it("keeps the stage twinkles (a canvas above the stage) off every screen with the QR", () => {
     expect(client).toMatch(
-      /introPlaying \|\| state\.mode === "idle" \|\| state\.mode === "live-trivia-pregame" \|\| showsCornerQr \? null : \(\s*<StageTwinkles \/>/,
+      /introPlaying \|\|\s*state\.mode === "idle" \|\|\s*state\.mode === "live-trivia-pregame" \|\|\s*state\.mode === "waiting" \|\|\s*showsCornerQr \? null : \(\s*<StageTwinkles \/>/,
     );
   });
 

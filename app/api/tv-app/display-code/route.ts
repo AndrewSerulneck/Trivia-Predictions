@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { findVenueIdByDisplayCode } from "@/lib/displayCodeLookup";
+import { findVenueByDisplayCode } from "@/lib/displayCodeLookup";
 import { rateLimit } from "@/lib/rateLimit";
 import { parseTypedDisplayCode, TV_CONNECT_COPY, type TvDisplayCodeResult } from "@/lib/tvConnectShared";
 
 /**
  * POST /api/tv-app/display-code — the TV typed a 4-character display code (docs/fire-tv-app-plan.md Phase 3).
- * Body `{ code }`. Answers the venue id only, the same exposure as the public short link /tv/<code>. Per-IP limited.
+ * Body `{ code }`. Answers the venue id and the name its display shows, the same exposure as the public short link
+ * /tv/<code> (the display is public). The name lets Change venue ask "Connect to <name>?" first
+ * (docs/tv-remote-control-plan.md Phase 7). Per-IP limited.
  */
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,7 @@ export const POST = async (request: Request) => {
     });
   }
 
-  const venueId = await findVenueIdByDisplayCode(code);
-  if (!venueId) return json({ ok: false, error: TV_CONNECT_COPY.codeNotFound }, 404);
-  return json({ ok: true, venueId });
+  const venue = await findVenueByDisplayCode(code);
+  if (!venue) return json({ ok: false, error: TV_CONNECT_COPY.codeNotFound }, 404);
+  return json({ ok: true, venueId: venue.id, venueName: venue.name });
 };

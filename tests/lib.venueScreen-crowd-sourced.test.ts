@@ -121,7 +121,8 @@ describe("display precedence with Crowd Sourced (D121)", () => {
   });
 
   it("is the one place the order lives", () => {
-    const src = readFileSync("lib/venueScreen.ts", "utf8");
+    const whole = readFileSync("lib/venueScreen.ts", "utf8");
+    const src = whole.slice(whole.indexOf("const selectAutoScreen = "));
     const at = (needle: string): number => {
       const i = src.indexOf(needle);
       expect(i, needle).toBeGreaterThan(-1);
@@ -132,14 +133,21 @@ describe("display precedence with Crowd Sourced (D121)", () => {
       "LIVE_TRIVIA_PREGAME_PRIORITY_MS) {",
       "if (crowdGame) return crowdSourcedState(crowdGame);",
       "if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {",
-      "if (categoryBlitz.session) {",
-      "if (catchphrase) {",
+      "if (categoryBlitz.session) return",
+      "if (catchphrase) return",
       "if (crowdLobby) return crowdSourcedState(crowdLobby);",
-      "if (pregame) return pregameState(pregame);",
+      "if (pregame) return pregameScreen(venue, pregame, updatedAt);",
       "if (reservedGamesEnabled && input.squares) {",
       "if (reservedGamesEnabled && input.bracket) {",
     ].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("leaves a screen picked on the TV's menu alone; Auto TVs show the game", () => {
+    const now = startMs - 3 * 60 * 60_000;
+    expect(select(now, { crowdSourced: crowd, view: "auto" })).toBe("crowd-sourced");
+    expect(select(now, { crowdSourced: crowd, view: "catchphrase", catchphraseEnabled: true })).toBe("waiting");
+    expect(select(now, { crowdSourced: crowd, view: "category-blitz", categoryBlitzEnabled: true })).toBe("waiting");
   });
 });
 

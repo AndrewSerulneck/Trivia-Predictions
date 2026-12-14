@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseTvView } from "@/lib/tvView";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
 import { parseVenueScreenDebugMode } from "@/lib/venueScreenTiming";
@@ -9,27 +10,40 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const venueId = String(url.searchParams.get("venueId") ?? "").trim();
     const debugMode = parseVenueScreenDebugMode(url.searchParams.get("mode"));
+    // The screen this TV picked (docs/tv-remote-control-plan.md D1); unknown or absent = Auto. It is part of the URL,
+    // so the shared cache below keeps one answer per view.
+    const view = parseTvView(url.searchParams.get("view"));
     const nowMs = Date.now();
 
     if (!venueId) {
       return NextResponse.json({ ok: false, error: "venueId is required." }, { status: 400 });
     }
 
-    const state = await getVenueScreenState(venueId, nowMs);
+    const state = await getVenueScreenState(venueId, nowMs, view);
     if (!state) {
       return NextResponse.json({ ok: false, error: "Venue not found." }, { status: 404 });
     }
 
     const screenState = applyVenueScreenDebugMode(state, debugMode, nowMs);
+    // The waiting screen (D18) changes no faster than idle: a round that starts shows within a poll, as on Auto.
     const cacheHeaders =
-      (screenState.mode === "idle" || screenState.mode === "squares" || screenState.mode === "bracket") && !debugMode
+      (screenState.mode === "idle" ||
+        screenState.mode === "squares" ||
+        screenState.mode === "bracket" ||
+        screenState.mode === "waiting") &&
+      !debugMode
         ? { "Cache-Control": "s-maxage=15, stale-while-revalidate=15" }
         : { "Cache-Control": "no-store" };
 
     // Serialized once, so the baseline counter can record the response size (Phase 9 step 2).
     const body = JSON.stringify(screenState);
     if (!debugMode) {
-      countVenueScreenStateRequest({ mode: screenState.mode, durationMs: Date.now() - nowMs, bytes: Buffer.byteLength(body) });
+      countVenueScreenStateRequest({
+        mode: screenState.mode,
+        view,
+        durationMs: Date.now() - nowMs,
+        bytes: Buffer.byteLength(body),
+      });
     }
     return new NextResponse(body, { headers: { "Content-Type": "application/json", ...cacheHeaders } });
   } catch (error) {

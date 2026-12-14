@@ -314,7 +314,25 @@ export function applyVenueScreenDebugMode(
   mode: VenueScreenDebugMode | null,
   nowMs: number = Date.now(),
 ): VenueScreenState {
+  const fixture = debugState(state, mode, nowMs);
+  // The real `upcoming` rides along, so a fixture still carries the reminder data (docs/tv-remote-control-plan.md).
+  return fixture === state || !state.upcoming ? fixture : { ...fixture, upcoming: state.upcoming };
+}
+
+function debugState(state: VenueScreenState, mode: VenueScreenDebugMode | null, nowMs: number): VenueScreenState {
   if (!mode || state.mode === mode) return state;
+  if (mode === "category-blitz-waiting" || mode === "catchphrase-waiting") {
+    return {
+      ok: true,
+      mode: "waiting",
+      venue: state.venue,
+      liveTrivia: null,
+      categoryBlitz: null,
+      idle: null,
+      waiting: { game: mode === "category-blitz-waiting" ? "category-blitz" : "catchphrase" },
+      updatedAt: nowMs,
+    };
+  }
   // `carousel-empty` is idle with nothing but "Get the app": no next game, no sponsors.
   if (mode === "carousel-empty") {
     return {

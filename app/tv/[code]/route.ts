@@ -23,7 +23,12 @@ export const GET = async (request: NextRequest, { params }: { params: Promise<{ 
   const { code: raw } = await params;
   const venueId = await findVenueIdByDisplayCode(raw);
   if (!venueId) return redirect(marketingUrl("/info"));
-  // Only the keep-awake readout flag rides along; nothing else in the query is forwarded.
-  const awake = new URL(request.url).searchParams.get("awake") === "debug" ? "?awake=debug" : "";
-  return redirect(gameUrl(`/venue/${encodeURIComponent(venueId)}/screen${awake}`));
+  // Only the keep-awake readout flag rides along (and, in development, the TV remote's keyboard test mode,
+  // docs/tv-remote-control-plan.md D14); nothing else in the query is forwarded.
+  const incoming = new URL(request.url).searchParams;
+  const forwarded = new URLSearchParams();
+  if (incoming.get("awake") === "debug") forwarded.set("awake", "debug");
+  if (process.env.NODE_ENV !== "production" && incoming.get("tvtest") === "1") forwarded.set("tvtest", "1");
+  const query = forwarded.size > 0 ? `?${forwarded.toString()}` : "";
+  return redirect(gameUrl(`/venue/${encodeURIComponent(venueId)}/screen${query}`));
 };

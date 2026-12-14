@@ -171,4 +171,50 @@ class TvPolicyTest {
         assertTrue(isServerOutage(500))
         assertTrue(isServerOutage(503))
     }
+
+    // ---- Back and Menu go to the page first (docs/tv-remote-control-plan.md D7) ----
+
+    @Test
+    fun remoteAskScriptCallsOnlyTheNamedHookAndCatches() {
+        val back = remoteAskScript(RemoteButton.BACK, 1_700_000_001_000L)
+        assertTrue(back.contains("window.HightopTvRemote"))
+        assertTrue("the deadline goes in as a plain number", back.contains("r.back(1700000001000)===true"))
+        assertFalse(back.contains("menu"))
+        assertTrue(back.contains("catch(e){return false;}"))
+        assertTrue(remoteAskScript(RemoteButton.MENU, 5L).contains("r.menu(5)===true"))
+    }
+
+    @Test
+    fun onlyALiteralTrueMeansHandled() {
+        assertTrue(pageHandledRemote("true"))
+        for (result in listOf(null, "", "false", "null", "\"true\"", "1", "{}")) {
+            assertFalse(result.toString(), pageHandledRemote(result))
+        }
+    }
+
+    @Test
+    fun offlineOrAGoneRendererNeverAsksThePage() {
+        assertTrue(shouldAskPage(offlineShown = false, webViewGone = false))
+        assertFalse(shouldAskPage(offlineShown = true, webViewGone = false))
+        assertFalse(shouldAskPage(offlineShown = false, webViewGone = true))
+    }
+
+    @Test
+    fun aQuestionSettlesOnceAndBlocksASecondPress() {
+        val question = RemoteQuestion()
+        val first = question.ask()!!
+        assertEquals(null, question.ask())
+        assertTrue("the answer or the timeout, whichever is first", question.settle(first))
+        assertFalse("the other one is late", question.settle(first))
+        val second = question.ask()!!
+        assertFalse("a stale id never settles a new question", question.settle(first))
+        question.cancel()
+        assertFalse(question.settle(second))
+        assertTrue(question.ask() != null)
+    }
+
+    @Test
+    fun aHungPageWaitsAtMost1s() {
+        assertEquals(1000L, REMOTE_ANSWER_TIMEOUT_MS)
+    }
 }

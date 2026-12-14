@@ -254,6 +254,34 @@ describe("ticker (D15)", () => {
   });
 });
 
+// docs/tv-remote-control-plan.md Phase 5: a screen picked on the TV's menu holds its slide.
+describe("a held slide (a picked screen)", () => {
+  const holding = (heldSlide: TvCarouselSlideId, carousel = sunday): IdleState => {
+    const state = idleState(carousel);
+    return { ...state, idle: { ...state.idle, heldSlide } };
+  };
+
+  it("shows only that slide: no dots, the ticker and corner QR stay", () => {
+    const html = render(null, holding("all-time"));
+    expect(html).toContain('data-slide="all-time"');
+    expect(html).not.toContain("tv-carousel-dots");
+    expect(html).toContain('data-testid="tv-app-dock"');
+    expect(html).toContain(">LIVE<");
+  });
+
+  it("keeps the corner QR with nothing for the ticker to say", () => {
+    const html = render(null, holding("all-time", { ...sunday, pickEm: null }));
+    expect(html).toContain('data-slide="all-time"');
+    expect(html).toContain('data-testid="tv-app-dock"');
+  });
+
+  it("rotates again when the held slide has nothing to show (D11)", () => {
+    const html = render(null, holding("prizes", { ...sunday, prizes: [] }));
+    expect(html).toContain('data-slide="next"');
+    expect(html).toContain("tv-carousel-dots");
+  });
+});
+
 describe("the corner QR everywhere (D16)", () => {
   const client = readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8");
 
@@ -269,7 +297,7 @@ describe("the corner QR everywhere (D16)", () => {
     expect(client).toContain('state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"');
     expect(client).toContain("{showsCornerQr ? <TvAppCorner low /> : null}");
     // The twinkles stay off every screen with the QR (never covered).
-    expect(client).toMatch(/state\.mode === "live-trivia-pregame" \|\| showsCornerQr/);
+    expect(client).toMatch(/state\.mode === "live-trivia-pregame" \|\|\s*state\.mode === "waiting" \|\|\s*showsCornerQr/);
     expect(client.match(/<TvAppCorner/g)).toHaveLength(1);
     for (const file of ["LiveTriviaScreen", "LiveTriviaRevealScreen", "TvQuestionReveal", "TvAnswerReveal", "TvConnectScreen"]) {
       expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|TvAppCorner|TvAppDock/);

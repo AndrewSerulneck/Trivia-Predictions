@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hightop Challenge TV Remote Mockups</title>
+<meta name="claude:search" content="Screen mockups for a TV remote menu: screen picker, change-venue panel, game reminder pop-ups with animation, and waiting screens. A review page with replayable 1920 by 1080 frames and a form for picking changes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Review column around 1920x1080 stages scaled to fit. Single dark look: these are TV screens. */
+:root {
+  --bg: #060b18; --panel: #0c1426; --line: rgba(148, 163, 184, 0.2);
+  --fg: #e8eefc; --muted: #94a3b8; --cyan: #22d3ee; --amber: #fbbf24;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1 { font-size: clamp(30px, 5vw, 48px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
+h2 { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 76ch; }
+section { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 70px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-block: 10px; background: var(--bg); }
+nav a { color: var(--fg); text-decoration: none; font-weight: 800; font-size: 14px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; }
+nav a:hover, nav a:focus-visible { border-color: var(--cyan); outline: none; }
+.row { display: grid; gap: 22px; }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 860px) { .row.two, .row.three { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+figcaption b { color: var(--fg); font-weight: 800; }
+.frame { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #000; width: 100%; aspect-ratio: 16 / 9; }
+.frame > .tv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.btn-sm { font: inherit; font-size: 13px; font-weight: 800; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 3px 14px; cursor: pointer; }
+.btn-sm:hover, .btn-sm:focus-visible { border-color: var(--cyan); outline: none; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+.card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.decide { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 12px; }
+.decide .lbl { font-weight: 900; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg label { cursor: pointer; font-weight: 800; font-size: 14px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; padding: 6px 16px; }
+.seg input:checked + span { background: var(--cyan); color: #04202a; }
+.seg input:focus-visible + span { outline: 2px solid var(--amber); outline-offset: -2px; }
+.decide input[type="text"], textarea { font: inherit; color: var(--fg); background: #091022; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.decide input[type="text"] { flex: 1 1 220px; min-width: 0; }
+textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
+.copy { align-self: flex-start; font: inherit; font-weight: 900; color: #04202a; background: var(--cyan); border: 0; border-radius: 10px; padding: 10px 24px; cursor: pointer; }
+.copy:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* ================= TV stage (design px, 1920x1080). No TV text under 28px. ================= */
+.tv { font-family: var(--font); color: #f8fafc; overflow: hidden; line-height: 1.3; }
+.tv.idle { background: radial-gradient(120% 90% at 12% 0%, rgba(6,182,212,.20), transparent 48%), radial-gradient(120% 90% at 100% 100%, rgba(245,158,11,.16), transparent 46%), linear-gradient(135deg, #020617 0%, #0a1428 52%, #020617 100%); }
+.tv.live { background: radial-gradient(120% 90% at 8% 0%, rgba(14,165,233,.30), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(124,58,237,.32), transparent 44%), linear-gradient(135deg, #020617 0%, #0b1830 48%, #050b1c 100%); }
+.tv.pick { background: radial-gradient(120% 90% at 8% 0%, rgba(16,185,129,.22), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(245,158,11,.16), transparent 44%), linear-gradient(135deg, #020617 0%, #06182a 50%, #040b18 100%); }
+.tv.blitz { background: radial-gradient(120% 90% at 6% 0%, rgba(217,70,239,.30), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(124,58,237,.34), transparent 44%), linear-gradient(135deg, #06021a 0%, #1b0b2e 48%, #0a0518 100%); }
+.tv.catch { background: radial-gradient(120% 90% at 8% 0%, rgba(99,102,241,.28), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(252,211,77,.14), transparent 44%), linear-gradient(135deg, #020617 0%, #0f0f2e 48%, #050b1c 100%); }
+.layer { position: absolute; inset: 0; }
+.bar { position: absolute; left: 0; right: 0; top: 0; height: 6px; opacity: .5; background: linear-gradient(90deg, #06b6d4, #f59e0b 85%); }
+.wm { font-weight: 900; letter-spacing: -.045em; line-height: .94; padding-right: .06em; padding-left: .06em; padding-bottom: .22em; margin-bottom: -.22em; white-space: nowrap; -webkit-background-clip: text; background-clip: text; color: transparent; background-image: linear-gradient(100deg, #fff 0%, #22d3ee 46%, #fbbf24 100%); }
+.wm.blitz { background-image: linear-gradient(100deg, #fff 0%, #f0abfc 46%, #a3e635 100%); }
+.wm.catch { background-image: linear-gradient(100deg, #fff 0%, #fcd34d 50%, #a78bfa 100%); }
+.plate { background: #fff; border-radius: 28px; flex: none; }
+.plate svg { display: block; width: 100%; height: 100%; }
+.focus { border-color: #67e8f9 !important; box-shadow: 0 0 0 8px rgba(34,211,238,.28), 0 0 48px rgba(34,211,238,.55) !important; background-color: rgba(34,211,238,.16) !important; }
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 1.75em; height: 1.75em; padding: 0 .35em; border-radius: 999px; background: #fff; color: #020617; font-weight: 900; font-size: .82em; }
+
+/* Background screens (the live ones, redrawn) */
+.dock { position: absolute; right: 70px; bottom: 130px; display: flex; align-items: center; gap: 26px; }
+.dock .tx { text-align: right; font-size: 46px; font-weight: 900; line-height: 1.05; }
+.dock .tx small { display: block; font-size: 30px; font-weight: 700; color: #94a3b8; margin-top: 8px; }
+.tick { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: rgba(2,6,23,.92); border-top: 2px solid rgba(103,232,249,.28); display: flex; align-items: center; font-size: 36px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.tick .tag { flex: none; height: 100%; display: flex; align-items: center; padding: 0 34px; background: #0e7490; font-size: 30px; font-weight: 900; letter-spacing: .14em; margin-right: 34px; }
+.tick span.g { margin-right: 70px; color: #e2e8f0; }
+.tick span.g b { color: #fcd34d; margin: 0 8px; }
+.dots { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; justify-content: center; gap: 18px; }
+.dots i { width: 18px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.25); }
+.dots i.on { background: #67e8f9; }
+.sl { position: absolute; inset: 0 0 96px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 26px; }
+.sl .when { font-size: 100px; font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+.sl .when b { color: #fcd34d; }
+.sl .ven { font-size: 50px; font-weight: 800; color: #94a3b8; }
+.pk { position: absolute; inset: 0; padding: 50px 78px 150px; display: flex; flex-direction: column; gap: 30px; }
+.pk .t { font-size: 80px; font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+.pk .s { font-size: 40px; font-weight: 800; color: #94a3b8; margin-top: 8px; }
+.pk-body { flex: 1; display: grid; grid-template-columns: 1fr 500px; gap: 48px; min-height: 0; }
+.pk-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 26px; min-height: 0; }
+.pk-tile { border-radius: 28px; border: 3px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); padding: 22px 32px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.pk-top { font-size: 32px; font-weight: 800; color: #94a3b8; }
+.pk-row { display: flex; justify-content: space-between; align-items: baseline; line-height: 1; font-weight: 900; }
+.pk-row span:first-child { font-size: 62px; }
+.pk-row span:last-child { font-size: 84px; }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.side .eb { font-size: 30px; font-weight: 900; letter-spacing: .2em; color: #fcd34d; }
+.lb-row { display: flex; gap: 18px; align-items: center; height: 76px; padding: 0 22px; border-radius: 18px; background: rgba(255,255,255,.06); font-size: 40px; font-weight: 800; }
+.lb-row span:nth-child(2) { flex: 1; }
+.pg { position: absolute; inset: 0; padding: 46px 96px 56px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pg .in { font-size: 44px; font-weight: 900; letter-spacing: .3em; text-transform: uppercase; color: #cbd5e1; margin-top: 18px; }
+.pg .cd { font-size: 200px; font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 0 60px rgba(34,211,238,.4); }
+.steps { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding-top: 56px; gap: 88px; }
+.step { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+.step .lbl { display: flex; align-items: center; gap: 18px; font-size: 52px; font-weight: 900; white-space: nowrap; }
+.step .lbl span { width: 70px; height: 70px; border-radius: 999px; background: #fff; color: #020617; display: flex; align-items: center; justify-content: center; font-size: 42px; }
+.tile { width: 600px; height: 300px; border-radius: 40px; display: flex; flex-direction: column; justify-content: center; padding: 0 48px; text-align: left; line-height: 1; font-weight: 900; }
+.tile b { font-size: 82px; line-height: 1; }
+.tile.lt { background: radial-gradient(90% 120% at 80% 0%, #3b1d8f, #1c1257 55%, #0b0826); color: #22d3ee; }
+.tile.cb { background: radial-gradient(100% 120% at 30% 20%, #0f5132, #083323 55%, #04190f); color: #4ade80; }
+.tile.cp { background: linear-gradient(145deg, #0f0b2e, #1e1b4b 55%, #3730a3); color: #fcd34d; }
+.tile small { font-size: 32px; font-weight: 700; color: rgba(255,255,255,.9); margin-top: 18px; }
+
+/* 1. Hint and chip: bottom left, never over a QR */
+.hint, .chip { position: absolute; left: 70px; display: flex; align-items: center; gap: 16px; border-radius: 999px; background: rgba(2,6,23,.92); white-space: nowrap; font-weight: 900; }
+.hint { bottom: 118px; font-size: 40px; padding: 10px 34px 10px 14px; border: 3px solid rgba(103,232,249,.5); }
+.chip { bottom: 100px; height: 52px; font-size: 30px; padding: 0 26px; border: 2px solid rgba(103,232,249,.55); font-variant-numeric: tabular-nums; }
+.chip i { width: 14px; height: 14px; border-radius: 999px; background: #22d3ee; box-shadow: 0 0 12px #22d3ee; }
+
+/* 2. Menu sheet */
+.dim { position: absolute; inset: 0; background: rgba(2,6,23,.55); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 80px 64px; border-radius: 48px 48px 0 0; background: #0b1426; border-top: 3px solid rgba(103,232,249,.4); box-shadow: 0 -30px 80px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 36px; }
+.sheet .venue { font-size: 40px; font-weight: 800; color: #94a3b8; }
+.picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 22px; }
+.pick-t { position: relative; height: 250px; border-radius: 30px; border: 4px solid rgba(148,163,184,.28); background-color: rgba(255,255,255,.04); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 0 8px; }
+.pick-t svg { width: 84px; height: 84px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pick-t .n { font-size: 32px; font-weight: 900; line-height: 1.1; min-height: 2.2em; display: flex; align-items: center; justify-content: center; }
+.pick-t .sub { position: absolute; bottom: 10px; font-size: 28px; font-weight: 700; color: #94a3b8; }
+.pick-t.on { background-color: rgba(251,191,36,.14); border-color: rgba(251,191,36,.75); }
+.check { position: absolute; top: -20px; right: -12px; width: 60px; height: 60px; border-radius: 999px; background: #fbbf24; display: flex; align-items: center; justify-content: center; border: 5px solid #0b1426; }
+.pick-t .check svg { width: 32px; height: 32px; stroke: #1b1203; stroke-width: 3.6; }
+.acts { display: flex; gap: 28px; }
+.act { height: 116px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 22px; font-weight: 900; border: 4px solid rgba(148,163,184,.4); }
+.act svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.act.main { width: 720px; font-size: 52px; background-color: rgba(255,255,255,.12); border-color: rgba(226,232,240,.7); }
+.act.quiet { width: 300px; font-size: 38px; color: #cbd5e1; }
+
+/* 3. Change venue */
+.cv { position: absolute; inset: 0; padding: 56px 100px 60px; display: flex; flex-direction: column; gap: 30px; }
+.cv h4 { margin: 0; font-size: 84px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.opt .sub { font-size: 34px; font-weight: 800; color: #94a3b8; margin-top: -10px; }
+/* Phone after scanning (3B): a phone drawn on a 1920x1080 stage, about 1.25x real size */
+.desk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 90px; }
+.phone { width: 500px; height: 1000px; border-radius: 64px; border: 14px solid #1e293b; background: #070d1b; box-shadow: 0 40px 90px rgba(0,0,0,.6); padding: 70px 30px 30px; display: flex; flex-direction: column; gap: 20px; }
+.phone .ttl { font-size: 32px; font-weight: 900; text-align: center; padding-bottom: 14px; border-bottom: 2px solid rgba(148,163,184,.2); }
+.phone .nb { font-size: 22px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #67e8f9; margin-top: 8px; }
+.phone .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 22px; border-radius: 22px; border: 2px solid rgba(148,163,184,.25); background: rgba(255,255,255,.05); }
+.phone .row b { display: block; font-size: 28px; font-weight: 900; line-height: 1.15; }
+.phone .row small { display: block; font-size: 21px; font-weight: 700; color: #94a3b8; margin-top: 4px; }
+.phone .row span { flex: none; height: 56px; padding: 0 22px; border-radius: 16px; background: #06b6d4; color: #020617; font-size: 23px; font-weight: 900; display: flex; align-items: center; }
+.phone .foot { margin-top: auto; text-align: center; font-size: 21px; font-weight: 700; color: #94a3b8; }
+.desk .arrow { font-size: 120px; font-weight: 900; color: #67e8f9; }
+.desk .tvmini { width: 760px; height: 428px; border-radius: 18px; border: 10px solid #1e293b; background: radial-gradient(120% 90% at 12% 0%, rgba(6,182,212,.20), transparent 48%), #020617; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.desk .tvmini .v { font-size: 64px; font-weight: 900; letter-spacing: -.03em; }
+.desk .tvmini .s { font-size: 30px; font-weight: 800; color: #94a3b8; }
+/* The remote's ring with its middle button lit: used wherever the TV asks for a press */
+.rk { flex: none; display: block; }
+.opts { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr); min-height: 0; }
+.opt { border-radius: 36px; border: 4px solid rgba(148,163,184,.28); background: rgba(255,255,255,.04); padding: 26px 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.opt .tag { font-size: 28px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: #67e8f9; background: rgba(34,211,238,.12); border: 2px solid rgba(103,232,249,.35); border-radius: 999px; padding: 2px 24px; }
+.opt .h { font-size: 46px; font-weight: 900; white-space: nowrap; }
+.or { align-self: center; justify-self: center; width: 108px; height: 108px; border-radius: 999px; background: #fbbf24; color: #1b1203; font-size: 42px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.code { display: flex; gap: 20px; }
+.code div { width: 118px; height: 148px; border-radius: 22px; border: 4px solid rgba(148,163,184,.45); background: rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center; font-size: 90px; font-weight: 900; }
+.confirm { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; text-align: center; }
+.confirm .q { font-size: 56px; font-weight: 800; color: #94a3b8; }
+.confirm .v { font-size: 130px; font-weight: 900; letter-spacing: -.035em; line-height: 1.05; }
+.confirm .b { display: flex; gap: 36px; margin-top: 30px; }
+.confirm .b div { width: 420px; height: 124px; border-radius: 999px; border: 4px solid rgba(148,163,184,.45); display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 900; }
+
+/* 4 and 6. Pop-ups */
+.pop { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; align-items: center; gap: 56px; height: 220px; padding: 0 48px 0 60px; border-radius: 44px; border: 4px solid #67e8f9; background: linear-gradient(135deg, #0b1f3d, #1a1147); box-shadow: 0 0 70px rgba(34,211,238,.55), 0 30px 70px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; }
+.pop .time { font-size: 44px; font-weight: 800; color: #cbd5e1; margin-top: 16px; }
+.pop .count { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: .2em; color: #94a3b8; }
+.pop .count b { display: block; font-size: 112px; letter-spacing: -.02em; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.go { display: flex; align-items: center; gap: 22px; height: 156px; padding: 0 48px 0 22px; border-radius: 999px; border: 4px solid; font-size: 46px; font-weight: 900; line-height: 1.1; }
+.go small { display: block; font-size: 34px; font-weight: 800; color: #cbd5e1; margin-top: 6px; }
+.pop .shine { position: absolute; top: 0; bottom: 0; width: 260px; left: -300px; background: linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent); }
+.pop.blitz { border-color: #f0abfc; background: linear-gradient(135deg, #2a0f3d, #1b0b2e); box-shadow: 0 0 70px rgba(232,121,249,.55), 0 30px 70px rgba(0,0,0,.6); }
+.pop.catch { border-color: #fcd34d; background: linear-gradient(135deg, #1e1b4b, #0f0f2e); box-shadow: 0 0 70px rgba(251,191,36,.45), 0 30px 70px rgba(0,0,0,.6); }
+.pop .big { font-size: 80px; font-weight: 900; letter-spacing: -.035em; }
+
+/* 5. Switch */
+.switch { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; overflow: hidden; }
+.switch .cd { font-size: 180px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.streak { position: absolute; top: -20%; bottom: -20%; width: 360px; left: 46%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(103,232,249,.35), transparent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1>TV remote mockups</h1>
+  <p class="lede">Phase 1 of the remote control plan. Names, scores and times are made up. Nothing is built yet. Mark each part Keep or Change, answer the four choices, then copy your answers into the chat.</p>
+  <p class="lede"><b>Updated after your first notes:</b> prompts now say which remote button to press (1, 4, 6), and Change venue lists the venues near the phone instead of venues the TV used before (3).</p>
+</header>
+
+<nav aria-label="Screens">
+  <a href="#s1">1 Hint</a><a href="#s2">2 Menu</a><a href="#s3">3 Change venue</a><a href="#s4">4 Reminder</a><a href="#s5">5 Auto-switch</a><a href="#s6">6 Game on</a><a href="#s7">7 Waiting</a><a href="#answers">Your answers</a>
+</nav>
+
+<section id="s1">
+  <h2>1 · Menu hint</h2>
+  <p class="lede">Shows for 5 seconds after the display opens and after a venue change, then fades. Bottom left, never over a QR code. Every prompt on the TV now names the button in plain words and shows the remote's ring with the button lit. "OK" isn't printed on a Fire TV remote.</p>
+  <div class="row two">
+    <figure><div class="frame" data-screen="hint" data-play="hint"></div><figcaption><b>The display with the hint</b><button class="btn-sm" type="button" data-replay="hint">Replay</button></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="1" data-name="Menu hint"></div>
+</section>
+
+<section id="s2">
+  <h2>2 · Menu</h2>
+  <p class="lede">Any button opens it (the middle button, ☰ or an arrow). It slides up over the screen that's showing. Back closes it, and so does 20 seconds with no press. The amber check marks what this TV is set to. The blue ring is where the remote is.</p>
+  <div class="row">
+    <figure><div class="frame" data-screen="menuA" data-play="menu"></div><figcaption><b>2A · Just opened, TV on Auto</b><button class="btn-sm" type="button" data-replay="menuA">Replay</button></figcaption></figure>
+  </div>
+  <div class="row two">
+    <figure><div class="frame" data-screen="menuB"></div><figcaption><b>2B · One press down: Change venue</b><span>TV set to Pick 'Em</span></figcaption></figure>
+    <figure><div class="frame" data-screen="held"></div><figcaption><b>2C · A TV set to Pick 'Em</b><span>it stays; no page dots</span></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="2" data-name="Menu"></div>
+</section>
+
+<section id="s3">
+  <h2>3 · Change venue</h2>
+  <p class="lede">A Fire TV has no GPS or location service, so it can't tell which bar it's in. The phone can. Scan the TV's code and the phone lists the venues within 100 m, nearest first. Tap one and the TV switches. No list of past venues is kept on the TV. If the bar isn't listed (GPS indoors can be off by 20–50 m), type the display code on the TV instead. The nearby list is for a phone signed in to /admin. A partner who scans sees only their own venues, as today. This panel stays up while someone scans; Back returns to the menu.</p>
+  <div class="row">
+    <figure><div class="frame" data-screen="change"></div><figcaption><b>3A · Panel</b></figcaption></figure>
+  </div>
+  <div class="row two">
+    <figure><div class="frame" data-screen="nearby"></div><figcaption><b>3B · The phone after scanning</b><span>tap Connect, the TV switches</span></figcaption></figure>
+    <figure><div class="frame" data-screen="confirm"></div><figcaption><b>3C · After typing a code</b><span>checks the venue first</span></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="3" data-name="Change venue"></div>
+</section>
+
+<section id="s4">
+  <h2>4 · Live Trivia reminder</h2>
+  <p class="lede">On a TV set to another screen, 60 and 30 minutes before the game.</p>
+  <div class="row">
+    <figure><div class="frame" data-screen="popDemo" data-play="pop"></div><figcaption><b>4 · The animation</b><button class="btn-sm" type="button" data-replay="popDemo">Play</button></figcaption></figure>
+  </div>
+  <div class="card"><ul>
+    <li>Drops from the top in 0.6 s, glows once as it lands, one shine across it. Nothing loops.</li>
+    <li>Stays 20 s (shortened to 4 s here), slides back up, and leaves a small countdown chip bottom left until the switch.</li>
+    <li>While it's up: the <b>middle button</b> shows Live Trivia now, <b>Back</b> dismisses it, arrows and ☰ open the menu. The Amazon Fire TV phone app has the same middle button.</li>
+    <li>It never covers the "Get the app" QR.</li>
+  </ul></div>
+  <div class="row three">
+    <figure><div class="frame" data-screen="popMid"></div><figcaption><b>4A · Dropping in</b><span>0.2 s</span></figcaption></figure>
+    <figure><div class="frame" data-screen="pop30"></div><figcaption><b>4B · Landed</b><span>the 30-minute one</span></figcaption></figure>
+    <figure><div class="frame" data-screen="chip"></div><figcaption><b>4C · Chip</b><span>until 15 minutes</span></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="4" data-name="Reminder pop-up"></div>
+</section>
+
+<section id="s5">
+  <h2>5 · 15 minutes before: it switches by itself</h2>
+  <p class="lede">A 1.4 s title card, then the pre-game screen you have today. No button needed. After the final standings the TV goes back to what it was set to.</p>
+  <div class="row">
+    <figure><div class="frame" data-screen="switchDemo" data-play="switch"></div><figcaption><b>5 · The switch</b><button class="btn-sm" type="button" data-replay="switchDemo">Play</button></figcaption></figure>
+  </div>
+  <div class="row three">
+    <figure><div class="frame" data-screen="swA"></div><figcaption><b>5A · 15:01</b></figcaption></figure>
+    <figure><div class="frame" data-screen="swB"></div><figcaption><b>5B · Title card</b></figcaption></figure>
+    <figure><div class="frame" data-screen="swC"></div><figcaption><b>5C · Pre-game</b><span>unchanged</span></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="5" data-name="Auto-switch"></div>
+</section>
+
+<section id="s6">
+  <h2>6 · Category Blitz or Catchphrase starts</h2>
+  <p class="lede">A pop-up only; the TV never switches by itself. Same drop-in as the reminder, 20 seconds, no chip. TVs on Auto switch as they do today.</p>
+  <div class="row two">
+    <figure><div class="frame" data-screen="onBlitz"></div><figcaption><b>6A · Category Blitz</b></figcaption></figure>
+    <figure><div class="frame" data-screen="onCatch"></div><figcaption><b>6B · Catchphrase</b></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="6" data-name="Game-on pop-up"></div>
+</section>
+
+<section id="s7">
+  <h2>7 · TV set to a game nobody is playing</h2>
+  <p class="lede">Two ways. <b>I recommend the waiting screen:</b> the partner sees their choice took, and the room learns how to start a round. With Auto fallback the menu looks like it did nothing. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show.</p>
+  <div class="row three">
+    <figure><div class="frame" data-screen="waitBlitz"></div><figcaption><b>7A · Waiting screen</b><span>recommended</span></figcaption></figure>
+    <figure><div class="frame" data-screen="waitCatch"></div><figcaption><b>7B · Waiting screen</b><span>Catchphrase</span></figcaption></figure>
+    <figure><div class="frame" data-screen="fallback"></div><figcaption><b>7C · Auto fallback</b><span>the other way</span></figcaption></figure>
+  </div>
+  <div class="decide" data-sec="7" data-name="Waiting screens"></div>
+</section>
+
+<section id="answers" class="card">
+  <h2>Your answers</h2>
+  <div class="decide" data-q="Nobody playing (7)">
+    <span class="lbl">Nobody playing</span>
+    <span class="seg"><label><input type="radio" name="wait" value="waiting screen" checked><span>Waiting screen (recommended)</span></label><label><input type="radio" name="wait" value="Auto fallback"><span>Auto fallback</span></label></span>
+  </div>
+  <div class="decide" data-q="Category Blitz pop-up (6)">
+    <span class="lbl">Category Blitz pop-up</span>
+    <span class="seg"><label><input type="radio" name="often" value="once per sitting" checked><span>Once per sitting (recommended)</span></label><label><input type="radio" name="often" value="every round"><span>Every round</span></label></span>
+    <span class="lede">A new round starts about every 5 minutes while people play. "Once per sitting" means no new pop-up until nobody has played for 15 minutes.</span>
+  </div>
+  <div class="decide" data-q="Line under Auto (2)">
+    <span class="lbl">"Rotates" under Auto</span>
+    <span class="seg"><label><input type="radio" name="sub" value="keep it" checked><span>Keep it</span></label><label><input type="radio" name="sub" value="drop it"><span>Drop it</span></label></span>
+  </div>
+  <div class="decide" data-q="Buttons while a pop-up is up (4)">
+    <span class="lbl">While a pop-up is up</span>
+    <span class="seg"><label><input type="radio" name="ok" value="middle button shows the game, Back dismisses, arrows open the menu" checked><span>Middle button shows the game (as drawn)</span></label><label><input type="radio" name="ok" value="middle button opens the menu as usual"><span>Middle button opens the menu</span></label></span>
+  </div>
+  <label for="out" style="font-weight:800">Copy this into the Claude Code chat</label>
+  <textarea id="out" readonly></textarea>
+  <button class="copy" id="copy" type="button">Copy</button>
+  <p id="copied" class="lede" hidden>Copied.</p>
+</section>
+
+</div>
+
+<script>
+var APP_URL = "https://hightopchallenge.com/app";
+var PAIR_URL = "https://hightopchallenge.com/owner/display/connect?c=7K3M9Q";
+var VENUE = "The Rusty Anchor";
+
+function qr(url) {
+  try {
+    var q = qrcode(0, "M"); q.addData(url); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  } catch (e) {
+    return '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#020617"/></svg>';
+  }
+}
+function plate(px, url) {
+  return '<div class="plate" style="width:' + px + 'px;height:' + px + 'px;padding:' + Math.round(px * 0.09) + 'px">' + qr(url) + "</div>";
+}
+function svg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"; }
+function key(t) { return '<span class="key">' + t + "</span>"; }
+
+/* ---------- the screens that exist today ---------- */
+function dock() { return '<div class="dock"><div class="tx">Get the app<small>Scan to play</small></div>' + plate(210, APP_URL) + "</div>"; }
+function dots(n) { var s = ""; for (var i = 1; i <= 5; i++) s += '<i class="' + (i === n ? "on" : "") + '"></i>'; return '<div class="dots">' + s + "</div>"; }
+function ticker() {
+  return '<div class="tick"><div class="tag">LIVE</div><span class="g">NFL SF vs LAR 8:20 PM</span><span class="g">NBA LAL<b>54</b>BOS<b>61</b>Q3</span><span class="g">NHL NYR<b>2</b>TOR<b>1</b>P2</span><span class="g">Pick \'Em leader: Maya R.<b>9–3</b></span></div>';
+}
+function nextSlide() {
+  return '<div class="bar"></div><div class="sl"><div class="wm" style="font-size:250px">LIVE TRIVIA</div><div class="when">Every <b>Thursday</b> · 8:00 PM</div><div class="ven">' + VENUE + "</div></div>" + dots(1) + dock() + ticker();
+}
+function pickBoard(held) {
+  var games = [["Q3 4:12", "KC", 21, "SEA", 17], ["Halftime", "DET", 14, "GB", 14], ["Q2 0:48", "BUF", 10, "MIA", 13], ["Final", "DAL", 20, "PHI", 27]];
+  var tiles = games.map(function (g) { return '<div class="pk-tile"><div class="pk-top">NFL · ' + g[0] + '</div><div class="pk-row"><span>' + g[1] + "</span><span>" + g[2] + '</span></div><div class="pk-row"><span>' + g[3] + "</span><span>" + g[4] + "</span></div></div>"; }).join("");
+  var rows = ["Maya R.", "Dre T.", "Jess K.", "Luis P.", "Sam O."].map(function (n, i) { return '<div class="lb-row"><span>' + (i + 1) + "</span><span>" + n + "</span><span>" + ["9–3", "9–3", "8–4", "8–4", "7–5"][i] + "</span></div>"; }).join("");
+  return '<div class="bar"></div><div class="pk"><div><div class="t">Pick \'Em Live</div><div class="s">' + VENUE + '</div></div><div class="pk-body"><div class="pk-grid">' + tiles + '</div><div class="side"><div class="eb">TOP 5 HERE</div>' + rows + "</div></div></div>" + (held ? "" : dots(2)) + dock() + ticker();
+}
+var PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round" style="width:280px;height:280px"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9.5" r="3.2"/><path d="M5.8 18.6c1.4-2.6 3.6-3.9 6.2-3.9s4.8 1.3 6.2 3.9"/></svg>';
+function steps(tileClass, name, sub) {
+  return '<div class="steps"><div class="step"><div class="lbl"><span>1</span>Get the app</div>' + plate(300, APP_URL) + '</div><div class="step"><div class="lbl"><span>2</span>Sign in</div>' + PERSON + '</div><div class="step"><div class="lbl"><span>3</span>Tap ' + name + '</div><div class="tile ' + tileClass + '"><b>' + name + "</b><small>" + sub + "</small></div></div></div>";
+}
+function pregame(time) {
+  return '<div class="bar"></div><div class="pg"><div class="wm" style="font-size:150px">LIVE TRIVIA</div><div class="in">Starts in</div><div class="cd">' + time + "</div>" + steps("lt", "Live Trivia", "Classic bar trivia the whole room plays together.") + "</div>";
+}
+
+/* ---------- 1. hint, chip ---------- */
+/* The top of a Fire TV remote: the ring (four arrow ticks) and the middle button, lit. */
+function remote(px) {
+  return '<svg class="rk" viewBox="0 0 48 48" style="width:' + px + 'px;height:' + px + 'px" aria-hidden="true">' +
+    '<circle cx="24" cy="24" r="21" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.4"/>' +
+    '<path d="M24 6.5l-2.6 3.2h5.2zM24 41.5l-2.6-3.2h5.2zM6.5 24l3.2-2.6v5.2zM41.5 24l-3.2-2.6v5.2z" fill="#94a3b8"/>' +
+    '<circle cx="24" cy="24" r="10.5" fill="#22d3ee" stroke="#fff" stroke-width="2"/></svg>';
+}
+function press(line1, line2, px) { return remote(px) + "<div><b>" + line1 + "</b><small>" + line2 + "</small></div>"; }
+function hint() { return '<div class="hint">' + remote(58) + "Press any button for the menu</div>"; }
+function chip(t) { return '<div class="chip"><i></i>Live Trivia · ' + t + "</div>"; }
+
+/* ---------- 2. menu ---------- */
+var ICONS = {
+  "Auto": '<path d="M20 11a8 8 0 0 0-14.3-4.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.5L20 15"/><path d="M20 20v-5h-5"/>',
+  "Live Trivia": '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.700 2.700 0 1 1 3.800 2.500c-.8.4-1.100.9-1.100 1.700"/><path d="M12 17v.100"/>',
+  "Pick 'Em": '<path d="M4 20c-1-8 6-16 16-16 1 10-8 17-16 16z"/><path d="M9 15l6-6"/><path d="M10 12l2 2"/><path d="M12 10l2 2"/>',
+  "Leaderboard": '<path d="M3 20V13h6v7"/><path d="M9 20V5h6v15"/><path d="M15 20v-9h6v9"/><path d="M2 20h20"/>',
+  "Prizes": '<path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7C9 7 7 6 7 4.500S10 3 12 7c2-4 5-4 5-2.500S15 7 12 7"/>',
+  "Category Blitz": '<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',
+  "Catchphrase": '<path d="M3 4h18v12h-8l-5 4v-4H3z"/><path d="M6.500 10h2.500"/><path d="M10.800 10h2.500"/><path d="M15 10h2.500"/>'
+};
+function menu(current, focus) {
+  var tiles = Object.keys(ICONS).map(function (n) {
+    var on = n === current;
+    return '<div class="pick-t' + (on ? " on" : "") + (focus === n ? " focus" : "") + '">' + (on ? '<div class="check">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>') + "</div>" : "") + svg(ICONS[n]) + '<div class="n">' + n + "</div>" + (n === "Auto" ? '<div class="sub">Rotates</div>' : "") + "</div>";
+  }).join("");
+  return '<div class="dim"></div><div class="sheet"><div class="venue">' + VENUE + '</div><div class="picks">' + tiles + '</div><div class="acts">' +
+    '<div class="act main' + (focus === "venue" ? " focus" : "") + '">' + svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>') + "Change venue</div>" +
+    '<div class="act quiet' + (focus === "reload" ? " focus" : "") + '">Reload</div></div></div>';
+}
+
+/* ---------- 3. change venue ---------- */
+function changeVenue() {
+  return '<div class="bar"></div><div class="cv"><h4>Change venue</h4>' +
+    '<div class="opts"><div class="opt"><div class="tag">Option 1</div><div class="h">Scan with your phone</div><div class="sub">to see the venues near you</div>' + plate(480, PAIR_URL) + '</div><div class="or">OR</div><div class="opt"><div class="tag">Option 2</div><div class="h">Type the display code</div><div class="code"><div class="focus"></div><div></div><div></div><div></div></div></div></div></div>';
+}
+function nearby() {
+  var rows = [["Murphy's Taproom", "25 m"], ["The Corner Pocket", "70 m"], ["Sunset Grill", "95 m"]].map(function (r) {
+    return '<div class="row"><div><b>' + r[0] + "</b><small>" + r[1] + "</small></div><span>Connect</span></div>";
+  }).join("");
+  return '<div class="desk"><div class="phone"><div class="ttl">Connect TV</div><div class="nb">Nearby</div>' + rows +
+    '<div class="foot">Not listed? Type the code on the TV.</div></div><div class="arrow">→</div>' +
+    '<div class="tvmini"><div class="v">Murphy\'s Taproom</div><div class="s">The TV switches</div></div></div>';
+}
+function confirmScreen() {
+  return '<div class="bar"></div><div class="confirm"><div class="q">Connect to</div><div class="v">Murphy\'s Taproom?</div><div class="b"><div class="focus">Connect</div><div>Cancel</div></div></div>';
+}
+
+/* ---------- 4 and 6. pop-ups ---------- */
+function popLive(t) {
+  return '<div class="pop"><div><div class="wm" style="font-size:86px">LIVE TRIVIA</div><div class="time">8:00 PM</div></div><div class="count">STARTS IN<b>' + t + '</b></div><div class="go focus">' + press("Press the middle button", "on your remote to show it now", 104) + '</div><div class="shine"></div></div>';
+}
+function popOn(cls, name, icon) {
+  return '<div class="pop ' + cls + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:96px;height:96px;margin-right:-34px">' + icon + '</svg><div class="big">' + name + ' is on</div><div class="go focus">' + press("Press the middle button", "on your remote to show it", 104) + "</div></div>";
+}
+
+/* ---------- 5. switch ---------- */
+function titleCard() {
+  return '<div class="switch live tv"><div class="streak"></div><div class="wm" style="font-size:260px">LIVE TRIVIA</div><div class="cd">15:00</div></div>';
+}
+
+/* ---------- 7. waiting ---------- */
+function waiting(cls, wm, title, tile, name, sub) {
+  return '<div class="bar"></div><div class="pg"><div class="wm ' + wm + '" style="font-size:150px;margin-top:120px">' + title + "</div>" + '<div style="height:100px"></div>' + steps(tile, name, sub) + "</div>";
+}
+
+var SCREENS = {
+  hint: ["idle", function () { return nextSlide() + hint(); }],
+  menuA: ["idle", function () { return nextSlide() + menu("Auto", "Auto"); }],
+  menuB: ["pick", function () { return pickBoard(true) + menu("Pick 'Em", "venue"); }],
+  held: ["pick", function () { return pickBoard(true); }],
+  change: ["idle", changeVenue],
+  nearby: ["idle", nearby],
+  confirm: ["idle", confirmScreen],
+  popDemo: ["pick", function () { return pickBoard(true) + popLive("59:58") + chip("59:34"); }],
+  popMid: ["pick", function () { return pickBoard(true) + popLive("59:59").replace('class="pop"', 'class="pop" style="top:-96px;opacity:.75"'); }],
+  pop30: ["pick", function () { return pickBoard(true) + popLive("29:58"); }],
+  chip: ["pick", function () { return pickBoard(true) + chip("29:36"); }],
+  switchDemo: ["pick", function () {
+    return '<div class="layer" data-l="a">' + pickBoard(true) + chip("15:01") + '</div><div class="layer live tv" data-l="c">' + pregame("14:58") + '</div><div class="layer" data-l="b">' + titleCard() + "</div>";
+  }],
+  swA: ["pick", function () { return pickBoard(true) + chip("15:01"); }],
+  swB: ["live", titleCard],
+  swC: ["live", function () { return pregame("14:58"); }],
+  onBlitz: ["pick", function () { return pickBoard(true) + popOn("blitz", "Category Blitz", ICONS["Category Blitz"]); }],
+  onCatch: ["pick", function () { return pickBoard(true) + popOn("catch", "Catchphrase", ICONS["Catchphrase"]); }],
+  waitBlitz: ["blitz", function () { return waiting("blitz", "blitz", "CATEGORY BLITZ", "cb", "Category Blitz", "Our twist on a classic word game."); }],
+  waitCatch: ["catch", function () { return waiting("catch", "catch", "CATCHPHRASE", "cp", "Catchphrase", "Fill in the phrase before anyone else."); }],
+  fallback: ["idle", nextSlide]
+};
+
+var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var EASE = "cubic-bezier(.16,1,.3,1)";
+function run(el, frames, opts) {
+  if (!el || !el.animate) return;
+  el.getAnimations().forEach(function (a) { a.cancel(); });
+  el.animate(frames, Object.assign({ fill: "both", easing: EASE }, opts));
+}
+
+/* Demo timelines. With reduced motion the frames fade instead of moving. */
+var PLAY = {
+  hint: function (tv) {
+    run(tv.querySelector(".hint"), [{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: 5000, easing: "linear" });
+  },
+  menu: function (tv) {
+    run(tv.querySelector(".dim"), [{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+    run(tv.querySelector(".sheet"), REDUCED ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], { duration: 350 });
+  },
+  pop: function (tv) {
+    var pop = tv.querySelector(".pop"), c = tv.querySelector(".chip"), shine = tv.querySelector(".shine");
+    var hidden = REDUCED ? { transform: "translate(-50%, 0)", opacity: 0 } : { transform: "translate(-50%, -300px)", opacity: 0 };
+    var shown = { transform: "translate(-50%, 0)", opacity: 1 };
+    // 0.6 s in, hold (20 s in the product, 4 s here), 0.4 s out.
+    run(pop, [hidden, shown], { duration: 600, delay: 600 });
+    popTimer = setTimeout(function () { run(pop, [shown, hidden], { duration: 400 }); }, 5200);
+    run(shine, [{ transform: "translateX(0)" }, { transform: "translateX(2100px)" }], { duration: 900, delay: 1200, easing: "ease-in-out" });
+    run(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 5500 });
+  },
+  switch: function (tv) {
+    var a = tv.querySelector('[data-l="a"]'), b = tv.querySelector('[data-l="b"]'), c = tv.querySelector('[data-l="c"]');
+    run(a, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, delay: 1000 });
+    run(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 2400 });
+    run(b, [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }], { duration: 1600, delay: 1000, easing: "linear" });
+    if (!REDUCED) run(b.querySelector(".streak"), [{ transform: "translateX(-1600px) skewX(-18deg)" }, { transform: "translateX(1400px) skewX(-18deg)" }], { duration: 900, delay: 1100 });
+  }
+};
+/* Resting state of each demo before Play. */
+var REST = {
+  pop: function (tv) { tv.querySelector(".chip").style.opacity = "0"; },
+  switch: function (tv) { tv.querySelector('[data-l="b"]').style.opacity = "0"; tv.querySelector('[data-l="c"]').style.opacity = "0"; }
+};
+
+var frames = {};
+document.querySelectorAll("[data-screen]").forEach(function (f) {
+  var id = f.dataset.screen, def = SCREENS[id];
+  if (!def) return;
+  var tv = document.createElement("div");
+  tv.className = "tv " + def[0];
+  tv.innerHTML = def[1]();
+  f.appendChild(tv);
+  frames[id] = { frame: f, tv: tv, play: f.dataset.play };
+  if (REST[f.dataset.play]) REST[f.dataset.play](tv);
+});
+
+function fit() {
+  document.querySelectorAll(".frame").forEach(function (f) {
+    var tv = f.firstElementChild;
+    if (tv && f.clientWidth) tv.style.transform = "scale(" + f.clientWidth / 1920 + ")";
+  });
+}
+fit();
+window.addEventListener("resize", fit);
+if (window.ResizeObserver) { var ro = new ResizeObserver(fit); document.querySelectorAll(".frame").forEach(function (f) { ro.observe(f); }); }
+
+var popTimer = null;
+document.querySelectorAll("[data-replay]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var x = frames[b.dataset.replay];
+    if (!x) return;
+    // Rebuild so a second press starts clean.
+    clearTimeout(popTimer);
+    x.tv.innerHTML = SCREENS[b.dataset.replay][1]();
+    if (REST[x.play]) REST[x.play](x.tv);
+    PLAY[x.play](x.tv);
+  });
+});
+
+/* ---------- answers ---------- */
+document.querySelectorAll(".decide[data-sec]").forEach(function (d) {
+  var k = d.dataset.sec;
+  d.innerHTML = '<span class="lbl">' + d.dataset.name + '</span><span class="seg">' +
+    ["keep", "change"].map(function (v) { return '<label><input type="radio" name="d' + k + '" value="' + v + '"' + (v === "keep" ? " checked" : "") + "><span>" + v[0].toUpperCase() + v.slice(1) + "</span></label>"; }).join("") +
+    '</span><input type="text" id="note' + k + '" placeholder="What to change" aria-label="Note for ' + d.dataset.name + '">';
+});
+function picked(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ""; }
+function build() {
+  var out = ["TV remote mockup answers:"];
+  document.querySelectorAll(".decide[data-sec]").forEach(function (d) {
+    var k = d.dataset.sec, note = document.getElementById("note" + k).value.trim();
+    out.push(k + " " + d.dataset.name + ": " + picked("d" + k) + (note ? " - " + note : ""));
+  });
+  document.querySelectorAll(".decide[data-q]").forEach(function (d) {
+    out.push(d.dataset.q + ": " + picked(d.querySelector("input").name));
+  });
+  document.getElementById("out").value = out.join("\n");
+}
+document.addEventListener("input", build);
+document.addEventListener("change", build);
+build();
+document.getElementById("copy").addEventListener("click", function () {
+  var t = document.getElementById("out"), ok = document.getElementById("copied");
+  function done() { ok.hidden = false; setTimeout(function () { ok.hidden = true; }, 2000); }
+  try { navigator.clipboard.writeText(t.value).then(done, function () { t.select(); }); } catch (e) { t.select(); }
+});
+</script>
+</body>
+</html>

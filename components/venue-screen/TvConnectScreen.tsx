@@ -5,50 +5,45 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { gameHref } from "@/lib/domainSplit";
-import { forgetTvVenueId, readRememberedTvVenueId, rememberTvVenueId } from "@/lib/tvApp";
+import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
+import { useTvPairing, type TvPairing } from "@/components/venue-screen/useTvPairing";
+import {
+  forgetTvVenueId,
+  installTvTestKeys,
+  readRememberedTvVenueId,
+  registerTvRemote,
+  rememberTvVenueId,
+} from "@/lib/tvApp";
 import {
   normalizeTvCode,
   parseTypedDisplayCode,
   TV_CONNECT_COPY,
-  TV_PAIR_POLL_MS,
-  TV_PAIR_SECRET_HEADER,
-  TV_PAIR_TTL_MS,
   tvConnectUrl,
   type TvDisplayCodeResult,
-  type TvPairingCreated,
-  type TvPairingStatus,
 } from "@/lib/tvConnectShared";
-import { getVenueScreenTheme, SCREEN_COLORS } from "@/lib/venueScreenBrand";
+import { getVenueScreenTheme, SCREEN_COLORS, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
 // The Hightop Challenge TV app's Connect screen, /tv-app (docs/fire-tv-app-plan.md Phase 3, D2, D10; mockups v2
-// section A). Two equal choices: Option 1 scan the QR with a signed-in phone, OR Option 2 type the 4-character
-// display code with the remote. Try demo sits top right. Authored at 1920×1080 and scaled to the viewport.
+// section A). Two equal choices: Option 1 scan the QR with any phone, OR Option 2 type the 4-character display code
+// with the remote. Try demo sits top right. Authored at 1920×1080 and scaled to the viewport.
 //
-// Cost (plan "Connecting a TV"): one create, then one status read every 3 s only while this screen is visible and
-// the code is unexpired (≤ 200 per code, plus one last read at the deadline). An expired code waits for OK; it never
-// regenerates by itself. The deadline is receipt time + TTL (the TV's clock may be off); the server's `expired` wins.
+// A phone's scan sends its location and this screen lists the venues players can see within 100 m for the remote to
+// pick (docs/tv-remote-control-plan.md Phase 8, D22; `TvNearbyPicker`). While that list or its confirm is up it takes
+// every press, and Back (1.1.0 shells ask the page first) steps out of it. A typed code still connects at once.
+//
+// The QR's create-and-poll loop (and its cost) is `useTvPairing`, shared with the display menu's Change venue panel
+// (docs/tv-remote-control-plan.md Phase 7), which also reuses this file's option cards, QR slot and "Connected." mark.
 
 const CANVAS_W = 1920;
 const CANVAS_H = 1080;
-const CONNECTED_HOLD_MS = 1_500;
+/** How long "Connected." shows before the display opens. */
+export const TV_CONNECTED_HOLD_MS = 1_500;
 const QR_PX = 380;
 const QR_QUIET_PX = 32;
 
 const theme = getVenueScreenTheme("idle");
-// Every focusable control has a 4px border, so the ring swaps the whole border (never mix `border` + `borderColor`).
-const FOCUS_RING = {
-  border: `4px solid ${SCREEN_COLORS.cyan300}`,
-  boxShadow: "0 0 0 8px rgba(34,211,238,0.28), 0 0 48px rgba(34,211,238,0.55)",
-  background: "rgba(34,211,238,0.12)",
-} as const;
 
 export const tvDisplayHref = (venueId: string): string => gameHref(`/venue/${encodeURIComponent(venueId)}/screen`);
-
-type Pairing =
-  | { state: "loading" }
-  | { state: "ready"; pairCode: string; pollSecret: string; deadlineMs: number }
-  | { state: "expired" }
-  | { state: "error" };
 
 const FitCanvas = ({ children }: { children: ReactNode }) => {
   const [scale, setScale] = useState(1);
@@ -94,7 +89,7 @@ const Wordmark = ({ size }: { size: number }) => (
   </div>
 );
 
-const OptionTag = ({ children }: { children: ReactNode }) => (
+export const TvOptionTag = ({ children }: { children: ReactNode }) => (
   <div
     className="rounded-full font-black uppercase"
     style={{
@@ -110,7 +105,7 @@ const OptionTag = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const optionCardStyle = {
+export const tvOptionCardStyle = {
   borderRadius: 36,
   border: "4px solid rgba(148,163,184,0.28)",
   background: "rgba(255,255,255,0.04)",
@@ -118,14 +113,25 @@ const optionCardStyle = {
   gap: 28,
 } as const;
 
-const QrSlot = ({ pairing }: { pairing: Pairing }) => {
-  const side = QR_PX + QR_QUIET_PX * 2;
+/** The Connect screen's copy; the display's panel names the remote's middle button instead (D16 there). */
+const CONNECT_SCREEN_RENEW = { expired: "Press OK for a new code", error: "Press OK to try again" };
+
+export const TvPairingQr = ({
+  pairing,
+  size = QR_PX,
+  renew = CONNECT_SCREEN_RENEW,
+}: {
+  pairing: TvPairing;
+  size?: number;
+  renew?: { expired: string; error: string };
+}) => {
+  const side = size + QR_QUIET_PX * 2;
   if (pairing.state === "ready") {
     return (
       <div className="shrink-0 rounded-[28px] bg-white" style={{ padding: QR_QUIET_PX }} data-testid="tv-connect-qr">
         <QRCodeSVG
           value={tvConnectUrl(pairing.pairCode)}
-          size={QR_PX}
+          size={size}
           level="M"
           marginSize={0}
           bgColor="#ffffff"
@@ -139,8 +145,8 @@ const QrSlot = ({ pairing }: { pairing: Pairing }) => {
     pairing.state === "loading"
       ? null
       : pairing.state === "expired"
-        ? { title: "Code expired", body: "Press OK for a new code" }
-        : { title: "Can't connect.", body: "Press OK to try again" };
+        ? { title: "Code expired", body: renew.expired }
+        : { title: "Can't connect.", body: renew.error };
   return (
     <div
       className="flex shrink-0 flex-col items-center justify-center text-center"
@@ -161,10 +167,25 @@ const QrSlot = ({ pairing }: { pairing: Pairing }) => {
   );
 };
 
+export const TvConnectedNotice = () => (
+  <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ gap: 30 }} data-testid="tv-connected">
+    <div
+      className="flex items-center justify-center rounded-full"
+      style={{ width: 220, height: 220, background: "rgba(110,231,183,0.15)", border: `8px solid ${SCREEN_COLORS.emerald300}` }}
+    >
+      <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke={SCREEN_COLORS.emerald300} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+    </div>
+    <div className="font-black" style={{ fontSize: 110, letterSpacing: "-0.03em" }}>
+      {TV_CONNECT_COPY.connected}
+    </div>
+  </div>
+);
+
 export const TvConnectScreen = () => {
   const router = useRouter();
   const [view, setView] = useState<"checking" | "connect" | "connected">("checking");
-  const [pairing, setPairing] = useState<Pairing>({ state: "loading" });
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [codeBusy, setCodeBusy] = useState(false);
@@ -176,40 +197,47 @@ export const TvConnectScreen = () => {
   const boxesRef = useRef<HTMLLabelElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const demoRef = useRef<HTMLButtonElement>(null);
-  const creatingRef = useRef(false);
-  const retryAfterMsRef = useRef(0);
   const reopenKeyboardRef = useRef(false);
 
   const goToDisplay = useCallback((venueId: string) => {
     rememberTvVenueId(venueId);
     setView("connected");
-    window.setTimeout(() => window.location.replace(tvDisplayHref(venueId)), CONNECTED_HOLD_MS);
+    window.setTimeout(() => window.location.replace(tvDisplayHref(venueId)), TV_CONNECTED_HOLD_MS);
   }, []);
 
-  const createPairing = useCallback(async () => {
-    if (creatingRef.current) return;
-    creatingRef.current = true;
-    setPairing({ state: "loading" });
-    try {
-      const response = await fetch("/api/tv-app/pairings", { method: "POST", cache: "no-store" });
-      const json = (await response.json()) as TvPairingCreated | { ok: false };
-      if (!response.ok || !json.ok) {
-        const seconds = Number(response.headers.get("Retry-After"));
-        if (Number.isFinite(seconds) && seconds > 0) retryAfterMsRef.current = Date.now() + seconds * 1000;
-        throw new Error("create failed");
-      }
-      setPairing({
-        state: "ready",
-        pairCode: json.pairCode,
-        pollSecret: json.pollSecret,
-        deadlineMs: Date.now() + TV_PAIR_TTL_MS,
-      });
-    } catch {
-      setPairing({ state: "error" });
-    } finally {
-      creatingRef.current = false;
-    }
+  const { pairing, nearby, createPairing, canRenew } = useTvPairing({ active: view === "connect", onConnected: goToDisplay });
+  const picker = useTvVenuePicker({ nearby, onConnect: goToDisplay });
+  const picking = picker.pick !== null;
+  const pickerRef = useRef(picker);
+  useEffect(() => {
+    pickerRef.current = picker;
+  }, [picker]);
+
+  // Back from the list or its confirm steps out (1.1.0 shells ask the page first; older ones leave the app as before).
+  // ☰ stays the shell's. In keyboard test mode (development) Escape is Back.
+  useEffect(() => {
+    const unregister = registerTvRemote({ back: () => pickerRef.current.back(), menu: () => false });
+    const uninstallKeys = installTvTestKeys();
+    return () => {
+      unregister();
+      uninstallKeys();
+    };
   }, []);
+
+  // While the list or confirm is up it takes every arrow and the middle button, before the code boxes or the renew
+  // handler see them.
+  useEffect(() => {
+    if (!picking) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Keyboard test mode's Back (`installTvTestKeys`, a later listener). A shell calls `back()` itself.
+      if (event.key === "Escape") return;
+      if (!pickerRef.current.key(event.key, event.repeat)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [picking]);
 
   // First open: a remembered venue goes straight to its display. `?change=1` (the remote's Menu → Change venue)
   // forgets it and shows this screen.
@@ -229,77 +257,21 @@ export const TvConnectScreen = () => {
     void createPairing();
   }, [createPairing]);
 
+  // The list takes over from the code: close the TV keyboard while it's up, and give the boxes focus back after.
   useEffect(() => {
-    if (view === "connect") boxesRef.current?.focus();
-  }, [view]);
-
-  // Poll only while this screen is visible and the code is unexpired.
-  useEffect(() => {
-    if (view !== "connect" || pairing.state !== "ready") return;
-    let active = true;
-    let timer: number | null = null;
-    const { pollSecret, deadlineMs } = pairing;
-    let inFlight = false;
-
-    const schedule = () => {
-      if (active) timer = window.setTimeout(tick, TV_PAIR_POLL_MS);
-    };
-
-    const tick = async () => {
-      if (!active || inFlight) return;
-      inFlight = true;
-      // At the deadline, read once more even if hidden: a partner may have connected in the last seconds.
-      const pastDeadline = Date.now() >= deadlineMs;
-      try {
-        if (pastDeadline || document.visibilityState === "visible") {
-          const response = await fetch("/api/tv-app/pairings/status", {
-            cache: "no-store",
-            headers: { [TV_PAIR_SECRET_HEADER]: pollSecret },
-          });
-          const json = (await response.json()) as TvPairingStatus | { ok: false };
-          if (!active) return;
-          if (json.ok && json.state === "connected") {
-            goToDisplay(json.venueId);
-            return;
-          }
-          if (json.ok && json.state === "expired") {
-            setPairing({ state: "expired" });
-            return;
-          }
-        }
-      } catch {
-        // A dropped request just waits for the next tick.
-        if (!active) return;
-      } finally {
-        inFlight = false;
-      }
-      if (pastDeadline) {
-        setPairing({ state: "expired" });
-        return;
-      }
-      schedule();
-    };
-
-    timer = window.setTimeout(tick, TV_PAIR_POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState !== "visible" || !active || inFlight) return;
-      if (timer !== null) window.clearTimeout(timer);
-      void tick();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      active = false;
-      if (timer !== null) window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [goToDisplay, pairing, view]);
+    if (view !== "connect") return;
+    if (picking) {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    } else {
+      boxesRef.current?.focus();
+    }
+  }, [picking, view]);
 
   // An expired or failed code renews only on OK / Enter (or a tap), and not before a 429's Retry-After has passed.
   useEffect(() => {
-    if (view !== "connect" || (pairing.state !== "expired" && pairing.state !== "error")) return;
+    if (view !== "connect" || picking || (pairing.state !== "expired" && pairing.state !== "error")) return;
     const renew = () => {
-      if (Date.now() < retryAfterMsRef.current) return;
-      void createPairing();
+      if (canRenew()) void createPairing();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Enter") renew();
@@ -310,7 +282,7 @@ export const TvConnectScreen = () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", renew);
     };
-  }, [createPairing, pairing.state, view]);
+  }, [canRenew, createPairing, pairing.state, picking, view]);
 
   const submitCode = useCallback(
     async (value: string) => {
@@ -376,8 +348,7 @@ export const TvConnectScreen = () => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       event.stopPropagation();
-      const renewable = pairing.state === "expired" || pairing.state === "error";
-      if (renewable && Date.now() >= retryAfterMsRef.current) void createPairing();
+      if (canRenew()) void createPairing();
       else codeRef.current?.focus();
     } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
@@ -391,25 +362,22 @@ export const TvConnectScreen = () => {
   if (view === "connected") {
     return (
       <FitCanvas>
-        <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ gap: 30 }} data-testid="tv-connected">
-          <div
-            className="flex items-center justify-center rounded-full"
-            style={{ width: 220, height: 220, background: "rgba(110,231,183,0.15)", border: `8px solid ${SCREEN_COLORS.emerald300}` }}
-          >
-            <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke={SCREEN_COLORS.emerald300} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </div>
-          <div className="font-black" style={{ fontSize: 110, letterSpacing: "-0.03em" }}>
-            {TV_CONNECT_COPY.connected}
-          </div>
-        </div>
+        <TvConnectedNotice />
+      </FitCanvas>
+    );
+  }
+
+  if (picking) {
+    return (
+      <FitCanvas>
+        <TvVenuePickerView picker={picker} onConnect={goToDisplay} />
       </FitCanvas>
     );
   }
 
   const chars = Array.from({ length: DISPLAY_CODE_LENGTH }, (_, i) => code[i] ?? "");
   const activeBox = focused === "code" ? Math.min(code.length, DISPLAY_CODE_LENGTH - 1) : -1;
+  const hint = codeError ?? (picker.empty ? TV_NEARBY_NONE_COPY : null);
 
   return (
     <FitCanvas>
@@ -439,7 +407,7 @@ export const TvConnectScreen = () => {
               color: "#cbd5e1",
               border: "4px solid rgba(148,163,184,0.45)",
               padding: "12px 44px",
-              ...(focused === "demo" ? { ...FOCUS_RING, color: SCREEN_COLORS.white } : null),
+              ...(focused === "demo" ? { ...SCREEN_FOCUS_RING, color: SCREEN_COLORS.white } : null),
             }}
           >
             Try demo
@@ -447,12 +415,12 @@ export const TvConnectScreen = () => {
         </div>
 
         <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: "minmax(0, 1fr) 150px minmax(0, 1fr)" }}>
-          <div className="flex min-w-0 flex-col items-center" style={optionCardStyle}>
-            <OptionTag>Option 1</OptionTag>
+          <div className="flex min-w-0 flex-col items-center" style={tvOptionCardStyle}>
+            <TvOptionTag>Option 1</TvOptionTag>
             <div className="whitespace-nowrap font-black" style={{ fontSize: 52, letterSpacing: "-0.02em" }}>
               Scan with your phone
             </div>
-            <QrSlot pairing={pairing} />
+            <TvPairingQr pairing={pairing} />
           </div>
 
           <div
@@ -469,8 +437,8 @@ export const TvConnectScreen = () => {
             OR
           </div>
 
-          <div className="flex min-w-0 flex-col items-center" style={optionCardStyle}>
-            <OptionTag>Option 2</OptionTag>
+          <div className="flex min-w-0 flex-col items-center" style={tvOptionCardStyle}>
+            <TvOptionTag>Option 2</TvOptionTag>
             <div className="whitespace-nowrap font-black" style={{ fontSize: 52, letterSpacing: "-0.02em" }}>
               Type your display code
             </div>
@@ -501,7 +469,7 @@ export const TvConnectScreen = () => {
                     fontSize: 98,
                     border: "4px solid rgba(148,163,184,0.45)",
                     background: "rgba(255,255,255,0.05)",
-                    ...(i === activeBox ? FOCUS_RING : null),
+                    ...(i === activeBox ? SCREEN_FOCUS_RING : null),
                   }}
                 >
                   {ch}
@@ -534,8 +502,8 @@ export const TvConnectScreen = () => {
                 className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
               />
             </label>
-            <div className="font-bold" style={{ fontSize: 32, color: codeError ? SCREEN_COLORS.amber300 : "#94a3b8" }} aria-live="polite">
-              {codeError ?? "On your dashboard under Display"}
+            <div className="font-bold" style={{ fontSize: 32, color: hint ? SCREEN_COLORS.amber300 : "#94a3b8" }} aria-live="polite">
+              {hint ?? "On your dashboard under Display"}
             </div>
           </div>
         </div>

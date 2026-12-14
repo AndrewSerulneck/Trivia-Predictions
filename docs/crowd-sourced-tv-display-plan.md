@@ -22,7 +22,8 @@ D16; committed locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHAS
 Decisions D1–D16 below, plus D3a, D3b, D8a from Phase 3.
 **CR1.2 done** (2026-12-14: "Game sounds" shows only where Crowd Sourced is on; its save route has real tests; committed
 locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_CR1.2_HANDOFF.md)).
-Next: Ship.
+**Ship** (2026-12-14: `main` with TV remote control merged in; one PR; [handoff](crowd-sourced-tv-display-plan_PHASE_SHIP_HANDOFF.md)).
+Next: Phase 8, the real-TV rehearsal.
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 

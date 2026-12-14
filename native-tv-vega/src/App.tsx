@@ -4,7 +4,7 @@ import { useKeplerAppStateManager, useKeplerBackHandler, useTVEventHandler } fro
 import { WebView } from "@amazon-devices/webview";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { bridgeScript, createNonce, navigateScript, parseShellMessage } from "./bridge";
+import { askRemoteScript, bridgeScript, createNonce, navigateScript, parseShellMessage } from "./bridge";
 import { APP_VERSION, SITE_HOSTS, START_URL } from "./config";
 import { useKeepAwake } from "./keepAwake";
 import { MainFrameLoad } from "./mainFrameLoad";
@@ -18,6 +18,8 @@ import {
   isStaleAfterBackground,
   isStorableVenueId,
   NETWORK_LOSS_GRACE_MS,
+  REMOTE_ANSWER_TIMEOUT_MS,
+  type RemoteButton,
   retryDelayMs,
   tvUserAgent,
 } from "./policy";
@@ -35,6 +37,8 @@ const PRESS_GUARD_MS = 600;
 type WebViewHandle = React.ElementRef<typeof WebView> & { injectJavaScript: (script: string) => void };
 /** The first load goes through `source`, later ones (a new `id`) through `location.replace`. */
 type Page = { url: string; id: number };
+/** A Back / ☰ press the page is being asked about; `ownAction` runs if it doesn't handle it. */
+type RemoteQuestion = { id: number; timer: ReturnType<typeof setTimeout>; ownAction: () => void };
 
 /**
  * One WebView for the app's life, never a second one: while the first one's renderer is still stopping, Vega can't start
@@ -87,6 +91,8 @@ export const App = () => {
     paused: false,
     pausedAtMs: 0,
     lastPressMs: 0,
+    remoteId: 0,
+    remote: null as RemoteQuestion | null,
     retryTimer: undefined as ReturnType<typeof setTimeout> | undefined,
     lostTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   }).current;
@@ -156,6 +162,37 @@ export const App = () => {
     load(shell.pendingUrl);
   }, [load, pressGuard, shell]);
 
+  const settleRemote = useCallback((id: number, handled: boolean) => {
+    const question = shell.remote;
+    if (!question || question.id !== id) return;
+    stopTimer(question.timer);
+    shell.remote = null;
+    if (!handled) question.ownAction();
+  }, [shell]);
+
+  const cancelRemote = useCallback(() => {
+    stopTimer(shell.remote?.timer);
+    shell.remote = null;
+  }, [shell]);
+
+  /**
+   * The page gets the first say on Back and ☰ (docs/tv-remote-control-plan.md D7). No hooks, `false`, or no answer within
+   * REMOTE_ANSWER_TIMEOUT_MS: the shell's own action, so old and new site versions both work. The page is told the
+   * deadline, so one asked late leaves the press to the shell rather than act as well (F1). One question at a time;
+   * a press while one is open is dropped.
+   */
+  const askPage = useCallback((button: RemoteButton, ownAction: () => void) => {
+    if (shell.remote) return;
+    shell.remoteId += 1;
+    const id = shell.remoteId;
+    const timer = setTimeout(() => {
+      console.warn("[HightopTV] No answer from the page for", button);
+      settleRemote(id, false);
+    }, REMOTE_ANSWER_TIMEOUT_MS);
+    shell.remote = { id, timer, ownAction };
+    webRef.current?.injectJavaScript(askRemoteScript(button, id, Date.now() + REMOTE_ANSWER_TIMEOUT_MS));
+  }, [settleRemote, shell]);
+
   const changeVenue = useCallback(() => {
     showMenu(false);
     // The app's copy first; `?change=1` makes the page forget its localStorage copy too.
@@ -183,6 +220,7 @@ export const App = () => {
       mounted = false;
       stopTimer(shell.retryTimer);
       stopTimer(shell.lostTimer);
+      stopTimer(shell.remote?.timer);
     };
   }, [load, shell]);
 
@@ -213,6 +251,7 @@ export const App = () => {
         shell.pausedAtMs = Date.now();
         stopTimer(shell.retryTimer);
         stopTimer(shell.lostTimer);
+        cancelRemote();
         showMenu(false);
         setActive(false);
         return;
@@ -230,13 +269,11 @@ export const App = () => {
     };
     const subscription = appState.addAppStateListener("change", onChange);
     return () => subscription.remove();
-  }, [appState, load, shell, showMenu, watchForLoss]);
+  }, [appState, cancelRemote, load, shell, showMenu, watchForLoss]);
 
   useEffect(() => {
-    const subscription = backHandler.addEventListener("hardwareBackPress", () => {
-      if (shell.menuOpen) {
-        showMenu(false);
-      } else if (shell.offline || backActionFor(shell.currentUrl) === "exit") {
+    const ownBack = () => {
+      if (shell.offline || backActionFor(shell.currentUrl) === "exit") {
         backHandler.exitApp();
       } else if (shell.historyDepth > 1) {
         shell.load.follow(shell.currentUrl);
@@ -244,15 +281,25 @@ export const App = () => {
       } else {
         load(START_URL);
       }
+    };
+    const subscription = backHandler.addEventListener("hardwareBackPress", () => {
+      // The shell's own screens first; "Can't connect." has no page to ask.
+      if (shell.menuOpen) showMenu(false);
+      else if (shell.offline) backHandler.exitApp();
+      else askPage("back", ownBack);
       return true;
     });
     return () => subscription.remove();
-  }, [backHandler, load, shell, showMenu]);
+  }, [askPage, backHandler, load, shell, showMenu]);
 
   useTVEventHandler((event) => {
     // 1 = released: act once, on the press.
     if (event.eventKeyAction === 1) return;
-    if (event.eventType === "menu") showMenu(!shell.menuOpen);
+    if (event.eventType === "menu") {
+      if (shell.menuOpen) showMenu(false);
+      else if (shell.offline) showMenu(true);
+      else askPage("menu", () => showMenu(true));
+    }
     // A retry loading behind the overlay can take the focus; OK must still press Retry.
     else if (event.eventType === "select" && shell.offline && !shell.menuOpen) retryPressed();
   });
@@ -317,6 +364,8 @@ export const App = () => {
             } else if (message?.type === "location" && allowsPage(message.url, SITE_HOSTS)) {
               shell.currentUrl = message.url;
               shell.historyDepth = message.depth;
+            } else if (message?.type === "remote-answer") {
+              settleRemote(message.id, message.handled);
             }
           }}
         />

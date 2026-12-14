@@ -4,12 +4,24 @@ import { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 // docs/fire-tv-app-plan.md Phase CR1.5 (F7, F8, F9, F11): the Connect screen's poll loop under fake timers.
+// docs/tv-remote-control-plan.md Phase 8 (D22): the nearby list a phone's scan sends, picked with the remote.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const tvApp = vi.hoisted(() => ({
+  remote: null as null | { back: () => boolean; menu: () => boolean },
+  rememberTvVenueId: (() => undefined) as (venueId: string) => void,
+}));
 vi.mock("@/lib/tvApp", () => ({
   readRememberedTvVenueId: () => null,
-  rememberTvVenueId: vi.fn(),
+  rememberTvVenueId: (venueId: string) => tvApp.rememberTvVenueId(venueId),
   forgetTvVenueId: vi.fn(),
+  registerTvRemote: (hooks: { back: () => boolean; menu: () => boolean }) => {
+    tvApp.remote = hooks;
+    return () => {
+      if (tvApp.remote === hooks) tvApp.remote = null;
+    };
+  },
+  installTvTestKeys: () => () => undefined,
 }));
 
 import { TvConnectScreen } from "@/components/venue-screen/TvConnectScreen";
@@ -184,5 +196,102 @@ describe("TvConnectScreen renewing", () => {
     act(() => input.focus());
     act(() => screen.getByText("Try demo").focus());
     expect(document.activeElement).toBe(screen.getByText("Try demo"));
+  });
+});
+
+describe("TvConnectScreen nearby list (remote plan Phase 8)", () => {
+  const remembered: string[] = [];
+  const key = (name: string) =>
+    act(async () => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: name });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  const back = async () => {
+    let handled = false;
+    await act(async () => {
+      handled = tvApp.remote?.back() ?? false;
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    return handled;
+  };
+  const scan = async (venues: Array<{ venueId: string; name: string }>) => {
+    statusReplies = [
+      () => reply({ body: { ok: true, state: "waiting", expiresAt: "x", nearby: { at: "2026-11-25T20:00:01.000Z", venues } } }),
+    ];
+    await advance(TV_PAIR_POLL_MS);
+  };
+  const focusedRow = () => screen.getByTestId("tv-venue-list").querySelector('[data-focused="true"]')?.textContent;
+
+  beforeEach(() => {
+    remembered.length = 0;
+    tvApp.rememberTvVenueId = (venueId) => remembered.push(venueId);
+  });
+
+  it("one venue: the confirm, and Connect remembers it", async () => {
+    await mount();
+    await scan([{ venueId: "venue-2", name: "Murphy's Taproom" }]);
+    expect(screen.getByTestId("tv-venue-confirm").textContent).toContain("Murphy's Taproom?");
+    expect(remembered).toEqual([]);
+    await key("Enter");
+    expect(remembered).toEqual(["venue-2"]);
+    expect(screen.queryByTestId("tv-connected")).not.toBeNull();
+  });
+
+  it("one venue: Back returns to the QR and code with the boxes focused; Back there is the shell's", async () => {
+    await mount();
+    await scan([{ venueId: "venue-2", name: "Murphy's Taproom" }]);
+    expect(await back()).toBe(true);
+    expect(screen.queryByTestId("tv-venue-confirm")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("tv-connect-code-boxes"));
+    expect(await back()).toBe(false);
+    expect(remembered).toEqual([]);
+  });
+
+  it("several: a list; Down, then the middle button asks; Back walks out one step at a time", async () => {
+    await mount();
+    await scan([
+      { venueId: "v1", name: "Bar 1" },
+      { venueId: "v2", name: "Bar 2" },
+      { venueId: "v3", name: "Bar 3" },
+    ]);
+    expect(focusedRow()).toBe("Bar 1");
+    await key("ArrowDown");
+    expect(focusedRow()).toBe("Bar 2");
+    // The press didn't reach the code boxes underneath.
+    expect(screen.queryByTestId("tv-connect-code")).toBeNull();
+    await key("Enter");
+    expect(screen.getByTestId("tv-venue-confirm").textContent).toContain("Bar 2?");
+    expect(await back()).toBe(true);
+    expect(focusedRow()).toBe("Bar 2");
+    expect(await back()).toBe(true);
+    expect(screen.queryByTestId("tv-venue-list")).toBeNull();
+    expect(screen.queryByTestId("tv-connect")).not.toBeNull();
+    expect(remembered).toEqual([]);
+  });
+
+  // Remote plan F4: keyboard test mode's Escape is Back, heard by a later window listener (`installTvTestKeys`).
+  it("Escape passes the list and the confirm, to whoever treats it as Back", async () => {
+    const heard: string[] = [];
+    const listener = (event: KeyboardEvent) => heard.push(event.key);
+    window.addEventListener("keydown", listener);
+    await mount();
+    await scan([
+      { venueId: "v1", name: "Bar 1" },
+      { venueId: "v2", name: "Bar 2" },
+    ]);
+    await key("Escape");
+    await key("Enter");
+    expect(screen.queryByTestId("tv-venue-confirm")).not.toBeNull();
+    await key("Escape");
+    window.removeEventListener("keydown", listener);
+    // The picker still takes Enter; only Escape gets through.
+    expect(heard).toEqual(["Escape", "Escape"]);
+  });
+
+  it("none: 'No venues found nearby' by the code boxes", async () => {
+    await mount();
+    await scan([]);
+    expect(screen.getByTestId("tv-connect").textContent).toContain("No venues found nearby");
+    expect(screen.getByTestId("tv-connect").textContent).not.toContain("On your dashboard under Display");
   });
 });

@@ -15,7 +15,10 @@ import { EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
 const nowMs = Date.parse("2026-07-02T20:00:00.000Z");
 
 function makeState(
-  mode: Exclude<VenueScreenState["mode"], "squares" | "bracket" | "live-trivia-pregame" | "catchphrase" | "crowd-sourced">,
+  mode: Exclude<
+    VenueScreenState["mode"],
+    "squares" | "bracket" | "live-trivia-pregame" | "catchphrase" | "crowd-sourced" | "waiting"
+  >,
 ): VenueScreenState {
   const venue = {
     id: "venue-1",

@@ -1,12 +1,23 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyPage } from "@/lib/domainSplit";
 import { isNativeUserAgent } from "@/lib/nativeApp";
 import { webOnlyPageFor } from "@/lib/nativeLinkOut";
 import { isPlayerRuntimePath, isVenueDisplayPath } from "@/lib/playerRuntimePaths";
 import { isPlayerPromotionPath } from "@/lib/appStorePromotion";
-import { isTvAppUserAgent, TV_APP_UA_TOKEN, tvAppVersion } from "@/lib/tvApp";
+import {
+  compareTvAppVersions,
+  isTvAppUserAgent,
+  registerTvRemote,
+  TV_APP_UA_TOKEN,
+  TV_REMOTE_ANSWER_MARGIN_MS,
+  TV_REMOTE_ANSWER_TIMEOUT_MS,
+  TV_REMOTE_GLOBAL,
+  TV_REMOTE_MIN_VERSION,
+  tvAppHasRemoteHooks,
+  tvAppVersion,
+} from "@/lib/tvApp";
 import { TV_DEMO_STEP_MS, TV_DEMO_STEPS } from "@/lib/tvAppDemo";
 import { TV_PAIR_POLL_MS, TV_PAIR_TTL_MS } from "@/lib/tvConnectShared";
 
@@ -35,13 +46,13 @@ const TV_UA = "Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7633) AppleWebKit/53
 const PHONE_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 HightopChallengeApp/2.0.1 (android)";
 
 describe("the TV app has one reader and is never the phone app", () => {
-  it("only lib/tvApp.ts mentions the TV token or the HightopTV bridge", () => {
+  it("only lib/tvApp.ts mentions the TV token, the HightopTV bridge or the HightopTvRemote hooks", () => {
     const offenders = ["app", "components", "lib"]
       .flatMap(listSourceFiles)
       .filter((file) => file !== path.join("lib", "tvApp.ts"))
       .filter((file) => {
         const source = read(file);
-        return source.includes("HightopChallengeTV") || /\bHightopTV\b/.test(source);
+        return source.includes("HightopChallengeTV") || /\bHightopTV\b/.test(source) || source.includes("HightopTvRemote");
       });
     expect(offenders).toEqual([]);
   });
@@ -57,6 +68,103 @@ describe("the TV app has one reader and is never the phone app", () => {
   it("the phone app's reader never matches the TV app", () => {
     expect(isNativeUserAgent(TV_UA)).toBe(false);
     expect(isNativeUserAgent(PHONE_UA)).toBe(true);
+  });
+});
+
+// docs/tv-remote-control-plan.md D7: shells from 1.1.0 ask the page about Back and ☰ first.
+describe("Back and ☰ go to the page first", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("names one global and one timeout, and the menu waits for a 1.1.0 shell", () => {
+    expect(TV_REMOTE_GLOBAL).toBe("HightopTvRemote");
+    expect(TV_REMOTE_ANSWER_TIMEOUT_MS).toBe(1000);
+    expect(TV_REMOTE_ANSWER_MARGIN_MS).toBe(200);
+    expect(TV_REMOTE_MIN_VERSION).toBe("1.1.0");
+    expect(tvAppHasRemoteHooks(TV_UA)).toBe(false);
+    expect(tvAppHasRemoteHooks(TV_UA.replace("1.0.0", "1.1.0"))).toBe(true);
+    expect(tvAppHasRemoteHooks(TV_UA.replace("1.0.0", "1.10"))).toBe(true);
+    expect(tvAppHasRemoteHooks(TV_UA.replace("1.0.0", "2"))).toBe(true);
+    expect(tvAppHasRemoteHooks(TV_UA.replace("1.0.0", "1.0.9"))).toBe(false);
+    expect(tvAppHasRemoteHooks(PHONE_UA)).toBe(false);
+    expect(tvAppHasRemoteHooks(null)).toBe(false);
+    expect([compareTvAppVersions("1.1", "1.1.0"), Math.sign(compareTvAppVersions("1.0.10", "1.0.9"))]).toEqual([0, 1]);
+  });
+
+  it("registers hooks that answer only true or false, and a cleanup that removes only its own", () => {
+    const win: Record<string, unknown> = {};
+    vi.stubGlobal("window", win);
+    let menuOpen = false;
+    const unregister = registerTvRemote({
+      back: () => (menuOpen ? ((menuOpen = false), true) : false),
+      menu: () => (menuOpen = true),
+    });
+    const hooks = win[TV_REMOTE_GLOBAL] as { back: () => unknown; menu: () => unknown };
+    expect([hooks.back(), hooks.menu(), hooks.back(), hooks.back()]).toEqual([false, true, true, false]);
+    const replaced = registerTvRemote({
+      back: () => {
+        throw new Error("broken");
+      },
+      menu: () => "yes" as unknown as boolean,
+    });
+    const next = win[TV_REMOTE_GLOBAL] as typeof hooks;
+    expect([next.back(), next.menu()]).toEqual([false, false]);
+    unregister();
+    expect(win[TV_REMOTE_GLOBAL]).toBe(next);
+    replaced();
+    expect(TV_REMOTE_GLOBAL in win).toBe(false);
+  });
+
+  // Phase 9.4 (F1): for one press the page acts or the shell does, never both.
+  it("a hook asked at or near the shell's deadline doesn't run and answers false", () => {
+    const win: Record<string, unknown> = {};
+    vi.stubGlobal("window", win);
+    const now = 1_700_000_000_000;
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const ran: string[] = [];
+    registerTvRemote({ back: () => (ran.push("back"), true), menu: () => (ran.push("menu"), true) });
+    const hooks = win[TV_REMOTE_GLOBAL] as { back: (deadline?: unknown) => unknown; menu: (deadline?: unknown) => unknown };
+    // Past the deadline: the shell has already acted.
+    expect(hooks.back(now - 1)).toBe(false);
+    expect(hooks.menu(now)).toBe(false);
+    // Within the margin: the answer could still lose to the shell's timer.
+    expect(hooks.back(now + TV_REMOTE_ANSWER_MARGIN_MS - 1)).toBe(false);
+    expect(ran).toEqual([]);
+    // In time.
+    expect(hooks.back(now + TV_REMOTE_ANSWER_MARGIN_MS)).toBe(true);
+    expect(hooks.menu(now + TV_REMOTE_ANSWER_TIMEOUT_MS)).toBe(true);
+    // No usable deadline (a 1.1.0 shell, keyboard test mode): exactly as before.
+    for (const deadline of [undefined, null, "1", Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(hooks.back(deadline)).toBe(true);
+    }
+    expect(ran).toEqual(["back", "menu", "back", "back", "back", "back", "back"]);
+  });
+
+  it("both shells pass their deadline: now plus the timeout", () => {
+    expect(TV_REMOTE_ANSWER_MARGIN_MS).toBeLessThan(TV_REMOTE_ANSWER_TIMEOUT_MS);
+    const activity = read("native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt");
+    expect(activity).toContain("remoteAskScript(button, System.currentTimeMillis() + REMOTE_ANSWER_TIMEOUT_MS)");
+    const app = read("native-tv-vega/src/App.tsx");
+    expect(app).toContain("askRemoteScript(button, id, Date.now() + REMOTE_ANSWER_TIMEOUT_MS)");
+  });
+
+  it("both shells name the same global and timeout", () => {
+    const kotlin = read("native-tv/app/src/main/java/com/hightopchallenge/tv/TvPolicy.kt");
+    expect(kotlin).toContain(`const val TV_REMOTE_NAME = "${TV_REMOTE_GLOBAL}"`);
+    expect(kotlin).toContain(`const val REMOTE_ANSWER_TIMEOUT_MS = ${TV_REMOTE_ANSWER_TIMEOUT_MS}L`);
+    const activity = read("native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt");
+    expect(activity).toContain("remotePressed(RemoteButton.BACK)");
+    expect(activity).toContain("remotePressed(RemoteButton.MENU)");
+    const vega = read("native-tv-vega/src/policy.ts");
+    expect(vega).toContain(`export const TV_REMOTE_NAME = "${TV_REMOTE_GLOBAL}";`);
+    expect(vega).toContain(`export const REMOTE_ANSWER_TIMEOUT_MS = ${TV_REMOTE_ANSWER_TIMEOUT_MS};`);
+  });
+
+  it("the Fire OS shell that asks the page says it is 1.1.0 or later", () => {
+    const versionName = /versionName = "([^"]+)"/.exec(read("native-tv/app/build.gradle.kts"))?.[1] ?? "";
+    expect(compareTvAppVersions(versionName, TV_REMOTE_MIN_VERSION)).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -115,8 +223,13 @@ describe("tv_device_pairings", () => {
   });
 
   it("the TV polls only while visible and never regenerates a code by itself", () => {
+    // The create-and-poll loop is shared with the display menu's Change venue panel (tv-remote-control Phase 7).
+    const pairing = read("components/venue-screen/useTvPairing.ts");
+    expect(pairing).toMatch(/document\.visibilityState === "visible"/);
+    expect(pairing).not.toMatch(/setInterval/);
+    expect(read("components/venue-screen/TvChangeVenue.tsx")).not.toMatch(/setInterval/);
     const screen = read("components/venue-screen/TvConnectScreen.tsx");
-    expect(screen).toMatch(/document\.visibilityState === "visible"/);
+    expect(screen).toMatch(/useTvPairing\(/);
     // Renews only on OK / Enter (CR1.5, F11), never on any key or on focus.
     expect(screen).toMatch(/window\.addEventListener\("keydown", onKeyDown\)/);
     expect(screen).toMatch(/event\.key === "Enter"/);
@@ -168,7 +281,8 @@ describe("Connect screen copy (D10)", () => {
   it("never auto-focuses the code input; the boxes take focus and OK opens it", () => {
     // F64: tokens, not exact lines. The original Phase 5 bug was `autoFocus` on the input.
     expect(screen).not.toMatch(/autoFocus/);
-    const connectEffect = screen.match(/useEffect\(\(\) => \{\s*if \(view === "connect"\)([^}]*)\}, \[view\]\)/);
+    // Phase 8 (remote plan): the same effect also blurs while the nearby list is up.
+    const connectEffect = screen.match(/useEffect\(\(\) => \{\s*if \(view !== "connect"\) return;([\s\S]*?)\}, \[picking, view\]\)/);
     expect(connectEffect?.[1]).toContain("boxesRef.current?.focus()");
     expect(connectEffect?.[1]).not.toContain("codeRef");
     expect(screen).toContain("ref={boxesRef}");

@@ -140,7 +140,8 @@ details in this field.
 
 ## Vega OS release (testing instructions)
 
-Same as above except the last paragraph (D43). Build 1.0.0 (1), package `com.hightopchallenge.tv`.
+Same as above except the last paragraph (D43). Sent with 1.0.0 (1) on 2026-12-01 and, unchanged, with 1.1.0 (2) on
+2026-12-13 and 1.1.1 (3) on 2026-12-14; package `com.hightopchallenge.tv`.
 Amazon shares listing text across the Fire OS and Vega OS tracks and doesn't say whether testing instructions are per
 track, so this block is true for both: paste it even if the box already holds the Fire OS notes.
 

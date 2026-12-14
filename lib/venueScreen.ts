@@ -16,6 +16,8 @@ import { getSquaresTvPayload } from "@/lib/squaresTvRead";
 import type { BracketTvPayload } from "@/lib/bracketsTv";
 import { getBracketTvPayload } from "@/lib/bracketsTvRead";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { carouselSlidesOf, type TvCarouselSlideId } from "@/lib/tvCarousel";
+import { DEFAULT_TV_VIEW, type TvView, type TvWaitingGame } from "@/lib/tvView";
 import { EMPTY_CAROUSEL, getVenueScreenCarousel, type VenueScreenCarouselData } from "@/lib/venueScreenCarousel";
 import {
   getVenueScreenPollIntervalMs,
@@ -50,7 +52,19 @@ export type VenueScreenVenue = {
   screenSound?: true;
 };
 
-export type VenueScreenState =
+/**
+ * What a TV set to one screen needs to prompt for the others (docs/tv-remote-control-plan.md Phase 4 step 4): the next
+ * Live Trivia game (reminders at 60 / 30 minutes, D4) and whether Category Blitz or Catchphrase is in play (pop-ups, D5).
+ * On every response, built from reads the engine already does.
+ */
+export type VenueScreenUpcoming = {
+  /** The next scheduled game, while it is still ahead; null during a game or when none is scheduled. */
+  liveTrivia: { gameId: string; startsAt: string; title: string } | null;
+  categoryBlitzLive: boolean;
+  catchphraseLive: boolean;
+};
+
+export type VenueScreenState = (
   | {
       ok: true;
       mode: "live-trivia";
@@ -177,9 +191,32 @@ export type VenueScreenState =
         // No Category Blitz here: the display shows Category Blitz only while
         // someone is playing a round (Andrew, 2026-11-14), never as "Next up".
         sponsorSlots: VenueScreenSponsorSlot[];
+        /**
+         * Set only when the TV picked this slide's screen (`view`, D1): the TV holds this one slide instead of
+         * rotating. Absent on Auto.
+         */
+        heldSlide?: TvCarouselSlideId;
       } & VenueScreenCarouselData;
       updatedAt: number;
-    };
+    }
+  | {
+      // A TV set to Category Blitz or Catchphrase while nothing is in play (D18): the game's name and how to start it.
+      ok: true;
+      mode: "waiting";
+      venue: VenueScreenVenue;
+      liveTrivia: null;
+      categoryBlitz: null;
+      idle: null;
+      waiting: { game: TvWaitingGame };
+      updatedAt: number;
+    }
+) & {
+  /** Always set by selectVenueScreenState (every state API answer); optional only so demo and test fixtures can omit it. */
+  upcoming?: VenueScreenUpcoming;
+};
+
+/** A state before `upcoming` is attached (selectVenueScreenState adds it last). */
+type VenueScreenStateCore = VenueScreenState extends infer S ? (S extends unknown ? Omit<S, "upcoming"> : never) : never;
 
 export type VenueScreenPregame = {
   /** `${scheduleId}:${occurrenceDate}`, the same identity the live mode carries. */
@@ -204,6 +241,8 @@ export type VenueScreenCategoryBlitzInput = {
 
 export type VenueScreenSelectionInput = {
   venue: VenueScreenVenue;
+  /** The screen this TV picked (D1); absent = Auto, today's rotation. */
+  view?: TvView;
   liveTrivia: LiveShowdownState;
   categoryBlitz: VenueScreenCategoryBlitzInput;
   idle?: {
@@ -220,6 +259,8 @@ export type VenueScreenSelectionInput = {
    * a lobby ranks lower, D8 of docs/crowd-sourced-tv-display-plan.md).
    */
   crowdSourced?: CrowdSourcedTv | null;
+  /** Catchphrase's switch; defaults to isCatchphraseEnabled() (tests set it). Off: a Catchphrase TV falls back to Auto. */
+  catchphraseEnabled?: boolean;
   /** The room as the TV sees it; null when Catchphrase is off or wasn't read. Shown only while `live`. */
   catchphrase?: CatchphrasePublicState | null;
   /** Present only when Squares should replace the idle screen (see getSquaresTvPayload). */
@@ -558,24 +599,215 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
   return state.live ? state : null;
 };
 
-// Display precedence (one place only): Live Trivia active, incl. final standings >
-// pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game, its result included) >
-// Category Blitz (only while someone is playing) > Catchphrase (only while a match is in play) >
-// pre-game 60 → 15 minutes > Squares > March Madness > idle
-// (docs/fire-tv-app-plan.md D13/D14; docs/crowd-sourced-plan.md D121; docs/catchphrase-plan.md D9;
-// docs/crowd-sourced-tv-display-plan.md Phase 0).
-// A Crowd Sourced lobby forming ranks lower: below any game in play, above the pre-game's 60 → 15 minutes
-// (docs/crowd-sourced-tv-display-plan.md D8).
-// With Squares and March Madness still off (D21; today) that is: Live Trivia > pre-game's last 15 minutes >
-// Crowd Sourced > Category Blitz > Catchphrase > Crowd Sourced lobby > pre-game hour > idle.
+// Display precedence (one place only). Auto (a TV that never picked a screen, D3): Live Trivia active, incl. final
+// standings > pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game, its result
+// included; docs/crowd-sourced-plan.md D121) > Category Blitz (only while someone is playing) > Catchphrase (only while a
+// match is in play) > Crowd Sourced lobby forming
+// (docs/crowd-sourced-tv-display-plan.md D8) > pre-game 60 → 15 minutes > Squares > March Madness > idle (docs/fire-tv-app-plan.md D13/D14;
+// docs/catchphrase-plan.md D9). With Squares and March Madness still off (D21, D44; today) that is: Live Trivia >
+// pre-game's last 15 minutes > Crowd Sourced > Category Blitz > Catchphrase > Crowd Sourced lobby > pre-game hour > idle.
+//
+// A TV that picked a screen (`view`, docs/tv-remote-control-plan.md D1, D4, D11, D18): Live Trivia active (incl. final
+// standings) > pre-game's last 15 minutes > the picked screen. The Live Trivia screen keeps the whole pre-game hour and
+// otherwise holds the "Next Live Trivia" slide; Pick 'Em, Leaderboard and Prizes hold their carousel slide; Category
+// Blitz and Catchphrase show their game while it's in play and a waiting screen otherwise. A held slide with nothing to
+// show falls back to Auto, and so does a game whose switch is off. After the final standings the picked screen returns
+// by itself: the view is sent with every poll.
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
-  const { venue, liveTrivia, updatedAt } = input;
-  const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
+  const core = selectScreen(input, false);
+  return { ...core, upcoming: upcomingOf(input) } as VenueScreenState;
+}
+
+/**
+ * Whether this TV's screen will be the idle payload (carousel data, sponsors) before those reads happen: the picked
+ * screen is assumed to have something to show, so its slide data gets read. The same rules as
+ * selectVenueScreenState, so precedence stays in one place.
+ */
+export const venueScreenWillBeIdle = (input: VenueScreenSelectionInput): boolean => {
+  return selectScreen(input, true).mode === "idle";
+}
+
+/** Category Blitz as the TV sees it: switched off (D44), it is never in play. */
+const categoryBlitzInPlay = (input: VenueScreenSelectionInput): VenueScreenCategoryBlitzInput => {
   const categoryBlitzEnabled = input.categoryBlitzEnabled ?? VENUE_SCREEN_CATEGORY_BLITZ_ENABLED;
-  const categoryBlitz: VenueScreenCategoryBlitzInput = categoryBlitzEnabled
+  return categoryBlitzEnabled
     ? input.categoryBlitz
     : { session: null, round: null, leaderboard: null, nextRoundStartsAt: null };
-  const catchphrase = input.catchphrase?.live ? input.catchphrase : null;
+};
+
+const catchphraseInPlay = (input: VenueScreenSelectionInput): CatchphrasePublicState | null =>
+  input.catchphrase?.live ? input.catchphrase : null;
+
+/** A scheduled Live Trivia game still ahead (the carousel's "Next Live Trivia" rule, TvCarousel). */
+const nextLiveTriviaAhead = (liveTrivia: LiveShowdownState, nowMs: number) => {
+  if (liveTrivia.isGameActive || !liveTrivia.nextSchedule) return null;
+  const startMs = Date.parse(liveTrivia.nextSchedule.startTime);
+  return Number.isFinite(startMs) && startMs > nowMs ? { schedule: liveTrivia.nextSchedule, startMs } : null;
+};
+
+const upcomingOf = (input: VenueScreenSelectionInput): VenueScreenUpcoming => {
+  const next = nextLiveTriviaAhead(input.liveTrivia, input.updatedAt);
+  return {
+    liveTrivia: next
+      ? {
+          gameId: `${next.schedule.id}:${next.schedule.occurrenceDate}`,
+          startsAt: new Date(next.startMs).toISOString(),
+          title: next.schedule.title,
+        }
+      : null,
+    categoryBlitzLive: Boolean(categoryBlitzInPlay(input).session),
+    catchphraseLive: catchphraseInPlay(input) !== null,
+  };
+};
+
+/** The carousel slide each picked screen holds. */
+const HELD_SLIDE: Partial<Record<TvView, TvCarouselSlideId>> = {
+  "live-trivia": "next",
+  pickem: "pick-em",
+  leaderboard: "all-time",
+  prizes: "prizes",
+};
+
+const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolean): VenueScreenStateCore => {
+  const view = input.view ?? DEFAULT_TV_VIEW;
+  if (view === "auto") return selectAutoScreen(input);
+  const { venue, liveTrivia, updatedAt } = input;
+
+  // D4: a live game, its final standings and the pre-game's last 15 minutes win on every screen.
+  if (liveTrivia.isGameActive) return selectAutoScreen(input);
+  const pregame = getLiveTriviaPregame(liveTrivia, updatedAt);
+  if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
+    return pregameScreen(venue, pregame, updatedAt);
+  }
+
+  if (view === "live-trivia" && pregame) return pregameScreen(venue, pregame, updatedAt);
+
+  if (view === "category-blitz" || view === "catchphrase") {
+    const enabled =
+      view === "category-blitz"
+        ? (input.categoryBlitzEnabled ?? VENUE_SCREEN_CATEGORY_BLITZ_ENABLED)
+        : (input.catchphraseEnabled ?? isCatchphraseEnabled());
+    if (!enabled) return selectAutoScreen(input);
+    const categoryBlitz = categoryBlitzInPlay(input);
+    const catchphrase = catchphraseInPlay(input);
+    if (view === "category-blitz" && categoryBlitz.session) return categoryBlitzScreen(venue, categoryBlitz, updatedAt);
+    if (view === "catchphrase" && catchphrase) return catchphraseScreen(venue, catchphrase, updatedAt);
+    // D18: never Auto while the game is on but nobody is playing.
+    return {
+      ok: true,
+      mode: "waiting",
+      venue,
+      liveTrivia: null,
+      categoryBlitz: null,
+      idle: null,
+      waiting: { game: view },
+      updatedAt,
+    };
+  }
+
+  const held = HELD_SLIDE[view];
+  if (!held) return selectAutoScreen(input);
+  // "Next Live Trivia" needs no read to know; the other slides' data is assumed present only by the probe.
+  const nextAhead = nextLiveTriviaAhead(liveTrivia, updatedAt) !== null;
+  const hasSomething =
+    held === "next"
+      ? nextAhead
+      : assumeHeldSlides || carouselSlidesOf(input.idle?.carousel ?? EMPTY_CAROUSEL, nextAhead).includes(held);
+  // D11: nothing to show on the picked slide → Auto until there is.
+  return hasSomething ? idleScreen(input, held) : selectAutoScreen(input);
+}
+
+const pregameScreen = (venue: VenueScreenVenue, pregame: VenueScreenPregame, updatedAt: number): VenueScreenStateCore => ({
+  ok: true,
+  mode: "live-trivia-pregame",
+  venue,
+  liveTrivia: null,
+  categoryBlitz: null,
+  idle: null,
+  pregame,
+  updatedAt,
+});
+
+const categoryBlitzScreen = (
+  venue: VenueScreenVenue,
+  categoryBlitz: VenueScreenCategoryBlitzInput,
+  updatedAt: number,
+): VenueScreenStateCore => {
+  const round = categoryBlitz.round;
+  const roundIsActive = round?.status === "active" && secondsUntil(round.endsAt, updatedAt) > 0;
+  const phase = roundIsActive ? "round" : round?.status === "complete" ? "results" : "intermission";
+
+  return {
+    ok: true,
+    mode: "category-blitz",
+    venue,
+    liveTrivia: null,
+    categoryBlitz: {
+      phase,
+      roundId: round?.id ?? null,
+      letter: round?.letter ?? null,
+      categories: round?.categories ?? [],
+      // During a round, count down to its end; during results/intermission,
+      // count down to when the NEXT round starts (previously hardcoded 0, so
+      // the "next letter in" display was stuck at 0s).
+      secondsRemaining: roundIsActive
+        ? secondsUntil(round?.endsAt, updatedAt)
+        : secondsUntil(categoryBlitz.nextRoundStartsAt, updatedAt),
+      leaderboard: categoryBlitz.leaderboard,
+    },
+    idle: null,
+    updatedAt,
+  };
+};
+
+const catchphraseScreen = (
+  venue: VenueScreenVenue,
+  catchphrase: CatchphrasePublicState,
+  updatedAt: number,
+): VenueScreenStateCore => ({
+  ok: true,
+  mode: "catchphrase",
+  venue,
+  liveTrivia: null,
+  categoryBlitz: null,
+  idle: null,
+  catchphrase,
+  updatedAt,
+});
+
+const idleScreen = (input: VenueScreenSelectionInput, heldSlide?: TvCarouselSlideId): VenueScreenStateCore => {
+  const { venue, liveTrivia, updatedAt } = input;
+  // Idle never shows during a game; the guard only narrows the engine's union.
+  const next = liveTrivia.isGameActive ? null : liveTrivia.nextSchedule;
+  return {
+    ok: true,
+    mode: "idle",
+    venue,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: {
+      nextLiveTrivia: next
+        ? {
+            startsAt: next.startTime,
+            title: next.title,
+            firstRoundCategory: next.firstRoundCategory ?? null,
+            recurringDays: next.recurringDays,
+          }
+        : null,
+      sponsorSlots: input.idle?.sponsorSlots ?? [],
+      ...(input.idle?.carousel ?? EMPTY_CAROUSEL),
+      ...(heldSlide ? { heldSlide } : {}),
+    },
+    updatedAt,
+  };
+};
+
+/** Auto: today's rotation, unchanged (pinned byte for byte by tests/fixtures/venue-screen/auto-golden.json). */
+const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCore => {
+  const { venue, liveTrivia, updatedAt } = input;
+  const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
+  const categoryBlitz = categoryBlitzInPlay(input);
+  const catchphrase = catchphraseInPlay(input);
 
   if (liveTrivia.isGameActive) {
     const leaderboard = liveTrivia.leaderboard ? toLeaderboard(liveTrivia.leaderboard) : null;
@@ -632,21 +864,11 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
   }
 
   const pregame = getLiveTriviaPregame(liveTrivia, updatedAt);
-  const pregameState = (value: VenueScreenPregame): VenueScreenState => ({
-    ok: true,
-    mode: "live-trivia-pregame",
-    venue,
-    liveTrivia: null,
-    categoryBlitz: null,
-    idle: null,
-    pregame: value,
-    updatedAt,
-  });
   // The last 15 minutes beat everything but a live game.
   if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
-    return pregameState(pregame);
+    return pregameScreen(venue, pregame, updatedAt);
   }
-  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenState => ({
+  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenStateCore => ({
     ok: true,
     mode: "crowd-sourced",
     venue,
@@ -664,54 +886,17 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
   // 60 → 15 minutes out: a Category Blitz round or Catchphrase match people are already playing keeps the screen
   // (D14; Catchphrase D9), and so does a Crowd Sourced lobby (D8).
   if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {
-    return pregameState(pregame);
+    return pregameScreen(venue, pregame, updatedAt);
   }
 
-  if (categoryBlitz.session) {
-    const round = categoryBlitz.round;
-    const roundIsActive = round?.status === "active" && secondsUntil(round.endsAt, updatedAt) > 0;
-    const phase = roundIsActive ? "round" : round?.status === "complete" ? "results" : "intermission";
+  if (categoryBlitz.session) return categoryBlitzScreen(venue, categoryBlitz, updatedAt);
 
-    return {
-      ok: true,
-      mode: "category-blitz",
-      venue,
-      liveTrivia: null,
-      categoryBlitz: {
-        phase,
-        roundId: round?.id ?? null,
-        letter: round?.letter ?? null,
-        categories: round?.categories ?? [],
-        // During a round, count down to its end; during results/intermission,
-        // count down to when the NEXT round starts (previously hardcoded 0, so
-        // the "next letter in" display was stuck at 0s).
-        secondsRemaining: roundIsActive
-          ? secondsUntil(round?.endsAt, updatedAt)
-          : secondsUntil(categoryBlitz.nextRoundStartsAt, updatedAt),
-        leaderboard: categoryBlitz.leaderboard,
-      },
-      idle: null,
-      updatedAt,
-    };
-  }
-
-  if (catchphrase) {
-    return {
-      ok: true,
-      mode: "catchphrase",
-      venue,
-      liveTrivia: null,
-      categoryBlitz: null,
-      idle: null,
-      catchphrase,
-      updatedAt,
-    };
-  }
+  if (catchphrase) return catchphraseScreen(venue, catchphrase, updatedAt);
 
   // A lobby never takes the screen from a game in play (D8).
   if (crowdLobby) return crowdSourcedState(crowdLobby);
 
-  if (pregame) return pregameState(pregame);
+  if (pregame) return pregameScreen(venue, pregame, updatedAt);
 
   if (reservedGamesEnabled && input.squares) {
     return {
@@ -739,31 +924,13 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
     };
   }
 
-  return {
-    ok: true,
-    mode: "idle",
-    venue,
-    liveTrivia: null,
-    categoryBlitz: null,
-    idle: {
-      nextLiveTrivia: liveTrivia.nextSchedule
-        ? {
-            startsAt: liveTrivia.nextSchedule.startTime,
-            title: liveTrivia.nextSchedule.title,
-            firstRoundCategory: liveTrivia.nextSchedule.firstRoundCategory ?? null,
-            recurringDays: liveTrivia.nextSchedule.recurringDays,
-          }
-        : null,
-      sponsorSlots: input.idle?.sponsorSlots ?? [],
-      ...(input.idle?.carousel ?? EMPTY_CAROUSEL),
-    },
-    updatedAt,
-  };
+  return idleScreen(input);
 }
 
 export async function getVenueScreenState(
   venueId: string,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  view: TvView = DEFAULT_TV_VIEW,
 ): Promise<VenueScreenState | null> {
   const safeVenueId = String(venueId ?? "").trim();
   if (!safeVenueId) return null;
@@ -774,6 +941,7 @@ export async function getVenueScreenState(
   const now = new Date(nowMs);
   const reservedGamesEnabled = VENUE_SCREEN_RESERVED_GAMES_ENABLED;
   const categoryBlitzEnabled = VENUE_SCREEN_CATEGORY_BLITZ_ENABLED;
+  const catchphraseEnabled = isCatchphraseEnabled();
   const noCategoryBlitz: VenueScreenCategoryBlitzInput = {
     session: null,
     round: null,
@@ -783,7 +951,7 @@ export async function getVenueScreenState(
   const liveTriviaRead = getLiveShowdownState(nowMs, safeVenueId, "");
   // Catchphrase is peeked only when its switch is on and it could win the screen (not during a Live Trivia game or
   // the pre-game's last 15 minutes), so a 1 s Live Trivia poll never pays for it. It never fails the screen.
-  const catchphraseRead: Promise<CatchphrasePublicState | null> = isCatchphraseEnabled()
+  const catchphraseRead: Promise<CatchphrasePublicState | null> = catchphraseEnabled
     ? liveTriviaRead
         .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? getCatchphraseScreenInput(safeVenueId) : null))
         .catch(() => null)
@@ -808,15 +976,24 @@ export async function getVenueScreenState(
     return null;
   }
 
+  const selection: VenueScreenSelectionInput = {
+    venue: toScreenVenue(venue, screenConfig.branding),
+    view,
+    liveTrivia,
+    categoryBlitz,
+    catchphrase,
+    crowdSourced,
+    categoryBlitzEnabled,
+    reservedGamesEnabled,
+    catchphraseEnabled,
+    updatedAt: nowMs,
+  };
   // Squares, March Madness and the carousel replace only the idle screen, so they are read only when nothing
-  // else is on (Squares and March Madness are zero I/O outside their seasons, and off at launch: D21).
-  const wouldBeIdle =
-    !liveTrivia.isGameActive &&
-    !getLiveTriviaPregame(liveTrivia, nowMs) &&
-    !categoryBlitz.session &&
-    !catchphrase?.live &&
-    !crowdSourced;
-  const [sponsorSlots, squares, bracket, carouselRead] = await Promise.all([
+  // else is on (Squares and March Madness are zero I/O outside their seasons, and off at launch: D21). Auto: idle
+  // only when no game is on. A TV that picked Pick 'Em, Leaderboard or Prizes reads them whenever its slide could
+  // be up (docs/tv-remote-control-plan.md Phase 4), the same reads an Auto TV makes when idle.
+  const wouldBeIdle = venueScreenWillBeIdle(selection);
+  const [sponsorSlots, squares, bracket, carousel] = await Promise.all([
     screenConfig.screenSponsorRotationEnabled
       ? getActiveVenueScreenSponsors(safeVenueId, nowMs)
       : Promise.resolve<VenueScreenSponsorSlot[]>([]),
@@ -824,20 +1001,11 @@ export async function getVenueScreenState(
     wouldBeIdle && reservedGamesEnabled ? getBracketTvPayload(safeVenueId, nowMs) : Promise.resolve(null),
     wouldBeIdle ? getVenueScreenCarousel(safeVenueId, nowMs) : Promise.resolve(EMPTY_CAROUSEL),
   ]);
-  const carousel: VenueScreenCarouselData = crowdSourcedHere ? { ...carouselRead, crowdSourced: true } : carouselRead;
-
   return selectVenueScreenState({
-    venue: toScreenVenue(venue, screenConfig.branding),
-    liveTrivia,
-    categoryBlitz,
-    idle: { sponsorSlots, carousel },
-    crowdSourced,
-    catchphrase,
+    ...selection,
+    idle: { sponsorSlots, carousel: crowdSourcedHere ? { ...carousel, crowdSourced: true } : carousel },
     squares,
     bracket,
-    categoryBlitzEnabled,
-    reservedGamesEnabled,
-    updatedAt: nowMs,
   });
 }
 

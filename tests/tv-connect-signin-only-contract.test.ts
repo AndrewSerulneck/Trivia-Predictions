@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, type ReactElement } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { OWNER_AUTH_NO_SESSION, OWNER_AUTH_NO_VENUE } from "@/lib/ownerAuthCodes";
 import { signupEntryPath } from "@/lib/selfServeSignup";
 import { isTvConnectReturn } from "@/lib/tvConnectShared";
 
 // docs/fire-tv-app-plan.md Phase AZ1 (D40). Amazon rejected the TV app because the Connect QR's sign-in page led to
 // paid partner signup. Every page reached from that QR ("TV mode": `?next=` returns to /owner/display/connect) offers
 // sign-in, password reset and Connect only. No signup, pricing, billing or home link, and a signed-in partner with no
-// venue is told so instead of being sent to signup. The normal sign-in page is unchanged.
+// venue is told so instead of being sent to signup. The normal sign-in page is unchanged. Since the remote plan's
+// Phase 8 the Connect page itself has no sign-in at all (below); the sign-in pages' TV mode stays for old links.
 // createElement, not JSX (*.test.ts glob).
 
 const replace = vi.fn();
@@ -116,35 +116,115 @@ describe("TV mode sign-in pages (Connect QR) offer sign-in only", () => {
     const targets = [...push.mock.calls, ...replace.mock.calls].map(([href]) => String(href));
     expect(targets).toEqual([`/owner/login?next=${ENCODED_RETURN}`]);
   });
+});
 
-  it("connect page, signed in with no venue: says so and never sends the phone to signup", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "Unauthorized", code: OWNER_AUTH_NO_VENUE }, 401)));
+// docs/tv-remote-control-plan.md Phase 8 (D22, D25): the Connect page asks no one to sign in. It sends the phone's
+// location for the TV's nearby list and says what to do on the TV. Still nothing that leads to signup, pricing, billing
+// or a home page (AZ1): no links at all.
+describe("the Connect page (any phone, no sign-in)", () => {
+  type Geo = { getCurrentPosition: (ok: PositionCallback, fail: PositionErrorCallback) => void };
+  const setGeolocation = (geo: Geo | undefined) =>
+    Object.defineProperty(window.navigator, "geolocation", { configurable: true, value: geo });
+  const located: Geo = {
+    getCurrentPosition: (ok) => ok({ coords: { latitude: 40.7128, longitude: -74.006 } } as GeolocationPosition),
+  };
+  const refused: Geo = {
+    getCurrentPosition: (_ok, fail) => fail({ code: 1, message: "denied" } as GeolocationPositionError),
+  };
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+  const answer = (body: unknown, status = 200) => {
+    fetchMock = vi.fn(async () => json(body, status));
+    vi.stubGlobal("fetch", fetchMock);
+  };
+  const posted = () =>
+    fetchMock.mock.calls.map(([url, init]) => ({ url: String(url), body: JSON.parse(String((init as RequestInit)?.body ?? "{}")) }));
+  const open = async (url = CONNECT_RETURN) => {
     await act(async () => {
-      await openPage(ConnectPage, CONNECT_RETURN);
+      await openPage(ConnectPage, url);
     });
+  };
+  const result = () => screen.getByTestId("tv-connect-result").textContent;
+  const noWayOut = () => {
+    expect(hrefs()).toEqual([]);
+    expect(screen.queryByText(/sign in|create an account|subscription|billing|pricing/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /home|back|open menu|venue display/i })).toBeNull();
+    expect([...replace.mock.calls, ...push.mock.calls]).toEqual([]);
+  };
 
-    await waitFor(() => expect(screen.getByText("No venue found for this account.")).toBeTruthy());
-    const targets = replace.mock.calls.map(([href]) => String(href));
-    expect(targets.filter(FORBIDDEN)).toEqual([]);
-    expect(targets.some((href) => href.startsWith("/owner/signup") || href.startsWith("/owner/register"))).toBe(false);
+  beforeEach(() => {
+    replace.mockClear();
+    push.mockClear();
   });
 
-  it("connect page, signed out: goes to sign-in and comes back with the code", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ error: "Unauthorized", code: OWNER_AUTH_NO_SESSION }, 401)));
-    await act(async () => {
-      await openPage(ConnectPage, CONNECT_RETURN);
-    });
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/owner/login?next=${ENCODED_RETURN}`));
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    setGeolocation(undefined);
+    window.history.replaceState(null, "", "/");
   });
 
-  it("connect page, signed in: no back link to the dashboard and no partner menu", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ ok: true, venues: [{ id: "v1", name: "The Taproom" }] })));
+  it("signed out, sends the location for this code and says to pick on the TV", async () => {
+    setGeolocation(located);
+    answer({ ok: true, count: 1 });
+    await open();
+    await waitFor(() => expect(result()).toBe("Pick your venue on the TV."));
+    expect(posted()).toEqual([
+      { url: "/api/tv-app/pairings/nearby", body: { code: "ABCDEF", latitude: 40.7128, longitude: -74.006 } },
+    ]);
+    noWayOut();
+  });
+
+  it("location refused: tells the TV anyway (no venues) and says to type the code", async () => {
+    setGeolocation(refused);
+    answer({ ok: true, count: 0 });
+    await open();
+    await waitFor(() => expect(result()).toBe("Type your code on the TV."));
+    expect(posted()).toEqual([{ url: "/api/tv-app/pairings/nearby", body: { code: "ABCDEF" } }]);
+    noWayOut();
+  });
+
+  it("no venue found nearby: says to type the code", async () => {
+    setGeolocation(located);
+    answer({ ok: true, count: 0 });
+    await open();
+    await waitFor(() => expect(result()).toBe("Type your code on the TV."));
+  });
+
+  it("an expired code, or no code: says to scan again", async () => {
+    setGeolocation(located);
+    answer({ ok: false, code: "expired", error: "Scan the TV again." }, 410);
+    await open();
+    await waitFor(() => expect(result()).toBe("Scan the TV again."));
+    cleanup();
+    answer({ ok: true, count: 1 });
+    await open("/owner/display/connect");
+    await waitFor(() => expect(result()).toBe("Scan the TV again."));
+    expect(fetchMock).not.toHaveBeenCalled();
+    noWayOut();
+  });
+
+  // Remote plan CR (F3): the scan limit lasts up to an hour, so Try again can't help.
+  it("a rate-limited scan says to type the code, with no Try again", async () => {
+    setGeolocation(located);
+    answer({ ok: false, code: "rate_limited", error: "Try again in a minute." }, 429);
+    await open();
+    await waitFor(() => expect(result()).toBe("Type your code on the TV."));
+    expect(screen.queryByTestId("tv-connect-retry")).toBeNull();
+    noWayOut();
+  });
+
+  it("a failure offers Try again, which sends once more", async () => {
+    setGeolocation(located);
+    answer({ ok: false, code: "unavailable", error: "x" }, 503);
+    await open();
+    await waitFor(() => expect(result()).toBe("Something went wrong."));
+    noWayOut();
+    fetchMock.mockImplementation(async () => json({ ok: true, count: 2 }));
     await act(async () => {
-      await openPage(ConnectPage, CONNECT_RETURN);
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     });
-    await waitFor(() => expect(screen.getByText("The Taproom")).toBeTruthy());
-    expect(hrefs().filter(FORBIDDEN)).toEqual([]);
-    expect(screen.queryByRole("button", { name: /venue display|back|open menu/i })).toBeNull();
-    expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
+    await waitFor(() => expect(result()).toBe("Pick your venue on the TV."));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
