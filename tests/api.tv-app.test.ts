@@ -9,12 +9,12 @@ const mocks = vi.hoisted(() => ({
   createTvPairing: vi.fn(),
   readTvPairingStatus: vi.fn(),
   claimTvPairing: vi.fn(),
-  findVenueIdByDisplayCode: vi.fn(),
+  findVenueByDisplayCode: vi.fn(),
 }));
 
 vi.mock("@/lib/rateLimit", () => ({ rateLimit: mocks.rateLimit }));
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: mocks.requireOwnerAuth }));
-vi.mock("@/lib/displayCodeLookup", () => ({ findVenueIdByDisplayCode: mocks.findVenueIdByDisplayCode }));
+vi.mock("@/lib/displayCodeLookup", () => ({ findVenueByDisplayCode: mocks.findVenueByDisplayCode }));
 vi.mock("@/lib/tvConnect", async () => {
   const actual = await vi.importActual<typeof import("@/lib/tvConnect")>("@/lib/tvConnect");
   return {
@@ -79,22 +79,23 @@ describe("POST /api/tv-app/display-code", () => {
   const call = (body: unknown) =>
     displayCodeRoute(new Request("https://x/api/tv-app/display-code", { method: "POST", body: JSON.stringify(body) }));
 
-  it("answers the venue id only", async () => {
-    mocks.findVenueIdByDisplayCode.mockResolvedValue("venue-9");
+  // docs/tv-remote-control-plan.md Phase 7: plus the name its public display already shows, for "Connect to <name>?".
+  it("answers the venue id and its display name, nothing more", async () => {
+    mocks.findVenueByDisplayCode.mockResolvedValue({ id: "venue-9", name: "Murphy's Taproom" });
     const res = await call({ code: "k7m2" });
-    expect(await res.json()).toEqual({ ok: true, venueId: "venue-9" });
-    expect(mocks.findVenueIdByDisplayCode).toHaveBeenCalledWith("K7M2");
+    expect(await res.json()).toEqual({ ok: true, venueId: "venue-9", venueName: "Murphy's Taproom" });
+    expect(mocks.findVenueByDisplayCode).toHaveBeenCalledWith("K7M2");
     expect(mocks.rateLimit).toHaveBeenCalledWith(expect.any(Request), "tvDisplayCode");
   });
 
   it("reads O as 0 before the lookup", async () => {
-    mocks.findVenueIdByDisplayCode.mockResolvedValue("venue-9");
+    mocks.findVenueByDisplayCode.mockResolvedValue({ id: "venue-9", name: "Murphy's Taproom" });
     await call({ code: "KOM2" });
-    expect(mocks.findVenueIdByDisplayCode).toHaveBeenCalledWith("K0M2");
+    expect(mocks.findVenueByDisplayCode).toHaveBeenCalledWith("K0M2");
   });
 
   it("404s an unknown code", async () => {
-    mocks.findVenueIdByDisplayCode.mockResolvedValue(null);
+    mocks.findVenueByDisplayCode.mockResolvedValue(null);
     const res = await call({ code: "ZZZZ" });
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ ok: false, error: "Code not found." });
@@ -106,14 +107,14 @@ describe("POST /api/tv-app/display-code", () => {
       expect(res.status).toBe(400);
     }
     expect(mocks.rateLimit).not.toHaveBeenCalled();
-    expect(mocks.findVenueIdByDisplayCode).not.toHaveBeenCalled();
+    expect(mocks.findVenueByDisplayCode).not.toHaveBeenCalled();
   });
 
   it("429s over the limit before the lookup", async () => {
     mocks.rateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
     const res = await call({ code: "K7M2" });
     expect(res.status).toBe(429);
-    expect(mocks.findVenueIdByDisplayCode).not.toHaveBeenCalled();
+    expect(mocks.findVenueByDisplayCode).not.toHaveBeenCalled();
   });
 });
 

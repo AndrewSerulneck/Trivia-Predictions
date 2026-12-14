@@ -7,9 +7,10 @@ approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the
 `upcoming`, and draws the Category Blitz / Catchphrase waiting screen. **Phase 5 done (2026-12-13):** the menu, the
 screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
 **Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
-15-minute title card. Next: Phase 7 (change venue) and Phase 8 (sales, can run in parallel). Branch:
+15-minute title card. **Phase 7 done (2026-12-14):** Change venue is a panel on the display (QR or typed code with
+"Connect to <name>?"); the TV keeps its venue until one is confirmed. Next: Phase 8 (sales nearby list). Branch:
 `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
-`docs/tv-remote-control-plan_PHASE_6_HANDOFF.md`.
+`docs/tv-remote-control-plan_PHASE_7_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -77,7 +78,7 @@ releases of the TV app happen automatically (Phase 3).
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param, waiting screen (D18) | Agent | Opus 5.5 / high | Shared display engine and cache keys | Done 2026-12-13 |
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
-| 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Can run now |
+| 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Done 2026-12-14 |
 | 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Can run now (independent of 5–7) |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
@@ -258,6 +259,16 @@ title card plays only when a set screen actually switches, not on a page that op
 4. The native ☰ dialog's Change venue stays for old shells only.
 5. Tests: QR pairing switches the TV, confirm step, the code API's new field, bridge sync.
 
+*As built (2026-12-14):* `components/venue-screen/TvChangeVenue.tsx` is a full-screen panel on the display (frames 3A,
+3C), not the `/tv-app?change=1` route: the TV keeps its venue until a new one is confirmed, so Back loses nothing. The
+QR's create-and-poll loop moved out of `TvConnectScreen` into `useTvPairing.ts` (shared, unchanged behaviour and cost).
+A phone scan switches at once (the phone is the confirm); a typed code asks "Connect to <name>?" (Connect / Cancel).
+Back: confirm → the code; the panel → the menu on Change venue. ☰ closes everything. An expired code closes the panel
+(no renew); a failed one retries on the middle button; 10 minutes without a press closes it. Pop-ups wait while it's up.
+`POST /api/tv-app/display-code` answers `venueName` (`findVenueByDisplayCode`: `display_name`, else `name`); `/tv/<code>`
+still reads `id` only. The picked screen (`tp_tv_view`) is kept across a venue change. The first-time Connect screen
+(`/tv-app`) is unchanged: its typed code still connects without a confirm. Keyboard test mode ignores M typed in a field.
+
 ### Phase 8 — Sales: nearby venues on the phone (Opus 5.5 / high)
 
 1. On `app/owner/display/connect/page.tsx` (opened by the TV's QR): if the phone has a valid admin session
@@ -314,6 +325,7 @@ to Andrew.
 - No venue list or search on the TV; the nearby list exists only on a phone with an admin session, within 100 m.
 - Change venue is always on the menu, and any button opens the menu.
 - Pop-up and reminder rules live only in `lib/tvReminders.ts`; "Show now" is temporary and never saved; every remote
-  press goes through `useTvMenu`.
+  press goes through `useTvMenu` (the Change venue panel gets its presses from there, `TvChangeVenueControls`).
+- Change venue never forgets the TV's venue before a new one is confirmed; the QR loop is `useTvPairing` only.
 - TV prompts name the button in plain words with the remote-ring icon; never "OK" on screen (D16).
 - `?tvtest=1` works only in development builds; the debug TV build never goes to a store.

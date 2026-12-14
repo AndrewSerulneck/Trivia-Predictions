@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { TvChangeVenueControls } from "@/components/venue-screen/TvChangeVenue";
 import type { TvPopupControls } from "@/components/venue-screen/useTvReminders";
-import { marketingHref } from "@/lib/domainSplit";
 import { installTvTestKeys, readTvView, registerTvRemote, rememberTvView, tvRemoteMenuAvailable } from "@/lib/tvApp";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 
@@ -49,9 +49,13 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
   const [view, setView] = useState<TvView>(DEFAULT_TV_VIEW);
   const [menu, setMenu] = useState<TvMenuFocus | null>(null);
   const [hintDone, setHintDone] = useState(false);
+  // Change venue's panel (Phase 7). While it's up it gets every press, through `changeVenueRef`.
+  const [changeVenueOpen, setChangeVenueOpen] = useState(false);
   // Read by the key and remote handlers, which must answer the shell at once.
   const menuRef = useRef<TvMenuFocus | null>(null);
   const viewRef = useRef<TvView>(DEFAULT_TV_VIEW);
+  const changeVenueOpenRef = useRef(false);
+  const changeVenueRef = useRef<TvChangeVenueControls | null>(null);
 
   const show = useCallback((next: TvMenuFocus | null) => {
     menuRef.current = next;
@@ -67,12 +71,20 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
     show({ focus: tile, tile });
   }, [popupRef, show]);
 
+  const showChangeVenue = useCallback((next: boolean) => {
+    changeVenueOpenRef.current = next;
+    setChangeVenueOpen(next);
+  }, []);
+
+  /** The panel closed itself (its code expired, or nobody pressed anything): back to the display. */
+  const closeChangeVenue = useCallback(() => showChangeVenue(false), [showChangeVenue]);
+
   const select = useCallback(
     (position: number) => {
       close();
       if (position === TV_MENU_CHANGE_VENUE) {
-        // The Connect screen with "forget this venue", as the native menu does, until the in-menu panel (Phase 7).
-        window.location.replace(marketingHref("/tv-app?change=1"));
+        // The TV keeps its venue until the panel connects another (D17), so Back loses nothing.
+        showChangeVenue(true);
       } else if (position === TV_MENU_RELOAD) {
         window.location.reload();
       } else {
@@ -84,7 +96,7 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
         setView(next);
       }
     },
-    [close, popupRef],
+    [close, popupRef, showChangeVenue],
   );
 
   // The user-agent and storage are the device's, so both are read after mount (the server renders Auto).
@@ -101,6 +113,10 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
       const isOk = event.key === "Enter";
       if (!isOk && !ARROWS.has(event.key)) return;
       event.preventDefault();
+      if (changeVenueOpenRef.current) {
+        changeVenueRef.current?.key(event.key, event.repeat);
+        return;
+      }
       const current = menuRef.current;
       // A held button opens the menu once and never picks by repeating.
       if (event.repeat && (!current || isOk)) return;
@@ -113,13 +129,20 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
     window.addEventListener("keydown", onKeyDown);
     const unregister = registerTvRemote({
       back: () => {
-        if (menuRef.current) close();
+        if (changeVenueOpenRef.current) {
+          if (changeVenueRef.current?.back()) return true;
+          // Back out of the panel lands on the menu, on Change venue (mockups §3).
+          showChangeVenue(false);
+          const tile = TV_VIEWS.indexOf(viewRef.current);
+          show({ focus: TV_MENU_CHANGE_VENUE, tile });
+        } else if (menuRef.current) close();
         else if (popupRef?.current?.isUp()) popupRef.current.dismiss();
         else return false;
         return true;
       },
       menu: () => {
-        if (menuRef.current) close();
+        if (changeVenueOpenRef.current) showChangeVenue(false);
+        else if (menuRef.current) close();
         else open();
         return true;
       },
@@ -130,7 +153,7 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
       unregister();
       removeTestKeys();
     };
-  }, [available, close, open, popupRef, select, show]);
+  }, [available, close, open, popupRef, select, show, showChangeVenue]);
 
   // Every press sets a new object, so the 20 s starts again.
   useEffect(() => {
@@ -152,5 +175,8 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
     menu,
     showHint: available && !introPlaying && !hintDone,
     select,
+    changeVenueOpen,
+    changeVenueRef,
+    closeChangeVenue,
   };
 };

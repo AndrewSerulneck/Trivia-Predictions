@@ -68,7 +68,8 @@ export type TvPairingStatus =
   | { ok: true; state: "waiting"; expiresAt: string }
   | { ok: true; state: "connected"; venueId: string }
   | { ok: true; state: "expired" };
-export type TvDisplayCodeResult = { ok: true; venueId: string } | { ok: false; error: string };
+/** `venueName` is what the venue's display shows; the Change venue panel asks "Connect to <name>?" with it. */
+export type TvDisplayCodeResult = { ok: true; venueId: string; venueName: string } | { ok: false; error: string };
 export type TvConnectResult =
   | { ok: true }
   | { ok: false; code: "expired" | "not_your_venue" | "invalid" | "rate_limited" | "unavailable"; error: string };

@@ -196,6 +196,8 @@ export const tvRemoteMenuAvailable = (): boolean =>
 export const installTvTestKeys = (): (() => void) => {
   if (!isTvTestMode()) return () => undefined;
   const onKey = (event: KeyboardEvent) => {
+    // Typing in a field (Change venue's code can hold an M) is typing, not the remote.
+    if (event.key !== "Escape" && event.target instanceof HTMLInputElement) return;
     const button = event.key === "Escape" ? "back" : event.key.toLowerCase() === "m" ? "menu" : null;
     if (!button || event.repeat) return;
     const hooks = (window as unknown as Record<string, unknown>)[TV_REMOTE_GLOBAL] as TvRemoteHooks | undefined;

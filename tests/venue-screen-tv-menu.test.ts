@@ -235,7 +235,9 @@ describe("moving and picking", () => {
     expect(document.body.textContent).not.toContain("takeover");
   });
 
-  it("Change venue opens the Connect screen and Reload reloads", async () => {
+  // Phase 7: Change venue opens its panel on the display (tests/venue-screen-tv-change-venue.test.ts), never the
+  // Connect screen's "forget this venue" route.
+  it("Change venue opens its panel and Reload reloads", async () => {
     await mount();
     const replace = vi.fn();
     const reload = vi.fn();
@@ -243,7 +245,10 @@ describe("moving and picking", () => {
     await press("Enter");
     await press("ArrowDown");
     await press("Enter");
-    expect(replace).toHaveBeenCalledWith("/tv-app?change=1");
+    expect(screen.getByTestId("tv-change-venue")).not.toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+    await ask("menu");
+    expect(screen.queryByTestId("tv-change-venue")).toBeNull();
     await press("Enter");
     await press("ArrowDown");
     await press("ArrowRight");

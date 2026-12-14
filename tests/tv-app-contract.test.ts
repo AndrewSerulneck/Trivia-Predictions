@@ -185,8 +185,13 @@ describe("tv_device_pairings", () => {
   });
 
   it("the TV polls only while visible and never regenerates a code by itself", () => {
+    // The create-and-poll loop is shared with the display menu's Change venue panel (tv-remote-control Phase 7).
+    const pairing = read("components/venue-screen/useTvPairing.ts");
+    expect(pairing).toMatch(/document\.visibilityState === "visible"/);
+    expect(pairing).not.toMatch(/setInterval/);
+    expect(read("components/venue-screen/TvChangeVenue.tsx")).not.toMatch(/setInterval/);
     const screen = read("components/venue-screen/TvConnectScreen.tsx");
-    expect(screen).toMatch(/document\.visibilityState === "visible"/);
+    expect(screen).toMatch(/useTvPairing\(/);
     // Renews only on OK / Enter (CR1.5, F11), never on any key or on focus.
     expect(screen).toMatch(/window\.addEventListener\("keydown", onKeyDown\)/);
     expect(screen).toMatch(/event\.key === "Enter"/);

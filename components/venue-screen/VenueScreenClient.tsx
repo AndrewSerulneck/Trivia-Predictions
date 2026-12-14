@@ -20,6 +20,7 @@ import { TvAppCorner } from "@/components/venue-screen/TvAppDock";
 import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGoLiveTakeover";
 import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
+import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
 import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
@@ -311,7 +312,7 @@ export function VenueScreenClient({
     state,
     nowMs,
     view: tvMenu.view,
-    menuOpen: tvMenu.menu !== null,
+    menuOpen: tvMenu.menu !== null || tvMenu.changeVenueOpen,
     introPlaying,
     controlsRef: popupRef,
   });
@@ -541,6 +542,9 @@ export function VenueScreenClient({
                 focus={tvMenu.menu.focus}
                 onSelect={tvMenu.select}
               />
+            ) : null}
+            {tvMenu.changeVenueOpen ? (
+              <TvChangeVenue controlsRef={tvMenu.changeVenueRef} onClose={tvMenu.closeChangeVenue} />
             ) : null}
             {liveTakeover && !introPlaying ? (
               <TvGoLiveTakeover
