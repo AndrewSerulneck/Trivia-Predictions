@@ -73,7 +73,7 @@ releases of the TV app happen automatically (Phase 3).
 | D22 | **The nearby list is on the TV, for anyone who scans.** The QR page asks for the phone's location as it opens (signed in or not, no extra tap) and sends it; the server finds the venues within 100 m that players can see and hands them to the TV. The remote picks: **one venue** → "Connect to <name>?" (frame 3C, Connect / Cancel); **several** → a list, nearest first, max 10, then the same confirm; **none, or location refused** → "No venues found nearby" with the code boxes. The phone only says "Pick your venue on the TV." "Players can see" = `hidden` null or false, the filter in `lib/venues.ts`: in practice subscribed venues plus every venue added with `/admin` → Add Venue, subscribed or not (D24). | Andrew, 2026-12-14 ("allow anyone (admin or otherwise) to scan for nearby venues … then allow that person to select their venue using their Fire TV remote or the Fire TV app on their phone"; "usually this will result in the bar owner or sales person simply seeing the venue they are standing in") |
 | D23 | **The phone grants nothing.** Its location only chooses which names the TV offers; the person with the remote confirms, as with a typed code (D2). No sign-in, no admin route, no new who-may-connect rule; the TV still gets a venue id only (fire-tv D9). A faked location can only offer venues a typed code already reaches. | Planner, 2026-12-14. Reason: drops the admin-only claim route the old Phase 8 needed, the plan's riskiest piece. |
 | D24 | **A venue added with Add Venue is listed; hidden venues are not.** Checked in code 2026-12-14: `createAdminVenue` (`lib/admin.ts`) inserts with `hidden` at its `false` default, the Add Venue form requires a pin (`validateVenueForm`, `lib/adminVenueForm.ts`), and the auto re-hide never touches it (no `self_serve_created_at`, `shouldRehideVenue` in `lib/venueVisibility.ts`). So a prospect added by a salesperson is listed with no extra work. Still not listed: an unpaid self-serve signup, a lapsed venue the re-hide job hid, and anything an admin hid on purpose; for those, type the display code (shown in `/admin` → Venues). Do not add a subscription check: it would drop the prospects Andrew wants listed. | Andrew, 2026-12-14 ("add the venue using Add Venue … then see that venue when … we search for nearby venues"); replaces the earlier "prospects by typed code" |
-| D25 | **One flow for everyone; the QR page asks no one to sign in.** The QR URL stays `/owner/display/connect?c=<code>` (`TV_CONNECT_PATH`, `lib/tvConnectShared.ts`). The page's sign-in and own-venue picker go. `POST /api/owner/tv-app/connect` and `claimTvPairing` stay, unused, for one release (a phone with the old page open still works), then are removed. The first-time Connect screen (`/tv-app`, which old shells' ☰ → Change venue also opens) uses the same list. | Planner, 2026-12-14; Andrew approved the rewrite. Reason: a partner usually sees only their own bar, so one press on the TV replaces a sign-in on the phone; it also keeps AZ1 (fire-tv D40) true by having no sign-in at all. |
+| D25 | **One flow for everyone; the QR page asks no one to sign in.** The QR URL stays `/owner/display/connect?c=<code>` (`TV_CONNECT_PATH`, `lib/tvConnectShared.ts`). The page's sign-in and own-venue picker go. `POST /api/owner/tv-app/connect` and `claimTvPairing` stay, unused, for one release (a phone with the old page open still works), then are removed (Phase 13). The first-time Connect screen (`/tv-app`, which old shells' ☰ → Change venue also opens) uses the same list. | Planner, 2026-12-14; Andrew approved the rewrite. Reason: a partner usually sees only their own bar, so one press on the TV replaces a sign-in on the phone; it also keeps AZ1 (fire-tv D40) true by having no sign-in at all. |
 
 ## Phases, model and effort
 
@@ -86,11 +86,12 @@ releases of the TV app happen automatically (Phase 3).
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Done 2026-12-14 |
-| 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Rewritten 2026-12-14; can run now |
+| 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks. Includes the rework of built pieces: Phase 7's Change venue panel, the first-time Connect screen, the phone Connect page and the AZ1 contract test (kept in this phase so no commit leaves the QR flow half-changed) | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Rewritten 2026-12-14; can run now |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
 | 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
 | 12 | Cost compare one week after Phase 10 | Agent | Haiku 5.5 / low | Read counters, compare, report | Waiting on 10 + 7 days |
+| 13 | Remove the old phone connect path that Phase 8 leaves unused (D25) | Agent | Sonnet 5.5 / medium | Deleting a route, a function and their tests; no data or migration | Waiting on 10 + 1 day |
 
 **Batches (CLAUDE.md "Batch pushes"):** Phase 3 ships on its own (a store build loads the live site; its hooks are
 no-ops until Phase 10 lands). Phases 4–9.x are one website batch, pushed once in Phase 10. Each phase commits
@@ -313,8 +314,8 @@ one-venue case reuses frame 3C. Out of scope: anything admin-only, hidden venues
    (its own key handling; old 1.0.x shells reach it through ☰ → Change venue). Connecting uses `rememberTvVenueId`,
    as in Phase 7. Prompts per D16 (never "OK"). Phase 7's expiry and 10-minute idle rules stay; any press resets idle.
    Check the first-time screen's "Option 1 · Scan with your phone" sub-line still reads true (fire-tv D10 labels stay).
-7. **Leave in place, unused:** `POST /api/owner/tv-app/connect` and `claimTvPairing` (D25). Record "remove after one
-   release" in the handoff.
+7. **Leave in place, unused:** `POST /api/owner/tv-app/connect` and `claimTvPairing` (D25). Phase 13 removes them
+   after Phase 10; say so in the handoff.
 8. **Tests:** 90 m listed, 110 m not; a venue shaped like an Add Venue insert (`hidden` false, pin set, no billing row, no `self_serve_created_at`) is listed (D24); a hidden venue never listed; a venue with no pin skipped; max 10, nearest
    first; expired, claimed or unknown code refused; bad coordinates refused; the per-pairing cap; a re-scan
    overwrites; status carries `nearby`; the phone page works signed out with no sign-in, signup, pricing, billing or
@@ -346,6 +347,16 @@ new section.
 
 Compare state-request counts, origin reads and bytes by `view` against Phase 4's baseline; report material changes
 to Andrew.
+
+### Phase 13 — Remove the old phone connect path (Sonnet 5.5 / medium)
+
+After Phase 10 has been live at least a day (a pairing code lives 10 minutes, so no phone can still hold the old page),
+delete `POST /api/owner/tv-app/connect` and `claimTvPairing` (`lib/tvConnect.ts`), plus any helper only they use
+(check with grep). Delete or rewrite the tests that cover them; keep the AZ1 contract test passing. Check Vercel logs
+for requests to the old route since Phase 10 first; if any arrived, report to Andrew before deleting. No migration:
+the `tv_device_pairings` `venue_id` / `claimed_at` columns and the status route's claimed branch go unwritten after
+this, but leave them (dropping columns is a separate migration Andrew would have to approve). Proof: `npm run test`, `npm run lint`,
+`npx tsc --noEmit`. Commit on a new branch; ship it with the next website batch, not alone (CLAUDE.md §Batch pushes).
 
 ## Andrew's steps
 
