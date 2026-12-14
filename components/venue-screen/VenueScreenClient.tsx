@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
 import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
@@ -25,11 +26,20 @@ import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
 import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
-import { useTvMenu } from "@/components/venue-screen/useTvMenu";
-import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
+import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
+import { tvScreenKey } from "@/lib/crowdSourced/tv";
+import {
+  applyVenueScreenCrowdSourcedMessage,
+  crowdSourcedTvMessageAsksAgain,
+  mergeCrowdSourcedPoll,
+  venueScreenCrowdSourcedChannel,
+} from "@/lib/venueScreenCrowdSourced";
+import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
+import { useTvMenu } from "@/components/venue-screen/useTvMenu";
+import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
@@ -49,6 +59,10 @@ import {
   type VenueScreenDebugMode,
   type VenueScreenPreviewSlide,
 } from "@/lib/venueScreenTiming";
+
+// Crowd Sourced brings the crowd's own engine: loaded only by a TV that has a game to show (docs/crowd-sourced-plan.md
+// Phase 15), never by the others.
+const CrowdSourcedTvScreen = dynamic(() => import("@/components/venue-screen/CrowdSourcedTvScreen"), { ssr: false });
 
 type VenueScreenClientProps = {
   venueId: string;
@@ -153,11 +167,13 @@ function VenueTitle({
         ? "Category Blitz"
         : state.mode === "catchphrase" || state.mode === "waiting"
           ? CATCHPHRASE_NAME
-          : state.mode === "squares"
-          ? SQUARES_GAME_NAME
-          : state.mode === "bracket"
-            ? BRACKET_GAME_NAME
-            : state.mode;
+          : state.mode === "crowd-sourced"
+            ? "Crowd Sourced"
+            : state.mode === "squares"
+              ? SQUARES_GAME_NAME
+              : state.mode === "bracket"
+                ? BRACKET_GAME_NAME
+                : state.mode;
   return (
     <>
       <header className={`flex w-full items-center justify-between gap-8 px-8 lg:px-10 ${compact ? "py-3" : "py-6"}`}>
@@ -261,6 +277,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
   if (state.mode === "category-blitz") {
     return `cb:${state.categoryBlitz.phase}:${state.categoryBlitz.roundId ?? "x"}`;
   }
+  if (state.mode === "crowd-sourced") return tvScreenKey(state.crowdSourced);
   if (state.mode === "catchphrase") {
     // One cross-fade per puzzle and one into the standings; reveals and the answer card change inside the panel.
     const room = state.catchphrase;
@@ -340,6 +357,17 @@ export function VenueScreenClient({
     venueScreenCatchphraseChannel(state, { poll, debug: debugMode !== null }),
     onCatchphraseEvent,
   );
+  // Crowd Sourced: listen to the game on screen (docs/crowd-sourced-tv-display-plan.md D3). A message that says the game
+  // left the TV, or a lobby closed, makes the TV ask again at once.
+  const pollNow = useRef<() => void>(() => undefined);
+  const onCrowdSourcedMessage = useCallback((payload: unknown) => {
+    if (crowdSourcedTvMessageAsksAgain(payload)) pollNow.current();
+    setState((prev) => applyVenueScreenCrowdSourcedMessage(prev, payload));
+  }, []);
+  const crowdSourcedConnected = useCrowdSourcedTvChannel(
+    venueScreenCrowdSourcedChannel(state, { poll, debug: debugMode !== null }),
+    onCrowdSourcedMessage,
+  );
 
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
@@ -406,8 +434,8 @@ export function VenueScreenClient({
         memory.mode = json.mode;
         memory.state = json;
         failures = 0;
-        // A Catchphrase reply never takes back a letter a broadcast already showed.
-        setState((prev) => mergeVenueScreenPoll(prev, json));
+        // A Catchphrase reply never takes back a letter a broadcast already showed, nor a Crowd Sourced one a move.
+        setState((prev) => mergeCrowdSourcedPoll(prev, mergeVenueScreenPoll(prev, json)));
         setError(null);
         setFailureCount(0);
         setNowMs(Date.now());
@@ -430,22 +458,32 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: catchphraseConnected.current });
+              : getVenueScreenPollIntervalMs(memory.state, {
+                  // Only the channel of what is on screen is open.
+                  realtimeConnected: catchphraseConnected.current || crowdSourcedConnected.current,
+                });
           schedule(nextDelayMs);
         }
       }
     };
 
+    // Now, unless a request is already on its way.
+    pollNow.current = () => {
+      if (!active || activeController) return;
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      void load();
+    };
     // A new pick is asked for at once; otherwise the usual wait.
     if (picked) void load();
     else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {
       active = false;
+      pollNow.current = () => undefined;
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [catchphraseConnected, debugMode, initialState, poll, tvView, venueId]);
+  }, [catchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, tvView, venueId]);
 
   const themeMode: VenueScreenMode =
     state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode === "waiting" ? state.waiting.game : state.mode;
@@ -462,6 +500,8 @@ export function VenueScreenClient({
     state.mode === "catchphrase" ||
     (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
     (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
+  // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
+  const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
   const screenTransform =
     state.mode === "idle" ||
     state.mode === "squares" ||
@@ -482,8 +522,10 @@ export function VenueScreenClient({
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} />
-            {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered). */}
-            {introPlaying ||
+            {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered), and off
+                Crowd Sourced, whose crowd is the stage. */}
+            {state.mode === "crowd-sourced" ||
+            introPlaying ||
             state.mode === "idle" ||
             state.mode === "live-trivia-pregame" ||
             state.mode === "waiting" ||
@@ -494,7 +536,7 @@ export function VenueScreenClient({
               className="flex h-full flex-col will-change-transform"
               style={{ transform: screenTransform }}
             >
-              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
+              {state.mode !== "idle" && !wholeScreen ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
               state.mode === "category-blitz" ||
@@ -506,6 +548,12 @@ export function VenueScreenClient({
                   ) : null}
                   {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
                   {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
+                </ScreenTransition>
+              ) : null}
+              {state.mode === "crowd-sourced" ? (
+                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+                  {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
+                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={intro && state.venue.screenSound === true} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "catchphrase" ? (

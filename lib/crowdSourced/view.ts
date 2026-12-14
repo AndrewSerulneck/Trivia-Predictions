@@ -3,11 +3,22 @@ import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { boardAnswers, boardPoints } from "@/lib/crowdSourced/scoring";
 import { suggestionsFor } from "@/lib/crowdSourced/suggestions";
 import type { SuggestionLog } from "@/lib/crowdSourced/suggestions";
-import type { Board, GameResult, GameState, JudgedSubmission, Phase, TeamId, TurnResult } from "@/lib/crowdSourced/types";
+import type {
+  Board,
+  GameResult,
+  GameState,
+  GuessKind,
+  GuessOutcome,
+  JudgedSubmission,
+  Phase,
+  TeamId,
+  TurnResult,
+} from "@/lib/crowdSourced/types";
 
 /**
- * The only builder of what a player may see. Two parts: `publicView` is the same for everyone and safe to broadcast;
- * `seatView` is for one player and must only be sent to them. Everything here is copied out field by field; never
+ * The only builder of what a player may see. Three parts: `publicView` is the same for everyone and safe to broadcast;
+ * `seatView` is for one player and must only be sent to them; `tvView` is the public view plus what only the bar's TV
+ * shows (the round's guesses and the MVP), so phones never carry it. Everything here is copied out field by field; never
  * spread a board, an answer or a submission into a view. Nothing typed is shown until it has been judged, because it
  * may be unsafe, and board and answer ids stay on the server.
  */
@@ -80,6 +91,32 @@ export interface PublicView {
   result: GameResult | null;
   /** The most popular answer anyone found. Only once the game is over. */
   best: { seatId: string; label: string; points: number } | null;
+}
+
+/** One guess on a team's rail on the TV. */
+export interface ViewGuess {
+  seatId: string;
+  team: TeamId;
+  kind: GuessKind;
+  outcome: GuessOutcome;
+  /** Null as on `ViewJudged`: a timeout, an unsafe answer, or a "no" nobody could check (the TV draws a dash). */
+  text: string | null;
+  /** The board's wording, only for an answer already on the stage. */
+  label: string | null;
+  /** Its share of the crowd, for a hit only. */
+  points: number;
+}
+
+/** The game's MVP, once it is over: whoever's answers found the most of the crowd. Ties share it (TV plan D7). */
+export interface ViewMvp {
+  seatIds: string[];
+  points: number;
+}
+
+export interface TvView extends PublicView {
+  /** The guesses of the round being played, in order (TV plan D6). Empty outside a round. */
+  log: ViewGuess[];
+  mvp: ViewMvp | null;
 }
 
 export interface SeatView {
@@ -225,6 +262,45 @@ export const publicView = (state: GameState): PublicView => ({
   result: state.result ? { reason: state.result.reason, winners: [...state.result.winners] } : null,
   best: bestView(state),
 });
+
+/** Answers on the stage now: found ones, and every one once the round is over. */
+const onStage = (state: GameState): ReadonlySet<string> => {
+  const b = state.board;
+  const content = b ? state.boards[b.index] : undefined;
+  if (!b || !content) return new Set();
+  if (state.phase === "board_reveal" || state.phase === "halftime") return new Set(boardAnswers(content).map((a) => a.id));
+  return new Set(b.revealed.map((r) => r.answerId));
+};
+
+const logView = (state: GameState): ViewGuess[] => {
+  const b = state.board;
+  const content = b ? state.boards[b.index] : undefined;
+  if (!b || !content) return [];
+  const shown = onStage(state);
+  return (b.log ?? []).map((entry) => {
+    const label = entry.answerId && shown.has(entry.answerId) ? labelOf(content, entry.answerId) : null;
+    return {
+      seatId: entry.seatId,
+      team: entry.team,
+      kind: entry.kind,
+      outcome: entry.outcome,
+      text: shownText(entry.text, entry),
+      label,
+      points: label !== null && entry.outcome === "hit" && entry.answerId ? boardPoints(content)[entry.answerId] : 0,
+    };
+  });
+};
+
+/** D7: a shout-out, worked out from each seat's `found`; never stored, never paid. */
+export const mvpOf = (state: GameState): ViewMvp | null => {
+  if (state.phase !== "complete") return null;
+  const points = Math.max(0, ...state.seats.map((seat) => seat.found ?? 0));
+  if (points <= 0) return null;
+  return { seatIds: state.seats.filter((seat) => (seat.found ?? 0) === points).map((seat) => seat.id), points };
+};
+
+/** What the bar's TV shows. Built here, like the other views, so `view.ts` stays the one gate on hidden answers. */
+export const tvView = (state: GameState): TvView => ({ ...publicView(state), log: logView(state), mvp: mvpOf(state) });
 
 const myText = (state: GameState, seatId: string): string | null => {
   const pending = state.judging?.submissions ?? [];

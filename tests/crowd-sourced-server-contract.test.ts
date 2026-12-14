@@ -4,7 +4,7 @@ import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { transformWithEsbuild } from "vite";
 import { describe, expect, it } from "vitest";
-import { HEARTBEAT_MS, gameChannel, teamChannel } from "@/lib/crowdSourced/live";
+import { HEARTBEAT_MS, gameChannel, teamChannel, tvChannel } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_POINTS } from "@/lib/crowdSourced/points";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 
@@ -69,11 +69,25 @@ describe("the channels", () => {
     for (const name of [gameChannel("%"), teamChannel("_".repeat(23)), `x${gameChannel(key)}`, `${gameChannel(key)}x`]) expect(name).not.toMatch(pattern);
   });
 
+  it("a TV's name is the one its policy opens, listen only (TV display plan D3)", () => {
+    const sql = readFileSync("supabase/migrations/20261214011219_crowd_sourced_tv_channel.sql", "utf8");
+    expect(sql).toMatch(/for select\s+to anon, authenticated/);
+    expect(sql).not.toMatch(/for (all|insert|update|delete)|with check|grant /);
+    const pattern = new RegExp(/~ '([^']+)'/.exec(sql)?.[1] ?? "never");
+    const key = Buffer.alloc(18, 255).toString("base64url");
+    expect(tvChannel(key)).toMatch(pattern);
+    for (const name of [gameChannel(key), teamChannel(key), tvChannel("%"), `${tvChannel(key)}x`]) expect(name).not.toMatch(pattern);
+  });
+
   const LISTENER = "components/crowd-sourced/usePrivateChannel.ts";
   const ours = code.filter((f) => f.includes("crowd-sourced") || f.includes("crowdSourced"));
 
   it("are sent to only by the service, only privately", () => {
-    expect(containing("broadcastPrivate(")).toEqual(["lib/crowdSourced/server/nights.ts", "lib/crowdSourced/server/service.ts"]);
+    // tv.ts: the bar's TV, called only from the service (TV display plan D3).
+    expect(containing("broadcastPrivate(")).toEqual([
+      "lib/crowdSourced/server/nights.ts", "lib/crowdSourced/server/service.ts", "lib/crowdSourced/server/tv.ts",
+    ]);
+    expect(containing("tellTv(")).toEqual(["lib/crowdSourced/server/service.ts"]);
     for (const file of ours) expect(read(file), file).not.toMatch(/broadcastOnChannel/);
   });
 
@@ -171,7 +185,9 @@ describe("the crowd's animation", () => {
   it("is loaded only by this game", () => {
     expect(shipped.length).toBeGreaterThan(9);
     const users = code.filter((f) => read(f).includes("components/crowd-sourced/fx/"));
+    // The bar's TV draws its own crowd (TV display plan Phases 4 and 5), and its screens load only with a game to show.
     expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual([]);
+    expect(read("components/venue-screen/VenueScreenClient.tsx")).toMatch(/dynamic\(\(\) => import\("@\/components\/venue-screen\/CrowdSourcedTvScreen"\)/);
     // From the TV's effects it takes the frame timer and nothing else.
     for (const f of fx) expect([...read(f).matchAll(/from "(@\/components\/venue-screen[^"]*)"/g)].map((m) => m[1]).filter((x) => !x.endsWith("/fxQuality")), f).toEqual([]);
   });
@@ -214,7 +230,11 @@ describe("hidden answers", () => {
   });
 
   it("what a player sees is built only by view.ts", () => {
-    expect(containing(/\b(publicView|seatView)\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
+    expect(containing(/\bseatView\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
+    expect(containing(/\bpublicView\(/)).toEqual(["lib/crowdSourced/server/service.ts", "lib/crowdSourced/view.ts"]);
+    // The bar's TV gets the TV view and nothing more: the public view, the round's guesses and the MVP (D119, TV plan D6).
+    expect(containing(/\btvView\(/)).toEqual(["lib/crowdSourced/server/tv.ts"]);
+    expect(read("lib/crowdSourced/server/tv.ts")).not.toMatch(/seatView|publicView|suggestions|channel_?[kK]ey|\.\.\.(game|row)\b(?!\.)/);
     // The stored state goes to the engine, the store and the views, and into no answer or message.
     expect(read("lib/crowdSourced/server/service.ts")).not.toMatch(/body: \{[^}]*\bstate\b|\.\.\.state\b(?!\.)|\.\.\.game\b(?!, suggestions)/);
   });

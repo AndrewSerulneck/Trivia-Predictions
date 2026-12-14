@@ -34,7 +34,7 @@ import { listOwnerVenues } from "@/lib/ownerVenueList";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.missingColumn = false;
-  mocks.rows = [{ id: "v1", name: "Bar", display_name: "The Bar", display_code: "K7M2" }];
+  mocks.rows = [{ id: "v1", name: "Bar", display_name: "The Bar", display_code: "K7M2", screen_sound_enabled: true }];
 });
 
 describe("listOwnerVenues", () => {
@@ -43,18 +43,18 @@ describe("listOwnerVenues", () => {
     expect(mocks.select).toHaveBeenCalledWith("id, name, display_name");
   });
 
-  it("adds it with withDisplayCode", async () => {
+  it("adds it, and the TV's sound switch, with withDisplayCode", async () => {
     expect(await listOwnerVenues(["v1"], { withDisplayCode: true })).toEqual([
-      { id: "v1", name: "The Bar", displayCode: "K7M2" },
+      { id: "v1", name: "The Bar", displayCode: "K7M2", screenSound: true },
     ]);
-    expect(mocks.select).toHaveBeenCalledWith("id, name, display_name, display_code");
+    expect(mocks.select).toHaveBeenCalledWith("id, name, display_name, display_code, screen_sound_enabled");
   });
 
   it("falls back to no codes when the column isn't there yet (deploy before db push)", async () => {
     mocks.missingColumn = true;
     mocks.rows = [{ id: "v1", name: "Bar", display_name: null }];
     expect(await listOwnerVenues(["v1"], { withDisplayCode: true })).toEqual([
-      { id: "v1", name: "Bar", displayCode: null },
+      { id: "v1", name: "Bar", displayCode: null, screenSound: false },
     ]);
     expect(mocks.select).toHaveBeenLastCalledWith("id, name, display_name");
   });

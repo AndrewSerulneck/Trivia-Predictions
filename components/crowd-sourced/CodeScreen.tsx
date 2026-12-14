@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { ScanLine } from "lucide-react";
 import { Notice, PrimaryButton, Screen } from "@/components/crowd-sourced/Screen";
+import { crowdSourcedVenueHop } from "@/lib/crowdSourced/joinReturn";
 import { CODE_LENGTH, CODE_LETTERS, cleanCode } from "@/lib/crowdSourced/live";
 import { NOT_A_HIGHTOP_CODE_MESSAGE, scanLobbyQr } from "@/lib/nativeQrScan";
+import { getVenueId } from "@/lib/storage";
 import { GAME_THEME } from "@/lib/themeTokens";
 import { useHasNativeCapability } from "@/lib/useIsNativeApp";
 
@@ -34,8 +36,14 @@ export const CodeScreen = ({ onBack, onCode }: { onBack: () => void; onCode: (co
   const scan = async () => {
     setMessage(null);
     const outcome = await scanLobbyQr();
-    if (outcome.status === "scanned") onCode(outcome.code);
-    else setMessage(SCAN_MESSAGES[outcome.status] ?? null);
+    if (outcome.status !== "scanned") {
+      setMessage(SCAN_MESSAGES[outcome.status] ?? null);
+      return;
+    }
+    // Another bar's TV (CR1.1): switch bars through the join flow first; Back returns to this game.
+    const hop = crowdSourcedVenueHop({ currentVenueId: getVenueId(), v: outcome.venueId, code: outcome.code });
+    if (hop) window.location.assign(hop);
+    else onCode(outcome.code);
   };
 
   return (

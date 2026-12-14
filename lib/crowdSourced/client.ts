@@ -20,7 +20,11 @@ export interface ApiFailure {
 
 export type ApiResult<T> = { ok: true; body: T } | ApiFailure;
 
-export type LobbyAction = { type: "return" | "leave" | "start" } | { type: "switch_team"; team: TeamId };
+export type LobbyAction =
+  | { type: "return" | "leave" | "start" }
+  | { type: "switch_team"; team: TeamId }
+  /** The host, in the lobby: the bar's TV may show this game (Phase 15). */
+  | { type: "tv"; show: boolean };
 
 export type CrowdSourcedApi = ReturnType<typeof createCrowdSourcedApi>;
 

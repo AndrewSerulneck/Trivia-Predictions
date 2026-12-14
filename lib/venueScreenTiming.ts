@@ -1,3 +1,4 @@
+import { tvPollMs } from "@/lib/crowdSourced/tv";
 import { isTvCarouselSlideId, type TvCarouselSlideId } from "@/lib/tvCarousel";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
@@ -7,19 +8,45 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel`: idle with every carousel slide filled (NFL Sunday board)
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
+ * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
+ * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
  * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
  *   puzzle in play)
  * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
  * - `category-blitz-waiting` / `catchphrase-waiting`: a TV set to that game with nobody playing
  *   (docs/tv-remote-control-plan.md D18)
  */
+/** The screens of a pick-up game's lobby and round, for `?mode=crowd-sourced-<scene>`. */
+export const CROWD_SOURCED_DEBUG_SCENES = [
+  "lobby",
+  "intro",
+  "tip-off",
+  "tip-off-reveal",
+  "hit",
+  "miss",
+  "swing",
+  "swing-result",
+  "board-reveal",
+  "halftime",
+  "closing-intro",
+  "closing",
+  "closing-reveal",
+  "winner",
+  "tie",
+  "forfeit",
+  "rematch",
+] as const;
+export type CrowdSourcedDebugScene = (typeof CROWD_SOURCED_DEBUG_SCENES)[number];
+
 export type VenueScreenDebugMode =
   | Exclude<VenueScreenState["mode"], "waiting">
+  | `crowd-sourced-${CrowdSourcedDebugScene}`
   | "category-blitz-waiting"
   | "catchphrase-waiting"
   | "category-blitz-results"
   | "catchphrase-solved"
   | "catchphrase-standings"
+  | "crowd-sourced-night"
   | "pregame-hour"
   | "carousel"
   | "carousel-weeknight"
@@ -45,6 +72,9 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "catchphrase",
   "catchphrase-solved",
   "catchphrase-standings",
+  "crowd-sourced",
+  "crowd-sourced-night",
+  ...CROWD_SOURCED_DEBUG_SCENES.map((scene) => `crowd-sourced-${scene}` as const),
   "category-blitz-waiting",
   "catchphrase-waiting",
   "idle",
@@ -64,6 +94,7 @@ export const VENUE_SCREEN_CATEGORY_BLITZ_ENABLED = true;
  * Still reserved (docs/fire-tv-app-plan.md D21, D26, D44): Super Bowl Squares and March Madness stay built but off on
  * every display, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes
  * on the Prizes slide. Reserved phase R2b turns this on, only when Andrew says go.
+ * Crowd Sourced shows wherever its own switches allow (docs/crowd-sourced-plan.md Phase 15), with no display switch.
  */
 export const VENUE_SCREEN_RESERVED_GAMES_ENABLED = false;
 
@@ -123,6 +154,9 @@ export function getVenueScreenPollIntervalMs(
   if (state.mode === "category-blitz") {
     return state.categoryBlitz.phase === "round" ? 1_000 : 4_000;
   }
+  // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase; while the
+  // game's channel is up it brings every change, and a poll is a safety net (docs/crowd-sourced-tv-display-plan.md D3).
+  if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced, options.realtimeConnected === true);
   if (state.mode === "catchphrase") {
     return options.realtimeConnected ? CATCHPHRASE_TV_POLL_MS : CATCHPHRASE_TV_FALLBACK_POLL_MS;
   }

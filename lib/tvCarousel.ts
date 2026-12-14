@@ -6,12 +6,15 @@ import { tileViewOf } from "@/lib/tvPickEmBoard";
 import { tvTickerGames, type TvPickEmGame, type TvPickEmLeader } from "@/lib/tvSportsRelevance";
 import type { VenueScreenCarouselData } from "@/lib/venueScreenCarouselShared";
 
-export type TvCarouselSlideId = "next" | "pick-em" | "all-time" | "prizes" | "app";
+export type TvCarouselSlideId = "next" | "pick-em" | "all-time" | "prizes" | "crowd-sourced" | "app";
 
-/** D20 order. */
-export const TV_CAROUSEL_ORDER: readonly TvCarouselSlideId[] = ["next", "pick-em", "all-time", "prizes", "app"];
+/**
+ * D20 order, plus "Play Crowd Sourced" before "Get the app" where the game is open (Crowd Sourced TV display plan D11).
+ * "Get the app" stays last: it is the slide that is always there.
+ */
+export const TV_CAROUSEL_ORDER: readonly TvCarouselSlideId[] = ["next", "pick-em", "all-time", "prizes", "crowd-sourced", "app"];
 
-/** D23: every slide stays up 15 s; five slides make the 75 s loop (`IDLE_MOMENT_MS`). */
+/** D23: every slide stays up 15 s; the D20 five make the 75 s loop (`IDLE_MOMENT_MS`), 90 s with Crowd Sourced's. */
 export const TV_CAROUSEL_SLIDE_MS = 15_000;
 
 export const isTvCarouselSlideId = (value: unknown): value is TvCarouselSlideId =>
@@ -22,7 +25,7 @@ export const isTvCarouselSlideId = (value: unknown): value is TvCarouselSlideId 
  * always there, so the carousel never goes empty. `hasNextLiveTrivia`: a game is scheduled and still ahead.
  */
 export const carouselSlidesOf = (
-  data: Pick<VenueScreenCarouselData, "pickEm" | "allTimeLeaderboard" | "prizes">,
+  data: Pick<VenueScreenCarouselData, "pickEm" | "allTimeLeaderboard" | "prizes" | "crowdSourced">,
   hasNextLiveTrivia: boolean,
 ): TvCarouselSlideId[] =>
   TV_CAROUSEL_ORDER.filter((id) => {
@@ -30,6 +33,7 @@ export const carouselSlidesOf = (
     if (id === "pick-em") return Boolean(data.pickEm && data.pickEm.games.length > 0);
     if (id === "all-time") return Boolean(data.allTimeLeaderboard && data.allTimeLeaderboard.length > 0);
     if (id === "prizes") return Boolean(data.prizes && data.prizes.length > 0);
+    if (id === "crowd-sourced") return data.crowdSourced === true;
     return true;
   });
 
@@ -61,8 +65,11 @@ export const nextCarouselSlide = (
   return { slide: slides[(at + steps) % slides.length], shownAtMs: shownAtMs + steps * TV_CAROUSEL_SLIDE_MS };
 };
 
-/** D16: the corner QR shows on every carousel slide but "Get the app", which carries a big one. */
-export const carouselShowsCornerQr = (slide: TvCarouselSlideId): boolean => slide !== "app";
+/** Slides with a big QR of their own: "Get the app", and "Play Crowd Sourced" (its D11). */
+export const carouselHasOwnQr = (slide: TvCarouselSlideId): boolean => slide === "app" || slide === "crowd-sourced";
+
+/** D16: the corner QR shows on every carousel slide but those with a big one (one QR per screen). */
+export const carouselShowsCornerQr = (slide: TvCarouselSlideId): boolean => !carouselHasOwnQr(slide);
 
 /* ------------------------------- the ticker ------------------------------- */
 

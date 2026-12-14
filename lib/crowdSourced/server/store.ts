@@ -41,6 +41,8 @@ export interface LoadedGame {
   suggestions: SuggestionLog | null;
   suggestionsRev: number;
   seats: { seatId: string; name: string; live: boolean; lastSeenMs: number }[];
+  /** The bar's TV may show it (Phase 15). */
+  showOnTv: boolean;
 }
 
 export type Load = { found: false } | { found: true; member: false; hidden: boolean } | { found: true; member: true; game: LoadedGame };
@@ -53,6 +55,8 @@ interface LoadRow {
   code: string; channel_key: string; team_channel_keys: Record<TeamId, string>; state: StoredState | null;
   content: Content | null; suggestions: SuggestionLog | null; suggestions_rev: number;
   seats: { seat_id: string; name: string; live: boolean; last_seen_ms: number }[];
+  /** Missing before 20261205130000_crowd_sourced_tv.sql: read as on, its default. */
+  show_on_tv?: boolean;
 }
 
 /** The boards never change after Start, so they're stored once, apart from what every commit rewrites. */
@@ -86,6 +90,7 @@ export const loadGame = async (gameId: string, userId: string | null): Promise<L
       suggestions: row.suggestions,
       suggestionsRev: row.suggestions_rev,
       seats: row.seats.map((s) => ({ seatId: s.seat_id, name: s.name, live: s.live, lastSeenMs: s.last_seen_ms })),
+      showOnTv: row.show_on_tv ?? true,
     },
   };
 };
@@ -178,6 +183,42 @@ export const commitGame = async (input: {
     p_summary: input.summary, p_seat: input.seat,
   });
 };
+
+/** A game or lobby as the TV read returns it. `code` only for a lobby. */
+export interface TvGameRow {
+  id: string;
+  state: StoredState;
+  content: Content | null;
+  code: string | null;
+  seats: { seat_id: string; name: string }[];
+}
+
+/**
+ * What a bar's TV may show (Phase 15): its game night, or its oldest pick-up game with somebody still at it; and while no
+ * game is in play, its oldest open lobby (TV display plan Phase 3, D8).
+ */
+export interface TvRow<Night> {
+  now_ms: number;
+  hidden: boolean;
+  /** `Night` is the night's state: games don't know the shape of nights. */
+  night: { id: string; state: Night; members: { member_id: string; name: string; last_seen_ms: number }[] } | null;
+  game: TvGameRow | null;
+  /** Missing before 20261214011217_crowd_sourced_tv_lobby.sql. */
+  lobby?: TvGameRow | null;
+}
+
+/** Marks nobody present and writes nothing. Null: no such venue. */
+export const readTv = <Night>(
+  venueId: string,
+  input: { awayMs: number; finalMs: number; nights: boolean },
+): Promise<TvRow<Night> | null> =>
+  rpc<TvRow<Night> | null>("crowd_sourced_tv", {
+    p_venue_id: venueId, p_away_ms: input.awayMs, p_final_ms: input.finalMs, p_nights: input.nights,
+  });
+
+/** False: the game is over or gone. The caller checks that the user is the host. */
+export const setShowOnTv = (gameId: string, show: boolean): Promise<boolean> =>
+  rpc<boolean>("crowd_sourced_set_tv", { p_game_id: gameId, p_show: show });
 
 export const saveSuggestions = (gameId: string, expectedRev: number, log: SuggestionLog): Promise<boolean> =>
   rpc<boolean>("crowd_sourced_save_suggestions", { p_game_id: gameId, p_expected_rev: expectedRev, p_log: log });

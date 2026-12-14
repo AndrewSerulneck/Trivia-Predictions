@@ -50,8 +50,16 @@ const render = (previewSlide: TvCarouselSlideId | null, state = idleState()) =>
 
 describe("carousel order and skipping (D20)", () => {
   it("runs Next Live Trivia, Pick 'Em, All-Time, Prizes, Get the app: 15 s each, a 75 s loop", () => {
-    expect([...TV_CAROUSEL_ORDER]).toEqual(["next", "pick-em", "all-time", "prizes", "app"]);
-    expect(TV_CAROUSEL_SLIDE_MS * TV_CAROUSEL_ORDER.length).toBe(75_000);
+    // Plus "Play Crowd Sourced" before Get the app, only where the game is open (Crowd Sourced TV display plan D11).
+    expect([...TV_CAROUSEL_ORDER]).toEqual(["next", "pick-em", "all-time", "prizes", "crowd-sourced", "app"]);
+    expect(TV_CAROUSEL_SLIDE_MS * carouselSlidesOf(sunday, true).length).toBe(75_000);
+  });
+
+  it("shows Play Crowd Sourced only where the game is open", () => {
+    expect(carouselSlidesOf({ ...sunday, crowdSourced: true }, true)).toEqual(["next", "pick-em", "all-time", "prizes", "crowd-sourced", "app"]);
+    expect(carouselSlidesOf({ ...EMPTY_CAROUSEL, crowdSourced: true }, false)).toEqual(["crowd-sourced", "app"]);
+    expect(carouselSlidesOf({ ...sunday, crowdSourced: false }, true)).not.toContain("crowd-sourced");
+    expect(EMPTY_CAROUSEL.crowdSourced).toBeFalsy();
   });
 
   it("skips a slide with nothing to show; Get the app is always there", () => {
@@ -80,8 +88,8 @@ describe("carousel order and skipping (D20)", () => {
     expect(nextCarouselSlide([], null, 0, 1_000).slide).toBe("app");
   });
 
-  it("puts the corner QR on every slide but Get the app (D16: one QR per screen)", () => {
-    for (const slide of TV_CAROUSEL_ORDER) expect(carouselShowsCornerQr(slide)).toBe(slide !== "app");
+  it("puts the corner QR on every slide but Get the app and Play Crowd Sourced (D16: one QR per screen)", () => {
+    for (const slide of TV_CAROUSEL_ORDER) expect(carouselShowsCornerQr(slide)).toBe(slide !== "app" && slide !== "crowd-sourced");
   });
 });
 
@@ -107,6 +115,18 @@ describe("carousel markup", () => {
     const app = render("app");
     expect(app.match(/data-testid="app-download-qr"/g)).toHaveLength(1);
     expect(app).not.toContain('data-testid="tv-app-dock"');
+  });
+
+  it("Play Crowd Sourced carries its own QR to the game and hides the corner one (Crowd Sourced TV display plan D11)", () => {
+    const html = render("crowd-sourced", idleState({ ...sunday, crowdSourced: true }));
+    expect(html).toContain('data-slide="crowd-sourced"');
+    expect(html).toContain('data-testid="tv-crowd-sourced-qr"');
+    expect(html).not.toContain('data-testid="app-download-qr"');
+    expect(html).not.toContain('data-testid="tv-app-dock"');
+    expect(html.match(/data-active="(true|false)"/g)).toHaveLength(6);
+    expect(html).toContain("Scan to start a game");
+    // Not where the game isn't open: the pin is ignored.
+    expect(render("crowd-sourced")).not.toContain('data-slide="crowd-sourced"');
   });
 
   it("carries the ticker on every slide when there are games, and drops it when there are none (D15)", () => {

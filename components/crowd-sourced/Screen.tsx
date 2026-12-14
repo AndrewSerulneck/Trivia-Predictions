@@ -45,3 +45,20 @@ export const PrimaryButton = ({ children, disabled, onClick }: { children: React
     {children}
   </button>
 );
+
+/** One setting that is on or off, the whole row a tap target. */
+export const Switch = ({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={on}
+    disabled={disabled}
+    onClick={() => onChange(!on)}
+    className="tp-player-hit-target flex min-h-[48px] w-full shrink-0 items-center justify-between gap-3 px-1 text-[16px] font-extrabold text-slate-50"
+  >
+    {label}
+    <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-lime-300" : "bg-slate-700"}`}>
+      <span className={`absolute top-1 h-5 w-5 rounded-full bg-slate-950 transition-[left] ${on ? "left-6" : "left-1"}`} />
+    </span>
+  </button>
+);

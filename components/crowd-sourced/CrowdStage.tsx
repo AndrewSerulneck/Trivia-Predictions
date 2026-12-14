@@ -26,6 +26,9 @@ const GROUPS = {
   card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3",
 } as const;
 
+/** A label's own height that sits inside its box, where the people's feet are (`LABEL_H` in fx/layout.ts). */
+const LABEL = "text-[14px] leading-[18px] min-[340px]:text-[16px]";
+
 /** The stage with nobody's game on it: the crowd stands about. */
 const WAITING = { id: "none", seed: 100, crowd: "home", groups: [], lean: null } as const;
 
@@ -166,7 +169,7 @@ export const CrowdStage = ({
                     <span
                       key={group.key}
                       data-fx={`label-${group.key}`}
-                      className={`flex max-w-full items-baseline gap-1 text-[14px] font-extrabold leading-[18px] min-[340px]:text-[16px] ${group.latest ? THEME.accent : THEME.stageText}`}
+                      className={`flex max-w-full items-baseline gap-1 font-extrabold ${LABEL} ${group.latest ? THEME.accent : THEME.stageText}`}
                     >
                       <span className="truncate">{group.label}</span>
                       <span data-fx={`count-${group.key}`} className={`font-black tabular-nums ${THEME.accent}`}>

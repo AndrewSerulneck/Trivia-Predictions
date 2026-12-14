@@ -8,6 +8,7 @@ import { OwnerShell } from "@/components/owner/OwnerShell";
 import { withIntroDisabled } from "@/components/venue-screen/stingerTimeline";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { displayCodePath, displayShortUrl, displayShortUrlLabel } from "@/lib/displayCode";
 import { gameUrl } from "@/lib/domainSplit";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
@@ -20,7 +21,7 @@ import { FIRE_TV_APPSTORE_URL } from "@/lib/tvApp";
 const PREVIEW_SOURCE_WIDTH = 1280;
 const PREVIEW_SOURCE_HEIGHT = 720;
 
-type Venue = { id: string; name: string; displayCode?: string | null };
+type Venue = { id: string; name: string; displayCode?: string | null; screenSound?: boolean };
 
 // Partners set up a display by its Display URL, the short link hightopchallenge.com/tv/<code>
 // (docs/live-trivia-pregame-and-display-cleanup-plan.md, Phase 4), or by connecting the
@@ -38,6 +39,8 @@ const OwnerDisplayPage = () => {
   // The Expand frame is embedded, so the hook skips it; this page holds the screen while it's open.
   useKeepScreenAwake(displayExpanded);
   const [awakeDebug, setAwakeDebug] = useState(false);
+  const [soundSaving, setSoundSaving] = useState(false);
+  const [soundError, setSoundError] = useState(false);
   useEffect(() => {
     setAwakeDebug(new URLSearchParams(window.location.search).get("awake") === "debug");
   }, []);
@@ -76,6 +79,33 @@ const OwnerDisplayPage = () => {
   const displayCode = selectedVenue?.displayCode ?? null;
   const copyUrl = displayCode ? displayShortUrl(displayCode) : screenUrl;
   const shownUrl = displayCode ? displayShortUrlLabel(displayCode) : screenUrl;
+
+  // The TV's game sounds (docs/crowd-sourced-tv-display-plan.md Phase 6, D10): off until the partner turns them on.
+  // Only Crowd Sourced makes a sound, so the switch shows only where it's on.
+  const soundOn = selectedVenue?.screenSound === true;
+  const setSound = (venueId: string, on: boolean) =>
+    setVenues((list) => list.map((v) => (v.id === venueId ? { ...v, screenSound: on } : v)));
+  const toggleSound = async () => {
+    if (!selectedVenueId || soundSaving) return;
+    const venueId = selectedVenueId;
+    const on = !soundOn;
+    setSoundSaving(true);
+    setSoundError(false);
+    setSound(venueId, on);
+    try {
+      const res = await fetch("/api/owner/venues/sound", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ venueId, on }),
+      });
+      if (!res.ok) throw new Error("save failed");
+    } catch {
+      setSound(venueId, !on);
+      setSoundError(true);
+    } finally {
+      setSoundSaving(false);
+    }
+  };
 
   const handleCopy = async () => {
     if (!copyUrl) return;
@@ -200,6 +230,34 @@ const OwnerDisplayPage = () => {
                 ) : null}
               </div>
             </div>
+
+            {isCrowdSourcedEnabled() ? (
+              <div className="rounded-2xl border border-ht-hairline bg-ht-surface p-4 shadow-ht-card">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={soundOn}
+                  onClick={() => void toggleSound()}
+                  disabled={soundSaving}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 text-left disabled:opacity-70"
+                >
+                  <span className="text-sm font-bold text-ht-primary">Game sounds</span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
+                      soundOn ? "bg-ht-cyan-500" : "bg-ht-elevated-2"
+                    }`}
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white transition-transform motion-reduce:transition-none ${
+                        soundOn ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </span>
+                </button>
+                {soundError ? <p className="mt-2 text-sm font-semibold text-ht-muted">Couldn&apos;t save. Try again.</p> : null}
+              </div>
+            ) : null}
 
             <div className="overflow-hidden rounded-2xl border border-ht-hairline bg-ht-surface shadow-ht-card">
               <div className="flex items-center justify-between px-4 pt-4">

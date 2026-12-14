@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { TvAllTimeLeaderboard } from "@/components/venue-screen/TvAllTimeLeaderboard";
 import { TvAppDock } from "@/components/venue-screen/TvAppDock";
+import { TvCrowdSourcedSlide } from "@/components/venue-screen/TvCrowdSourcedSlide";
 import { TvIdleAttract } from "@/components/venue-screen/TvIdleAttract";
 import { TvNextLiveTriviaSlide } from "@/components/venue-screen/TvNextLiveTriviaSlide";
 import { TvPickEmBoard } from "@/components/venue-screen/TvPickEmBoard";
@@ -13,6 +14,7 @@ import { TvTicker } from "@/components/venue-screen/TvTicker";
 import { useHydrated } from "@/components/venue-screen/fx/useHydrated";
 import { usePickEmScoreFlash } from "@/components/venue-screen/usePickEmScoreFlash";
 import {
+  carouselHasOwnQr,
   carouselShowsCornerQr,
   carouselSlidesOf,
   nextCarouselSlide,
@@ -26,7 +28,8 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * <TvCarousel /> — the idle screen (docs/fire-tv-app-plan.md D20, Phase 11).
  *
  * Five slides, 15 s each, from the one idle response the TV already polls: 1 Next Live Trivia, 2 Pick 'Em board,
- * 3 All-Time Leaderboard, 4 Prizes, 5 Get the app. A slide with nothing to show is skipped. The rotation starts when
+ * 3 All-Time Leaderboard, 4 Prizes, 5 Get the app; "Play Crowd Sourced" before Get the app where the game is open
+ * (Crowd Sourced TV display plan D11). A slide with nothing to show is skipped. The rotation starts when
  * this component mounts (a game ending remounts it, so it restarts at slide 1) and steps off the parent's ticking
  * clock: no timer of its own and no request per slide. The slide on screen keeps its whole 15 s when the set of slides
  * changes between polls (`nextCarouselSlide`); one that disappears goes at once.
@@ -82,7 +85,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   const hydrated = useHydrated();
   const [shown, setShown] = useState<{ slide: TvCarouselSlideId | null; atMs: number }>({ slide: null, atMs: nowMs });
   const venueName = state.venue.displayName ?? state.venue.name;
-  const { pickEm, allTimeLeaderboard, prizes, nextLiveTrivia, heldSlide } = state.idle;
+  const { pickEm, allTimeLeaderboard, prizes, crowdSourced, nextLiveTrivia, heldSlide } = state.idle;
 
   // Kept here, not in the board: this stays mounted while idle, so a score change is seen even when the board isn't up.
   const { flash: scoreFlash, done: scoreFlashDone } = usePickEmScoreFlash(pickEm?.games);
@@ -91,7 +94,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
     ? { startsAt: nextLiveTrivia.startsAt, recurringDays: nextLiveTrivia.recurringDays ?? [] }
     : null;
   const hasNext = Boolean(next && Number.isFinite(Date.parse(next.startsAt))) && (!hydrated || formatNextLiveTriviaWhen(next, nowMs) !== null);
-  const available = carouselSlidesOf({ pickEm, allTimeLeaderboard, prizes }, hasNext);
+  const available = carouselSlidesOf({ pickEm, allTimeLeaderboard, prizes, crowdSourced }, hasNext);
   // A screen picked on the TV's menu holds its slide: no rotation, no dots. With nothing to show it rotates (D11).
   const held = heldSlide && available.includes(heldSlide) ? heldSlide : null;
   const slides = held ? [held] : available;
@@ -101,12 +104,13 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   }
   const active: TvCarouselSlideId = pinnedSlide && slides.includes(pinnedSlide) ? pinnedSlide : position.slide;
 
-  // While "Get the app" fades out its big QR is still on screen, so the corner QR waits for it to leave (D16: one QR).
+  // While a slide with its own big QR ("Get the app", "Play Crowd Sourced") fades out, that QR is still on screen, so the
+  // corner QR waits for it to leave (D16: one QR).
   const [lastActive, setLastActive] = useState(active);
   const [appLeaving, setAppLeaving] = useState(false);
   if (active !== lastActive) {
     setLastActive(active);
-    if (lastActive === "app") setAppLeaving(true);
+    if (carouselHasOwnQr(lastActive)) setAppLeaving(true);
   }
   useEffect(() => {
     if (!appLeaving) return undefined;
@@ -147,6 +151,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
             <TvAllTimeLeaderboard venueName={venueName} entries={allTimeLeaderboard} />
           ) : null}
           {active === "prizes" && prizes ? <TvPrizesSlide prizes={prizes} /> : null}
+          {active === "crowd-sourced" ? <TvCrowdSourcedSlide venueId={state.venue.id} /> : null}
           {active === "app" ? (
             <TvIdleAttract venueName={venueName} nextLiveTrivia={next} tickerVisible={chrome} nowMs={nowMs} />
           ) : null}

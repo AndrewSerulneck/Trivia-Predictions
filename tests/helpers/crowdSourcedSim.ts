@@ -3,10 +3,10 @@ import { seededRandom } from "@/lib/crowdSourced/random";
 import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { boardAnswers, boardPoints } from "@/lib/crowdSourced/scoring";
 import { addSuggestion, EMPTY_SUGGESTIONS, type SuggestionLog } from "@/lib/crowdSourced/suggestions";
-import { publicView, seatView } from "@/lib/crowdSourced/view";
+import { publicView, seatView, tvView } from "@/lib/crowdSourced/view";
 import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
 import { dueAt } from "@/lib/crowdSourced/seat";
-import type { Board, Effect, GameEvent, GameState, TeamId, Verdict } from "@/lib/crowdSourced/types";
+import { TEAM_IDS, type Board, type Effect, type GameEvent, type GameState, type TeamId, type Verdict } from "@/lib/crowdSourced/types";
 
 // Made-up content. Every hidden word starts with "HIDDEN" and every typed word with "TYPED", so a leak is a text search.
 export const makeBoard = (id: string, people: number[], extra: Partial<Board> = {}): Board => ({
@@ -53,8 +53,17 @@ export interface SimReport {
 
 interface Found { seatId: string; label: string; points: number }
 
+/** Typed words the TV may show once judged, keyed by round: read by the judge and not unsafe. */
+const showableKey = (board: number, text: string): string => `${board} ${text}`;
+
 /** Every string the views may show right now, worked out separately from view.ts. */
-const leakProblems = (state: GameState, log: SuggestionLog, seatIds: string[], best: Found | null): string[] => {
+const leakProblems = (
+  state: GameState,
+  log: SuggestionLog,
+  seatIds: string[],
+  best: Found | null,
+  showable: ReadonlySet<string>,
+): string[] => {
   const problems: string[] = [];
   const allowed = new Set<string>();
   // The finish names the best answer somebody found, whichever question it was from, and no other.
@@ -80,6 +89,10 @@ const leakProblems = (state: GameState, log: SuggestionLog, seatIds: string[], b
     if (json.includes('"seed"')) problems.push(`${who} saw the seed`);
   };
   scan(JSON.stringify(publicView(state)), new Set(), "everyone");
+  // The TV also sees the words of every guess of this round once judged, unless unsafe or unread (TV plan D2, D5).
+  const tvTyped = new Set<string>();
+  for (const x of [...(b?.log ?? [])]) if (x.text && b && showable.has(showableKey(b.index, x.text))) tvTyped.add(x.text);
+  scan(JSON.stringify(tvView(state)), tvTyped, "the TV");
   for (const id of seatIds) {
     const seat = state.seats.find((s) => s.id === id);
     const mine = new Set<string>();
@@ -108,12 +121,30 @@ export const playGame = (options: SimOptions): SimReport => {
   let best: Found | null = null;
   const bestRound = { regulars: 0, walk_ins: 0 };
   const heard = new Set<string>();
+  const showable = new Set<string>();
+  /** The MVP's count, from what came out: answers put on the stage, and each team's best Closing Time answer. */
+  const found = new Map<string, number>();
+  const credited = new Set<string>();
+  const credit = (key: string, seatId: string, points: number): void => {
+    if (credited.has(key)) return;
+    credited.add(key);
+    found.set(seatId, (found.get(seatId) ?? 0) + points);
+  };
 
   /** The best answer found, worked out from what came out rather than from the engine's own note of it. */
   const listen = (next: GameState): void => {
     const b = next.board;
     const c = next.closing;
     const content = b ? next.boards[b.index] : c ? next.closingBoards[c.index] : null;
+    if (b) for (const r of b.revealed) credit(`${next.boards[b.index].id} ${r.answerId}`, r.seatId, boardPoints(next.boards[b.index])[r.answerId]);
+    if (c?.result) {
+      const board = next.closingBoards[c.index];
+      for (const team of TEAM_IDS) {
+        const top = c.result.best[team];
+        const by = top && c.result.judged.find((j) => j.id === top.submissionId);
+        if (top && by) credit(`${board.id} best ${team}`, by.seatId, boardPoints(board)[top.answerId]);
+      }
+    }
     const came = b ? b.revealed : (c?.result?.judged ?? []);
     for (const { answerId, seatId } of came) {
       if (!content || !answerId || heard.has(`${content.id} ${answerId} ${seatId}`)) continue;
@@ -130,6 +161,15 @@ export const playGame = (options: SimOptions): SimReport => {
     const previous = state;
     const { state: next, effects, reason } = reduce(state, { ...event, seen: seen() }, now);
     events += 1;
+    // Judged now: by the judge's verdict, or by the clock after a crash (a "no" nobody read).
+    const judging = previous.phase === "judging" && (event.type === "verdict" || event.type === "deadline") ? previous.judging : null;
+    if (!reason && judging) {
+      for (const x of judging.submissions) {
+        const v = event.type === "verdict" ? event.verdicts[x.id] : undefined;
+        const read = v !== undefined && (v.kind === "match" || (v.kind === "none" && !v.degraded));
+        if (read && previous.board) showable.add(showableKey(previous.board.index, x.text));
+      }
+    }
     if (reason) {
       if (next !== previous) problems.push(`a rejected ${event.type} changed the state`);
       if (effects.length) problems.push(`a rejected ${event.type} had effects`);
@@ -159,7 +199,7 @@ export const playGame = (options: SimOptions): SimReport => {
     listen(next);
     options.onState?.(state, log, now);
     const ids = options.checkAllViews ? state.seats.map((s) => s.id) : [];
-    if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids, best));
+    if (options.checkAllViews || events % 25 === 0) problems.push(...leakProblems(state, log, ids, best, showable));
     if (options.chaos && random() < 0.02) state = JSON.parse(JSON.stringify(state)) as GameState;
     return effects;
   };
@@ -275,7 +315,13 @@ export const playGame = (options: SimOptions): SimReport => {
     if (state.boardsFinished !== paid.size) problems.push("boardsFinished is wrong");
   }
   if (JSON.stringify(state.bestRound) !== JSON.stringify(bestRound)) problems.push("bestRound is wrong");
-  problems.push(...leakProblems(state, log, state.seats.map((s) => s.id), best));
+  problems.push(...leakProblems(state, log, state.seats.map((s) => s.id), best, showable));
+  // MVP (TV plan D7): whoever found the most, ties sharing it; nobody if nothing was found.
+  if (state.phase === "complete") {
+    const top = Math.max(0, ...found.values());
+    const mvp = top > 0 ? { seatIds: state.seats.map((s) => s.id).filter((id) => found.get(id) === top), points: top } : null;
+    if (JSON.stringify(tvView(state).mvp) !== JSON.stringify(mvp)) problems.push(`wrong MVP: ${JSON.stringify(tvView(state).mvp)}, not ${JSON.stringify(mvp)}`);
+  }
   return { final: state, minutes: (now - startedAt) / 60_000, beforeClosing, events, problems };
 };
 

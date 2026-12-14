@@ -91,6 +91,7 @@ import { homeHref } from "@/lib/domainSplit";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { SWIPE_PANEL_VARIANTS, SWIPE_TWEEN } from "@/lib/swipeTransition";
 import { playerPanelForPushPanel, withVenuePanel, type VenuePushPanel } from "@/lib/pushLanding";
+import { withCrowdSourcedReturn } from "@/lib/crowdSourced/joinReturn";
 import { savePlayerPanel } from "@/lib/playerViewState";
 import { awayAutoOpenAllowed, awayAutoOpenTarget, markAwayAutoOpen } from "@/lib/venueAwayMode";
 
@@ -779,11 +780,17 @@ function PasskeyEnrollmentPrompt({ onSetUp, onSkip }: PasskeyEnrollmentPromptPro
 export function JoinFlow({
   initialVenueId,
   initialPanel = null,
+  initialCrowdSourcedReturn = null,
   nativeAppRequest = false,
 }: {
   initialVenueId: string;
   /** The Venue Home screen a push asked for (`?panel=`), carried onto the bar `?v=` names (away-mode plan R3). */
   initialPanel?: VenuePushPanel | null;
+  /**
+   * A Crowd Sourced QR scanned signed out (`?cs=`, cleaned by the page): carried onto whichever bar the player opens, so
+   * Venue Home can open the game (TV display plan Phase 7).
+   */
+  initialCrowdSourcedReturn?: string | null;
   /** The server saw the app's User-Agent, so even the first paint leaves out the website's Home link. */
   nativeAppRequest?: boolean;
 }) {
@@ -805,6 +812,8 @@ export function JoinFlow({
   const { refresh: refreshAuthSession, state: authState } = useAuthSession();
   const godMode = (authState.phase === "authenticated" ? authState.godMode : false) || getGodMode();
   const venueParam = initialVenueId.trim();
+  // Fixed for this visit; a ref keeps it out of the sign-in callbacks' dependency lists.
+  const crowdSourcedReturnRef = useRef(initialCrowdSourcedReturn);
 
   const [status, setStatus] = useState<Status>("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -1093,11 +1102,14 @@ export function JoinFlow({
         return;
       }
       const target = `/venue/${encodeURIComponent(safeVenueId)}`;
-      const targetWithEntry = userId
-        ? `${target}?entryUser=${encodeURIComponent(userId)}&entryVenue=${encodeURIComponent(
-            safeVenueId
-          )}&entryAt=${Date.now()}`
-        : target;
+      const targetWithEntry = withCrowdSourcedReturn(
+        userId
+          ? `${target}?entryUser=${encodeURIComponent(userId)}&entryVenue=${encodeURIComponent(
+              safeVenueId
+            )}&entryAt=${Date.now()}`
+          : target,
+        crowdSourcedReturnRef.current
+      );
 
       setSelectedVenueLock(safeVenueId);
       setLoginInProgress(safeVenueId);
@@ -1466,9 +1478,12 @@ export function JoinFlow({
       refreshAuthSession();
       setVenueHomeRouteIntent({ venueId: selectedVenue.id });
       setVenueHomeEntryHandoff({ venueId: selectedVenue.id, userId: user.id });
-      const hardTarget = withVenuePanel(
-        `/venue/${encodeURIComponent(selectedVenue.id)}?entryUser=${encodeURIComponent(user.id)}&entryVenue=${encodeURIComponent(selectedVenue.id)}&entryAt=${Date.now()}`,
-        panel
+      const hardTarget = withCrowdSourcedReturn(
+        withVenuePanel(
+          `/venue/${encodeURIComponent(selectedVenue.id)}?entryUser=${encodeURIComponent(user.id)}&entryVenue=${encodeURIComponent(selectedVenue.id)}&entryAt=${Date.now()}`,
+          panel
+        ),
+        crowdSourcedReturnRef.current
       );
       void signInAnonymously().catch(() => {});
       setAuthLoginState("navigating");
@@ -1918,9 +1933,12 @@ export function JoinFlow({
         setStatus("saving");
         setIsTransitioning(true);
         setIsOptimisticallyEntering(true);
-        const hardTarget = `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
-          verifyPayload.user.id
-        )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`;
+        const hardTarget = withCrowdSourcedReturn(
+          `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
+            verifyPayload.user.id
+          )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`,
+          crowdSourcedReturnRef.current
+        );
         void signInAnonymously().catch(() => {});
         window.location.assign(hardTarget);
       } catch (error) {
@@ -2790,9 +2808,12 @@ export function JoinFlow({
         setVenueHomeRouteIntent({ venueId: venue.id });
         setVenueHomeEntryHandoff({ venueId: venue.id, userId: user.id });
 
-        const hardTarget = `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
-          user.id
-        )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`;
+        const hardTarget = withCrowdSourcedReturn(
+          `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
+            user.id
+          )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`,
+          crowdSourcedReturnRef.current
+        );
         logAuthIncident("join-flow", "redirect-to-venue", {
           traceId,
           attemptId,

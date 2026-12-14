@@ -6,6 +6,8 @@ import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { driveVenueCategoryBlitz, getRoundResults, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { nextRoundStartAtMs } from "@/lib/categoryBlitzShared";
 import { resolveCategoryBlitzRoomId } from "@/lib/categoryBlitzRoom";
+import { readCrowdSourcedTv, type CrowdSourcedTvRead } from "@/lib/crowdSourced/server/tv";
+import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState, type LiveShowdownState } from "@/lib/liveShowdownEngine";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia, type QuestionMedia } from "@/lib/questionMedia";
@@ -46,6 +48,8 @@ export type VenueScreenVenue = {
   screenBrandImageUrl?: string | null;
   screenBrandPrimary?: string | null;
   screenBrandSecondary?: string | null;
+  /** The partner switched the TV's game sounds on (crowd-sourced TV plan D10). Present only when true. */
+  screenSound?: true;
 };
 
 /**
@@ -108,6 +112,17 @@ export type VenueScreenState = (
       categoryBlitz: null;
       idle: null;
       pregame: VenueScreenPregame;
+      updatedAt: number;
+    }
+  | {
+      // Crowd Sourced (docs/crowd-sourced-plan.md Phase 15): a game night, or one pick-up game, public view only.
+      ok: true;
+      mode: "crowd-sourced";
+      venue: VenueScreenVenue;
+      liveTrivia: null;
+      categoryBlitz: null;
+      idle: null;
+      crowdSourced: CrowdSourcedTv;
       updatedAt: number;
     }
   | {
@@ -239,6 +254,11 @@ export type VenueScreenSelectionInput = {
   categoryBlitzEnabled?: boolean;
   /** Squares and Bracket (D21); defaults to VENUE_SCREEN_RESERVED_GAMES_ENABLED (tests set it to check R2b's precedence). */
   reservedGamesEnabled?: boolean;
+  /**
+   * A Crowd Sourced game night or pick-up game somebody is playing here, or else a lobby forming (getCrowdSourcedTv;
+   * a lobby ranks lower, D8 of docs/crowd-sourced-tv-display-plan.md).
+   */
+  crowdSourced?: CrowdSourcedTv | null;
   /** Catchphrase's switch; defaults to isCatchphraseEnabled() (tests set it). Off: a Catchphrase TV falls back to Auto. */
   catchphraseEnabled?: boolean;
   /** The room as the TV sees it; null when Catchphrase is off or wasn't read. Shown only while `live`. */
@@ -256,6 +276,7 @@ type VenueScreenBrandingRow = {
   screen_brand_primary: string | null;
   screen_brand_secondary: string | null;
   screen_sponsor_rotation_enabled: boolean | null;
+  screen_sound_enabled: boolean | null;
 };
 
 export type VenueScreenSponsorRow = {
@@ -305,7 +326,7 @@ function isMissingScreenSchemaError(errorMessage: string | undefined): boolean {
 
 function toScreenVenue(
   venue: Venue,
-  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary">> = {},
+  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary" | "screenSound">> = {},
 ): VenueScreenVenue {
   const rowLikeVenue = venue as Venue & {
     screenBrandImageUrl?: string | null;
@@ -320,6 +341,7 @@ function toScreenVenue(
     screenBrandImageUrl: optionalTrim(branding.screenBrandImageUrl ?? rowLikeVenue.screenBrandImageUrl),
     screenBrandPrimary: normalizeBrandColor(branding.screenBrandPrimary ?? rowLikeVenue.screenBrandPrimary),
     screenBrandSecondary: normalizeBrandColor(branding.screenBrandSecondary ?? rowLikeVenue.screenBrandSecondary),
+    ...(branding.screenSound ? { screenSound: true as const } : {}),
   };
 }
 
@@ -390,7 +412,7 @@ async function getVenueScreenBranding(
 ): Promise<{
   screenEnabled: boolean;
   screenSponsorRotationEnabled: boolean;
-  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary">>;
+  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary" | "screenSound">>;
 }> {
   if (!supabaseAdmin) {
     return { screenEnabled: true, screenSponsorRotationEnabled: false, branding: {} };
@@ -398,7 +420,7 @@ async function getVenueScreenBranding(
 
   const { data, error } = await supabaseAdmin
     .from("venues")
-    .select("screen_enabled, screen_brand_image_url, screen_brand_primary, screen_brand_secondary, screen_sponsor_rotation_enabled")
+    .select("screen_enabled, screen_brand_image_url, screen_brand_primary, screen_brand_secondary, screen_sponsor_rotation_enabled, screen_sound_enabled")
     .eq("id", venueId)
     .maybeSingle<VenueScreenBrandingRow>();
 
@@ -416,6 +438,7 @@ async function getVenueScreenBranding(
       screenBrandImageUrl: optionalTrim(data.screen_brand_image_url),
       screenBrandPrimary: normalizeBrandColor(data.screen_brand_primary),
       screenBrandSecondary: normalizeBrandColor(data.screen_brand_secondary),
+      ...(data.screen_sound_enabled === true ? { screenSound: true as const } : {}),
     },
   };
 }
@@ -552,7 +575,10 @@ export function getLiveTriviaPregame(liveTrivia: LiveShowdownState, nowMs: numbe
   };
 }
 
-/** Whether a Catchphrase match could take the screen: not during a Live Trivia game or the pre-game's last stretch. */
+/**
+ * Whether a game below the pre-game's last stretch (Crowd Sourced, Catchphrase) could take the screen: not during a
+ * Live Trivia game or the pre-game's last 15 minutes, which poll every second or two and never pay for those reads.
+ */
 export const catchphraseCouldShow = (liveTrivia: LiveShowdownState, nowMs: number): boolean => {
   if (liveTrivia.isGameActive) return false;
   const pregame = getLiveTriviaPregame(liveTrivia, nowMs);
@@ -574,10 +600,12 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
 };
 
 // Display precedence (one place only). Auto (a TV that never picked a screen, D3): Live Trivia active, incl. final
-// standings > pre-game's last 15 minutes > Category Blitz (only while someone is playing) > Catchphrase (only while a
-// match is in play) > pre-game 60 → 15 minutes > Squares > March Madness > idle (docs/fire-tv-app-plan.md D13/D14;
+// standings > pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game, its result
+// included; docs/crowd-sourced-plan.md D121) > Category Blitz (only while someone is playing) > Catchphrase (only while a
+// match is in play) > Crowd Sourced lobby forming
+// (docs/crowd-sourced-tv-display-plan.md D8) > pre-game 60 → 15 minutes > Squares > March Madness > idle (docs/fire-tv-app-plan.md D13/D14;
 // docs/catchphrase-plan.md D9). With Squares and March Madness still off (D21, D44; today) that is: Live Trivia >
-// pre-game's last 15 minutes > Category Blitz > Catchphrase > pre-game hour > idle.
+// pre-game's last 15 minutes > Crowd Sourced > Category Blitz > Catchphrase > Crowd Sourced lobby > pre-game hour > idle.
 //
 // A TV that picked a screen (`view`, docs/tv-remote-control-plan.md D1, D4, D11, D18): Live Trivia active (incl. final
 // standings) > pre-game's last 15 minutes > the picked screen. The Live Trivia screen keeps the whole pre-game hour and
@@ -840,15 +868,33 @@ const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCor
   if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
     return pregameScreen(venue, pregame, updatedAt);
   }
+  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenStateCore => ({
+    ok: true,
+    mode: "crowd-sourced",
+    venue,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: null,
+    crowdSourced,
+    updatedAt,
+  });
+  const crowdLobby =
+    input.crowdSourced?.kind === "game" && input.crowdSourced.view.phase === "lobby" ? input.crowdSourced : null;
+  const crowdGame = crowdLobby ? null : (input.crowdSourced ?? null);
+  // A Crowd Sourced game people are playing keeps the screen from here down, the pre-game hour included (D121).
+  if (crowdGame) return crowdSourcedState(crowdGame);
   // 60 → 15 minutes out: a Category Blitz round or Catchphrase match people are already playing keeps the screen
-  // (D14; Catchphrase D9).
-  if (pregame && !categoryBlitz.session && !catchphrase) {
+  // (D14; Catchphrase D9), and so does a Crowd Sourced lobby (D8).
+  if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {
     return pregameScreen(venue, pregame, updatedAt);
   }
 
   if (categoryBlitz.session) return categoryBlitzScreen(venue, categoryBlitz, updatedAt);
 
   if (catchphrase) return catchphraseScreen(venue, catchphrase, updatedAt);
+
+  // A lobby never takes the screen from a game in play (D8).
+  if (crowdLobby) return crowdSourcedState(crowdLobby);
 
   if (pregame) return pregameScreen(venue, pregame, updatedAt);
 
@@ -910,12 +956,20 @@ export async function getVenueScreenState(
         .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? getCatchphraseScreenInput(safeVenueId) : null))
         .catch(() => null)
     : Promise.resolve(null);
-  const [screenConfig, liveTrivia, categoryBlitz, catchphrase] = await Promise.all([
+  // Crowd Sourced is read only when it could win (D121): the same gate as Catchphrase. Zero I/O while it's switched off
+  // everywhere (readCrowdSourcedTv). A failed read never costs the screen. The same read says whether the game is open
+  // here, for the idle carousel's "Play Crowd Sourced" slide (TV display plan D11), so that slide costs no request.
+  const notRead: CrowdSourcedTvRead = { tv: null, openHere: false };
+  const crowdSourcedRead: Promise<CrowdSourcedTvRead> = liveTriviaRead
+    .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? readCrowdSourcedTv(safeVenueId) : notRead))
+    .catch(() => notRead);
+  const [screenConfig, liveTrivia, categoryBlitz, catchphrase, { tv: crowdSourced, openHere: crowdSourcedHere }] = await Promise.all([
     getVenueScreenBranding(safeVenueId),
     liveTriviaRead,
     // Switched off, displays never even peek at Category Blitz (D44).
     categoryBlitzEnabled ? getCategoryBlitzInput(safeVenueId, now) : Promise.resolve(noCategoryBlitz),
     catchphraseRead,
+    crowdSourcedRead,
   ]);
 
   if (!screenConfig.screenEnabled) {
@@ -928,6 +982,7 @@ export async function getVenueScreenState(
     liveTrivia,
     categoryBlitz,
     catchphrase,
+    crowdSourced,
     categoryBlitzEnabled,
     reservedGamesEnabled,
     catchphraseEnabled,
@@ -946,8 +1001,12 @@ export async function getVenueScreenState(
     wouldBeIdle && reservedGamesEnabled ? getBracketTvPayload(safeVenueId, nowMs) : Promise.resolve(null),
     wouldBeIdle ? getVenueScreenCarousel(safeVenueId, nowMs) : Promise.resolve(EMPTY_CAROUSEL),
   ]);
-
-  return selectVenueScreenState({ ...selection, idle: { sponsorSlots, carousel }, squares, bracket });
+  return selectVenueScreenState({
+    ...selection,
+    idle: { sponsorSlots, carousel: crowdSourcedHere ? { ...carousel, crowdSourced: true } : carousel },
+    squares,
+    bracket,
+  });
 }
 
 export { getVenueScreenPollIntervalMs, VENUE_SCREEN_CATEGORY_BLITZ_ENABLED, VENUE_SCREEN_RESERVED_GAMES_ENABLED };

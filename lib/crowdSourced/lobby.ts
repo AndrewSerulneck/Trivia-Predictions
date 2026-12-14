@@ -1,13 +1,29 @@
 // What the lobby screens say, worked out from what the server sent (docs/crowd-sourced-plan.md §11 Phase 6).
 import type { GameBroadcast, GamePayload, LobbiesPayload } from "@/lib/crowdSourced/live";
+import { cleanVenueId } from "@/lib/crowdSourced/joinReturn";
 import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import { JOIN_QR_URL } from "@/lib/joinQr";
 
 export const CROWD_SOURCED_PATH = "/crowd-sourced";
 
+/** `&v=<bar>` for a QR that names its bar, so a player saved at another bar is moved here first (CR1.1). */
+const venueParam = (venueId: string | null | undefined): string => {
+  const id = cleanVenueId(venueId);
+  return id ? `v=${encodeURIComponent(id)}` : "";
+};
+
 /** What a lobby's QR holds. The fixed public address, like the printed join QR, never an environment's. */
-export const lobbyJoinUrl = (code: string): string => `${JOIN_QR_URL}${CROWD_SOURCED_PATH}?code=${code}`;
+export const lobbyJoinUrl = (code: string, venueId?: string | null): string => {
+  const v = venueParam(venueId);
+  return `${JOIN_QR_URL}${CROWD_SOURCED_PATH}?code=${code}${v ? `&${v}` : ""}`;
+};
+
+/** A QR that opens the game's start screen at this bar (the TV's idle slide and "Run it back?"). */
+export const crowdSourcedStartUrl = (venueId: string | null | undefined): string => {
+  const v = venueParam(venueId);
+  return `${JOIN_QR_URL}${CROWD_SOURCED_PATH}${v ? `?${v}` : ""}`;
+};
 
 export interface LobbySeat {
   key: string;

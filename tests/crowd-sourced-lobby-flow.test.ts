@@ -55,7 +55,14 @@ describe("the page", () => {
   });
 
   it("gets the code from the link when the game is on", async () => {
-    expect((await open()).props).toEqual({ initialCode: "KRVT" });
+    expect((await open()).props).toEqual({ initialCode: "KRVT", initialVenueId: null });
+  });
+
+  it("passes on the bar a TV's QR names, cleaned (CR1.1)", async () => {
+    const { default: Page } = await import("@/app/crowd-sourced/page");
+    const with_ = async (v: string) => (await Page({ searchParams: Promise.resolve({ code: "KRVT", v }) })).props;
+    expect(await with_("venue-b")).toEqual({ initialCode: "KRVT", initialVenueId: "venue-b" });
+    expect(await with_("//evil.example")).toEqual({ initialCode: "KRVT", initialVenueId: null });
   });
 });
 
