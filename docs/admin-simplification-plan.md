@@ -35,6 +35,10 @@ rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; n
 change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). CR-D.3 DONE 2026-12-13 (F-D6–F-D8: "Already
 decided." instead of "Saved.", Answers tab shows on a load error, key check lists every dropped form; handoff
 `docs/admin-simplification-plan_CR-D.3_HANDOFF.md`). Next: Ship-D.
+**CR-B.6 added 2026-12-14 (F13, awaiting Andrew's OK):** Trivia Nightly's Live step has failed on 2026-12-13 and
+2026-12-14 ("Speed Trivia verification failed (question_subject_stats)"): CR-B.4's ~205-question batch sends > 200
+subject keys to an RPC capped at 200. No Live question has reached review since 12-12; 415 sit `received`. Fix and
+ship on its own (branch `fix/live-subject-stats-cap`).
 D17: write enough that Garden State doesn't repeat.
 
 Related: `docs/crowd-survey-question-admin-plan.md` (the Crowd Survey editor this plan simplifies),
@@ -141,6 +145,7 @@ Sept 1, about 6 were actually right.
 | CR-B.3 (done) | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
 | CR-B.4 (done) | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
 | CR-B.5 (done) | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
+| CR-B.6 | Subject stats asked in chunks of ≤ 200 keys; RPC errors keep their database reason (F13); ship alone | B | Sonnet 5.5 / medium | Small, fully specified code fix with a failing test first; no migration or data change. Time-critical: the nightly's Live step is down (D17) |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 (done) | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
 | 9 (done) | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
@@ -472,6 +477,7 @@ F1 would delete questions if Phase 7 shipped as is: it is not live, and Ship-B w
 | F11 | Found in CR-B.1. The round-replace ignored what the venue had seen and didn't record its picks as seen | `lib/liveShowdownAdmin.ts` `replaceRoundQuestionsWithCategory` | pre-existing | nit | Garden State: a replaced round is mostly repeats, and its new questions can be seeded again on a later night | Unseen first, then oldest-seen; upsert the picks into `venue_seen_questions` as seeding does | CR-B.1 (done) |
 | F12 | Found in CR-B.1. The admin Trivia Questions → Live list and its category filter read the bundled JSON; since Phase 7 a Publish doesn't rebuild, so newly published questions are missing there until the next code deploy (edits made there go to the DB, so the list also shows old text) | `lib/admin.ts` `listAdminLiveTriviaQuestionsFromFiles`, `listAllLiveTriviaCategories` (~4290–4360); `app/api/admin/route.ts:160`, `:212` | introduced (Phase 7) | nit | Andrew publishes 100 questions on Monday, opens Trivia Questions → Live: they aren't there until a code change ships | Read `trivia_questions` (`question_pool = live_showdown`, `status = active`, paged, filters and sort in the query) | CR-B.5 |
 | F8 | The reset audit row is inserted fire-and-forget (`void …insert().then`); Phase 6 made it the runway's only repeat source | `lib/liveShowdownEngine.ts:1933-1947` | pre-existing (made load-bearing by Phase 6) | nit | The function ends or the insert fails: the reset happened, players get repeats, `freed_within_730d_count` is never stored | `await` the insert inside a try/catch that logs (never throws), so seeding still never fails on it | CR-B.1 (done) |
+| F13 | Found 2026-12-14 from failed Trivia Nightly runs `49131108125` (12-13) and `49347732535` (12-14). CR-B.4 raised a Live batch to ≤ 250 items (`LIVE_MAX_ITEMS`), but the star-cap step sends every distinct subject key of the batch to `question_subject_stats` in one call, and that RPC raises `invalid-variety-request` above 200 keys. The wrapper then hides the database reason behind "Speed Trivia verification failed (question_subject_stats)", even on the Live path | `lib/question-writer/liveProcess.cjs:221`; `lib/question-writer/rules.cjs:21`; `supabase/migrations/20261115220356_question_variety_map.sql:141`; `lib/speed-trivia-uniqueness/runtime.cjs:22` | introduced (CR-B.4) | important | Verified on production (read-only): 200 keys → ok, 201 → `invalid-variety-request`. 12-13: 214 received, 12-14: 201 passed the free gates; each run dies before the bar test, so 0 reach review, and each night's catch-up hits the same wall. 12-12 passed only because ≤ 200 distinct keys survived its gates | Ask in chunks of ≤ 200 distinct keys and merge the rows (Live and Speed both, via one helper); keep the DB cap. Put the Postgres message into the thrown error's `evidence` and the report, so the next failure says why | CR-B.6 |
 
 ### CR-B.1 — Round-replace reads the database; await the reset row (Batch B) — DONE 2026-12-11 (local commit; handoff `_CR-B.1_HANDOFF.md`)
 
@@ -634,6 +640,64 @@ Fixes F12. Read `lib/admin.ts` (~3846–4360: `readAllLiveTriviaFiles`, `listAll
    canonical in the database already via its own path; check before touching).
 3. Leave the file update/delete fallbacks (local-only) but say so in a comment; update `scripts/vercel-ignore-build.cjs`'s
    reader list. Proof as CR-B.1. Handoff `_CR-B.5_HANDOFF.md`.
+
+### CR-B.6 — Subject stats in chunks; RPC errors keep their reason (Batch B) — added 2026-12-14; awaiting Andrew's OK
+
+Fixes F13. **Why it matters:** the Trivia Nightly workflow's step "Check the writer's Live Trivia questions" has failed
+since 2026-12-13, so no new Live question reaches Andrew's review and Garden State's unseen supply (D17) gets no top-up.
+The other nightly steps (`if: always()`) still run, so Speed admission, verdict folding and Live Publish are unaffected.
+
+**Facts (checked 2026-12-14, read-only):**
+- `question_subject_stats(p_game, p_keys)` raises `invalid-variety-request` when `cardinality(p_keys) > 200`
+  (migration `20261115220356`, line 141). Production: 200 dummy keys → `[]`, 201 → `invalid-variety-request`.
+- `lib/question-writer/liveProcess.cjs` (~line 221) sends all distinct `subjectKey`s of the batch's gate-passers plus
+  conversions in one call. `LIVE_MAX_ITEMS` is 250 (`lib/question-writer/rules.cjs:21`, CR-B.4); the writer asks ~205.
+- `lib/speed-trivia-uniqueness/runtime.cjs` `rpc()` (line 16–26) turns every non-star-cap error into
+  `AdmissionError('verification_unavailable', 'Speed Trivia verification failed (<name>).')`, dropping `error.message`.
+  It is shared by Speed admission (Quick Review) and the Live writer, so don't change `code` or the visible `message`.
+- Production `question_candidates` (game `live`): run_date 2026-12-13 has 214 `received`, 2026-12-14 has 201
+  `received` (+3 and +6 `rejected` by the free gates before the crash). 2026-12-12: 129 `pending_review`, 76 `rejected`.
+- `scripts/process-question-candidates.cjs` retries up to `MAX_CATCH_UP_RUNS` = 2 stuck days a night within
+  `CATCH_UP_DAYS` = 14, tonight's batch first, under one `LIVE_DAILY_REVIEW` = 150 cap. So after the fix the next nightly
+  processes its own batch, then 12-13 and 12-14; once 150 are waiting, the rest settle `skipped` / `daily-target`.
+- Unrelated one-off: run `48329349162` (2026-12-09) failed in the Speed step with "Speed Trivia verification failed
+  (speed_trivia_corpus_delta)" and the next three nights passed. Cause unknown because of the same hidden message
+  (plausible, unverified: transient). Step 3 below makes a repeat diagnosable; no separate phase.
+
+**Steps** (branch `fix/live-subject-stats-cap` from `origin/main`; no migration, no env var, no data change):
+1. **Tests first (must fail today):** in `tests/scripts.live-question-candidates.test.ts`, make the mock
+   `question_subject_stats` return `{ error: { message: 'invalid-variety-request' } }` when `p_keys.length > 200`, and
+   feed 201+ gate-passing candidates with distinct subject keys (or 250): the run must finish, call the RPC more than
+   once, never with > 200 keys, and the star cap must see the merged counts (put one capped subject in the second
+   chunk). Add the same > 200 guard to the mock in `tests/scripts.question-candidates.test.ts` (Speed: 40 items, so one
+   call; the existing `rpcs` order assertion at line 132 must still pass).
+2. **Fix:** one helper, e.g. `subjectStats(client, game, keys)` in `lib/question-writer/` (a small new `.cjs` with a
+   `.d.cts` if the folder's pattern needs one), exporting `SUBJECT_STATS_MAX_KEYS = 200` with a comment naming the
+   migration's cap. It de-duplicates keys, calls `runtime.rpc(client, 'question_subject_stats', …)` per chunk of
+   ≤ 200 (sequential: 1–2 calls a night) and returns the concatenated arrays. Use it in `liveProcess.cjs` (~221) and
+   `process.cjs` (~117). No other change to the star-cap logic. Keep the DB cap (it guards the service-role RPC);
+   don't write a migration.
+3. **Keep the reason:** in `runtime.cjs` `rpc()`, pass `{ rpc: name, reason: String(error.message ?? '').slice(0, 200) }`
+   as the `AdmissionError`'s third argument (`evidence`); leave `code` and `message` as they are. In
+   `scripts/process-question-candidates.cjs` `attempt()`, add `detail: error.evidence?.reason` to the report entry when
+   present, and in the `require.main` catch print `error.evidence?.reason` after the message, so the Actions log reads
+   e.g. "Speed Trivia verification failed (question_subject_stats). invalid-variety-request". Check first that no
+   Speed admission route sends `evidence` to the browser for `verification_unavailable` (grep `evidence` in
+   `app/api` and `lib/speed-trivia-uniqueness`); if one does, keep `reason` out of that response.
+4. **Proof (local, free):** `npm run test`, `npm run lint`, `npx tsc --noEmit`. Don't run the Live processor against
+   production by hand (it writes and spends); the tests plus the 200/201 probe above are the proof.
+5. **Ship alone (Andrew's OK covers this):** the nightly is broken on `main`, so don't wait for another batch. Commit,
+   push, one PR, `gh pr checks <n> --watch`, merge (no Vercel preview; the change is scripts and `lib/` only, so check
+   whether the production build is skipped or runs, and say which in the handoff).
+6. **Recover the two stuck batches — ask Andrew which:** (a) do nothing: the next scheduled nightly processes its own
+   batch first, then 12-13 and 12-14 up to the 150 cap, and the rest of the two stuck batches settle `skipped`; or (b)
+   after the merge, run `gh workflow run "Trivia Nightly"` once that same UTC day: it processes that day's batch and the
+   older stuck day while the next night still gets its own 150 (≈ +$0.50–1.00 OpenAI for the extra Live and Speed
+   checks; Andrew gets up to 150 more questions to review that day). Default (a) if he doesn't answer.
+7. **Check after the next nightly:** `gh run list --workflow "Trivia Nightly" --limit 1` is green; its
+   `live-trivia-writer-report` artifact shows no `fatal` and `waiting` > 0; production `question_candidates` (live) has
+   no `received` rows for 12-13 / 12-14 left. Handoff `docs/admin-simplification-plan_CR-B.6_HANDOFF.md`; update the
+   status line and this section's title to DONE.
 
 ### Phase 8 — Question Review: one list per game (Batch C) — DONE 2026-12-12 (local commit; handoff `_PHASE_8_HANDOFF.md`)
 
