@@ -1,9 +1,10 @@
 # Hightop Challenge TV: remote control (screen picker, game reminders, change venue)
 
-**Status (2026-12-13):** Phase 1 done (mockups: https://claude.ai/artifact/33GRxaPLkiWEzzHVxiBSZ3, version 1797207340-cf36), revised the
-same day for Andrew's first notes (D16 plain-words button prompts, D17 nearby list replaces past venues); nothing
-built. Next: Phase 2 (Andrew finishes the review) and, in parallel, Phase 3 (native shells). Branch: `feat/tv-remote-control` (not
-pushed). Handoff: `docs/tv-remote-control-plan_PHASE_1_HANDOFF.md`.
+**Status (2026-12-13):** Phase 1 done (mockups: https://claude.ai/artifact/33GRxaPLkiWEzzHVxiBSZ3). Phase 2 done: Andrew
+approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the page about Back and ☰ first; **Fire OS
+1.1.0 (vc5) and Vega 1.1.0 (build 2) submitted to Amazon 2026-12-13**, awaiting review; `npm run fire-tv:dev` added.
+Next: Phase 4 (engine). Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
+Handoff: `docs/tv-remote-control-plan_PHASE_3_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -67,9 +68,9 @@ releases of the TV app happen automatically (Phase 3).
 |---|---|---|---|---|---|
 | 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-13 (approved as drawn, D18–D21) |
-| 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Not started (can run now, parallel to 1) |
-| 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started |
-| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 2, 3, 4 |
+| 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Done 2026-12-13; both builds in Amazon review |
+| 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started (can run now) |
+| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 4 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Waiting on 5 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Waiting on 5 |
 | 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Waiting on 4 (independent of 5–7) |
@@ -159,7 +160,10 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
    `BUILD_NUMBER`. The UA token carries the version; Phase 5 shows the web menu only when it's ≥ 1.1.0
    (`readTvAppVersion` style helper in `lib/tvApp.ts`).
 5. Test against the live site (no hooks yet → today's behaviour) and against a local page that defines the hooks.
-6. **Dev loop (D15):** add `npm run fire-tv:dev [<fire-tv-ip>]`: finds the Mac's Wi-Fi address, builds the debug
+6. **Dev loop (D15):** add `npm run fire-tv:dev [<fire-tv-ip>]`. *As built:* `adb reverse tcp:3000 tcp:3000` and
+   `-PtvStartUrl=http://localhost:3000/tv-app` instead of the Mac's Wi-Fi address (debug builds allow plain http only to
+   localhost / 127.0.0.1 / 10.0.2.2; no `next.config` change needed). See `native-tv/README.md`.
+   *Planned:* finds the Mac's Wi-Fi address, builds the debug
    APK with `-PtvStartUrl=http://<mac-ip>:3000/tv-app`, `adb connect <fire-tv-ip>:5555`, installs it. `adb` is in
    `~/Library/Android/sdk/platform-tools/` (not on PATH). Andrew turns on Fire TV Settings → My Fire TV → Developer
    options → ADB debugging once. Check whether `next.config` needs the Mac's address in `allowedDevOrigins` for the

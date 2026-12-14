@@ -15,8 +15,9 @@ Separate from the phone app (`native/`, Capacitor, players only). Package `com.h
 | Screen never sleeps: `FLAG_KEEP_SCREEN_ON` (the web keep-awake hook stands down in the app) | `MainActivity.onCreate`, `lib/useKeepScreenAwake.ts` |
 | "Can't connect." with Retry; retries at 2, 4, 8, 16, then every 30 s, and at once when the network returns; a Wi-Fi drop longer than 10 s shows it; a 5xx, certificate or network error keeps it until the next load succeeds | `MainActivity` `showOffline` / `watchNetwork`, `TvRecovery.kt` `MainFrameLoad` |
 | A crashed page renderer restarts the activity, at most 3 times in 5 minutes, then "Can't connect." until the limit allows (Retry restarts at once) | `TvRecovery.kt` `RestartLimiter` |
-| Back: leaves Try demo (`/tv-app/...` sub-pages); on Connect or the display, exits | `backActionFor` |
-| Menu (☰): Change venue (clears the stored venue, loads `/tv-app?change=1`) and Reload | `MainActivity.showMenu` |
+| Back and ☰ ask the page first (1.1.0+, `docs/tv-remote-control-plan.md` D7): `window.HightopTvRemote.back()` / `.menu()`; `true` = handled. No hooks, `false`, an error or no answer in 300 ms → the shell's own action below | `MainActivity.remotePressed`, `TvPolicy.kt` `remoteAskScript` / `RemoteQuestion`, web side `lib/tvApp.ts` `registerTvRemote` |
+| Back (unhandled): leaves Try demo (`/tv-app/...` sub-pages); on Connect or the display, exits | `backActionFor` |
+| Menu (☰, unhandled): Change venue (clears the stored venue, loads `/tv-app?change=1`) and Reload | `MainActivity.showMenu` |
 | Remembered venue in app storage: `window.HightopTV.getVenueId()` / `setVenueId(id)` / `clearVenueId()` | `TvBridge.kt` |
 | Back after 5+ minutes away (Home, sleep, HDMI off): the page reloads | `isStaleAfterBackground` |
 | In the background, page timers and retries pause: a TV on the Home screen makes no requests; opening it again retries at once | `MainActivity.onPause` / `onResume` |
@@ -68,6 +69,25 @@ it means the app can never be updated. `app/build.gradle.kts` reads it for relea
 Release: R8 minify + resource shrinking; `proguard-rules.pro` keeps the bridge method names (the class itself is
 renamed, which is fine). Copy each uploaded APK to
 `~/Library/Application Support/Hightop Challenge/releases/fire-tv/hightop-challenge-tv-<versionName>-vc<versionCode>.apk`.
+
+## Dev loop on a real Fire TV (`npm run fire-tv:dev`)
+
+Your Mac's latest code on a Fire TV, driven by the remote or the Amazon Fire TV phone app (tv-remote-control D15).
+
+1. Once, on the TV: Settings → My Fire TV → Developer options → **ADB debugging** on. Find its IP: Settings → My Fire
+   TV → About → Network.
+2. Keep `npm run dev` running (port 3000).
+3. `npm run fire-tv:dev -- <tv-ip>`: connects, builds a debug APK that opens `http://localhost:3000/tv-app`, installs
+   it, maps the TV's port 3000 to the Mac's (`adb reverse`), opens the app. Approve "Allow USB debugging?" on the TV
+   the first time. The IP is remembered: next time `npm run fire-tv:dev`.
+4. After saving a change: ☰ → Reload on the remote. After a TV restart: `npm run fire-tv:dev -- --no-build`.
+5. If the Appstore build is installed (different signing key): `npm run fire-tv:dev -- --replace-store-build`. It
+   forgets the venue; reinstall from the Appstore when done.
+6. Optional, mirror the TV on the Mac: `brew install scrcpy`, then `scrcpy -s <tv-ip>:5555`.
+
+Why `adb reverse` and not the Mac's Wi-Fi address: debug builds allow plain http only to `localhost`, `127.0.0.1` and
+`10.0.2.2`, and `localhost` is Next's own dev origin, so neither the network config nor `next.config` changes. The
+debug build never goes to a store.
 
 ## Point a debug build at another server
 

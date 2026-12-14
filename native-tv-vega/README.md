@@ -9,7 +9,7 @@ The Amazon Fire TV app for sticks that run **Vega OS** (they can't run Android a
 | `src/config.ts` | Version, build number, start URL, hosts, the keep-awake switch |
 | `src/policy.ts` | URL allow-list, UA, Back, retry rules (twin of `TvPolicy.kt`) |
 | `src/mainFrameLoad.ts` | When "Can't connect." shows and clears (twin of `TvRecovery.kt`) |
-| `src/bridge.ts` | `window.HightopTV`, injected before the page runs; writes come back as messages with a secret |
+| `src/bridge.ts` | `window.HightopTV`, injected before the page runs; writes come back as messages with a secret. `askRemote` asks the page's Back / ☰ hooks (`window.HightopTvRemote`, 1.1.0+) and answers as a `remote-answer` message; no answer in 300 ms → the shell's own Back / Menu |
 | `src/keepAwake.ts` | Silent-audio screensaver workaround (plan D42, unsupported by Amazon); restarts itself when the page's sound takes the audio focus |
 | `src/App.tsx`, `src/Screens.tsx` | The shell, "Can't connect.", Menu |
 
