@@ -9,8 +9,8 @@ screen picker, the menu hint and keyboard test mode; a picked screen is sent on 
 **Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
 15-minute title card. **Phase 7 done (2026-12-14):** Change venue is a panel on the display (QR or typed code with
 "Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 rewritten (2026-12-14, Andrew):** anyone scans the QR, the
-phone sends its location, and the TV lists the subscribed venues within 100 m for the remote to pick (D22–D25); no
-admin path. Next: Phase 8 (not started). Branch:
+phone sends its location, and the TV lists the venues players can see within 100 m (which includes every venue added
+with `/admin` → Venues → Add Venue) for the remote to pick (D22–D25); no admin path. Next: Phase 8 (not started). Branch:
 `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
 `docs/tv-remote-control-plan_PHASE_7_HANDOFF.md`.
 
@@ -33,8 +33,8 @@ change it except through the hidden ☰ button → Change venue. After this plan
 - **Change venue from the same menu:** anyone scans the TV's QR with a phone (no sign-in). The TV then lists the
   Hightop Challenge venues within 100 m of the phone, picked with the remote. Usually that's only the bar you're
   standing in, so it goes straight to "Connect to <bar>?" (D22). Or type the 4-character display code.
-- **Sales:** the same QR works for a salesperson. A prospect that hasn't subscribed isn't listed, so the salesperson
-  types its display code (shown in `/admin` → Venues) on the TV (D24).
+- **Sales:** add the bar with `/admin` → Venues → **Add Venue** (its map pin is required there). It is listed at once,
+  so the salesperson at the bar scans the QR and picks it with the remote (D24). The typed display code still works.
 - **Cost:** no new scheduled jobs, no extra requests per TV.
 
 - **Testing while it's built:** tweak screens in Chrome on the Mac with the keyboard as the remote (D14), or on a
@@ -72,7 +72,7 @@ releases of the TV app happen automatically (Phase 3).
 | D21 | **While a pop-up is up:** the middle button shows the game, Back dismisses the pop-up (the page answers `true`), arrows and ☰ open the menu. | Andrew, 2026-12-13 (approved as drawn) |
 | D22 | **The nearby list is on the TV, for anyone who scans.** The QR page asks for the phone's location as it opens (signed in or not, no extra tap) and sends it; the server finds the venues within 100 m that players can see and hands them to the TV. The remote picks: **one venue** → "Connect to <name>?" (frame 3C, Connect / Cancel); **several** → a list, nearest first, max 10, then the same confirm; **none, or location refused** → "No venues found nearby" with the code boxes. The phone only says "Pick your venue on the TV." "Players can see" = `hidden` null or false, the filter in `lib/venues.ts`: in practice subscribed venues, plus any demo venue an admin unhid. | Andrew, 2026-12-14 ("allow anyone (admin or otherwise) to scan for nearby venues … then allow that person to select their venue using their Fire TV remote or the Fire TV app on their phone"; "usually this will result in the bar owner or sales person simply seeing the venue they are standing in") |
 | D23 | **The phone grants nothing.** Its location only chooses which names the TV offers; the person with the remote confirms, as with a typed code (D2). No sign-in, no admin route, no new who-may-connect rule; the TV still gets a venue id only (fire-tv D9). A faked location can only offer venues a typed code already reaches. | Planner, 2026-12-14. Reason: drops the admin-only claim route the old Phase 8 needed, the plan's riskiest piece. |
-| D24 | **Hidden venues (prospects) are never listed.** A salesperson at a bar that hasn't subscribed types its display code (shown in `/admin` → Venues) on the TV. | Andrew, 2026-12-14 (approved "prospects by typed code") |
+| D24 | **A venue added with Add Venue is listed; hidden venues are not.** Checked in code 2026-12-14: `createAdminVenue` (`lib/admin.ts`) inserts with `hidden` at its `false` default, the Add Venue form requires a pin (`validateVenueForm`, `lib/adminVenueForm.ts`), and the auto re-hide never touches it (no `self_serve_created_at`, `shouldRehideVenue` in `lib/venueVisibility.ts`). So a prospect added by a salesperson is listed with no extra work. Still not listed: an unpaid self-serve signup, a lapsed venue the re-hide job hid, and anything an admin hid on purpose; for those, type the display code (shown in `/admin` → Venues). Do not add a subscription check: it would drop the prospects Andrew wants listed. | Andrew, 2026-12-14 ("add the venue using Add Venue … then see that venue when … we search for nearby venues"); replaces the earlier "prospects by typed code" |
 | D25 | **One flow for everyone; the QR page asks no one to sign in.** The QR URL stays `/owner/display/connect?c=<code>` (`TV_CONNECT_PATH`, `lib/tvConnectShared.ts`). The page's sign-in and own-venue picker go. `POST /api/owner/tv-app/connect` and `claimTvPairing` stay, unused, for one release (a phone with the old page open still works), then are removed. The first-time Connect screen (`/tv-app`, which old shells' ☰ → Change venue also opens) uses the same list. | Planner, 2026-12-14; Andrew approved the rewrite. Reason: a partner usually sees only their own bar, so one press on the TV replaces a sign-in on the phone; it also keeps AZ1 (fire-tv D40) true by having no sign-in at all. |
 
 ## Phases, model and effort
@@ -315,7 +315,7 @@ one-venue case reuses frame 3C. Out of scope: anything admin-only, hidden venues
    Check the first-time screen's "Option 1 · Scan with your phone" sub-line still reads true (fire-tv D10 labels stay).
 7. **Leave in place, unused:** `POST /api/owner/tv-app/connect` and `claimTvPairing` (D25). Record "remove after one
    release" in the handoff.
-8. **Tests:** 90 m listed, 110 m not; a hidden venue never listed; a venue with no pin skipped; max 10, nearest
+8. **Tests:** 90 m listed, 110 m not; a venue shaped like an Add Venue insert (`hidden` false, pin set, no billing row, no `self_serve_created_at`) is listed (D24); a hidden venue never listed; a venue with no pin skipped; max 10, nearest
    first; expired, claimed or unknown code refused; bad coordinates refused; the per-pairing cap; a re-scan
    overwrites; status carries `nearby`; the phone page works signed out with no sign-in, signup, pricing, billing or
    home link (rewrite the Connect-page part of `tests/tv-connect-signin-only-contract.test.ts`; its login-page TV-mode
@@ -339,7 +339,7 @@ On a Fire TV with the 1.1.0 store build, with the remote and then the Amazon Fir
 each screen, Back closes the menu and doesn't exit, every button opens the menu, a person who hasn't seen it finds
 Change venue without help, ☰ opens it, change venue both ways (QR: the TV lists the bar and the remote confirms; typed code), the prompts read clearly to someone who isn't tech-savvy, a scheduled Live Trivia
 test game (60 / 30 reminders and the 15-minute switch, return after final), a Category Blitz pop-up, a QR scan with
-location refused (falls back to the code), and a prospect's display code typed on the TV. Then the same core steps on Vega. Add the list to `docs/tv-display-physical-device-checklist.md` as a
+location refused (falls back to the code), a prospect just added with Add Venue appearing in the list at the bar, and a display code typed on the TV. Then the same core steps on Vega. Add the list to `docs/tv-display-physical-device-checklist.md` as a
 new section.
 
 ### Phase 12 — Cost compare (Haiku 5.5 / low)
