@@ -1,8 +1,10 @@
 # Crowd Sourced on the bar's TV — Display Plan
 
 **Status (2026-12-13): Phase 0 done** (Phase 15's TV board merged with `main` on `feat/crowd-sourced-tv-display`, committed
-locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). Phase 1 (mockups) runs in another session.
-Decisions D1–D12 below; Andrew answered the four questions the same day. Next: Phase 2 (needs only Phase 0) and Phase 7.
+locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). **Phase 1 done** (mockups published
+privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's Keep/Change; [handoff](crowd-sourced-tv-display-plan_PHASE_1_HANDOFF.md)).
+Decisions D1–D12 below; Andrew answered the four questions the same day. Next: Phase 2 (needs only Phase 0) and Phase 7;
+Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -98,7 +100,7 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 | Phase | What | Who | Model / effort | Why | Needs |
 |---|---|---|---|---|---|
 | 0 | Land Phase 15: new branch, merge `main`, resolve the nine conflicts, re-place Crowd Sourced in today's TV precedence, all tests green | Agent | Opus 5.5 / high | Shared display precedence (`selectVenueScreenState`) and an already-applied migration; a wrong merge breaks every bar's TV | Nothing |
-| 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
+| 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK (**done 2026-12-13**, awaiting his answers) | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
 | 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
 | 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
 | 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
