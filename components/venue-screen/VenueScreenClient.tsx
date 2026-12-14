@@ -21,9 +21,11 @@ import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGo
 import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
+import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
 import { useTvMenu } from "@/components/venue-screen/useTvMenu";
+import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
@@ -299,9 +301,21 @@ export function VenueScreenClient({
   const [introPlaying, setIntroPlaying] = useState(intro);
   const endIntro = useCallback(() => setIntroPlaying(false), []);
   useKeepScreenAwake();
+  const [nowMs, setNowMs] = useState(() => Date.now());
   // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
-  const tvMenu = useTvMenu({ enabled: poll, introPlaying });
-  const tvView: TvView | null = tvMenu.available ? tvMenu.view : null;
+  const popupRef = useRef<TvPopupControls | null>(null);
+  const tvMenu = useTvMenu({ enabled: poll, introPlaying, popupRef });
+  // Its pop-ups (Live Trivia reminders, a game starting). "Show now" changes what this TV asks for, for a while.
+  const tvReminders = useTvReminders({
+    enabled: tvMenu.available,
+    state,
+    nowMs,
+    view: tvMenu.view,
+    menuOpen: tvMenu.menu !== null,
+    introPlaying,
+    controlsRef: popupRef,
+  });
+  const tvView: TvView | null = tvMenu.available ? tvReminders.view : null;
   // What the poll loop last saw. It restarts when this TV picks another screen, and must not forget these.
   const pollMemory = useRef<{ view: TvView; state: VenueScreenState; mode: VenueScreenState["mode"] | null }>({
     view: DEFAULT_TV_VIEW,
@@ -311,7 +325,6 @@ export function VenueScreenClient({
   const [error, setError] = useState<string | null>(null);
   const [failureCount, setFailureCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   // Fires the "We're live" takeover exactly when a poll observes a genuine
   // idle → live transition (never on the initial mount/reload — see the
   // detection logic in the polling effect below and the comment atop
@@ -513,6 +526,14 @@ export function VenueScreenClient({
             </div>
             {showsCornerQr ? <TvAppCorner low /> : null}
             {tvMenu.showHint && !tvMenu.menu ? <TvMenuHint /> : null}
+            {/* The hint has the chip's corner for its 5 s. */}
+            {tvReminders.chip && !tvMenu.showHint ? (
+              <TvReminderChip startsAt={tvReminders.chip.startsAt} nowMs={nowMs} />
+            ) : null}
+            <TvReminderPopup popup={tvReminders.popup} nowMs={nowMs} />
+            {state.mode === "live-trivia-pregame" && tvReminders.switchCard?.gameId === state.pregame.gameId ? (
+              <TvSwitchCard key={tvReminders.switchCard.gameId} card={tvReminders.switchCard} nowMs={nowMs} />
+            ) : null}
             {tvMenu.menu ? (
               <TvMenu
                 venueName={state.venue.displayName ?? state.venue.name}

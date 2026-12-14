@@ -42,7 +42,7 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const TONIGHT_FROM_HOUR = 17;
 
 // Newer ICU puts a narrow no-break space before AM/PM; a plain space reads the same and keeps the text predictable.
-const clockTime = (date: Date): string =>
+export const clockTime = (date: Date): string =>
   date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\u202f/g, " ");
 
 const joinDays = (days: string[]): string =>

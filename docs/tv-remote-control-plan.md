@@ -6,8 +6,10 @@ approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the
 **Phase 4 done (2026-12-13):** the engine takes `view`, switches set screens to the pre-game at 15 minutes, sends
 `upcoming`, and draws the Category Blitz / Catchphrase waiting screen. **Phase 5 done (2026-12-13):** the menu, the
 screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
-Next: Phase 6 (reminders) and Phase 8 (sales, can run in parallel). Branch: `feat/tv-remote-control` (local commits,
-not pushed; the website side ships in Phase 10). Handoff: `docs/tv-remote-control-plan_PHASE_5_HANDOFF.md`.
+**Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
+15-minute title card. Next: Phase 7 (change venue) and Phase 8 (sales, can run in parallel). Branch:
+`feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
+`docs/tv-remote-control-plan_PHASE_6_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -74,7 +76,7 @@ releases of the TV app happen automatically (Phase 3).
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Done 2026-12-13; both builds in Amazon review |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param, waiting screen (D18) | Agent | Opus 5.5 / high | Shared display engine and cache keys | Done 2026-12-13 |
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
-| 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Can run now |
+| 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Can run now |
 | 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Can run now (independent of 5–7) |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
@@ -238,6 +240,14 @@ the configured site URL).
 3. Animations through `useFx` / `useFxMoment` keys only, keyed so a poll tick never replays one (display-hype rules).
 4. Tests with fake timers for 60 / 30 / 15-minute edges, dismiss, and a missed poll around an edge.
 
+*As built (2026-12-14):* all the timing rules are one pure reducer, `lib/tvReminders.ts`, timed from the TV's clock
+against `upcoming.liveTrivia.startsAt` (no new requests). `useTvReminders.ts` holds its memory; `TvReminders.tsx` draws
+the pop-up, chip and title card; `useTvMenu` still owns every remote press (D21). Planner calls within D4 / D5 / D19:
+"Show now" is never saved (Live Trivia: that game, through final standings; a game: that sitting, until 15 minutes
+quiet); a menu pick ends it. A TV switched on late gets the one reminder that's due. Game pop-ups never cover a Live
+Trivia pre-game or game; one pop-up at a time, Live Trivia first. A TV that has shown a game counts it as seen. The
+title card plays only when a set screen actually switches, not on a page that opens on the pre-game.
+
 ### Phase 7 — Change venue in the menu (Sonnet 5.5 / high)
 
 1. No recent-venues list (D17). The panel: QR ("Scan with your phone / to see the venues near you", the existing
@@ -303,5 +313,7 @@ to Andrew.
 - The chosen screen lives on the TV (no list of past venues); a connection still grants a venue id only.
 - No venue list or search on the TV; the nearby list exists only on a phone with an admin session, within 100 m.
 - Change venue is always on the menu, and any button opens the menu.
+- Pop-up and reminder rules live only in `lib/tvReminders.ts`; "Show now" is temporary and never saved; every remote
+  press goes through `useTvMenu`.
 - TV prompts name the button in plain words with the remote-ring icon; never "OK" on screen (D16).
 - `?tvtest=1` works only in development builds; the debug TV build never goes to a store.

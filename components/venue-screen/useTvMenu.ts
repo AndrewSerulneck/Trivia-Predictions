@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { marketingHref } from "@/lib/domainSplit";
 import { installTvTestKeys, readTvView, registerTvRemote, rememberTvView, tvRemoteMenuAvailable } from "@/lib/tvApp";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
@@ -36,7 +37,14 @@ export const moveTvMenuFocus = ({ focus, tile }: TvMenuFocus, key: string): TvMe
   return { focus, tile };
 };
 
-export const useTvMenu = ({ enabled, introPlaying }: { enabled: boolean; introPlaying: boolean }) => {
+type TvMenuOptions = {
+  enabled: boolean;
+  introPlaying: boolean;
+  /** A pop-up takes the middle button and Back first (D21); this file owns every remote press. */
+  popupRef?: RefObject<TvPopupControls | null>;
+};
+
+export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) => {
   const [available, setAvailable] = useState(false);
   const [view, setView] = useState<TvView>(DEFAULT_TV_VIEW);
   const [menu, setMenu] = useState<TvMenuFocus | null>(null);
@@ -55,8 +63,9 @@ export const useTvMenu = ({ enabled, introPlaying }: { enabled: boolean; introPl
   const open = useCallback(() => {
     const tile = TV_VIEWS.indexOf(viewRef.current);
     setHintDone(true);
+    popupRef?.current?.dismiss();
     show({ focus: tile, tile });
-  }, [show]);
+  }, [popupRef, show]);
 
   const select = useCallback(
     (position: number) => {
@@ -69,12 +78,13 @@ export const useTvMenu = ({ enabled, introPlaying }: { enabled: boolean; introPl
       } else {
         const next = TV_VIEWS[position];
         if (!next) return;
+        popupRef?.current?.picked();
         viewRef.current = next;
         rememberTvView(next);
         setView(next);
       }
     },
-    [close],
+    [close, popupRef],
   );
 
   // The user-agent and storage are the device's, so both are read after mount (the server renders Auto).
@@ -94,15 +104,18 @@ export const useTvMenu = ({ enabled, introPlaying }: { enabled: boolean; introPl
       const current = menuRef.current;
       // A held button opens the menu once and never picks by repeating.
       if (event.repeat && (!current || isOk)) return;
-      if (!current) open();
-      else if (isOk) select(current.focus);
+      if (!current) {
+        if (isOk && popupRef?.current?.isUp()) popupRef.current.show();
+        else open();
+      } else if (isOk) select(current.focus);
       else show(moveTvMenuFocus(current, event.key));
     };
     window.addEventListener("keydown", onKeyDown);
     const unregister = registerTvRemote({
       back: () => {
-        if (!menuRef.current) return false;
-        close();
+        if (menuRef.current) close();
+        else if (popupRef?.current?.isUp()) popupRef.current.dismiss();
+        else return false;
         return true;
       },
       menu: () => {
@@ -117,7 +130,7 @@ export const useTvMenu = ({ enabled, introPlaying }: { enabled: boolean; introPl
       unregister();
       removeTestKeys();
     };
-  }, [available, close, open, select, show]);
+  }, [available, close, open, popupRef, select, show]);
 
   // Every press sets a new object, so the 20 s starts again.
   useEffect(() => {

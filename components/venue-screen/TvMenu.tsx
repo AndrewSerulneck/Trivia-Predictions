@@ -12,7 +12,7 @@ import { SCREEN_COLORS, SCREEN_EASE, SCREEN_FOCUS_RING } from "@/lib/venueScreen
 // The screen menu and its hint (docs/tv-remote-control-plan.md Phase 5, mockup frames 1 and 2), drawn in the mockups'
 // 1920×1080 design pixels. Presentational: focus and picking live in `useTvMenu`.
 
-const TILES: Record<TvView, { name: string; icon: ReactNode }> = {
+export const TV_MENU_TILES: Record<TvView, { name: string; icon: ReactNode }> = {
   auto: {
     name: "Auto",
     icon: (
@@ -147,10 +147,10 @@ export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
                 </span>
               ) : null}
               <svg viewBox="0 0 24 24" width={84} height={84} {...stroke} strokeWidth={1.8} aria-hidden>
-                {TILES[id].icon}
+                {TV_MENU_TILES[id].icon}
               </svg>
               <span className="flex items-center justify-center font-black" style={{ fontSize: 32, lineHeight: 1.1, minHeight: "2.2em" }}>
-                {TILES[id].name}
+                {TV_MENU_TILES[id].name}
               </span>
               {id === "auto" ? (
                 <span className="absolute font-bold" style={{ bottom: 10, fontSize: 28, color: "#94a3b8" }}>
