@@ -1,0 +1,1531 @@
+{
+  "idle, nothing scheduled, empty carousel": {
+    "ok": true,
+    "mode": "idle",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": {
+      "nextLiveTrivia": null,
+      "sponsorSlots": [],
+      "pickEm": null,
+      "allTimeLeaderboard": null,
+      "prizes": null
+    },
+    "updatedAt": 1783026000000
+  },
+  "idle, game in 3 h, full carousel": {
+    "ok": true,
+    "mode": "idle",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": {
+      "nextLiveTrivia": {
+        "startsAt": "2026-07-03T00:00:00.000Z",
+        "title": "Thursday Live Trivia",
+        "firstRoundCategory": "History",
+        "recurringDays": [
+          "thu"
+        ]
+      },
+      "sponsorSlots": [
+        {
+          "title": "Lager Co",
+          "imageUrl": "https://example.com/lager.png",
+          "linkUrl": null
+        }
+      ],
+      "pickEm": {
+        "games": [
+          {
+            "key": "debug-0",
+            "league": "NFL",
+            "awayTeam": "Kansas City Chiefs",
+            "awayAbbr": "KC",
+            "homeTeam": "Seattle Seahawks",
+            "homeAbbr": "SEA",
+            "startsAt": "2026-07-02T19:25:00.000Z",
+            "status": "live",
+            "awayScore": 21,
+            "homeScore": 17,
+            "periodLabel": "Q3 4:12",
+            "picks": 41,
+            "homePickPct": 39
+          },
+          {
+            "key": "debug-1",
+            "league": "NFL",
+            "awayTeam": "Detroit Lions",
+            "awayAbbr": "DET",
+            "homeTeam": "Green Bay Packers",
+            "homeAbbr": "GB",
+            "startsAt": "2026-07-02T19:40:00.000Z",
+            "status": "live",
+            "awayScore": 14,
+            "homeScore": 14,
+            "periodLabel": "Half",
+            "picks": 29,
+            "homePickPct": 29
+          },
+          {
+            "key": "debug-2",
+            "league": "NFL",
+            "awayTeam": "Buffalo Bills",
+            "awayAbbr": "BUF",
+            "homeTeam": "Miami Dolphins",
+            "homeAbbr": "MIA",
+            "startsAt": "2026-07-02T19:50:00.000Z",
+            "status": "live",
+            "awayScore": 10,
+            "homeScore": 13,
+            "periodLabel": "Q2 0:48",
+            "picks": 27,
+            "homePickPct": 52
+          },
+          {
+            "key": "debug-3",
+            "league": "NFL",
+            "awayTeam": "Dallas Cowboys",
+            "awayAbbr": "DAL",
+            "homeTeam": "Philadelphia Eagles",
+            "homeAbbr": "PHI",
+            "startsAt": "2026-07-02T17:40:00.000Z",
+            "status": "final",
+            "awayScore": 20,
+            "homeScore": 27,
+            "periodLabel": "Final",
+            "picks": 33,
+            "homePickPct": 65
+          },
+          {
+            "key": "debug-4",
+            "league": "NFL",
+            "awayTeam": "San Francisco 49ers",
+            "awayAbbr": "SF",
+            "homeTeam": "Los Angeles Rams",
+            "homeAbbr": "LAR",
+            "startsAt": "2026-07-03T00:50:00.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 18,
+            "homePickPct": 44
+          },
+          {
+            "key": "debug-5",
+            "league": "NFL",
+            "awayTeam": "Baltimore Ravens",
+            "awayAbbr": "BAL",
+            "homeTeam": "Cincinnati Bengals",
+            "homeAbbr": "CIN",
+            "startsAt": "2026-07-03T00:50:00.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 9,
+            "homePickPct": 56
+          },
+          {
+            "key": "debug-6",
+            "league": "NBA",
+            "awayTeam": "Los Angeles Lakers",
+            "awayAbbr": "LAL",
+            "homeTeam": "Boston Celtics",
+            "homeAbbr": "BOS",
+            "startsAt": "2026-07-02T20:20:00.000Z",
+            "status": "live",
+            "awayScore": 54,
+            "homeScore": 61,
+            "periodLabel": "Q3",
+            "picks": 6,
+            "homePickPct": 50
+          },
+          {
+            "key": "debug-7",
+            "league": "NHL",
+            "awayTeam": "New York Rangers",
+            "awayAbbr": "NYR",
+            "homeTeam": "Toronto Maple Leafs",
+            "homeAbbr": "TOR",
+            "startsAt": "2026-07-02T20:30:00.000Z",
+            "status": "live",
+            "awayScore": 2,
+            "homeScore": 1,
+            "periodLabel": "P2",
+            "picks": 2,
+            "homePickPct": 0
+          }
+        ],
+        "leaders": [
+          {
+            "rank": 1,
+            "username": "Maya R.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 2,
+            "username": "Dre T.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 3,
+            "username": "Jess K.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 4,
+            "username": "Luis P.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 5,
+            "username": "Sam O.",
+            "wins": 7,
+            "losses": 5
+          }
+        ]
+      },
+      "allTimeLeaderboard": [
+        {
+          "rank": 1,
+          "username": "Maya R.",
+          "points": 48210
+        },
+        {
+          "rank": 2,
+          "username": "Dre T.",
+          "points": 45975
+        },
+        {
+          "rank": 3,
+          "username": "Jess K.",
+          "points": 41300
+        },
+        {
+          "rank": 4,
+          "username": "Luis P.",
+          "points": 38640
+        },
+        {
+          "rank": 5,
+          "username": "Sam O.",
+          "points": 36015
+        },
+        {
+          "rank": 6,
+          "username": "Priya N.",
+          "points": 33480
+        },
+        {
+          "rank": 7,
+          "username": "Big Mike",
+          "points": 31220
+        },
+        {
+          "rank": 8,
+          "username": "Tasha W.",
+          "points": 29870
+        },
+        {
+          "rank": 9,
+          "username": "Ken H.",
+          "points": 27455
+        },
+        {
+          "rank": 10,
+          "username": "Rosie D.",
+          "points": 25190
+        }
+      ],
+      "prizes": [
+        {
+          "id": "debug-prize-1",
+          "prize": "Free Appetizer",
+          "name": "Trivia regulars",
+          "pointsRequired": 500
+        },
+        {
+          "id": "debug-prize-2",
+          "prize": "$10 Gift Card",
+          "name": "Pick 'Em weekly",
+          "pointsRequired": null
+        },
+        {
+          "id": "debug-prize-3",
+          "prize": "Free Pint",
+          "name": "Game night",
+          "pointsRequired": 300
+        }
+      ]
+    },
+    "updatedAt": 1783026000000
+  },
+  "pre-game 59 min": {
+    "ok": true,
+    "mode": "live-trivia-pregame",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "pregame": {
+      "gameId": "sched-1:2026-07-02",
+      "title": "Thursday Live Trivia",
+      "startsAt": "2026-07-03T00:00:00.000Z",
+      "firstRoundCategory": "History"
+    },
+    "updatedAt": 1783033260000
+  },
+  "pre-game 30 min": {
+    "ok": true,
+    "mode": "live-trivia-pregame",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "pregame": {
+      "gameId": "sched-1:2026-07-02",
+      "title": "Thursday Live Trivia",
+      "startsAt": "2026-07-03T00:00:00.000Z",
+      "firstRoundCategory": "History"
+    },
+    "updatedAt": 1783035000000
+  },
+  "pre-game exactly 15 min": {
+    "ok": true,
+    "mode": "live-trivia-pregame",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "pregame": {
+      "gameId": "sched-1:2026-07-02",
+      "title": "Thursday Live Trivia",
+      "startsAt": "2026-07-03T00:00:00.000Z",
+      "firstRoundCategory": "History"
+    },
+    "updatedAt": 1783035900000
+  },
+  "pre-game 10 min": {
+    "ok": true,
+    "mode": "live-trivia-pregame",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "pregame": {
+      "gameId": "sched-1:2026-07-02",
+      "title": "Thursday Live Trivia",
+      "startsAt": "2026-07-03T00:00:00.000Z",
+      "firstRoundCategory": "History"
+    },
+    "updatedAt": 1783036200000
+  },
+  "pre-game 30 min + Category Blitz round": {
+    "ok": true,
+    "mode": "category-blitz",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": {
+      "phase": "round",
+      "roundId": "cb-round",
+      "letter": "M",
+      "categories": [
+        "Movies",
+        "Rivers"
+      ],
+      "secondsRemaining": 45,
+      "leaderboard": null
+    },
+    "idle": null,
+    "updatedAt": 1783035000000
+  },
+  "pre-game 10 min + Category Blitz round": {
+    "ok": true,
+    "mode": "live-trivia-pregame",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "pregame": {
+      "gameId": "sched-1:2026-07-02",
+      "title": "Thursday Live Trivia",
+      "startsAt": "2026-07-03T00:00:00.000Z",
+      "firstRoundCategory": "History"
+    },
+    "updatedAt": 1783036200000
+  },
+  "pre-game 30 min + Catchphrase": {
+    "ok": true,
+    "mode": "catchphrase",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "catchphrase": {
+      "phase": "open",
+      "phaseEndsAtMs": 1783035006000,
+      "live": true,
+      "matchId": "debug-match",
+      "puzzlesPerMatch": 5,
+      "puzzle": {
+        "id": "debug-puzzle-3",
+        "index": 3,
+        "category": "Phrase",
+        "layout": [
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 0
+              },
+              {
+                "kind": "letter",
+                "i": 1
+              },
+              {
+                "kind": "letter",
+                "i": 2
+              },
+              {
+                "kind": "letter",
+                "i": 3
+              }
+            ]
+          },
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 4
+              },
+              {
+                "kind": "letter",
+                "i": 5
+              },
+              {
+                "kind": "letter",
+                "i": 6
+              },
+              {
+                "kind": "letter",
+                "i": 7
+              },
+              {
+                "kind": "letter",
+                "i": 8
+              }
+            ]
+          },
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 9
+              },
+              {
+                "kind": "letter",
+                "i": 10
+              },
+              {
+                "kind": "letter",
+                "i": 11
+              },
+              {
+                "kind": "letter",
+                "i": 12
+              },
+              {
+                "kind": "letter",
+                "i": 13
+              },
+              {
+                "kind": "punct",
+                "ch": "!"
+              }
+            ]
+          }
+        ],
+        "letterCount": 14,
+        "startedAtMs": 1783034936000,
+        "endsAtMs": 1783035076000,
+        "revealIntervalMs": 10000,
+        "status": "open",
+        "step": 6,
+        "revealed": [
+          {
+            "position": 3,
+            "letter": "E"
+          },
+          {
+            "position": 9,
+            "letter": "C"
+          },
+          {
+            "position": 0,
+            "letter": "T"
+          },
+          {
+            "position": 12,
+            "letter": "C"
+          },
+          {
+            "position": 6,
+            "letter": "A"
+          },
+          {
+            "position": 1,
+            "letter": "I"
+          }
+        ],
+        "cluesAtClose": null,
+        "phrase": null,
+        "closedAtMs": null,
+        "winner": null
+      },
+      "standings": [
+        {
+          "name": "trivia_ace",
+          "solves": 2,
+          "points": 31,
+          "isMe": false
+        },
+        {
+          "name": "wordsmith42",
+          "solves": 1,
+          "points": 16,
+          "isMe": false
+        },
+        {
+          "name": "barstool_bob",
+          "solves": 1,
+          "points": 12,
+          "isMe": false
+        }
+      ],
+      "viewer": null,
+      "realtimeChannel": "catchphrase:oiy1eg",
+      "serverNowMs": 1783035000000,
+      "snapshotAtMs": 1783035000000
+    },
+    "updatedAt": 1783035000000
+  },
+  "Live Trivia question": {
+    "ok": true,
+    "mode": "live-trivia",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": {
+      "phase": "question",
+      "gameId": "sched-1:2026-07-02",
+      "roundNumber": 2,
+      "totalRounds": 4,
+      "category": "Space",
+      "question": "Which planet is largest?",
+      "media": null,
+      "questionIndex": 3,
+      "questionsPerRound": 15,
+      "correctAnswer": null,
+      "secondsRemaining": 30,
+      "revealEndsAt": null,
+      "leaderboard": [
+        {
+          "rank": 1,
+          "username": "amy",
+          "points": 900
+        },
+        {
+          "rank": 2,
+          "username": "bo",
+          "points": 700
+        }
+      ]
+    },
+    "categoryBlitz": null,
+    "idle": null,
+    "updatedAt": 1783038000000
+  },
+  "Live Trivia reveal": {
+    "ok": true,
+    "mode": "live-trivia",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": {
+      "phase": "reveal",
+      "gameId": "sched-1:2026-07-02",
+      "roundNumber": 2,
+      "totalRounds": 4,
+      "category": "Space",
+      "question": "Which planet is largest?",
+      "media": null,
+      "questionIndex": 3,
+      "questionsPerRound": 15,
+      "correctAnswer": "Jupiter",
+      "secondsRemaining": 30,
+      "revealEndsAt": "2026-07-03T00:20:30.000Z",
+      "leaderboard": [
+        {
+          "rank": 1,
+          "username": "amy",
+          "points": 900
+        },
+        {
+          "rank": 2,
+          "username": "bo",
+          "points": 700
+        }
+      ]
+    },
+    "categoryBlitz": null,
+    "idle": null,
+    "updatedAt": 1783038000000
+  },
+  "Live Trivia round break": {
+    "ok": true,
+    "mode": "live-trivia",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": {
+      "phase": "intermission",
+      "gameId": "sched-1:2026-07-02",
+      "roundNumber": 2,
+      "totalRounds": 4,
+      "category": "Space",
+      "question": "Which planet is largest?",
+      "media": null,
+      "questionIndex": 3,
+      "questionsPerRound": 15,
+      "correctAnswer": null,
+      "secondsRemaining": 30,
+      "revealEndsAt": null,
+      "leaderboard": [
+        {
+          "rank": 1,
+          "username": "amy",
+          "points": 900
+        },
+        {
+          "rank": 2,
+          "username": "bo",
+          "points": 700
+        }
+      ]
+    },
+    "categoryBlitz": null,
+    "idle": null,
+    "updatedAt": 1783038000000
+  },
+  "Live Trivia final standings": {
+    "ok": true,
+    "mode": "live-trivia",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": {
+      "phase": "final",
+      "gameId": "sched-1:2026-07-02",
+      "roundNumber": 2,
+      "totalRounds": 4,
+      "category": "Space",
+      "question": "Which planet is largest?",
+      "media": null,
+      "questionIndex": 3,
+      "questionsPerRound": 15,
+      "correctAnswer": null,
+      "secondsRemaining": 30,
+      "revealEndsAt": null,
+      "leaderboard": [
+        {
+          "rank": 1,
+          "username": "amy",
+          "points": 900
+        },
+        {
+          "rank": 2,
+          "username": "bo",
+          "points": 700
+        }
+      ]
+    },
+    "categoryBlitz": null,
+    "idle": null,
+    "updatedAt": 1783038000000
+  },
+  "Category Blitz round, no game": {
+    "ok": true,
+    "mode": "category-blitz",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": {
+      "phase": "round",
+      "roundId": "cb-round",
+      "letter": "M",
+      "categories": [
+        "Movies",
+        "Rivers"
+      ],
+      "secondsRemaining": 45,
+      "leaderboard": null
+    },
+    "idle": null,
+    "updatedAt": 1783026000000
+  },
+  "Category Blitz results": {
+    "ok": true,
+    "mode": "category-blitz",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": {
+      "phase": "results",
+      "roundId": "cb-round",
+      "letter": "M",
+      "categories": [
+        "Movies",
+        "Rivers"
+      ],
+      "secondsRemaining": 25,
+      "leaderboard": [
+        {
+          "rank": 1,
+          "username": "amy",
+          "points": 40
+        }
+      ]
+    },
+    "idle": null,
+    "updatedAt": 1783026000000
+  },
+  "Category Blitz switched off": {
+    "ok": true,
+    "mode": "idle",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": {
+      "nextLiveTrivia": {
+        "startsAt": "2026-07-03T00:00:00.000Z",
+        "title": "Thursday Live Trivia",
+        "firstRoundCategory": "History",
+        "recurringDays": [
+          "thu"
+        ]
+      },
+      "sponsorSlots": [
+        {
+          "title": "Lager Co",
+          "imageUrl": "https://example.com/lager.png",
+          "linkUrl": null
+        }
+      ],
+      "pickEm": {
+        "games": [
+          {
+            "key": "debug-0",
+            "league": "NFL",
+            "awayTeam": "Kansas City Chiefs",
+            "awayAbbr": "KC",
+            "homeTeam": "Seattle Seahawks",
+            "homeAbbr": "SEA",
+            "startsAt": "2026-07-02T19:25:00.000Z",
+            "status": "live",
+            "awayScore": 21,
+            "homeScore": 17,
+            "periodLabel": "Q3 4:12",
+            "picks": 41,
+            "homePickPct": 39
+          },
+          {
+            "key": "debug-1",
+            "league": "NFL",
+            "awayTeam": "Detroit Lions",
+            "awayAbbr": "DET",
+            "homeTeam": "Green Bay Packers",
+            "homeAbbr": "GB",
+            "startsAt": "2026-07-02T19:40:00.000Z",
+            "status": "live",
+            "awayScore": 14,
+            "homeScore": 14,
+            "periodLabel": "Half",
+            "picks": 29,
+            "homePickPct": 29
+          },
+          {
+            "key": "debug-2",
+            "league": "NFL",
+            "awayTeam": "Buffalo Bills",
+            "awayAbbr": "BUF",
+            "homeTeam": "Miami Dolphins",
+            "homeAbbr": "MIA",
+            "startsAt": "2026-07-02T19:50:00.000Z",
+            "status": "live",
+            "awayScore": 10,
+            "homeScore": 13,
+            "periodLabel": "Q2 0:48",
+            "picks": 27,
+            "homePickPct": 52
+          },
+          {
+            "key": "debug-3",
+            "league": "NFL",
+            "awayTeam": "Dallas Cowboys",
+            "awayAbbr": "DAL",
+            "homeTeam": "Philadelphia Eagles",
+            "homeAbbr": "PHI",
+            "startsAt": "2026-07-02T17:40:00.000Z",
+            "status": "final",
+            "awayScore": 20,
+            "homeScore": 27,
+            "periodLabel": "Final",
+            "picks": 33,
+            "homePickPct": 65
+          },
+          {
+            "key": "debug-4",
+            "league": "NFL",
+            "awayTeam": "San Francisco 49ers",
+            "awayAbbr": "SF",
+            "homeTeam": "Los Angeles Rams",
+            "homeAbbr": "LAR",
+            "startsAt": "2026-07-03T00:50:00.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 18,
+            "homePickPct": 44
+          },
+          {
+            "key": "debug-5",
+            "league": "NFL",
+            "awayTeam": "Baltimore Ravens",
+            "awayAbbr": "BAL",
+            "homeTeam": "Cincinnati Bengals",
+            "homeAbbr": "CIN",
+            "startsAt": "2026-07-03T00:50:00.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 9,
+            "homePickPct": 56
+          },
+          {
+            "key": "debug-6",
+            "league": "NBA",
+            "awayTeam": "Los Angeles Lakers",
+            "awayAbbr": "LAL",
+            "homeTeam": "Boston Celtics",
+            "homeAbbr": "BOS",
+            "startsAt": "2026-07-02T20:20:00.000Z",
+            "status": "live",
+            "awayScore": 54,
+            "homeScore": 61,
+            "periodLabel": "Q3",
+            "picks": 6,
+            "homePickPct": 50
+          },
+          {
+            "key": "debug-7",
+            "league": "NHL",
+            "awayTeam": "New York Rangers",
+            "awayAbbr": "NYR",
+            "homeTeam": "Toronto Maple Leafs",
+            "homeAbbr": "TOR",
+            "startsAt": "2026-07-02T20:30:00.000Z",
+            "status": "live",
+            "awayScore": 2,
+            "homeScore": 1,
+            "periodLabel": "P2",
+            "picks": 2,
+            "homePickPct": 0
+          }
+        ],
+        "leaders": [
+          {
+            "rank": 1,
+            "username": "Maya R.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 2,
+            "username": "Dre T.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 3,
+            "username": "Jess K.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 4,
+            "username": "Luis P.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 5,
+            "username": "Sam O.",
+            "wins": 7,
+            "losses": 5
+          }
+        ]
+      },
+      "allTimeLeaderboard": [
+        {
+          "rank": 1,
+          "username": "Maya R.",
+          "points": 48210
+        },
+        {
+          "rank": 2,
+          "username": "Dre T.",
+          "points": 45975
+        },
+        {
+          "rank": 3,
+          "username": "Jess K.",
+          "points": 41300
+        },
+        {
+          "rank": 4,
+          "username": "Luis P.",
+          "points": 38640
+        },
+        {
+          "rank": 5,
+          "username": "Sam O.",
+          "points": 36015
+        },
+        {
+          "rank": 6,
+          "username": "Priya N.",
+          "points": 33480
+        },
+        {
+          "rank": 7,
+          "username": "Big Mike",
+          "points": 31220
+        },
+        {
+          "rank": 8,
+          "username": "Tasha W.",
+          "points": 29870
+        },
+        {
+          "rank": 9,
+          "username": "Ken H.",
+          "points": 27455
+        },
+        {
+          "rank": 10,
+          "username": "Rosie D.",
+          "points": 25190
+        }
+      ],
+      "prizes": [
+        {
+          "id": "debug-prize-1",
+          "prize": "Free Appetizer",
+          "name": "Trivia regulars",
+          "pointsRequired": 500
+        },
+        {
+          "id": "debug-prize-2",
+          "prize": "$10 Gift Card",
+          "name": "Pick 'Em weekly",
+          "pointsRequired": null
+        },
+        {
+          "id": "debug-prize-3",
+          "prize": "Free Pint",
+          "name": "Game night",
+          "pointsRequired": 300
+        }
+      ]
+    },
+    "updatedAt": 1783026000000
+  },
+  "Catchphrase, game in 3 h": {
+    "ok": true,
+    "mode": "catchphrase",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "catchphrase": {
+      "phase": "open",
+      "phaseEndsAtMs": 1783026006000,
+      "live": true,
+      "matchId": "debug-match",
+      "puzzlesPerMatch": 5,
+      "puzzle": {
+        "id": "debug-puzzle-3",
+        "index": 3,
+        "category": "Phrase",
+        "layout": [
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 0
+              },
+              {
+                "kind": "letter",
+                "i": 1
+              },
+              {
+                "kind": "letter",
+                "i": 2
+              },
+              {
+                "kind": "letter",
+                "i": 3
+              }
+            ]
+          },
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 4
+              },
+              {
+                "kind": "letter",
+                "i": 5
+              },
+              {
+                "kind": "letter",
+                "i": 6
+              },
+              {
+                "kind": "letter",
+                "i": 7
+              },
+              {
+                "kind": "letter",
+                "i": 8
+              }
+            ]
+          },
+          {
+            "word": [
+              {
+                "kind": "letter",
+                "i": 9
+              },
+              {
+                "kind": "letter",
+                "i": 10
+              },
+              {
+                "kind": "letter",
+                "i": 11
+              },
+              {
+                "kind": "letter",
+                "i": 12
+              },
+              {
+                "kind": "letter",
+                "i": 13
+              },
+              {
+                "kind": "punct",
+                "ch": "!"
+              }
+            ]
+          }
+        ],
+        "letterCount": 14,
+        "startedAtMs": 1783025936000,
+        "endsAtMs": 1783026076000,
+        "revealIntervalMs": 10000,
+        "status": "open",
+        "step": 6,
+        "revealed": [
+          {
+            "position": 3,
+            "letter": "E"
+          },
+          {
+            "position": 9,
+            "letter": "C"
+          },
+          {
+            "position": 0,
+            "letter": "T"
+          },
+          {
+            "position": 12,
+            "letter": "C"
+          },
+          {
+            "position": 6,
+            "letter": "A"
+          },
+          {
+            "position": 1,
+            "letter": "I"
+          }
+        ],
+        "cluesAtClose": null,
+        "phrase": null,
+        "closedAtMs": null,
+        "winner": null
+      },
+      "standings": [
+        {
+          "name": "trivia_ace",
+          "solves": 2,
+          "points": 31,
+          "isMe": false
+        },
+        {
+          "name": "wordsmith42",
+          "solves": 1,
+          "points": 16,
+          "isMe": false
+        },
+        {
+          "name": "barstool_bob",
+          "solves": 1,
+          "points": 12,
+          "isMe": false
+        }
+      ],
+      "viewer": null,
+      "realtimeChannel": "catchphrase:oiy1eg",
+      "serverNowMs": 1783026000000,
+      "snapshotAtMs": 1783026000000
+    },
+    "updatedAt": 1783026000000
+  },
+  "Category Blitz + Catchphrase": {
+    "ok": true,
+    "mode": "category-blitz",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": {
+      "phase": "round",
+      "roundId": "cb-round",
+      "letter": "M",
+      "categories": [
+        "Movies",
+        "Rivers"
+      ],
+      "secondsRemaining": 45,
+      "leaderboard": null
+    },
+    "idle": null,
+    "updatedAt": 1783026000000
+  },
+  "Squares (reserved on)": {
+    "ok": true,
+    "mode": "squares",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": null,
+    "squares": {
+      "phase": "live"
+    },
+    "updatedAt": 1783026000000
+  },
+  "game started, not active yet": {
+    "ok": true,
+    "mode": "idle",
+    "venue": {
+      "id": "venue-1",
+      "name": "Hightop Pub",
+      "displayName": null,
+      "screenBrandImageUrl": null,
+      "screenBrandPrimary": null,
+      "screenBrandSecondary": null
+    },
+    "liveTrivia": null,
+    "categoryBlitz": null,
+    "idle": {
+      "nextLiveTrivia": {
+        "startsAt": "2026-07-03T00:00:00.000Z",
+        "title": "Thursday Live Trivia",
+        "firstRoundCategory": "History",
+        "recurringDays": [
+          "thu"
+        ]
+      },
+      "sponsorSlots": [
+        {
+          "title": "Lager Co",
+          "imageUrl": "https://example.com/lager.png",
+          "linkUrl": null
+        }
+      ],
+      "pickEm": {
+        "games": [
+          {
+            "key": "debug-0",
+            "league": "NFL",
+            "awayTeam": "Kansas City Chiefs",
+            "awayAbbr": "KC",
+            "homeTeam": "Seattle Seahawks",
+            "homeAbbr": "SEA",
+            "startsAt": "2026-07-02T22:25:30.000Z",
+            "status": "live",
+            "awayScore": 21,
+            "homeScore": 17,
+            "periodLabel": "Q3 4:12",
+            "picks": 41,
+            "homePickPct": 39
+          },
+          {
+            "key": "debug-1",
+            "league": "NFL",
+            "awayTeam": "Detroit Lions",
+            "awayAbbr": "DET",
+            "homeTeam": "Green Bay Packers",
+            "homeAbbr": "GB",
+            "startsAt": "2026-07-02T22:40:30.000Z",
+            "status": "live",
+            "awayScore": 14,
+            "homeScore": 14,
+            "periodLabel": "Half",
+            "picks": 29,
+            "homePickPct": 29
+          },
+          {
+            "key": "debug-2",
+            "league": "NFL",
+            "awayTeam": "Buffalo Bills",
+            "awayAbbr": "BUF",
+            "homeTeam": "Miami Dolphins",
+            "homeAbbr": "MIA",
+            "startsAt": "2026-07-02T22:50:30.000Z",
+            "status": "live",
+            "awayScore": 10,
+            "homeScore": 13,
+            "periodLabel": "Q2 0:48",
+            "picks": 27,
+            "homePickPct": 52
+          },
+          {
+            "key": "debug-3",
+            "league": "NFL",
+            "awayTeam": "Dallas Cowboys",
+            "awayAbbr": "DAL",
+            "homeTeam": "Philadelphia Eagles",
+            "homeAbbr": "PHI",
+            "startsAt": "2026-07-02T20:40:30.000Z",
+            "status": "final",
+            "awayScore": 20,
+            "homeScore": 27,
+            "periodLabel": "Final",
+            "picks": 33,
+            "homePickPct": 65
+          },
+          {
+            "key": "debug-4",
+            "league": "NFL",
+            "awayTeam": "San Francisco 49ers",
+            "awayAbbr": "SF",
+            "homeTeam": "Los Angeles Rams",
+            "homeAbbr": "LAR",
+            "startsAt": "2026-07-03T03:50:30.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 18,
+            "homePickPct": 44
+          },
+          {
+            "key": "debug-5",
+            "league": "NFL",
+            "awayTeam": "Baltimore Ravens",
+            "awayAbbr": "BAL",
+            "homeTeam": "Cincinnati Bengals",
+            "homeAbbr": "CIN",
+            "startsAt": "2026-07-03T03:50:30.000Z",
+            "status": "scheduled",
+            "awayScore": null,
+            "homeScore": null,
+            "periodLabel": null,
+            "picks": 9,
+            "homePickPct": 56
+          },
+          {
+            "key": "debug-6",
+            "league": "NBA",
+            "awayTeam": "Los Angeles Lakers",
+            "awayAbbr": "LAL",
+            "homeTeam": "Boston Celtics",
+            "homeAbbr": "BOS",
+            "startsAt": "2026-07-02T23:20:30.000Z",
+            "status": "live",
+            "awayScore": 54,
+            "homeScore": 61,
+            "periodLabel": "Q3",
+            "picks": 6,
+            "homePickPct": 50
+          },
+          {
+            "key": "debug-7",
+            "league": "NHL",
+            "awayTeam": "New York Rangers",
+            "awayAbbr": "NYR",
+            "homeTeam": "Toronto Maple Leafs",
+            "homeAbbr": "TOR",
+            "startsAt": "2026-07-02T23:30:30.000Z",
+            "status": "live",
+            "awayScore": 2,
+            "homeScore": 1,
+            "periodLabel": "P2",
+            "picks": 2,
+            "homePickPct": 0
+          }
+        ],
+        "leaders": [
+          {
+            "rank": 1,
+            "username": "Maya R.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 2,
+            "username": "Dre T.",
+            "wins": 9,
+            "losses": 3
+          },
+          {
+            "rank": 3,
+            "username": "Jess K.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 4,
+            "username": "Luis P.",
+            "wins": 8,
+            "losses": 4
+          },
+          {
+            "rank": 5,
+            "username": "Sam O.",
+            "wins": 7,
+            "losses": 5
+          }
+        ]
+      },
+      "allTimeLeaderboard": [
+        {
+          "rank": 1,
+          "username": "Maya R.",
+          "points": 48210
+        },
+        {
+          "rank": 2,
+          "username": "Dre T.",
+          "points": 45975
+        },
+        {
+          "rank": 3,
+          "username": "Jess K.",
+          "points": 41300
+        },
+        {
+          "rank": 4,
+          "username": "Luis P.",
+          "points": 38640
+        },
+        {
+          "rank": 5,
+          "username": "Sam O.",
+          "points": 36015
+        },
+        {
+          "rank": 6,
+          "username": "Priya N.",
+          "points": 33480
+        },
+        {
+          "rank": 7,
+          "username": "Big Mike",
+          "points": 31220
+        },
+        {
+          "rank": 8,
+          "username": "Tasha W.",
+          "points": 29870
+        },
+        {
+          "rank": 9,
+          "username": "Ken H.",
+          "points": 27455
+        },
+        {
+          "rank": 10,
+          "username": "Rosie D.",
+          "points": 25190
+        }
+      ],
+      "prizes": [
+        {
+          "id": "debug-prize-1",
+          "prize": "Free Appetizer",
+          "name": "Trivia regulars",
+          "pointsRequired": 500
+        },
+        {
+          "id": "debug-prize-2",
+          "prize": "$10 Gift Card",
+          "name": "Pick 'Em weekly",
+          "pointsRequired": null
+        },
+        {
+          "id": "debug-prize-3",
+          "prize": "Free Pint",
+          "name": "Game night",
+          "pointsRequired": 300
+        }
+      ]
+    },
+    "updatedAt": 1783036830000
+  }
+}

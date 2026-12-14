@@ -249,7 +249,7 @@ describe("the corner QR everywhere (D16)", () => {
     expect(client).toContain('state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"');
     expect(client).toContain("{showsCornerQr ? <TvAppCorner low /> : null}");
     // The twinkles stay off every screen with the QR (never covered).
-    expect(client).toMatch(/state\.mode === "live-trivia-pregame" \|\| showsCornerQr/);
+    expect(client).toMatch(/state\.mode === "live-trivia-pregame" \|\|\s*state\.mode === "waiting" \|\|\s*showsCornerQr/);
     expect(client.match(/<TvAppCorner/g)).toHaveLength(1);
     for (const file of ["LiveTriviaScreen", "LiveTriviaRevealScreen", "TvQuestionReveal", "TvAnswerReveal", "TvConnectScreen"]) {
       expect(readFileSync(`components/venue-screen/${file}.tsx`, "utf8"), file).not.toMatch(/AppDownloadQr|TvAppCorner|TvAppDock/);

@@ -18,6 +18,7 @@ import { SquaresTvScreen } from "@/components/venue-screen/SquaresTvScreen";
 import { ScreenTransition } from "@/components/venue-screen/ScreenTransition";
 import { TvAppCorner } from "@/components/venue-screen/TvAppDock";
 import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGoLiveTakeover";
+import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
@@ -142,9 +143,9 @@ function VenueTitle({
   const modeLabel =
     state.mode === "live-trivia" || state.mode === "live-trivia-pregame"
       ? "Live Trivia"
-      : state.mode === "category-blitz"
+      : state.mode === "category-blitz" || (state.mode === "waiting" && state.waiting.game === "category-blitz")
         ? "Category Blitz"
-        : state.mode === "catchphrase"
+        : state.mode === "catchphrase" || state.mode === "waiting"
           ? CATCHPHRASE_NAME
           : state.mode === "squares"
           ? SQUARES_GAME_NAME
@@ -261,6 +262,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
   }
   if (state.mode === "squares") return `sq:${state.squares.phase}`;
   if (state.mode === "bracket") return `br:${state.bracket.key}`;
+  if (state.mode === "waiting") return `wait:${state.waiting.game}`;
   return "idle";
 }
 
@@ -413,7 +415,8 @@ export function VenueScreenClient({
     };
   }, [catchphraseConnected, debugMode, initialState, poll, venueId]);
 
-  const themeMode: VenueScreenMode = state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode;
+  const themeMode: VenueScreenMode =
+    state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode === "waiting" ? state.waiting.game : state.mode;
   const theme = getVenueScreenTheme(themeMode, {
     primary: state.venue.screenBrandPrimary,
     secondary: state.venue.screenBrandSecondary,
@@ -431,7 +434,8 @@ export function VenueScreenClient({
     state.mode === "idle" ||
     state.mode === "squares" ||
     state.mode === "bracket" ||
-    state.mode === "live-trivia-pregame"
+    state.mode === "live-trivia-pregame" ||
+    state.mode === "waiting"
       ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
 
   return (
@@ -447,7 +451,11 @@ export function VenueScreenClient({
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} />
             {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered). */}
-            {introPlaying || state.mode === "idle" || state.mode === "live-trivia-pregame" || showsCornerQr ? null : (
+            {introPlaying ||
+            state.mode === "idle" ||
+            state.mode === "live-trivia-pregame" ||
+            state.mode === "waiting" ||
+            showsCornerQr ? null : (
               <StageTwinkles />
             )}
             <div
@@ -457,13 +465,15 @@ export function VenueScreenClient({
               {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
-              state.mode === "category-blitz" ? (
+              state.mode === "category-blitz" ||
+              state.mode === "waiting" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
                   {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} nowMs={nowMs} /> : null}
                   {state.mode === "live-trivia-pregame" ? (
                     <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
                   ) : null}
                   {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+                  {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
                 </ScreenTransition>
               ) : null}
               {state.mode === "catchphrase" ? (

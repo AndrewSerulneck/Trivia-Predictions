@@ -10,9 +10,13 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
  *   puzzle in play)
  * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
+ * - `category-blitz-waiting` / `catchphrase-waiting`: a TV set to that game with nobody playing
+ *   (docs/tv-remote-control-plan.md D18)
  */
 export type VenueScreenDebugMode =
-  | VenueScreenState["mode"]
+  | Exclude<VenueScreenState["mode"], "waiting">
+  | "category-blitz-waiting"
+  | "catchphrase-waiting"
   | "category-blitz-results"
   | "catchphrase-solved"
   | "catchphrase-standings"
@@ -41,6 +45,8 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "catchphrase",
   "catchphrase-solved",
   "catchphrase-standings",
+  "category-blitz-waiting",
+  "catchphrase-waiting",
   "idle",
   "pregame-hour",
   "carousel",
@@ -92,7 +98,8 @@ export function isGoLiveTransition(
   previous: VenueScreenState["mode"],
   next: VenueScreenState["mode"],
 ): boolean {
-  const wasWaiting = previous === "idle" || previous === "live-trivia-pregame";
+  // `waiting`: a TV set to Category Blitz or Catchphrase with nothing in play (docs/tv-remote-control-plan.md D18).
+  const wasWaiting = previous === "idle" || previous === "live-trivia-pregame" || previous === "waiting";
   return wasWaiting && (next === "live-trivia" || next === "category-blitz" || next === "catchphrase");
 }
 
@@ -129,11 +136,17 @@ export function getVenueScreenPollIntervalMs(
       ? PREGAME_FINAL_STRETCH_POLL_MS
       : PREGAME_POLL_MS;
   }
-  // Idle: wake up exactly when the pre-game window opens instead of up to one idle poll late.
-  const nextStartMs = Date.parse(state.idle.nextLiveTrivia?.startsAt ?? "");
+  // Idle and the waiting screen: wake up exactly when the pre-game window opens (60 minutes out on Auto) or takes
+  // over a TV set to one screen (15 minutes out, docs/tv-remote-control-plan.md D4), instead of up to one idle poll
+  // late. On Auto the 15-minute edge is never reached from idle, so it costs nothing there.
+  const nextStartMs = Date.parse(
+    (state.mode === "idle" ? state.idle.nextLiveTrivia?.startsAt : state.upcoming?.liveTrivia?.startsAt) ?? "",
+  );
   if (Number.isFinite(nextStartMs)) {
-    const msToPregame = nextStartMs - LIVE_TRIVIA_PREGAME_LEAD_MS - state.updatedAt;
-    if (msToPregame > 0 && msToPregame < IDLE_POLL_MS) return Math.max(1_000, msToPregame);
+    for (const leadMs of [LIVE_TRIVIA_PREGAME_LEAD_MS, LIVE_TRIVIA_PREGAME_PRIORITY_MS]) {
+      const msToEdge = nextStartMs - leadMs - state.updatedAt;
+      if (msToEdge > 0 && msToEdge < IDLE_POLL_MS) return Math.max(1_000, msToEdge);
+    }
   }
   return IDLE_POLL_MS;
 }

@@ -127,7 +127,7 @@ describe("the app QR is never covered, and settles on weak TVs", () => {
 
   it("keeps the stage twinkles (a canvas above the stage) off every screen with the QR", () => {
     expect(client).toMatch(
-      /introPlaying \|\| state\.mode === "idle" \|\| state\.mode === "live-trivia-pregame" \|\| showsCornerQr \? null : \(\s*<StageTwinkles \/>/,
+      /introPlaying \|\|\s*state\.mode === "idle" \|\|\s*state\.mode === "live-trivia-pregame" \|\|\s*state\.mode === "waiting" \|\|\s*showsCornerQr \? null : \(\s*<StageTwinkles \/>/,
     );
   });
 

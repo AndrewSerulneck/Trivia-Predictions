@@ -3,8 +3,10 @@
 **Status (2026-12-13):** Phase 1 done (mockups: https://claude.ai/artifact/33GRxaPLkiWEzzHVxiBSZ3). Phase 2 done: Andrew
 approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the page about Back and ☰ first; **Fire OS
 1.1.0 (vc5) and Vega 1.1.0 (build 2) submitted to Amazon 2026-12-13**, awaiting review; `npm run fire-tv:dev` added.
-Next: Phase 4 (engine). Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
-Handoff: `docs/tv-remote-control-plan_PHASE_3_HANDOFF.md`.
+**Phase 4 done (2026-12-13):** the engine takes `view`, switches set screens to the pre-game at 15 minutes, sends
+`upcoming`, and draws the Category Blitz / Catchphrase waiting screen. Next: Phase 5 (menu) and Phase 8 (sales, can
+run in parallel). Branch: `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10).
+Handoff: `docs/tv-remote-control-plan_PHASE_4_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -69,11 +71,11 @@ releases of the TV app happen automatically (Phase 3).
 | 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-13 (approved as drawn, D18–D21) |
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Done 2026-12-13; both builds in Amazon review |
-| 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param | Agent | Opus 5.5 / high | Shared display engine and cache keys | Not started (can run now) |
-| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Waiting on 4 |
+| 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param, waiting screen (D18) | Agent | Opus 5.5 / high | Shared display engine and cache keys | Done 2026-12-13 |
+| 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Can run now |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Waiting on 5 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Waiting on 5 |
-| 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Waiting on 4 (independent of 5–7) |
+| 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Can run now (independent of 5–7) |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
 | 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
@@ -191,6 +193,14 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 6. Tests: precedence table per view, the 15-minute edge, return to the view after final standings, `upcoming` on
    every mode, unknown `view`.
 
+*As built (2026-12-13):* `lib/tvView.ts` (`TV_VIEWS`, `parseTvView`); new mode `waiting` (`waiting.game`) drawn by
+`components/venue-screen/TvGameWaiting.tsx` (the pre-game's three steps, now `TvJoinSteps`); `idle.heldSlide` set only
+on a picked screen; `upcoming.liveTrivia` also carries `gameId` (Phase 6 keys reminders on it). `upcoming` is optional
+on the type (demo and test fixtures omit it) but always set by the engine. The Live Trivia screen with no game ahead
+falls back to Auto; a game switched off (Category Blitz D44, Catchphrase flag) falls back to Auto. Idle and waiting
+polls also wake at the 15-minute edge. `?mode=category-blitz-waiting` / `catchphrase-waiting` fixtures. Auto is pinned
+by `tests/fixtures/venue-screen/auto-golden.json`. Baseline in the Phase 4 handoff.
+
 ### Phase 5 — Menu overlay and screen picker (Sonnet 5.5 / high)
 
 1. In `VenueScreenClient`, only when the TV app shell is ≥ 1.1.0 (D6): register `window.HightopTvRemote`. OK
@@ -199,7 +209,7 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 2. The choice saves to localStorage through new helpers in `lib/tvApp.ts` (`readTvView` / `rememberTvView`) and is
    sent as `&view=` on every poll; changing it polls at once.
 3. Hold `heldSlide` instead of rotating the carousel; the ticker and corner QR follow fire-tv D15 / D16 as for that
-   slide.
+   slide. The waiting screen (D18) already renders (Phase 4); the client only sends `&view=`.
 4. The "Press any button for the menu" hint with the remote-ring icon (Phase 1 frame 1, D16). No stinger replay on a menu action (display-hype standing rules).
 5. Reload in the menu reloads the page; Change venue opens Phase 7's panel (until then, today's `?change=1` route).
 6. Keyboard test mode (D14): `?tvtest=1` honoured only when `process.env.NODE_ENV !== "production"`; it fakes a
@@ -278,7 +288,8 @@ to Andrew.
 
 - The screen menu is a website screen inside the TV app only; the shells only pass Back and ☰ to it
   (`window.HightopTvRemote`, read only through `lib/tvApp.ts`).
-- The TV's chosen screen is an input to `selectVenueScreenState`; no precedence logic in the client.
+- The TV's chosen screen is an input to `selectVenueScreenState`; no precedence logic in the client. The view list is
+  `TV_VIEWS` in `lib/tvView.ts`; Auto's output is pinned byte for byte by `tests/fixtures/venue-screen/auto-golden.json`.
 - A TV set to any screen still shows Live Trivia from 15 minutes before a scheduled game until its final standings.
 - The chosen screen lives on the TV (no list of past venues); a connection still grants a venue id only.
 - No venue list or search on the TV; the nearby list exists only on a phone with an admin session, within 100 m.
