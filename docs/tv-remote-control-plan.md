@@ -8,7 +8,9 @@ approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the
 screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
 **Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
 15-minute title card. **Phase 7 done (2026-12-14):** Change venue is a panel on the display (QR or typed code with
-"Connect to <name>?"); the TV keeps its venue until one is confirmed. Next: Phase 8 (sales nearby list). Branch:
+"Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 rewritten (2026-12-14, Andrew):** anyone scans the QR, the
+phone sends its location, and the TV lists the subscribed venues within 100 m for the remote to pick (D22–D25); no
+admin path. Next: Phase 8 (not started). Branch:
 `feat/tv-remote-control` (local commits, not pushed; the website side ships in Phase 10). Handoff:
 `docs/tv-remote-control-plan_PHASE_7_HANDOFF.md`.
 
@@ -28,10 +30,11 @@ change it except through the hidden ☰ button → Change venue. After this plan
 - **Live Trivia is never missed.** A TV set to another screen gets a smooth pop-up 60 and 30 minutes before a
   scheduled Live Trivia game ("Press the middle button on your remote to show it now"). At 15 minutes before, it switches to the pre-game screen by
   itself, so players see "get the app and join" in time. After the game it goes back to the chosen screen.
-- **Change venue from the same menu:** scan the TV's QR code with a phone, which lists the venues within 100 m
-  (D17), or type the 4-character display code.
-- **Sales:** a salesperson signed in on their phone scans the TV's QR and taps the prospect's bar from a list of
-  venues near them. No typing on the TV.
+- **Change venue from the same menu:** anyone scans the TV's QR with a phone (no sign-in). The TV then lists the
+  Hightop Challenge venues within 100 m of the phone, picked with the remote. Usually that's only the bar you're
+  standing in, so it goes straight to "Connect to <bar>?" (D22). Or type the 4-character display code.
+- **Sales:** the same QR works for a salesperson. A prospect that hasn't subscribed isn't listed, so the salesperson
+  types its display code (shown in `/admin` → Venues) on the TV (D24).
 - **Cost:** no new scheduled jobs, no extra requests per TV.
 
 - **Testing while it's built:** tweak screens in Chrome on the Mac with the keyboard as the remote (D14), or on a
@@ -53,20 +56,24 @@ releases of the TV app happen automatically (Phase 3).
 | D6 | **The menu is a website screen** (fire-tv D5), shown only inside the TV app (`isTvAppUserAgent` in `lib/tvApp.ts`), and only on a shell new enough to pass Back and ☰ to the page (D7). The Display URL in Silk is unchanged. | Planner. Reason: one menu for Fire OS and Vega, changed without a store review. |
 | D7 | **The shells pass Back and ☰ to the page first.** Today Back on the display exits the app and ☰ opens a native dialog. New shells (Fire OS 1.1.0, Vega 1.1.0) ask the page first; a page that doesn't answer gets today's behaviour, so old and new site versions both work. | Planner. Reason: Back must close the menu, not quit the app. |
 | D8 | ~~Change venue offers three ways, including venues this TV has used (up to 5)~~ **Replaced by D17.** Still holds: typing the display code (the TV shows the venue name to confirm) and the phone QR. **No venue-name search on the TV.** | Planner. Reason: typing names with a remote is slow, and a public TV listing every venue would expose the whole venue list. |
-| D9 | **Sales nearby list lives on the phone.** A phone signed in to `/admin` that scans the TV's QR sees venues within **100 m** of the phone, including hidden ones (prospects), and connects one. The TV still gets a venue id only (fire-tv D9). A Fire TV can't know where it is, so the phone's location is used. If the bar isn't listed (indoor GPS can be 20–50 m off, or the venue's pin is off), the salesperson types the display code. | Planner, from Andrew's "scan for nearby venues" idea; radius 100 m by Andrew, 2026-12-13 ("1km is much too large"). |
+| D9 | **Replaced by D22–D24 (2026-12-14)** except: the radius is 100 m, the phone's location is used because a Fire TV can't know where it is, and the typed code covers a bar that isn't listed. Original: ~~**Sales nearby list lives on the phone.** A phone signed in to `/admin` that scans the TV's QR sees venues within **100 m** of the phone, including hidden ones (prospects), and connects one. The TV still gets a venue id only (fire-tv D9). A Fire TV can't know where it is, so the phone's location is used. If the bar isn't listed (indoor GPS can be 20–50 m off, or the venue's pin is off), the salesperson types the display code.~~ | Planner, from Andrew's "scan for nearby venues" idea; radius 100 m by Andrew, 2026-12-13 ("1km is much too large"). |
 | D10 | **Precedence still lives only in `selectVenueScreenState`.** The TV's choice is one more input (`view`), never a second rule set in the client. | Planner. Reason: existing standing rule. |
 | D11 | **A set screen with nothing to show falls back to Auto** until it has something (for example Live Trivia with no game scheduled). The screen is never blank. | Planner. Phase 1 mockups show it; Andrew can change it in Phase 2. |
 | D12 | **Squares and Bracket are not in the menu** while they stay off every display (fire-tv D21 / R2b). | Planner, from fire-tv D21. |
-| D13 | **Any button opens the menu** (OK, ☰, any arrow) when it's closed; Back still leaves the app from the display, as every Fire TV app does. **Change venue** is a fixed item on the menu, one move below the screen tiles. The menu hint ("Press any button for the menu", D16) still shows for 5 s after the display opens and after a venue change. Sales path: any button → Change venue → scan the QR → tap the bar. | Planner, from Andrew's question "Will my sales people know how to navigate to the change venue button?" (2026-12-13). Reason: people press whatever button they see first; the hint is gone by the time a salesperson walks up. |
+| D13 | **Any button opens the menu** (OK, ☰, any arrow) when it's closed; Back still leaves the app from the display, as every Fire TV app does. **Change venue** is a fixed item on the menu, one move below the screen tiles. The menu hint ("Press any button for the menu", D16) still shows for 5 s after the display opens and after a venue change. Sales path: any button → Change venue → scan the QR → middle button on "Connect to <bar>?" (D22). | Planner, from Andrew's question "Will my sales people know how to navigate to the change venue button?" (2026-12-13). Reason: people press whatever button they see first; the hint is gone by the time a salesperson walks up. |
 | D14 | **Keyboard test mode in Chrome, development builds only.** `localhost:3000/tv/<venue>?tvtest=1` acts as a 1.1.0 TV app: arrows and Enter are the remote, Escape is Back, M is ☰. Off in production builds, so the website never shows the menu outside the TV app (D6). | Planner, from Andrew's request to test and tweak on the Mac (2026-12-13). Reason: the Fire TV phone app pairs only with Fire TV devices, so it can't drive the Mac; the keyboard sends the same key events the TV page receives. |
 | D15 | **Real-remote dev loop:** a debug Fire OS build that loads the Mac's dev server (`-PtvStartUrl`, already in `native-tv/app/build.gradle.kts`), installed on a Fire TV over Wi-Fi with `adb`. The phone app or remote drives it and each saved change shows after a reload. Optional: mirror the Fire TV onto the Mac with `scrcpy` (free). | Planner, same request. Reason: the feel of the real remote and focus ring can only be judged on a Fire TV. |
 | D16 | **Every prompt on the TV names the button in plain words and shows the remote's ring with the middle button lit.** Pop-ups: "Press the middle button / on your remote to show it now" (Live Trivia) or "… to show it" (Category Blitz, Catchphrase). Menu hint: "Press any button for the menu". The word "OK" never appears on the TV. | Andrew, 2026-12-13 ("the current language is too vague and people who are not tech-savvy may not understand"). The Fire TV remote's middle button has no label; the Amazon Fire TV phone app has the same middle button. |
-| D17 | **Change venue lists the venues near the phone, not venues the TV used before.** The TV keeps no list of past venues. The TV panel shows the QR ("Scan with your phone / to see the venues near you") and the typed code. On the phone, for an admin session, the page asks for location as soon as it opens (no extra tap) and lists venues within 100 m, nearest first, each with Connect; "Not listed? Type the code on the TV." A partner session sees its own venues, as today. | Andrew, 2026-12-13 ("I'd prefer it to automatically just list the venues that are within range … the number of venues sales people will have visited will be massive"). A Fire TV has no GPS or location service, so the phone's location is used (D9). |
+| D17 | **Change venue lists the venues near the phone, not venues the TV used before.** The TV keeps no list of past venues. The TV panel shows the QR ("Scan with your phone / to see the venues near you") and the typed code. *Where the list shows and who sees it: replaced by D22–D25 (2026-12-14); the rest of this row is history.* On the phone, for an admin session, the page asks for location as soon as it opens (no extra tap) and lists venues within 100 m, nearest first, each with Connect; "Not listed? Type the code on the TV." A partner session sees its own venues, as today. | Andrew, 2026-12-13 ("I'd prefer it to automatically just list the venues that are within range … the number of venues sales people will have visited will be massive"). A Fire TV has no GPS or location service, so the phone's location is used (D9). |
 
 | D18 | **A TV set to Category Blitz or Catchphrase with no round running shows a waiting screen** (frames 7A / 7B: the game's name, then 1 Get the app / 2 Sign in / 3 Tap <Game>, the step-1 QR the only QR). Not Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show (D11). | Andrew, 2026-12-13 (approved the mockups as drawn) |
 | D19 | **Category Blitz / Catchphrase pop-up: once per sitting**, not every round: no new pop-up for that game until nobody has played it for 15 minutes. Client state only. | Andrew, 2026-12-13 (approved the recommendation) |
 | D20 | **Keep "Rotates" under Auto** on the menu tile. | Andrew, 2026-12-13 (approved as drawn) |
 | D21 | **While a pop-up is up:** the middle button shows the game, Back dismisses the pop-up (the page answers `true`), arrows and ☰ open the menu. | Andrew, 2026-12-13 (approved as drawn) |
+| D22 | **The nearby list is on the TV, for anyone who scans.** The QR page asks for the phone's location as it opens (signed in or not, no extra tap) and sends it; the server finds the venues within 100 m that players can see and hands them to the TV. The remote picks: **one venue** → "Connect to <name>?" (frame 3C, Connect / Cancel); **several** → a list, nearest first, max 10, then the same confirm; **none, or location refused** → "No venues found nearby" with the code boxes. The phone only says "Pick your venue on the TV." "Players can see" = `hidden` null or false, the filter in `lib/venues.ts`: in practice subscribed venues, plus any demo venue an admin unhid. | Andrew, 2026-12-14 ("allow anyone (admin or otherwise) to scan for nearby venues … then allow that person to select their venue using their Fire TV remote or the Fire TV app on their phone"; "usually this will result in the bar owner or sales person simply seeing the venue they are standing in") |
+| D23 | **The phone grants nothing.** Its location only chooses which names the TV offers; the person with the remote confirms, as with a typed code (D2). No sign-in, no admin route, no new who-may-connect rule; the TV still gets a venue id only (fire-tv D9). A faked location can only offer venues a typed code already reaches. | Planner, 2026-12-14. Reason: drops the admin-only claim route the old Phase 8 needed, the plan's riskiest piece. |
+| D24 | **Hidden venues (prospects) are never listed.** A salesperson at a bar that hasn't subscribed types its display code (shown in `/admin` → Venues) on the TV. | Andrew, 2026-12-14 (approved "prospects by typed code") |
+| D25 | **One flow for everyone; the QR page asks no one to sign in.** The QR URL stays `/owner/display/connect?c=<code>` (`TV_CONNECT_PATH`, `lib/tvConnectShared.ts`). The page's sign-in and own-venue picker go. `POST /api/owner/tv-app/connect` and `claimTvPairing` stay, unused, for one release (a phone with the old page open still works), then are removed. The first-time Connect screen (`/tv-app`, which old shells' ☰ → Change venue also opens) uses the same list. | Planner, 2026-12-14; Andrew approved the rewrite. Reason: a partner usually sees only their own bar, so one press on the TV replaces a sign-in on the phone; it also keeps AZ1 (fire-tv D40) true by having no sign-in at all. |
 
 ## Phases, model and effort
 
@@ -79,7 +86,7 @@ releases of the TV app happen automatically (Phase 3).
 | 5 | Menu overlay and screen picker on the TV display | Agent | Sonnet 5.5 / high | Well-specified UI, but remote focus is fiddly | Done 2026-12-13 |
 | 6 | Reminder pop-ups and auto-switch | Agent | Sonnet 5.5 / high | UI and timing on top of Phase 4 | Done 2026-12-14 |
 | 7 | Change venue in the menu: QR for the phone's nearby list (D17), typed code with confirm | Agent | Sonnet 5.5 / high | Reuses the connect flow; bridge sync matters | Done 2026-12-14 |
-| 8 | Sales: nearby venues on the phone Connect page for an admin session | Agent | Opus 5.5 / high | Auth path and a new who-may-connect rule | Can run now (independent of 5–7) |
+| 8 | Nearby list on the TV for anyone who scans the QR (D22–D25): the phone sends its location, the TV lists venues within 100 m, the remote picks | Agent | Opus 5.5 / high | Public endpoint, a migration, the TV list on two screens, and the phone page loses its sign-in | Rewritten 2026-12-14; can run now |
 | 9 | Code review of Phases 3–8 (`/code-review high`), findings become remedial phases 9.x | Agent | Opus 5.5 / high | One review per plan (fire-tv D39) | Waiting on 8 |
 | 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on 9 and its approved fixes |
 | 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
@@ -99,8 +106,9 @@ locally on `feat/tv-remote-control` with `npm run test`, `npm run lint` and `npx
   when TVs at one venue use different screens. Phase 4 records the baseline with the existing counter
   (`countVenueScreenStateRequest`), adding `view` as a dimension; Phase 12 compares.
 - **Change venue:** a typed code costs one rate-limited lookup, as today, plus the venue name in the same response.
-- **Sales nearby list:** one bounded venue read (a latitude/longitude box) per QR scan by a signed-in admin. A few a
-  day.
+- **Nearby list (D22):** per QR scan, one bounded venue read (a latitude/longitude box around the phone) and one
+  pairing-row update. The TV's existing 3 s status poll carries the list (the same row read, one more column), so no
+  new requests per TV. A few scans a day; rate-limited per IP and capped per pairing.
 - **Store releases:** free (Amazon).
 
 ## Phase details (for the agents)
@@ -122,7 +130,11 @@ updates the Status line above.
   Vega `native-tv-vega/src/App.tsx` (`useTVEventHandler`, back handler), `policy.ts`, `config.ts` (`BUILD_NUMBER`).
 - Connect: `lib/tvConnect.ts` (`claimTvPairing` checks `ownerVenueIds`), `app/api/owner/tv-app/connect/route.ts`,
   phone page `app/owner/display/connect/page.tsx`, `app/api/tv-app/display-code/route.ts`,
-  `lib/displayCodeLookup.ts`. Admin session: `lib/adminSession.ts`, `lib/adminAuth.ts`.
+  `lib/displayCodeLookup.ts`. TV side of the QR: `components/venue-screen/useTvPairing.ts` (the only poll),
+  `TvChangeVenue.tsx` (panel), `app/api/tv-app/pairings/status/route.ts`. Nearby (Phase 8): the players' visible-venue
+  filter in `lib/venues.ts` (`hidden.is.null,hidden.eq.false`); distance helpers in `lib/venueClaim.ts`
+  (`claimableDistanceMeters`) and `lib/nearbyVenue.ts`; table `tv_device_pairings`
+  (`supabase/migrations/20261122114719_tv_device_pairings.sql`).
 
 ### Phase 1 — Mockups (Sonnet 5.5 / high)
 
@@ -268,19 +280,48 @@ Back: confirm → the code; the panel → the menu on Change venue. ☰ closes e
 `POST /api/tv-app/display-code` answers `venueName` (`findVenueByDisplayCode`: `display_name`, else `name`); `/tv/<code>`
 still reads `id` only. The picked screen (`tp_tv_view`) is kept across a venue change. The first-time Connect screen
 (`/tv-app`) is unchanged: its typed code still connects without a confirm. Keyboard test mode ignores M typed in a field.
+*Phase 8 changes one thing here (D22):* a phone scan no longer switches the TV at once; it sends a nearby list and the
+remote confirms.
 
-### Phase 8 — Sales: nearby venues on the phone (Opus 5.5 / high)
+### Phase 8 — Nearby venues on the TV, for anyone who scans (Opus 5.5 / high)
 
-1. On `app/owner/display/connect/page.tsx` (opened by the TV's QR): if the phone has a valid admin session
-   (`lib/adminSession.ts`), show "Nearby" first: the phone's location (asked as soon as the page opens, D17), then
-   venues within 100 m (D9), hidden ones included, nearest first, max 10, each with Connect and its distance;
-   "Not listed? Type the code on the TV." at the bottom. Frame 3B. If location is refused, show only that line.
-2. New `POST /api/admin/tv-app/connect` (admin session, rate-limited) calls a new `claimTvPairingAsAdmin` in
-   `lib/tvConnect.ts`: same unexpired, unclaimed checks, no ownership check. The TV still gets a venue id only.
-3. AZ1 / fire-tv D40 still holds: nothing reached from the QR offers signup, pricing or billing.
-4. A partner (non-admin) sees today's page unchanged.
-5. Tests: admin vs owner vs signed-out; expired code; a venue 110 m away excluded, 90 m included; no signup link (extend the AZ1
-   contract test).
+Rewritten 2026-12-14 (D22–D25). Replaces the admin-only phone list; mockup frame 3B (phone list) is dropped, and the
+one-venue case reuses frame 3C. Out of scope: anything admin-only, hidden venues, a venue search, shell changes.
+
+1. **Migration** (`supabase migration new tv_pairing_nearby`): add `nearby jsonb null` and `nearby_at timestamptz
+   null` to `public.tv_device_pairings`. No new table, so no new grants (the table is service_role only, RLS forced).
+   Apply per CLAUDE.md §Database changes (the dry run lists only this migration). Undo: drop the two columns.
+2. **Server** (server-only, e.g. `lib/tvNearby.ts`): `recordTvPairingNearby(pairCode, latitude, longitude, nowMs)`.
+   The pairing must exist and be unexpired and unclaimed; latitude/longitude must be finite and in range. One bounded
+   read of `venues` inside a latitude/longitude box of about 100 m (`id, name, display_name, latitude, longitude`;
+   `hidden` null or false, as `lib/venues.ts`; venues with no pin skipped), then the exact distance ≤ 100 m (reuse
+   the helper in `lib/venueClaim.ts` / `lib/nearbyVenue.ts`), nearest first, max 10. Write `[{ id, name }]` (name =
+   trimmed `display_name`, else `name`, as `findVenueByDisplayCode`) and `nearby_at`. A later scan overwrites.
+3. **API:** new `POST /api/tv-app/pairings/nearby` `{ code, latitude, longitude }`. Public, `no-store`,
+   rate-limited per IP (reuse the display-code route's limiter) and capped per pairing (about 5 scans). Answers
+   `{ ok: true, count }` (no names, ids or coordinates go back to the phone) or `{ ok: false, error }`.
+4. **Status:** `readTvPairingStatus` also selects `nearby`; `/api/tv-app/pairings/status` answers
+   `nearby: { venueId, name }[] | null` while unclaimed (types in `lib/tvConnectShared.ts`). No extra read.
+5. **Phone page** `app/owner/display/connect/page.tsx` (URL unchanged): no sign-in and no venue picker. On open it
+   asks for location, posts it, then shows "Pick your venue on the TV." Location refused or unavailable: "Type your
+   code on the TV." Expired code: "Scan the TV again." Nothing offers signup, pricing, billing or a home link (AZ1,
+   fire-tv D40). Minimal copy.
+6. **TV:** `useTvPairing` also returns `nearby` (a new scan replaces it). One shared component (e.g.
+   `TvNearbyPicker.tsx`): one venue → the confirm; several → the list, then the confirm; empty → "No venues found
+   nearby" by the code boxes. Used in `TvChangeVenue.tsx` (presses still come from `useTvMenu` through
+   `TvChangeVenueControls`; Back from the list or confirm returns to the QR and code) and in `TvConnectScreen.tsx`
+   (its own key handling; old 1.0.x shells reach it through ☰ → Change venue). Connecting uses `rememberTvVenueId`,
+   as in Phase 7. Prompts per D16 (never "OK"). Phase 7's expiry and 10-minute idle rules stay; any press resets idle.
+   Check the first-time screen's "Option 1 · Scan with your phone" sub-line still reads true (fire-tv D10 labels stay).
+7. **Leave in place, unused:** `POST /api/owner/tv-app/connect` and `claimTvPairing` (D25). Record "remove after one
+   release" in the handoff.
+8. **Tests:** 90 m listed, 110 m not; a hidden venue never listed; a venue with no pin skipped; max 10, nearest
+   first; expired, claimed or unknown code refused; bad coordinates refused; the per-pairing cap; a re-scan
+   overwrites; status carries `nearby`; the phone page works signed out with no sign-in, signup, pricing, billing or
+   home link (rewrite the Connect-page part of `tests/tv-connect-signin-only-contract.test.ts`; its login-page TV-mode
+   tests can stay); location refused; on the TV, one venue → confirm, several → list → confirm, none → message, and
+   Back from each, in both `TvChangeVenue` and `TvConnectScreen`. `tests/tv-app-contract.test.ts` still finds the
+   poll only in `useTvPairing`; `tests/supabase-migration-grants-contract.test.ts` passes.
 
 ### Phase 9 — Code review (Opus 5.5 / high)
 
@@ -296,9 +337,9 @@ Update the Status line and memory.
 
 On a Fire TV with the 1.1.0 store build, with the remote and then the Amazon Fire TV phone app: open the menu, pick
 each screen, Back closes the menu and doesn't exit, every button opens the menu, a person who hasn't seen it finds
-Change venue without help, ☰ opens it, change venue both ways (phone nearby list, typed code), the prompts read clearly to someone who isn't tech-savvy, a scheduled Live Trivia
-test game (60 / 30 reminders and the 15-minute switch, return after final), a Category Blitz pop-up, a salesperson
-QR with Nearby. Then the same core steps on Vega. Add the list to `docs/tv-display-physical-device-checklist.md` as a
+Change venue without help, ☰ opens it, change venue both ways (QR: the TV lists the bar and the remote confirms; typed code), the prompts read clearly to someone who isn't tech-savvy, a scheduled Live Trivia
+test game (60 / 30 reminders and the 15-minute switch, return after final), a Category Blitz pop-up, a QR scan with
+location refused (falls back to the code), and a prospect's display code typed on the TV. Then the same core steps on Vega. Add the list to `docs/tv-display-physical-device-checklist.md` as a
 new section.
 
 ### Phase 12 — Cost compare (Haiku 5.5 / low)
@@ -322,7 +363,9 @@ to Andrew.
   `TV_VIEWS` in `lib/tvView.ts`; Auto's output is pinned byte for byte by `tests/fixtures/venue-screen/auto-golden.json`.
 - A TV set to any screen still shows Live Trivia from 15 minutes before a scheduled game until its final standings.
 - The chosen screen lives on the TV (no list of past venues); a connection still grants a venue id only.
-- No venue list or search on the TV; the nearby list exists only on a phone with an admin session, within 100 m.
+- No venue search on the TV. The only list is the venues players can see within 100 m of a phone that scanned this
+  TV's QR (D22): names only, max 10, never a hidden venue. The phone's location grants nothing; the remote confirms
+  (D23). The QR page never asks anyone to sign in (D25).
 - Change venue is always on the menu, and any button opens the menu.
 - Pop-up and reminder rules live only in `lib/tvReminders.ts`; "Show now" is temporary and never saved; every remote
   press goes through `useTvMenu` (the Change venue panel gets its presses from there, `TvChangeVenueControls`).

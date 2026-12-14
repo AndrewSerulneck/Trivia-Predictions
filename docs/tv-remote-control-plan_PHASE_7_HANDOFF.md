@@ -23,9 +23,10 @@
 
 ### 1. Next phase
 
-**Phase 8: Sales nearby venues on the phone** (Opus 5.5 / high). See plan § Phase 8, D9 and D17, and mockup frame 3B.
-Then Phase 9 (code review of 3–8, Opus 5.5 / high). Out of scope for 8: anything on the TV. The panel's copy already
-says "to see the venues near you".
+**Superseded 2026-12-14:** Andrew rewrote Phase 8 after this note. It is now "Nearby venues on the TV, for anyone
+who scans" (plan D22–D25 and § Phase 8): no admin path, no frame 3B, and it *does* change the TV (the panel and the
+first-time Connect screen show the list). Follow the plan, not the old wording below. Then Phase 9 (code review of
+3–8, Opus 5.5 / high). The panel's copy "to see the venues near you" still fits.
 
 ### 2. Starting state
 
@@ -100,6 +101,9 @@ says "to see the venues near you".
 None blocking. Andrew may choose to reset the picked screen to Auto on a venue change (§3).
 
 ### 8. Recommended first steps for Phase 8
+
+*Superseded 2026-12-14; see plan § Phase 8 (rewritten). Steps 1 and 3 still apply; step 2 doesn't (the TV needs the
+nearby list), and the admin files are no longer needed.*
 
 1. Read `app/owner/display/connect/page.tsx`, `lib/tvConnect.ts` (`claimTvPairing`) and `lib/adminSession.ts` /
    `lib/adminAuth.ts`. Then read the AZ1 contract test, `tests/tv-connect-signin-only-contract.test.ts`.
