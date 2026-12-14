@@ -20,8 +20,9 @@ keyboard test mode. **Phase 9.3 done (2026-12-14):** five function declarations 
 too late leaves the press to the shell; the shells wait 1 s, not 300 ms (checked on the Android TV emulator). The shell
 half reaches TVs with 9.5's 1.1.1 release. **Phase 9.5 half done (2026-12-14):** Vega 1.1.0 is live; **Vega 1.1.1
 (build 3) submitted**; Fire OS 1.1.1 waits on Amazon approving 1.1.0 (vc5, still in review).
-`docs/tv-remote-control-plan_PHASE_9.5_HANDOFF.md`. Branch: `feat/tv-remote-control` (local commits, not pushed; the website side
-ships in Phase 10). Handoff: `docs/tv-remote-control-plan_PHASE_9.4_HANDOFF.md`.
+`docs/tv-remote-control-plan_PHASE_9.5_HANDOFF.md`. **Phase 10 done (2026-12-14):** the website side ships in this
+batch's PR from `feat/tv-remote-control`. **Next: Phase 11** (real-TV check). Handoff:
+`docs/tv-remote-control-plan_PHASE_10_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and
@@ -102,10 +103,10 @@ releases of the TV app happen automatically (Phase 3).
 | 9.3 | New `function` declarations become arrow functions (F5) | Agent | Haiku 5.5 / low | Mechanical style edit | Done (local) |
 | 9.4 | A late page answer never adds a second action to the shell's own: shells pass a deadline, the page drops a late question, timeout 1 s (F1) | Agent | Opus 5.5 / high | Shared contract across the page and two native shells; a mistake traps or doubles the remote | Done 2026-12-14 (local commit; `docs/tv-remote-control-plan_PHASE_9.4_HANDOFF.md`) |
 | 9.5 | Release Fire OS and Vega 1.1.1 with 9.4's shell change | Agent | Sonnet 5.5 / medium | Scripted store release; the code is proven in 9.4 | **Half done 2026-12-14:** Vega 1.1.1 b3 submitted; Fire OS 1.1.1 waits on Amazon approving vc5 (`_PHASE_9.5_HANDOFF.md`); doesn't block Phase 10 |
-| 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Waiting on Andrew's OK and 9.1–9.4 (9.5 doesn't block it) |
-| 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Waiting on 10 and store approval of 3 |
-| 12 | Cost compare one week after Phase 10 | Agent | Haiku 5.5 / low | Read counters, compare, report | Waiting on 10 + 7 days |
-| 13 | Remove the old phone connect path that Phase 8 leaves unused (D25) | Agent | Sonnet 5.5 / medium | Deleting a route, a function and their tests; no data or migration | Waiting on 10 + 1 day |
+| 10 | Ship the website batch: push, one PR, CI, merge | Agent | Sonnet 5.5 / medium | Mechanical, but watch CI | Done 2026-12-14 |
+| 11 | Real-TV check with the remote and the Fire TV phone app | Andrew + agent | Sonnet 5.5 / medium | Checklist run, small fixes | Ready on Vega; Fire OS waits on store approval of 1.1.0 |
+| 12 | Cost compare one week after Phase 10 | Agent | Haiku 5.5 / low | Read counters, compare, report | Due 2026-12-21 |
+| 13 | Remove the old phone connect path that Phase 8 leaves unused (D25) | Agent | Sonnet 5.5 / medium | Deleting a route, a function and their tests; no data or migration | Ready from 2026-12-15 |
 
 **Batches (CLAUDE.md "Batch pushes"):** Phase 3 ships on its own (a store build loads the live site; its hooks are
 no-ops until Phase 10 lands). Phases 4–9.x are one website batch, pushed once in Phase 10. Each phase commits
