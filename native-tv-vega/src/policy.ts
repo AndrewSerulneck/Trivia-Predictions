@@ -68,8 +68,11 @@ export const backActionFor = (url: string): "go-back" | "exit" =>
 
 /** The page's hooks, `window.HightopTvRemote` (lib/tvApp.ts `registerTvRemote`). */
 export const TV_REMOTE_NAME = "HightopTvRemote";
-/** A hung page can't trap the remote: after this long without an answer the shell does its own thing. */
-export const REMOTE_ANSWER_TIMEOUT_MS = 300;
+/**
+ * A hung page can't trap the remote: after this long without an answer the shell does its own thing. Long enough that a
+ * merely slow page still gets its say (Phase 9.4).
+ */
+export const REMOTE_ANSWER_TIMEOUT_MS = 1000;
 export type RemoteButton = "back" | "menu";
 
 /** The Connect screen with "forget the remembered venue" (TvConnectScreen reads `?change=1`). */

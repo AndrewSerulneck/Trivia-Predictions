@@ -17,7 +17,8 @@ export const createNonce = (): string =>
 /**
  * `location` messages exist because Vega's WebView can't be asked for its URL: pushState (Try demo) loads nothing.
  * `askRemote` is for the shell only (askRemoteScript): it asks the page's Back / ☰ hooks and posts the answer, so the
- * nonce never leaves the bridge. Iframes get no bridge.
+ * nonce never leaves the bridge. It hands the hooks the shell's deadline, so a page asked too late leaves the press to
+ * the shell (lib/tvApp.ts `registerTvRemote`, Phase 9.4). Iframes get no bridge.
  */
 export const bridgeScript = (venueId: string | null, nonce: string): string => `(function () {
   if (window.top !== window || window.${TV_BRIDGE_NAME}) return;
@@ -31,12 +32,12 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
     getVenueId: function () { return venueId; },
     setVenueId: function (id) { venueId = String(id).trim(); send({ type: "set-venue", venueId: venueId }); },
     clearVenueId: function () { venueId = null; send({ type: "clear-venue" }); },
-    askRemote: function (button, id) {
+    askRemote: function (button, id, deadline) {
       if ((button !== "back" && button !== "menu") || typeof id !== "number") return;
       var handled = false;
       try {
         var hooks = window.${TV_REMOTE_NAME};
-        handled = !!(hooks && typeof hooks[button] === "function" && hooks[button]() === true);
+        handled = !!(hooks && typeof hooks[button] === "function" && hooks[button](deadline) === true);
       } catch (error) {
         handled = false;
       }
@@ -53,9 +54,12 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
 })();
 true;`;
 
-/** Asks the page about a Back / ☰ press; the answer comes back as a `remote-answer` message. No bridge, no answer. */
-export const askRemoteScript = (button: RemoteButton, id: number): string =>
-  `(function(){var b=window.${TV_BRIDGE_NAME};if(b&&typeof b.askRemote==="function")b.askRemote(${JSON.stringify(button)},${Math.trunc(id)});})();true;`;
+/**
+ * Asks the page about a Back / ☰ press; the answer comes back as a `remote-answer` message. No bridge, no answer.
+ * `deadlineMs` is the epoch ms at which the shell stops waiting.
+ */
+export const askRemoteScript = (button: RemoteButton, id: number, deadlineMs: number): string =>
+  `(function(){var b=window.${TV_BRIDGE_NAME};if(b&&typeof b.askRemote==="function")b.askRemote(${JSON.stringify(button)},${Math.trunc(id)},${Math.trunc(deadlineMs)});})();true;`;
 
 /** Loads `url`, even when it's the page already open. The result is checked like any link (onShouldStartLoad...). */
 export const navigateScript = (url: string): string => `location.replace(${JSON.stringify(url)});true;`;

@@ -305,7 +305,8 @@ class MainActivity : Activity() {
 
     /**
      * The page gets the first say (its menu closes on Back, opens on Menu). No hooks, `false`, an error or no answer
-     * within [REMOTE_ANSWER_TIMEOUT_MS]: today's behaviour, so old and new site versions both work.
+     * within [REMOTE_ANSWER_TIMEOUT_MS]: today's behaviour, so old and new site versions both work. The page is told the
+     * deadline, so a page that gets the question late leaves the press to the shell rather than act as well (F1).
      */
     private fun remotePressed(button: RemoteButton) {
         val ownAction = {
@@ -328,7 +329,7 @@ class MainActivity : Activity() {
         }
         remoteTimeout = timeout
         handler.postDelayed(timeout, REMOTE_ANSWER_TIMEOUT_MS)
-        webView.evaluateJavascript(remoteAskScript(button)) { result ->
+        webView.evaluateJavascript(remoteAskScript(button, System.currentTimeMillis() + REMOTE_ANSWER_TIMEOUT_MS)) { result ->
             if (!remoteQuestion.settle(id)) return@evaluateJavascript
             handler.removeCallbacks(timeout)
             remoteTimeout = null

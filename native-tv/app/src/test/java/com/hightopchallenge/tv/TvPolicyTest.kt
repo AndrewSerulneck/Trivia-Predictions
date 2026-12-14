@@ -176,12 +176,12 @@ class TvPolicyTest {
 
     @Test
     fun remoteAskScriptCallsOnlyTheNamedHookAndCatches() {
-        val back = remoteAskScript(RemoteButton.BACK)
+        val back = remoteAskScript(RemoteButton.BACK, 1_700_000_001_000L)
         assertTrue(back.contains("window.HightopTvRemote"))
-        assertTrue(back.contains("r.back()===true"))
+        assertTrue("the deadline goes in as a plain number", back.contains("r.back(1700000001000)===true"))
         assertFalse(back.contains("menu"))
         assertTrue(back.contains("catch(e){return false;}"))
-        assertTrue(remoteAskScript(RemoteButton.MENU).contains("r.menu()===true"))
+        assertTrue(remoteAskScript(RemoteButton.MENU, 5L).contains("r.menu(5)===true"))
     }
 
     @Test
@@ -214,7 +214,7 @@ class TvPolicyTest {
     }
 
     @Test
-    fun aHungPageWaitsAtMost300Ms() {
-        assertEquals(300L, REMOTE_ANSWER_TIMEOUT_MS)
+    fun aHungPageWaitsAtMost1s() {
+        assertEquals(1000L, REMOTE_ANSWER_TIMEOUT_MS)
     }
 }

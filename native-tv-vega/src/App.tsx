@@ -177,7 +177,8 @@ export const App = () => {
 
   /**
    * The page gets the first say on Back and ☰ (docs/tv-remote-control-plan.md D7). No hooks, `false`, or no answer within
-   * REMOTE_ANSWER_TIMEOUT_MS: the shell's own action, so old and new site versions both work. One question at a time;
+   * REMOTE_ANSWER_TIMEOUT_MS: the shell's own action, so old and new site versions both work. The page is told the
+   * deadline, so one asked late leaves the press to the shell rather than act as well (F1). One question at a time;
    * a press while one is open is dropped.
    */
   const askPage = useCallback((button: RemoteButton, ownAction: () => void) => {
@@ -189,7 +190,7 @@ export const App = () => {
       settleRemote(id, false);
     }, REMOTE_ANSWER_TIMEOUT_MS);
     shell.remote = { id, timer, ownAction };
-    webRef.current?.injectJavaScript(askRemoteScript(button, id));
+    webRef.current?.injectJavaScript(askRemoteScript(button, id, Date.now() + REMOTE_ANSWER_TIMEOUT_MS));
   }, [settleRemote, shell]);
 
   const changeVenue = useCallback(() => {

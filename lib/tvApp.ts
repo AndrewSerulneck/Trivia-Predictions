@@ -98,20 +98,37 @@ export const forgetTvVenueId = (): void => {
 
 // ---- Back and ☰ on the remote (docs/tv-remote-control-plan.md D7) ----
 //
-// Shells from 1.1.0 ask the page first when Back or ☰ is pressed: they call `window.HightopTvRemote.back()` /
-// `.menu()` and do nothing more when it returns `true`. Anything else (no hooks, `false`, an error, or no answer within
-// TV_REMOTE_ANSWER_TIMEOUT_MS) gets the shell's own behaviour: Back exits the display, ☰ opens the native menu. Both
-// shells name the same global and timeout (native-tv TvPolicy.kt, native-tv-vega src/policy.ts; tests/tv-app-contract).
+// Shells from 1.1.0 ask the page first when Back or ☰ is pressed: they call `window.HightopTvRemote.back(deadline)` /
+// `.menu(deadline)` and do nothing more when it returns `true`. Anything else (no hooks, `false`, an error, or no answer
+// within TV_REMOTE_ANSWER_TIMEOUT_MS) gets the shell's own behaviour: Back exits the display, ☰ opens the native menu.
+// Both shells name the same global and timeout (native-tv TvPolicy.kt, native-tv-vega src/policy.ts;
+// tests/tv-app-contract).
+//
+// One press, one action (Phase 9.4, F1): `deadline` is the device's epoch ms at which the shell stops waiting. A page
+// asked within TV_REMOTE_ANSWER_MARGIN_MS of it (a busy main thread ran the question late) answers `false` without
+// running its hook, because the shell has acted or soon will. Shells 1.1.0 send no deadline: the hook always runs.
 
 /** First shell version that asks the page about Back and ☰. */
 export const TV_REMOTE_MIN_VERSION = "1.1.0";
 /** The page global the shells call. Registered only through `registerTvRemote`. */
 export const TV_REMOTE_GLOBAL = "HightopTvRemote";
 /** How long a shell waits for the page's answer before doing its own thing. */
-export const TV_REMOTE_ANSWER_TIMEOUT_MS = 300;
+export const TV_REMOTE_ANSWER_TIMEOUT_MS = 1000;
+/** Time left for the answer's trip back: closer to the deadline than this, the page leaves the press to the shell. */
+export const TV_REMOTE_ANSWER_MARGIN_MS = 200;
 
-/** Each returns `true` when the page handled the press (for example, closed its menu). */
+/**
+ * The page's own hooks: each returns `true` when it handled the press (for example, closed its menu). They never see
+ * the shell's deadline: `registerTvRemote` checks it before calling them.
+ */
 export type TvRemoteHooks = { back: () => boolean; menu: () => boolean };
+
+/** What `registerTvRemote` puts on the global: the shells call it with a deadline, keyboard test mode without. */
+type InstalledTvRemote = { back: (deadline?: unknown) => boolean; menu: (deadline?: unknown) => boolean };
+
+/** True when the shell's deadline leaves no time for the page to act and answer first. No deadline: never late. */
+const tooLateToAnswer = (deadline: unknown): boolean =>
+  typeof deadline === "number" && Number.isFinite(deadline) && Date.now() > deadline - TV_REMOTE_ANSWER_MARGIN_MS;
 
 const versionParts = (version: string): number[] => {
   const parts = version.split(".").map((part) => Number.parseInt(part, 10) || 0);
@@ -136,20 +153,25 @@ export const tvAppHasRemoteHooks = (userAgent: string | null | undefined): boole
 };
 
 /**
- * Installs the page's Back / ☰ hooks. A hook that throws counts as "not handled", so the remote is never trapped.
+ * Installs the page's Back / ☰ hooks. A hook that throws counts as "not handled", so the remote is never trapped; a
+ * question asked too close to the shell's deadline answers "not handled" without running the hook.
  * Returns the cleanup, which removes the hooks only if they are still the ones installed here.
  */
 export const registerTvRemote = (hooks: TvRemoteHooks): (() => void) => {
   if (typeof window === "undefined") return () => undefined;
   const target = window as unknown as Record<string, unknown>;
-  const ask = (hook: () => boolean): boolean => {
+  const ask = (hook: () => boolean, deadline: unknown): boolean => {
+    if (tooLateToAnswer(deadline)) return false;
     try {
       return hook() === true;
     } catch {
       return false;
     }
   };
-  const installed: TvRemoteHooks = { back: () => ask(hooks.back), menu: () => ask(hooks.menu) };
+  const installed: InstalledTvRemote = {
+    back: (deadline) => ask(hooks.back, deadline),
+    menu: (deadline) => ask(hooks.menu, deadline),
+  };
   target[TV_REMOTE_GLOBAL] = installed;
   return () => {
     if (target[TV_REMOTE_GLOBAL] === installed) delete target[TV_REMOTE_GLOBAL];
@@ -200,7 +222,7 @@ export const installTvTestKeys = (): (() => void) => {
     if (event.key !== "Escape" && event.target instanceof HTMLInputElement) return;
     const button = event.key === "Escape" ? "back" : event.key.toLowerCase() === "m" ? "menu" : null;
     if (!button || event.repeat) return;
-    const hooks = (window as unknown as Record<string, unknown>)[TV_REMOTE_GLOBAL] as TvRemoteHooks | undefined;
+    const hooks = (window as unknown as Record<string, unknown>)[TV_REMOTE_GLOBAL] as InstalledTvRemote | undefined;
     if (hooks?.[button]()) event.preventDefault();
   };
   window.addEventListener("keydown", onKey);

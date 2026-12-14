@@ -137,15 +137,22 @@ fun backActionFor(url: String?): BackAction {
 /** The page's hooks, `window.HightopTvRemote` (lib/tvApp.ts `registerTvRemote`). */
 const val TV_REMOTE_NAME = "HightopTvRemote"
 
-/** A hung page can't trap the remote: after this long without an answer the shell does its own thing. */
-const val REMOTE_ANSWER_TIMEOUT_MS = 300L
+/**
+ * A hung page can't trap the remote: after this long without an answer the shell does its own thing. Long enough that
+ * a merely slow page still gets its say (Phase 9.4).
+ */
+const val REMOTE_ANSWER_TIMEOUT_MS = 1000L
 
 enum class RemoteButton(val hook: String) { BACK("back"), MENU("menu") }
 
-/** Asks the page whether it handled the press. Evaluates to `true` only then; never throws inside the page. */
-fun remoteAskScript(button: RemoteButton): String =
+/**
+ * Asks the page whether it handled the press. Evaluates to `true` only then; never throws inside the page.
+ * [deadlineMs] is the epoch ms at which the shell stops waiting: a page that runs the question too late answers `false`
+ * without acting, so one press never does two things (lib/tvApp.ts `registerTvRemote`, Phase 9.4).
+ */
+fun remoteAskScript(button: RemoteButton, deadlineMs: Long): String =
     "(function(){try{var r=window.$TV_REMOTE_NAME;" +
-        "return !!(r&&typeof r.${button.hook}===\"function\"&&r.${button.hook}()===true);" +
+        "return !!(r&&typeof r.${button.hook}===\"function\"&&r.${button.hook}($deadlineMs)===true);" +
         "}catch(e){return false;}})()"
 
 /** `evaluateJavascript`'s JSON result: only a literal `true` means the page handled it. */

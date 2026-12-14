@@ -115,11 +115,12 @@ const loads = (): string[] => [
   }),
 ];
 /** Every Back / ☰ question put to the page, oldest first. */
-const asks = (): Array<{ button: string; id: number }> =>
+const askCalls = (): Array<{ button: string; id: number; deadline: number }> =>
   injected().flatMap((js) => {
-    const match = /b\.askRemote\("(back|menu)",(\d+)\)/.exec(js);
-    return match ? [{ button: match[1], id: Number(match[2]) }] : [];
+    const match = /b\.askRemote\("(back|menu)",(\d+),(\d+)\)/.exec(js);
+    return match ? [{ button: match[1], id: Number(match[2]), deadline: Number(match[3]) }] : [];
   });
+const asks = (): Array<{ button: string; id: number }> => askCalls().map(({ button, id }) => ({ button, id }));
 const lastLoad = () => loads().at(-1);
 const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const event = (fields: Record<string, unknown>) => ({ nativeEvent: fields });
@@ -367,17 +368,19 @@ describe("Vega shell", () => {
     expect(screen.queryByText("Reload")).toBeNull();
   });
 
-  it("a page that doesn't answer within 300 ms gets the shell's own action; a late answer changes nothing", async () => {
+  it("a page that doesn't answer within 1 s gets the shell's own action; a late answer changes nothing", async () => {
     await open();
     finish(DISPLAY);
     back();
-    await advance(299);
+    // The page is told when the shell stops waiting, so a late page never acts too (Phase 9.4, F1).
+    expect(askCalls().at(-1)?.deadline).toBe(Date.now() + 1_000);
+    await advance(999);
     expect(native.exitApp).not.toHaveBeenCalled();
     await advance(1);
     expect(native.exitApp).toHaveBeenCalledOnce();
     answer(true);
     press("menu");
-    await advance(300);
+    await advance(1_000);
     expect(screen.queryByText("Reload")).not.toBeNull();
     answer(false);
     expect(native.exitApp).toHaveBeenCalledOnce();
@@ -401,7 +404,7 @@ describe("Vega shell", () => {
     back();
     act(() => web().onMessage(event({ data: JSON.stringify({ type: "remote-answer", id: 1, handled: true, nonce: "x" }) })));
     say({ type: "remote-answer", id: 99, handled: true });
-    await advance(300);
+    await advance(1_000);
     expect(native.exitApp).toHaveBeenCalledOnce();
   });
 
