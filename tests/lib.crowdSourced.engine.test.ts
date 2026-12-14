@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGame, phaseKey, reduce, turnKey } from "@/lib/crowdSourced/engine";
 import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { addSuggestion, EMPTY_SUGGESTIONS, suggestionsFor } from "@/lib/crowdSourced/suggestions";
-import { publicView, seatView } from "@/lib/crowdSourced/view";
+import { mvpOf, publicView, seatView, tvView } from "@/lib/crowdSourced/view";
 import type { Board, Effect, GameEvent, GameState, Phase, Verdict } from "@/lib/crowdSourced/types";
 import { makeBoard } from "@/tests/helpers/crowdSourcedSim";
 
@@ -1245,5 +1245,157 @@ describe("suggestions", () => {
     expect(add(g, "r1", EMPTY_SUGGESTIONS, "  ").reason).toBe("empty");
     g.wait(RULES.ms.turn + 1);
     expect(add(g, "r1").reason).toBe("too_late");
+  });
+});
+
+describe("the round's guesses and the MVP, for the TV only (TV plan Phase 2)", () => {
+  /** The player up says `text`; the judge answers `v`. */
+  const say = (g: Game, text: string, v: number | null | Verdict): Game => g.submit(g.up ?? "", text).judge(v);
+  const rail = (g: Game) => tvView(g.state).log.map(({ seatId, kind, outcome, text, label, points }) => [seatId, kind, outcome, text, label, points]);
+  /** As the state would be without anything Phase 2 added. */
+  const withoutPhase2 = (state: GameState): GameState => ({
+    ...state,
+    seats: state.seats.map(({ found: _found, ...seat }) => seat),
+    board: state.board ? (({ log: _log, ...b }) => b)(state.board) : null,
+  });
+
+  it("keeps every guess of the round in order: Tip-Offs, a hit, misses, a repeat, a timeout and the Swing", () => {
+    const g = started();
+    g.toTipOff();
+    let o = g.board.openers;
+    g.submit(o.regulars, "TYPED tip r").submit(o.walk_ins, "TYPED tip w").judge(null, null).next();
+    o = g.board.openers;
+    g.submit(o.walk_ins, "TYPED tip w2").submit(o.regulars, "TYPED tip r2").judge(null, 3).next();
+    const up = g.up;
+    say(g, "TYPED first", 1).next();
+    const second = g.up;
+    say(g, "TYPED nope", null).next();
+    const third = g.up;
+    say(g, "TYPED nope again", null).next();
+    const fourth = g.up;
+    say(g, "TYPED first again", 1);
+    expect(g.phase).toBe("turn");
+    expect(g.up).toBe(fourth);
+    g.next().next();
+    expect(g.phase).toBe("swing");
+    const swing = g.up;
+    say(g, "TYPED swing", 2);
+    expect(g.phase).toBe("swing_result");
+    expect(rail(g)).toEqual([
+      ["r1", "tip_off", "miss", "TYPED tip r", null, 0],
+      ["w1", "tip_off", "miss", "TYPED tip w", null, 0],
+      [o.walk_ins, "tip_off", "miss", "TYPED tip w2", null, 0],
+      [o.regulars, "tip_off", "hit", "TYPED tip r2", "HIDDEN b1 3", 15],
+      [up, "turn", "hit", "TYPED first", "HIDDEN b1 1", 40],
+      [second, "turn", "miss", "TYPED nope", null, 0],
+      [third, "turn", "miss", "TYPED nope again", null, 0],
+      [fourth, "turn", "repeat", "TYPED first again", "HIDDEN b1 1", 0],
+      [fourth, "turn", "timeout", null, null, 0],
+      [swing, "swing", "hit", "TYPED swing", "HIDDEN b1 2", 25],
+    ]);
+    expect(tvView(g.state).log.filter((x) => x.team === "walk_ins").map((x) => x.kind)).toEqual(["tip_off", "tip_off", "swing"]);
+  });
+
+  it("shows a dash, never the words, for an unsafe answer or a no nobody could check", () => {
+    const g = started().toTurn();
+    say(g, "TYPED awful", { kind: "unsafe" }).next();
+    say(g, "TYPED unread", { kind: "none", degraded: true });
+    // The judge was down: a retry, not a guess.
+    expect(g.phase).toBe("turn");
+    expect(rail(g).slice(2)).toEqual([[expect.any(String), "turn", "miss", null, null, 0]]);
+    say(g, "TYPED unread twice", { kind: "none", degraded: true });
+    expect(rail(g).slice(2).map((x) => x.slice(2, 4))).toEqual([["miss", null], ["miss", null]]);
+    expect(JSON.stringify(tvView(g.state))).not.toMatch(/TYPED (awful|unread)/);
+  });
+
+  it("an answer already on the stage is a repeat twice, then a miss with its words", () => {
+    const g = started().toTurn();
+    say(g, "TYPED one", 3);
+    say(g, "TYPED two", 3);
+    say(g, "TYPED three", 3);
+    expect(rail(g).slice(2).map((x) => x.slice(2, 5))).toEqual([
+      ["repeat", "TYPED one", "HIDDEN b1 3"],
+      ["repeat", "TYPED two", "HIDDEN b1 3"],
+      ["miss", "TYPED three", null],
+    ]);
+    expect(g.board.misses).toBe(1);
+  });
+
+  it("names an answer only once it is on the stage, and starts again each round", () => {
+    const g = started().toSwing();
+    expect(tvView(g.state).log.every((x) => x.label === null || x.outcome !== "miss")).toBe(true);
+    g.turn(null);
+    while (!g.is("board_reveal")) g.next();
+    expect(tvView(g.state).log.length).toBeGreaterThan(0);
+    g.next();
+    expect(g.phase).toBe("board_intro");
+    expect(tvView(g.state).log).toEqual([]);
+  });
+
+  it("never names an answer that isn't on the stage, even if the log points at one", () => {
+    const g = started().toTurn();
+    const b = g.board;
+    const hidden = `${b.boardId}-a1`;
+    expect(b.revealed.some((r) => r.answerId === hidden)).toBe(false);
+    const odd: GameState = {
+      ...g.state,
+      board: { ...b, log: [{ seatId: "r2", team: "regulars", kind: "turn", outcome: "hit", text: "TYPED x", answerId: hidden }] },
+    };
+    expect(tvView(odd).log[0]).toMatchObject({ label: null, points: 0 });
+    expect(JSON.stringify(tvView(odd))).not.toContain("HIDDEN b1 1");
+  });
+
+  it("reads a round from before the log was kept as empty", () => {
+    const g = started().toTurn();
+    const old = withoutPhase2(g.state);
+    expect(tvView(old).log).toEqual([]);
+    g.state = old;
+    g.next();
+    expect(g.board.log?.map((x) => x.outcome)).toEqual(["timeout"]);
+  });
+
+  it("leaves the public view exactly as it was, and the TV view is the public view plus the log and MVP", () => {
+    const g = started().toSwing();
+    for (const state of [g.state, toClosing(started()).state]) {
+      expect(publicView(state)).toEqual(publicView(withoutPhase2(state)));
+      const { log: _log, mvp: _mvp, ...rest } = tvView(state);
+      expect(rest).toEqual(publicView(state));
+      expect(JSON.stringify(publicView(state))).not.toMatch(/"log"|"found"|"mvp"/);
+    }
+  });
+
+  it("MVP: the most crowd found, hits plus a team's best Closing Time answer, before multipliers", () => {
+    const g = toClosing(started(1, 1));
+    // r1 opened every round and found the 15 in each Tip-Off.
+    expect(g.state.seats.find((s) => s.id === "r1")?.found).toBe(75);
+    expect(mvpOf(g.state)).toBeNull();
+    closingRound(g, { r1: null, w1: 1 }).next();
+    closingRound(g, { r1: 4, w1: 2 }).next();
+    closingRound(g, { r1: null, w1: 1 }).next();
+    expect(g.phase).toBe("complete");
+    expect(tvView(g.state).mvp).toEqual({ seatIds: ["w1"], points: 105 });
+    expect(g.state.seats.find((s) => s.id === "r1")?.found).toBe(85);
+  });
+
+  it("MVP: a tie shares it; nothing found, nobody", () => {
+    const g = toClosing(started(1, 1));
+    closingRound(g, { r1: null, w1: 1 }).next();
+    closingRound(g, { r1: null, w1: 2 }).next();
+    closingRound(g, { r1: null, w1: 4 }).next();
+    expect(g.phase).toBe("complete");
+    expect(mvpOf(g.state)).toEqual({ seatIds: ["r1", "w1"], points: 75 });
+
+    const nobody = started(1, 1).state;
+    expect(mvpOf({ ...nobody, phase: "complete" })).toBeNull();
+  });
+
+  it("MVP counts only a team's best Closing Time answer, for whoever gave it", () => {
+    const g = toClosing(started());
+    closingRound(g, { r1: 4, r2: 2, w1: 3, w2: 1 });
+    const found = Object.fromEntries(g.state.seats.map((s) => [s.id, s.found ?? 0]));
+    const before = Object.fromEntries(toClosing(started()).state.seats.map((s) => [s.id, s.found ?? 0]));
+    expect({ r1: found.r1 - before.r1, r2: found.r2 - before.r2, w1: found.w1 - before.w1, w2: found.w2 - before.w2 }).toEqual({
+      r1: 0, r2: 25, w1: 0, w2: 40,
+    });
   });
 });

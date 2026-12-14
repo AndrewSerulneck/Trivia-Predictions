@@ -9,7 +9,7 @@ import type { NightState } from "@/lib/crowdSourced/nights/shapes";
 import { readTv, type TvRow } from "@/lib/crowdSourced/server/store";
 import type { CrowdSourcedTv, CrowdSourcedTvNight } from "@/lib/crowdSourced/tv";
 import type { GameState } from "@/lib/crowdSourced/types";
-import { publicView } from "@/lib/crowdSourced/view";
+import { tvView } from "@/lib/crowdSourced/view";
 
 // The bar's TV (docs/crowd-sourced-plan.md Phase 15). One read (`readTv`), and only when somebody anywhere can play.
 // The TV only looks: nothing here moves a game or a night on, or marks anybody present.
@@ -59,5 +59,5 @@ export const getCrowdSourcedTv = async (venueId: string): Promise<CrowdSourcedTv
   if (!game?.state || !game.content) return null;
   const state: GameState = { ...game.state, boards: game.content.boards, closingBoards: game.content.closingBoards };
   const people: People = Object.fromEntries(game.seats.map((s) => [s.seat_id, { name: s.name }]));
-  return { kind: "game", gameId: game.id, view: publicView(state), people, serverNowMs: row.now_ms };
+  return { kind: "game", gameId: game.id, view: tvView(state), people, serverNowMs: row.now_ms };
 };

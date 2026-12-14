@@ -217,9 +217,10 @@ describe("hidden answers", () => {
 
   it("what a player sees is built only by view.ts", () => {
     expect(containing(/\bseatView\(/)).toEqual(["lib/crowdSourced/server/service.ts"]);
-    // The bar's TV gets the public view and nothing more (Phase 15, D119).
-    expect(containing(/\bpublicView\(/)).toEqual(["lib/crowdSourced/server/service.ts", "lib/crowdSourced/server/tv.ts"]);
-    expect(read("lib/crowdSourced/server/tv.ts")).not.toMatch(/seatView|suggestions|channel_?[kK]ey|\.\.\.(game|row)\b(?!\.)/);
+    expect(containing(/\bpublicView\(/)).toEqual(["lib/crowdSourced/server/service.ts", "lib/crowdSourced/view.ts"]);
+    // The bar's TV gets the TV view and nothing more: the public view, the round's guesses and the MVP (D119, TV plan D6).
+    expect(containing(/\btvView\(/)).toEqual(["lib/crowdSourced/server/tv.ts"]);
+    expect(read("lib/crowdSourced/server/tv.ts")).not.toMatch(/seatView|publicView|suggestions|channel_?[kK]ey|\.\.\.(game|row)\b(?!\.)/);
     // The stored state goes to the engine, the store and the views, and into no answer or message.
     expect(read("lib/crowdSourced/server/service.ts")).not.toMatch(/body: \{[^}]*\bstate\b|\.\.\.state\b(?!\.)|\.\.\.game\b(?!, suggestions)/);
   });

@@ -3,8 +3,9 @@
 **Status (2026-12-13): Phase 0 done** (Phase 15's TV board merged with `main` on `feat/crowd-sourced-tv-display`, committed
 locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). **Phase 1 done** (mockups published
 privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's Keep/Change; [handoff](crowd-sourced-tv-display-plan_PHASE_1_HANDOFF.md)).
-Decisions D1–D12 below; Andrew answered the four questions the same day. Next: Phase 2 (needs only Phase 0) and Phase 7;
-Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
+**Phase 2 done** (guess log and MVP in `tvView`, which the TV read now returns; committed locally, not pushed;
+[handoff](crowd-sourced-tv-display-plan_PHASE_2_HANDOFF.md)). Decisions D1–D12 below; Andrew answered the four questions the
+same day. Next: Phase 3 (needs 0 and 2) and Phase 7; Phase 4 waits on Andrew's answers to the mockups (record them as D13+).
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -101,7 +102,7 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 |---|---|---|---|---|---|
 | 0 | Land Phase 15: new branch, merge `main`, resolve the nine conflicts, re-place Crowd Sourced in today's TV precedence, all tests green | Agent | Opus 5.5 / high | Shared display precedence (`selectVenueScreenState`) and an already-applied migration; a wrong merge breaks every bar's TV | Nothing |
 | 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK (**done 2026-12-13**, awaiting his answers) | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
-| 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
+| 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) (**done 2026-12-13**) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
 | 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
 | 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
 | 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
@@ -160,12 +161,20 @@ forming (would add to every display mode; worth it only if lobbies prove hard to
 
 ## 6. Architecture
 
-- **Engine (Phase 2):** `BoardPlay.log?: GuessEntry[]` — `{ seatId, team, kind: "tip_off" | "turn" | "swing", outcome:
-  "hit" | "miss" | "timeout" | "repeat", text, unsafe?, unchecked?, answerId }`, appended in `reduce` where tip-off, turn
-  and swing results are made; optional so games in flight without it read as an empty log. Pure, no I/O (as `engine.ts`).
-- **View (Phase 2):** `tvView(state)` in `lib/crowdSourced/view.ts`: `publicView` plus `log` for the current board, text
-  through `shownText`, label only for hits (already revealed), and `mvp` at `complete`. Contract test: nothing in
-  `tvView` names an unrevealed answer, and `publicView`'s shape is unchanged.
+- **Engine (Phase 2, built):** `BoardPlay.log?: GuessEntry[]` — `{ seatId, team, kind: "tip_off" | "turn" | "swing", outcome:
+  "hit" | "miss" | "timeout" | "repeat", text, unsafe?, unchecked?, answerId }`, written only by `logGuess` in `engine.ts`
+  (from `finishTipOff`, `finishTurn` and the duplicate branch of `settle`); reset to `[]` by `startBoard`; optional so games
+  in flight without it read as an empty log. `repeat` = an answer already on the stage that cost a retry, not a light; the
+  third repeat is a `miss` (no answer id). A retry because the judge was down is not a guess and is not logged. A Tip-Off
+  opener who didn't answer is a `timeout`. MVP needs a tally across rounds (the board is replaced each round), so each
+  `Seat` carries `found?`: crowd points of answers it put on the stage, plus its team's best Closing Time answer when it
+  gave it, before multipliers. A count, not an award: nothing reads it but `mvpOf`.
+- **View (Phase 2, built):** `tvView(state)` in `lib/crowdSourced/view.ts`: `publicView` plus `log` (`ViewGuess`: text
+  through `shownText`, `label` only for an answer on the stage, `points` for a hit) and `mvp` (`mvpOf`: `{ seatIds, points }`
+  at `complete`, ties share, null when nobody found anything; also on a forfeit, the screen decides). `getCrowdSourcedTv`
+  already returns it (moved forward from Phase 3: a one-line swap). Tests: `publicView` deep-equal with and without the new
+  fields; the simulation scans `tvView` after every event for hidden labels and unjudged or unsafe words, and checks the MVP
+  against its own count.
 - **Server (Phase 3):** new migration replacing `crowd_sourced_tv` to return an open lobby too (D8), with `service_role`
   grants only, as the old one. `getCrowdSourcedTv` returns `tvView`. After each commit of a game with `show_on_tv`, the
   service sends the same payload the TV read returns to `crowd-sourced:tv:<hash(venueId)>` (public channel, hashed name
@@ -246,7 +255,8 @@ allowed callers in `tests/crowd-sourced-server-contract.test.ts`. No migration (
 Test first in PGlite: `crowd_sourced_tv` returns the oldest open lobby with `show_on_tv` when no game qualifies, never a
 stale or hidden-venue lobby, never one with "Show on TV" off; grants unchanged (anon refused). Write the migration
 (`supabase migration new crowd_sourced_tv_lobby`), the channel name helper and send, the display hook (copy the Catchphrase
-pattern), D8 precedence, timing. Apply per §Database changes (dry run lists only this file; the old function's callers on
+pattern), D8 precedence, timing. `getCrowdSourcedTv` already returns `tvView` (Phase 2); the channel must send that same
+object. Apply per §Database changes (dry run lists only this file; the old function's callers on
 `main` don't exist). Tell Andrew D8.
 
 ### Phase 4 — TV screens A
@@ -293,4 +303,6 @@ against §7. One paragraph to Andrew.
 - The TV's game data comes only from `tvView` in `lib/crowdSourced/view.ts`; the TV channel carries exactly that payload.
 - One QR per screen; the lobby and rematch screens' QR is the join QR (D1).
 - A lobby never takes the TV from a game in play (D8). Precedence lives only in `selectVenueScreenState`.
-- MVP pays nothing and is never stored (D7).
+- MVP pays nothing and is never stored (D7): `mvpOf` works it out from each seat's `found` count on every read.
+- The guess log is written only by `logGuess` (`engine.ts`) and reaches only the TV, through `tvView`; `publicView` and the
+  phones' broadcasts never carry it (D6; `tests/lib.crowdSourced.engine.test.ts`, `tests/crowd-sourced-server-contract.test.ts`).

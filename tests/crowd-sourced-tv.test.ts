@@ -109,6 +109,9 @@ describe("what the TV is told", () => {
     await startGame(table);
     const tv = await game();
     const sent = JSON.stringify(tv);
+    // The TV view: the round's guesses (none yet) and the MVP (only at the end), TV plan Phase 2.
+    expect(tv?.view.log).toEqual([]);
+    expect(tv?.view.mvp).toBeNull();
     for (const board of await secretBoards(table.id)) {
       for (const answer of board.answers) expect(sent).not.toContain(`"${answer.label}"`);
     }

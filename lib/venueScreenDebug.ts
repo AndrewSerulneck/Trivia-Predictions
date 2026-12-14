@@ -13,7 +13,10 @@ import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
 import type { VenueScreenDebugMode } from "@/lib/venueScreenTiming";
 
-/** `?mode=crowd-sourced`: a made-up pick-up game, Round 2, the Regulars' turn with one miss. Nobody's real answers. */
+/**
+ * `?mode=crowd-sourced`: a made-up pick-up game, Round 2, the Regulars' turn with one miss, and the round's guesses so
+ * far. Nobody's real answers.
+ */
 const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
   const labels = ["Singing", "Dancing", "Pool", "Fighting", "Flirting"];
   const points = [29, 24, 17, 12, 6];
@@ -38,11 +41,18 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
           return { rank: i + 1, shown: order < 0 ? null : { label, points: points[i], by: "regulars", order } };
         }),
         pot: 46, misses: 1, holder: "regulars", pair: 1, openers: { regulars: "r1", walk_ins: "w1" }, answered: [],
-        tipOffResult: null, activeSeatId: "r2", retry: null, turnResult: null, swingResult: null, paid: null,
+        tipOffResult: null, activeSeatId: "r1", retry: null, turnResult: null, swingResult: null, paid: null,
       },
       closing: null,
       result: null,
       best: null,
+      log: [
+        { seatId: "r1", team: "regulars", kind: "tip_off", outcome: "hit", text: "pool", label: "Pool", points: 17 },
+        { seatId: "w1", team: "walk_ins", kind: "tip_off", outcome: "miss", text: "Darts", label: null, points: 0 },
+        { seatId: "r2", team: "regulars", kind: "turn", outcome: "hit", text: "singing", label: "Singing", points: 29 },
+        { seatId: "r3", team: "regulars", kind: "turn", outcome: "miss", text: "Trivia", label: null, points: 0 },
+      ],
+      mvp: null,
     },
   };
 };

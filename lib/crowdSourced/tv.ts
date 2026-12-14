@@ -1,18 +1,19 @@
 // What the bar's TV shows of Crowd Sourced (docs/crowd-sourced-plan.md Phase 15). Types and words only, shared by the
-// server and the TV. A game is the public view and nothing more (D119); a night is its standings, with no ids.
+// server and the TV. A game is `tvView`: the public view, the round's guesses and the MVP, nothing more (D119, TV plan
+// D6); a night is its standings, with no ids.
 import type { People } from "@/lib/crowdSourced/live";
 import type { NightPhase, NightResult } from "@/lib/crowdSourced/nights/shapes";
 import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
 import { askedBy, teamOf } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
-import type { PublicView } from "@/lib/crowdSourced/view";
+import type { TvView } from "@/lib/crowdSourced/view";
 import { finishWords, nameOf, wordsFor, type GameNow, type Tone, type Words } from "@/lib/crowdSourced/words";
 
 export interface CrowdSourcedTvGame {
   kind: "game";
   /** Keys the TV's moments; never used to reach the game. */
   gameId: string;
-  view: PublicView;
+  view: TvView;
   people: People;
   serverNowMs: number;
 }
