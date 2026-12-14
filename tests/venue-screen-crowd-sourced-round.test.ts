@@ -98,7 +98,7 @@ describe("the round's picture", () => {
     const halftime = started();
     while (halftime.state.phase !== "halftime") halftime.next();
     expect(tvShot(halftime.view)).toBeNull();
-    expect(tvWholeScreen(halftime.view)).toBe(false);
+    expect(tvWholeScreen(halftime.view)).toBe(true);
   });
 
   it("never carries a hidden answer", () => {
@@ -328,7 +328,8 @@ describe("the screens", () => {
   });
 
   it("draws every round fixture, with the question and both teams", () => {
-    for (const scene of CROWD_SOURCED_DEBUG_SCENES.filter((s) => s !== "lobby")) {
+    const rounds = CROWD_SOURCED_DEBUG_SCENES.slice(1, CROWD_SOURCED_DEBUG_SCENES.indexOf("halftime"));
+    for (const scene of rounds) {
       const tv = fixture(`crowd-sourced-${scene}`);
       expect(tvShot(tv.view), scene).not.toBeNull();
       const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
@@ -374,7 +375,7 @@ describe("the screens", () => {
     expect(hook).toContain("fx.tier() !== \"off\"");
   });
 
-  it("takes the whole TV for a lobby and a round", () => {
+  it("takes the whole TV for a game", () => {
     expect(readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8")).toContain('state.mode !== "idle" && !wholeScreen ? <VenueTitle');
   });
 });

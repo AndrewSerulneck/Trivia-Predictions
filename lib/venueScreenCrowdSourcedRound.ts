@@ -70,15 +70,16 @@ export interface TvShot {
   asked: boolean;
 }
 
-export interface TvStep {
+export interface TvStep<S = TvShot> {
   at: number;
-  patch: Partial<TvShot>;
+  patch: Partial<S>;
 }
 
-export interface TvPlay {
+/** How a screen's picture gets to where it stands: the round's (`S` = TvShot) or a later screen's. */
+export interface TvPlay<S = TvShot> {
   lengthMs: number;
   /** The first is at 0: the picture before the moment. Later ones add to it, and the last one stays. */
-  steps: TvStep[];
+  steps: TvStep<S>[];
 }
 
 const teamName = (team: TeamId): string => CROWD_SOURCED_TEAMS[team].name;
@@ -467,7 +468,7 @@ export const TV_PLAY_MARGIN_MS = 250;
 export const TV_PLAY_LEAST_MS = 450;
 
 /** The play, hurried to end before its phase does. Null: there's no time for it, so the picture just changes. */
-export const fitTvPlay = (play: TvPlay, leftMs: number): TvPlay | null => {
+export const fitTvPlay = <S>(play: TvPlay<S>, leftMs: number): TvPlay<S> | null => {
   const room = leftMs - TV_PLAY_MARGIN_MS;
   if (play.lengthMs <= room) return play;
   if (room < TV_PLAY_LEAST_MS) return null;
@@ -481,5 +482,5 @@ export const tvSecondsLeft = (view: PublicView, updatedAt: number, nowMs: number
   return Math.max(0, Math.ceil((view.deadlineAt - serverNowMs - Math.max(0, nowMs - updatedAt)) / 1000));
 };
 
-/** A lobby or a round: drawn by Phase 4's screens, which take the whole TV. */
-export const tvWholeScreen = (view: TvView): boolean => view.phase === "lobby" || tvShot(view) !== null;
+/** Every screen of a game takes the whole TV. A game called off draws nothing: the TV is about to look again. */
+export const tvWholeScreen = (view: TvView): boolean => view.phase !== "abandoned";

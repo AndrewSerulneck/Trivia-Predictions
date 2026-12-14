@@ -259,4 +259,9 @@ export const CROWD_SOURCED_TV_COLORS = {
   cardInk: "#120612",
   panel: "rgba(2,6,23,0.55)",
   rule: "rgba(255,248,231,0.14)",
+  /** Words on a winner's flood, and the cards on it. */
+  night: "#0b1120",
+  /** The "Closing Time" sign's glow, inner to outer. */
+  neon: ["#F9A8D4", "#F472B6", "#DB2777"],
+  bulbOff: "#2a1626",
 } as const;

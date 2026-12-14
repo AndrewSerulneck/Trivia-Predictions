@@ -12,6 +12,7 @@ import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
+import { CROWD_SOURCED_TV } from "@/lib/crowdSourced/rules";
 import { CROWD_SOURCED_DEBUG_SCENES, type CrowdSourcedDebugScene, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
 
 /**
@@ -61,7 +62,84 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
   };
 };
 
-/** `?mode=crowd-sourced-<scene>`: the fixture's game moved to one screen of its lobby or round. */
+type CrowdSourcedFinaleScene = Extract<
+  CrowdSourcedDebugScene,
+  "halftime" | "closing-intro" | "closing" | "closing-reveal" | "winner" | "tie" | "forfeit" | "rematch"
+>;
+
+/** The fixture's game after its rounds: halftime, Closing Time and each way a game ends. */
+const debugCrowdSourcedFinale = (scene: CrowdSourcedFinaleScene, nowMs: number): CrowdSourcedTv => {
+  const base = debugCrowdSourcedGame(nowMs);
+  if (base.kind !== "game" || !base.view.board) return base;
+  const { view } = base;
+  const board = view.board as NonNullable<typeof view.board>;
+  const at = (patch: Partial<typeof view>): CrowdSourcedTv => ({
+    ...base,
+    view: { ...view, moment: `debug-${scene}`, log: [], deadlineAt: null, ...patch },
+  });
+  const closing: NonNullable<typeof view.closing> = {
+    number: 1,
+    of: 3,
+    tiebreaker: false,
+    question: "Name a road trip snack.",
+    people: 63,
+    answers: board.answers.map((a) => ({ rank: a.rank, shown: null })),
+    answered: ["r1", "w2"],
+    result: null,
+  };
+  const over = (winners: ("regulars" | "walk_ins")[], reason: "played" | "forfeit", since: number): CrowdSourcedTv =>
+    at({
+      phase: "complete",
+      board: null,
+      closing: null,
+      scores: winners.length === 2 ? { regulars: 412, walk_ins: 412 } : { regulars: 412, walk_ins: 377 },
+      phaseStartedAt: nowMs - since,
+      result: { reason, winners },
+      best: { seatId: "r3", label: "Karaoke", points: 29 },
+      mvp: { seatIds: ["r2"], points: 86 },
+    });
+  switch (scene) {
+    case "halftime":
+      return at({ phase: "halftime", scores: { regulars: 224, walk_ins: 171 }, board: { ...board, number: 3 } });
+    case "closing-intro":
+      return at({ phase: "closing_intro", board: null, closing: { ...closing, answered: [] } });
+    case "closing":
+      return at({ phase: "closing", board: null, closing, deadlineAt: nowMs + 14_000 });
+    case "closing-reveal": {
+      const judged = (["r1", "r2", "r3", "w1", "w2"] as const).map((seatId, i) => ({
+        seatId,
+        team: seatId.startsWith("r") ? ("regulars" as const) : ("walk_ins" as const),
+        text: ["Chips", "Beef jerky", "Gum", "Pretzels", "Candy"][i],
+        label: ["Chips", "Jerky", null, "Pretzels", "Candy"][i],
+        points: [31, 14, 0, 9, 22][i],
+      }));
+      return at({
+        phase: "closing_reveal",
+        board: null,
+        scores: { regulars: 312, walk_ins: 280 },
+        deadlineAt: nowMs + 6_000,
+        closing: {
+          ...closing,
+          answered: judged.map((j) => j.seatId),
+          result: {
+            judged,
+            best: { regulars: { seatId: "r1", label: "Chips", points: 62 }, walk_ins: { seatId: "w2", label: "Candy", points: 44 } },
+          },
+        },
+      });
+    }
+    case "winner":
+      return over(["regulars"], "played", 0);
+    case "tie":
+      return over(["regulars", "walk_ins"], "played", 0);
+    case "forfeit":
+      return over(["regulars"], "forfeit", 0);
+    case "rematch":
+      return over(["regulars"], "played", CROWD_SOURCED_TV.celebrateMs + 1_000);
+  }
+};
+
+/** `?mode=crowd-sourced-<scene>`: the fixture's game moved to one screen of its lobby, round or finish. */
 const debugCrowdSourcedScene = (scene: CrowdSourcedDebugScene, nowMs: number): CrowdSourcedTv => {
   const base = debugCrowdSourcedGame(nowMs);
   if (base.kind !== "game" || !base.view.board) return base;
@@ -79,6 +157,15 @@ const debugCrowdSourcedScene = (scene: CrowdSourcedDebugScene, nowMs: number): C
   const start = { answers: hidden, pot: 0, misses: 0, holder: null, activeSeatId: null };
   const tipHit = { rank: 3, shown: { label: "Pool", points: 17, by: "regulars" as const, order: 0 } };
   switch (scene) {
+    case "halftime":
+    case "closing-intro":
+    case "closing":
+    case "closing-reveal":
+    case "winner":
+    case "tie":
+    case "forfeit":
+    case "rematch":
+      return debugCrowdSourcedFinale(scene, nowMs);
     case "lobby":
       return { ...base, joinCode: "KTRV", view: { ...view, phase: "lobby", board: null, log: [], deadlineAt: null, moment: "debug-lobby" } };
     case "intro":

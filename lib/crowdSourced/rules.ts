@@ -108,6 +108,8 @@ export const CROWD_SOURCED_NIGHT = {
 export const CROWD_SOURCED_TV = {
   /** A finished game keeps the screen this long for its result. So does a finished game night, for its standings. */
   finalMs: seconds(60),
+  /** Of that, the winner has the screen to itself this long; then "Run it back?", or the rematch's lobby (TV plan D14). */
+  celebrateMs: seconds(20),
   /** A game counts as being played while somebody in it was heard from this recently. The same as "away". */
   seenWithinMs: CROWD_SOURCED_RULES.awayAfterMs,
   /** How often a TV asks while a game is on it. Phases last 3 s or more; the clock runs on the TV itself. */

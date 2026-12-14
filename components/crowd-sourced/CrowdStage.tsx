@@ -24,16 +24,10 @@ const GROUPS = {
   game: "inset-x-1 bottom-[58px] top-5 min-[340px]:bottom-[72px] [@media(min-height:701px)]:bottom-[88px] [@media(min-height:701px)]:top-7",
   // Just above the waiting crowd, whose height goes with the card's width; lower on a stage too short for that.
   card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3",
-  // The bar's TV (Phase 15): the stage is its own container. Each row leaves room under it for its labels, which hang
-  // below the box the people stand in.
-  tv: "inset-x-[3%] bottom-[calc(25cqw+44px)] top-[5cqw] gap-y-[44px]",
 } as const;
 
 /** A label's own height that sits inside its box, where the people's feet are (`LABEL_H` in fx/layout.ts). */
-const LABEL = {
-  phone: "text-[14px] leading-[18px] min-[340px]:text-[16px]",
-  tv: "translate-y-[calc(100%-20px)] text-[40px] leading-[48px]",
-} as const;
+const LABEL = "text-[14px] leading-[18px] min-[340px]:text-[16px]";
 
 /** The stage with nobody's game on it: the crowd stands about. */
 const WAITING = { id: "none", seed: 100, crowd: "home", groups: [], lean: null } as const;
@@ -46,8 +40,7 @@ const measure = (box: HTMLElement, list: HTMLElement | null, fit: keyof typeof G
     return { x: (list?.offsetLeft ?? 0) + offsetLeft, y: (list?.offsetTop ?? 0) + offsetTop, w: offsetWidth, h: offsetHeight };
   }),
   roomy:
-    fit === "tv" ||
-    (fit === "card" ? box.offsetHeight >= CARD_ROOMY_PX : typeof window.matchMedia !== "function" || window.matchMedia(ROOMY).matches),
+    fit === "card" ? box.offsetHeight >= CARD_ROOMY_PX : typeof window.matchMedia !== "function" || window.matchMedia(ROOMY).matches,
 });
 
 /**
@@ -79,7 +72,7 @@ export const CrowdStage = ({
   leanLater?: boolean;
   /** The lights are down. */
   dark?: boolean;
-  /** `card`: on a tutorial card, sized by its box rather than the phone. `tv`: on the bar's TV, sized by its own width. */
+  /** `card`: on a tutorial card, sized by its box rather than the phone. */
   fit?: keyof typeof GROUPS;
   children?: ReactNode;
 }) => {
@@ -113,7 +106,7 @@ export const CrowdStage = ({
       data-lights={lights}
       data-lean={lean ?? undefined}
       data-dark={dark || undefined}
-      className={`relative w-full overflow-hidden ${fit === "tv" ? "rounded-[40px] [container-type:inline-size]" : "rounded-[20px]"} ${THEME.stageFill} ${className}`}
+      className={`relative w-full overflow-hidden rounded-[20px] ${THEME.stageFill} ${className}`}
     >
       <svg
         aria-hidden="true"
@@ -150,9 +143,9 @@ export const CrowdStage = ({
           ))}
         </svg>
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-        <div aria-hidden="true" className={`absolute inset-x-0 grid ${fit === "tv" ? "top-4" : "top-1.5"} grid-cols-3 justify-items-center px-[5%]`}>
+        <div aria-hidden="true" className="absolute inset-x-0 top-1.5 grid grid-cols-3 justify-items-center px-[5%]">
           {SPOTLIGHTS.map((x, i) => (
-            <svg key={x} viewBox="0 0 20 10" className={fit === "tv" ? "h-7 w-14" : "h-2.5 w-5"} data-lit={(i < lights && !dark) || undefined}>
+            <svg key={x} viewBox="0 0 20 10" className="h-2.5 w-5" data-lit={(i < lights && !dark) || undefined}>
               <ellipse cx="10" cy="5" rx="9" ry="4" fill="none" stroke="#B7799B" strokeWidth="1.5" />
               <ellipse
                 cx="10" cy="5" rx="9" ry="4" fill="#FFF1C9"
@@ -176,7 +169,7 @@ export const CrowdStage = ({
                     <span
                       key={group.key}
                       data-fx={`label-${group.key}`}
-                      className={`flex max-w-full items-baseline gap-1 font-extrabold ${LABEL[fit === "tv" ? "tv" : "phone"]} ${group.latest ? THEME.accent : THEME.stageText}`}
+                      className={`flex max-w-full items-baseline gap-1 font-extrabold ${LABEL} ${group.latest ? THEME.accent : THEME.stageText}`}
                     >
                       <span className="truncate">{group.label}</span>
                       <span data-fx={`count-${group.key}`} className={`font-black tabular-nums ${THEME.accent}`}>

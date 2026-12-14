@@ -1,6 +1,6 @@
 # Crowd Sourced on the bar's TV — Display Plan
 
-**Status (2026-12-13): Phase 0 done** (Phase 15's TV board merged with `main` on `feat/crowd-sourced-tv-display`, committed
+**Status (2026-12-14): Phase 0 done** (Phase 15's TV board merged with `main` on `feat/crowd-sourced-tv-display`, committed
 locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). **Phase 1 done** (mockups published
 privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's Keep/Change; [handoff](crowd-sourced-tv-display-plan_PHASE_1_HANDOFF.md)).
 **Phase 2 done** (guess log and MVP in `tvView`, which the TV read now returns; committed locally, not pushed;
@@ -8,10 +8,12 @@ privately, https://claude.ai/artifact/4oJTqBjR5Gnq6yYoEUzxEm; awaiting Andrew's 
 banner on the game page, app offer on its result screen; idle "Play Crowd Sourced" slide; committed locally, not pushed;
 [handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)). **Phase 3 done** (lobbies on the TV, applied to production
 2026-12-14; each change of a game sent on its own private TV channel; 10 s / 2 s poll; committed locally, not pushed; the
-channel's listen policy is written but **not applied, awaiting Andrew's OK**; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)).
+channel's listen policy **applied to production 2026-12-14** on Andrew's OK; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)).
 **Phase 4 done** (2026-12-14: the TV's lobby and round screens, mockups built as drawn, D13; committed locally, not pushed;
-[handoff](crowd-sourced-tv-display-plan_PHASE_4_HANDOFF.md)). Decisions D1–D13 below, plus D3a, D3b, D8a from Phase 3.
-Next: Phase 5.
+[handoff](crowd-sourced-tv-display-plan_PHASE_4_HANDOFF.md)). **Phase 5 done** (2026-12-14: halftime, Closing Time, winner /
+tie / forfeit, MVP and best answer, rematch; D14; one database fix applied; committed locally, not pushed;
+[handoff](crowd-sourced-tv-display-plan_PHASE_5_HANDOFF.md)). Decisions D1–D14 below, plus D3a, D3b, D8a from Phase 3.
+Next: Phase 6, then CR1 and Ship.
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -69,10 +71,11 @@ Details in §7.
 | D10 | **Sound** is a partner switch in the existing display settings, default off. Sounds are synthesized originals (parent plan §4: no buzzer or "ding" imitation). If the TV's browser blocks audio, the TV plays silently; it never shows a "tap to enable" prompt. | Plan, from D4 |
 | D11 | **The idle invite slide** shows only where Crowd Sourced is open at that bar (`isCrowdSourcedOpenAt`: public, or a hidden venue in rehearsal; built in Phase 7 from the TV's existing read, no new request), carries its own QR to start a lobby, and hides the corner app QR while it shows (one QR per screen), like the "Get the app" slide. It sits before "Get the app", so where it shows the carousel is six slides, a 90 s loop (amends fire-tv D20's five / 75 s for those bars only). Not in the Try demo. | Plan, from D1/D4 |
 | D12 | **Game nights' TV stays as Phase 15 built it** (standings). Nights are off (prize switch). Their waiting room on the TV is out of scope until nights go on. | Plan |
-| D3a | **The TV channel is private, listen only**, not public as §6 first said: on a public Realtime channel any visitor can send, so anyone could put words on a bar's TV. A policy on `realtime.messages` (`crowd_sourced_tv_listen`, like the phones' `crowd_sourced_listen`) lets anon/authenticated listen to `crowd-sourced:tv:<24 chars>` and nobody but the server send. It carries only what the venue screen's read already shows anyone. **Policy migration awaits Andrew's OK** (it adds an RLS read rule); until applied the TV runs on its 2 s fallback poll. | Plan (Phase 3), Andrew to confirm |
+| D3a | **The TV channel is private, listen only**, not public as §6 first said: on a public Realtime channel any visitor can send, so anyone could put words on a bar's TV. A policy on `realtime.messages` (`crowd_sourced_tv_listen`, like the phones' `crowd_sourced_listen`) lets anon/authenticated listen to `crowd-sourced:tv:<24 chars>` and nobody but the server send. It carries only what the venue screen's read already shows anyone. It adds an RLS read rule, so it waited for Andrew's OK; **applied to production 2026-12-14** and checked with real clients (`scripts/test-crowd-sourced-channels.cjs`). | Plan (Phase 3); Andrew, 2026-12-14 |
 | D3b | **One channel per game, not per venue**: `crowd-sourced:tv:<sha256(gameId) first 24 base64url>` (`tvChannelOf`), named in the TV's read. The TV hears only the game it shows, so it never sorts out other games' messages; the service needs no venue id at commit time. Never derived from the game's secret channel keys. | Plan (Phase 3) |
 | D8a | **"Open lobby" on the TV = somebody in it was heard from in the last 45 s** (`seenWithinMs`, the window the phones' own open-games list uses), not the 10-minute `staleLobbyAfterMs`, which is when a deserted lobby gets closed. A lobby is looked for only while no game is in play; a finished game's result (60 s) comes before it. The read returns the lobby beside a finished game so Phase 5 can follow a rematch sooner by changing only `getCrowdSourcedTv`'s pick. | Plan (Phase 3) |
 | D13 | **The Phase 1 mockups are built as drawn**, D8 included (a lobby waits its turn). Andrew gave the go-ahead for Phase 4 without Keep/Change answers; he may still change any screen. | Plan (Phase 4), Andrew to change if he disagrees |
+| D14 | **The end of a game on the TV:** the winner has the screen for 20 s (`CROWD_SOURCED_TV.celebrateMs`), then "Run it back?" until the result's 60 s are up. That QR opens the game's start screen: no rematch lobby (so no join code) exists until somebody taps Rematch. Once one is open the TV moves to it, with its code and join QR, and once a newer game starts the old result never returns. A tie reads "Both teams win". | Plan (Phase 5), Andrew to change if he disagrees |
 
 ---
 
@@ -113,14 +116,14 @@ merged with `main`. Commit after every phase, locally; push once per batch (CLAU
 | 0 | Land Phase 15: new branch, merge `main`, resolve the nine conflicts, re-place Crowd Sourced in today's TV precedence, all tests green | Agent | Opus 5.5 / high | Shared display precedence (`selectVenueScreenState`) and an already-applied migration; a wrong merge breaks every bar's TV | Nothing |
 | 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK (**done 2026-12-13**, awaiting his answers) | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
 | 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) (**done 2026-12-13**) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
-| 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace (**done 2026-12-13**; lobby read applied 2026-12-14; channel policy awaits Andrew, D3a; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)) | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
+| 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace (**done 2026-12-13**; lobby read and channel policy applied 2026-12-14; [handoff](crowd-sourced-tv-display-plan_PHASE_3_HANDOFF.md)) | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
 | 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid (**done 2026-12-14**, [handoff](crowd-sourced-tv-display-plan_PHASE_4_HANDOFF.md)) | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
-| 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
+| 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite (**done 2026-12-14**, [handoff](crowd-sourced-tv-display-plan_PHASE_5_HANDOFF.md)) | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
 | 6 | Sound: synthesized original cues, partner switch (default off), silent fallback | Agent | Opus 5.5 / medium | One small migration (a display setting) and the owner settings page; medium because the sounds and switch are small, top model because of the migration | 4 |
 | 7 | Join path and idle invite: keep `?code=` through sign-in; no app banner during a lobby/game, app offer on the phone's result screen; idle "Play Crowd Sourced" slide (**done 2026-12-13**, [handoff](crowd-sourced-tv-display-plan_PHASE_7_HANDOFF.md)) | Agent | Opus 5.5 / high | Touches the sign-in redirect next to `proxy.ts`'s auth gate and the join flow's standing rules | 0 |
 | CR1 | Code review of Phases 0–7 | Agent | Opus 5.5 / high | Public channel content, migration, auth redirect, shared display engine | 7 |
 | CR1.x | Fixes from CR1 (added by the review) | Agent | per finding | — | Andrew's OK |
-| Ship | One PR for Phases 0–7 and CR1 fixes; CI once; merge; apply Phase 3/6 migrations per §Database changes | Agent | Sonnet 5.5 / low | The usual batch steps | CR1.x done |
+| Ship | One PR for Phases 0–7 and CR1 fixes; CI once; merge; apply the Phase 6 migration per §Database changes (Phase 3's and 5's are applied) | Agent | Sonnet 5.5 / low | The usual batch steps | CR1.x done |
 | 8 | Real-TV rehearsal: a full game on a hidden venue on a Fire TV Stick and a Display URL TV; frame rate, readability from 10 ft, QR scan from across the room, sound; Andrew watches | Andrew + agent | Sonnet 5.5 / medium | Checklist and small fixes | Ship (the TV loads the live site) |
 | 9 | Two-week cost check after Crowd Sourced launches: TV requests and channel messages per game against §7 | Agent | Haiku 5.5 / low | Reads numbers, writes one paragraph | Parent plan Phase 12 launched + 14 days |
 
@@ -198,8 +201,10 @@ forming (would add to every display mode; worth it only if lobbies prove hard to
   `lib/venueScreenTiming.ts` poll 10 s with channel / 2 s without (built: `tvPollMs(tv, listening)`, `channelPollMs`);
   merge polls and broadcasts by `view.version` (built: `lib/venueScreenCrowdSourced.ts`, hook
   `components/venue-screen/useCrowdSourcedTvChannel.ts`; an "off" or abandoned message makes the TV poll at once);
-  `components/venue-screen/CrowdSourcedTvScreen.tsx` splits into small per-screen files; crowd engine still only through
-  `next/dynamic`.
+  `components/venue-screen/CrowdSourcedTvScreen.tsx` routes to small per-screen files in
+  `components/venue-screen/crowdSourced/`, loaded only through `next/dynamic`.
+- **After the rounds (Phase 5, built):** pictures and plays in `lib/venueScreenCrowdSourcedFinale.ts`;
+  `20261214130753_crowd_sourced_tv_rematch.sql` retires a finished game's result once a newer game has started (D14).
 - **Join path (Phase 7):** carry the lobby code through sign-in by the existing return mechanism in the join flow
   (read `docs/join-flow-location-error-plan.md` Standing rules first; never change `proxy.ts`'s cookie gate default);
   add `/crowd-sourced` to the banner's skip list only while a lobby or game is open; app offer on the phone's result screen.
@@ -208,10 +213,26 @@ forming (would add to every display mode; worth it only if lobbies prove hard to
 
 ## 7. Cost
 
-Estimated for a 15-minute, 10-player game with one TV; Phase 9 measures it.
+Estimates for a 15-minute, 10-player game with one TV (rechecked in Phase 5; nothing measured live yet). Phase 9 measures.
 
-| Item | Phase 15 as built | This plan |
-|---|---|---|
+| Item | Phase 15 as built | This plan, without the channel | This plan |
+|---|---|---|---|
+| TV requests per game | ≈ 450 (2 s poll) | ≈ 450 | ≈ 95 (10 s safety poll) |
+| Realtime messages per game | 0 | ≈ 270 (the server sends anyway) | ≈ 540 (≈ 270 sent + ≈ 270 delivered) |
+| Per game, at list prices | ≈ $0.003 | ≈ $0.0035 | ≈ $0.002 |
+
+- Supabase bills a broadcast once when sent and once per listener ($2.50 per million past 5 M a month included on Pro,
+  shared with every game). Phase 3's figure counted one per change; it is two with a TV on.
+- At 100 games a day with one TV each: ≤ ≈ $6 a month (≈ $1.80 Vercel requests, ≤ $4 messages), against ≤ ≈ $10
+  without the channel. At 10 a day: under $1.
+- A poll is assumed ≤ 50 ms CPU and ≈ 0.3 s. A message is 1–2.5 KB, so egress is ≈ 2 GB a month at 100 games a day.
+- A game whose venue has no TV still sends its ≈ 270 messages; skipping them would need a "TV seen recently" read per
+  change, which costs more than it saves at this scale.
+- Server work per change: one more channel send, beside the phones'. Phones' broadcasts are unchanged (D6). Phase 5 adds
+  no request. Idle invite slide: no request. Sound (Phase 6): ≈ 50–150 KB once per device, nothing when off.
+- Today it costs nothing: the TV code isn't deployed and the game is off for the public.
+
+---|---|---|
 | TV requests per game | ≈ 450 (2 s poll) | ≈ 90 (10 s safety poll) + a few on reconnect |
 | Realtime messages per game | 0 | ≈ 270 per listening TV (one per commit) |
 | Server work per commit | — | one more channel send (a few ms, awaited) |
@@ -227,10 +248,6 @@ skipping them would need a "TV seen recently" read per commit, which costs more 
 ---
 
 ## 8. Open questions for Andrew
-
-0. **(Phase 3, D3a)** May the TV channel's listen-only policy go on production (`20261214011219_crowd_sourced_tv_channel.sql`)?
-   It lets anyone listen to `crowd-sourced:tv:*` (content the venue screen already shows anyone) and nobody but the server
-   send. Without it the TV still works on a 2 s poll. Needed before Ship; not before Phase 4.
 
 1. D8 (a lobby never takes the TV from a game in play) is my call; say if a forming lobby should rank higher.
 2. After Phase 6: keep sound or drop it?
@@ -338,3 +355,6 @@ against §7. One paragraph to Andrew.
 - The TV's lobby and round play each moment once, claimed in `useTvCsPlay` as `cs:<gameId>:<moment>`; the settled picture
   (`tvShot`) must be right on its own, for reloads, reduced motion and fx `off`.
 - No TV text under 28 px on these screens. Transitions that reduced motion must stop are classes, never inline styles.
+- After the rounds (Phase 5): the finale's pictures and plays live in `lib/venueScreenCrowdSourcedFinale.ts`; the winner
+  holds the TV for `CROWD_SOURCED_TV.celebrateMs`; a finished game never returns once a newer one has started (the TV
+  read, `20261214130753_crowd_sourced_tv_rematch.sql`); only the lobby and "Run it back?" carry a QR (D14).

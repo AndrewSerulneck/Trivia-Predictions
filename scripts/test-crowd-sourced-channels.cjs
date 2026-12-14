@@ -5,7 +5,8 @@
  *
  *   node --env-file=.env.local scripts/test-crowd-sourced-channels.cjs
  *
- * Passes only once 20261130132019_crowd_sourced_realtime.sql is applied.
+ * Passes only once 20261130132019_crowd_sourced_realtime.sql and 20261214011219_crowd_sourced_tv_channel.sql (the TV
+ * channel) are applied.
  */
 const { randomBytes } = require("node:crypto");
 const { createClient } = require("@supabase/supabase-js");
@@ -86,6 +87,24 @@ const main = async () => {
   await wait(2500);
   check("teammates still hear the second idea", teamMate.heard.includes("server-second"));
   check("the other team can't hear it by guessing", guesses.every((heard) => heard.length === 0) && asPublic.heard.length === 0);
+
+  // The bar's TV (TV display plan D3a): anyone may listen to a game's TV channel, only the server may send.
+  const tv = `crowd-sourced:tv:${secret()}`;
+  const screen = await join(listener, tv, true);
+  check("a TV can listen to its private channel", screen.status === "SUBSCRIBED", screen.status);
+  const tvSent = await rest(server, tv, true, "server");
+  const viewer = await join(attacker, tv, true);
+  const overTvSocket = viewer.status === "SUBSCRIBED"
+    ? await viewer.channel.send({ type: "broadcast", event: "state", payload: { from: "attacker-socket" } })
+    : viewer.status;
+  await attacker.removeChannel(viewer.channel);
+  const overTvRest = await rest(attacker, tv, true, "attacker-rest");
+  await wait(2500);
+  check("the server's message reaches the TV", screen.heard.includes("server"), `send ${tvSent}`);
+  check("a visitor can't send to the TV over the socket", !screen.heard.includes("attacker-socket"), `${overTvSocket}`);
+  check("a visitor can't send to the TV over REST", !screen.heard.includes("attacker-rest"), overTvRest);
+  const wrongShape = await join(attacker, `crowd-sourced:tv:${secret()}x`, true);
+  check("only the TV channel's name shape is opened", wrongShape.status !== "SUBSCRIBED", wrongShape.status);
 
   const outside = await join(attacker, `somewhere-else:${secret()}`, true);
   check("no other private channel was opened up", outside.status !== "SUBSCRIBED", outside.status);

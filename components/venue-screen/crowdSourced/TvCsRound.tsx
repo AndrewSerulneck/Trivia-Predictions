@@ -14,7 +14,7 @@ import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
 import { showsClock } from "@/lib/crowdSourced/words";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
-import { tvSecondsLeft, type TvShot } from "@/lib/venueScreenCrowdSourcedRound";
+import { tvPlay, tvSecondsLeft, tvShot, type TvShot } from "@/lib/venueScreenCrowdSourcedRound";
 
 /** A question this long takes the smaller type, so two lines stay clear of the dugouts. */
 const LONG_QUESTION = 58;
@@ -60,7 +60,7 @@ const Header = ({ view, shot }: { view: PublicView; shot: TvShot }) => {
 /** A round on the bar's TV (docs/crowd-sourced-tv-display-plan.md Phase 4): intro, Tip-Off, turns, Swing and reveal. */
 export const TvCsRound = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGame; updatedAt: number; nowMs: number }) => {
   const tier = useFxTier();
-  const { shot, pending } = useTvCsPlay(tv);
+  const { shot, pending } = useTvCsPlay(tv, tvShot, tvPlay);
   const view = tv.view;
   if (!shot) return null;
   const animate = tier !== "off";

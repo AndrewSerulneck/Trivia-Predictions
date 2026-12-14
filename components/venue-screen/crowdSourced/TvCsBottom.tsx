@@ -1,9 +1,8 @@
 import { motion } from "framer-motion";
+import { TvCsClockRing } from "@/components/venue-screen/crowdSourced/TvCsClockRing";
 import { TvCsOdometer } from "@/components/venue-screen/crowdSourced/TvCsOdometer";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { CROWD_SOURCED_TV_COLORS as C } from "@/lib/venueScreenBrand";
-
-const RING = 2 * Math.PI * 62;
 
 /** A spotlight for a miss: lit while the team still has it. */
 const Lamp = ({ out, animate }: { out: boolean; animate: boolean }) => (
@@ -31,8 +30,6 @@ export const TvCsBottom = ({
   clock: { left: number; total: number } | null;
   animate: boolean;
 }) => {
-  const low = clock !== null && clock.left <= 5;
-  const color = low ? C.amber : C.lime;
   return (
     <div className="absolute flex items-center justify-between px-[30px]" style={{ left: 490, top: 880, width: 940, height: 160 }}>
       <div className="flex flex-col items-start" style={{ minWidth: 200 }} data-testid="tv-cs-pot">
@@ -44,20 +41,7 @@ export const TvCsBottom = ({
           <Lamp key={i} out={i < misses} animate={animate} />
         ))}
       </div>
-      <div className="relative" style={{ width: 150, height: 150, visibility: clock ? "visible" : "hidden" }} data-testid="tv-cs-clock">
-        <svg aria-hidden="true" viewBox="0 0 150 150" className="-rotate-90" style={{ width: 150, height: 150 }}>
-          <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(255,248,231,0.14)" strokeWidth="12" />
-          <circle
-            cx="75" cy="75" r="62" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round"
-            strokeDasharray={RING}
-            strokeDashoffset={RING * (1 - Math.min(1, (clock?.left ?? 0) / Math.max(1, clock?.total ?? 1)))}
-            style={{ transition: "stroke-dashoffset 1s linear, stroke .3s" }}
-          />
-        </svg>
-        <span className="absolute inset-0 grid place-items-center font-black tabular-nums" style={{ fontSize: 56, color: low ? C.amber : "#fff" }}>
-          {clock?.left ?? 0}
-        </span>
-      </div>
+      <TvCsClockRing clock={clock} />
     </div>
   );
 };

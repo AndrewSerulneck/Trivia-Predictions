@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { QRCodeSVG } from "qrcode.react";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { TvCsHowTo } from "@/components/venue-screen/crowdSourced/TvCsHowTo";
+import { TvCsJoinQr } from "@/components/venue-screen/crowdSourced/TvCsJoinQr";
 import { useFxTier } from "@/components/venue-screen/fx/useFx";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import { lobbyJoinUrl } from "@/lib/crowdSourced/lobby";
@@ -11,10 +11,6 @@ import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSo
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
-
-/** The join QR's plate: the modules plus a quiet zone, in design pixels. */
-const PLATE = 430;
-const QUIET = 24;
 
 const Team = ({ tv, team, animate }: { tv: CrowdSourcedTvGame; team: TeamId; animate: boolean }) => {
   const color = C.team[team];
@@ -90,13 +86,7 @@ export const TvCsLobby = ({ tv }: { tv: CrowdSourcedTvGame }) => {
               <p className="font-extrabold" style={{ fontSize: 40, color: C.muted }}>Code</p>
               <p className="font-black" style={{ fontSize: 150, lineHeight: 1, letterSpacing: "0.08em", color: C.lime }}>{tv.joinCode}</p>
             </div>
-            {/* The QR never moves and nothing covers it. */}
-            <div className="absolute flex flex-col items-end gap-[14px]" style={{ right: 70, bottom: 70 }}>
-              <p className="font-black" style={{ fontSize: 44 }}>Scan to join</p>
-              <div data-testid="tv-cs-join-qr" className="rounded-[28px] bg-white" style={{ width: PLATE, height: PLATE, padding: QUIET }}>
-                <QRCodeSVG value={lobbyJoinUrl(tv.joinCode)} size={PLATE - QUIET * 2} level="M" marginSize={0} bgColor="#ffffff" fgColor="#020617" title="Join this game" />
-              </div>
-            </div>
+            <TvCsJoinQr value={lobbyJoinUrl(tv.joinCode)} label="Scan to join" title="Join this game" />
           </>
         ) : null}
       </TvDesignFrame>

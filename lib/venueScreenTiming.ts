@@ -25,6 +25,14 @@ export const CROWD_SOURCED_DEBUG_SCENES = [
   "swing",
   "swing-result",
   "board-reveal",
+  "halftime",
+  "closing-intro",
+  "closing",
+  "closing-reveal",
+  "winner",
+  "tie",
+  "forfeit",
+  "rematch",
 ] as const;
 export type CrowdSourcedDebugScene = (typeof CROWD_SOURCED_DEBUG_SCENES)[number];
 

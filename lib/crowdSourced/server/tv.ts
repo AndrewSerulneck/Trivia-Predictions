@@ -87,9 +87,11 @@ const tvFrom = (row: TvRow<NightState>): CrowdSourcedTv | null => {
     return areNightsOpenAt(row) && (!ended || ended.reason === "played") ? nightForTv(row.night, row.now_ms) : null;
   }
   // A game in play, or a finished one's result, before any lobby (D8). The read looks for a lobby only when no game is
-  // in play, so a rematch lobby is already here while a result shows (Phase 5 may follow it sooner).
+  // in play, so a rematch lobby is here while a result shows: the TV follows it once the winner has had the screen (D14).
   const game = row.game ? gameFrom(row.game, row.now_ms) : null;
-  return game ?? (row.lobby ? gameFrom(row.lobby, row.now_ms) : null);
+  const lobby = row.lobby ? gameFrom(row.lobby, row.now_ms) : null;
+  const celebrated = game?.view.phase === "complete" && row.now_ms - game.view.phaseStartedAt >= TV.celebrateMs;
+  return (celebrated ? lobby : null) ?? game ?? lobby;
 };
 
 /**

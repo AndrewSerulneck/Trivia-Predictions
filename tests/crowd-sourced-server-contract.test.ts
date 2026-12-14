@@ -185,8 +185,8 @@ describe("the crowd's animation", () => {
   it("is loaded only by this game", () => {
     expect(shipped.length).toBeGreaterThan(9);
     const users = code.filter((f) => read(f).includes("components/crowd-sourced/fx/"));
-    // And the bar's TV, which loads it only when it has a game to show (Phase 15, D122).
-    expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual(["components/venue-screen/CrowdSourcedTvScreen.tsx"]);
+    // The bar's TV draws its own crowd (TV display plan Phases 4 and 5), and its screens load only with a game to show.
+    expect(users.filter((f) => !f.startsWith("components/crowd-sourced/"))).toEqual([]);
     expect(read("components/venue-screen/VenueScreenClient.tsx")).toMatch(/dynamic\(\(\) => import\("@\/components\/venue-screen\/CrowdSourcedTvScreen"\)/);
     // From the TV's effects it takes the frame timer and nothing else.
     for (const f of fx) expect([...read(f).matchAll(/from "(@\/components\/venue-screen[^"]*)"/g)].map((m) => m[1]).filter((x) => !x.endsWith("/fxQuality")), f).toEqual([]);

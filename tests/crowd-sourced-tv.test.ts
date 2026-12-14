@@ -5,8 +5,9 @@ import {
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
 import { getCrowdSourcedTv, tvChannelOf } from "@/lib/crowdSourced/server/tv";
 import { TV_EVENT } from "@/lib/crowdSourced/live";
-import { tvFinish, tvPollMs, tvScreenKey, tvWords, type CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
+import { tvPollMs, tvScreenKey, type CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import type { PublicView } from "@/lib/crowdSourced/view";
+import { endShot } from "@/lib/venueScreenCrowdSourcedFinale";
 
 // Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15): the real read on the real SQL.
 
@@ -71,7 +72,7 @@ describe("which game the TV shows", () => {
     await query(`update crowd_sourced_seats set live = false where game_id = $1`, [table.id]);
     const over = await game();
     expect(over?.view.phase).toBe("complete");
-    expect(tvFinish(over as CrowdSourcedTvGame).title).toMatch(/win|Dead even/);
+    expect(endShot(over!.view)?.title).toMatch(/ win$/);
     await advanceClock(TV.finalMs + 1_000);
     expect(await game()).toBeNull();
   });
@@ -121,6 +122,41 @@ describe("a lobby on the TV (TV plan Phase 3, D8)", () => {
     expect((await game())?.gameId).toBe(played.id);
     await passTime(lobby, TV.finalMs + 1_000);
     expect((await game())?.gameId).toBe(lobby.id);
+  });
+
+  it("follows a rematch's lobby once the winner has had the screen (D14)", async () => {
+    const played = await seatPlayers([3], [4]);
+    await startGame(played);
+    await runUntil(played, (v) => v.phase === "complete");
+    await query(`update crowd_sourced_seats set live = false where game_id = $1`, [played.id]);
+    expect((await game())?.gameId).toBe(played.id);
+    const lobby = await seatPlayers([1], [2]);
+    expect((await game())?.gameId).toBe(played.id);
+    await passTime(lobby, TV.celebrateMs + 1_000);
+    const tv = await game();
+    expect([tv?.gameId, tv?.joinCode]).toEqual([lobby.id, lobby.code]);
+  });
+
+  it("stays with a rematch that has started, instead of going back to the old result (D14)", async () => {
+    const played = await seatPlayers([3], [4]);
+    await startGame(played);
+    await runUntil(played, (v) => v.phase === "complete");
+    await query(`update crowd_sourced_seats set live = false where game_id = $1`, [played.id]);
+    await advanceClock(5_000);
+    const rematch = await seatPlayers([1], [2]);
+    await startGame(rematch);
+    expect((await game())?.gameId).toBe(rematch.id);
+  });
+
+  it("a game already being played doesn't cut the winner short", async () => {
+    const first = await seatPlayers([3], [4]);
+    await startGame(first);
+    await advanceClock(1_000);
+    const other = await seatPlayers([1], [2]);
+    await startGame(other);
+    await runUntil(first, (v) => v.phase === "complete");
+    await passTime(other, 0);
+    expect((await game())?.gameId).toBe(first.id);
   });
 
   it("the join code leaves the TV once the game starts", async () => {
@@ -245,23 +281,21 @@ describe("what the TV is told", () => {
     expect(await query(`select g.version, s.last_seen_at from crowd_sourced_games g join crowd_sourced_seats s on s.game_id = g.id order by s.seat_id`)).toEqual(before);
   });
 
-  it("speaks to the room, never to one player", async () => {
+  it("keys and polls a whole game without the turn or the clock", async () => {
     const table = await seatPlayers([1, 3], [2, 4]);
     await startGame(table);
-    const seen: string[] = [];
+    let polled = 0;
     let view: PublicView = (await api.view(1, table.id)).body.view;
     for (let guard = 0; guard < 120 && view.phase !== "complete"; guard += 1) {
       const tv = await game();
       if (tv) {
-        const words = tvWords(tv);
-        if (words) seen.push(words.headline, words.sub);
+        polled += 1;
         expect(tvScreenKey(tv)).not.toContain(tv.view.phaseKey);
         expect(tvPollMs(tv)).toBeGreaterThanOrEqual(TV.pollMs);
       }
       view = await runUntil(table, (v) => v.version > view.version);
     }
-    expect(seen.length).toBeGreaterThan(20);
-    for (const line of seen) expect(line).not.toMatch(/\b(you|your|you’re|You|Your|You’re)\b|Locked in/);
+    expect(polled).toBeGreaterThan(20);
   });
 });
 
