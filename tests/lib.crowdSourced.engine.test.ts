@@ -389,6 +389,43 @@ describe("turns", () => {
     expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.freeRetryMinMs);
     expect(g.turn({ kind: "none", degraded: true }).board.misses).toBe(1);
   });
+
+  describe("an answer nobody could check is shown to nobody else (CR1.3, F8)", () => {
+    const UNREAD: Verdict = { kind: "none", degraded: true };
+
+    it("a turn's miss", () => {
+      const g = started().toTurn();
+      const up = g.up ?? "";
+      g.submit(up, "TYPED first").judge(UNREAD).submit(up, "TYPED second").judge(UNREAD);
+      expect(g.board.turnResult).toMatchObject({ outcome: "miss", text: "TYPED second", unchecked: true });
+      expect(g.pub.board?.turnResult).toMatchObject({ outcome: "miss", text: null });
+      expect(JSON.stringify(g.pub)).not.toContain("TYPED");
+    });
+
+    it("but a 'no' the AI gave is shown", () => {
+      const g = started().toTurn();
+      g.submit(g.up ?? "", "TYPED seen").judge({ kind: "none" });
+      expect(g.pub.board?.turnResult).toMatchObject({ outcome: "miss", text: "TYPED seen" });
+    });
+
+    it("the Swing's miss", () => {
+      const g = started(3, 3).toSwing();
+      const up = g.up ?? "";
+      g.submit(up, "TYPED first").judge(UNREAD).submit(up, "TYPED second").judge(UNREAD);
+      expect(g.pub.board?.swingResult).toMatchObject({ outcome: "miss", text: null });
+      expect(JSON.stringify(g.pub)).not.toContain("TYPED");
+    });
+
+    it("the Tip-Off and Closing Time", () => {
+      const g = started().toTipOff();
+      const o = g.board.openers;
+      g.submit(o.regulars, "TYPED tip").submit(o.walk_ins, "TYPED off").judge(UNREAD, { kind: "none" });
+      expect(g.pub.board?.tipOffResult?.judged.map((j) => j.text)).toEqual([null, "TYPED off"]);
+      const c = toClosing(started()).next();
+      c.submit("r1", "TYPED unread").submit("w1", "TYPED read").submit("r2", "TYPED hit").submit("w2", "TYPED gone").judge(UNREAD, { kind: "none" }, 1, { kind: "unsafe" });
+      expect(c.pub.closing?.result?.judged.map((j) => j.text)).toEqual([null, "TYPED read", "TYPED hit", null]);
+    });
+  });
 });
 
 describe("Swing", () => {
@@ -485,6 +522,44 @@ describe("Closing Time", () => {
     expect(JSON.stringify(g.pub)).not.toContain("TYPED");
     expect(JSON.stringify(seatView(g.state, "r2", EMPTY_SUGGESTIONS))).not.toContain("TYPED");
     expect(seatView(g.state, "r1", EMPTY_SUGGESTIONS)).toMatchObject({ myAnswer: "TYPED mine", canSubmit: false });
+  });
+
+  describe("a made-up answer id (CR1.3, F7)", () => {
+    const closingWith = (ids: Record<string, string>): Game => {
+      const g = toClosing(started()).next();
+      for (const [seatId, submissionId] of Object.entries(ids)) {
+        g.send({ type: "submit", seatId, phaseKey: phaseKey(g.state), submissionId, text: `TYPED ${seatId}` });
+      }
+      return g;
+    };
+    const IDS = { r1: "__proto__", r2: "constructor", w1: "toString", w2: "plain" };
+    const VERDICTS: [string, Verdict][] = [
+      ["__proto__", { kind: "none" }], ["constructor", { kind: "match", answerId: "b6-a4" }],
+      ["toString", { kind: "match", answerId: "b6-a1" }], ["plain", { kind: "none" }],
+    ];
+
+    it("judges every answer by its own verdict", () => {
+      const g = closingWith(IDS);
+      g.send({ type: "verdict", judgingId: g.state.judging?.id ?? "", verdicts: Object.fromEntries(VERDICTS) });
+      expect(g.reason).toBeUndefined();
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+    });
+
+    it("and by the fallback when the judge never answered", () => {
+      const g = closingWith(IDS);
+      g.now = (g.state.deadlineAt ?? 0) + endGraceMs(g.phase);
+      g.send({ type: "deadline", phaseKey: phaseKey(g.state), fallback: Object.fromEntries(VERDICTS) });
+      expect(g.phase).toBe("closing_reveal");
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+    });
+
+    it("an id the fallback leaves out is a 'no' nobody checked, and takes nobody else's verdict", () => {
+      const g = closingWith(IDS);
+      g.now = (g.state.deadlineAt ?? 0) + endGraceMs(g.phase);
+      g.send({ type: "deadline", phaseKey: phaseKey(g.state), fallback: Object.fromEntries(VERDICTS.slice(1)) });
+      expect(g.state.scores).toEqual({ regulars: 135 + 20, walk_ins: 80 });
+      expect(g.state.closing?.result?.judged.find((j) => j.id === "__proto__")).toMatchObject({ answerId: null, unchecked: true });
+    });
   });
 
   it("nobody answers: no points, and it still moves on", () => {
@@ -786,6 +861,10 @@ describe("a game nobody was there to move on", () => {
     short.state = { ...short.state, seats: short.state.seats.map((s) => ({ ...s, lastSeenAt: seen })) };
     short.wait(overdue(short, RULES.unattendedAfterMs));
     short.send({ type: "deadline", phaseKey: phaseKey(short.state), seen: { r1: short.now } });
+    // Seen missing once: marked away for everyone to see, not yet beaten (CR1.5).
+    expect(short.state.result).toBeNull();
+    expect(short.pub.seats.find((s) => s.id === "w1")?.here).toBe(false);
+    short.send({ type: "presence", seen: { r1: short.now } });
     expect(short.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
   });
 
@@ -794,6 +873,8 @@ describe("a game nobody was there to move on", () => {
       const g = started(1, 1).toTurn();
       g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: g.now - RULES.awayAfterMs })) };
       g.wait(overdue(g, ms)).send({ type: "deadline", phaseKey: phaseKey(g.state), seen: { r1: g.now } });
+      // A team loses on the second event that finds it gone (CR1.5); the time given decides whether it is gone.
+      g.send({ type: "presence", seen: { r1: g.now } });
       return g.state.result?.reason === "forfeit";
     };
     expect(forfeitsAt(RULES.unattendedAfterMs + RULES.submitGraceMs)).toBe(true);
@@ -837,6 +918,90 @@ describe("a game nobody was there to move on", () => {
         expect(g.phase).not.toBe("abandoned");
       }
     }
+  });
+});
+
+describe("a team loses by absence only when it was seen missing twice (CR1.5)", () => {
+  /** A 30 s turn has just begun; both phones were last heard 20 s ago, and then the bar was cut off. */
+  const cutOffInATurn = (): Game => {
+    const g = started(1, 1).toTurn();
+    g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: g.now - 20_000 })) };
+    return g;
+  };
+
+  it("a cut-off the question's clock covers doesn't give the game to the first phone back (F13)", () => {
+    const g = cutOffInATurn();
+    const lastBeat = g.now - 20_000;
+    g.wait(30_000);
+    expect(g.now).toBeLessThan((g.state.deadlineAt ?? 0) + endGraceMs("turn"));
+    // r1 is back; w1's last heartbeat is 50 s old. Its phone is told it looks away, and comes back.
+    g.send({ type: "presence", acted: "r1", seen: { r1: g.now, w1: lastBeat } });
+    expect(g.state.result).toBeNull();
+    expect(g.pub.seats.find((s) => s.id === "w1")?.here).toBe(false);
+    g.wait(2_000).send({ type: "join", seatId: "w1", team: "walk_ins" });
+    expect(g.pub.seats.every((s) => s.here)).toBe(true);
+    g.playOn(RULES.forfeitAfterMs * 3);
+    expect(g.state.result).toBeNull();
+  });
+
+  it("but a team that stays missing loses on the next event", () => {
+    const g = cutOffInATurn();
+    const lastBeat = g.now - 20_000;
+    g.wait(30_000).send({ type: "presence", acted: "r1", seen: { r1: g.now, w1: lastBeat } });
+    g.wait(1_000).send({ type: "presence", seen: { r1: g.now, w1: lastBeat } });
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+  });
+
+  it("a team that walked out with Leave loses on the first event, as before", () => {
+    const g = started(1, 1).toTurn().send({ type: "leave", seatId: "w1" });
+    g.wait(RULES.forfeitAfterMs).send({ type: "presence" });
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+  });
+
+  it("both teams gone is still called off at once", () => {
+    const g = started(1, 1).toTurn();
+    g.gone.add("r1").add("w1");
+    g.wait(RULES.forfeitAfterMs + 1).send({ type: "presence" });
+    expect(g.phase).toBe("abandoned");
+  });
+
+  it("two phones on a team, one away long ago and one just missing: not a forfeit until both were seen missing", () => {
+    const g = started(1, 2).toTurn();
+    g.state = {
+      ...g.state,
+      seats: g.state.seats.map((s) =>
+        s.id === "w1"
+          ? { ...s, away: true, lastSeenAt: g.now - 10 * RULES.awayAfterMs }
+          : s.id === "w2"
+            ? { ...s, away: false, lastSeenAt: g.now - RULES.awayAfterMs - 1 }
+            : s,
+      ),
+    };
+    g.gone.add("w1").add("w2");
+    g.send({ type: "presence" });
+    expect(g.state.result).toBeNull();
+    expect(g.pub.seats.filter((s) => s.team === "walk_ins").map((s) => s.here)).toEqual([false, false]);
+    g.wait(1_000).send({ type: "presence" });
+    expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
+  });
+
+  it("a phone shut for good still loses, at most one phase (33 s) after it was first seen missing", () => {
+    let longest = 0;
+    for (let steps = 0; steps < 60; steps += 1) {
+      const g = started(1, 1);
+      for (let i = 0; i < steps && !g.is("complete"); i += 1) g.next();
+      g.gone.add("w1");
+      let seenMissingAt: number | null = null;
+      for (let guard = 0; guard < 200 && !g.is("complete") && !g.is("abandoned"); guard += 1) {
+        g.next();
+        if (seenMissingAt === null && !g.is("complete") && g.state.seats.find((s) => s.id === "w1")?.away) seenMissingAt = g.now;
+      }
+      expect(g.state.result, `step ${steps}`).toEqual({ reason: "forfeit", winners: ["regulars"] });
+      longest = Math.max(longest, g.now - (seenMissingAt ?? g.now));
+    }
+    expect(longest).toBeGreaterThan(0);
+    expect(longest).toBeLessThanOrEqual(33_000);
+    if (process.env.CROWD_SOURCED_SIM_REPORT) console.log(`CR1.5 longest extra wait: ${longest} ms`);
   });
 });
 

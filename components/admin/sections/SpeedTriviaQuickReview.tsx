@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
+import { SPEED_FLAG_LABELS } from "@/lib/questionReviewLabels";
 import { TRIVIA_CATEGORIES } from "@/lib/triviaCategories";
 import type {
   QuickReviewBulkResult,
@@ -30,20 +31,6 @@ const PAGE_SIZE = 50; // QUICK_REVIEW_PAGE_LIMIT on the server
 type UndoEntry = { item: QuickReviewItem; kind: "keep" | "reject" | "skip"; queued?: boolean; live?: boolean };
 type Draft = { question: string; options: string[]; correctAnswer: number };
 type Filter = { category: string; source: QuickReviewSource; sort: QuickReviewSort; score: string; view: QuickReviewView };
-
-// Bar-test flags (lib/speed-trivia-quality/audience.cjs) in plain words.
-const FLAG_LABELS: Record<string, string> = {
-  "too-long": "Long",
-  preamble: "Two sentences",
-  "multi-answer": "List answer",
-  "answer-in-question": "Gives it away",
-  ambiguous: "Ambiguous",
-  "possibly-wrong": "Answer may be wrong",
-  dated: "Dated",
-  "niche-subject": "Niche",
-  "obscure-fact": "Obscure fact",
-  "bad-distractors": "Weak options",
-};
 
 const sourceLabel = (item: QuickReviewItem) =>
   item.source === "chatgpt" ? "ChatGPT" : item.source === "gemini-fallback" ? "Gemini" : item.recent ? "Recent" : "Older";
@@ -568,7 +555,7 @@ export const SpeedTriviaQuickReview = () => {
                 ) : null}
                 {current.audience && current.audience.flags.length > 0 ? (
                   <p className="text-xs text-slate-500" data-testid="quick-review-flags">
-                    {current.audience.flags.map((flag) => FLAG_LABELS[flag] ?? flag).join(" · ")}
+                    {current.audience.flags.map((flag) => SPEED_FLAG_LABELS[flag] ?? flag).join(" · ")}
                   </p>
                 ) : null}
               </>

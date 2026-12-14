@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSessionEnforced, readSession } from "@/lib/serverSession";
-import { submitAnswer } from "@/lib/categoryBlitz";
+import { CATEGORY_NOT_ON_BOARD, submitAnswer } from "@/lib/categoryBlitz";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { maybeRequireActiveVenuePresence, venuePresenceErrorResponse } from "@/lib/venuePresence";
 
@@ -74,6 +74,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       message.includes("not found") ? 404 :
       message.includes("expired") || message.includes("no longer") ? 400 :
       message.includes("empty") || message.includes("too long") ? 400 :
+      message === CATEGORY_NOT_ON_BOARD ? 400 :
       500;
     return NextResponse.json({ ok: false, error: message }, { status });
   }

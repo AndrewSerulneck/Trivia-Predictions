@@ -184,17 +184,24 @@ describe("slot choice", () => {
     expect(slots.DELIVER).toEqual({ regular: 7, currentEvents: 3 });
   });
 
-  it("Live writes one full round a night: one category, rotating through all of them, Current Events included", () => {
+  it("Live writes one category a night, rotating through all of them, Current Events included", () => {
     const LIVE = ["Movies", "Music", map.CURRENT_EVENTS];
-    const nights = [0, 1, 2].map((d) => slots.nightPlan("live", LIVE, new Date(Date.UTC(2026, 10, 16 + d, 12))));
+    const last = new Map<string, string>();
+    const nights = [0, 1, 2].map((d) => {
+      const today = new Date(Date.UTC(2026, 10, 16 + d, 12));
+      const plan = slots.nightPlan("live", LIVE, today, null, last); // no floors: CR-B.4's fallback, one category
+      last.set(plan.categories[0], map.isoDay(today));
+      return plan;
+    });
     expect(new Set(nights.map((n) => n.categories[0]))).toEqual(new Set(LIVE));
     for (const n of nights) {
       expect(n.categories).toHaveLength(1);
-      expect(n.deliverTotal).toBe(15);
+      expect(n.deliverTotal).toBe(slots.LIVE_ASK); // never more waiting than asked (CR-B.4)
       const ce = n.categories[0] === map.CURRENT_EVENTS;
       expect(n.ask).toEqual({ regular: ce ? 0 : slots.LIVE_ASK, currentEvents: ce ? slots.LIVE_ASK : 0 });
     }
     expect(slots.LIVE_ROUND).toBe(15);
+    expect(slots.LIVE_DAILY_REVIEW).toBe(150);
     // Speed is unchanged: every category, 10 a day.
     expect(slots.nightPlan("speed", LIVE, TODAY)).toMatchObject({ categories: LIVE, ask: slots.ASK, deliver: slots.DELIVER, deliverTotal: 10 });
   });
@@ -265,5 +272,76 @@ describe("star cap (D15)", () => {
       { subjectKey: "mars", subject: "Mars", categories: ["Science"], count: 9, lastWritten: null },
     ];
     expect(slots.avoidList(subjects, "Music", now)).toEqual(["Beyoncé", "Prince"]);
+  });
+});
+
+// Admin simplification Phase 7 (D11) and CR-B.2 (F2): Live nights lean toward categories behind target, without
+// dropping any, and the pick comes from when each category was last written, so changing weights don't scramble it.
+describe("weighted Live pick", () => {
+  const CATS = ["Art", "Geography", "Science & Tech", "Sports", map.CURRENT_EVENTS];
+  const night = (d: number) => new Date(Date.UTC(2026, 11, 1 + d, 12));
+  // Runs `nights` nights, feeding each night's pick back as history (as the brief's question_candidates read does).
+  const simulate = (cats: string[], nights: number, weightsFor: (d: number) => Record<string, number> | null) => {
+    const last = new Map<string, string>();
+    const picks: string[] = [];
+    for (let d = 0; d < nights; d++) {
+      const pick = slots.nightPlan("live", cats, night(d), weightsFor(d), last).categories[0];
+      picks.push(pick);
+      last.set(pick, map.isoDay(night(d)));
+    }
+    return picks;
+  };
+
+  it("is the plain rotation when every weight is 1 (or missing)", () => {
+    expect(simulate(CATS, 10, () => null)).toEqual([...CATS, ...CATS]);
+    expect(simulate(CATS, 10, () => ({ Art: 1, Bogus: 3 }))).toEqual([...CATS, ...CATS]);
+  });
+
+  it("never-written categories come first, heaviest then list order; weights cap at 3", () => {
+    expect(slots.pickLiveCategory(CATS, null, null, night(0))).toBe("Art");
+    expect(slots.pickLiveCategory(CATS, { Sports: 9, "Science & Tech": 3 }, null, night(0))).toBe("Science & Tech");
+    expect(slots.pickLiveCategory(CATS, null, { Art: "2026-11-30" }, night(0))).toBe("Geography");
+    // Art written 10 days ago (score 10) beats Geography x3 written 3 days ago (score 9).
+    const last = Object.fromEntries(CATS.map((c) => [c, "2026-11-30"]));
+    expect(slots.pickLiveCategory(CATS, { Geography: 3 }, { ...last, Art: "2026-11-21", Geography: "2026-11-28" }, night(0))).toBe("Art");
+  });
+
+  it("gives the same pick for the same inputs on the same day (the brief may be fetched twice)", () => {
+    const last = new Map([["Art", "2026-11-25"], ["Geography", "2026-11-28"]]);
+    const a = slots.nightPlan("live", CATS, new Date("2026-12-01T03:00:00Z"), { Geography: 3 }, last);
+    const b = slots.nightPlan("live", CATS, new Date("2026-12-01T22:00:00Z"), { Geography: 3 }, last);
+    expect(a).toEqual(b);
+  });
+
+  it("over 42 nights of drifting weights, every category gets a night in any 3 x categories nights, heavier more", () => {
+    const cats = ["A", "B", "C", "D"];
+    // Changes every 4 days. Starting 9 days into this cycle on 2026-12-01, the old day-number rotation left a category
+    // unwritten for 14 nights in a row (CR-B F2); the history pick's longest gap is 6.
+    const weightsFor = (d: number) => {
+      const step = Math.floor((d + 9) / 4);
+      return { A: 3, B: [1, 2, 3][step % 3], C: 2, D: [1, 2][step % 2] };
+    };
+    const picks = simulate(cats, 42, weightsFor);
+    const window = 3 * cats.length;
+    for (let i = 0; i + window <= picks.length; i++) {
+      const slice = new Set(picks.slice(i, i + window));
+      for (const c of cats) expect(slice.has(c), `${c} in nights ${i}-${i + window - 1}: ${picks.join("")}`).toBe(true);
+    }
+    const count = (c: string) => picks.filter((p) => p === c).length;
+    expect(count("A")).toBeGreaterThan(count("D"));
+    expect(count("A")).toBeGreaterThan(count("C"));
+  });
+
+  it("over 42 nights of the real nine categories with weights moving every 4-5 days, none is dropped", () => {
+    const nine = ["Art", "Food & Drink", "Geography", "History & Government", "Movies", "Music", "Science & Tech", "Sports", map.CURRENT_EVENTS];
+    const weightsFor = (d: number) => {
+      const step = Math.floor(d / (d % 2 ? 4 : 5));
+      return { "Science & Tech": 3, Geography: 2 + (step % 2), Movies: 1 + (step % 3), "History & Government": 2 - (step % 2) };
+    };
+    const picks = simulate(nine, 42, weightsFor);
+    for (let i = 0; i + 27 <= picks.length; i++) {
+      for (const c of nine) expect(picks.slice(i, i + 27).includes(c), `${c} from night ${i}`).toBe(true);
+    }
+    expect(picks.filter((p) => p === "Science & Tech").length).toBeGreaterThan(picks.filter((p) => p === "Art").length);
   });
 });

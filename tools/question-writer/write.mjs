@@ -16,6 +16,8 @@ const MODEL = process.env.CODEX_MODEL || "gpt-6-astra";
 const EFFORT = process.env.CODEX_EFFORT || "high";
 const GRADE_EFFORT = process.env.CODEX_GRADE_EFFORT || "medium";
 const GAMES = (process.env.WRITER_GAMES || "speed").split(",").map((g) => g.trim()).filter(Boolean);
+// Prompts written at once (admin simplification CR-B.4: Live sends ~6 a night). 1..4, default 3.
+const CONCURRENCY = Math.max(1, Math.min(4, Number.parseInt(process.env.WRITER_CONCURRENCY ?? "", 10) || 3));
 
 const fail = (code, message) => { console.error(message); process.exit(code); };
 if (!/^https:\/\//.test(BASE)) fail(1, "Set the WRITER_BASE_URL variable (https://...).");
@@ -34,6 +36,6 @@ const api = async (route, init = {}) => {
 
 const codex = ({ prompt, schema, webSearch, effort = EFFORT }) => runCodex({ prompt, schema, webSearch, model: MODEL, effort });
 
-const { failed, login } = await writeDay({ games: GAMES, api, codex, model: MODEL, gradeEffort: GRADE_EFFORT });
+const { failed, login } = await writeDay({ games: GAMES, api, codex, model: MODEL, gradeEffort: GRADE_EFFORT, concurrency: CONCURRENCY });
 if (login) fail(3, LOGIN_MESSAGE);
 if (failed) process.exit(1);

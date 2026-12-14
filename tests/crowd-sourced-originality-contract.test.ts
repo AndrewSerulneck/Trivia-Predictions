@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "@/lib/crowdSourced/content/csv";
+import { ORIGINALITY_BANNED } from "@/lib/crowdSourced/content/questionRules";
 import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 
 // docs/crowd-sourced-plan.md §4: mechanics are free to use, another show's expression isn't. Every phase that adds a
@@ -15,20 +16,28 @@ const files = (dir: string): string[] =>
 
 const OURS = [
   "lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced",
-  "app/api/admin/crowd-sourced", "components/admin/sections/CrowdSourcedSection.tsx",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
+  // The survey page (S1): its routes, page and scripts; its questions' seed (D110) and seed script.
+  "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/test-crowd-survey-sql.cjs",
+  "scripts/crowd-survey-seed-sql.cjs", "supabase/migrations/20261211163736_crowd_survey_questions.sql",
+  // The survey's admin panel and export (S4).
+  "app/api/admin/crowd-survey", "components/admin/sections/CrowdSurveySection.tsx", "scripts/crowd-sourced-survey-export.cjs",
+  // The questions' admin (Phase 3 of docs/crowd-survey-question-admin-plan.md): its list function's migration.
+  "supabase/migrations/20261211164943_crowd_survey_questions_list.sql",
 ];
-const BANNED = [
-  /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,
-  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i, /\bname something\b/i,
-];
+// The list lives with the rules the admin and the sheet check a question by (Phase 3 of
+// docs/crowd-survey-question-admin-plan.md); that file names the words, so it alone isn't scanned.
+const BANNED = ORIGINALITY_BANNED;
+const LIST = "lib/crowdSourced/content/questionRules.ts";
 
 describe("Crowd Sourced is our own game", () => {
-  const ours = OURS.flatMap(files).filter((f) => /\.(tsx?|cjs|mjs|json|csv|txt)$/.test(f));
+  const ours = OURS.flatMap(files).filter((f) => /\.(tsx?|cjs|mjs|json|csv|txt|sql)$/.test(f) && f !== LIST);
 
   it("uses none of another show's words", () => {
     expect(ours.length).toBeGreaterThan(5);
+    expect(OURS.flatMap(files)).toContain(LIST);
+    expect(BANNED.length).toBeGreaterThanOrEqual(10);
     for (const file of ours) for (const banned of BANNED) expect(readFileSync(file, "utf8"), file).not.toMatch(banned);
   });
 
@@ -46,10 +55,12 @@ describe("Crowd Sourced is our own game", () => {
 });
 
 describe("the engine is pure", () => {
-  const engine = files("lib/crowdSourced").filter((f) => /(rules|types|random|scoring|engine|view|suggestions|selectBoards)\.ts$/.test(f));
+  // With the survey page's numbers and question picker (S1), which are as pure.
+  const engine = files("lib/crowdSourced").filter((f) => /(rules|types|random|scoring|engine|view|suggestions|selectBoards|survey\/pick)\.ts$/.test(f));
 
   it("has no clock, randomness, network, environment or outside imports", () => {
-    expect(engine).toHaveLength(8);
+    expect(engine).toHaveLength(10);
+    expect(engine).toEqual(expect.arrayContaining(["lib/crowdSourced/survey/rules.ts", "lib/crowdSourced/survey/pick.ts"]));
     for (const file of engine) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/Date\.|new Date|Math\.random|fetch\(|process\.|setTimeout|require\(|crypto/);

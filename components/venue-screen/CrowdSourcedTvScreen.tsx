@@ -40,7 +40,7 @@ const CONFETTI: Record<TeamId | "tie", readonly string[]> = {
 
 const teamName = (team: TeamId): string => CROWD_SOURCED_TEAMS[team].name;
 
-/** The seconds left on the game's clock, counted on the TV between polls (D93). */
+/** The seconds left on the game's clock, counted on the TV between polls (D123). */
 const secondsLeft = (state: CrowdSourcedState, view: PublicView, nowMs: number, serverNowMs: number): number => {
   if (view.deadlineAt === null) return 0;
   const sincePoll = Math.max(0, nowMs - state.updatedAt);
@@ -49,7 +49,7 @@ const secondsLeft = (state: CrowdSourcedState, view: PublicView, nowMs: number, 
 
 /**
  * Plays the crowd's moment once, as the phones do, but with no sound, haptics or screen effects: only the people move
- * (docs/crowd-sourced-plan.md D92). Each moment is claimed through the display's gate, so a poll or a reload never plays
+ * (docs/crowd-sourced-plan.md D122). Each moment is claimed through the display's gate, so a poll or a reload never plays
  * it again, and nothing plays while the display's effects are off.
  */
 const useTvStage = (tv: CrowdSourcedTvGame, game: GameNow) => {

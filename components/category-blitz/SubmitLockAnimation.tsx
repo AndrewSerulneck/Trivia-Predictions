@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 
 interface SubmitLockAnimationProps {
   answersCount: number;
+  /** The round's category count — the most rows that can fly. */
+  maxRows: number;
   onComplete?: () => void;
 }
 
@@ -35,12 +37,13 @@ const LockIcon = ({ reduce }: { reduce: boolean }) => (
 
 const SubmitLockAnimation = ({
   answersCount,
+  maxRows,
   onComplete,
 }: SubmitLockAnimationProps) => {
   const reduce = useReducedMotion() ?? false;
   const doneRef = useRef(false);
 
-  const rows = Math.min(Math.max(answersCount, 0), 12);
+  const rows = Math.min(Math.max(answersCount, 0), maxRows);
 
   // Fire onComplete once, after the badge seal lands (or immediately-ish under reduce).
   useEffect(() => {

@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
+import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
 import { CategoryBlitzScreen } from "@/components/venue-screen/CategoryBlitzScreen";
 import { IdleVenueScreen } from "@/components/venue-screen/IdleVenueScreen";
@@ -20,11 +21,19 @@ import { TvAppCorner } from "@/components/venue-screen/TvAppDock";
 import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGoLiveTakeover";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
+import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import type { CatchphraseEvent } from "@/lib/catchphraseLive";
 import { tvScreenKey } from "@/lib/crowdSourced/tv";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import {
+  applyVenueScreenCatchphraseEvent,
+  mergeVenueScreenPoll,
+  venueScreenCatchphraseChannel,
+} from "@/lib/venueScreenCatchphrase";
 import { KeepAwakeReadout } from "@/components/venue-screen/KeepAwakeReadout";
 import { useKeepScreenAwake } from "@/lib/useKeepScreenAwake";
 import {
@@ -124,7 +133,16 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
   );
 }
 
-function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScreenTheme }) {
+// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip.
+function VenueTitle({
+  state,
+  theme,
+  compact = false,
+}: {
+  state: VenueScreenState;
+  theme: VenueScreenTheme;
+  compact?: boolean;
+}) {
   const reduceMotion = useReducedMotion();
   const { accent, accentSoft } = theme;
   const modeLabel =
@@ -132,18 +150,20 @@ function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScr
       ? "Live Trivia"
       : state.mode === "category-blitz"
         ? "Category Blitz"
-        : state.mode === "crowd-sourced"
-        ? "Crowd Sourced"
-        : state.mode === "squares"
-          ? SQUARES_GAME_NAME
-          : state.mode === "bracket"
-            ? BRACKET_GAME_NAME
-            : state.mode;
+        : state.mode === "catchphrase"
+          ? CATCHPHRASE_NAME
+          : state.mode === "crowd-sourced"
+            ? "Crowd Sourced"
+            : state.mode === "squares"
+              ? SQUARES_GAME_NAME
+              : state.mode === "bracket"
+                ? BRACKET_GAME_NAME
+                : state.mode;
   return (
     <>
-      <header className="flex w-full items-center justify-between gap-8 px-8 py-6 lg:px-10">
+      <header className={`flex w-full items-center justify-between gap-8 px-8 lg:px-10 ${compact ? "py-3" : "py-6"}`}>
         <div className="flex min-w-0 items-center gap-6">
-          <div className="relative size-24 shrink-0 overflow-hidden rounded-2xl">
+          <div className={`relative shrink-0 overflow-hidden rounded-2xl ${compact ? "size-14" : "size-24"}`}>
             <img src="/brand/web/htc-logo-192.webp" alt="" className="size-full object-contain" />
             <ShineSweep periodMs={45_000} delayMs={6_000} />
           </div>
@@ -155,7 +175,7 @@ function VenueTitle({ state, theme }: { state: VenueScreenState; theme: VenueScr
               Hightop Challenge
             </p>
             <h1
-              className="-mx-12 -mb-6 -mt-4 truncate px-12 py-6 text-5xl font-black leading-none text-white lg:text-6xl"
+              className={`-mx-12 -mb-6 -mt-4 truncate px-12 py-6 font-black leading-none text-white ${compact ? "text-4xl lg:text-4xl" : "text-5xl lg:text-6xl"}`}
               style={{ textShadow: `0 0 44px ${accent}55` }}
             >
               {state.venue.displayName ?? state.venue.name}
@@ -243,6 +263,11 @@ function getScreenTransitionKey(state: VenueScreenState): string {
     return `cb:${state.categoryBlitz.phase}:${state.categoryBlitz.roundId ?? "x"}`;
   }
   if (state.mode === "crowd-sourced") return tvScreenKey(state.crowdSourced);
+  if (state.mode === "catchphrase") {
+    // One cross-fade per puzzle and one into the standings; reveals and the answer card change inside the panel.
+    const room = state.catchphrase;
+    return room.phase === "standings" ? `cp:standings:${room.matchId ?? "x"}` : `cp:${room.puzzle?.id ?? "x"}`;
+  }
   if (state.mode === "squares") return `sq:${state.squares.phase}`;
   if (state.mode === "bracket") return `br:${state.bracket.key}`;
   return "idle";
@@ -251,6 +276,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
 function modeToGameLabel(mode: VenueScreenState["mode"]): GameLabel | null {
   if (mode === "live-trivia") return "Live Trivia";
   if (mode === "category-blitz") return "Category Blitz";
+  if (mode === "catchphrase") return CATCHPHRASE_NAME;
   return null;
 }
 
@@ -287,6 +313,14 @@ export function VenueScreenClient({
   // TvGoLiveTakeover for why that fully replaces the original design's
   // Date.now()-based staleness guard).
   const [liveTakeover, setLiveTakeover] = useState<{ key: number; gameLabel: GameLabel } | null>(null);
+  // Catchphrase: listen to the room while it's on screen (never on a fixture or the Try demo). The TV never kicks.
+  const onCatchphraseEvent = useCallback((event: CatchphraseEvent, payload: unknown) => {
+    setState((prev) => applyVenueScreenCatchphraseEvent(prev, event, payload));
+  }, []);
+  const catchphraseConnected = useCatchphraseTvChannel(
+    venueScreenCatchphraseChannel(state, { poll, debug: debugMode !== null }),
+    onCatchphraseEvent,
+  );
 
   // Try demo: the page hands over each state itself; follow it (nothing polls).
   useEffect(() => {
@@ -349,7 +383,8 @@ export function VenueScreenClient({
         previousMode = json.mode;
         currentState = json;
         failures = 0;
-        setState(json);
+        // A Catchphrase reply never takes back a letter a broadcast already showed.
+        setState((prev) => mergeVenueScreenPoll(prev, json));
         setError(null);
         setFailureCount(0);
         setNowMs(Date.now());
@@ -372,7 +407,7 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(currentState);
+              : getVenueScreenPollIntervalMs(currentState, { realtimeConnected: catchphraseConnected.current });
           schedule(nextDelayMs);
         }
       }
@@ -385,7 +420,7 @@ export function VenueScreenClient({
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [debugMode, initialState, poll, venueId]);
+  }, [catchphraseConnected, debugMode, initialState, poll, venueId]);
 
   const themeMode: VenueScreenMode = state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode;
   const theme = getVenueScreenTheme(themeMode, {
@@ -394,9 +429,13 @@ export function VenueScreenClient({
   });
   const transitionKey = getScreenTransitionKey(state);
   // D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
-  // a reveal). The round break caps its list at seven rows and the final strip ends above the QR (checked at 1920×1080).
+  // a reveal), on every Catchphrase screen, so a newcomer can join the puzzle in play, and on Category Blitz's breaks
+  // between rounds (R2a; never on a round). The round break caps its list at seven rows, the final strip ends above
+  // the QR, Catchphrase keeps its bottom-right band empty, and the Category Blitz board shows four rows above it.
   const showsCornerQr =
-    state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final");
+    state.mode === "catchphrase" ||
+    (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
+    (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
   const screenTransform =
     state.mode === "idle" ||
     state.mode === "squares" ||
@@ -425,7 +464,7 @@ export function VenueScreenClient({
               className="flex h-full flex-col will-change-transform"
               style={{ transform: screenTransform }}
             >
-              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} /> : null}
+              {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
               state.mode === "category-blitz" ? (
@@ -440,6 +479,11 @@ export function VenueScreenClient({
               {state.mode === "crowd-sourced" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
                   <CrowdSourcedTvScreen state={state} nowMs={nowMs} />
+                </ScreenTransition>
+              ) : null}
+              {state.mode === "catchphrase" ? (
+                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+                  <CatchphraseScreen state={state} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "squares" ? (

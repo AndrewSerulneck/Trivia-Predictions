@@ -6,6 +6,15 @@
 
 import { ALLITERATION_BONUS_POINTS } from "@/lib/categoryBlitzAlliteration";
 import { MAJORITY_RULES_EVERY_N_ROUNDS, POINTS_PER_UNIQUE_ANSWER, minPlayersToScoreFor } from "@/lib/categoryBlitzModes";
+import { ROUND_CATEGORY_COUNT, ROUND_DURATION_SECONDS } from "@/lib/categoryBlitzShared";
+
+const roundMinutes = ROUND_DURATION_SECONDS / 60;
+
+/** "1 minute" — the round length, from the timing constant. */
+export const ROUND_LENGTH_LABEL = `${roundMinutes} minute${roundMinutes === 1 ? "" : "s"}`;
+
+/** The one-line summary: "One letter · 6 categories · 1 minute". */
+export const CATEGORY_BLITZ_TAGLINE = `One letter · ${ROUND_CATEGORY_COUNT} categories · ${ROUND_LENGTH_LABEL}`;
 
 export type CategoryBlitzTutorialArt =
   | "intro"
@@ -29,7 +38,7 @@ export const CATEGORY_BLITZ_TUTORIAL_CARDS: CategoryBlitzTutorialCard[] = [
   { art: "intro", statement: "Here's how to play Category Blitz" },
   { art: "board", statement: "Each round, a letter and list of categories is randomly generated." },
   { art: "answering", statement: "Your job is to name something in each category that starts with that round's letter." },
-  { art: "timer", statement: "Each round lasts 3 minutes! Your responses get graded when time runs out." },
+  { art: "timer", statement: `Each round lasts ${ROUND_LENGTH_LABEL}! Your responses get graded when time runs out.` },
   { art: "unique", statement: "Unique answers score points." },
   { art: "duplicate", statement: "No points if you give the same answer as someone else!" },
   { art: "alliteration", statement: "Bonus points are awarded for alliteration!" },
@@ -51,7 +60,7 @@ const ordinal = (n: number): string => {
 export const CATEGORY_BLITZ_RULES: string[] = [
   "Each round, a letter and a list of categories is randomly generated.",
   "Name something in each category that starts with that round's letter.",
-  "Each round lasts 3 minutes. Your answers are graded when time runs out.",
+  `Each round lasts ${ROUND_LENGTH_LABEL}. Your answers are graded when time runs out.`,
   `Unique answers score ${POINTS_PER_UNIQUE_ANSWER} points. If anyone else gives the same answer, neither of you scores.`,
   `Alliteration bonus: +${ALLITERATION_BONUS_POINTS} point when every word of your answer starts with the round's letter (e.g. "Prickly Pear" for P).`,
   `Every ${ordinal(MAJORITY_RULES_EVERY_N_ROUNDS)} round is Majority Rules: give the answer you think will be most popular. You score 1 point for every player who gave the same answer.`,

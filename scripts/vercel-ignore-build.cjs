@@ -2,8 +2,14 @@
 // Vercel "Ignored Build Step" (vercel.json `ignoreCommand`). Exit 0 = skip this build; exit 1 = build.
 //
 // Skips a build only when every changed file is one the site never reads: plan/handoff docs, top-level
-// Markdown, GitHub workflow files, and the weekly NFL star snapshot (F41 in docs/fire-tv-app-plan.md;
-// lib/ never reads it at runtime). Tailwind only scans app/, components/ and lib/, so docs can't change CSS.
+// Markdown, GitHub workflow files, the weekly NFL star snapshot (F41 in docs/fire-tv-app-plan.md;
+// lib/ never reads it at runtime), and the Live Trivia question files (admin simplification Phase 7): players get
+// Live questions from the database (Sync Live Trivia imports them) and Publish reads them from GitHub, so a Publish
+// costs no build. Runtime code never treats the bundled copy as newer than `trivia_questions` (CR-B.1). The bundled
+// copy is still read, and may lag until the next build, only by: the engine's source-order fallback
+// (`readLiveTriviaSourceMetadata`; Sync fills those columns, 3,922 of 3,922 on 2026-12-11), the admin round dropdown
+// (adds file-only category names), Image Review's list, and the admin Trivia Questions → Live list and its category
+// filter (lib/admin.ts; CR-B.5). Tailwind only scans app/, components/ and lib/, so docs can't change CSS.
 // Anything unexpected (no earlier deployment, shallow clone, git error, empty diff) builds.
 // Andrew, 2026-11-24: fewer builds, with zero risk to Hightop Challenge.
 //
@@ -18,6 +24,7 @@ const SKIPPABLE = [
   /^[^/]+\.md$/,
   /^\.github\//,
   /^data\/sports-bingo\/nfl-star-index\.json$/,
+  /^data\/live-trivia\/categories\/[^/]+\.json$/,
 ];
 
 const isSkippablePath = (file) => SKIPPABLE.some((re) => re.test(file));

@@ -6,6 +6,8 @@ import { isMatchableAnswer } from "@/lib/liveShowdownGrading";
 import { LiveGithubError, findOpenPublishPr, findPublishPrsByClaim, mergePublishPr, openPublishPr, readLiveFiles, readPrState } from "@/lib/liveTriviaGithub";
 import type { PublishRecord } from "@/lib/liveTriviaGithub";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { planFold, type FoldOutcome, type FoldRow } from "@/lib/liveTriviaVerdictFold";
+import { markFoldOutcomes, readFoldableVerdicts } from "@/lib/liveTriviaVerdicts";
 import type { QuickReviewAudience } from "@/types/speedTriviaQuickReview";
 import type { LivePublishResult, LiveReviewItem, LiveReviewPage, LiveReviewUndoResult } from "@/types/liveTriviaReview";
 
@@ -16,7 +18,10 @@ import type { LivePublishResult, LiveReviewItem, LiveReviewPage, LiveReviewUndoR
 // pr_open until the PR check sees it merged (published) or closed (back to keep) (Phase 4c.2).
 
 export const LIVE_REVIEW_LIMIT = 200;
-export const LIVE_PUBLISH_LIMIT = 100;
+// CR-B.4 (D17): a night's keeps (~100) in one Publish; 200 is live_candidates_publish_claim's own maximum.
+export const LIVE_PUBLISH_LIMIT = 200;
+// Slugs per trivia_questions read in the slug check, so the request URL stays short (a slug is up to ~80 characters).
+const SLUG_READ_CHUNK = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ANSWER = 120;
 const MAX_ACCEPTABLE = 8;
@@ -40,11 +45,13 @@ export type PublishDeps = {
   findOpenPr: typeof findOpenPublishPr;
   prState: typeof readPrState;
   findClaimPrs: typeof findPublishPrsByClaim;
+  /** Phase 13: rulings to fold into the key in this Publish's PR. Absent: no fold. */
+  folds?: { read: () => Promise<FoldRow[]>; mark: (outcomes: readonly FoldOutcome[], merged: boolean) => Promise<number> };
 };
 
 const DEFAULT_DEPS: PublishDeps = {
   readFiles: readLiveFiles, openPr: openPublishPr, merge: mergePublishPr, findOpenPr: findOpenPublishPr, prState: readPrState,
-  findClaimPrs: findPublishPrsByClaim,
+  findClaimPrs: findPublishPrsByClaim, folds: { read: readFoldableVerdicts, mark: markFoldOutcomes },
 };
 
 type PrCheckDeps = Pick<PublishDeps, "prState" | "findClaimPrs">;
@@ -65,6 +72,16 @@ type CandidateRow = {
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const list = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
+
+/** Phase 13: the key check's doubt about the official answer, in a few words (null when it had none). */
+export const keyNoteOf = (value: unknown): string | null => {
+  const check = value && typeof value === "object" ? value as Record<string, unknown> : null;
+  if (!check) return null;
+  const note = str(check.note).trim();
+  const label = check.flag === "wrong" ? "Answer may be wrong" : check.flag === "unsure" ? "Answer unsure"
+    : check.ambiguous === true ? "May have two answers" : "";
+  return label ? (note ? `${label}: ${note}` : label) : null;
+};
 
 const toItem = (row: CandidateRow): LiveReviewItem => {
   const p = row.payload ?? {};
@@ -92,6 +109,7 @@ const toItem = (row: CandidateRow): LiveReviewItem => {
     edited: row.edit != null,
     fromSpeed: speed && str(speed.question) ? { question: str(speed.question), answer: str(speed.answer) } : null,
     overStarCap: row.tag?.overStarCap === true,
+    keyNote: keyNoteOf(p.keyCheck),
   };
 };
 
@@ -131,6 +149,19 @@ const transition = async (id: string, from: string[], fields: Record<string, unk
 /** Keep or reject one waiting candidate. False = it was no longer waiting. */
 export const liveDecide = (id: string, decision: "keep" | "reject") =>
   transition(id, ["pending_review"], { status: decision, decided_at: new Date().toISOString() });
+
+/** Question Review list (admin-simplification Phase 8): at most this many ids per Keep / Reject selected. */
+export const LIVE_DECIDE_MANY_LIMIT = LIVE_REVIEW_LIMIT;
+
+/** Keep or reject several waiting candidates in one update. Returns the ids decided; the rest were no longer waiting. */
+export const liveDecideMany = async (ids: string[], decision: "keep" | "reject"): Promise<string[]> => {
+  if (ids.length < 1 || ids.length > LIVE_DECIDE_MANY_LIMIT) throw new LiveReviewError("invalid", "Invalid request.");
+  const { data, error } = await admin().from("question_candidates")
+    .update({ status: decision, decided_at: new Date().toISOString() })
+    .in("id", ids).eq("game", "live").in("status", ["pending_review"]).select("id");
+  if (error) throw new LiveReviewError("unavailable", "Couldn't save. Try again.", 503);
+  return ((data ?? []) as { id: string }[]).map((row) => row.id);
+};
 
 /**
  * Undo a keep or reject: back to waiting. A candidate already claimed or published can't be undone, nor one whose PR
@@ -315,11 +346,15 @@ const NOT_RECORDED = "Published, but not recorded. Don't publish again; tell the
 /** Reads of trivia_questions.slug per Publish before a still-clashing candidate is refused (4c.9 #2). */
 export const SLUG_CHECK_ROUNDS = 3;
 
-/** The planned slugs already used in trivia_questions (any pool, any status). One read (≤ LIVE_PUBLISH_LIMIT slugs). */
+/** The planned slugs already used in trivia_questions (any pool, any status). Reads of ≤ SLUG_READ_CHUNK slugs each. */
 const slugsInDatabase = async (slugs: string[]) => {
-  const { data, error } = await admin().from("trivia_questions").select("slug").in("slug", slugs);
-  if (error) throw new PublishError("slug-check", "Couldn't check slugs.");
-  return new Set(((data ?? []) as { slug: string | null }[]).map((r) => r.slug ?? ""));
+  const out = new Set<string>();
+  for (let i = 0; i < slugs.length; i += SLUG_READ_CHUNK) {
+    const { data, error } = await admin().from("trivia_questions").select("slug").in("slug", slugs.slice(i, i + SLUG_READ_CHUNK));
+    if (error) throw new PublishError("slug-check", "Couldn't check slugs.");
+    for (const r of (data ?? []) as { slug: string | null }[]) out.add(r.slug ?? "");
+  }
+  return out;
 };
 
 /**
@@ -345,6 +380,19 @@ const planWithFreeSlugs = async (files: Map<string, string | null>, claimed: Cla
     }
     const used = await slugsInDatabase(unchecked.map((p) => p.slug));
     for (const { slug } of unchecked) (used.has(slug) ? reserved : free).add(slug);
+  }
+};
+
+/** Phase 13: the fold for this Publish, or none when there is nothing to fold or it can't be planned. */
+const foldFor = async (deps: PublishDeps, files: Map<string, string | null>): Promise<ReturnType<typeof planFold>> => {
+  const none = { files: new Map<string, string>(), outcomes: [] };
+  if (!deps.folds) return none;
+  try {
+    const rows = await deps.folds.read();
+    return rows.length ? planFold(files, rows) : none;
+  } catch (error) {
+    console.warn("Live publish: fold skipped.", { message: error instanceof Error ? error.message : String(error) });
+    return none;
   }
 };
 
@@ -382,6 +430,7 @@ export const publishLive = async (deps: PublishDeps = DEFAULT_DEPS): Promise<Liv
 
   let plan: ReturnType<typeof planPublish>;
   let pr: Awaited<ReturnType<typeof openPublishPr>> | null = null;
+  let fold: ReturnType<typeof planFold> = { files: new Map(), outcomes: [] };
   try {
     const waiting = await deps.findOpenPr();
     if (waiting) {
@@ -390,12 +439,22 @@ export const publishLive = async (deps: PublishDeps = DEFAULT_DEPS): Promise<Liv
     }
     const paths = [...new Set(claimed.map((c) => { try { return fileFor(str(c.payload?.category)); } catch { return ""; } }).filter(Boolean))];
     const { baseSha, files } = await deps.readFiles(paths);
-    plan = await planWithFreeSlugs(files, claimed);
+    // Phase 13: confirmed rulings ride in this PR as accepted answers. A fold failure never stops the Publish.
+    fold = await foldFor(deps, files);
+    const planned = new Map(files);
+    for (const [path, text] of fold.files) planned.set(path, text);
+    plan = await planWithFreeSlugs(planned, claimed);
     if (plan.changes.length) {
+      const folded = fold.outcomes.filter((o) => o.result === "added").length;
+      const foldOnly = [...fold.files].filter(([path]) => !plan.changes.some((c) => c.path === path))
+        .map(([path, content]) => ({ path, content, created: false, added: 0 }));
       const summary = `Adds ${plan.published.length} reviewed Live Trivia question${plan.published.length === 1 ? "" : "s"}: `
-        + plan.changes.map((c) => `${c.path.split("/").pop()} +${c.added}${c.created ? " (new file)" : ""}`).join(", ");
-      pr = await deps.openPr(baseSha, plan.changes, summary,
+        + plan.changes.map((c) => `${c.path.split("/").pop()} +${c.added}${c.created ? " (new file)" : ""}`).join(", ")
+        + (folded ? `. Adds ${folded} accepted answer${folded === 1 ? "" : "s"} two checks agreed on.` : "");
+      pr = await deps.openPr(baseSha, [...plan.changes, ...foldOnly], summary,
         { claim, published: plan.published, already: plan.already, refused: plan.refused });
+    } else {
+      fold = { files: new Map(), outcomes: fold.outcomes.filter((o) => o.result !== "added") };
     }
   } catch (err) {
     if (err instanceof LiveReviewError) throw err;
@@ -427,6 +486,7 @@ export const publishLive = async (deps: PublishDeps = DEFAULT_DEPS): Promise<Liv
     console.warn("Live publish: settle failed.");
     throw new LiveReviewError("not_recorded", NOT_RECORDED, 500);
   }
+  if (fold.outcomes.length && deps.folds) await deps.folds.mark(fold.outcomes, merged).catch(() => 0);
   if (merged) {
     const byId = new Map(claimed.map((c) => [c.id, c]));
     await writeTags(plan.published.map(({ id, slug }) => ({ payload: byId.get(id)?.payload, tag: byId.get(id)?.tag ?? null, slug })));

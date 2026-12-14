@@ -327,10 +327,9 @@ type BallDontLieGame = {
   away_team_name?: string;
   away_team?: { full_name?: string; name?: string; city?: string } | string;
   starts_at?: string;
-  // Live game clock fields (NBA)
+  // Live game clock fields (basketball, baseball, soccer)
   period?: number | null;
   time?: string | null;
-  time_in_period?: string | null;
 };
 
 const BDL_PATH_BY_SPORT_KEY: Record<string, { path: string; league: string; isSoccerMatch?: boolean; embeddedTeams?: boolean }> = {
@@ -647,47 +646,40 @@ function extractAwayScore(event: Record<string, unknown>): number | null {
   );
 }
 
-function formatPeriodLabel(
-  time: string | null | undefined,
-  timeInPeriod: string | null | undefined,
-  isSoccer: boolean,
-  period?: number | null
-): string | null {
+/** Soccer: the feed's own clock ("67'") or "HT". */
+function formatSoccerPeriodLabel(time: string | null | undefined): string | null {
   const t = String(time ?? "").trim();
-  if (t.toLowerCase() === "final" || t.toLowerCase() === "ft") return null;
+  if (t.toLowerCase() === "ht" || t.toLowerCase() === "halftime") return "HT";
+  return /^\d{1,3}'/.test(t) ? t : null;
+}
 
-  if (isSoccer) {
-    if (!t) return null;
-    if (t.toLowerCase() === "ht" || t.toLowerCase() === "halftime") return "HT";
-    if (/^\d{1,3}'/.test(t)) return t;
-    return null;
-  }
+/**
+ * NBA and WNBA: "Q4 · 3:44", "Halftime", "OT", "2OT". The quarter is `period` (5+ is overtime) and the clock is `time`;
+ * the NBA's words ("4th Qtr", "Halftime") are in `status`, not `time`.
+ */
+function formatBasketballPeriodLabel(event: Record<string, unknown>): string | null {
+  if (isBallDontLieFinalStatus(event)) return null;
+  const period = Number(event.period);
+  if (!Number.isFinite(period) || period < 1) return null;
+  if (/^half/i.test(String(event.status ?? "").trim())) return "Halftime";
+  const name = period <= 4 ? `Q${period}` : period === 5 ? "OT" : `${period - 4}OT`;
+  const clock = /(\d{1,2}:\d{2}(?:\.\d)?|\d{1,2}\.\d)$/.exec(String(event.time ?? "").trim())?.[1];
+  return clock && /[1-9]/.test(clock) ? `${name} · ${clock}` : name;
+}
 
-  // NBA-style quarter labels
-  if (t) {
-    const clock =
-      timeInPeriod && String(timeInPeriod).trim() && String(timeInPeriod).trim() !== " "
-        ? String(timeInPeriod).trim()
-        : null;
-    switch (t) {
-      case "1st Qtr": return clock ? `Q1 · ${clock}` : "Q1";
-      case "2nd Qtr": return clock ? `Q2 · ${clock}` : "Q2";
-      case "Halftime": return "Halftime";
-      case "3rd Qtr": return clock ? `Q3 · ${clock}` : "Q3";
-      case "4th Qtr": return clock ? `Q4 · ${clock}` : "Q4";
-      default:
-        if (t.toLowerCase().includes("ot") || t.toLowerCase().includes("overtime")) {
-          return clock ? `OT · ${clock}` : "OT";
-        }
-    }
-  }
+/** Baseball only: the feed's period is the inning. */
+function formatBaseballPeriodLabel(event: Record<string, unknown>): string | null {
+  const period = Number(event.period);
+  return Number.isFinite(period) && period > 0 ? `Inn. ${period}` : null;
+}
 
-  // MLB-style inning: use numeric period field
-  if (typeof period === "number" && period > 0) {
-    return `Inn. ${period}`;
-  }
-
-  return null;
+/** The live label for one game. A league with no rule here gets none (the screens show "Live"). */
+function formatLivePeriodLabel(path: string, isSoccer: boolean, event: Record<string, unknown>): string | null {
+  if (path.startsWith("/ncaaf/")) return formatCollegeFootballPeriodLabel(event);
+  if (path.startsWith("/nhl/")) return formatHockeyPeriodLabel(event);
+  if (path.startsWith("/nba/") || path.startsWith("/wnba/")) return formatBasketballPeriodLabel(event);
+  if (path.startsWith("/mlb/")) return formatBaseballPeriodLabel(event);
+  return isSoccer ? formatSoccerPeriodLabel(event.time as string | null | undefined) : null;
 }
 
 function getTodayDateInOffset(tzOffsetMinutes: number): string {
@@ -1261,12 +1253,7 @@ async function fetchBallDontLieEventsForSportKey(
       : extractAwayScore(eventRecord);
     const isCompleted = isBallDontLieFinalStatus(eventRecord);
     const isHockey = provider.path.startsWith("/nhl/");
-    const periodLabel =
-      sportKey === COLLEGE_FOOTBALL_SPORT_KEY
-        ? formatCollegeFootballPeriodLabel(eventRecord)
-        : isHockey
-          ? formatHockeyPeriodLabel(eventRecord)
-          : formatPeriodLabel(event.time, event.time_in_period, provider.isSoccerMatch ?? false, typeof event.period === "number" ? event.period : null);
+    const periodLabel = formatLivePeriodLabel(provider.path, provider.isSoccerMatch ?? false, eventRecord);
     const tennisWinner = tennisMode ? extractTennisWinner(eventRecord) : null;
     const abbrOf = (value: unknown): string | null => {
       const team = value && typeof value === "object" ? (value as Record<string, unknown>) : null;

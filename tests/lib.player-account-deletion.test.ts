@@ -20,7 +20,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 vi.mock("@/lib/signupSweep", () => ({ authUserIsUnreferenced: mocks.authUserIsUnreferenced }));
 
-import { deletePlayerAccount } from "@/lib/playerAccountDeletion";
+import { deletePlayerAccount, deletePlayerAccountByAccount } from "@/lib/playerAccountDeletion";
 
 const USER = "11111111-1111-1111-1111-111111111111";
 const AUTH_ANON = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -90,5 +90,45 @@ describe("deletePlayerAccount", () => {
   it("treats an unexpected RPC payload as a failure", async () => {
     mocks.rpc.mockResolvedValue({ data: { outcome: "weird" }, error: null });
     expect(await deletePlayerAccount(USER)).toEqual({ ok: false, error: "rpc-failed" });
+  });
+});
+
+// Admin Players page delete (docs/admin-simplification-plan.md CR-A.3): same cleanup, by account id.
+describe("deletePlayerAccountByAccount", () => {
+  const ACCOUNT = "22222222-2222-2222-2222-222222222222";
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const mock of Object.values(mocks)) mock.mockReset();
+    mocks.authUserIsUnreferenced.mockResolvedValue({ ok: true, unreferenced: true, referencedBy: null });
+    mocks.getUserById.mockImplementation(async (id: string) => ({
+      data: { user: { id, email: id === AUTH_EMAIL ? "owner@example.com" : undefined } },
+      error: null,
+    }));
+    mocks.deleteUser.mockResolvedValue({ data: {}, error: null });
+  });
+
+  it("calls the by-account RPC and deletes only the emailless auth user", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { outcome: "deleted", users_deleted: 0, unreferenced_auth_ids: [AUTH_ANON, AUTH_EMAIL] },
+      error: null,
+    });
+    const result = await deletePlayerAccountByAccount(ACCOUNT);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("delete_player_account_by_account", { p_account_id: ACCOUNT });
+    expect(mocks.deleteUser).toHaveBeenCalledExactlyOnceWith(AUTH_ANON);
+    expect(result).toEqual({ ok: true, outcome: "deleted", authUsersDeleted: 1, authUsersKept: 1 });
+  });
+
+  it("reports a missing function as rpc-missing and rejects a non-uuid without calling the database", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { code: "PGRST202", message: "Could not find the function public.delete_player_account_by_account" },
+    });
+    expect(await deletePlayerAccountByAccount(ACCOUNT)).toEqual({ ok: false, error: "rpc-missing" });
+    mocks.rpc.mockClear();
+    expect(await deletePlayerAccountByAccount("nope")).toEqual({ ok: false, error: "invalid-user-id" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

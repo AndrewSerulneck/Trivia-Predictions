@@ -23,7 +23,7 @@ const titleOf = (night: CrowdSourcedTvNight): string => {
 };
 
 /**
- * A Crowd Sourced game night on the bar's TV (docs/crowd-sourced-plan.md Phase 15, D94): the teams and their totals, never
+ * A Crowd Sourced game night on the bar's TV (docs/crowd-sourced-plan.md Phase 15, D124): the teams and their totals, never
  * one table's game. Who is in, before it starts; the standings, between and during rounds; the winners, at the end.
  */
 export function TvCrowdSourcedNight({

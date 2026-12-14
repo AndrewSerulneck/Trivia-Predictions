@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { FIRE_TV_APPSTORE_URL, FIRE_TV_APP_NAME } from "@/lib/tvApp";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://hightopchallenge.com";
 
@@ -10,18 +11,18 @@ export const viewport: Viewport = {
 const INFO_CANONICAL_PATH = "/";
 
 export const metadata: Metadata = {
-  title: "Venue Gaming Platform for Bars and Restaurants",
+  title: "Bar Trivia & Sports Games on Your TVs | Hightop Challenge",
   description:
-    "Hightop Challenge is a browser-based venue gaming platform for bars and restaurants with live trivia, speed trivia, pick'em, sports bingo, fantasy sports, and venue-scoped challenges.",
+    "Bar trivia and sports games on your TVs with Amazon Fire TV. Guests play on their phones at bars and restaurants.",
   alternates: {
     canonical: INFO_CANONICAL_PATH,
   },
   openGraph: {
     type: "website",
     url: INFO_CANONICAL_PATH,
-    title: "Venue Gaming Platform for Bars and Restaurants",
+    title: "Bar Trivia & Sports Games on Your TVs | Hightop Challenge",
     description:
-      "Mobile-first venue gaming with live trivia, speed trivia, sports bingo, pick'em, fantasy sports, and geofenced challenges.",
+      "Trivia and sports games on your bar's TVs with Amazon Fire TV. Guests play on their phones.",
     images: [
       {
         url: "/brand/share/hightop-link-preview-v1.png",
@@ -33,9 +34,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Venue Gaming Platform for Bars and Restaurants",
+    title: "Bar Trivia & Sports Games on Your TVs | Hightop Challenge",
     description:
-      "Mobile-first venue gaming with live trivia, speed trivia, sports bingo, pick'em, fantasy sports, and geofenced challenges.",
+      "Trivia and sports games on your bar's TVs with Amazon Fire TV. Guests play on their phones.",
     images: ["/brand/share/hightop-link-preview-v1.png"],
   },
 };
@@ -79,8 +80,18 @@ const WEB_APPLICATION_JSON_LD = {
     "Sports prop bingo with live stat resolution",
     "Pick'em and fantasy sports contests",
     "Venue leaderboards and challenge campaigns",
-    "Browser-based play with no app download",
+    "Guests play on their phones, no download required",
+    "Venue TV display on Amazon Fire TV",
   ],
+};
+
+const FIRE_TV_APP_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: FIRE_TV_APP_NAME,
+  applicationCategory: "EntertainmentApplication",
+  operatingSystem: "Fire OS, Vega OS",
+  url: FIRE_TV_APPSTORE_URL,
 };
 
 export default function InfoLayout({ children }: { children: React.ReactNode }) {
@@ -93,6 +104,10 @@ export default function InfoLayout({ children }: { children: React.ReactNode }) 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(WEB_APPLICATION_JSON_LD) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(FIRE_TV_APP_JSON_LD) }}
       />
       {children}
     </>

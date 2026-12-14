@@ -55,6 +55,10 @@ class MockQuery {
     return this;
   }
 
+  not() {
+    return this;
+  }
+
   maybeSingle() {
     return Promise.resolve(this.response);
   }
@@ -129,6 +133,20 @@ describe("leaderboard filtering", () => {
     mocks.fromCalls.length = 0;
     expect(await week("speed-trivia")).toEqual([["Alpha", 2]]);
     expect(mocks.fromCalls).not.toContain("crowd_sourced_points_ledger");
+    vi.unstubAllEnvs();
+  });
+
+  it("counts Catchphrase wins in the time-limited boards, and reads nothing while the game is off", async () => {
+    mocks.setResponse("catchphrase_puzzles", [{ winner_user_id: "u-beta", points_awarded: 12 }]);
+    const today = async (game: "all" | "speed-trivia") =>
+      (await getLeaderboardSnapshotForVenue({ venueId: "venue-1", timeframe: "today", game })).entries.map((e) => [e.username, e.points]);
+    expect(await today("all")).toEqual([]);
+    expect(mocks.fromCalls).not.toContain("catchphrase_puzzles");
+    vi.stubEnv("NEXT_PUBLIC_CATCHPHRASE_ENABLED", "true");
+    expect(await today("all")).toEqual([["Beta", 12]]);
+    mocks.fromCalls.length = 0;
+    expect(await today("speed-trivia")).toEqual([]);
+    expect(mocks.fromCalls).not.toContain("catchphrase_puzzles");
     vi.unstubAllEnvs();
   });
 

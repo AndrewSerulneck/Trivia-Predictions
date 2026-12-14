@@ -37,6 +37,10 @@ function isPublicPath(pathname: string): boolean {
   if (LEGAL_PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     return true;
   }
+  // The public survey page (docs/crowd-sourced-plan.md S1): open signed out, on both hosts. Its API is under /api.
+  if (pathname === "/ask" || pathname.startsWith("/ask/")) {
+    return true;
+  }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return true;
   }

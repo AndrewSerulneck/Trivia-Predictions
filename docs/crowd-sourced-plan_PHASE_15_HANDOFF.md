@@ -36,7 +36,7 @@ desktop browser only). It ships with batch B's pull request.
   `docs/crowd-sourced-plan.md` (the status block at the top and the phase table): keep both sides' facts.
 - Then Phase 12 (playtest and launch) is waiting on Andrew (survey answers, playtest).
 - **Out of scope here:** Category Blitz, Squares and Bracket stay off TVs (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`,
-  reserved R2). No "We're live" takeover for Crowd Sourced (D93). No QR on the Crowd Sourced TV screens.
+  reserved R2). No "We're live" takeover for Crowd Sourced (D123). No QR on the Crowd Sourced TV screens.
 
 ### 2. Starting state
 
@@ -53,10 +53,10 @@ desktop browser only). It ships with batch B's pull request.
 
 ### 3. Decisions (don't re-ask)
 
-D89 public view + names only, risqué shown (Andrew: "Show everything"). D90 Show on TV on by default, host can turn it off in
-the lobby only (Andrew: "On unless turned off"). D91 the order above (Andrew: "After pre-game"). D92 the TV plays the crowd's
+D119 public view + names only, risqué shown (Andrew: "Show everything"). D120 Show on TV on by default, host can turn it off in
+the lobby only (Andrew: "On unless turned off"). D121 the order above (Andrew: "After pre-game"). D122 the TV plays the crowd's
 moments, people only, through the display's effects gate; crowd engine loaded only by `next/dynamic`; twinkles off this mode.
-D93 polls 2 s in a game, 4 s on halftime/result/night; no go-live takeover. D94 a night is standings, never one table; called
+D123 polls 2 s in a game, 4 s on halftime/result/night; no go-live takeover. D124 a night is standings, never one table; called
 off / nobody came isn't shown; prize switch only. Also `docs/fire-tv-app-plan.md` D21a and the precedence line in
 `docs/live-trivia-pregame-and-display-cleanup-plan.md` §7.
 

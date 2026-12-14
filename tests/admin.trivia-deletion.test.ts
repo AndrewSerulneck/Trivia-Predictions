@@ -34,7 +34,17 @@ vi.mock("@/lib/polymarket", () => ({
 import {
   deleteAdminLiveTriviaQuestionInFile,
   listAdminLiveTriviaQuestionsFromFiles,
+  listAllLiveTriviaCategories,
 } from "@/lib/admin";
+
+function makeCategoryQuery(rows: Array<{ category: string }>) {
+  const query = { eq: vi.fn(), not: vi.fn(), order: vi.fn(), range: vi.fn() };
+  query.eq.mockReturnValue(query);
+  query.not.mockReturnValue(query);
+  query.order.mockReturnValue(query);
+  query.range.mockResolvedValue({ data: rows, error: null });
+  return query;
+}
 
 function makeTriviaListQuery(result: { data: unknown[]; count: number | null; error: { message: string } | null }) {
   const query = {
@@ -84,6 +94,40 @@ describe("admin trivia deletion behavior", () => {
 
     expect(result.total).toBe(0);
     expect(result.items).toEqual([]);
+    expect(mocks.readdirSync).not.toHaveBeenCalled();
+  });
+
+  it("lists Live questions and categories from the database, active rows only (CR-B.5)", async () => {
+    mocks.readdirSync.mockImplementation(() => {
+      throw new Error("should not read local files");
+    });
+
+    const row = {
+      id: "db-only-1",
+      question: "A question the bundle lacks",
+      options: null,
+      correct_answer: "x",
+      category: "Science & Tech",
+      difficulty: "easy",
+      question_pool: "live_showdown",
+      answer_format: "write_in",
+      created_at: "2026-12-11T00:00:00Z",
+    };
+    const listQuery = makeTriviaListQuery({ data: [row], count: 1, error: null });
+    const catQuery = makeCategoryQuery([{ category: "Science & Tech" }, { category: "Movies" }]);
+    mocks.from.mockImplementation(() => ({
+      select: (cols: string) => (cols === "category" ? catQuery : listQuery),
+    }));
+
+    const list = await listAdminLiveTriviaQuestionsFromFiles({ page: 1, pageSize: 25 });
+    expect(list.items.map((q) => q.id)).toEqual(["db-only-1"]);
+    expect(listQuery.eq).toHaveBeenCalledWith("status", "active");
+    expect(listQuery.eq).toHaveBeenCalledWith("question_pool", "live_showdown");
+
+    const categories = await listAllLiveTriviaCategories();
+    expect(categories).toEqual(["Movies", "Science & Tech"]);
+    expect(catQuery.eq).toHaveBeenCalledWith("question_pool", "live_showdown");
+    expect(catQuery.eq).toHaveBeenCalledWith("status", "active");
     expect(mocks.readdirSync).not.toHaveBeenCalled();
   });
 

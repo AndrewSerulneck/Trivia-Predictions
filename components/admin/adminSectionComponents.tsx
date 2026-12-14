@@ -21,12 +21,8 @@ function SectionLoading() {
   );
 }
 
-export const AccountsSection = dynamic(
-  () => import("@/components/admin/sections/AccountsSection").then((m) => m.AccountsSection),
-  { loading: SectionLoading }
-);
-export const UsersSection = dynamic(
-  () => import("@/components/admin/sections/UsersSection").then((m) => m.UsersSection),
+export const PlayersSection = dynamic(
+  () => import("@/components/admin/sections/PlayersSection").then((m) => m.PlayersSection),
   { loading: SectionLoading }
 );
 export const UserAnalyticsSection = dynamic(
@@ -73,20 +69,12 @@ export const AdAnalyticsDashboard = dynamic(
   () => import("@/components/admin/AdAnalyticsDashboard").then((m) => m.AdAnalyticsDashboard),
   { loading: SectionLoading }
 );
-export const AdsListSection = dynamic(
-  () => import("@/components/admin/sections/AdsListSection").then((m) => m.AdsListSection),
-  { loading: SectionLoading }
-);
-export const AdsCreateSection = dynamic(
-  () => import("@/components/admin/sections/AdsCreateSection").then((m) => m.AdsCreateSection),
+export const AdsSection = dynamic(
+  () => import("@/components/admin/sections/AdsSection").then((m) => m.AdsSection),
   { loading: SectionLoading }
 );
 export const GameSettingsSection = dynamic(
   () => import("@/components/admin/sections/GameSettingsSection").then((m) => m.GameSettingsSection),
-  { loading: SectionLoading }
-);
-export const CategoryBlitzSection = dynamic(
-  () => import("@/components/admin/sections/CategoryBlitzSection").then((m) => m.CategoryBlitzSection),
   { loading: SectionLoading }
 );
 export const BillingSection = dynamic(
@@ -97,12 +85,8 @@ export const LiveTriviaInventorySection = dynamic(
   () => import("@/components/admin/sections/LiveTriviaInventorySection").then((m) => m.LiveTriviaInventorySection),
   { loading: SectionLoading }
 );
-export const UsernameModerationSection = dynamic(
-  () => import("@/components/admin/sections/UsernameModerationSection").then((m) => m.UsernameModerationSection),
-  { loading: SectionLoading }
-);
-export const CrowdSourcedSection = dynamic(
-  () => import("@/components/admin/sections/CrowdSourcedSection").then((m) => m.CrowdSourcedSection),
+export const CrowdSurveySection = dynamic(
+  () => import("@/components/admin/sections/CrowdSurveySection").then((m) => m.CrowdSurveySection),
   { loading: SectionLoading }
 );
 export const SquaresSection = dynamic(
@@ -152,26 +136,22 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
       onVenueDeleted={() => undefined}
     />
   ),
-  accounts: () => <AccountsSection />,
-  "username-moderation": () => <UsernameModerationSection />,
-  "venue-users": ({ venues }) => <UsersSection venues={venues} />,
+  players: ({ venues }) => <PlayersSection venues={venues} />,
   "user-analytics": ({ venues }) => <UserAnalyticsSection venues={venues} />,
   "trivia-list": () => <TriviaListSection />,
   "trivia-review": () => <TriviaPendingReviewSection />,
   "trivia-image-review": () => <TriviaImageReviewSection />,
   "trivia-variety": () => <TriviaVarietySection />,
-  "ads-list": ({ venues }) => <AdsListSection venues={venues} />,
-  "ads-create": ({ venues }) => <AdsCreateSection venues={venues} />,
+  ads: ({ venues }) => <AdsSection venues={venues} />,
   "ad-placement": ({ venues }) => <AdPlacementBuilder venues={venues} />,
   "ad-debug": () => <AdAnalyticsDashboard />,
   "challenge-campaigns": ({ venues }) => <ChallengesSection venues={venues} />,
   "live-trivia": ({ venues }) => <SchedulesSection venues={venues} />,
   "live-trivia-inventory": () => <LiveTriviaInventorySection />,
   "game-settings": ({ venues }) => <GameSettingsSection venues={venues} />,
-  "category-blitz": ({ venues }) => <CategoryBlitzSection venues={venues} />,
   "llm-cost": () => <LlmCostSection />,
   "partner-billing": () => <BillingSection />,
-  "crowd-sourced": () => <CrowdSourcedSection />,
+  "crowd-survey": () => <CrowdSurveySection />,
   squares: () => <SquaresSection />,
   brackets: () => <BracketsSection />,
 };

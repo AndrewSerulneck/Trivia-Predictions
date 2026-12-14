@@ -63,7 +63,7 @@ describe("the database", () => {
 
 describe("hidden things", () => {
   it("what a phone sees of a night is built only by show.ts, and the seed stays here", () => {
-    // The bar's TV takes names and totals from it, with no ids (Phase 15, D94).
+    // The bar's TV takes names and totals from it, with no ids (Phase 15, D124).
     expect(containing(/\bnightView\(/)).toEqual(["lib/crowdSourced/server/nights.ts", "lib/crowdSourced/server/tv.ts"]);
     expect(read("lib/crowdSourced/nights/show.ts")).not.toMatch(/state\.seed|\.\.\.state\b(?!\.)/);
   });

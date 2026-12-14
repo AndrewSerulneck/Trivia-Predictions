@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
+import { INTERMISSION_SECONDS, ROUND_DURATION_SECONDS, isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
 import type { CategoryBlitzModeSelection } from "@/types";
 
 interface ContinuousConfig {
@@ -39,8 +39,8 @@ export function CategoryBlitzContinuousSettings({ venueId }: CategoryBlitzContin
 
   // Form state
   const [isActive, setIsActive] = useState(false);
-  const [roundDuration, setRoundDuration] = useState(180);
-  const [intermission, setIntermission] = useState(300);
+  const [roundDuration, setRoundDuration] = useState(ROUND_DURATION_SECONDS);
+  const [intermission, setIntermission] = useState(INTERMISSION_SECONDS);
   // No longer chosen here — every 5th round is Majority Rules (isReverseRound).
   // The stored value is only round-tripped on save so it is never overwritten.
   const [modeSelection, setModeSelection] = useState<CategoryBlitzModeSelection>("random");
@@ -151,7 +151,7 @@ export function CategoryBlitzContinuousSettings({ venueId }: CategoryBlitzContin
                 min={30}
                 max={600}
                 value={roundDuration}
-                onChange={(e) => setRoundDuration(parseInt(e.target.value) || 180)}
+                onChange={(e) => setRoundDuration(parseInt(e.target.value) || ROUND_DURATION_SECONDS)}
                 className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-ht-cyan-500/50"
               />
               <p className="text-xs text-slate-500 mt-1">

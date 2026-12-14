@@ -95,5 +95,8 @@ export const forgetTvVenueId = (): void => {
   }
 };
 
+/** The TV app's name as shown in the Amazon Appstore and on the website. */
+export const FIRE_TV_APP_NAME = "Hightop Challenge TV";
+
 /** The TV app's Amazon Appstore page (ASIN B0HSPFY1VD). */
 export const FIRE_TV_APPSTORE_URL = "https://www.amazon.com/dp/B0HSPFY1VD";

@@ -27,3 +27,9 @@ export const isCrowdSourcedPrizesEnabled = (): boolean => truthy(process.env.NEX
 export const canScheduleCrowdSourced = (): boolean => isCrowdSourcedPrizesEnabled() && isCrowdSourcedEnabled();
 
 export const areNightsOpenAt = (venue: { hidden: boolean }): boolean => isCrowdSourcedPrizesEnabled() && isCrowdSourcedOpenAt(venue);
+
+/**
+ * Server-only. Off (the default): the survey page and every /api/ask route answer 404 (docs/crowd-sourced-plan.md S1,
+ * D96). Independent of the game's switches: the page asks questions for the game but never names it.
+ */
+export const isCrowdSurveyEnabled = (): boolean => truthy(process.env.CROWD_SURVEY_ENABLED);

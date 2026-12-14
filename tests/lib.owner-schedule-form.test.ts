@@ -22,6 +22,7 @@ import {
   roundsFromWindowMinutesFor,
   roundsLabel,
   safeRounds,
+  scheduleDurationMinutes,
   scheduleFormStateFromSchedule,
   scheduleGameOptions,
   scheduleSteps,
@@ -199,6 +200,31 @@ describe("form state", () => {
     expect(form.recurringType).toBe("weekly");
     expect(form.recurringDays).toEqual(["fri"]);
     expect(form.rounds).toBe(3);
+  });
+});
+
+describe("editing a Category Blitz schedule keeps its length", () => {
+  const stored = () => makeSchedule({ gameType: "category_blitz", windowMinutes: 15, recurringType: "none", recurringDays: [] });
+  const bodyOf = (form: ScheduleFormState) => {
+    const request = buildScheduleRequest({ venueId: "venue-1", editingId: "sched-1", form });
+    if (!request.ok) throw new Error(request.error);
+    return request.body;
+  };
+
+  it("saves the stored window when rounds are untouched", () => {
+    const form = scheduleFormStateFromSchedule(stored());
+    expect(scheduleDurationMinutes(form)).toBe(15);
+    expect(bodyOf(form).endTime).toBe("2026-10-02T20:15");
+  });
+
+  it("derives the window from rounds once they change", () => {
+    const form = { ...scheduleFormStateFromSchedule(stored()), rounds: 2 };
+    expect(scheduleDurationMinutes(form)).toBe(durationMinutesFor("category_blitz", 2));
+    expect(durationMinutesFor("category_blitz", 2)).toBe(4);
+  });
+
+  it("a new schedule always derives from rounds", () => {
+    expect(scheduleDurationMinutes({ gameType: "category_blitz", rounds: 3 })).toBe(durationMinutesFor("category_blitz", 3));
   });
 });
 

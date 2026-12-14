@@ -1,3 +1,4 @@
+import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_LEDGER } from "@/lib/crowdSourced/server/points";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -307,6 +308,22 @@ async function getSourceLeaderboardForVenue(
       }).catch(() => null)
     : null;
 
+  // Catchphrase (docs/catchphrase-plan.md CR1.2): "all" only. Off = nothing is read.
+  const catchphrasePromise = game === "all" && isCatchphraseEnabled()
+    ? withTimedLeaderboardQuery(async (signal) => {
+        const query = adminClient
+          .from("catchphrase_puzzles")
+          .select("winner_user_id, points_awarded")
+          .abortSignal(signal)
+          .eq("venue_id", venueId)
+          .eq("status", "solved")
+          .not("points_credited_at", "is", null)
+          .gt("points_awarded", 0)
+          .limit(MAX_POINT_ROWS_PER_SOURCE);
+        return await applyTimeRange(query, "solved_at");
+      }).catch(() => null)
+    : null;
+
   const [
     speedTriviaResult,
     liveTriviaResult,
@@ -317,6 +334,7 @@ async function getSourceLeaderboardForVenue(
     predictionsResult,
     seasonalResult,
     crowdSourcedResult,
+    catchphraseResult,
   ] = await Promise.all([
     speedTriviaPromise,
     liveTriviaPromise,
@@ -327,6 +345,7 @@ async function getSourceLeaderboardForVenue(
     predictionsPromise,
     seasonalPromise,
     crowdSourcedPromise,
+    catchphrasePromise,
   ]);
 
   if (speedTriviaResult?.data) {
@@ -372,6 +391,12 @@ async function getSourceLeaderboardForVenue(
   if (crowdSourcedResult?.data) {
     for (const row of crowdSourcedResult.data as Array<{ user_id: string; points: number }>) {
       addPoints(pointsByUserId, row.user_id, row.points);
+    }
+  }
+
+  if (catchphraseResult?.data) {
+    for (const row of catchphraseResult.data as Array<{ winner_user_id: string; points_awarded: number }>) {
+      addPoints(pointsByUserId, row.winner_user_id, row.points_awarded);
     }
   }
 

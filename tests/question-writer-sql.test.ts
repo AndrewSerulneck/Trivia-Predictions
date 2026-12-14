@@ -22,6 +22,8 @@ const MIGRATIONS = [
   "supabase/migrations/20261116030506_question_writer_candidates.sql",
   // Phase 7g (R2 #20.5): an identical retry is answered before the post limit.
   "supabase/migrations/20261120151403_question_writer_retry_before_post_limit.sql",
+  // Admin simplification CR-B.4 (D17): a Live batch may hold 250 items / 512 KiB; Speed stays 40 / 64 KiB.
+  "supabase/migrations/20261212043146_question_writer_live_batch_size.sql",
 ];
 const HASH_A = "a".repeat(64);
 const HASH_B = "b".repeat(64);
@@ -97,6 +99,16 @@ describe("question_writer_receive", () => {
     await receive(HASH_A, [item(1)]);
     await expect(receive(HASH_B, [item(1)], "gemini-fallback", "speed", "gemini-2.5-flash")).rejects.toThrow(/writer-already-received/);
     expect(await scalar<string>("select source from question_writer_runs")).toBe("chatgpt");
+  });
+
+  it("takes a Live batch of up to 250 items (CR-B.4); Speed stays at 40", async () => {
+    const many = (k: number) => Array.from({ length: k }, (_, i) => item(i + 1));
+    await expect(receive(HASH_A, many(251), "chatgpt", "live")).rejects.toThrow(/invalid-writer-post/);
+    await expect(receive(HASH_B, many(41), "chatgpt", "speed")).rejects.toThrow(/invalid-writer-post/);
+    expect(await scalar<number>("select count(*)::int from question_candidates")).toBe(0);
+    expect(await receive(HASH_A, many(250), "chatgpt", "live")).toMatchObject({ received: 250, idempotent: false });
+    expect(await receive(HASH_B, many(40), "chatgpt", "speed")).toMatchObject({ received: 40 });
+    expect(await scalar<number>("select max(received)::int from question_writer_runs where game = 'live'")).toBe(250);
   });
 
   it("rejects malformed posts and writes nothing", async () => {

@@ -1518,3 +1518,6 @@ Plan: `docs/squares-and-brackets-plan.md` (Andrew's decisions in §1; latest han
 - **Brackets LAUNCHED in Production 2026-10-21 (10.8, early; Andrew skipped the 10.7 phone pass).**
   `NEXT_PUBLIC_BRACKETS_ENABLED` = true, `BRACKETS_REHEARSAL_ENABLED` = false (Production). Card from Mar 1, sync from
   Mar 14 (zero I/O before); partners can set up a bracket Prize now. A rehearsal now needs the switch back on. Plan §27.
+
+
+**Admin menu (2026-12-11, `docs/admin-simplification-plan.md`):** the Squares and Brackets admin pages are listed in the menu only from 21 days before their first window date to 14 days after `closesAfter` (`isSeasonalAdminMenuOpen`). `?section=squares` / `brackets` and `/admin/squares` still open all year.

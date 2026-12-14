@@ -1,7 +1,8 @@
 # Crowd Sourced on the bar's TV — Display Plan
 
-**Status (2026-12-13): planned, nothing built.** Decisions D1–D12 below; Andrew answered the four questions the same day.
-Next: Phase 0 (land the unmerged Phase 15 TV board) and Phase 1 (animated mockups for Andrew's OK), which can run side by side.
+**Status (2026-12-13): Phase 0 done** (Phase 15's TV board merged with `main` on `feat/crowd-sourced-tv-display`, committed
+locally, not pushed; [handoff](crowd-sourced-tv-display-plan_PHASE_0_HANDOFF.md)). Phase 1 (mockups) runs in another session.
+Decisions D1–D12 below; Andrew answered the four questions the same day. Next: Phase 2 (needs only Phase 0) and Phase 7.
 Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
 apply to every phase here).
 
@@ -46,7 +47,7 @@ Details in §7.
 
 | # | Decision | Source |
 |---|---|---|
-| D89–D94 | From the parent plan's Phase 15, unchanged: the TV gets the public view and names only, risqué questions shown; "Show on TV" is on unless the lobby's opener turns it off; order Live Trivia > pre-game's last 15 min > Crowd Sourced > Category Blitz > the rest; crowd moments through the display's effects gate; a game night shows standings, never one table. | Andrew, 2026-12-05 |
+| D119–D124 | From the parent plan's Phase 15 (numbered D89–D94 on its branch; renumbered in Phase 0 because `main` had used D89–D118), unchanged: the TV gets the public view and names only, risqué questions shown; "Show on TV" is on unless the lobby's opener turns it off; order Live Trivia > pre-game's last 15 min > Crowd Sourced > Category Blitz > Catchphrase > the rest; crowd moments through the display's effects gate; a game night shows standings, never one table. | Andrew, 2026-12-05 |
 | D1 | **Lobby join QR replaces the "Get the app" QR** on the TV's lobby screen and rematch screen, in the same fixed corner, larger. Still one QR per screen. Amends the "one QR, the Get the app QR" rule (fire-tv plan, `lib/tvCarousel.ts`) for these two screens only. | Andrew, 2026-12-13 |
 | D2 | **Misses show the words** under the team that guessed them, crossed off. Text goes through the existing filter (`shownText` in `lib/crowdSourced/view.ts`): a crude answer or a "no" no AI read shows as a dash, never as text. | Andrew, 2026-12-13 |
 | D3 | **Live channel plus a slow poll**, like Catchphrase (its D16): every change to a game that is on TV is also sent to the venue's TV channel; the TV polls every 10 s while the channel is up, every 2 s while it isn't. | Andrew, 2026-12-13 |
@@ -68,7 +69,7 @@ Details in §7.
   `git show feat/crowd-sourced-tv:docs/crowd-sourced-plan_PHASE_15_HANDOFF.md`. `main`'s copy of the parent plan marks
   Phase 15 "done" but the code is not on `main`.
 - **Migration `20261205130000_crowd_sourced_tv.sql` is applied to production** (2026-12-05): `show_on_tv` column,
-  `crowd_sourced_set_tv`, `crowd_sourced_tv(p_venue_id, p_away_ms, p_final_ms, p_nights)`. The file exists only on that branch.
+  `crowd_sourced_set_tv`, `crowd_sourced_tv(p_venue_id, p_away_ms, p_final_ms, p_nights)`. The file is also on `main` since commit `152fee72`, byte for byte.
 - `git merge-tree main feat/crowd-sourced-tv` (2026-12-13) shows conflicts in: `app/api/crowd-sourced/games/[id]/action/route.ts`,
   `components/venue-screen/VenueScreenClient.tsx`, `lib/venueScreen.ts`, `lib/venueScreenBrand.ts`, `lib/venueScreenDebug.ts`,
   `lib/venueScreenTiming.ts`, `tests/venue-screen-reliability.test.ts`, `docs/crowd-sourced-plan.md`,

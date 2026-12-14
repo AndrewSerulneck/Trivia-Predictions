@@ -11,7 +11,7 @@ type Stage = "calm" | "alert" | "panic";
 
 const getStage = (t: number): Stage => {
   if (t < 10) return "panic";
-  if (t <= 30) return "alert";
+  if (t <= 20) return "alert";
   return "calm";
 };
 

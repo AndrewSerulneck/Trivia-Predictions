@@ -39,6 +39,7 @@ function isInSessionGameRoute(pathname: string): boolean {
     pathname.startsWith("/category-blitz") ||
     pathname.startsWith("/squares") ||
     pathname.startsWith("/crowd-sourced") ||
+    pathname.startsWith("/catchphrase") ||
     pathname.startsWith("/bracket") ||
     pathname.startsWith(PLAYER_DELETE_ACCOUNT_PATH) ||
     // Legal/support pages (native app store plan Phase 1a/1b): linked from the player drawer,
@@ -89,6 +90,10 @@ export function AuthNavigationGuard() {
     const currentPath = pathname ?? "/";
     // Display paths (the venue screen, the TV app's /tv-app) never follow the player session.
     if (isVenueScreenPath(currentPath) || isVenueDisplayPath(currentPath)) {
+      return;
+    }
+    // The public survey page (docs/crowd-sourced-plan.md S3): a signed-in player who opens the link stays on it.
+    if (currentPath === "/ask") {
       return;
     }
     // Admin is protected by dedicated admin auth; never apply venue/session redirects here.

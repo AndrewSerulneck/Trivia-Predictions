@@ -28,6 +28,15 @@ Tests and lint must pass first. Report and record what you submitted. Website-on
 
 **Code review findings become remedial phases, automatically (Andrew, 2026-11-24).** Every code review (a plan's review phase such as CR1, a `/code-review` run, or one Andrew asks for) ends by writing each verified finding worth fixing, with its fix, into the plan that owns the affected code as a remedial phase (`CR1.1`, `CR1.2`, …): a findings row, a phase-table row with model, effort and reason, and a "Phase details" section a fresh agent can follow, including the test that must fail before the fix. Code owned by another feature goes in that feature's plan, with a pointer in the reviewed plan. Don't ask before adding them; doing them waits for Andrew's OK, except a live security hole, data leak, wrong points or lost picks, which is reported to him at once. Full rule: `CLAUDE.md` §Code review findings become remedial phases.
 
+## End every task by naming the next phase — automatic (Andrew, 2026-11-29)
+The **final message** of every finished task ends with the next phase, without being asked. This includes side tasks
+(CI, docs, fixes) done during a plan, and overrides "no trailing summaries". Read the plan's phase table; don't go
+from memory. Use this form:
+> **Next:** Phase N — what it does. **Model / effort:** X / Y. **Needs:** nothing, or what it waits on.
+
+If it's blocked or waiting on Andrew, also name the next phase an agent can do now, with its model / effort.
+If no plan is active or no phases remain, say so in one line. A handoff note doesn't replace this.
+
 ## Models in phased plans — always
 
 Name models from the **planning agent's own family** (Claude → Claude models, Codex → Codex/GPT models, any
@@ -38,6 +47,12 @@ the model and its effort/reasoning level**, with a one-line reason; keep the pla
 If Andrew names a model, use it. If the exact model is unknown, state the family and uncertainty instead of
 inventing a version. An agent that can't run the named model uses the nearest equivalent and says so in its handoff.
 Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
+
+## Catchphrase — in progress
+
+Plan: `docs/catchphrase-plan.md` (branch `feat/catchphrase`). Standing rule: hidden letters leave the server only via
+`lib/catchphrasePublic.ts`; solves only via `catchphrase_submit_guess`; points only via `catchphrase_credit_points`;
+real puzzles live only in the private writer repo (this repo is public). Full rules: the plan's §Standing rules.
 
 ## Venue Location usability — live
 
@@ -209,6 +224,8 @@ another:
    third shape, `calendar: "super_bowl_squares"`, is the Squares prize's (one
    prize per chosen moment — docs/squares-and-brackets-plan.md Phase 4); a
    seasonal definition is hidden out of season by `offeredRewardDefinitions`.
+   `calendar: "any_time"` is a points target in a game with no schedule
+   (Catchphrase, `lib/catchphrasePrizes.ts`).
 2. **Only if `requiresScheduledGame` points at a game with no existing lookup
    yet**, add a schedule lookup in `lib/rewards.ts` (mirror
    `getVenueLiveTriviaSchedules`) and wire it into

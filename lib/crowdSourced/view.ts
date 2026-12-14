@@ -22,7 +22,7 @@ export interface ViewAnswer {
 export interface ViewJudged {
   seatId: string;
   team: TeamId;
-  /** Null when there's nothing to show: no answer, or an unsafe one (the screen draws a dash). */
+  /** Null when there's nothing to show: no answer, an unsafe one, or a "no" nobody could check (the screen draws a dash). */
   text: string | null;
   /** The board's wording when it matched. */
   label: string | null;
@@ -110,10 +110,17 @@ const answersView = (board: Board, shown: ReadonlyMap<string, TeamId | null>): V
 /** The order hidden answers come out in when a question is over. */
 const leastFirst = (board: Board): Board["answers"] => [...boardAnswers(board)].reverse();
 
+/**
+ * Typed text other phones may see: never an unsafe answer, nor a "no" no AI read (CR1.3, F8). A match is the board's
+ * own answer, so it is shown.
+ */
+const shownText = (text: string | null, answer: { unsafe?: boolean; unchecked?: boolean; answerId: string | null }): string | null =>
+  answer.unsafe || (answer.unchecked && !answer.answerId) ? null : text;
+
 const judgedView = (board: Board, judged: JudgedSubmission): ViewJudged => ({
   seatId: judged.seatId,
   team: judged.team,
-  text: judged.unsafe ? null : judged.text,
+  text: shownText(judged.text, judged),
   label: judged.answerId ? labelOf(board, judged.answerId) : null,
   points: judged.answerId ? boardPoints(board)[judged.answerId] : 0,
 });
@@ -121,7 +128,7 @@ const judgedView = (board: Board, judged: JudgedSubmission): ViewJudged => ({
 const turnResultView = (board: Board, result: TurnResult): ViewTurnResult => ({
   seatId: result.seatId,
   team: result.team,
-  text: result.text,
+  text: shownText(result.text, result),
   label: result.answerId ? labelOf(board, result.answerId) : null,
   points: result.answerId ? boardPoints(board)[result.answerId] : 0,
   outcome: result.outcome,

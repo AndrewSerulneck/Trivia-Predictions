@@ -93,6 +93,9 @@ describe("POST candidates", () => {
     expect((await post({ game: "bingo", items: [item()] })).status).toBe(404);
     // A Speed-shaped item is not a valid Live item (Phase 4c): nothing usable.
     expect((await post({ game: "live", items: [item()] })).status).toBe(422);
+    // CR-B.4: Live may send up to 250 items / 512 KB; past that, refused before parsing.
+    expect((await post({ game: "live", items: Array.from({ length: 251 }, (_, i) => item(i + 1)) })).status).toBe(413);
+    expect((await post(JSON.stringify({ game: "live", items: [item()], pad: "x".repeat(530_000) }))).status).toBe(413);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 

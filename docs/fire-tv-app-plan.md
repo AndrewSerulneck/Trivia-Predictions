@@ -1,6 +1,6 @@
 # Fire TV app plan ("Hightop Challenge TV")
 
-**Status:** Plan written 2026-11-21. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
+**Status:** Plan written 2026-11-21. **2026-12-06: Phases 5, 12 and 14.2 passed** (Andrew tested the Appstore builds on a Fire OS stick and a Vega stick; full checklist and game-day screens; `docs/fire-tv-app-plan_PHASE_5_HANDOFF.md`). **2026-12-10: Phase 15 done; plan closed** (Andrew: "I'm done with this"; usage compare skipped; `docs/fire-tv-app-plan_PHASE_15_HANDOFF.md`). **2026-12-10: R2a done — Category Blitz is on every venue display (D44; `docs/fire-tv-app-plan_PHASE_R2a_HANDOFF.md`).** Reserved phase R2b (Squares, Bracket on TV) and R1 (Bingo) wait on Andrew's go. **Phase 7: 1.0.0 (vc1) submitted 2026-11-23** (no DRM, Fire TV only; App ID `amzn1.devportal.mobileapp.40a765b23bb84ce49109cafe420be156`). **Phase 8b done 2026-11-23:** `npm run fire-tv:release` (see `native-tv/scripts/release.cjs`; keys `AMAZON_APPSTORE_CLIENT_ID/_SECRET` in `.env.local`; dry-run verified; Amazon blocks it while a release is in review). **Phase 1 done 2026-11-21** (mockups, handoff
 `docs/fire-tv-app-plan_PHASE_1_HANDOFF.md`). **Phase 2 done 2026-11-22** (round 1 → D10–D20, round 2 → D21–D25).
 **Phases 3 and 4 merged and deployed 2026-11-22** (PRs #36, #37; handoffs `_PHASE_3_HANDOFF.md`, `_PHASE_4_HANDOFF.md`).
 **Phase 5 moved to the end (D34): Andrew reviews the store build once Amazon approves it**; an emulator smoke test ran instead and fixed the
@@ -14,7 +14,7 @@ Phase 11 flips `TV_CAROUSEL_DATA_ENABLED`; migration `20261122174439_tv_sports_s
 via `?mode=carousel&slide=pick-em|all-time`, until Phase 11 rotates them). See `docs/fire-tv-app-plan_PHASE_10_HANDOFF.md`.
 **Phase 11 merged and deployed 2026-11-23** (PR #49; carousel, ticker, "Get the app" QR, pre-game title; carousel data switched ON; `docs/fire-tv-app-plan_PHASE_11_HANDOFF.md`). **2026-11-23:** Andrew answered the Phase 9/10 questions: the Prizes slide drops its progress bar (D28); the NHL Pick 'Em
 start-time bug is now phases N1–N3 of this plan (D29). Two tests fail on `main` and turn every PR's CI red
-(including #41); the fixes are phases T1–T2 (D30). **T1 done 2026-11-23 (PR #43 merged; `docs/fire-tv-app-plan_PHASE_T1_HANDOFF.md`).** #41 merged 2026-11-23. **T3 done 2026-11-23 (PR #45; `docs/fire-tv-app-plan_PHASE_T3_HANDOFF.md`).** **T2 done and live 2026-11-23 (PRs #45, #46 merged; first run 45268818494 committed `467fcd35`; `docs/fire-tv-app-plan_PHASE_T2_HANDOFF.md`).** **N1 done 2026-11-23 (read-only; fix chosen, D33; no NHL picks exist; `docs/fire-tv-app-plan_PHASE_N1_HANDOFF.md`).** **N2 merged 2026-11-23 (PR #48; `docs/fire-tv-app-plan_PHASE_N2_HANDOFF.md`).** **2026-11-23: device reviews (Phases 5 and 12) moved to the end, on the store build (D34).** **N3 done 2026-11-23 (`docs/fire-tv-app-plan_PHASE_N3_HANDOFF.md`; D29 closed; one follow-up oddity noted).** **T4 built 2026-11-23 (PR #51 merged 2026-11-24, `72ff0638` + `287a1951`; `docs/fire-tv-app-plan_PHASE_T4_HANDOFF.md`; D35).** **T4 reviewed 2026-11-23 (two passes): the fix is right, but its new test can't catch the bug, plus four smaller issues → remedial phases T4.1 (finish T4 on PR #51) and T4.2 (pre-existing Quick Review bugs); D36.** **2026-11-23: no other phase of this plan has had a code review** (no PR review, no handoff mentions one), so review phases CR1–CR3 were added (D37). **T4.1 done 2026-11-24 (on PR #51; `docs/fire-tv-app-plan_PHASE_T4.1_HANDOFF.md`).** **T4.2 done 2026-11-24 (PR #52 merged; `docs/fire-tv-app-plan_PHASE_T4.2_HANDOFF.md`).** **CR1 done 2026-11-24 (PR #54; read-only; nothing urgent; findings F7–F43 under "CR1 review findings"; remedial phases CR1.1–CR1.7 approved by Andrew 2026-11-24, F41 yes, CR1.2 and CR1.6 in `docs/bingo-pickem-reliability-plan.md`; `docs/fire-tv-app-plan_PHASE_CR1_HANDOFF.md`).** **CR1.1 done 2026-11-24 (`docs/fire-tv-app-plan_PHASE_CR1.1_HANDOFF.md`).** **CR1.2 done 2026-11-24 (`docs/bingo-pickem-reliability-plan_PHASE_CR1.2_HANDOFF.md`); it added CR1.2.1 (F44, NFL screen) to the Pick 'Em plan; approved and done 2026-11-25 (committed on `fix/cr2-connect-privacy`, not pushed).** **CR1.3 done 2026-11-24 (PR #59 merged; `docs/fire-tv-app-plan_PHASE_CR1.3_HANDOFF.md`).** **CR1.4 done 2026-11-24 (PR #60 merged; D38; `docs/fire-tv-app-plan_PHASE_CR1.4_HANDOFF.md`).** **CR1.5 done 2026-11-25 (PR #61 merged; `docs/fire-tv-app-plan_PHASE_CR1.5_HANDOFF.md`).** **CR1.6 done 2026-11-25 (`docs/bingo-pickem-reliability-plan_PHASE_CR1.6_HANDOFF.md`).** **CR2 done 2026-11-25 (read-only; nothing urgent; findings F45–F66 under "CR2 review findings"; remedial phases CR2.1–CR2.3 approved by Andrew 2026-11-25, corner-QR heights OK for D16; `docs/fire-tv-app-plan_PHASE_CR2_HANDOFF.md`).** **CR2.2 done 2026-11-25 (release script hardened; PR #64 merged; `docs/fire-tv-app-plan_PHASE_CR2.2_HANDOFF.md`).** **CR2.1 done 2026-11-25 (on PR for `fix/tv-display-polish`; `docs/fire-tv-app-plan_PHASE_CR2.1_HANDOFF.md`).** **CR2.3 done 2026-11-25 (committed on `fix/cr2-connect-privacy`, not pushed: batched with CR3 under CLAUDE.md §Batch pushes, PRs and deploys; `docs/fire-tv-app-plan_PHASE_CR2.3_HANDOFF.md`).** **CR3 done 2026-11-25 (read-only; nothing urgent; one finding F67 under "CR3 review findings"; remedial phase CR3.1 approved and done 2026-11-25 (`docs/bingo-pickem-reliability-plan_PHASE_CR3.1_HANDOFF.md`), filed in `docs/bingo-pickem-reliability-plan.md`; D39: no per-phase code review; `docs/fire-tv-app-plan_PHASE_CR3_HANDOFF.md`).** That batch merged as PR #66. **2026-11-27: Amazon rejected 1.0.0** (Monetization policy: the Connect QR's sign-in page links to paid signup; D40). **AZ1 done 2026-11-27 (branch `fix/amazon-connect-signin-only`, shipped to production in one PR; `docs/fire-tv-app-plan_PHASE_AZ1_HANDOFF.md`).** **AZ2 done 2026-11-27 (1.0.0 vc2 resubmitted); Amazon approved 1.0.0 by 2026-11-28.** **CR1.7 done 2026-11-28: 1.0.1 (vc4) submitted to Amazon (`docs/fire-tv-app-plan_PHASE_CR1.7_HANDOFF.md`).** **Phase 8 done 2026-11-29, ahead of Phase 5 at Andrew's request (`docs/fire-tv-app-plan_PHASE_8_HANDOFF.md`).** **Next: Phase 5** once 1.0.1 is live in the Appstore and someone has a Fire OS stick (D41). Order after that: 12, 13, 14, 15. The phase table under "Phases, model and effort" is in
+(including #41); the fixes are phases T1–T2 (D30). **T1 done 2026-11-23 (PR #43 merged; `docs/fire-tv-app-plan_PHASE_T1_HANDOFF.md`).** #41 merged 2026-11-23. **T3 done 2026-11-23 (PR #45; `docs/fire-tv-app-plan_PHASE_T3_HANDOFF.md`).** **T2 done and live 2026-11-23 (PRs #45, #46 merged; first run 45268818494 committed `467fcd35`; `docs/fire-tv-app-plan_PHASE_T2_HANDOFF.md`).** **N1 done 2026-11-23 (read-only; fix chosen, D33; no NHL picks exist; `docs/fire-tv-app-plan_PHASE_N1_HANDOFF.md`).** **N2 merged 2026-11-23 (PR #48; `docs/fire-tv-app-plan_PHASE_N2_HANDOFF.md`).** **2026-11-23: device reviews (Phases 5 and 12) moved to the end, on the store build (D34).** **N3 done 2026-11-23 (`docs/fire-tv-app-plan_PHASE_N3_HANDOFF.md`; D29 closed; one follow-up oddity noted).** **T4 built 2026-11-23 (PR #51 merged 2026-11-24, `72ff0638` + `287a1951`; `docs/fire-tv-app-plan_PHASE_T4_HANDOFF.md`; D35).** **T4 reviewed 2026-11-23 (two passes): the fix is right, but its new test can't catch the bug, plus four smaller issues → remedial phases T4.1 (finish T4 on PR #51) and T4.2 (pre-existing Quick Review bugs); D36.** **2026-11-23: no other phase of this plan has had a code review** (no PR review, no handoff mentions one), so review phases CR1–CR3 were added (D37). **T4.1 done 2026-11-24 (on PR #51; `docs/fire-tv-app-plan_PHASE_T4.1_HANDOFF.md`).** **T4.2 done 2026-11-24 (PR #52 merged; `docs/fire-tv-app-plan_PHASE_T4.2_HANDOFF.md`).** **CR1 done 2026-11-24 (PR #54; read-only; nothing urgent; findings F7–F43 under "CR1 review findings"; remedial phases CR1.1–CR1.7 approved by Andrew 2026-11-24, F41 yes, CR1.2 and CR1.6 in `docs/bingo-pickem-reliability-plan.md`; `docs/fire-tv-app-plan_PHASE_CR1_HANDOFF.md`).** **CR1.1 done 2026-11-24 (`docs/fire-tv-app-plan_PHASE_CR1.1_HANDOFF.md`).** **CR1.2 done 2026-11-24 (`docs/bingo-pickem-reliability-plan_PHASE_CR1.2_HANDOFF.md`); it added CR1.2.1 (F44, NFL screen) to the Pick 'Em plan; approved and done 2026-11-25 (committed on `fix/cr2-connect-privacy`, not pushed).** **CR1.3 done 2026-11-24 (PR #59 merged; `docs/fire-tv-app-plan_PHASE_CR1.3_HANDOFF.md`).** **CR1.4 done 2026-11-24 (PR #60 merged; D38; `docs/fire-tv-app-plan_PHASE_CR1.4_HANDOFF.md`).** **CR1.5 done 2026-11-25 (PR #61 merged; `docs/fire-tv-app-plan_PHASE_CR1.5_HANDOFF.md`).** **CR1.6 done 2026-11-25 (`docs/bingo-pickem-reliability-plan_PHASE_CR1.6_HANDOFF.md`).** **CR2 done 2026-11-25 (read-only; nothing urgent; findings F45–F66 under "CR2 review findings"; remedial phases CR2.1–CR2.3 approved by Andrew 2026-11-25, corner-QR heights OK for D16; `docs/fire-tv-app-plan_PHASE_CR2_HANDOFF.md`).** **CR2.2 done 2026-11-25 (release script hardened; PR #64 merged; `docs/fire-tv-app-plan_PHASE_CR2.2_HANDOFF.md`).** **CR2.1 done 2026-11-25 (on PR for `fix/tv-display-polish`; `docs/fire-tv-app-plan_PHASE_CR2.1_HANDOFF.md`).** **CR2.3 done 2026-11-25 (committed on `fix/cr2-connect-privacy`, not pushed: batched with CR3 under CLAUDE.md §Batch pushes, PRs and deploys; `docs/fire-tv-app-plan_PHASE_CR2.3_HANDOFF.md`).** **CR3 done 2026-11-25 (read-only; nothing urgent; one finding F67 under "CR3 review findings"; remedial phase CR3.1 approved and done 2026-11-25 (`docs/bingo-pickem-reliability-plan_PHASE_CR3.1_HANDOFF.md`), filed in `docs/bingo-pickem-reliability-plan.md`; D39: no per-phase code review; `docs/fire-tv-app-plan_PHASE_CR3_HANDOFF.md`).** That batch merged as PR #66. **2026-11-27: Amazon rejected 1.0.0** (Monetization policy: the Connect QR's sign-in page links to paid signup; D40). **AZ1 done 2026-11-27 (branch `fix/amazon-connect-signin-only`, shipped to production in one PR; `docs/fire-tv-app-plan_PHASE_AZ1_HANDOFF.md`).** **AZ2 done 2026-11-27 (1.0.0 vc2 resubmitted); Amazon approved 1.0.0 by 2026-11-28.** **CR1.7 done 2026-11-28: 1.0.1 (vc4) submitted to Amazon (`docs/fire-tv-app-plan_PHASE_CR1.7_HANDOFF.md`).** **Phase 8 done 2026-11-29, ahead of Phase 5 at Andrew's request (`docs/fire-tv-app-plan_PHASE_8_HANDOFF.md`).** **Phase 13 code done 2026-11-29, ahead of Phase 5 at Andrew's request (branch `feat/fire-tv-vega`, local; `docs/fire-tv-app-plan_PHASE_13_HANDOFF.md`). Vega has no keep-screen-on API → D42 (yes).** **Phase 13.1 done 2026-11-30 on the same branch: the Vega app runs on Amazon's Virtual Device and held off the screensaver for 75 minutes; `.vpkg` saved, not submitted (`docs/fire-tv-app-plan_PHASE_13.1_HANDOFF.md`). Phase 14 waits on a Vega stick.** **2026-12-01: submit now, test the store build (D43): 14.1 waits on Andrew's console upload (`docs/fire-tv-app-plan_PHASE_14.1_HANDOFF.md`); then 14.2.** **Next: Phase 5** once 1.0.1 is live in the Appstore and someone has a Fire OS stick (D41). Order after that: 12, 13, 14, 15. The phase table under "Phases, model and effort" is in
 run order (2026-11-23); work down it.
 Handoff notes go next to this file as `docs/fire-tv-app-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -28,8 +28,8 @@ copying the URL. This plan adds an Amazon Appstore app, **Hightop Challenge TV**
    type your 4-character display code with the remote.
 3. The TV shows the venue display from then on, including after it's turned off and on.
 
-**What the TV shows at launch (D21):** Live Trivia and Pick 'Em only. Category Blitz, Super Bowl Squares and
-March Madness screens are kept but switched off until you say go (reserved phase R2).
+**What the TV shows (D21, D44):** Live Trivia, Pick 'Em, Catchphrase and, since 2026-12-10, Category Blitz. Super
+Bowl Squares and March Madness screens are kept but switched off until you say go (reserved phase R2b).
 - During Live Trivia it shows the screens it shows today.
 - For the hour before Live Trivia it shows only the pre-game screen: a big "LIVE TRIVIA", the countdown and the
   "Get the app" QR.
@@ -63,7 +63,7 @@ and you'll need a Vega stick (about $30–40) to test it.
 - Phase 5: once Amazon approves the app, install it from the Appstore on a Fire Stick and test it.
 - Phase 7: submit the app to Amazon.
 - Phase 12: check the sports screens on a real TV (same day as Phase 5 if it's a game day).
-- Phase 14: test the Vega version and submit it.
+- Phase 14.1: upload the Vega version. Phase 14.2: test it from the Appstore (D43).
 - Say yes when an agent asks to change the database (once, in Phase 3).
 
 Every step for each of these is in **"Andrew's steps"** below.
@@ -133,7 +133,7 @@ different browser, you'll be asked to sign in once.
 | D24 | **Andrew's stick runs Fire OS** (he believes so; Phase 5 confirms with Settings → My Fire TV → About before installing). Vega OS stays planned (D1, Phases 13–14). | Andrew, 2026-11-22 |
 | D25 | Everything else in mockups v2 and D10–D20 is approved as drawn, including the planner choices flagged in round 1: "Option 1 / Option 2" (D10), D14 (applies once Category Blitz is turned back on, R2), D15, D16 and D18. | Andrew, 2026-11-22 ("I'll keep the rest of what you have here, it seems good.") |
 | D26 | **D21 covers every display.** Category Blitz, Squares and Bracket also stay off TVs that use the Display URL in Silk. So the Phase 9 switch in `selectVenueScreenState` is global: no `&src=tv-app` flag, and idle responses stay shared-cached by URL. | Andrew, 2026-11-22 ("should also stay off TVs that use the Display URL in Silk today. One behavior is simpler and costs less.") |
-| D21a | **Crowd Sourced joins the launch content** where its own switches let it be played (on rehearsal: hidden venues only). Above Category Blitz, below Live Trivia and its last 15 minutes of pre-game. Every display, like D26. Details: `docs/crowd-sourced-plan.md` Phase 15, D89–D94 | Andrew, 2026-12-05 ("Execute phase 15"; order "After pre-game") |
+| D21a | **Crowd Sourced joins the launch content** where its own switches let it be played (on rehearsal: hidden venues only). Above Category Blitz, below Live Trivia and its last 15 minutes of pre-game. Every display, like D26. Details: `docs/crowd-sourced-plan.md` Phase 15, D119–D124 | Andrew, 2026-12-05 ("Execute phase 15"; order "After pre-game") |
 
 | D27 | **Sports data: refresh only while a TV is on.** Today's games and live scores weren't stored anywhere (Pick 'Em asks BallDontLie per page view; the every-minute Pick 'Em job asks only after a picked game starts, and production had 38 picks in 30 days, so reusing its data would leave the board empty most days). So one shared copy of today's games (`tv_sports_games`) serves every venue. An idle state request reads it and, after its response, refreshes the leagues that are due (`claim_tv_sports_refresh`): 2 min while a league has a game live or starting within 2 h (MMA and tennis 10 min), 15 min with games later today, 6 h with none, 30 min when the feed is silent. No TV on the carousel → no feed requests. No cron. BallDontLie is a flat subscription, so $0 more. | Andrew, 2026-11-22 (chose "Refresh only while a TV is on" over "no new feed calls", in Phase 9) |
 | D28 | **Prizes slide: no per-player progress bar.** The mockup's bar shows one player's progress, which doesn't fit a TV that a whole room reads. Phase 11 builds the slide without it. | Andrew, 2026-11-23 ("This is fine with me.") |
@@ -150,6 +150,9 @@ different browser, you'll be asked to sign in once.
 | D39 | **Code reviews are planned per plan, not per phase (Andrew, 2026-11-25).** Most multi-phase plans get one `/code-review` over the whole plan; a long or complicated plan may get two. The planner puts them in the plan's phase table when the plan is written, or Andrew asks for one himself. No automatic review at the end of every code phase or PR. | Andrew's answer to CR3's last step ("I don't necessarily want to run code reviews after every phase… just put those in the plan when you make them, or I can decide when to do them myself"). Replaces the question's proposed rule; the T4 test gap is what a planned review is for. |
 | D40 | **The TV app is "consumption only" (AZ1).** Amazon rejected 1.0.0 on 2026-11-27 (Monetization policy): the Connect QR leads a signed-out phone to the partner sign-in page, whose "Create an account" link leads to paid signup outside Amazon IAP. Fix: every page reached from the Connect QR offers sign-in, password reset and Connect only. No signup, pricing, billing or home-page link, and a signed-in partner with no venue sees "No venue found for this account." instead of being sent to signup. **No Amazon IAP** (a B2B venue subscription sold on the web; IAP would mean selling the venue plan through Amazon and giving it a cut). The "Get the app" QR stays (free player app, no purchases); if Amazon objects to it too, the fallback is to hide it inside the TV app only. | Andrew, 2026-11-27 ("add a fix to the plan"); Amazon's own two options were "integrate IAP" or "remove the option to purchase". |
 | D41 | **After approval:** device tests run on **1.0.1**, not 1.0.0 (Amazon reviews one release at a time, and CR1.7 replaces the recovery code); the Vega phases (13, 14) run after the dashboard link (8), because nothing in the launch depends on them; Phase 12 tests Live Trivia only (Category Blitz TV screens are off, D21). The tester's list is section G of `docs/tv-display-physical-device-checklist.md`. | Andrew, 2026-11-28 ("I approve your corrections and amendments") |
+| D42 | **Yes (Andrew, 2026-11-29): a Vega store build may keep the screen on with silent audio, tested first; no build is submitted that can't hold the screen for a whole game night, and no Vega stick is bought before 13.1 has run.** Vega OS has no keep-screen-on API. Amazon staff say the screensaver "was intentional" and "Apps cannot override screensaver & low power mode settings", and an API is "not currently planned for the near-term roadmap". The only known way is a looping silent audio track, "not an officially supported mechanism". Built, with one switch (`SILENT_AUDIO_KEEP_AWAKE` in `native-tv-vega/src/config.ts`). Choices after a stick test: ship with it, ship without it (screensaver after about 5 minutes unless the venue changes the TV's setting), or stay Fire OS only. Recommended: test first; don't submit a Vega build that can't hold the screen for a whole game night. | Found in Phase 13, 2026-11-29. Changes D7 for Vega only. |
+| D43 | **Submit the Vega build now and test it from the Appstore once it's live (Andrew, 2026-12-01).** Replaces D42's "tested first" and "no build is submitted that can't hold the screen for a whole game night"; D42's yes to silent audio stands. If the store build can't hold the screen: fix it and send a higher `BUILD_NUMBER`, or take the Vega release down. | Andrew, 2026-12-01: nobody but us will download it before we test it. Known at the time: never run on a real stick; keep-awake proven only for 75 minutes on the Virtual Device; `/owner/display` already links to the listing. |
+| D44 | **Category Blitz on every venue display, now; Squares and Bracket still wait (R2a).** Its own switch, `VENUE_SCREEN_CATEGORY_BLITZ_ENABLED = true` (TV app and Silk Display URL alike, D26); `VENUE_SCREEN_RESERVED_GAMES_ENABLED` now covers only Squares and Bracket (R2b). Precedence as D14. The corner QR goes on its results and next-round breaks (D16), so the break board shows the top 4 instead of 5 and ends above the QR. Cost: 9 rounds ran in the 7 days to 2026-12-10, so the 1 s round polling is negligible; idle polls add the 2–3 small peek reads Phase 9 had left out. | Andrew, 2026-12-10 ("Put category blitz on TVs so bars can show the display version on Hightop TV. Let everything else wait.") |
 
 If you disagree with D5–D9, say so at the start of any phase.
 
@@ -202,14 +205,17 @@ handoff of the row above it first."*
 | AZ1 | **Done 2026-11-27** (`docs/fire-tv-app-plan_PHASE_AZ1_HANDOFF.md`). Amazon rejection fix (D40): the Connect QR's phone pages offer sign-in only: no "Create an account", no home or billing link, no automatic jump to signup; listing and reviewer notes updated; ship to production | Agent | Opus 5.5 / high | **Done 2026-11-27.** Approved by Andrew 2026-11-27. Branch `fix/amazon-connect-signin-only` | Partner sign-in and auth-recovery redirects (`lib/ownerAuthCodes.ts`, `/owner/login`), and the result decides a store review; a missed path means another 1–3 week rejection. |
 | AZ2 | Resubmit 1.0.0 in the Amazon console with the new listing text and the reply to Amazon (see "Andrew's steps → AZ2") | **Andrew** | — | **Done 2026-11-27** (1.0.0 vc2); approved by 2026-11-28 | Console steps only Andrew can do. |
 | CR1.7 | **Remedial (CR1, F29–F34):** Fire TV shell 1.0.1: a 5xx or certificate error shows "Can't connect." and retries; bridge limited to site frames; no retries in background; crash-restart cap | Agent | Opus 5.5 / high | **Done 2026-11-28** (`_PHASE_CR1.7_HANDOFF.md`): 1.0.1 (vc4) submitted | WebView callback order, security hardening and a store release. |
-| 5 | Review the app: install **Hightop Challenge TV from the Amazon Appstore** on your Fire Stick and test it (D34) | **Andrew** + agent | Sonnet 5.5 / medium | **Next.** After 1.0.1 is live in the Appstore and someone has a Fire Stick that runs **Fire OS** (not Vega OS) | Agent reads crash logs if needed and fixes small bugs; the device checklist is well defined. |
-| 12 | Review the sports screens on a real TV on a game day, then record results (D34) | **Andrew** + agent | Haiku 5.5 / low | Same sitting as Phase 5 if it's a game day; otherwise the next game day | Andrew checks; agent only records results and files fixes. |
+| 5 | Review the app: install **Hightop Challenge TV from the Amazon Appstore** on your Fire Stick and test it (D34) | **Andrew** + agent | Sonnet 5.5 / medium | **Done 2026-12-06** (Andrew: full checklist §G1–G4 passed on a Fire OS stick, Appstore build; `_PHASE_5_HANDOFF.md`) | Agent reads crash logs if needed and fixes small bugs; the device checklist is well defined. |
+| 12 | Review the sports screens on a real TV on a game day, then record results (D34) | **Andrew** + agent | Haiku 5.5 / low | **Done 2026-12-06** (Andrew: §G5 looked right during live games; `_PHASE_5_HANDOFF.md`) | Andrew checks; agent only records results and files fixes. |
 | 8 | Store link on `/owner/display` | Agent | Haiku 5.5 / low | **Done 2026-11-29** (before Phase 5, at Andrew's request; `_PHASE_8_HANDOFF.md`) | One link and copy. Use Sonnet 5.5 / medium if the contract test needs new cases. |
-| 13 | Vega OS build (React Native for Vega + Vega WebView around `/tv-app`) | Agent | Opus 5.5 / high | After Phase 8 (D41) | New SDK and toolchain, little prior art. |
-| 14 | Test on a Vega stick, then add the Vega build to the listing | **Andrew** + agent | Sonnet 5.5 / medium | After Phase 13, with a Vega stick | Device install and console steps with agent help. |
-| 15 | Close-out: usage vs. baseline, standing rules, docs | Agent | Haiku 5.5 / low | Last (about 2 weeks after Phase 8) | Doc-only, plus one read-only usage comparison. |
+| 13 | Vega OS app code (React Native for Vega + Vega WebView around `/tv-app`) | Agent | Opus 5.5 / high | **Code done 2026-11-29** (`_PHASE_13_HANDOFF.md`); started early at Andrew's request | New SDK and toolchain, little prior art. |
+| 13.1 | Install Amazon's Vega SDK, build the `.vpkg`, run it on the Vega Virtual Device, fix what breaks | Agent | Opus 5.5 / high | **Done 2026-11-30** (`_PHASE_13.1_HANDOFF.md`): four faults fixed, 75-minute keep-awake run passed on the Virtual Device | First run of untested native behavior; a wrong guess here is a store rejection or a dark TV. |
+| 14.1 | Submit the Vega build (D43) | **Andrew** (agent prepares) | Opus 5.5 / high | **Submitted 2026-12-01 by Andrew** (Vega 1.0.0 b1; release ID `amzn1.devportal.apprelease.07e94ab9e2fa46f29a4979c5183c6bc8`); waits on Amazon's review. Amazon's submission API takes Android apps only | Store release of untested native code. |
+| 14.2 | Test the **store build** on a Vega stick; fix what breaks (D43) | **Andrew** + agent | Sonnet 5.5 / medium (Opus 5.5 / high for a native fix) | **Done 2026-12-06** (Andrew: Amazon approved Vega 1.0.0 b1; full checklist passed on a Vega stick, store build; `_PHASE_5_HANDOFF.md`) | Well-defined checklist; native fixes are where a wrong guess means a dark TV. |
+| 15 | Close-out: usage vs. baseline, standing rules, docs | Agent | Haiku 5.5 / low | **Done 2026-12-10** (early, at Andrew's call; usage compare skipped) | Doc-only, plus one read-only usage comparison. |
 | R1 | **Reserved, runs only when Andrew says go (D17):** Bingo "Closest to Bingo" slide: data read, ranking of cards, UI, BINGO! moment | Agent | Opus 5.5 / high | Only when you say go (D17) | Adds a read to the shared state engine and a moment that must never replay on a poll; one phase does both. |
-| R2 | **Reserved, runs only when Andrew says go (D21):** turn the Category Blitz, Super Bowl Squares and March Madness TV screens back on, add the corner "Get the app" QR to them (D16), add them to Try demo, real-TV check | Agent | Sonnet 5.5 / high | Only when you say go (D21) | Phase 9 leaves a single switch in `selectVenueScreenState`, so this is a small change, but it touches the shared engine and four display screens; high effort for the precedence and QR-placement rules. |
+| R2a | **Category Blitz on TVs (D44):** its own switch, on; corner "Get the app" QR on its breaks (D16), board top 4 above it; Try demo; real-TV check | Agent (Opus 5.5) | Sonnet 5.5 / high | **Done 2026-12-10** (code; real-TV check left to Andrew; `_PHASE_R2a_HANDOFF.md`) | Shared engine and one display screen; high effort for the precedence and QR-placement rules. Opus ran it in Andrew's session. |
+| R2b | **Reserved, runs only when Andrew says go (D21, D44):** turn the Super Bowl Squares and March Madness TV screens back on (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`), add the corner "Get the app" QR to them (D16), add them to Try demo, real-TV check | Agent | Sonnet 5.5 / high | Only when you say go (D21) | The switch is one constant, but two display screens need a QR spot checked at 1920×1080 and 1280×720. |
 
 **Why this order (2026-11-23):**
 - **T1 first:** two tests fail on `main`, so every PR's CI is red until it merges.
@@ -217,14 +223,14 @@ handoff of the row above it first."*
   only adds TV screens. The NHL phases are independent of the TV phases, so if you'd rather do 11 first, swap them.
 - **Reviews last (D34, 2026-11-23):** Phases 5 and 12 wait until the app is live in the Amazon Appstore and you have a
   Fire Stick; you test the store build, not a sideloaded one. **Phase 8** (the dashboard link) waits for Phase 5, because
-  it's how partners find the app. **13** needs Amazon's approval; **14** needs a Vega stick.
+  it's how partners find the app. **13** needs Amazon's approval; **14.1** waits on Andrew's upload; **14.2** needs a Vega stick (D43).
 - **T4** (the intermittent test) can run any time; it's listed after N3 only because N3 is already marked Next.
 - **T4.1 before T4.2:** T4.1 makes PR #51 mergeable with a test that actually guards the fix; T4.2 changes behavior, so it
   gets its own PR from `main` and isn't mixed into a test-only fix.
 - **CR1 right after T4.1 (D37):** it reviews live auth, migrations and points code, which matter more than T4.2's admin
   fix. Reviews are read-only, so they don't block or wait on any branch. CR2 and CR3 follow in falling order of risk.
   Any remedial phase a review proposes is inserted right after that review's row, marked "awaiting Andrew's OK".
-- **R1 and R2** run only when you say go.
+- **R1 and R2b** run only when you say go. R2a ran 2026-12-10 (D44).
 
 ## Cost estimates
 
@@ -234,7 +240,7 @@ counter or the Vercel usage page; see memory note `reference_vercel_observabilit
 | Item | Estimate | Notes |
 |---|---|---|
 | Amazon developer account and listing | $0 | Already have the account. Free app, no fees. |
-| Vega test stick (Phase 14) | ~$30–40 once | Fire TV Stick 4K Select or another stick that says Vega OS. |
+| Vega test stick (Phase 14) | ~$30–40 once | Fire TV Stick HD (2026), about $35, or another stick that says Vega OS. |
 | A TV left on the idle screen | ~4,300 state requests/day (one per 20 s, `IDLE_POLL_MS`) → ~130k/month per TV | **The same as Silk today; the app changes nothing per TV.** About 10–20 KB each → ~1.3–2.6 GB/month per TV. Vercel Pro includes 1M invocations and 1 TB transfer per month. Roughly 10 always-on TVs ≈ +$0–1/month; 100 ≈ ~$5–10/month. |
 | A TV during Live Trivia / Category Blitz | 1 request/s during questions and rounds (existing) | Unchanged. |
 | Connecting a TV | ≤ 200 tiny requests (one per 3 s, only while the Connect screen shows, 10-minute cap) + 1 short-lived table row | Once per TV. Negligible. |
@@ -268,9 +274,10 @@ this file's **Status** line.
   - The column is `venues.display_code`. The old `tv_pairing_codes` table was dropped on 2026-11-14.
 - **Screen state:**
   - `lib/venueScreen.ts`: `getVenueScreenState` → `selectVenueScreenState`.
-  - Modes: `live-trivia`, `live-trivia-pregame`, `category-blitz`, `squares`, `bracket`, `idle` (with
-    `nextLiveTrivia` and `sponsorSlots`).
-  - Precedence: Live Trivia > pregame > Category Blitz > Squares > Bracket > idle.
+  - Modes: `live-trivia`, `live-trivia-pregame`, `crowd-sourced`, `category-blitz`, `catchphrase`, `squares`,
+    `bracket`, `idle` (with `nextLiveTrivia` and `sponsorSlots`).
+  - Precedence (2026-12-13, `docs/crowd-sourced-tv-display-plan.md` Phase 0): Live Trivia > pre-game's last 15 min >
+    Crowd Sourced > Category Blitz > Catchphrase > pre-game 60→15 min > Squares > Bracket > idle.
 - **Polling:** `lib/venueScreenTiming.ts` `getVenueScreenPollIntervalMs`.
   - 1 s during a question, reveal or round; otherwise 4 s.
   - Squares 15 s, bracket 30 s, idle 20 s.
@@ -657,10 +664,32 @@ handoff and in `docs/tv-display-physical-device-checklist.md`, and lists fixes a
 4. Confirm on the day that a Vega build can be added to the existing listing, and write the exact console steps for
    Phase 14.
 
-### Phase 14 — Vega test + submit (Andrew + agent, Sonnet 5.5 / medium)
+**Outcome (2026-11-29):** code, tests and docs done. The SDK install was refused by the session's permission check, so
+both moved to Phase 13.1 (done 2026-11-30). Corrections to the planner's notes above: the SDK is now 2.0
+(React Native 0.83, `npm run build:debug` is our `scripts/build.sh`); `allowSystemKeyEvents` stays **off** (with it on the
+WebView swallows Back); the website needs no change (the bridge is injected with the venue already inside); and
+**there is no keep-awake API (D42)**. Step 4 is confirmed: the console steps are under "Andrew's steps → Phase 14".
 
-The agent installs onto Andrew's Vega stick with the Vega tools and runs the Phase 5 checklist. Andrew then adds the
-`.vpkg` to the listing using the steps in the Phase 13 handoff.
+### Phase 13.1 — Vega SDK, `.vpkg`, Virtual Device (Agent, Opus 5.5 / high) — Done 2026-11-30 (`_PHASE_13.1_HANDOFF.md`)
+
+1. Install the SDK as in `native-tv-vega/README.md`. Read the installer before running it. It edits shell profiles, offers
+   a VS Code extension and turns on telemetry; ask Andrew which of those he wants.
+2. `native-tv-vega/scripts/build.sh Debug`. Then `vega exec vpt validate` on the manifest, and fix what the build adds.
+3. Run it on the Virtual Device and go through the list in `docs/fire-tv-app-plan_PHASE_13_HANDOFF.md` §6, "Unverified".
+   Leave it on screen for 60+ minutes and watch for the screensaver and for the self-stop one developer saw at about 33
+   minutes.
+4. Build Release; check `vpt info` shows `com.hightopchallenge.tv`, 1.0.0, build 1. Keep a copy in
+   `~/Library/Application Support/Hightop Challenge/releases/fire-tv/hightop-challenge-tv-vega-1.0.0-b1.vpkg`.
+
+### Phase 14.1 — Submit the Vega build (Andrew; prepared by an agent, Opus 5.5 / high)
+
+Andrew uploads the saved `.vpkg` with "Andrew's steps → Phase 14.1". The reviewer notes are in
+`docs/fire-tv-store/listing.md` ("Vega OS release"). No stick test first (D43).
+
+### Phase 14.2 — Test the Vega store build (Andrew + agent, Sonnet 5.5 / medium)
+
+Andrew installs the app from the Appstore on a Vega stick and runs the Phase 5 checklist plus one whole evening untouched.
+If logs are needed, the agent turns on developer mode and reads them (`docs/fire-tv-app-plan_PHASE_14.1_HANDOFF.md` §8).
 
 ### Phase 15 — Close-out (Agent, Haiku 5.5 / low)
 
@@ -1609,11 +1638,40 @@ On a day with live games:
 7. Start a Live Trivia game. It must take over the screen right away.
 8. Tell the agent what you saw. Photos of the TV help.
 
-### Phase 14: Vega stick
+### Phase 14.1: submit the Vega app (about 10 minutes)
 
-1. Buy a Fire TV stick that says **Vega OS** (e.g. Fire TV Stick 4K Select), about $30–40. Set it up with your Amazon
-   account.
-2. Turn on developer mode the same way as in Phase 5, steps 1–2. Vega menus may differ slightly; the agent will
-   guide you.
-3. Run the same tests as in Phase 5, step 6.
-4. Add the Vega build to the store listing by following the steps in the Phase 13 handoff.
+1. Amazon Developer Console → **Hightop Challenge TV** → **Release Tracks** → **Vega OS** track → **Create a release**.
+2. Drop in `hightop-challenge-tv-vega-1.0.0-b1.vpkg` (a copy is in **Downloads**). It must show package name
+   `com.hightopchallenge.tv`.
+3. **Edit supported devices** → **Amazon Fire TV** tab → **Amazon Vega TV**: tick every stick listed.
+4. Leave the release date blank. If DRM is asked, choose **No**. If release notes are asked, paste: `First release for Vega OS.`
+5. Testing instructions: paste the block under "Vega OS release" in `docs/fire-tv-store/listing.md`.
+6. Answer the export compliance question, then **Submit for review**. Don't touch the Fire OS track.
+7. Tell the agent the release ID and, later, Amazon's answer. If the console refuses the package, send its message.
+
+### Phase 14.2: test the store build
+
+1. Get a Fire TV stick that says **Vega OS** (e.g. Fire TV Stick HD 2026, about $35). Settings → My Fire TV → About must
+   show OS 2.x.
+2. Install **Hightop Challenge TV** from the Appstore on the stick and run Phase 5, step 6.
+3. Leave the display on for a full evening (3 hours or more) without touching the remote. Note the time if the screensaver
+   starts or the app closes, and tell the agent.
+
+## Standing rules (moved from CLAUDE.md, 2026-11-03)
+
+Added at Phase 15 close-out, 2026-12-10.
+
+- The TV app (Fire OS `native-tv/`, Vega) is a shell; every screen lives on the website.
+- `lib/tvApp.ts` is the only reader of the `HightopChallengeTV/` user-agent token. The TV app never sends
+  `HightopChallengeApp/` (the phone app's token).
+- The WebView loads only site hosts.
+- A connection (QR or display code) grants a venue id only.
+- Pairing rows (`tv_device_pairings`) are short-lived and need no cron.
+- Sports screens add no crons or provider calls.
+- Every TV screen says "Hightop Challenge" in full.
+- The ticker is only on the idle carousel, never on Live Trivia or Category Blitz.
+- One QR per screen, the "Get the app" QR, in one fixed place; never on questions, reveals or the Connect screen.
+- Game ranking lives only in `lib/tvSportsRelevance.ts`.
+- Squares and Bracket stay off every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until Andrew says go
+  (R2b). Category Blitz has its own switch (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`) and is on (D44); the TV only peeks
+  at it. Catchphrase has its own switch and is on (`docs/catchphrase-plan.md` D9).

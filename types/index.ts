@@ -1,4 +1,6 @@
 import type { BusinessType } from "@/lib/partnerBusinessType";
+import type { CatchphraseLayout } from "@/lib/catchphraseNormalize";
+import type { CatchphrasePhase } from "@/lib/catchphraseClock";
 
 export type AdSlot =
   | "header"
@@ -188,7 +190,8 @@ export type ChallengeGameType =
   | "nfl-pickem"
   | "squares"
   | "bracket"
-  | "crowd-sourced";
+  | "crowd-sourced"
+  | "catchphrase";
 export type ChallengeStatus =
   | "pending"
   | "accepted"
@@ -910,3 +913,106 @@ export interface BillingInvoice {
   status: 'paid' | 'failed' | 'pending';
   chargedAt: string;
 }
+
+// ── Catchphrase (docs/catchphrase-plan.md) ────────────────────────────────────
+// Everything a phone or TV receives. Built ONLY by lib/catchphrasePublic.ts, which emits a letter only once the server
+// clock has made it due and the phrase only once the puzzle is over.
+
+export type { CatchphraseLayout, CatchphrasePhase };
+
+/** One letter on the board: its 0-based position among the phrase's letters (CatchphraseLayout cell `i`). */
+export type CatchphraseRevealedLetter = { position: number; letter: string };
+
+export type CatchphraseWinnerPublic = {
+  /** The winner's username; null if the player has since deleted their account. */
+  name: string | null;
+  /** The viewer won it (false on the TV and in broadcasts). */
+  isMe: boolean;
+  /** Points paid (after any Prize multiplier), or the base points while payment is in flight. */
+  points: number;
+  hiddenAtSolve: number;
+};
+
+export type CatchphrasePuzzlePublic = {
+  id: string;
+  /** 1 … puzzlesPerMatch. */
+  index: number;
+  category: string;
+  layout: CatchphraseLayout;
+  letterCount: number;
+  startedAtMs: number;
+  /** When it ends unsolved: the moment the last letter appears. */
+  endsAtMs: number;
+  revealIntervalMs: number;
+  status: "open" | "solved" | "unsolved";
+  /** How many letters `revealed` holds. Never goes down for one puzzle; a lower step from a broadcast is stale. */
+  step: number;
+  /** Every letter shown so far (the full list, not a delta). All letters once the puzzle is over. */
+  revealed: CatchphraseRevealedLetter[];
+  /** Letters the clock had revealed when the puzzle closed (null while open). */
+  cluesAtClose: number | null;
+  /** The answer as written; null while the puzzle is open. */
+  phrase: string | null;
+  closedAtMs: number | null;
+  winner: CatchphraseWinnerPublic | null;
+};
+
+export type CatchphraseStanding = {
+  name: string | null;
+  solves: number;
+  points: number;
+  /** The viewer's own row (always false on the TV and in broadcasts). */
+  isMe: boolean;
+};
+
+export type CatchphraseViewer = {
+  /** Guessed wrong on the current puzzle: out until the next one (D3). */
+  eliminated: boolean;
+  /** Solved the current puzzle. */
+  solved: boolean;
+  /** Points won so far in this match. */
+  matchPoints: number;
+};
+
+export type CatchphrasePublicState = {
+  phase: CatchphrasePhase;
+  /** The next moment the room changes on the clock (a reveal, a card's end, the standings' end); null when idle. */
+  phaseEndsAtMs: number | null;
+  /** Something is showing (a puzzle, a card or standings): venue home's "LIVE" badge. */
+  live: boolean;
+  matchId: string | null;
+  puzzlesPerMatch: number;
+  /** The match's latest puzzle; null when idle. */
+  puzzle: CatchphrasePuzzlePublic | null;
+  /** This match so far, best first (top 10). Empty when idle. */
+  standings: CatchphraseStanding[];
+  /** Null for a reader with no player (the TV, a peek without a user). */
+  viewer: CatchphraseViewer | null;
+  realtimeChannel: string;
+  /** The server's clock (ms epoch) as the reply leaves, for the phone's clock offset. */
+  serverNowMs: number;
+  /** The database's clock when this was read. Orders replies. */
+  snapshotAtMs: number;
+};
+
+export type CatchphraseGuessOutcome =
+  | "solved"
+  | "wrong"
+  | "eliminated"
+  | "already_solved"
+  | "closed"
+  | "not_started"
+  | "invalid"
+  | "not_found"
+  | "stale";
+
+export type CatchphraseGuessResult = {
+  outcome: CatchphraseGuessOutcome;
+  /** solved: points won. */
+  points?: number;
+  /** solved: letters still hidden at the solve. */
+  hiddenAtSolve?: number;
+  /** already_solved: who got it (null if since deleted). */
+  winnerName?: string | null;
+  state: CatchphrasePublicState;
+};

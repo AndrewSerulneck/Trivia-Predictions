@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { stageScale, useFxAt, useFxMoment } from "@/components/venue-screen/fx/useFx";
+import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
 
 /* ------------------------------------------------------------------ *
@@ -33,7 +34,7 @@ import { SCREEN_COLORS, SCREEN_EASE as EASE } from "@/lib/venueScreenBrand";
  * safe "subscription" pattern already used throughout this codebase.
  * ------------------------------------------------------------------ */
 
-export type GameLabel = "Live Trivia" | "Category Blitz";
+export type GameLabel = "Live Trivia" | "Category Blitz" | typeof CATCHPHRASE_NAME;
 
 export type TvGoLiveTakeoverProps = {
   gameLabel: GameLabel;
@@ -49,11 +50,13 @@ const TOTAL = 1.85; // seconds, end to end
 const SPARKS: Record<GameLabel, readonly string[]> = {
   "Live Trivia": ["#67e8f9", "#22d3ee", "#a5b4fc", "#fde68a"],
   "Category Blitz": ["#f0abfc", "#e879f9", "#c4b5fd", "#fde68a"],
+  [CATCHPHRASE_NAME]: ["#fcd34d", "#fbbf24", "#a5b4fc", "#fde68a"],
 };
 
 const RAMPS: Record<GameLabel, [string, string, string]> = {
   "Live Trivia": [SCREEN_COLORS.cyan500, SCREEN_COLORS.blue600, SCREEN_COLORS.violet600],
   "Category Blitz": [SCREEN_COLORS.fuchsia400, SCREEN_COLORS.violet500, SCREEN_COLORS.violet600],
+  [CATCHPHRASE_NAME]: [SCREEN_COLORS.amber500, SCREEN_COLORS.violet500, SCREEN_COLORS.violet600],
 };
 
 export function TvGoLiveTakeover({ gameLabel, venueName, onComplete, momentKey }: TvGoLiveTakeoverProps) {

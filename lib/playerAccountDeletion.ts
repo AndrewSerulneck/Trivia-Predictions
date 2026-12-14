@@ -6,6 +6,9 @@ import { authUserIsUnreferenced } from "@/lib/signupSweep";
 // Player self-serve account deletion — native app store plan Phase 1b
 // (docs/native-app-store-plan.md; Apple 5.1.1(v), Google Play).
 //
+// Also the admin Players page Delete (deletePlayerAccountByAccount, RPC delete_player_account_by_account,
+// migration 20261211231914): the same two steps, starting from an account id.
+//
 // Two steps, in this order:
 //   1. The `delete_player_account` RPC (migration 20261008044524) deletes every row of the
 //      player's account in ONE transaction: all-or-nothing. Winner rows keep their slot with the
@@ -64,19 +67,21 @@ const deleteAnonymousAuthUser = async (authId: string): Promise<boolean> => {
   return true;
 };
 
-export const deletePlayerAccount = async (userId: string): Promise<PlayerAccountDeletionResult> => {
+type DeletionRpc = { fn: "delete_player_account"; arg: "p_user_id" } | { fn: "delete_player_account_by_account"; arg: "p_account_id" };
+
+const runAccountDeletion = async (rpc: DeletionRpc, rawId: string): Promise<PlayerAccountDeletionResult> => {
   if (!supabaseAdmin) return { ok: false, error: "unconfigured" };
-  const id = userId.trim();
+  const id = rawId.trim();
   if (!UUID_PATTERN.test(id)) return { ok: false, error: "invalid-user-id" };
 
-  const { data, error } = await supabaseAdmin.rpc("delete_player_account", { p_user_id: id });
+  const { data, error } = await supabaseAdmin.rpc(rpc.fn, { [rpc.arg]: id });
   if (error) {
     // Deploy skew: the app shipped before the migration was applied. Nothing was deleted.
     const missing =
       error.code === "PGRST202" ||
-      (/delete_player_account/i.test(error.message) && /not find|does not exist/i.test(error.message));
+      (new RegExp(rpc.fn, "i").test(error.message) && /not find|does not exist/i.test(error.message));
     if (missing) {
-      console.error("[AccountDelete] rpc-missing");
+      console.error("[AccountDelete] rpc-missing", { fn: rpc.fn });
       return { ok: false, error: "rpc-missing" };
     }
     console.error("[AccountDelete] rpc-failed", { code: error.code, message: error.message });
@@ -101,9 +106,21 @@ export const deletePlayerAccount = async (userId: string): Promise<PlayerAccount
   const authUsersKept = authIds.length - authUsersDeleted;
 
   console.info("[AccountDelete] deleted", {
+    fn: rpc.fn,
     usersDeleted: typeof payload.users_deleted === "number" ? payload.users_deleted : null,
     authUsersDeleted,
     authUsersKept,
   });
   return { ok: true, outcome: "deleted", authUsersDeleted, authUsersKept };
 };
+
+/** A player deleting their own account (POST /api/account/delete), by venue profile id. */
+export const deletePlayerAccount = (userId: string): Promise<PlayerAccountDeletionResult> =>
+  runAccountDeletion({ fn: "delete_player_account", arg: "p_user_id" }, userId);
+
+/**
+ * The admin Players page Delete, by account id (migration 20261211231914; admin-simplification CR-A.3). Same cleanup:
+ * an account with a venue profile goes through delete_player_account; a bare account is cleaned up on its own.
+ */
+export const deletePlayerAccountByAccount = (accountId: string): Promise<PlayerAccountDeletionResult> =>
+  runAccountDeletion({ fn: "delete_player_account_by_account", arg: "p_account_id" }, accountId);

@@ -1,9 +1,9 @@
-// Try demo for the Hightop Challenge TV app (docs/fire-tv-app-plan.md Phase 3, D21, D23).
+// Try demo for the Hightop Challenge TV app (docs/fire-tv-app-plan.md Phase 3, D21, D23, D44).
 //
 // Fake states for a fake venue, so Amazon's reviewers (and anyone without a venue) can see the TV screens. No
 // database, no real venue, no request: /tv-app/demo hands these to VenueScreenClient with `poll={false}`.
-// Launch content only (D21): the five idle carousel slides (Phase 11) and Live Trivia; reserved phase R2 adds
-// Category Blitz, Squares and Bracket. Each screen stays 15 s (D23).
+// What TVs show (D21, D44): the five idle carousel slides (Phase 11), Live Trivia and Category Blitz (R2a); reserved
+// phase R2b adds Squares and Bracket. Each screen stays 15 s (D23).
 
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
@@ -47,6 +47,23 @@ const liveTrivia = (nowMs: number, live: Partial<LiveTrivia> & Pick<LiveTrivia, 
     ...live,
   },
   categoryBlitz: null,
+  idle: null,
+  updatedAt: nowMs,
+});
+
+const categoryBlitz = (nowMs: number, results: boolean): VenueScreenState => ({
+  ok: true,
+  mode: "category-blitz",
+  venue: TV_DEMO_VENUE,
+  liveTrivia: null,
+  categoryBlitz: {
+    phase: results ? "results" : "round",
+    roundId: "demo:category-blitz",
+    letter: "B",
+    categories: ["A dog breed", "A fruit", "A breakfast food", "A type of bread", "An insect", "A dessert"],
+    secondsRemaining: results ? 118 : 45,
+    leaderboard: results ? LEADERBOARD.map((entry, i) => ({ ...entry, points: 9 - i * 2 })) : null,
+  },
   idle: null,
   updatedAt: nowMs,
 });
@@ -151,6 +168,8 @@ export const TV_DEMO_STEPS: ReadonlyArray<DemoStep> = [
         leaderboard: LEADERBOARD,
       }),
   },
+  { id: "blitz-round", build: (nowMs) => categoryBlitz(nowMs, false) },
+  { id: "blitz-results", build: (nowMs) => categoryBlitz(nowMs, true) },
 ];
 
 /** Step index after moving `delta` steps, wrapping around. */

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Narrow phone check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1685px; height: 720px; box-sizing: border-box; padding: 40px; background: #120510; color: #FFF8E7; font-family: Nunito, system-ui, sans-serif; display: flex; gap: 40px">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 14px; width: 289px">
+<span style="font-size: 20px; font-weight: 900">{{f.label}}</span>
+<div style="width: 289px; height: 568px; border-radius: 22px; overflow: hidden">
+<dc-import name="Main" look="wine" screen="{{ f.screen }}" loop="{{ f.loop }}" w="{{ pw }}" h="{{ ph }}" hint-size="289px,568px"></dc-import>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1685,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      pw: 289, ph: 568,
+      frames: [
+        { screen: 'welcome', label: 'Welcome', loop: false },
+        { screen: 'question', label: 'A question', loop: false },
+        { screen: 'rare', label: 'Rare answer', loop: true },
+        { screen: 'end50', label: 'After 10', loop: false },
+        { screen: 'error', label: 'Couldn’t save', loop: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

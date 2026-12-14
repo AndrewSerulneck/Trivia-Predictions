@@ -4,7 +4,7 @@ Use this test to generate categories for Category Blitz. **Every category must p
 
 ## Why two gates
 
-Category Blitz is **letter-first**: each round picks **one usable letter**, then draws **12 categories at random** from that letter's vetted pool, and applies the letter to all 12 at once. The letter pool is 18 letters: **A B C D E F G H I L M N O P R S T W** (Q, U, V, X, Y, Z, J, K are excluded as too hard — see `LETTERS` in `lib/categoryBlitz.ts`).
+Category Blitz is **letter-first**: each round picks **one usable letter**, then draws **6 categories at random** from that letter's vetted pool (a letter needs ≥ 12 vetted categories to be usable), and applies the letter to all 6 at once. The letter pool is 18 letters: **A B C D E F G H I L M N O P R S T W** (Q, U, V, X, Y, Z, J, K are excluded as too hard — see `LETTERS` in `lib/categoryBlitz.ts`).
 
 A category only enters a letter's pool if it has an **abundance** of common answers for that letter (≥3), so a category never appears on a board for a letter where it's a dead end (e.g. "A US state" never appears under B, which has none, or P, which has only Pennsylvania).
 

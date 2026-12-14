@@ -23,7 +23,11 @@ const mocks = vi.hoisted(() => ({
   findOpenPr: vi.fn(),
   prState: vi.fn(),
   findClaimPrs: vi.fn(),
+  /** Phase 13: rulings to fold, and what Publish marked. */
+  foldRead: vi.fn(),
+  foldMark: vi.fn(),
 }));
+vi.mock("@/lib/liveTriviaVerdicts", () => ({ readFoldableVerdicts: mocks.foldRead, markFoldOutcomes: mocks.foldMark }));
 vi.mock("@/lib/adminAuth", () => ({ requireAdminAuth: mocks.auth }));
 vi.mock("@/lib/liveTriviaGithub", () => ({
   LiveGithubError: class extends Error { code = "github"; },
@@ -101,6 +105,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 import { GET, POST } from "@/app/api/admin/trivia/live-review/route";
 import { resetLivePrCheckThrottle } from "@/lib/liveTriviaReview";
+import { liveVerdictKeyHash } from "@/lib/liveTriviaGradingLadder";
 
 const DIR = "data/live-trivia/categories";
 const id = (n: number) => `85000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -128,6 +133,8 @@ beforeEach(() => {
   mocks.findOpenPr.mockResolvedValue(null);
   mocks.prState.mockResolvedValue("open");
   mocks.findClaimPrs.mockResolvedValue(new Map());
+  mocks.foldRead.mockResolvedValue([]);
+  mocks.foldMark.mockResolvedValue(0);
   resetLivePrCheckThrottle();
 });
 
@@ -166,6 +173,19 @@ describe("Live review route", () => {
     expect((await post({ action: "keep", id: "nope" })).status).toBe(400);
     mocks.rows[2].status = "published";
     expect((await post({ action: "undo", id: id(3) })).status).toBe(409);
+  });
+
+  it("admin-simplification Phase 8: keeps or rejects selected candidates in one update, only waiting ones", async () => {
+    const body = await (await post({ action: "keep", ids: [id(1), id(3)] })).json();
+    expect(body).toMatchObject({ ok: true, decidedIds: [id(1)] });
+    expect(mocks.rows[0].status).toBe("keep");
+    expect(mocks.updates.at(-1)?.filters).toContainEqual(["status", ["pending_review"]]);
+    expect(mocks.updates.at(-1)?.filters).toContainEqual(["game", "live"]);
+    expect(await (await post({ action: "reject", ids: [id(2)] })).json()).toMatchObject({ decidedIds: [id(2)] });
+    expect(mocks.rows[1].status).toBe("reject");
+    expect((await post({ action: "keep", ids: [] })).status).toBe(400);
+    expect((await post({ action: "keep", ids: ["nope"] })).status).toBe(400);
+    expect((await post({ action: "reject", ids: Array.from({ length: 201 }, (_, n) => id(n + 10)) })).status).toBe(400);
   });
 
   it("Phase 7g (R2 #20.9): Undo says why it didn't apply", async () => {
@@ -282,6 +302,35 @@ describe("Publish", () => {
     expect(mocks.updates).toEqual([]); // no per-row updates any more
     expect(mocks.upserts[0].table).toBe("question_tags");
     expect(mocks.upserts[0].rows[0]).toMatchObject({ game: "live", category: "Music", area_id: "area-rock", era: "1970s", tagged_by: "writer:live-publish" });
+  });
+
+  it("Phase 13: a ruling two checks agreed on rides in the Publish PR and is marked folded once it merges", async () => {
+    mocks.rows[1].status = "keep";
+    githubReady(true);
+    const geo = JSON.parse(readFileSync(`${DIR}/geography.v1.json`, "utf8"));
+    expect(geo.questions[0]).toMatchObject({ slug: "largest-country-by-area", answer: "Russia" });
+    const fold = { questionSlug: "largest-country-by-area", keyHash: liveVerdictKeyHash(geo.questions[0].question, "Russia"),
+      normalizedAnswer: "rossiya", promptVersion: 2, verdict: "correct", source: "ai", secondCheck: "agree", fold: null };
+    mocks.foldRead.mockResolvedValue([fold]);
+    const body = await (await post({ action: "publish" })).json();
+    expect(body).toMatchObject({ ok: true, merged: true, published: 2 });
+    const [, changes, summary] = mocks.openPr.mock.calls[0] as [string, { path: string; content: string; added: number }[], string];
+    expect(changes.map((c) => [c.path, c.added])).toEqual([[`${DIR}/music.v1.json`, 2], [`${DIR}/geography.v1.json`, 0]]);
+    geo.questions[0].acceptableAnswers = [...(geo.questions[0].acceptableAnswers ?? []), "rossiya"];
+    expect(JSON.parse(changes[1].content)).toEqual(geo);
+    expect(summary).toContain("Adds 1 accepted answer two checks agreed on.");
+    expect(mocks.foldMark).toHaveBeenCalledWith([{ row: fold, result: "added" }], true);
+  });
+
+  it("Phase 13: a fold that can't be read never stops the Publish", async () => {
+    mocks.rows[1].status = "keep";
+    githubReady(true);
+    mocks.foldRead.mockRejectedValue(new Error("down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const body = await (await post({ action: "publish" })).json();
+    warn.mockRestore();
+    expect(body).toMatchObject({ ok: true, merged: true, published: 2, files: [`${DIR}/music.v1.json`] });
+    expect(mocks.foldMark).not.toHaveBeenCalled();
   });
 
   describe("slugs used by trivia_questions (4c.9 #2)", () => {

@@ -252,7 +252,10 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
     (payload) => {
       const message = payload as GameBroadcast;
       const before = current.current;
-      if (done.current || !(message?.view?.version > before.view.version)) return;
+      if (done.current || typeof message?.view?.version !== "number") return;
+      // It got here, so this phone is connected, whatever an earlier request did.
+      setOffline(false);
+      if (message.view.version <= before.view.version) return;
       setClock(clockFromMessage(clock.current, message.serverNowMs, Date.now()));
       const seated = message.view.seats.some((s) => s.id === seatId);
       show({ ...before, ...message, me: seated ? before.me : null });

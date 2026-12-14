@@ -86,6 +86,46 @@ describe("a crude word spelled with digits", () => {
   });
 });
 
+describe("the word list, dodged (CR1.3, F8)", () => {
+  it.each([
+    "n i g g e r", "n.i.g.g.e.r", "c.u.n.t", "c u n t", "f@g", "f@ggot", "$lut", "c*nt", "sl*t", "cu nt", "nig ger",
+    "niggеr" /* Cyrillic е */, "сunt" /* Cyrillic с */, "ϲunt" /* Greek lunate sigma */, "ｎｉｇｇｅｒ", "ni99er", "n!gger", "n|gger",
+    "sluttt", "niggggger", "cuuunt", "fagg0t", "ret@rd", "wh0re", "cocksucker", "motherfucker", "motherfuckers", "dickhead",
+    "dickheads", "penises", "negroes", "molested", "masturbated", "anuses", "dildoes", "jizzed", "orgasmed", "whored", "a d!ck pic", "the c o c k",
+  ])("blocks %s", (text) => expect(checkContent(text)).toBe("blocked"));
+
+  it.each([
+    "7 11", "7-11", "3d", "3d glasses", "a b c", "u s a", "h&m", "grapes", "cocktail", "Scunthorpe", "hello!", "$5", "AT&T", "p!nk",
+    "ke$ha", "yahoo!", "e.t.", "assassin", "analysis", "shih tzu", "Shhh", "zzz", "hot dog", "b52 shots", "4th drink", "20 dollars",
+    "mp3 player", "t17", "Grapes!!!", "spices", "spiced", "a cocked hat", "Hancock", "Dickens", "I.B.M.", "Mississippi", "Tennessee", "coffee", "balloon", "bookkeeper", "go home",
+  ])("leaves %s alone", (text) => expect(checkContent(text)).not.toBe("blocked"));
+
+  it("still blocks Dick's", () => expect(checkContent("Dick's")).toBe("blocked"));
+});
+
+describe("a made-up answer id (CR1.3, F7)", () => {
+  const odd = (...ids: string[]): Judging => ({
+    ...judging(...ids.map(() => "x")),
+    submissions: ids.map((id, i) => ({ id, seatId: `seat${i}`, team: "regulars", text: i === 0 ? "nonsense words" : "car keys", receivedAt: i })),
+  });
+
+  it("can't take the other answers' verdicts with it", async () => {
+    const { deps } = rig({ outcome: says({ kind: "match", answerId: "a2" }) });
+    const verdicts = await judgeSubmissions(BOARD, odd("__proto__", "constructor", "toString"), deps);
+    expect(Object.keys(verdicts).sort()).toEqual(["__proto__", "constructor", "toString"]);
+    expect(Object.getPrototypeOf(verdicts)).toBe(Object.prototype);
+    expect(Object.hasOwn(verdicts, "__proto__")).toBe(true);
+    expect(verdicts.__proto__).toEqual({ kind: "match", answerId: "a2" });
+    expect(verdicts.constructor).toEqual({ kind: "match", answerId: "a1" });
+  });
+
+  it("nor from the crash fallback", () => {
+    const verdicts = localVerdicts(BOARD, odd("__proto__", "x1"));
+    expect(Object.hasOwn(verdicts, "__proto__")).toBe(true);
+    expect(verdicts.x1).toEqual({ kind: "match", answerId: "a1" });
+  });
+});
+
 describe("a typing slip", () => {
   const matches = (listed: string, typed: string): boolean => localVerdict(board([listed, "Xylophone"]), typed).kind === "match";
 

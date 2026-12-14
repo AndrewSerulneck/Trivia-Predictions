@@ -124,7 +124,7 @@ const awakeBlitz = (nowMs: number) => ({
 
 const select = (nowMs: number, liveTrivia = inactiveLive(), categoryBlitz: VenueScreenSelectionInput["categoryBlitz"] = noBlitz) =>
   selectVenueScreenState({ venue, liveTrivia, categoryBlitz, updatedAt: nowMs });
-// Category Blitz, Squares and March Madness back on (reserved phase R2), to check their precedence now.
+// Squares and March Madness on as well (reserved phase R2b), to check their precedence now.
 const selectWithReserved = (
   nowMs: number,
   categoryBlitz: VenueScreenSelectionInput["categoryBlitz"] = noBlitz,
@@ -183,18 +183,34 @@ describe("Live Trivia pre-game window", () => {
   });
 });
 
-describe("display precedence, launch content (D21: Category Blitz, Squares and Bracket off)", () => {
-  it("never shows Category Blitz, even while someone plays and no Live Trivia is near", () => {
+describe("display precedence today (D44: Category Blitz on; D21: Squares and Bracket off)", () => {
+  it("shows Category Blitz while someone plays and no Live Trivia is near", () => {
     const now = startMs - LIVE_TRIVIA_PREGAME_LEAD_MS - 60_000;
-    expect(select(now, inactiveLive(), awakeBlitz(now)).mode).toBe("idle");
-    expect(select(now, inactiveLive(null), awakeBlitz(now)).mode).toBe("idle");
+    expect(select(now, inactiveLive(), awakeBlitz(now)).mode).toBe("category-blitz");
+    expect(select(now, inactiveLive(null), awakeBlitz(now)).mode).toBe("category-blitz");
   });
 
-  it("pre-game holds the whole hour over a Category Blitz round", () => {
-    for (const minutesOut of [59, 30, 16, 5]) {
+  it("a round in play keeps the screen 60 → 15 minutes out; the last 15 minutes are pre-game (D14)", () => {
+    for (const minutesOut of [59, 30, 16]) {
+      const now = startMs - minutesOut * 60_000;
+      expect(select(now, inactiveLive(), awakeBlitz(now)).mode).toBe("category-blitz");
+    }
+    for (const minutesOut of [15, 5]) {
       const now = startMs - minutesOut * 60_000;
       expect(select(now, inactiveLive(), awakeBlitz(now)).mode).toBe("live-trivia-pregame");
     }
+  });
+
+  it("switched off, it never shows Category Blitz", () => {
+    const now = startMs - LIVE_TRIVIA_PREGAME_LEAD_MS - 60_000;
+    const state = selectVenueScreenState({
+      venue,
+      liveTrivia: inactiveLive(),
+      categoryBlitz: awakeBlitz(now),
+      categoryBlitzEnabled: false,
+      updatedAt: now,
+    });
+    expect(state.mode).toBe("idle");
   });
 
   it("ignores Squares and March Madness on the idle screen", () => {
@@ -208,14 +224,14 @@ describe("display precedence, launch content (D21: Category Blitz, Squares and B
     expect(state.mode).toBe("idle");
   });
 
-  it("never offers Category Blitz on the idle screen; idle carries the carousel data", () => {
+  it("idle carries the carousel data, with no Category Blitz slide", () => {
     const state = select(startMs - 2 * 60 * 60_000);
     expect(state.mode).toBe("idle");
     expect(Object.keys(state.idle ?? {})).toEqual(["nextLiveTrivia", "sponsorSlots", "pickEm", "allTimeLeaderboard", "prizes"]);
   });
 });
 
-describe("display precedence with the reserved games on (R2)", () => {
+describe("display precedence with Squares and Bracket on too (R2b)", () => {
   it("60 → 15 minutes out, a Category Blitz round in play keeps the screen (D14)", () => {
     for (const minutesOut of [59, 30, 16]) {
       const now = startMs - minutesOut * 60_000;

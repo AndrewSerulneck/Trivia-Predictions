@@ -5,6 +5,7 @@ const config = [
     ignores: [
       'design-system/**',
       'native/**',
+      'native-tv-vega/**',
       'tmp/**',
       '.claude/worktrees/**',
     ],

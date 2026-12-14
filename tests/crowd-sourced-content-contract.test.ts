@@ -12,14 +12,17 @@ const files = (dir: string): string[] =>
     : [];
 
 describe("hidden answers stay on the server", () => {
+  const code = ["app", "components", "lib", "types", "proxy.ts"]
+    .flatMap((root) => (root.endsWith(".ts") ? [root] : files(root)))
+    .filter((f) => /\.(tsx?|jsx?|cjs|mjs)$/.test(f));
+  // An import, require, dynamic import or file read: any quoted path into the folder. Comments don't quote it.
+  const paths = (f: string): string[] => [...readFileSync(f, "utf8").matchAll(/["'`]([^"'`\n]*data\/crowd-sourced\/[^"'`\n]*)["'`]/g)].map((m) => m[1]);
+
   it("nothing the app ships imports the sheet or boards.json", () => {
-    const code = ["app", "components", "lib", "types", "proxy.ts"]
-      .flatMap((root) => (root.endsWith(".ts") ? [root] : files(root)))
-      .filter((f) => /\.(tsx?|jsx?|cjs|mjs)$/.test(f));
     expect(code.length).toBeGreaterThan(100);
-    // An import, require, dynamic import or file read: any quoted path into the folder. Comments don't quote it.
-    const importers = code.filter((f) => /["'`][^"'`\n]*data\/crowd-sourced\/[^"'`\n]*["'`]/.test(readFileSync(f, "utf8")));
-    expect(importers).toEqual([]);
+    // The survey's questions come from the database since D110 (docs/crowd-survey-question-admin-plan.md), not a file.
+    expect(code.filter((f) => paths(f).length)).toEqual([]);
+    expect(existsSync("data/crowd-sourced/survey-questions.json")).toBe(false);
   });
 });
 

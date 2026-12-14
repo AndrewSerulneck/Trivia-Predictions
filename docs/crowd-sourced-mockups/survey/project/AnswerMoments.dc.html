@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Answer moments</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 2620px; height: 1000px; box-sizing: border-box; padding: 40px; background: #120510; color: #FFF8E7; font-family: Nunito, system-ui, sans-serif; display: flex; gap: 40px">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px; width: 390px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 20px; font-weight: 900">{{f.label}}</span>
+<span style="font-size: 14px; font-weight: 600; color: #E7C9D8">{{f.note}}</span>
+</div>
+<div style="width: 390px; height: 844px; border-radius: 28px; overflow: hidden">
+<dc-import name="Main" look="wine" screen="{{ f.screen }}" loop="{{ yes }}" w="{{ pw }}" h="{{ ph }}" hint-size="390px,844px"></dc-import>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2620,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true, pw: 390, ph: 844,
+      frames: [
+        { screen: 'common', label: 'Common answer', note: 'Matching figures jump in lime, number counts up' },
+        { screen: 'rare', label: 'Rare answer', note: 'Spotlight on the few; the rest dim' },
+        { screen: 'first', label: 'First to say it', note: 'Burst around you, “First!”' },
+        { screen: 'skip', label: 'Skip', note: 'Quick shrug, no reward' },
+        { screen: 'ten', label: 'Every 10', note: 'Little people burst across the screen' },
+        { screen: 'm25', label: '25, 50, 100 answers', note: 'One-off bigger moment' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

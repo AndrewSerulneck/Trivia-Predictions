@@ -668,6 +668,9 @@ Plan: `docs/pickem-college-football-and-prize-plan.md` (Andrew's decisions in §
   only when the body would be refused. Admin list: no Edit, Enable disabled on those rows (`tests/pickem-prize-admin-patch-guard.test.ts`).
   Squares/Bracket prizes still go through the same unguarded PATCH (not this plan). `tests/player-table-write-lockdown-contract.test.ts` fails if a later migration re-opens them or a
   browser-client file names either table; SQL proof `npm run test:player-write-lockdown-sql`.
+- **Live labels are per league (2026-11-30):** `formatLivePeriodLabel` in `lib/pickem.ts`. BallDontLie's NBA/WNBA quarter is `period`
+  (words in `status`, clock in `time`). Only MLB may say "Inn."; a league with no rule shows "Live".
+  `tests/lib.pickem-basketball-period-label.test.ts`.
 - **No daily cap, no 2×/3× bonus, no Collect button.** Every correct pick in `pickem_picks` — NFL Pick 'Em included
   (Andrew, D10) — is paid a flat 10 venue points automatically after grading. The money moves ONLY in the
   `pay_pickem_points` RPC (conditional `reward_claimed_at` stamp + `users.points` in one statement), called ONLY by

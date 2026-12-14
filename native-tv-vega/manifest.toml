@@ -1,0 +1,70 @@
+schema-version = 1
+
+[package]
+id = "com.hightopchallenge.tv"
+title = "Hightop Challenge TV"
+icon = "@image/app_icon.png"
+
+# Version and build number are stamped by scripts/build.sh from src/config.ts.
+
+[os.version]
+min = "2.0"
+target = "2.0"
+
+# The build adds the [needs] modules of the installed packages. No privileges are asked for.
+
+[components]
+[[components.interactive]]
+id = "com.hightopchallenge.tv.main"
+runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
+launch-type = "singleton"
+categories = ["com.amazon.category.main"]
+
+[wants]
+# Remote control keys.
+[[wants.service]]
+id = "com.amazon.inputd.service"
+
+# On-screen keyboard for the display code.
+[[wants.service]]
+id = "com.amazon.inputmethod.service"
+
+# Wi-Fi up / down (keplerscript-netmgr-lib).
+[[wants.service]]
+id = "com.amazon.network.service"
+
+[[wants.module]]
+id = "/com.amazon.kepler.net.net_manager@INetManager"
+
+# The intro stinger's sound (WebView) and the silent keep-awake audio (src/keepAwake.ts).
+[[wants.service]]
+id = "com.amazon.media.server"
+
+[[wants.service]]
+id = "com.amazon.mediametrics.service"
+
+[[wants.service]]
+id = "com.amazon.mediabuffer.service"
+
+[[wants.service]]
+id = "com.amazon.mediatransform.service"
+
+[[wants.service]]
+id = "com.amazon.audio.stream"
+
+[[wants.service]]
+id = "com.amazon.audio.control"
+
+[[wants.service]]
+id = "com.amazon.media.playersession.service"
+
+[[wants.service]]
+id = "com.amazon.gipc.uuid.*"
+
+# Accessibility events from the WebView.
+[[wants.service]]
+id = "com.amazon.kepler.ucc.publisher"
+
+[offers]
+[[offers.service]]
+id = "com.amazon.gipc.uuid.*"

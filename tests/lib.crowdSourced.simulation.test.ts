@@ -82,6 +82,25 @@ describe("Crowd Sourced simulation", () => {
     expect(endings).toEqual([]);
   });
 
+  // CR1.5 (F13): a cut-off that starts early in a question is covered by the question's own clock, so the first phone
+  // back found the others missing and won. 1v1 used to lose 4–8 games of 600 at 25–33 s. At most 2 of 600 a row now.
+  it("rarely gives the game to the first phone back after a cut-off of 22–40 s", { timeout: 240_000 }, () => {
+    const rows: string[] = [];
+    const counts: Record<string, number> = {};
+    for (const teamSize of [1, 2, 3]) {
+      for (const seconds of [22, 25, 28, 30, 33, 36, 40]) {
+        let forfeits = 0;
+        for (let seed = 1; seed <= 600; seed += 1) {
+          if (playThroughCutOff(seed, teamSize, seconds * 1_000) !== "playing") forfeits += 1;
+        }
+        counts[`${teamSize}v${teamSize} ${seconds} s`] = forfeits;
+        if (forfeits > 2) rows.push(`${teamSize} a side, ${seconds} s: ${forfeits} of 600`);
+      }
+    }
+    if (process.env.CROWD_SOURCED_SIM_REPORT) console.log(JSON.stringify(counts));
+    expect(rows).toEqual([]);
+  });
+
   it("is deterministic", () => {
     const options = { seed: 7, sizes: [3, 2] as [number, number], chaos: true };
     expect(playGame(options)).toEqual(playGame(options));

@@ -126,61 +126,26 @@ function normalizeCommonAbbreviations(value: string): string {
 }
 
 /**
- * Normalize country names and aliases to their canonical form.
- * E.g., "USSR" → "russia", "Persia" → "iran", "UK" → "great britain"
+ * F-D5 (CR-D.2): a country alias is rewritten to its canonical only when it is the WHOLE answer ("Holland" →
+ * "netherlands"). The old rewrite changed it anywhere in the text, so "korea" inside "North Korea" became "north south
+ * korea" and different countries normalized alike. The first entry holding a form wins ("united kingdom" → "great
+ * britain"), the same as before.
  */
-function normalizeCountryNames(value: string): string {
-  let normalized = ` ${value} `;
-  
-  // Normalize country aliases
+const COUNTRY_FORM_TO_CANONICAL: ReadonlyMap<string, string> = (() => {
+  const forms = new Map<string, string>();
   for (const [canonical, aliases] of COUNTRY_ALIASES) {
-    // Build regex patterns for both canonical and aliases
-    const allVariants = [canonical, ...aliases];
-    for (const variant of allVariants) {
-      const pattern = variant.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
+    for (const variant of [canonical, ...aliases]) {
+      const form = aliasForm(variant);
+      if (form && !forms.has(form)) forms.set(form, aliasForm(canonical));
     }
   }
-  
-  return collapseWhitespace(normalized);
-}
+  return forms;
+})();
 
-/**
- * Normalize historical terms and regions to their modern country equivalents.
- * E.g., "Mesopotamia" → "iraq", "Persia" → "iran"
- */
-function normalizeHistoricalTerms(value: string): string {
-  let normalized = ` ${value} `;
-  
-  for (const [canonical, aliases] of HISTORICAL_TERM_ALIASES) {
-    for (const alias of aliases) {
-      const pattern = alias.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
-    }
-  }
-  
-  return collapseWhitespace(normalized);
-}
+const normalizeCountryNames = (value: string): string => COUNTRY_FORM_TO_CANONICAL.get(aliasForm(value)) ?? value;
 
-/**
- * Normalize person names to include common abbreviations and nicknames.
- * E.g., "JFK" → "john f. kennedy", "FDR" → "franklin d. roosevelt"
- */
-function normalizePersonNames(value: string): string {
-  let normalized = ` ${value} `;
-  
-  for (const [canonical, aliases] of PERSON_NAME_ALIASES) {
-    for (const alias of aliases) {
-      const pattern = alias.replace(/\s+/g, "\\s+");
-      const regex = new RegExp(`\\b${pattern}\\b`, "gi");
-      normalized = normalized.replace(regex, ` ${canonical} `);
-    }
-  }
-  
-  return collapseWhitespace(normalized);
-}
+// F-D5 (CR-D.2): person aliases are no longer rewritten inside the text. A bare surname alias ("hamilton") rewritten to
+// one person stopped "Hamilton" from even partly matching *Lewis Hamilton*; isPersonNameMatch credits whole aliases.
 
 /**
  * Normalize historical event names to include common abbreviations.
@@ -240,21 +205,41 @@ function isCountryMatch(userAnswer: string, correctAnswer: string): boolean {
 }
 
 /**
- * Check if two values represent the same historical region.
- * E.g., "mesopotamia" matches "iraq"
+ * F-D3 (admin-simplification Phase 11.1): the alias rules compare WHOLE answers. They used to test for the alias
+ * anywhere in the text, so "un" (United Nations) matched "Hungary" and "Mount Etna", "india" matched "Indiana",
+ * and "washington" matched "Denzel Washington".
+ */
+function aliasForm(value: string): string {
+  return stripLeadingArticle(
+    stripPunctuationPossessivesAndHyphens(flattenDiacritics(normalizeCaseAndWhitespace(value)))
+  );
+}
+
+function isWholeAlias(
+  aliasMap: Map<string, string[]>,
+  userAnswer: string,
+  correctAnswer: string,
+  correctMayBeAlias: boolean
+): boolean {
+  const user = aliasForm(userAnswer);
+  const correct = aliasForm(correctAnswer);
+  if (!user || !correct) return false;
+  for (const [canonical, aliases] of aliasMap) {
+    const forms = aliases.map(aliasForm);
+    const target = aliasForm(canonical);
+    const userIn = user === target || forms.includes(user);
+    const correctIn = correct === target || (correctMayBeAlias && forms.includes(correct));
+    if (userIn && correctIn) return true;
+  }
+  return false;
+}
+
+/**
+ * Check if two values represent the same historical region: a modern country for the region ("Iraq" for
+ * "Mesopotamia"). Two modern countries of one region are different answers ("Iraq" is not "Syria").
  */
 function isHistoricalTermMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  // Check if user answer is an alias for the correct answer
-  for (const [canonical, aliases] of HISTORICAL_TERM_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
-  }
-  
-  return false;
+  return isWholeAlias(HISTORICAL_TERM_ALIASES, userAnswer, correctAnswer, false);
 }
 
 /**
@@ -262,16 +247,7 @@ function isHistoricalTermMatch(userAnswer: string, correctAnswer: string): boole
  * E.g., "jfk" matches "john f. kennedy"
  */
 function isPersonNameMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  for (const [canonical, aliases] of PERSON_NAME_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
-  }
-  
-  return false;
+  return isWholeAlias(PERSON_NAME_ALIASES, userAnswer, correctAnswer, true);
 }
 
 /**
@@ -279,16 +255,39 @@ function isPersonNameMatch(userAnswer: string, correctAnswer: string): boolean {
  * E.g., "ww2" matches "world war ii"
  */
 function isEventMatch(userAnswer: string, correctAnswer: string): boolean {
-  const userLower = userAnswer.toLowerCase();
-  const correctLower = correctAnswer.toLowerCase();
-  
-  for (const [canonical, aliases] of EVENT_ALIASES) {
-    const isUserAlias = aliases.some(alias => userLower.includes(alias));
-    const isCorrectMatch = correctLower.includes(canonical) || aliases.some(alias => correctLower.includes(alias));
-    if (isUserAlias && isCorrectMatch) return true;
+  return isWholeAlias(EVENT_ALIASES, userAnswer, correctAnswer, true);
+}
+
+/** For each whole form, the alias-map entries (by canonical) that hold it as the canonical or an alias. */
+const entriesByForm = (aliasMap: Map<string, string[]>): ReadonlyMap<string, ReadonlySet<string>> => {
+  const byForm = new Map<string, Set<string>>();
+  for (const [canonical, aliases] of aliasMap) {
+    for (const variant of [canonical, ...aliases]) {
+      const form = aliasForm(variant);
+      if (!form) continue;
+      const entries = byForm.get(form) ?? new Set<string>();
+      entries.add(canonical);
+      byForm.set(form, entries);
+    }
   }
-  
-  return false;
+  return byForm;
+};
+
+const KNOWN_NAME_ENTRIES = [COUNTRY_ALIASES, PERSON_NAME_ALIASES, EVENT_ALIASES].map(entriesByForm);
+
+/**
+ * F-D5 (CR-D.2): both answers are whole names from one alias list and no entry holds both, so they name different
+ * things ("South Korea" / "North Korea", "WW1" / "World War II"). The typo and part-of-answer rules must not pay them.
+ */
+function areDifferentKnownNames(userAnswer: string, correctAnswer: string): boolean {
+  const user = aliasForm(userAnswer);
+  const correct = aliasForm(correctAnswer);
+  return KNOWN_NAME_ENTRIES.some((byForm) => {
+    const userEntries = byForm.get(user);
+    const correctEntries = byForm.get(correct);
+    if (!userEntries || !correctEntries) return false;
+    return ![...userEntries].some((entry) => correctEntries.has(entry));
+  });
 }
 
 function stripLeadingArticle(value: string): string {
@@ -303,8 +302,8 @@ function normalizeForTriviaComparison(value: string): string {
   normalized = normalizeCommonAbbreviations(normalized);
   // NEW: Normalize countries, historical terms, people, and events
   normalized = normalizeCountryNames(normalized);
-  normalized = normalizeHistoricalTerms(normalized);
-  normalized = normalizePersonNames(normalized);
+  // F-D3: no normalizeHistoricalTerms here. It rewrote each modern country to its region on BOTH sides, so "Lebanon"
+  // equalled "Israel" (both "fertile crescent"). isHistoricalTermMatch (rule 4) accepts a country for its region.
   normalized = normalizeEventNames(normalized);
   normalized = stripLeadingArticle(normalized);
   normalized = normalizeSpelledNumbersToDigits(normalized);
@@ -339,6 +338,14 @@ function extractNumericPart(normalized: string): string | null {
   return match ? (match[1] ?? null) : null;
 }
 
+// Two numbers agree when equal, or when one is a four-digit year and the other its two-digit shorthand ("72" ↔ "1972").
+function numbersAgree(left: string, right: string): boolean {
+  if (left === right) return true;
+  if (left.length === 4 && right.length === 2) return left.slice(-2) === right;
+  if (right.length === 4 && left.length === 2) return right.slice(-2) === left;
+  return false;
+}
+
 // Checks whether two words represent the same root. Tries exact match, singularization,
 // and plain -s stripping. The plain -s strip handles cases like "noses" → "nose" where
 // singularize() would incorrectly give "nos" due to its -es rule.
@@ -358,6 +365,8 @@ function userWordsSubsetOfCorrect(userNorm: string, correctNorm: string): boolea
   const userWords = userNorm.split(" ").filter(Boolean);
   const correctWords = correctNorm.split(" ").filter(Boolean);
   if (userWords.length === 0 || userWords.length >= correctWords.length) return false;
+  // F-D2 (Phase 11.1): generic words alone ("New" for New York, "Mount" for Mount Vesuvius) name nothing.
+  if (userWords.every(isGenericToken)) return false;
   for (const userWord of userWords) {
     if (!correctWords.some((cw) => wordMatchesVariant(userWord, cw))) return false;
   }
@@ -386,6 +395,8 @@ const GENERIC_TOKENS = new Set([
   "for", "from", "with", "as", "is", "are", "was", "be", "do",
   "new", "old", "big", "little", "great", "good", "bad", "long", "short",
   "mr", "mrs", "ms", "dr", "sir", "st", "mt",
+  // F-D2 (Phase 11.1): these alone name nothing either ("Mount" for Mount Vesuvius, "Party" for Republican Party).
+  "mount", "saint", "fort", "cape", "bay", "ocean", "mountain", "desert", "party", "team", "house",
   "city", "town", "state", "country", "island", "river", "lake", "sea",
   "north", "south", "east", "west",
 ]);
@@ -467,6 +478,8 @@ function isSimilarShortAnswer(left: string, right: string): boolean {
   if (arePluralizationVariants(left, right)) return true;
 
   const maxLen = Math.max(left.length, right.length);
+  // F-D1: a 1–2 character answer (chemical symbols, initials) is a different answer when one letter is off.
+  if (maxLen <= 2) return false;
   const distance = damerauLevenshteinDistance(left, right);
   const similarity = 1 - distance / maxLen;
 
@@ -493,6 +506,24 @@ export type WriteInAnswerMatchRule =
   | "token_fuzzy_subset"
   | "fuzzy_similarity"
   | "stored_variant_exact";
+
+/**
+ * Rules that guess (Phase 12): a typo-distance match or a part of the answer. Since F-D1/F-D2 they paid "5 minutes" for
+ * "10 minutes" and "Pablo" for Pablo Picasso, so the grading ladder (lib/liveTriviaGradingLadder.ts) sends an answer
+ * matched only by these to a saved verdict or the AI judge.
+ */
+const WEAK_MATCH_RULES: ReadonlySet<WriteInAnswerMatchRule> = new Set<WriteInAnswerMatchRule>([
+  "word_subset",
+  "token_fuzzy_subset",
+  "fuzzy_similarity",
+]);
+
+export const isWeakMatchRule = (rule: WriteInAnswerMatchRule | null): boolean =>
+  rule !== null && WEAK_MATCH_RULES.has(rule);
+
+/** A match that came only from a guessing rule: no answer of the key or stored variant matched any other way. */
+export const isWeakOnlyMatch = (evaluation: Pick<WriteInAnswerEvaluation, "matched" | "matchedBy">): boolean =>
+  evaluation.matched && isWeakMatchRule(evaluation.matchedBy);
 
 export type WriteInAnswerMatchSource = "canonical" | "acceptable" | "stored_variant";
 
@@ -582,6 +613,9 @@ function evaluateWriteInAnswerAgainstTarget(userSubmitted: string, correctTarget
   // 6. NEW: Historical event matching (WW2 ↔ World War II, NATO ↔ North Atlantic Treaty Organization)
   if (isEventMatch(submittedRaw, targetRaw)) return pass("event_alias");
 
+  // 6b. F-D5: two different known countries, people or events never match by a typo or a shared word.
+  if (areDifferentKnownNames(submittedRaw, targetRaw)) return fail();
+
   // 7. Numeric + measurement: when the correct answer is a number paired with a unit
   //    (e.g. "4000 feet", "206 mph"), accept a submission that supplies just the
   //    numeric part ("4000", "206") or the same number with the same words ("4000 feet").
@@ -609,6 +643,13 @@ function evaluateWriteInAnswerAgainstTarget(userSubmitted: string, correctTarget
   // for "1972 Dolphins" while still allowing exact stored variants like
   // "72 Dolphins" or subset matches such as "2016 Warriors".
   if (!submittedContainsRequiredYear(normalizedSubmitted, normalizedTarget)) {
+    return fail();
+  }
+
+  // 8c. F-D1: when both sides hold a number, the numbers must agree. Without this the fuzzy rules
+  //     below paid "5 minutes" for "10 minutes" and "1973 Dolphins" for "1972 Dolphins".
+  const submittedNumber = extractNumericPart(normalizedSubmitted);
+  if (targetNumeric !== null && submittedNumber !== null && !numbersAgree(submittedNumber, targetNumeric)) {
     return fail();
   }
 
@@ -687,23 +728,25 @@ export async function explainWriteInAnswerMatchWithVariants(
     } satisfies WriteInAnswerTargetTrace;
   });
 
-  const firstMatchedTarget = checkedTargets.find((target) => target.matched);
-  if (firstMatchedTarget) {
-    return {
-      submitted,
-      normalizedSubmitted,
-      matched: true,
-      matchedBy: firstMatchedTarget.matchedBy,
-      matchedSource: firstMatchedTarget.source,
-      matchedTarget: firstMatchedTarget.target,
-      normalizedMatchedTarget: firstMatchedTarget.normalizedTarget,
-      checkedTargets,
-      checkedVariantIndexes: [],
-      checkedVariants: [],
-      variantLookupAttempted: false,
-      variantLookupError: null,
-    };
-  }
+  // Phase 12: a strong match on any answer of the key wins over a weak one on an earlier answer, and a weak-only match
+  // still looks for an exact stored variant, so the ladder judges only answers that truly matched weakly.
+  const targetMatch = (target: WriteInAnswerTargetTrace, variantLookup: boolean): WriteInAnswerEvaluation => ({
+    submitted,
+    normalizedSubmitted,
+    matched: true,
+    matchedBy: target.matchedBy,
+    matchedSource: target.source,
+    matchedTarget: target.target,
+    normalizedMatchedTarget: target.normalizedTarget,
+    checkedTargets,
+    checkedVariantIndexes: [],
+    checkedVariants: [],
+    variantLookupAttempted: variantLookup,
+    variantLookupError: null,
+  });
+  const strongTarget = checkedTargets.find((target) => target.matched && !isWeakMatchRule(target.matchedBy));
+  if (strongTarget) return targetMatch(strongTarget, false);
+  const weakTarget = checkedTargets.find((target) => target.matched);
 
   if (!normalizedSubmitted) {
     return {
@@ -731,6 +774,7 @@ export async function explainWriteInAnswerMatchWithVariants(
   );
 
   if (!questionId || checkedVariantIndexes.length === 0) {
+    if (weakTarget) return targetMatch(weakTarget, false);
     return {
       submitted,
       normalizedSubmitted,
@@ -785,6 +829,10 @@ export async function explainWriteInAnswerMatchWithVariants(
     console.error("Error checking answer variants:", error);
   }
 
+  if (weakTarget) {
+    return { ...targetMatch(weakTarget, true), checkedVariantIndexes, checkedVariants, variantLookupError };
+  }
+
   return {
     submitted,
     normalizedSubmitted,
@@ -804,6 +852,13 @@ export async function explainWriteInAnswerMatchWithVariants(
 export function normalizeWriteInForStorage(value: string): string {
   return normalizeForTriviaComparison(String(value ?? ""));
 }
+
+/**
+ * The answer as typed, lightly cleaned (case, accents, punctuation, whitespace, a leading article), for keying and
+ * folding saved Live rulings (CR-D.1, F-D4). No alias rewrites, so "Hamilton" stays "hamilton", "Holland" and
+ * "Dutch" stay apart, running it twice changes nothing, and a grader change can't orphan a saved ruling.
+ */
+export const normalizeWriteInForVerdict = (value: string): string => aliasForm(String(value ?? ""));
 
 /**
  * True when grading can ever match this answer: it doesn't normalize to nothing ("$", "-", "%"). The grader drops an

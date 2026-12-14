@@ -8,7 +8,7 @@ import { AWARD_TRIES_MS } from "@/components/crowd-sourced/useAward";
 import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { Phase } from "@/lib/crowdSourced/types";
-import { hub, openTable, type Phone, type Table, type TableOptions } from "./helpers/crowdSourcedPhones";
+import { fakeSupabase, hub, openTable, type Phone, type Table, type TableOptions } from "./helpers/crowdSourcedPhones";
 
 // The game screens (docs/crowd-sourced-plan.md Phase 7): real phones (the whole GameRoom, its hook and its channels)
 // around the real engine, on a network the test controls. createElement, not JSX (*.test.ts glob). Sizes are checked in a
@@ -95,6 +95,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   hub.listeners = [];
   vi.useRealTimers();
 });
@@ -678,6 +679,89 @@ describe("a bad connection", () => {
     await answer(s.r1, "HIDDEN b1 3");
     expect(text(s.r1)).toContain("Locked in");
     await until("tip_off_reveal");
+  });
+
+  it("a failed request, then a message: no longer says Reconnecting", async () => {
+    const s = await play({ show: ["r1"] });
+    await until("tip_off");
+    s.r1.phone.online = false;
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await wait(100);
+    expect(text(s.r1)).toContain("Reconnecting");
+    s.r1.phone.online = true;
+    const before = s.r1.phone.calls.length;
+    await act(async () => { t.say("w1", "wrong"); });
+    await wait(100);
+    expect(text(s.r1)).not.toContain("Reconnecting");
+    // The message did it, not another request.
+    expect(s.r1.phone.calls).toHaveLength(before);
+  });
+
+  it("a channel that failed to open is tried again, and then the polling stops", async () => {
+    // The game channel asks first.
+    vi.spyOn(fakeSupabase.realtime, "setAuth").mockRejectedValueOnce(new Error("no token"));
+    const s = await play({ show: ["r1"] });
+    const listening = (): number => hub.listeners.filter((l) => l.name === t.gameChannel).length;
+    expect(listening()).toBe(0);
+    await wait(1_000);
+    expect(listening()).toBe(1);
+    const reads = calls(s.r1.phone, "view");
+    await wait(25_000);
+    expect(calls(s.r1.phone, "view")).toBe(reads);
+    expect(listening()).toBe(1);
+  });
+
+  it("a channel that broke while subscribing is removed before the next try", async () => {
+    const make = fakeSupabase.channel;
+    let broken: unknown = null;
+    vi.spyOn(fakeSupabase, "channel").mockImplementationOnce((name) => {
+      const channel = make(name);
+      channel.subscribe = () => {
+        throw new Error("WebSocket not available");
+      };
+      broken = channel;
+      return channel;
+    });
+    const remove = vi.spyOn(fakeSupabase, "removeChannel");
+    await play({ show: ["r1"] });
+    expect(remove.mock.calls.map(([channel]) => channel)).toEqual([broken]);
+    await wait(1_000);
+    expect(hub.listeners.filter((l) => l.name === t.gameChannel)).toHaveLength(1);
+  });
+
+  it("waits longer between tries, none while the page is hidden, and stops when the screen closes", async () => {
+    const setAuth = vi.spyOn(fakeSupabase.realtime, "setAuth").mockRejectedValue(new Error("no token"));
+    const s = await play({ show: ["r1"] });
+    // Two channels: the game's and the team's.
+    const tries = (): number => setAuth.mock.calls.length / 2;
+    expect(tries()).toBe(1);
+    // Tries at 0, 1, 3, 7, 15, 30 and 45 seconds; `play` has used 0.2 of them.
+    for (const [at, n] of [[900, 2], [2_900, 3], [6_900, 4], [14_900, 5], [29_900, 6], [44_900, 7]]) {
+      await wait(at - (Date.now() - 1_700_000_000_000));
+      expect(tries()).toBe(n - 1);
+      await wait(200);
+      expect(tries()).toBe(n);
+    }
+    await hide(true);
+    await wait(60_000);
+    expect(tries()).toBe(7);
+    await hide(false);
+    await wait(50);
+    expect(tries()).toBe(8);
+    s.r1.close();
+    await wait(60_000);
+    expect(tries()).toBe(8);
+  });
+
+  it("a channel that opens on a later try is left alone", async () => {
+    const setAuth = vi.spyOn(fakeSupabase.realtime, "setAuth");
+    await play({ show: ["r1"] });
+    await act(async () => { for (const l of hub.listeners) l.status("CHANNEL_ERROR"); });
+    await act(async () => { for (const l of hub.listeners) l.status("TIMED_OUT"); });
+    await wait(20_000);
+    // The library rejoins these itself; a second channel from us would join twice.
+    expect(setAuth).toHaveBeenCalledTimes(2);
+    expect(hub.listeners).toHaveLength(2);
   });
 
   it("killed and opened again mid-turn: the same screen, and nothing plays twice", async () => {

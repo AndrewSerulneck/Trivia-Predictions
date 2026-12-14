@@ -2,62 +2,58 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-type VenueInventory = {
-  venueId: string;
-  venueName: string;
-  totalActive: number;
-  seen: number;
-  unseen: number;
-  isLow: boolean;
-};
+import type { StuckRun } from "@/lib/questionWriterStuckRuns";
 
 export function QuestionInventoryAlert() {
-  const [lowVenues, setLowVenues] = useState<VenueInventory[]>([]);
+  const [show, setShow] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [stuck, setStuck] = useState<StuckRun[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    const loadInventory = async () => {
+    const load = async () => {
       try {
-        const response = await fetch("/api/admin/venues/question-inventory", { cache: "no-store" });
-        const payload = (await response.json()) as { ok: boolean; venues?: VenueInventory[] };
+        const response = await fetch("/api/admin/venues/live-trivia-runway", { cache: "no-store" });
+        const payload = (await response.json()) as { ok: boolean; runway?: { alert: boolean }; stuckRuns?: StuckRun[] };
         if (cancelled || !response.ok || !payload.ok) return;
-        setLowVenues((payload.venues ?? []).filter((venue) => venue.isLow));
+        setShow(Boolean(payload.runway?.alert));
+        setStuck(payload.stuckRuns ?? []);
       } catch {
-        // Inventory alerting is best-effort — never block the admin shell.
+        // Best-effort: never block the admin shell.
       }
     };
-    void loadInventory();
+    void load();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (dismissed || lowVenues.length === 0) return null;
+  if (dismissed || (!show && !stuck.length)) return null;
 
   return (
-    <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          {lowVenues.map((venue) => (
-            <p key={venue.venueId} className="text-sm font-semibold text-amber-900">
-              ⚠️ Question inventory low at {venue.venueName}: {venue.unseen} unseen questions remaining ·{" "}
-              <Link href="/admin/trivia-review" className="font-bold underline hover:text-amber-700">
-                Manage questions
-              </Link>
-            </p>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label="Dismiss inventory alert"
-          className="shrink-0 rounded-md px-2 py-1 text-sm font-bold text-amber-700 hover:bg-amber-100"
-        >
-          ✕
-        </button>
-      </div>
+    <div className="relative mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 py-3 pl-4 pr-10 shadow-sm">
+      <button
+        type="button"
+        aria-label="Dismiss"
+        onClick={() => setDismissed(true)}
+        className="absolute right-3 top-2 text-base font-bold text-amber-900 hover:text-amber-700"
+      >
+        ✕
+      </button>
+      {show ? (
+        <p className="text-sm font-semibold text-amber-900">
+          Live questions may repeat soon ·{" "}
+          <Link href="/admin/live-trivia-inventory" className="font-bold underline hover:text-amber-700">
+            Question Inventory
+          </Link>
+        </p>
+      ) : null}
+      {stuck.length ? (
+        <p className="text-sm font-semibold text-amber-900">
+          Writer questions not checked:{" "}
+          {stuck.map((run) => `${run.game === "live" ? "Live" : "Speed"} ${run.runDate} (${run.count})`).join(", ")}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -347,6 +347,9 @@
       "slug": "action-movie-the-rock-prison",
       "question": "In Michael Bay's 1996 action thriller 'The Rock', rogue military forces seize control of which notorious, isolated former federal prison island?",
       "answer": "Alcatraz",
+      "acceptableAnswers": [
+        "Alcatraz Island"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -534,7 +537,8 @@
       "category": "Movies",
       "difficulty": "easy",
       "acceptableAnswers": [
-        "Back to the Future"
+        "Back to the Future",
+        "BTTF"
       ],
       "subcategory": "plot-quotes-trivia"
     },
@@ -2052,7 +2056,8 @@
         "Daniel Day-Lewis",
         "Daniel Day Lewis",
         "Day-Lewis",
-        "Day Lewis"
+        "Day Lewis",
+        "DDL"
       ],
       "subcategory": "awards-history-industry"
     },
@@ -2079,7 +2084,8 @@
       "acceptableAnswers": [
         "Philip Seymour Hoffman",
         "Philip Hoffman",
-        "Hoffman"
+        "Hoffman",
+        "PSH"
       ],
       "subcategory": "awards-history-industry"
     },
@@ -2113,7 +2119,7 @@
     },
     {
       "slug": "alien-ellen-ripley-actress",
-      "question": "Who scored a historic, rare horror Oscar nomination for playing sci-fi icon Ellen Ripley, fighting the Xenomorph in the 1979 film Alien?",
+      "question": "Who earned a Best Actress Oscar nomination for playing sci-fi icon Ellen Ripley, fighting Xenomorphs in the 1986 film Aliens?",
       "answer": "Sigourney Weaver",
       "answer_format": "write_in",
       "category": "Movies",
@@ -2689,6 +2695,9 @@
       "slug": "amadeus-tom-hulce",
       "question": "Which composer was played by Tom Hulce in the 1984 film Amadeus?",
       "answer": "Mozart",
+      "acceptableAnswers": [
+        "W. A. Mozart"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -2857,6 +2866,9 @@
       "slug": "malcolm-x-denzel-washington",
       "question": "Which civil rights leader was played by Denzel Washington in a 1992 film directed by Spike Lee?",
       "answer": "Malcolm X",
+      "acceptableAnswers": [
+        "Malcolm Little"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -2927,6 +2939,9 @@
       "slug": "w-josh-brolin",
       "question": "Which U.S. President was played by Josh Brolin in the 2008 film W?",
       "answer": "George W. Bush",
+      "acceptableAnswers": [
+        "Dubya"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "biographical-films"
@@ -3163,7 +3178,7 @@
     },
     {
       "slug": "quote-terminator-back",
-      "question": "In what film does Arnold Schwarzenegger say,'I'll be back'?",
+      "question": "In what 1984 film does Arnold Schwarzenegger say, 'I'll be back'?",
       "answer": "The Terminator",
       "answer_format": "write_in",
       "category": "Movies",
@@ -3246,6 +3261,9 @@
       "slug": "johnny-depp-pirate",
       "question": "Name that movie: Johnny Depp stars as a swashbuckling pirate in this adventure series.",
       "answer": "Pirates of the Caribbean",
+      "acceptableAnswers": [
+        "POTC"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -3260,7 +3278,7 @@
     },
     {
       "slug": "clint-eastwood-outlaw",
-      "question": "Name that movie: 1967 film where Clint Eastwood stars as a mysterious outlaw in a small Western town.",
+      "question": "Name that movie: 1966 Western starring Clint Eastwood, Lee Van Cleef, Eli Wallach as rivals seeking buried gold.",
       "answer": "The Good, the Bad and the Ugly",
       "category": "Movies",
       "difficulty": "easy",
@@ -3372,15 +3390,18 @@
     },
     {
       "slug": "chris-pratt-guardians",
-      "question": "Name that movie: Chris Pratt stars as a roguish space adventurer who teams up with a group of misfits to save the galaxy.",
+      "question": "Name this 2014 movie: Chris Pratt stars as a roguish space adventurer who teams up with misfits to save countless worlds.",
       "answer": "Guardians of the Galaxy",
+      "acceptableAnswers": [
+        "GOTG"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
     },
     {
       "slug": "ryan-reynolds-deadpool",
-      "question": "Name that movie: Ryan Reynolds stars as a wisecracking, fast-healing mercenary with a disfigured face.",
+      "question": "Name that 2016 movie: Ryan Reynolds stars as a wisecracking, fast-healing mercenary with a disfigured face.",
       "answer": "Deadpool",
       "category": "Movies",
       "difficulty": "easy",
@@ -3404,7 +3425,7 @@
     },
     {
       "slug": "anthony-perkins-norman",
-      "question": "Name that movie: Anthony Perkins stars as Norman Bates, a motel owner with a disturbing secret.",
+      "question": "Name that Alfred Hitchcock movie: Anthony Perkins stars as Norman Bates, a motel owner with a disturbing secret.",
       "answer": "Psycho",
       "category": "Movies",
       "difficulty": "easy",
@@ -3444,7 +3465,7 @@
     },
     {
       "slug": "mel-gibson-max",
-      "question": "Name that movie: Mel Gibson stars as Max Rockatansky, a former police officer fighting for survival in a post-apocalyptic wasteland.",
+      "question": "Name that 1979 movie: Mel Gibson stars as a police officer seeking revenge against a violent biker gang.",
       "answer": "Mad Max",
       "category": "Movies",
       "difficulty": "easy",
@@ -3452,7 +3473,7 @@
     },
     {
       "slug": "kurt-russell-snake",
-      "question": "Name that movie: Kurt Russell stars as Snake Plissken, a former soldier sent into a dystopian New York to rescue the President's daughter.",
+      "question": "Name that movie: Kurt Russell stars as Snake Plissken, a former soldier sent into a dystopian Manhattan to rescue the President.",
       "answer": "Escape from New York",
       "category": "Movies",
       "difficulty": "easy",
@@ -3460,7 +3481,7 @@
     },
     {
       "slug": "wesley-snipes-blade",
-      "question": "Name that movie: Wesley Snipes stars as a half-vampire, half-mortal warrior who hunts vampires.",
+      "question": "Name that 1998 movie: Wesley Snipes stars as a half-vampire, half-mortal warrior who hunts vampires.",
       "answer": "Blade",
       "category": "Movies",
       "difficulty": "easy",
@@ -3468,8 +3489,11 @@
     },
     {
       "slug": "will-smith-j",
-      "question": "Name that movie: Will Smith stars as Agent J, a member of a secret agency that monitors alien activity on Earth.",
+      "question": "Name that 1997 movie: Will Smith stars as Agent J, a member of a secret agency that monitors alien activity on Earth.",
       "answer": "Men in Black",
+      "acceptableAnswers": [
+        "MIB"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
@@ -3478,13 +3502,16 @@
       "slug": "tommy-lee-jones-k",
       "question": "Name that movie: Tommy Lee Jones stars as Agent K, a veteran agent who trains a new recruit to monitor alien activity.",
       "answer": "Men in Black",
+      "acceptableAnswers": [
+        "MIB"
+      ],
       "category": "Movies",
       "difficulty": "easy",
       "subcategory": "plot-quotes-trivia"
     },
     {
       "slug": "daniel-craig-bond",
-      "question": "Name that movie: Daniel Craig stars as James Bond, a British secret agent who must stop a terrorist from destroying a new casino in Montenegro.",
+      "question": "Name that movie: Daniel Craig stars as James Bond, a British secret agent who must bankrupt a terrorist financier in a high-stakes poker game in Montenegro.",
       "answer": "Casino Royale",
       "category": "Movies",
       "difficulty": "easy",
@@ -3492,7 +3519,7 @@
     },
     {
       "slug": "clint-eastwood-dirty-harry",
-      "question": "Name that movie: Clint Eastwood stars as a San Francisco police inspector who must stop a serial killer.",
+      "question": "Name that 1971 movie: Clint Eastwood stars as a San Francisco police inspector who must stop a serial killer.",
       "answer": "Dirty Harry",
       "category": "Movies",
       "difficulty": "easy",
@@ -4204,7 +4231,7 @@
     },
     {
       "slug": "star-wars-opening",
-      "question": "In what movie does the opening line read: 'A long time ago in a galaxy far, far away...'?",
+      "question": "In what 1977 movie does the opening line read: 'A long time ago in a galaxy far, far away...'?",
       "answer": "Star Wars",
       "category": "Movies",
       "difficulty": "easy",
@@ -4461,7 +4488,8 @@
       "difficulty": "easy",
       "acceptableAnswers": [
         "Robert Downey Junior",
-        "Robert Downey"
+        "Robert Downey",
+        "RDJ"
       ],
       "subcategory": "actors-performers"
     },
@@ -4531,6 +4559,9 @@
       "slug": "which-film-won-the-academy-award-for-best-picture-in-2020-becoming-the-first-non-english-language-film-to-do-so",
       "question": "Which film won the Academy Award for Best Picture in 2020, becoming the first non-English language film to do so?",
       "answer": "Parasite",
+      "acceptableAnswers": [
+        "Gisaengchung"
+      ],
       "category": "Movies",
       "difficulty": "hard",
       "answer_format": "write_in",
@@ -4587,7 +4618,7 @@
     },
     {
       "slug": "which-animated-pixar-film-features-a-forgetful-blue-tang-named-dory",
-      "question": "Which animated Pixar film features a forgetful blue tang named Dory?",
+      "question": "Which animated Pixar film first introduced a forgetful blue tang named Dory?",
       "answer": "Finding Nemo",
       "category": "Movies",
       "difficulty": "easy",
@@ -4605,7 +4636,7 @@
     },
     {
       "slug": "ben-hur-1959-11-oscars",
-      "question": "Which 1959 movie won 11 Oscars and cost four million dollars to film?",
+      "question": "Which 1959 movie won 11 Oscars?",
       "answer": "Ben Hur",
       "acceptableAnswers": [
         "Ben-Hur"
@@ -4644,7 +4675,7 @@
     },
     {
       "slug": "which-pixar-animated-film-features-a-cowboy-doll-named-woody-and-a-space-ranger-action-figure-named-buzz-lightyear",
-      "question": "Which Pixar animated film features a cowboy doll named Woody and a space ranger action figure named Buzz Lightyear?",
+      "question": "Which Pixar animated film first introduced a cowboy doll named Woody and a space ranger action figure named Buzz Lightyear?",
       "answer": "Toy Story",
       "answer_format": "write_in",
       "category": "Movies",
@@ -4723,6 +4754,270 @@
         "Peele",
         "Jordan P."
       ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "what-giant-monster-terrorizes-tokyo-in-a-1954-japanese-movie-that-launched-a-long-running",
+      "question": "What giant monster terrorizes Tokyo in a 1954 Japanese movie that launched a long-running franchise?",
+      "answer": "Godzilla",
+      "acceptableAnswers": [
+        "Gojira"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "in-alfred-hitchcocks-psycho-where-is-marion-crane-when-the-films-famous-stabbing-scene",
+      "question": "In Alfred Hitchcock's Psycho, where is Marion Crane when the film's famous stabbing scene takes place?",
+      "answer": "Shower",
+      "acceptableAnswers": [
+        "The shower",
+        "A shower"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "which-actress-stepped-into-the-pink-heels-of-the-title-character-in-2023s-barbie",
+      "question": "Which actress stepped into the pink heels of the title character in 2023's Barbie?",
+      "answer": "Margot Robbie",
+      "acceptableAnswers": [
+        "Robbie"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-played-the-magical-nanny-who-arrives-by-umbrella-in-1964s-mary-poppins",
+      "question": "Who played the magical nanny who arrives by umbrella in 1964's Mary Poppins?",
+      "answer": "Julie Andrews",
+      "acceptableAnswers": [
+        "Andrews"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-star-wars-what-species-is-han-solos-towering-furry-copilot-chewbacca",
+      "question": "In Star Wars, what species is Han Solo's towering, furry copilot Chewbacca?",
+      "answer": "Wookiee",
+      "acceptableAnswers": [
+        "Wookie",
+        "Wookies",
+        "Wookiees"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-became-the-first-black-woman-to-win-the-best-actress-oscar-for-monsters-ball",
+      "question": "Who became the first Black woman to win the Best Actress Oscar, for Monster's Ball?",
+      "answer": "Halle Berry",
+      "acceptableAnswers": [
+        "Berry"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "the-miracle-worker-tells-the-story-of-anne-sullivan-teaching-which-deaf-and-blind-girl",
+      "question": "The Miracle Worker tells the story of Anne Sullivan teaching which deaf and blind girl?",
+      "answer": "Helen Keller",
+      "acceptableAnswers": [
+        "Keller"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "who-directed-titanic-the-1997-blockbuster-that-won-11-oscars",
+      "question": "Who directed Titanic, the 1997 blockbuster that won 11 Oscars?",
+      "answer": "James Cameron",
+      "acceptableAnswers": [
+        "Cameron"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "which-disney-heroine-leaves-a-glass-slipper-behind-when-she-flees-a-royal-ball-at-midnight",
+      "question": "Which Disney heroine leaves a glass slipper behind when she flees a royal ball at midnight?",
+      "answer": "Cinderella",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "which-actor-wore-a-red-jacket-as-a-troubled-teenager-in-1955s-rebel-without-a-cause",
+      "question": "Which actor wore a red jacket as a troubled teenager in 1955's Rebel Without a Cause?",
+      "answer": "James Dean",
+      "acceptableAnswers": [
+        "Dean"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-became-the-first-black-winner-of-the-best-actor-oscar-for-lilies-of-the-field",
+      "question": "Who became the first Black winner of the Best Actor Oscar for Lilies of the Field?",
+      "answer": "Sidney Poitier",
+      "acceptableAnswers": [
+        "Poitier"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "la-bamba-tells-the-story-of-which-young-rock-singer-who-died-in-the-same-plane-crash-as",
+      "question": "La Bamba tells the story of which young rock singer who died in the same plane crash as Buddy Holly?",
+      "answer": "Ritchie Valens",
+      "acceptableAnswers": [
+        "Valens",
+        "Richie Valens",
+        "Richard Valenzuela",
+        "Valenzuela"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "what-easygoing-bear-teaches-mowgli-about-the-bare-necessities-in-disneys-the-jungle-book",
+      "question": "What easygoing bear teaches Mowgli about 'The Bare Necessities' in Disney's The Jungle Book?",
+      "answer": "Baloo",
+      "acceptableAnswers": [
+        "Balu"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "what-pirate-captain-is-pursued-by-a-ticking-crocodile-in-disneys-1953-peter-pan",
+      "question": "What pirate captain is pursued by a ticking crocodile in Disney's 1953 'Peter Pan'?",
+      "answer": "Captain Hook",
+      "acceptableAnswers": [
+        "Hook",
+        "James Hook"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-played-james-bond-in-dr-no-goldfinger-and-thunderball",
+      "question": "Who played James Bond in 'Dr. No,' 'Goldfinger' and 'Thunderball'?",
+      "answer": "Sean Connery",
+      "acceptableAnswers": [
+        "Connery"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "whose-white-dress-blows-upward-over-a-subway-grate-in-the-seven-year-itch",
+      "question": "Whose white dress blows upward over a subway grate in 'The Seven Year Itch'?",
+      "answer": "Marilyn Monroe",
+      "acceptableAnswers": [
+        "Monroe"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "which-singer-won-the-best-actress-oscar-for-playing-loretta-in-moonstruck",
+      "question": "Which singer won the Best Actress Oscar for playing Loretta in 'Moonstruck'?",
+      "answer": "Cher",
+      "acceptableAnswers": [
+        "Cherilyn Sarkisian",
+        "Sarkisian"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "who-won-best-actor-for-playing-atticus-finch-in-to-kill-a-mockingbird",
+      "question": "Who won Best Actor for playing Atticus Finch in 'To Kill a Mockingbird'?",
+      "answer": "Gregory Peck",
+      "acceptableAnswers": [
+        "Peck"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "what-film-actually-won-best-picture-after-la-la-land-was-mistakenly-announced-at-the-2017",
+      "question": "What film actually won Best Picture after 'La La Land' was mistakenly announced at the 2017 Oscars?",
+      "answer": "Moonlight",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "who-won-best-director-oscars-for-schindlers-list-and-saving-private-ryan",
+      "question": "Who won Best Director Oscars for 'Schindler's List' and 'Saving Private Ryan'?",
+      "answer": "Steven Spielberg",
+      "acceptableAnswers": [
+        "Spielberg"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "the-singing-von-trapp-family-at-the-center-of-the-sound-of-music-lives-in-what-country",
+      "question": "The singing von Trapp family at the center of 'The Sound of Music' lives in what country?",
+      "answer": "Austria",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "in-the-graduate-what-single-word-of-career-advice-does-a-family-friend-give-benjamin",
+      "question": "In 'The Graduate,' what single word of career advice does a family friend give Benjamin?",
+      "answer": "Plastics",
+      "acceptableAnswers": [],
       "answer_format": "write_in",
       "category": "Movies",
       "difficulty": "hard",

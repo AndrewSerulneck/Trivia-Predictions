@@ -144,15 +144,16 @@ const askAi = async (board: Board, key: string, text: string, deps: JudgeDeps): 
  * who typed the same thing are judged once.
  */
 export const judgeSubmissions = async (board: Board, judging: Judging, deps: JudgeDeps): Promise<Record<string, Verdict>> => {
-  const verdicts: Record<string, Verdict> = {};
+  // A Map, not an object: an id such as "__proto__" would set the object's prototype instead of a verdict (CR1.3, F7).
+  const verdicts = new Map<string, Verdict>();
   const open = new Map<string, { text: string; ids: string[] }>();
   for (const { id, text } of judging.submissions) {
     const key = normalizeAnswer(text);
     const certain = certainVerdict(board, text, key);
-    if (certain) verdicts[id] = certain;
+    if (certain) verdicts.set(id, certain);
     else open.set(key, { text: open.get(key)?.text ?? text, ids: [...(open.get(key)?.ids ?? []), id] });
   }
-  if (!open.size) return verdicts;
+  if (!open.size) return Object.fromEntries(verdicts);
 
   const stored = await deps.memory
     .find(board.id, boardHash(board), [...open.keys()].map(sha))
@@ -164,8 +165,9 @@ export const judgeSubmissions = async (board: Board, judging: Judging, deps: Jud
         stored[sha(key)] ??
         slipMatch(board, text) ??
         (await askAi(board, key, text, deps).catch((error: unknown) => (warn("ai-judge-failed", error), UNCHECKED)));
-      for (const id of ids) verdicts[id] = verdict;
+      for (const id of ids) verdicts.set(id, verdict);
     }),
   );
-  return verdicts;
+  // `fromEntries` makes own properties, "__proto__" included.
+  return Object.fromEntries(verdicts);
 };

@@ -5,7 +5,7 @@ import { StepHeading } from "@/components/owner/sheet/StepHeading";
 import { Dropdown } from "@/components/ui/Dropdown";
 import {
   asksForRounds,
-  durationMinutesFor,
+  scheduleDurationMinutes,
   effectiveTitle,
   endsAtLocalValue,
   formatLocalDateTime,
@@ -118,7 +118,7 @@ export const WhenStep = ({
 }) => {
   const [showTimezone, setShowTimezone] = useState(false);
   const rounds = safeRounds(form.rounds);
-  const durationMinutes = durationMinutesFor(form.gameType, rounds);
+  const durationMinutes = scheduleDurationMinutes(form);
   const endsAt = endsAtLocalValue(form.startTime, form.timezone, durationMinutes);
   const timezoneOptions = (TIMEZONES.includes(form.timezone) ? TIMEZONES : [form.timezone, ...TIMEZONES]).map((tz) => ({
     value: tz,
@@ -335,7 +335,7 @@ export const ReviewStep = ({
   error: string | null;
 }) => {
   const rounds = safeRounds(form.rounds);
-  const durationMinutes = durationMinutesFor(form.gameType, rounds);
+  const durationMinutes = scheduleDurationMinutes(form);
   const endsAt = endsAtLocalValue(form.startTime, form.timezone, durationMinutes);
   const canChangeGame = steps.includes("game");
 

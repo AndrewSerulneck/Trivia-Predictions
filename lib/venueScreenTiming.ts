@@ -9,9 +9,15 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel-weeknight`: idle, an NBA + NHL weeknight board
  * - `carousel-empty`: idle with nothing to show but "Get the app"
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
+ * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
+ *   puzzle in play)
+ * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
  */
 export type VenueScreenDebugMode =
   | VenueScreenState["mode"]
+  | "category-blitz-results"
+  | "catchphrase-solved"
+  | "catchphrase-standings"
   | "crowd-sourced-night"
   | "pregame-hour"
   | "carousel"
@@ -34,6 +40,10 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "live-trivia",
   "live-trivia-pregame",
   "category-blitz",
+  "category-blitz-results",
+  "catchphrase",
+  "catchphrase-solved",
+  "catchphrase-standings",
   "crowd-sourced",
   "crowd-sourced-night",
   "idle",
@@ -44,11 +54,16 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
 ];
 
 /**
- * Launch content (docs/fire-tv-app-plan.md D21, D21a, D26): every display shows Live Trivia, the idle carousel and, where
- * its own switches allow, Crowd Sourced (docs/crowd-sourced-plan.md Phase 15).
- * Category Blitz, Super Bowl Squares and March Madness stay built but off, on the TV app and the Silk Display URL
- * alike, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes on the
- * Prizes slide. Reserved phase R2 turns this on, only when Andrew says go.
+ * Category Blitz on venue displays (docs/fire-tv-app-plan.md R2a, D44): on 2026-12-10, on the TV app and the Silk
+ * Display URL alike (D26). The TV only peeks at the game (never drives it), so a TV left on doesn't keep it awake.
+ */
+export const VENUE_SCREEN_CATEGORY_BLITZ_ENABLED = true;
+
+/**
+ * Still reserved (docs/fire-tv-app-plan.md D21, D26, D44): Super Bowl Squares and March Madness stay built but off on
+ * every display, and their reads are skipped (selectVenueScreenState / getVenueScreenState), and so are their prizes
+ * on the Prizes slide. Reserved phase R2b turns this on, only when Andrew says go.
+ * Crowd Sourced shows wherever its own switches allow (docs/crowd-sourced-plan.md Phase 15), with no display switch.
  */
 export const VENUE_SCREEN_RESERVED_GAMES_ENABLED = false;
 
@@ -59,7 +74,7 @@ export const VENUE_SCREEN_RESERVED_GAMES_ENABLED = false;
 export const LIVE_TRIVIA_PREGAME_LEAD_MS = 60 * 60_000;
 /**
  * The pre-game's last stretch, which beats even a Category Blitz round in play (D14). Before it (60 → 15 minutes),
- * a round people are already playing keeps the screen. Only matters once Category Blitz is back on TVs (R2).
+ * a round people are already playing keeps the screen.
  */
 export const LIVE_TRIVIA_PREGAME_PRIORITY_MS = 15 * 60_000;
 /** Pre-game poll pace; the last {@link PREGAME_FINAL_STRETCH_MS} polls faster so go-live lands on time. */
@@ -67,6 +82,12 @@ export const PREGAME_POLL_MS = 10_000;
 export const PREGAME_FINAL_STRETCH_MS = 60_000;
 export const PREGAME_FINAL_STRETCH_POLL_MS = 2_000;
 const IDLE_POLL_MS = 20_000;
+/**
+ * Catchphrase on the TV (docs/catchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while
+ * the TV's Realtime channel is up, and the board itself while it isn't (≈ 360 vs 1,800 requests per TV-hour).
+ */
+export const CATCHPHRASE_TV_POLL_MS = 10_000;
+export const CATCHPHRASE_TV_FALLBACK_POLL_MS = 2_000;
 
 /**
  * The go-live takeover fires only when a poll sees the display move from a waiting screen
@@ -78,7 +99,7 @@ export function isGoLiveTransition(
   next: VenueScreenState["mode"],
 ): boolean {
   const wasWaiting = previous === "idle" || previous === "live-trivia-pregame";
-  return wasWaiting && (next === "live-trivia" || next === "category-blitz");
+  return wasWaiting && (next === "live-trivia" || next === "category-blitz" || next === "catchphrase");
 }
 
 export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode | null {
@@ -88,7 +109,10 @@ export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode 
     : null;
 }
 
-export function getVenueScreenPollIntervalMs(state: VenueScreenState): number {
+export function getVenueScreenPollIntervalMs(
+  state: VenueScreenState,
+  options: { realtimeConnected?: boolean } = {},
+): number {
   if (state.mode === "live-trivia") {
     // Question and reveal are both live, ticking beats — poll fast so the
     // countdown stays smooth and the question→reveal→intermission handoffs
@@ -100,6 +124,9 @@ export function getVenueScreenPollIntervalMs(state: VenueScreenState): number {
   }
   // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase.
   if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced);
+  if (state.mode === "catchphrase") {
+    return options.realtimeConnected ? CATCHPHRASE_TV_POLL_MS : CATCHPHRASE_TV_FALLBACK_POLL_MS;
+  }
   // Squares re-reads the board server-side at most every 15 s, so polling faster only repeats it.
   if (state.mode === "squares") return 15_000;
   // March Madness results land at most every couple of minutes (the bracket sync's pace).

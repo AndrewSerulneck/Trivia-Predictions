@@ -948,10 +948,10 @@ describe("a partner's change while players are there (CR2.1)", () => {
             if (view.phase === "complete" || view.phase === "abandoned") break;
             if (second) await api.act(2, id, { type: "submit", phaseKey: view.phaseKey, submissionId: `q${g}-${guard}`, text: "q" });
             const at = view.phase === "closing" ? 4 + (view.closing?.number ?? 1) : (view.board?.number ?? 1) - 1;
-            for (const answer of boards[at].answers) {
+            for (const [i, answer] of boards[at].answers.entries()) {
               const now = (await api.view(1, id)).body.view;
               if (now.phaseKey !== view.phaseKey) break;
-              await api.act(1, id, { type: "submit", phaseKey: now.phaseKey, submissionId: `x${g}-${guard}-${answer.label}`, text: answer.label });
+              await api.act(1, id, { type: "submit", phaseKey: now.phaseKey, submissionId: `x${g}-${guard}-${i}`, text: answer.label });
             }
             await runUntil(table, (v) => v.phaseKey !== view.phaseKey);
           }

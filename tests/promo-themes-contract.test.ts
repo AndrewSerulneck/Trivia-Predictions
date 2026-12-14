@@ -82,7 +82,7 @@ describe("Share to social game themes", () => {
 
   it("Category Blitz (no prizes) shows its sample round card; Squares always shows its board", () => {
     const blitz = buildPromoEndCardLayout(input(PROMO_TEMPLATES.find((t) => t.game === "category_blitz")!, { prizes: [] }));
-    expect(blitz.groups.find((group) => group.id === "art")?.text.map((block) => block.text)).toContain("3:00");
+    expect(blitz.groups.find((group) => group.id === "art")?.text.map((block) => block.text)).toContain("1:00");
     const squares = buildPromoEndCardLayout(input(PROMO_TEMPLATES.find((t) => t.game === "squares")!, { format: "story" }));
     expect(squares.groups.map((group) => group.id)).toEqual(["brand", "title", "when", "art", "prize", "venue", "cta", "follow"]);
     expect(squares.groups.find((group) => group.id === "art")?.text.map((block) => block.text)).toContain("?");

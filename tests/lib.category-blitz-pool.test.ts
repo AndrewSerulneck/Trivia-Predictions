@@ -15,6 +15,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 import letterIndexData from "@/data/category-blitz/category-letter-index.json";
+import { ROUND_CATEGORY_COUNT } from "@/lib/categoryBlitzShared";
 import {
   assembleContinuousBoard,
   resolveContinuousConfig,
@@ -135,8 +136,8 @@ describe("assembleContinuousBoard", () => {
       const board = assembleContinuousBoard("standard");
       expect(board).not.toBeNull();
       expect(letterIndexData.usableLetters).toContain(board!.letter);
-      expect(board!.categories).toHaveLength(letterIndexData.setSize);
-      expect(new Set(board!.categories).size).toBe(letterIndexData.setSize);
+      expect(board!.categories).toHaveLength(ROUND_CATEGORY_COUNT);
+      expect(new Set(board!.categories).size).toBe(ROUND_CATEGORY_COUNT);
       for (const c of board!.categories) expect(STANDARD_LETTERS[board!.letter]).toContain(c);
     }
   });
@@ -146,19 +147,30 @@ describe("assembleContinuousBoard", () => {
       const board = assembleContinuousBoard("reverse");
       expect(board).not.toBeNull();
       expect(letterIndexData.bUsableLetters).toContain(board!.letter);
-      expect(board!.categories).toHaveLength(letterIndexData.setSize);
+      expect(board!.categories).toHaveLength(ROUND_CATEGORY_COUNT);
       for (const c of board!.categories) expect(B_LETTERS[board!.letter]).toContain(c);
     }
   });
 
   it("Majority Rules respects a custom pool and only picks a letter the pool can fill", () => {
     const letter = letterIndexData.bUsableLetters[0];
-    const pool = B_LETTERS[letter].slice(0, letterIndexData.setSize);
+    const pool = B_LETTERS[letter].slice(0, letterIndexData.bSetSize);
     const board = assembleContinuousBoard("reverse", pool);
     // The pool may fill more than one letter; any letter that can fill it is valid.
     expect(board).not.toBeNull();
     for (const c of pool) expect(B_LETTERS[board!.letter]).toContain(c);
-    expect([...board!.categories].sort()).toEqual([...pool].sort());
+    expect(board!.categories).toHaveLength(ROUND_CATEGORY_COUNT);
+    for (const c of board!.categories) expect(pool).toContain(c);
+  });
+
+  it("D3: a letter needs a full vetted set (setSize) even though a round draws only ROUND_CATEGORY_COUNT", () => {
+    expect(ROUND_CATEGORY_COUNT).toBeLessThan(letterIndexData.setSize);
+    const letter = letterIndexData.usableLetters[0];
+    const thin = STANDARD_LETTERS[letter].slice(0, letterIndexData.setSize - 1);
+    // Enough for a 6-category board, one short of the usable-letter bar.
+    expect(thin.length).toBeGreaterThanOrEqual(ROUND_CATEGORY_COUNT);
+    // 11 categories in all, so no letter can reach the bar.
+    expect(assembleContinuousBoard("standard", thin)).toBeNull();
   });
 
   it("Majority Rules falls back to the standard index when a custom pool leaves no Blend In! board", () => {
@@ -169,7 +181,7 @@ describe("assembleContinuousBoard", () => {
     const pool = STANDARD_LETTERS[letter].filter((c) => !blendIn.has(c));
     const board = assembleContinuousBoard("reverse", pool);
     expect(board).not.toBeNull();
-    expect(board!.categories).toHaveLength(letterIndexData.setSize);
+    expect(board!.categories).toHaveLength(ROUND_CATEGORY_COUNT);
     for (const c of board!.categories) expect(pool).toContain(c);
   });
 

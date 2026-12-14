@@ -173,6 +173,17 @@ export const SIGNUP_RATE_LIMITS = {
    */
   crowdSourcedCreateUser: { windowSeconds: 3600, max: 30 },
   crowdSourcedJoinUser: { windowSeconds: 60, max: 12 },
+  /**
+   * The public survey page, /api/ask (docs/crowd-sourced-plan.md S1). Signed out, so keyed on the address. Looser than
+   * the plan's first draft (5 starts a minute) because a bar's guests scanning one QR card share its Wi-Fi. One person is
+   * held to 1.5 s between answers, 30 a minute and 200 a day in the database itself, but new people are cheap to make,
+   * so an address also gets at most 2,000 answers and skips a day (CR3.1, D109: a busy bar's 40 guests × 50). No minute
+   * bucket on answers: 10 starts a minute × 30 answers a person already holds that.
+   */
+  crowdSurveyStartIp: { windowSeconds: 60, max: 10 },
+  crowdSurveyStartIpDay: { windowSeconds: 86_400, max: 60 },
+  crowdSurveyAnswerIpDay: { windowSeconds: 86_400, max: 2_000 },
+  crowdSurveyNextIp: { windowSeconds: 60, max: 20 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitBucket = keyof typeof SIGNUP_RATE_LIMITS;

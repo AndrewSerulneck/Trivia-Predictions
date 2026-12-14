@@ -6,17 +6,28 @@
 // Phase 7h (R2 #25.1): a failed or partial grading call never stops the day; the batch goes with the grades it has
 // and the site grades the rest through the OpenAI API. Only a login failure on a WRITING call stops the run, and even
 // then the game's batch so far is posted first.
+// Admin simplification CR-B.4 (D17): a Live brief now holds ~6 prompts of <= 40 (~200 questions). Up to `concurrency`
+// prompts are written and graded at once (write.mjs: WRITER_CONCURRENCY, default 3), so the private repo's Actions
+// minutes stay near today's; the game still posts one batch, in the brief's prompt order.
 import { attachGrades, conversionItems, conversionPost, gradeItems, writtenItems } from "./grade.mjs";
 
 export const LOGIN_MESSAGE = "ChatGPT login needs renewing: run renew-login.sh (see README).";
 
+/** Run `tasks` (async functions) at most `limit` at a time, in order; none starts once `stop()` is true. */
+const runPool = async (tasks, limit, stop) => {
+  let next = 0;
+  const worker = async () => { while (next < tasks.length && !stop()) await tasks[next++](); };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, tasks.length)) }, worker));
+};
+
 /**
- * writeDay({ games, api, codex, model, gradeEffort, log, warn }) -> { failed, login }.
+ * writeDay({ games, api, codex, model, gradeEffort, concurrency, log, warn }) -> { failed, login }.
  * - api(route, init) -> { status, body } (the site; a rejected token exits inside it).
  * - codex({ prompt, schema, webSearch, effort? }) -> { output, tokens } (runCodex with the model bound).
- * `login` is true when a writing call found the ChatGPT login expired: the caller exits 3 and later games are skipped.
+ * `login` is true when a writing call found the ChatGPT login expired: no further prompt starts, the caller exits 3 and
+ * later games are skipped. `concurrency`: prompts in flight at once (default 1).
  */
-export const writeDay = async ({ games, api, codex, model, gradeEffort, log = console.log, warn = console.error }) => {
+export const writeDay = async ({ games, api, codex, model, gradeEffort, concurrency = 1, log = console.log, warn = console.error }) => {
   let failed = false;
   let login = false;
 
@@ -61,12 +72,13 @@ export const writeDay = async ({ games, api, codex, model, gradeEffort, log = co
   for (const game of games) {
     const { status, body: brief } = await api(`/api/question-writer/brief?game=${encodeURIComponent(game)}`);
     if (status !== 200 || !brief.ok || !Array.isArray(brief.prompts)) { warn(`${game}: brief unavailable (${status}).`); failed = true; continue; }
-    const items = [];
     const seen = new Set();
     let tokens = 0;
     let graded = 0;
     const conversion = brief.prompts.find((prompt) => prompt.kind === "conversion");
-    for (const prompt of brief.prompts.filter((p) => p.kind !== "conversion")) {
+    const writing = brief.prompts.filter((p) => p.kind !== "conversion");
+    const results = writing.map(() => []);
+    await runPool(writing.map((prompt, i) => async () => {
       let written = [];
       try {
         const result = await codex(prompt);
@@ -75,15 +87,16 @@ export const writeDay = async ({ games, api, codex, model, gradeEffort, log = co
         written = picked.written;
         if (picked.dropped) warn(`${game} ${prompt.kind}: ${picked.dropped} repeated slot(s) dropped.`);
       } catch (error) {
-        if (error.login) { login = true; break; }
+        if (error.login) { login = true; return; }
         warn(`${game} ${prompt.kind}: ${error.message}`);
         failed = true;
       }
-      items.push(...written);
+      results[i] = written;
       const scored = await grade(`${game} ${prompt.kind}`, written, prompt.grade);
       tokens += scored.tokens;
       graded += scored.graded;
-    }
+    }), concurrency, () => login);
+    const items = results.flat();
     if (!items.length) { if (!login) { warn(`${game}: nothing written.`); failed = true; } }
     else {
       const sent = await api("/api/question-writer/candidates", { method: "POST", body: JSON.stringify({ game, model, graderModel: model, items }) });
