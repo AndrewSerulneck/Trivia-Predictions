@@ -62,7 +62,7 @@ export type TvJoinGameKey = "live_trivia" | "category-blitz" | "catchphrase";
  * The three steps: get the app (the screen's only QR), sign in, tap the game. The game's button is the real Venue Home
  * tile (GameTileFace), scaled up. `shine`: the entrance moment, once (useFxMoment).
  */
-export function TvJoinSteps({ gameKey, gameName, shine }: { gameKey: TvJoinGameKey; gameName: string; shine: boolean }) {
+export const TvJoinSteps = ({ gameKey, gameName, shine }: { gameKey: TvJoinGameKey; gameName: string; shine: boolean }) => {
   const theme = GAME_TILE_THEMES[gameKey];
   return (
     <div className="flex min-h-0 flex-1 justify-center" style={{ gap: 88, marginTop: 36 }}>

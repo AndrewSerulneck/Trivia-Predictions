@@ -24,7 +24,7 @@ const LOOK = {
   },
 } as const;
 
-export function TvGameWaiting({ state, accent }: { state: WaitingState; accent: string }) {
+export const TvGameWaiting = ({ state, accent }: { state: WaitingState; accent: string }) => {
   const { game } = state.waiting;
   const look = LOOK[game];
   const entered = useFxMoment(`waiting:${game}`);

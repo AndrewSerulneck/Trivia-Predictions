@@ -595,7 +595,7 @@ export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueS
  * screen is assumed to have something to show, so its slide data gets read. The same rules as
  * selectVenueScreenState, so precedence stays in one place.
  */
-export function venueScreenWillBeIdle(input: VenueScreenSelectionInput): boolean {
+export const venueScreenWillBeIdle = (input: VenueScreenSelectionInput): boolean => {
   return selectScreen(input, true).mode === "idle";
 }
 
@@ -640,7 +640,7 @@ const HELD_SLIDE: Partial<Record<TvView, TvCarouselSlideId>> = {
   prizes: "prizes",
 };
 
-function selectScreen(input: VenueScreenSelectionInput, assumeHeldSlides: boolean): VenueScreenStateCore {
+const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolean): VenueScreenStateCore => {
   const view = input.view ?? DEFAULT_TV_VIEW;
   if (view === "auto") return selectAutoScreen(input);
   const { venue, liveTrivia, updatedAt } = input;
@@ -775,7 +775,7 @@ const idleScreen = (input: VenueScreenSelectionInput, heldSlide?: TvCarouselSlid
 };
 
 /** Auto: today's rotation, unchanged (pinned byte for byte by tests/fixtures/venue-screen/auto-golden.json). */
-function selectAutoScreen(input: VenueScreenSelectionInput): VenueScreenStateCore {
+const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCore => {
   const { venue, liveTrivia, updatedAt } = input;
   const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
   const categoryBlitz = categoryBlitzInPlay(input);
