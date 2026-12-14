@@ -42,14 +42,14 @@ const nightForTv = (row: NonNullable<TvRow<NightState>["night"]>, nowMs: number)
   };
 };
 
-/**
- * What this bar's TV shows of Crowd Sourced, or null. Without either switch nothing is read. A hidden venue sees it only
- * on rehearsal, like its phones; a night only with the prize switch (D76).
- */
-export const getCrowdSourcedTv = async (venueId: string): Promise<CrowdSourcedTv | null> => {
-  if (!isCrowdSourcedReachable()) return null;
-  const row = await readTv<NightState>(venueId, { awayMs: TV.seenWithinMs, finalMs: TV.finalMs, nights: isCrowdSourcedPrizesEnabled() });
-  if (!row || !isCrowdSourcedOpenAt(row)) return null;
+/** The one read's answer: what the TV shows, and whether the game can be played at this bar at all. */
+export interface CrowdSourcedTvRead {
+  tv: CrowdSourcedTv | null;
+  /** Players here can start a game: the idle carousel's "Play Crowd Sourced" slide (TV display plan D11). */
+  openHere: boolean;
+}
+
+const tvFrom = (row: TvRow<NightState>): CrowdSourcedTv | null => {
   // A night that was called off, or that nobody came to, has nothing to show.
   if (row.night) {
     const ended = row.night.state.result;
@@ -61,3 +61,17 @@ export const getCrowdSourcedTv = async (venueId: string): Promise<CrowdSourcedTv
   const people: People = Object.fromEntries(game.seats.map((s) => [s.seat_id, { name: s.name }]));
   return { kind: "game", gameId: game.id, view: tvView(state), people, serverNowMs: row.now_ms };
 };
+
+/**
+ * What this bar's TV shows of Crowd Sourced, and whether it is open here. Without either switch nothing is read. A hidden
+ * venue sees it only on rehearsal, like its phones; a night only with the prize switch (D76).
+ */
+export const readCrowdSourcedTv = async (venueId: string): Promise<CrowdSourcedTvRead> => {
+  if (!isCrowdSourcedReachable()) return { tv: null, openHere: false };
+  const row = await readTv<NightState>(venueId, { awayMs: TV.seenWithinMs, finalMs: TV.finalMs, nights: isCrowdSourcedPrizesEnabled() });
+  if (!row || !isCrowdSourcedOpenAt(row)) return { tv: null, openHere: false };
+  return { tv: tvFrom(row), openHere: true };
+};
+
+/** What this bar's TV shows of Crowd Sourced, or null. */
+export const getCrowdSourcedTv = async (venueId: string): Promise<CrowdSourcedTv | null> => (await readCrowdSourcedTv(venueId)).tv;

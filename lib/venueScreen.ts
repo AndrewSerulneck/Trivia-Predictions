@@ -6,7 +6,7 @@ import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
 import { driveVenueCategoryBlitz, getRoundResults, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { nextRoundStartAtMs } from "@/lib/categoryBlitzShared";
 import { resolveCategoryBlitzRoomId } from "@/lib/categoryBlitzRoom";
-import { getCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
+import { readCrowdSourcedTv, type CrowdSourcedTvRead } from "@/lib/crowdSourced/server/tv";
 import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState, type LiveShowdownState } from "@/lib/liveShowdownEngine";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
@@ -774,11 +774,13 @@ export async function getVenueScreenState(
         .catch(() => null)
     : Promise.resolve(null);
   // Crowd Sourced is read only when it could win (D121): the same gate as Catchphrase. Zero I/O while it's switched off
-  // everywhere (getCrowdSourcedTv). A failed read never costs the screen.
-  const crowdSourcedRead: Promise<CrowdSourcedTv | null> = liveTriviaRead
-    .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? getCrowdSourcedTv(safeVenueId) : null))
-    .catch(() => null);
-  const [screenConfig, liveTrivia, categoryBlitz, catchphrase, crowdSourced] = await Promise.all([
+  // everywhere (readCrowdSourcedTv). A failed read never costs the screen. The same read says whether the game is open
+  // here, for the idle carousel's "Play Crowd Sourced" slide (TV display plan D11), so that slide costs no request.
+  const notRead: CrowdSourcedTvRead = { tv: null, openHere: false };
+  const crowdSourcedRead: Promise<CrowdSourcedTvRead> = liveTriviaRead
+    .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? readCrowdSourcedTv(safeVenueId) : notRead))
+    .catch(() => notRead);
+  const [screenConfig, liveTrivia, categoryBlitz, catchphrase, { tv: crowdSourced, openHere: crowdSourcedHere }] = await Promise.all([
     getVenueScreenBranding(safeVenueId),
     liveTriviaRead,
     // Switched off, displays never even peek at Category Blitz (D44).
@@ -799,7 +801,7 @@ export async function getVenueScreenState(
     !categoryBlitz.session &&
     !catchphrase?.live &&
     !crowdSourced;
-  const [sponsorSlots, squares, bracket, carousel] = await Promise.all([
+  const [sponsorSlots, squares, bracket, carouselRead] = await Promise.all([
     screenConfig.screenSponsorRotationEnabled
       ? getActiveVenueScreenSponsors(safeVenueId, nowMs)
       : Promise.resolve<VenueScreenSponsorSlot[]>([]),
@@ -807,6 +809,7 @@ export async function getVenueScreenState(
     wouldBeIdle && reservedGamesEnabled ? getBracketTvPayload(safeVenueId, nowMs) : Promise.resolve(null),
     wouldBeIdle ? getVenueScreenCarousel(safeVenueId, nowMs) : Promise.resolve(EMPTY_CAROUSEL),
   ]);
+  const carousel: VenueScreenCarouselData = crowdSourcedHere ? { ...carouselRead, crowdSourced: true } : carouselRead;
 
   return selectVenueScreenState({
     venue: toScreenVenue(venue, screenConfig.branding),

@@ -10,10 +10,10 @@ vi.mock("@/lib/venueScreenCarousel", async (original) => ({
   ...(await original<typeof import("@/lib/venueScreenCarousel")>()),
   getVenueScreenCarousel: vi.fn(async () => ({ pickEm: null, allTime: null, prizes: null, ticker: null })),
 }));
-vi.mock("@/lib/crowdSourced/server/tv", () => ({ getCrowdSourcedTv: vi.fn() }));
+vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn() }));
 
 import { driveVenueCategoryBlitz, peekCategoryBlitz } from "@/lib/categoryBlitz";
-import { getCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
+import { readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
 import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { getVenueScreenState, selectVenueScreenState, type VenueScreenSelectionInput } from "@/lib/venueScreen";
@@ -121,7 +121,7 @@ describe("display precedence with Crowd Sourced (D121)", () => {
 
 describe("reading Crowd Sourced for the TV", () => {
   beforeEach(() => {
-    vi.mocked(getCrowdSourcedTv).mockReset().mockResolvedValue(crowd);
+    vi.mocked(readCrowdSourcedTv).mockReset().mockResolvedValue({ tv: crowd, openHere: true });
     // Category Blitz is on every display (fire-tv D44): nobody is playing it here.
     vi.mocked(peekCategoryBlitz).mockResolvedValue(null as never);
     vi.mocked(driveVenueCategoryBlitz).mockResolvedValue(null as never);
@@ -132,15 +132,31 @@ describe("reading Crowd Sourced for the TV", () => {
     expect((await getVenueScreenState("venue-1", startMs + 60_000))?.mode).toBe("live-trivia");
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
     expect((await getVenueScreenState("venue-1", startMs - 60_000))?.mode).toBe("live-trivia-pregame");
-    expect(getCrowdSourcedTv).not.toHaveBeenCalled();
+    expect(readCrowdSourcedTv).not.toHaveBeenCalled();
   });
 
   it("is asked otherwise, and a failed read leaves the screen as it would be", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
     expect((await getVenueScreenState("venue-1", startMs - 30 * 60_000))?.mode).toBe("crowd-sourced");
-    vi.mocked(getCrowdSourcedTv).mockRejectedValue(new Error("down"));
+    vi.mocked(readCrowdSourcedTv).mockRejectedValue(new Error("down"));
     expect((await getVenueScreenState("venue-1", startMs - 30 * 60_000))?.mode).toBe("live-trivia-pregame");
     expect((await getVenueScreenState("venue-1", startMs - 3 * 60 * 60_000))?.mode).toBe("idle");
+  });
+
+  it("the same read puts the \"Play Crowd Sourced\" slide on the idle carousel, only where the game is open (TV display plan D11)", async () => {
+    vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
+    const later = startMs - 3 * 60 * 60_000;
+    const idle = async () => {
+      const state = await getVenueScreenState("venue-1", later);
+      if (state?.mode !== "idle") throw new Error(`expected idle, got ${state?.mode}`);
+      return state.idle;
+    };
+    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: null, openHere: true });
+    expect((await idle()).crowdSourced).toBe(true);
+    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: null, openHere: false });
+    expect((await idle()).crowdSourced).toBeFalsy();
+    vi.mocked(readCrowdSourcedTv).mockRejectedValue(new Error("down"));
+    expect((await idle()).crowdSourced).toBeFalsy();
   });
 });
 
