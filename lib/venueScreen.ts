@@ -46,6 +46,8 @@ export type VenueScreenVenue = {
   screenBrandImageUrl?: string | null;
   screenBrandPrimary?: string | null;
   screenBrandSecondary?: string | null;
+  /** The partner switched the TV's game sounds on (crowd-sourced TV plan D10). Present only when true. */
+  screenSound?: true;
 };
 
 export type VenueScreenState =
@@ -233,6 +235,7 @@ type VenueScreenBrandingRow = {
   screen_brand_primary: string | null;
   screen_brand_secondary: string | null;
   screen_sponsor_rotation_enabled: boolean | null;
+  screen_sound_enabled: boolean | null;
 };
 
 export type VenueScreenSponsorRow = {
@@ -282,7 +285,7 @@ function isMissingScreenSchemaError(errorMessage: string | undefined): boolean {
 
 function toScreenVenue(
   venue: Venue,
-  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary">> = {},
+  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary" | "screenSound">> = {},
 ): VenueScreenVenue {
   const rowLikeVenue = venue as Venue & {
     screenBrandImageUrl?: string | null;
@@ -297,6 +300,7 @@ function toScreenVenue(
     screenBrandImageUrl: optionalTrim(branding.screenBrandImageUrl ?? rowLikeVenue.screenBrandImageUrl),
     screenBrandPrimary: normalizeBrandColor(branding.screenBrandPrimary ?? rowLikeVenue.screenBrandPrimary),
     screenBrandSecondary: normalizeBrandColor(branding.screenBrandSecondary ?? rowLikeVenue.screenBrandSecondary),
+    ...(branding.screenSound ? { screenSound: true as const } : {}),
   };
 }
 
@@ -367,7 +371,7 @@ async function getVenueScreenBranding(
 ): Promise<{
   screenEnabled: boolean;
   screenSponsorRotationEnabled: boolean;
-  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary">>;
+  branding: Partial<Pick<VenueScreenVenue, "screenBrandImageUrl" | "screenBrandPrimary" | "screenBrandSecondary" | "screenSound">>;
 }> {
   if (!supabaseAdmin) {
     return { screenEnabled: true, screenSponsorRotationEnabled: false, branding: {} };
@@ -375,7 +379,7 @@ async function getVenueScreenBranding(
 
   const { data, error } = await supabaseAdmin
     .from("venues")
-    .select("screen_enabled, screen_brand_image_url, screen_brand_primary, screen_brand_secondary, screen_sponsor_rotation_enabled")
+    .select("screen_enabled, screen_brand_image_url, screen_brand_primary, screen_brand_secondary, screen_sponsor_rotation_enabled, screen_sound_enabled")
     .eq("id", venueId)
     .maybeSingle<VenueScreenBrandingRow>();
 
@@ -393,6 +397,7 @@ async function getVenueScreenBranding(
       screenBrandImageUrl: optionalTrim(data.screen_brand_image_url),
       screenBrandPrimary: normalizeBrandColor(data.screen_brand_primary),
       screenBrandSecondary: normalizeBrandColor(data.screen_brand_secondary),
+      ...(data.screen_sound_enabled === true ? { screenSound: true as const } : {}),
     },
   };
 }

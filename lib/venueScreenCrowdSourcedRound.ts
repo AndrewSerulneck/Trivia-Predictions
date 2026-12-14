@@ -215,7 +215,8 @@ export const tvShot = (view: TvView): TvShot | null => {
 // Plays
 
 const CARD_FLY_AT = 850;
-const CARD_DOWN_AT = 1_300;
+/** When a guess card lands on the stage or its team's rail (the sound cue lands with it). */
+export const CARD_DOWN_AT = 1_300;
 const COUNT_STEP = 600;
 const SPOT_STEP = 220;
 

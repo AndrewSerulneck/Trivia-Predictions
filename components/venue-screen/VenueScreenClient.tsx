@@ -509,7 +509,8 @@ export function VenueScreenClient({
               ) : null}
               {state.mode === "crowd-sourced" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} />
+                  {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
+                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={intro && state.venue.screenSound === true} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "catchphrase" ? (
