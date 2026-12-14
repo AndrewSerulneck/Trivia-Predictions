@@ -162,10 +162,14 @@ describe("usage counter (Phase 9 step 2)", () => {
     countVenueScreenStateRequest({ mode: "idle", durationMs: 80, bytes: 1500 }, now + 1_000);
     countVenueScreenStateRequest({ mode: "idle", durationMs: 120, bytes: 2500 }, now + 2_000);
     expect(info).not.toHaveBeenCalled();
-    countVenueScreenStateRequest({ mode: "live-trivia-pregame", durationMs: 40, bytes: 500 }, now + 10 * 60_000);
+    countVenueScreenStateRequest(
+      { mode: "live-trivia-pregame", view: "pickem", durationMs: 40, bytes: 500 },
+      now + 10 * 60_000,
+    );
     expect(info).toHaveBeenCalledTimes(1);
+    // `view:` (docs/tv-remote-control-plan.md Phase 4): a request without one counts as Auto.
     expect(info.mock.calls[0][0]).toBe(
-      "[tv-state] minutes=10 requests=3 idle=2 live-trivia-pregame=1 avgMs=80 maxMs=120 avgBytes=1500 maxBytes=2500",
+      "[tv-state] minutes=10 requests=3 idle=2 live-trivia-pregame=1 view:auto=2 view:pickem=1 avgMs=80 maxMs=120 avgBytes=1500 maxBytes=2500",
     );
     info.mockRestore();
   });

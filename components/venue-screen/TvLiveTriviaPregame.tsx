@@ -55,6 +55,62 @@ const Step = ({ n, label, children }: { n: number; label: string; children: Reac
   </div>
 );
 
+/** The games a TV screen walks people into: Live Trivia (pre-game) and the waiting screens (TvGameWaiting, D18). */
+export type TvJoinGameKey = "live_trivia" | "category-blitz" | "catchphrase";
+
+/**
+ * The three steps: get the app (the screen's only QR), sign in, tap the game. The game's button is the real Venue Home
+ * tile (GameTileFace), scaled up. `shine`: the entrance moment, once (useFxMoment).
+ */
+export const TvJoinSteps = ({ gameKey, gameName, shine }: { gameKey: TvJoinGameKey; gameName: string; shine: boolean }) => {
+  const theme = GAME_TILE_THEMES[gameKey];
+  return (
+    <div className="flex min-h-0 flex-1 justify-center" style={{ gap: 88, marginTop: 36 }}>
+      <Step n={1} label="Get the app">
+        {/* Above the entrance streak (z-10): the QR is never covered. */}
+        <div className="relative z-20">
+          <AppDownloadQr size={QR_SIZE} />
+        </div>
+      </Step>
+
+      <Step n={2} label="Sign in">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="text-slate-500"
+          style={{ width: 240, height: 240 }}
+        >
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="9.5" r="3.2" />
+          <path d="M5.8 18.6c1.4-2.6 3.6-3.9 6.2-3.9s4.8 1.3 6.2 3.9" />
+        </svg>
+      </Step>
+
+      <Step n={3} label={`Tap ${gameName}`}>
+        {/* A look-alike of the Venue Home button: not interactive, same face as the phone's. */}
+        <div aria-hidden="true" style={{ width: Math.round(TILE_WIDTH * TILE_SCALE), height: Math.round(TILE_HEIGHT * TILE_SCALE) }}>
+          <div
+            className={`relative block overflow-hidden rounded-[22px] text-white shadow-ht-tile [container-type:inline-size] ${theme.surfaceClass}`}
+            style={{ width: TILE_WIDTH, transform: `scale(${TILE_SCALE})`, transformOrigin: "top left" }}
+          >
+            <GameTileFace gameKey={gameKey}>
+              <span className="mt-2 block text-[clamp(15px,4.6cqw,18px)] font-bold leading-snug text-white/95">
+                {VENUE_HUB_TILE_SUBTITLE_BY_KEY[gameKey]}
+              </span>
+            </GameTileFace>
+            {shine ? <OneShotShine delayS={0.9} /> : null}
+          </div>
+        </div>
+      </Step>
+    </div>
+  );
+}
+
 export function TvLiveTriviaPregame({ state, nowMs, accent }: TvLiveTriviaPregameProps) {
   const { gameId, startsAt, firstRoundCategory } = state.pregame;
   const reduceMotion = useReducedMotion();
@@ -68,7 +124,6 @@ export function TvLiveTriviaPregame({ state, nowMs, accent }: TvLiveTriviaPregam
   const seconds = Math.max(0, Math.ceil((Date.parse(startsAt) - nowMs) / 1_000));
   const text = formatPregameCountdown(seconds);
   const heartbeat = seconds < PREGAME_HEARTBEAT_UNDER_S;
-  const theme = GAME_TILE_THEMES.live_trivia;
 
   return (
     <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden" style={{ padding: "24px 96px 64px" }}>
@@ -131,50 +186,7 @@ export function TvLiveTriviaPregame({ state, nowMs, accent }: TvLiveTriviaPregam
         ) : null}
       </div>
 
-      {/* ---- Three steps ---- */}
-      <div className="flex min-h-0 flex-1 justify-center" style={{ gap: 88, marginTop: 36 }}>
-        <Step n={1} label="Get the app">
-          {/* Above the entrance streak (z-10): the QR is never covered. */}
-          <div className="relative z-20">
-            <AppDownloadQr size={QR_SIZE} />
-          </div>
-        </Step>
-
-        <Step n={2} label="Sign in">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-slate-500"
-            style={{ width: 240, height: 240 }}
-          >
-            <circle cx="12" cy="12" r="10" />
-            <circle cx="12" cy="9.5" r="3.2" />
-            <path d="M5.8 18.6c1.4-2.6 3.6-3.9 6.2-3.9s4.8 1.3 6.2 3.9" />
-          </svg>
-        </Step>
-
-        <Step n={3} label="Tap Live Trivia">
-          {/* A look-alike of the Venue Home button: not interactive, same face as the phone's. */}
-          <div aria-hidden="true" style={{ width: Math.round(TILE_WIDTH * TILE_SCALE), height: Math.round(TILE_HEIGHT * TILE_SCALE) }}>
-            <div
-              className={`relative block overflow-hidden rounded-[22px] text-white shadow-ht-tile [container-type:inline-size] ${theme.surfaceClass}`}
-              style={{ width: TILE_WIDTH, transform: `scale(${TILE_SCALE})`, transformOrigin: "top left" }}
-            >
-              <GameTileFace gameKey="live_trivia">
-                <span className="mt-2 block text-[clamp(15px,4.6cqw,18px)] font-bold leading-snug text-white/95">
-                  {VENUE_HUB_TILE_SUBTITLE_BY_KEY.live_trivia}
-                </span>
-              </GameTileFace>
-              {entered ? <OneShotShine delayS={0.9} /> : null}
-            </div>
-          </div>
-        </Step>
-      </div>
+      <TvJoinSteps gameKey="live_trivia" gameName="Live Trivia" shine={entered} />
     </section>
   );
 }

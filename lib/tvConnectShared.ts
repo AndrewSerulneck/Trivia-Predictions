@@ -1,6 +1,6 @@
 // Hightop Challenge TV app: connecting a TV to a venue (docs/fire-tv-app-plan.md Phase 3).
 //
-// Pure and client-safe: used by the TV's /tv-app page, the partner's phone page and the API routes.
+// Pure and client-safe: used by the TV's /tv-app page, the phone page its QR opens and the API routes.
 // The server side (rows, claims, lookups) is lib/tvConnect.ts.
 
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
@@ -21,7 +21,10 @@ export const TV_PAIR_SECRET_HEADER = "x-tv-pair-secret";
 /** Where the TV remembers its venue (the native app's bridge is preferred when present, lib/tvApp.ts). */
 export const TV_VENUE_STORAGE_KEY = "tp_tv_venue_id";
 
-/** The partner's phone page. On the apex (an /owner page), which the phone app never claims as an app link. */
+/**
+ * The page any phone opens from the TV's QR (no sign-in, remote plan D25). On the apex (an /owner page), which the
+ * phone app never claims as an app link.
+ */
 export const TV_CONNECT_PATH = "/owner/display/connect";
 
 /**
@@ -63,15 +66,34 @@ export const parsePairCode = (input: unknown): string | null => {
 export const tvConnectUrl = (pairCode: string): string =>
   marketingUrl(`${TV_CONNECT_PATH}?c=${encodeURIComponent(pairCode)}`);
 
+/** The nearby list (docs/tv-remote-control-plan.md D22): venues players can see within this many metres of the phone. */
+export const TV_NEARBY_RADIUS_METERS = 100;
+/** At most this many names go to the TV, nearest first. */
+export const TV_NEARBY_MAX = 10;
+
+/** One venue the TV offers after a phone scan: its id and the name its display shows. Nothing else. */
+export type TvNearbyVenue = { venueId: string; name: string };
+/**
+ * The latest scan's list for a connect code. `at` changes on every scan, so the TV shows a re-scan even when the list is
+ * the same. An empty list = no venue within range, or the phone couldn't share its location.
+ */
+export type TvNearbyList = { at: string; venues: TvNearbyVenue[] };
+
 export type TvPairingCreated = { ok: true; pairCode: string; pollSecret: string; expiresAt: string };
 export type TvPairingStatus =
-  | { ok: true; state: "waiting"; expiresAt: string }
+  | { ok: true; state: "waiting"; expiresAt: string; nearby?: TvNearbyList | null }
   | { ok: true; state: "connected"; venueId: string }
   | { ok: true; state: "expired" };
-export type TvDisplayCodeResult = { ok: true; venueId: string } | { ok: false; error: string };
+/** `venueName` is what the venue's display shows; the Change venue panel asks "Connect to <name>?" with it. */
+export type TvDisplayCodeResult = { ok: true; venueId: string; venueName: string } | { ok: false; error: string };
 export type TvConnectResult =
   | { ok: true }
   | { ok: false; code: "expired" | "not_your_venue" | "invalid" | "rate_limited" | "unavailable"; error: string };
+
+/** POST /api/tv-app/pairings/nearby's answer. The phone learns a count only: no names, ids or coordinates. */
+export type TvNearbyResult =
+  | { ok: true; count: number }
+  | { ok: false; code: "invalid" | "expired" | "too_many" | "rate_limited" | "unavailable"; error: string };
 
 /** Partner-facing copy, one home (product copy rule: fewest words). */
 export const TV_CONNECT_COPY = {

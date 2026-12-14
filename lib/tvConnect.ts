@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 
 import { DISPLAY_CODE_ALPHABET } from "@/lib/displayCode";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { parseStoredNearby } from "@/lib/tvNearby";
 import {
   parsePairCode,
   TV_CONNECT_COPY,
@@ -16,14 +17,18 @@ import {
 // Hightop Challenge TV app: the connect lifecycle (docs/fire-tv-app-plan.md Phase 3).
 //
 //   create  POST /api/tv-app/pairings          a row with a 6-character pair code + the hash of the TV's secret
+//   nearby  POST /api/tv-app/pairings/nearby   anyone's phone writes the venues near it (lib/tvNearby.ts, remote plan D22)
 //   claim   POST /api/owner/tv-app/connect     a signed-in partner sets venue_id on an unexpired, unclaimed row
-//   read    GET  /api/tv-app/pairings/status   the TV, with its secret: waiting / connected (row deleted) / expired
+//                                              (unused since remote plan Phase 8, D25; removed in its Phase 13)
+//   read    GET  /api/tv-app/pairings/status   the TV, with its secret: waiting (+ nearby list) / connected (row
+//                                              deleted) / expired
 //
 // A connection grants a venue id only (plan D9). Rows live at most 10 minutes; each create first deletes expired
 // rows in one bounded statement, so no cron is needed. Every step is a single statement, so two racing requests
 // can't both claim a code.
 
 type PairingRow = { id: string; venue_id: string | null; expires_at: string };
+type StatusRow = PairingRow & { nearby: unknown; nearby_at: string | null };
 
 const UNIQUE_VIOLATION = "23505";
 const CREATE_ATTEMPTS = 3;
@@ -91,9 +96,9 @@ export const readTvPairingStatus = async (
   const secretHash = hashPollSecret(pollSecret);
   const { data, error } = await supabaseAdmin
     .from("tv_device_pairings")
-    .select("id, venue_id, expires_at")
+    .select("id, venue_id, expires_at, nearby, nearby_at")
     .eq("poll_secret_hash", secretHash)
-    .maybeSingle<PairingRow>();
+    .maybeSingle<StatusRow>();
   if (error) {
     console.error("[TvConnect] status-failed", { message: error.message });
     return null;
@@ -111,7 +116,10 @@ export const readTvPairingStatus = async (
   }
 
   if (Date.parse(data.expires_at) <= nowMs) return { ok: true, state: "expired" };
-  return { ok: true, state: "waiting", expiresAt: data.expires_at };
+  // The latest phone scan's list rides on this same read (remote plan D22): no extra request per TV.
+  const venues = data.nearby_at ? parseStoredNearby(data.nearby) : null;
+  const nearby = venues && data.nearby_at ? { at: data.nearby_at, venues } : null;
+  return { ok: true, state: "waiting", expiresAt: data.expires_at, nearby };
 };
 
 /**

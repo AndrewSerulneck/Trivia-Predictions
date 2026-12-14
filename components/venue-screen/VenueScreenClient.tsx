@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
 import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
@@ -18,12 +18,19 @@ import { SquaresTvScreen } from "@/components/venue-screen/SquaresTvScreen";
 import { ScreenTransition } from "@/components/venue-screen/ScreenTransition";
 import { TvAppCorner } from "@/components/venue-screen/TvAppDock";
 import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGoLiveTakeover";
+import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
+import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
+import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
+import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useCatchphraseTvChannel } from "@/components/venue-screen/useCatchphraseTvChannel";
+import { useTvMenu } from "@/components/venue-screen/useTvMenu";
+import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
+import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -142,9 +149,9 @@ function VenueTitle({
   const modeLabel =
     state.mode === "live-trivia" || state.mode === "live-trivia-pregame"
       ? "Live Trivia"
-      : state.mode === "category-blitz"
+      : state.mode === "category-blitz" || (state.mode === "waiting" && state.waiting.game === "category-blitz")
         ? "Category Blitz"
-        : state.mode === "catchphrase"
+        : state.mode === "catchphrase" || state.mode === "waiting"
           ? CATCHPHRASE_NAME
           : state.mode === "squares"
           ? SQUARES_GAME_NAME
@@ -261,6 +268,7 @@ function getScreenTransitionKey(state: VenueScreenState): string {
   }
   if (state.mode === "squares") return `sq:${state.squares.phase}`;
   if (state.mode === "bracket") return `br:${state.bracket.key}`;
+  if (state.mode === "waiting") return `wait:${state.waiting.game}`;
   return "idle";
 }
 
@@ -294,10 +302,30 @@ export function VenueScreenClient({
   const [introPlaying, setIntroPlaying] = useState(intro);
   const endIntro = useCallback(() => setIntroPlaying(false), []);
   useKeepScreenAwake();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
+  const popupRef = useRef<TvPopupControls | null>(null);
+  const tvMenu = useTvMenu({ enabled: poll, introPlaying, popupRef });
+  // Its pop-ups (Live Trivia reminders, a game starting). "Show now" changes what this TV asks for, for a while.
+  const tvReminders = useTvReminders({
+    enabled: tvMenu.available,
+    state,
+    nowMs,
+    view: tvMenu.view,
+    menuOpen: tvMenu.menu !== null || tvMenu.changeVenueOpen,
+    introPlaying,
+    controlsRef: popupRef,
+  });
+  const tvView: TvView | null = tvMenu.available ? tvReminders.view : null;
+  // What the poll loop last saw. It restarts when this TV picks another screen, and must not forget these.
+  const pollMemory = useRef<{ view: TvView; state: VenueScreenState; mode: VenueScreenState["mode"] | null }>({
+    view: DEFAULT_TV_VIEW,
+    state: initialState,
+    mode: initialState.mode,
+  });
   const [error, setError] = useState<string | null>(null);
   const [failureCount, setFailureCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   // Fires the "We're live" takeover exactly when a poll observes a genuine
   // idle → live transition (never on the initial mount/reload — see the
   // detection logic in the polling effect below and the comment atop
@@ -329,14 +357,17 @@ export function VenueScreenClient({
     let timeoutId: number | null = null;
     let requestTimeoutId: number | null = null;
     let activeController: AbortController | null = null;
-    let currentState = initialState;
     let failures = 0;
     let load: () => Promise<void>;
-    // Tracks mode across polls (plain closure variable, not React state — same
-    // pattern as `currentState`/`failures` above) so a genuine idle → live flip
-    // can be detected without ever firing on the very first poll of a fresh
-    // mount/reload, even if that reload lands mid-game.
-    let previousMode: VenueScreenState["mode"] = initialState.mode;
+    // `memory.mode` tracks the mode across polls so a genuine idle → live flip can be detected without ever firing on
+    // the very first poll of a fresh mount/reload, even if that reload lands mid-game. Nor on the first answer for a
+    // newly picked screen: a menu press is not a game starting.
+    const memory = pollMemory.current;
+    const picked = (tvView ?? DEFAULT_TV_VIEW) !== memory.view;
+    if (picked) {
+      memory.view = tvView ?? DEFAULT_TV_VIEW;
+      memory.mode = null;
+    }
 
     const schedule = (delayMs: number) => {
       timeoutId = window.setTimeout(load, delayMs);
@@ -357,6 +388,7 @@ export function VenueScreenClient({
       try {
         const params = new URLSearchParams({ venueId });
         if (debugMode) params.set("mode", debugMode);
+        if (tvView) params.set("view", tvView);
         const response = await fetch(`/api/venue-screen/state?${params.toString()}`, {
           cache: "no-store",
           signal: controller.signal,
@@ -370,9 +402,9 @@ export function VenueScreenClient({
           throw new Error("Unable to refresh venue screen.");
         }
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.
-        const flippedLive = isGoLiveTransition(previousMode, json.mode);
-        previousMode = json.mode;
-        currentState = json;
+        const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);
+        memory.mode = json.mode;
+        memory.state = json;
         failures = 0;
         // A Catchphrase reply never takes back a letter a broadcast already showed.
         setState((prev) => mergeVenueScreenPoll(prev, json));
@@ -398,22 +430,25 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(currentState, { realtimeConnected: catchphraseConnected.current });
+              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: catchphraseConnected.current });
           schedule(nextDelayMs);
         }
       }
     };
 
-    timeoutId = window.setTimeout(load, getVenueScreenPollIntervalMs(currentState));
+    // A new pick is asked for at once; otherwise the usual wait.
+    if (picked) void load();
+    else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {
       active = false;
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [catchphraseConnected, debugMode, initialState, poll, venueId]);
+  }, [catchphraseConnected, debugMode, initialState, poll, tvView, venueId]);
 
-  const themeMode: VenueScreenMode = state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode;
+  const themeMode: VenueScreenMode =
+    state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode === "waiting" ? state.waiting.game : state.mode;
   const theme = getVenueScreenTheme(themeMode, {
     primary: state.venue.screenBrandPrimary,
     secondary: state.venue.screenBrandSecondary,
@@ -431,7 +466,8 @@ export function VenueScreenClient({
     state.mode === "idle" ||
     state.mode === "squares" ||
     state.mode === "bracket" ||
-    state.mode === "live-trivia-pregame"
+    state.mode === "live-trivia-pregame" ||
+    state.mode === "waiting"
       ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
 
   return (
@@ -447,7 +483,11 @@ export function VenueScreenClient({
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} />
             {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered). */}
-            {introPlaying || state.mode === "idle" || state.mode === "live-trivia-pregame" || showsCornerQr ? null : (
+            {introPlaying ||
+            state.mode === "idle" ||
+            state.mode === "live-trivia-pregame" ||
+            state.mode === "waiting" ||
+            showsCornerQr ? null : (
               <StageTwinkles />
             )}
             <div
@@ -457,13 +497,15 @@ export function VenueScreenClient({
               {state.mode !== "idle" ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
               {state.mode === "live-trivia" ||
               state.mode === "live-trivia-pregame" ||
-              state.mode === "category-blitz" ? (
+              state.mode === "category-blitz" ||
+              state.mode === "waiting" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
                   {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} nowMs={nowMs} /> : null}
                   {state.mode === "live-trivia-pregame" ? (
                     <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
                   ) : null}
                   {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+                  {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
                 </ScreenTransition>
               ) : null}
               {state.mode === "catchphrase" ? (
@@ -484,6 +526,26 @@ export function VenueScreenClient({
               {state.mode === "idle" ? <IdleVenueScreen state={state} nowMs={nowMs} previewSlide={previewSlide} /> : null}
             </div>
             {showsCornerQr ? <TvAppCorner low /> : null}
+            {tvMenu.showHint && !tvMenu.menu ? <TvMenuHint /> : null}
+            {/* The hint has the chip's corner for its 5 s. */}
+            {tvReminders.chip && !tvMenu.showHint ? (
+              <TvReminderChip startsAt={tvReminders.chip.startsAt} nowMs={nowMs} />
+            ) : null}
+            <TvReminderPopup popup={tvReminders.popup} nowMs={nowMs} />
+            {state.mode === "live-trivia-pregame" && tvReminders.switchCard?.gameId === state.pregame.gameId ? (
+              <TvSwitchCard key={tvReminders.switchCard.gameId} card={tvReminders.switchCard} nowMs={nowMs} />
+            ) : null}
+            {tvMenu.menu ? (
+              <TvMenu
+                venueName={state.venue.displayName ?? state.venue.name}
+                view={tvMenu.view}
+                focus={tvMenu.menu.focus}
+                onSelect={tvMenu.select}
+              />
+            ) : null}
+            {tvMenu.changeVenueOpen ? (
+              <TvChangeVenue controlsRef={tvMenu.changeVenueRef} onClose={tvMenu.closeChangeVenue} />
+            ) : null}
             {liveTakeover && !introPlaying ? (
               <TvGoLiveTakeover
                 key={liveTakeover.key}

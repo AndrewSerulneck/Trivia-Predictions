@@ -3,8 +3,19 @@ import path from "node:path";
 import vm from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isNativeUserAgent } from "@/lib/nativeApp";
-import { forgetTvVenueId, isTvApp, readRememberedTvVenueId, rememberTvVenueId, TV_APP_UA_TOKEN, tvAppVersion } from "@/lib/tvApp";
-import { bridgeScript, createNonce, parseShellMessage } from "@/native-tv-vega/src/bridge";
+import {
+  forgetTvVenueId,
+  isTvApp,
+  readRememberedTvVenueId,
+  registerTvRemote,
+  rememberTvVenueId,
+  TV_APP_UA_TOKEN,
+  TV_REMOTE_ANSWER_TIMEOUT_MS,
+  TV_REMOTE_GLOBAL,
+  tvAppHasRemoteHooks,
+  tvAppVersion,
+} from "@/lib/tvApp";
+import { askRemoteScript, bridgeScript, createNonce, parseShellMessage } from "@/native-tv-vega/src/bridge";
 import { APP_VERSION, BUILD_NUMBER, PACKAGE_ID, SITE_HOSTS, START_URL } from "@/native-tv-vega/src/config";
 import { MainFrameLoad } from "@/native-tv-vega/src/mainFrameLoad";
 import {
@@ -15,8 +26,10 @@ import {
   isServerOutage,
   isStaleAfterBackground,
   isStorableVenueId,
+  REMOTE_ANSWER_TIMEOUT_MS,
   retryDelayMs,
   TV_BRIDGE_NAME,
+  TV_REMOTE_NAME,
   TV_UA_TOKEN,
   tvUserAgent,
 } from "@/native-tv-vega/src/policy";
@@ -276,6 +289,56 @@ describe("the injected bridge is what lib/tvApp.ts reads", () => {
     const bridge = win[TV_BRIDGE_NAME] as Record<string, () => unknown>;
     for (const method of Object.values(bridge)) expect(String(method)).not.toContain(nonce);
     expect(createNonce()).not.toBe(createNonce());
+  });
+
+  it("asks the page's Back / ☰ hooks (lib/tvApp.ts registerTvRemote) and posts only true or false (D7)", () => {
+    expect(TV_REMOTE_NAME).toBe(TV_REMOTE_GLOBAL);
+    expect(REMOTE_ANSWER_TIMEOUT_MS).toBe(TV_REMOTE_ANSWER_TIMEOUT_MS);
+    expect(tvAppHasRemoteHooks(tvUserAgent(APP_VERSION))).toBe(true);
+    const { win, messages } = open(null);
+    const fresh = () => Date.now() + REMOTE_ANSWER_TIMEOUT_MS;
+    const ask = (button: string, id: number, deadline = fresh()) => {
+      vm.runInNewContext(askRemoteScript(button as "back", id, deadline), { window: win });
+      return messages().at(-1);
+    };
+    expect(ask("back", 1)).toEqual({ type: "remote-answer", id: 1, handled: false });
+    let open_ = false;
+    const unregister = registerTvRemote({ back: () => (open_ ? ((open_ = false), true) : false), menu: () => (open_ = true) });
+    expect(ask("menu", 2)).toEqual({ type: "remote-answer", id: 2, handled: true });
+    expect(ask("back", 3)).toEqual({ type: "remote-answer", id: 3, handled: true });
+    expect(ask("back", 4)).toEqual({ type: "remote-answer", id: 4, handled: false });
+    // Phase 9.4 (F1): asked after the deadline, the page's hook never runs, so its menu stays shut.
+    expect(ask("menu", 41, Date.now() - 1)).toEqual({ type: "remote-answer", id: 41, handled: false });
+    expect(ask("back", 42)).toEqual({ type: "remote-answer", id: 42, handled: false });
+    unregister();
+    registerTvRemote({ back: () => { throw new Error("x"); }, menu: () => "yes" as unknown as boolean });
+    expect(ask("back", 5)).toEqual({ type: "remote-answer", id: 5, handled: false });
+    expect(ask("menu", 6)).toEqual({ type: "remote-answer", id: 6, handled: false });
+    // Raw hooks that throw are caught inside the bridge too.
+    win[TV_REMOTE_NAME] = { back: () => { throw new Error("x"); } };
+    expect(ask("back", 7)).toEqual({ type: "remote-answer", id: 7, handled: false });
+    // The bridge hands the hook the deadline as a whole number.
+    const given: unknown[] = [];
+    win[TV_REMOTE_NAME] = { back: (deadline: unknown) => (given.push(deadline), true) };
+    expect(ask("back", 71, 1234.9)).toEqual({ type: "remote-answer", id: 71, handled: true });
+    expect(given).toEqual([1234]);
+    const before = messages().length;
+    vm.runInNewContext(askRemoteScript("reload" as "back", 8, fresh()), { window: win });
+    expect(messages()).toHaveLength(before);
+    // No bridge (an iframe, Chromium's error page before injection): no answer, so the shell's timeout decides.
+    expect(() => vm.runInNewContext(askRemoteScript("back", 9, fresh()), { window: {} })).not.toThrow();
+  });
+
+  it("parses only well-formed remote answers", () => {
+    expect(parseShellMessage(JSON.stringify({ type: "remote-answer", id: 3, handled: true, nonce }), nonce)).toEqual({
+      type: "remote-answer",
+      id: 3,
+      handled: true,
+    });
+    for (const bad of [{ id: "3", handled: true }, { id: 3, handled: "true" }, { id: 1.5, handled: true }, { handled: true }]) {
+      expect(parseShellMessage(JSON.stringify({ type: "remote-answer", ...bad, nonce }), nonce)).toBeNull();
+    }
+    expect(askRemoteScript("back", 7.9, 1234.9)).toContain('askRemote("back",7,1234)');
   });
 
   it("never injects a value that isn't a plain venue id", () => {

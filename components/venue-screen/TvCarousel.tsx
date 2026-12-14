@@ -31,6 +31,8 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * clock: no timer of its own and no request per slide. The slide on screen keeps its whole 15 s when the set of slides
  * changes between polls (`nextCarouselSlide`); one that disappears goes at once.
  *
+ * A picked screen (`idle.heldSlide`, docs/tv-remote-control-plan.md Phase 5) stays on its one slide.
+ *
  * It stays mounted across slides, so it owns what must outlive one: the Pick 'Em score flash (usePickEmScoreFlash, played
  * by the board through useFxMoment, so a poll tick that repeats a score never replays it), the dots, the ticker (D15) and
  * the corner "Get the app" QR (D16, not on slide 5, which has a big one).
@@ -80,7 +82,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   const hydrated = useHydrated();
   const [shown, setShown] = useState<{ slide: TvCarouselSlideId | null; atMs: number }>({ slide: null, atMs: nowMs });
   const venueName = state.venue.displayName ?? state.venue.name;
-  const { pickEm, allTimeLeaderboard, prizes, nextLiveTrivia } = state.idle;
+  const { pickEm, allTimeLeaderboard, prizes, nextLiveTrivia, heldSlide } = state.idle;
 
   // Kept here, not in the board: this stays mounted while idle, so a score change is seen even when the board isn't up.
   const { flash: scoreFlash, done: scoreFlashDone } = usePickEmScoreFlash(pickEm?.games);
@@ -89,7 +91,10 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
     ? { startsAt: nextLiveTrivia.startsAt, recurringDays: nextLiveTrivia.recurringDays ?? [] }
     : null;
   const hasNext = Boolean(next && Number.isFinite(Date.parse(next.startsAt))) && (!hydrated || formatNextLiveTriviaWhen(next, nowMs) !== null);
-  const slides = carouselSlidesOf({ pickEm, allTimeLeaderboard, prizes }, hasNext);
+  const available = carouselSlidesOf({ pickEm, allTimeLeaderboard, prizes }, hasNext);
+  // A screen picked on the TV's menu holds its slide: no rotation, no dots. With nothing to show it rotates (D11).
+  const held = heldSlide && available.includes(heldSlide) ? heldSlide : null;
+  const slides = held ? [held] : available;
   const position = nextCarouselSlide(slides, shown.slide, shown.atMs, nowMs);
   if (position.slide !== shown.slide || position.shownAtMs !== shown.atMs) {
     setShown({ slide: position.slide, atMs: position.shownAtMs });
@@ -113,7 +118,8 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   // slide, where the board takes its games and the track is empty.
   const ticker = tickerSegmentsOf(pickEm, active === "pick-em");
   const tickerBar = tickerSegmentsOf(pickEm, false).length > 0;
-  const chrome = slides.length > 1 || tickerBar;
+  // A held slide keeps the corner QR even with nothing for the ticker to say.
+  const chrome = slides.length > 1 || tickerBar || held !== null;
 
   return (
     <div data-testid="tv-carousel" data-slide={active} className="relative h-full w-full overflow-hidden">

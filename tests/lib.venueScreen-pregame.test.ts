@@ -295,9 +295,9 @@ describe("go-live takeover", () => {
 
   it("is the client's only takeover trigger and seeds from the first render (no fire on reload)", () => {
     const client = readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8");
-    expect(client).toContain("const flippedLive = isGoLiveTransition(previousMode, json.mode);");
-    expect(client).toContain("let previousMode: VenueScreenState[\"mode\"] = initialState.mode;");
-    expect(client).not.toMatch(/previousMode === "idle"/);
+    expect(client).toContain("const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);");
+    expect(client).toContain("mode: initialState.mode,");
+    expect(client).not.toMatch(/(previousMode|memory\.mode) === "idle"/);
   });
 });
 
