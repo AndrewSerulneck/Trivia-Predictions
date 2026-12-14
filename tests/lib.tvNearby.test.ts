@@ -88,6 +88,7 @@ const venue = (id: string, metresNorth: number, extra: Row = {}): Row => ({
   latitude: north(metresNorth),
   longitude: HERE.longitude,
   hidden: false,
+  screen_enabled: true,
   self_serve_created_at: null,
   ...extra,
 });
@@ -141,6 +142,13 @@ describe("which venues a scan lists", () => {
     db.tables.venues = [venue("hidden", 10, { hidden: true }), venue("legacy", 30, { hidden: null })];
     await recordTvPairingNearby("7K3M9Q", HERE, T0);
     expect(stored().nearby).toEqual([{ id: "legacy", name: "Venue legacy" }]);
+  });
+
+  // Phase 9.1: a display that is switched off 404s, so the TV must never be offered it.
+  it("never lists a venue whose display is off; screen_enabled null counts as on", async () => {
+    db.tables.venues = [venue("off", 50, { screen_enabled: false }), venue("unset", 60, { screen_enabled: null })];
+    expect(await recordTvPairingNearby("7K3M9Q", HERE, T0)).toEqual({ ok: true, count: 1 });
+    expect(stored().nearby).toEqual([{ id: "unset", name: "Venue unset" }]);
   });
 
   it("skips a venue with no pin and the (0, 0) placeholder rooms", async () => {

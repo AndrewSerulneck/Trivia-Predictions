@@ -100,9 +100,18 @@ describe("findVenueByDisplayCode", () => {
   it("answers the id and the display name, else the venue name, in the same one read", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: { id: "venue-abc", name: "Murphys LLC", display_name: "Murphy's Taproom" }, error: null });
     expect(await findVenueByDisplayCode("k7m2")).toEqual({ id: "venue-abc", name: "Murphy's Taproom" });
-    expect(mocks.select).toHaveBeenCalledWith("id, name, display_name");
+    expect(mocks.select).toHaveBeenCalledWith("id, name, display_name, screen_enabled");
     expect(mocks.eq).toHaveBeenCalledWith("display_code", "K7M2");
     mocks.maybeSingle.mockResolvedValue({ data: { id: "venue-abc", name: "Murphy's", display_name: " " }, error: null });
+    expect(await findVenueByDisplayCode("K7M2")).toEqual({ id: "venue-abc", name: "Murphy's" });
+  });
+
+  // Phase 9.1: connecting to a display that is off would leave the TV on a 404.
+  it("answers a venue whose display is off like an unknown code; null counts as on", async () => {
+    const row = { id: "venue-abc", name: "Murphy's", display_name: null };
+    mocks.maybeSingle.mockResolvedValue({ data: { ...row, screen_enabled: false }, error: null });
+    expect(await findVenueByDisplayCode("K7M2")).toBeNull();
+    mocks.maybeSingle.mockResolvedValue({ data: { ...row, screen_enabled: null }, error: null });
     expect(await findVenueByDisplayCode("K7M2")).toEqual({ id: "venue-abc", name: "Murphy's" });
   });
 

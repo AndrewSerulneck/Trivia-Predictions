@@ -14,7 +14,7 @@ import { isPlaceholderVenueRow } from "@/lib/venueClaim";
 // The nearby list for a TV's connect code (docs/tv-remote-control-plan.md Phase 8, D22–D25).
 //
 // Anyone who scans the TV's QR sends the phone's location. This writes the venues players can see (`hidden` null or
-// false, the filter in lib/venues.ts) within 100 m onto the pairing row; the TV reads it on its existing status poll
+// false, the filter in lib/venues.ts) whose display is on, within 100 m, onto the pairing row; the TV reads it on its existing status poll
 // (lib/tvConnect.ts `readTvPairingStatus`) and the remote confirms one. The phone grants nothing (D23): a faked
 // location only offers names a typed display code already reaches, and nothing goes back to the phone but a count.
 //
@@ -60,13 +60,14 @@ type VenueRow = {
   display_name: string | null;
   latitude: number | null;
   longitude: number | null;
+  screen_enabled: boolean | null;
 };
 
 /** The name the venue's display shows: `display_name`, else `name` (as `findVenueByDisplayCode`). */
 const venueLabel = (row: VenueRow): string => String(row.display_name ?? "").trim() || String(row.name ?? "").trim();
 
 /**
- * Venues players can see within TV_NEARBY_RADIUS_METERS of `at`, nearest first, at most TV_NEARBY_MAX. Postgres has no
+ * Venues players can see, with their display on, within TV_NEARBY_RADIUS_METERS of `at`, nearest first, at most TV_NEARBY_MAX. Postgres has no
  * geo index here, so a latitude/longitude box (a superset of the circle) is narrowed by real distance in JS, as
  * `findNearbyVenue` (lib/nearbyVenue.ts) does. Rows with no pin, and the (0, 0) placeholder rooms, are skipped.
  * Null when the read fails.
@@ -79,7 +80,7 @@ export const findTvNearbyVenues = async (at: ScanLocation): Promise<TvNearbyVenu
 
   let query = supabaseAdmin
     .from("venues")
-    .select("id, name, display_name, latitude, longitude")
+    .select("id, name, display_name, latitude, longitude, screen_enabled")
     .or("hidden.is.null,hidden.eq.false")
     .gte("latitude", at.latitude - latDelta)
     .lte("latitude", at.latitude + latDelta);
@@ -95,6 +96,8 @@ export const findTvNearbyVenues = async (at: ScanLocation): Promise<TvNearbyVenu
 
   const found: Array<TvNearbyVenue & { distance: number }> = [];
   for (const row of (data ?? []) as VenueRow[]) {
+    // A display that is off 404s, and the TV would reopen that 404 on every launch. Null counts as on.
+    if (row.screen_enabled === false) continue;
     if (row.latitude === null || row.longitude === null) continue;
     if (!Number.isFinite(row.latitude) || !Number.isFinite(row.longitude)) continue;
     if (isPlaceholderVenueRow(row)) continue;
