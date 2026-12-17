@@ -170,8 +170,6 @@ export const SIGNUP_RATE_LIMITS = {
    * also takes at most 5 scans (`TV_NEARBY_SCANS_MAX`), so this cap only slows someone probing locations.
    */
   tvPairNearby: { windowSeconds: 3600, max: 30 },
-  /** POST /api/owner/tv-app/connect — a signed-in partner connecting a TV. Per owner; a few TVs per visit. */
-  tvConnectOwner: { windowSeconds: 3600, max: 30 },
   /**
    * Crowd Sourced (docs/crowd-sourced-plan.md Phase 4): opening a lobby and entering a join code. Per player, no IP (a
    * bar shares one). The join cap also makes walking the 160,000 codes pointless. Everything inside a game is counted

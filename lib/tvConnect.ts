@@ -6,11 +6,8 @@ import { DISPLAY_CODE_ALPHABET } from "@/lib/displayCode";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { parseStoredNearby } from "@/lib/tvNearby";
 import {
-  parsePairCode,
-  TV_CONNECT_COPY,
   TV_PAIR_CODE_LENGTH,
   TV_PAIR_TTL_MS,
-  type TvConnectResult,
   type TvPairingStatus,
 } from "@/lib/tvConnectShared";
 
@@ -18,14 +15,11 @@ import {
 //
 //   create  POST /api/tv-app/pairings          a row with a 6-character pair code + the hash of the TV's secret
 //   nearby  POST /api/tv-app/pairings/nearby   anyone's phone writes the venues near it (lib/tvNearby.ts, remote plan D22)
-//   claim   POST /api/owner/tv-app/connect     a signed-in partner sets venue_id on an unexpired, unclaimed row
-//                                              (unused since remote plan Phase 8, D25; removed in its Phase 13)
 //   read    GET  /api/tv-app/pairings/status   the TV, with its secret: waiting (+ nearby list) / connected (row
 //                                              deleted) / expired
 //
 // A connection grants a venue id only (plan D9). Rows live at most 10 minutes; each create first deletes expired
-// rows in one bounded statement, so no cron is needed. Every step is a single statement, so two racing requests
-// can't both claim a code.
+// rows in one bounded statement, so no cron is needed. Every step is a single statement.
 
 type PairingRow = { id: string; venue_id: string | null; expires_at: string };
 type StatusRow = PairingRow & { nearby: unknown; nearby_at: string | null };
@@ -120,46 +114,4 @@ export const readTvPairingStatus = async (
   const venues = data.nearby_at ? parseStoredNearby(data.nearby) : null;
   const nearby = venues && data.nearby_at ? { at: data.nearby_at, venues } : null;
   return { ok: true, state: "waiting", expiresAt: data.expires_at, nearby };
-};
-
-/**
- * A partner connects the TV showing `rawPairCode` to `venueId`. The caller has already checked the owner session;
- * this checks the owner holds the venue, then claims the row only if it is unexpired and unclaimed — in one
- * conditional update, so a code can be claimed once.
- */
-export const claimTvPairing = async (
-  input: { rawPairCode: unknown; venueId: unknown; ownerVenueIds: readonly string[] },
-  nowMs: number = Date.now(),
-): Promise<TvConnectResult> => {
-  const pairCode = parsePairCode(input.rawPairCode);
-  const venueId = typeof input.venueId === "string" ? input.venueId.trim() : "";
-  if (!pairCode || !venueId) return { ok: false, code: "invalid", error: "Something went wrong. Try again." };
-  if (!input.ownerVenueIds.includes(venueId)) {
-    return { ok: false, code: "not_your_venue", error: "That venue isn't on your account." };
-  }
-  if (!supabaseAdmin) return { ok: false, code: "unavailable", error: "Something went wrong. Try again." };
-
-  const nowIso = new Date(nowMs).toISOString();
-  const { data, error } = await supabaseAdmin
-    .from("tv_device_pairings")
-    .update({ venue_id: venueId, claimed_at: nowIso })
-    .eq("pair_code", pairCode)
-    .is("venue_id", null)
-    .gt("expires_at", nowIso)
-    .select("id");
-  if (error) {
-    console.error("[TvConnect] claim-failed", { message: error.message });
-    return { ok: false, code: "unavailable", error: "Something went wrong. Try again." };
-  }
-  if (!data || data.length === 0) {
-    // A retry after a lost response: the code is already claimed for this same venue (F10).
-    const existing = await supabaseAdmin
-      .from("tv_device_pairings")
-      .select("id, venue_id, expires_at")
-      .eq("pair_code", pairCode)
-      .maybeSingle<PairingRow>();
-    if (!existing.error && existing.data?.venue_id === venueId) return { ok: true };
-    return { ok: false, code: "expired", error: TV_CONNECT_COPY.expired };
-  }
-  return { ok: true };
 };

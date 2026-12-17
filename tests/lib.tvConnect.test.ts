@@ -80,11 +80,10 @@ vi.mock("@/lib/supabaseAdmin", () => {
   return { supabaseAdmin: { from } };
 });
 
-import { claimTvPairing, createTvPairing, hashPollSecret, parsePollSecret, readTvPairingStatus } from "@/lib/tvConnect";
+import { createTvPairing, hashPollSecret, parsePollSecret, readTvPairingStatus } from "@/lib/tvConnect";
 import { TV_PAIR_TTL_MS } from "@/lib/tvConnectShared";
 
 const T0 = Date.parse("2026-11-22T20:00:00.000Z");
-const OWNER_VENUES = ["venue-1", "venue-2"];
 
 beforeEach(() => {
   db.rows = [];
@@ -149,75 +148,22 @@ describe("createTvPairing", () => {
   });
 });
 
-describe("claim and status", () => {
-  it("waiting → claimed by the owner → connected once → expired", async () => {
-    const { pairCode, pollSecret } = await create();
+describe("status", () => {
+  it("waiting → a row with a venue → connected once → expired", async () => {
+    const { pollSecret } = await create();
     expect(await readTvPairingStatus(pollSecret, T0 + 3_000)).toMatchObject({ ok: true, state: "waiting" });
 
-    expect(await claimTvPairing({ rawPairCode: pairCode, venueId: "venue-2", ownerVenueIds: OWNER_VENUES }, T0 + 5_000)).toEqual({
-      ok: true,
-    });
+    // Nothing writes venue_id any more (remote plan D25); the status read still delivers one if a row has it.
+    Object.assign(db.rows[0] as Row, { venue_id: "venue-2", claimed_at: new Date(T0 + 5_000).toISOString() });
     expect(await readTvPairingStatus(pollSecret, T0 + 6_000)).toEqual({ ok: true, state: "connected", venueId: "venue-2" });
     // Read once: the row is gone, so a replayed secret learns nothing.
     expect(db.rows).toHaveLength(0);
     expect(await readTvPairingStatus(pollSecret, T0 + 9_000)).toEqual({ ok: true, state: "expired" });
   });
 
-  it("a retry by the same venue after a lost response is ok, another venue is not (F10)", async () => {
-    const { pairCode } = await create();
-    const claim = (venueId: string) => claimTvPairing({ rawPairCode: pairCode, venueId, ownerVenueIds: OWNER_VENUES }, T0 + 1);
-    expect(await claim("venue-1")).toEqual({ ok: true });
-    expect(await claim("venue-1")).toEqual({ ok: true });
-    expect(await claim("venue-2")).toMatchObject({ ok: false, code: "expired" });
-  });
-
-  it("accepts a typed code with look-alikes and lowercase", async () => {
-    db.rows.push({
-      id: "r",
-      pair_code: "7K3M10",
-      poll_secret_hash: "h",
-      venue_id: null,
-      claimed_at: null,
-      expires_at: new Date(T0 + 60_000).toISOString(),
-    });
-    expect(await claimTvPairing({ rawPairCode: "7k3mio", venueId: "venue-1", ownerVenueIds: OWNER_VENUES }, T0)).toEqual({ ok: true });
-  });
-
-  it("refuses a venue the owner doesn't hold, without touching the row", async () => {
-    const { pairCode, pollSecret } = await create();
-    const result = await claimTvPairing({ rawPairCode: pairCode, venueId: "someone-else", ownerVenueIds: OWNER_VENUES }, T0);
-    expect(result).toMatchObject({ ok: false, code: "not_your_venue" });
-    expect(await readTvPairingStatus(pollSecret, T0 + 1_000)).toMatchObject({ state: "waiting" });
-  });
-
-  it("a code can be claimed only once", async () => {
-    const { pairCode } = await create();
-    await claimTvPairing({ rawPairCode: pairCode, venueId: "venue-1", ownerVenueIds: OWNER_VENUES }, T0);
-    const second = await claimTvPairing({ rawPairCode: pairCode, venueId: "venue-2", ownerVenueIds: OWNER_VENUES }, T0 + 1);
-    expect(second).toMatchObject({ ok: false, code: "expired" });
-    expect((db.rows[0] as Row).venue_id).toBe("venue-1");
-  });
-
-  it("an expired code can't be claimed, and the TV sees expired", async () => {
-    const { pairCode, pollSecret } = await create();
-    const late = T0 + TV_PAIR_TTL_MS + 1;
-    expect(await claimTvPairing({ rawPairCode: pairCode, venueId: "venue-1", ownerVenueIds: OWNER_VENUES }, late)).toMatchObject({
-      ok: false,
-      code: "expired",
-    });
-    expect(await readTvPairingStatus(pollSecret, late)).toEqual({ ok: true, state: "expired" });
-  });
-
-  it("rejects malformed input before any read", async () => {
-    for (const input of [
-      { rawPairCode: "SHORT", venueId: "venue-1" },
-      { rawPairCode: "7K3M9U", venueId: "venue-1" },
-      { rawPairCode: 123456, venueId: "venue-1" },
-      { rawPairCode: "7K3M9Q", venueId: "" },
-    ]) {
-      expect(await claimTvPairing({ ...input, ownerVenueIds: OWNER_VENUES }, T0)).toMatchObject({ ok: false, code: "invalid" });
-    }
-    expect(db.log).toEqual([]);
+  it("an expired code reads as expired", async () => {
+    const { pollSecret } = await create();
+    expect(await readTvPairingStatus(pollSecret, T0 + TV_PAIR_TTL_MS + 1)).toEqual({ ok: true, state: "expired" });
   });
 
   it("an unknown secret reads as expired", async () => {

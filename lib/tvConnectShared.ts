@@ -86,9 +86,6 @@ export type TvPairingStatus =
   | { ok: true; state: "expired" };
 /** `venueName` is what the venue's display shows; the Change venue panel asks "Connect to <name>?" with it. */
 export type TvDisplayCodeResult = { ok: true; venueId: string; venueName: string } | { ok: false; error: string };
-export type TvConnectResult =
-  | { ok: true }
-  | { ok: false; code: "expired" | "not_your_venue" | "invalid" | "rate_limited" | "unavailable"; error: string };
 
 /** POST /api/tv-app/pairings/nearby's answer. The phone learns a count only: no names, ids or coordinates. */
 export type TvNearbyResult =

@@ -21,8 +21,8 @@ too late leaves the press to the shell; the shells wait 1 s, not 300 ms (checked
 half reaches TVs with 9.5's 1.1.1 release. **Phase 9.5 half done (2026-12-14):** Vega 1.1.0 is live; **Vega 1.1.1
 (build 3) submitted**; Fire OS 1.1.1 waits on Amazon approving 1.1.0 (vc5, still in review).
 `docs/tv-remote-control-plan_PHASE_9.5_HANDOFF.md`. **Phase 10 done (2026-12-14):** the website side ships in this
-batch's PR from `feat/tv-remote-control`. **Next: Phase 11** (real-TV check). Handoff:
-`docs/tv-remote-control-plan_PHASE_10_HANDOFF.md`.
+batch's PR from `feat/tv-remote-control`. **Phase 11 started (2026-12-17):** checklist written (`docs/tv-display-physical-device-checklist.md` §H); the walk-through waits on Andrew at a TV. **Phase 11 done (2026-12-17, per Andrew: all store builds approved and live, checklist walked).** **Phase 13 done locally (2026-12-17)**, branch `feat/tv-remove-old-connect`, not pushed. **Next: Phase 12** (cost compare, due 2026-12-21). Handoffs:
+`docs/tv-remote-control-plan_PHASE_11_HANDOFF.md`, `docs/tv-remote-control-plan_PHASE_13_HANDOFF.md`.
 
 Builds on `docs/fire-tv-app-plan.md` (closed 2026-12-10). Read its **Standing rules** and decisions D5, D9, D10, D13,
 D16, D21, D26, D40, D44 before any phase. Display rules: `docs/live-trivia-pregame-and-display-cleanup-plan.md` and

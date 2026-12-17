@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   requireOwnerAuth: vi.fn(),
   createTvPairing: vi.fn(),
   readTvPairingStatus: vi.fn(),
-  claimTvPairing: vi.fn(),
   findVenueByDisplayCode: vi.fn(),
   recordTvPairingNearby: vi.fn(),
 }));
@@ -26,7 +25,6 @@ vi.mock("@/lib/tvConnect", async () => {
     parsePollSecret: actual.parsePollSecret,
     createTvPairing: mocks.createTvPairing,
     readTvPairingStatus: mocks.readTvPairingStatus,
-    claimTvPairing: mocks.claimTvPairing,
   };
 });
 
@@ -34,7 +32,6 @@ import { POST as createRoute } from "@/app/api/tv-app/pairings/route";
 import { GET as statusRoute } from "@/app/api/tv-app/pairings/status/route";
 import { POST as displayCodeRoute } from "@/app/api/tv-app/display-code/route";
 import { POST as nearbyRoute } from "@/app/api/tv-app/pairings/nearby/route";
-import { POST as connectRoute } from "@/app/api/owner/tv-app/connect/route";
 
 const SECRET = "s".repeat(43);
 const allowed = { allowed: true, retryAfterSeconds: 0 };
@@ -178,44 +175,3 @@ describe("POST /api/tv-app/pairings/nearby", () => {
   });
 });
 
-describe("POST /api/owner/tv-app/connect", () => {
-  const call = (body: unknown) =>
-    connectRoute(new Request("https://x/api/owner/tv-app/connect", { method: "POST", body: JSON.stringify(body) }));
-
-  it("needs a partner session", async () => {
-    mocks.requireOwnerAuth.mockRejectedValue(new Response("{}", { status: 401 }));
-    const res = await call({ pairCode: "7K3M9Q", venueId: "venue-1" });
-    expect(res.status).toBe(401);
-    expect(mocks.claimTvPairing).not.toHaveBeenCalled();
-  });
-
-  it("is limited per owner, not per IP", async () => {
-    mocks.claimTvPairing.mockResolvedValue({ ok: true });
-    await call({ pairCode: "7K3M9Q", venueId: "venue-1" });
-    expect(mocks.rateLimit).toHaveBeenCalledWith(expect.any(Request), "tvConnectOwner", { identity: "owner-1", ignoreIp: true });
-  });
-
-  it("passes the owner's venues for the ownership check", async () => {
-    mocks.claimTvPairing.mockResolvedValue({ ok: true });
-    const res = await call({ pairCode: "7K3M9Q", venueId: "venue-1" });
-    expect(await res.json()).toEqual({ ok: true });
-    expect(mocks.claimTvPairing).toHaveBeenCalledWith({ rawPairCode: "7K3M9Q", venueId: "venue-1", ownerVenueIds: ["venue-1"] });
-  });
-
-  it.each([
-    ["expired", 410],
-    ["not_your_venue", 403],
-    ["invalid", 400],
-  ] as const)("maps %s to %i", async (code, status) => {
-    mocks.claimTvPairing.mockResolvedValue({ ok: false, code, error: "x" });
-    const res = await call({ pairCode: "7K3M9Q", venueId: "venue-1" });
-    expect(res.status).toBe(status);
-  });
-
-  it("429s over the limit without claiming", async () => {
-    mocks.rateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
-    const res = await call({ pairCode: "7K3M9Q", venueId: "venue-1" });
-    expect(res.status).toBe(429);
-    expect(mocks.claimTvPairing).not.toHaveBeenCalled();
-  });
-});
