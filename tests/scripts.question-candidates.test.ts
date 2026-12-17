@@ -56,7 +56,7 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
     from: query,
     rpc: async (name: string, args: Row) => {
       rpcs.push({ name, args });
-      if (name === "question_subject_stats") return { data: stats, error: null };
+      if (name === "question_subject_stats") return (args.p_keys as string[]).length > 200 ? { data: null, error: { message: "invalid-variety-request" } } : { data: stats, error: null };
       if (name === "speed_trivia_review_set_audience") return { data: { written: 1, skipped: 0 }, error: null };
       if (name === "question_variety_stats") return { data: { areas: AREAS, cells: [], subjects: [] }, error: null };
       if (name === "question_writer_receive") {

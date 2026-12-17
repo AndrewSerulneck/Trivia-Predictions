@@ -35,7 +35,7 @@ rulings keyed and folded on the answer as typed, `normalizeWriteInForVerdict`; n
 change; handoff `docs/admin-simplification-plan_CR-D.2_HANDOFF.md`). CR-D.3 DONE 2026-12-13 (F-D6–F-D8: "Already
 decided." instead of "Saved.", Answers tab shows on a load error, key check lists every dropped form; handoff
 `docs/admin-simplification-plan_CR-D.3_HANDOFF.md`). Next: Ship-D.
-**CR-B.6 added 2026-12-14 (F13, awaiting Andrew's OK):** Trivia Nightly's Live step has failed on 2026-12-13 and
+**CR-B.6 DONE 2026-12-17 (F13; handoff `docs/admin-simplification-plan_CR-B.6_HANDOFF.md`):** Trivia Nightly's Live step has failed on 2026-12-13 and
 2026-12-14 ("Speed Trivia verification failed (question_subject_stats)"): CR-B.4's ~205-question batch sends > 200
 subject keys to an RPC capped at 200. No Live question has reached review since 12-12; 415 sit `received`. Fix and
 ship on its own (branch `fix/live-subject-stats-cap`).
@@ -145,7 +145,7 @@ Sept 1, about 6 were actually right.
 | CR-B.3 (done) | Runway counts questions served; repeats from seeding warnings; banner dismiss; stuck list skips conversions | B | Sonnet 5.5 / medium | Read-only math and UI; §8 Q4 answered (D17) |
 | CR-B.4 (done) | Writer pace follows the no-repeat floor (Garden State ~100 published a night): nightly ask, review cap, batches, Publish size | B | Opus 5.5 / high | Question pipeline across two repos, Codex and review capacity, publish cost; time-critical (D17) |
 | CR-B.5 (done) | Admin Trivia Questions → Live list and categories read `trivia_questions`, not the bundle | B | Sonnet 5.5 / medium | Well-specified read swap with a test; Phase 7 made the bundle lag |
-| CR-B.6 | Subject stats asked in chunks of ≤ 200 keys; RPC errors keep their database reason (F13); ship alone | B | Sonnet 5.5 / medium | Small, fully specified code fix with a failing test first; no migration or data change. Time-critical: the nightly's Live step is down (D17) |
+| CR-B.6 (done) | Subject stats asked in chunks of ≤ 200 keys; RPC errors keep their database reason (F13); ship alone | B | Sonnet 5.5 / medium | Small, fully specified code fix with a failing test first; no migration or data change. Time-critical: the nightly's Live step is down (D17) |
 | Ship-B | PR(s), CI, merge, live check | B | Sonnet 5.5 / medium | Known routine; writer repo PR too |
 | 8 (done) | Question Review: one list per game | C | Opus 5.5 / medium | UI, but approvals must keep the admission and publish paths |
 | 9 (done) | Variety overview | C | Sonnet 5.5 / medium | Read-only UI over an existing RPC |
@@ -641,7 +641,7 @@ Fixes F12. Read `lib/admin.ts` (~3846–4360: `readAllLiveTriviaFiles`, `listAll
 3. Leave the file update/delete fallbacks (local-only) but say so in a comment; update `scripts/vercel-ignore-build.cjs`'s
    reader list. Proof as CR-B.1. Handoff `_CR-B.5_HANDOFF.md`.
 
-### CR-B.6 — Subject stats in chunks; RPC errors keep their reason (Batch B) — added 2026-12-14; awaiting Andrew's OK
+### CR-B.6 — Subject stats in chunks; RPC errors keep their reason (Batch B) — DONE 2026-12-17
 
 Fixes F13. **Why it matters:** the Trivia Nightly workflow's step "Check the writer's Live Trivia questions" has failed
 since 2026-12-13, so no new Live question reaches Andrew's review and Garden State's unseen supply (D17) gets no top-up.
