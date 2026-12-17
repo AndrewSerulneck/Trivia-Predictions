@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { gameHref } from "@/lib/domainSplit";
+import { readTvPerfFlags, withTvDebugParams } from "@/lib/tvPerf";
 import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing, type TvPairing } from "@/components/venue-screen/useTvPairing";
 import {
@@ -202,7 +203,7 @@ export const TvConnectScreen = () => {
   const goToDisplay = useCallback((venueId: string) => {
     rememberTvVenueId(venueId);
     setView("connected");
-    window.setTimeout(() => window.location.replace(tvDisplayHref(venueId)), TV_CONNECTED_HOLD_MS);
+    window.setTimeout(() => window.location.replace(withTvDebugParams(tvDisplayHref(venueId))), TV_CONNECTED_HOLD_MS);
   }, []);
 
   const { pairing, nearby, createPairing, canRenew } = useTvPairing({ active: view === "connect", onConnected: goToDisplay });
@@ -242,6 +243,7 @@ export const TvConnectScreen = () => {
   // First open: a remembered venue goes straight to its display. `?change=1` (the remote's Menu → Change venue)
   // forgets it and shows this screen.
   useEffect(() => {
+    readTvPerfFlags(); // Remembers tvperf / tvsound / intro from this URL for the display it opens.
     const params = new URLSearchParams(window.location.search);
     if (params.has("change")) {
       forgetTvVenueId();
@@ -249,7 +251,7 @@ export const TvConnectScreen = () => {
     } else {
       const remembered = readRememberedTvVenueId();
       if (remembered) {
-        window.location.replace(tvDisplayHref(remembered));
+        window.location.replace(withTvDebugParams(tvDisplayHref(remembered)));
         return;
       }
     }
