@@ -50,6 +50,8 @@ import {
   venueScreenCatchphraseChannel,
 } from "@/lib/venueScreenCatchphrase";
 import { KeepAwakeReadout } from "@/components/venue-screen/KeepAwakeReadout";
+import { TvPerfReadout } from "@/components/venue-screen/TvPerfReadout";
+import { tvPerfMark } from "@/lib/tvPerf";
 import { useKeepScreenAwake } from "@/lib/useKeepScreenAwake";
 import {
   getVenueScreenBurnInTransform,
@@ -393,6 +395,7 @@ export function VenueScreenClient({
     const memory = pollMemory.current;
     const picked = (tvView ?? DEFAULT_TV_VIEW) !== memory.view;
     if (picked) {
+      tvPerfMark("pick");
       memory.view = tvView ?? DEFAULT_TV_VIEW;
       memory.mode = null;
     }
@@ -624,6 +627,7 @@ export function VenueScreenClient({
       {/* Outside the scaled canvas: a fixed element inside a transformed parent isn't viewport-fixed. */}
       {introPlaying ? <TvIntroStinger onDone={endIntro} /> : null}
       {awakeDebug ? <KeepAwakeReadout /> : null}
+      <TvPerfReadout />
     </FxProvider>
   );
 }

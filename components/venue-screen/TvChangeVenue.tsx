@@ -12,6 +12,7 @@ import {
 } from "@/components/venue-screen/TvConnectScreen";
 import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing } from "@/components/venue-screen/useTvPairing";
+import { withTvDebugParams } from "@/lib/tvPerf";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { rememberTvVenueId } from "@/lib/tvApp";
 import {
@@ -77,7 +78,7 @@ export const TvChangeVenue = ({ controlsRef, onClose }: TvChangeVenueProps) => {
       if (stepRef.current === "connected") return;
       rememberTvVenueId(venueId);
       go("connected");
-      window.setTimeout(() => window.location.replace(tvDisplayHref(venueId)), TV_CONNECTED_HOLD_MS);
+      window.setTimeout(() => window.location.replace(withTvDebugParams(tvDisplayHref(venueId))), TV_CONNECTED_HOLD_MS);
     },
     [go],
   );

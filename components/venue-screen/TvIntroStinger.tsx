@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { readTvPerfFlags, tvPerfMark } from "@/lib/tvPerf";
 import {
   STINGER_HARD_STOP_MS,
   STINGER_LOGO_TIMEOUT_MS,
@@ -52,6 +53,8 @@ export const STINGER_SOUND_SRC = "/brand/web/htc-stinger-boom-v1.m4a";
 export const STINGER_SHINE_SRC = "/brand/web/htc-stinger-shine-v1.m4a";
 
 const makeAudio = (src: string): HTMLAudioElement | null => {
+  // `?tvsound=0` (docs/tv-app-smoothness-plan.md Phase 1): a silent intro, to tell sound problems from drawing ones.
+  if (!readTvPerfFlags().sound) return null;
   try {
     const audio = new Audio(src);
     audio.preload = "auto";
@@ -443,9 +446,11 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
     let finished = false;
     let raf = 0;
     let skipTimer = 0;
+    tvPerfMark("intro mounted");
     const finish = () => {
       if (finished) return;
       finished = true;
+      tvPerfMark("intro done");
       window.cancelAnimationFrame(raf);
       onDoneRef.current();
     };
@@ -455,6 +460,7 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
 
     // Skip: fade the server-rendered navy cover away, then unmount.
     const skip = () => {
+      tvPerfMark("intro skipped");
       const root = rootRef.current;
       if (root) {
         root.style.transition = "opacity 300ms ease-out";
@@ -495,16 +501,19 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
           start = now;
           window.clearTimeout(hardStop);
           hardStop = window.setTimeout(finish, STINGER_HARD_STOP_MS);
+          tvPerfMark(`intro start, canvas ${canvas.width}x${canvas.height}`);
           // The canvas now paints the navy stage itself, so it can fade to reveal the screen.
           if (rootRef.current) rootRef.current.style.background = "transparent";
           playStingerSound(audio, () => {
             soundBlocked = true;
+            tvPerfMark("intro sound blocked");
           });
         }
         const t = (now - start) / 1000;
         if (!shinePlayed && t >= T_TAG) {
           shinePlayed = true;
           if (!soundBlocked) playStingerSound(shine);
+          tvPerfMark(soundBlocked ? "intro tagline (silent)" : "intro tagline + shine");
         }
         if (t >= T_REVEAL_END) {
           finish();
