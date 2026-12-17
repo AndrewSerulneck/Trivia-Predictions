@@ -119,7 +119,7 @@ const setTracking = (ctx: Ctx, px: number) => {
   if ("letterSpacing" in ctx) spaced.letterSpacing = `${px}px`;
 };
 
-type Scene = {
+export type Scene = {
   W: number;
   H: number;
   g: StingerGeometry;
@@ -135,7 +135,7 @@ type Scene = {
   tagShadow: { canvas: HTMLCanvasElement; y0: number; x0: number };
 };
 
-const buildScene = (W: number, H: number, logoImg: HTMLImageElement): Scene => {
+export const buildScene = (W: number, H: number, logoImg: HTMLImageElement): Scene => {
   const g = stingerGeometry(W, H);
   const { L } = g;
   const font = TAG_FONT(g.tagSize);

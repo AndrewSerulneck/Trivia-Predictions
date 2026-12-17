@@ -1,6 +1,6 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-17):** Phase 1 done and shipped (see `docs/TV_APP_SMOOTHNESS_PHASE_1_HANDOFF.md`). **Next: Phase 2**
+**Status (2026-12-17):** Phase 1 done and shipped (see `docs/TV_APP_SMOOTHNESS_PHASE_1_HANDOFF.md`). Phase 3 done, committed locally on `feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_3_HANDOFF.md`; Andrew still to watch the video). **Next: Phase 2** (baseline on both sticks, needs Andrew at the TV) or Phase 4 (video swap; Vega sound verdict waits on Phase 2).
 (baseline on both sticks, needs Andrew at the TV). Branch `feat/tv-smoothness`. Andrew's answers recorded (D1–D4).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
