@@ -36,6 +36,7 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
   };
   const touched = new Set<string>();
   const rpcs: string[] = [];
+  const statKeyCalls: number[] = [];
   const query = (table: string) => {
     touched.add(table);
     if (!tables[table]) throw new Error(`unexpected table ${table}`);
@@ -70,11 +71,17 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
     return builder;
   };
   return {
-    tables, touched, rpcs,
+    tables, touched, rpcs, statKeyCalls,
     from: query,
     rpc: async (name: string, args: Row) => {
       rpcs.push(name);
-      if (name === "question_subject_stats") return { data: stats, error: null };
+      if (name === "question_subject_stats") {
+        const keys = args.p_keys as string[];
+        statKeyCalls.push(keys.length);
+        // The real RPC's cap (migration 20261115220356).
+        if (keys.length > 200) return { data: null, error: { message: "invalid-variety-request" } };
+        return { data: stats.filter((s) => keys.includes(s.subjectKey as string)), error: null };
+      }
       if (name === "live_conversion_sweep") return sweepError ? { data: null, error: { message: sweepError } } : { data: { failed: 0, requeued: 0, done: 0 }, error: null };
       if (name === "question_variety_stats") return { data: { areas: AREAS, cells: [], subjects: [] }, error: null };
       if (name === "question_writer_receive") {
@@ -156,6 +163,17 @@ describe("processLiveDay", () => {
     expect(report.rejected).toEqual({ schema: 1, "slot-mismatch": 1, "hard-limit": 1, tag: 1 });
     expect(statusOf(client, "limit").reason).toBe("hard-limit:which-of-these");
     expect(report.stopped).toBe("none-passed-gates");
+  });
+
+  it("asks the subject stats in chunks of at most 200 keys and merges them (F13)", async () => {
+    const list = Array.from({ length: 205 }, (_, i) => candidate(`c${i}`, i + 1, payload({ question: `Which band recorded song number ${i}?`, subject: i === 204 ? "Led Zeppelin" : `Band ${i}` })));
+    const client = memoryClient({ list, stats: [{ subjectKey: "led zeppelin", count: 5, lastWritten: "2026-01-01T00:00:00Z" }] });
+    const report = await run(client);
+    expect(client.statKeyCalls.length).toBeGreaterThan(1);
+    expect(Math.max(...client.statKeyCalls)).toBeLessThanOrEqual(200);
+    expect(client.statKeyCalls.reduce((a, b) => a + b, 0)).toBe(205);
+    expect(report.rejected).toEqual({ "star-cap": 1 });
+    expect(statusOf(client, "c204").reason).toBe("star-cap:cap");
   });
 
   it("counts candidates already in review against the star cap", async () => {

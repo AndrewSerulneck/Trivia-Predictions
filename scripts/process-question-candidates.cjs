@@ -89,7 +89,7 @@ const main = async (argv, { client = clientFromEnv(), today = new Date(), log = 
       log(JSON.stringify(report));
     } catch (error) {
       waitingTonight += Number(error.report?.waiting) || 0;
-      reports.push({ ...(error.report ?? {}), ...(runDate ? { runDate } : {}), fatal: error.code ?? 'failure', message: error.message });
+      reports.push({ ...(error.report ?? {}), ...(runDate ? { runDate } : {}), fatal: error.code ?? 'failure', message: error.message, ...(error.evidence?.reason ? { detail: error.evidence.reason } : {}) });
       fatal ??= error;
     }
   };
@@ -107,6 +107,6 @@ const main = async (argv, { client = clientFromEnv(), today = new Date(), log = 
 };
 
 if (require.main === module) {
-  main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+  main(process.argv.slice(2)).catch(error => { console.error(error.evidence?.reason ? `${error.message} ${error.evidence.reason}` : error.message); process.exitCode = 1; });
 }
 module.exports = { parseArgs, main, stuckRunDates, settleStale, CATCH_UP_DAYS, MAX_CATCH_UP_RUNS };
