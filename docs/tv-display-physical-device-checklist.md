@@ -136,5 +136,32 @@ a partner account, that venue's 4-character display code, about 3 hours, and a d
 - [ ] One hour before Live Trivia: pre-game screen, and it stays. The game takes over right away.
 - [ ] A Live Trivia game start to finish: questions, timer, reveal, standings, sound, no lag behind players' phones.
 
+## H. TV remote control (plan `tv-remote-control-plan`, Phase 11)
+
+Needs app **1.1.0 or newer** (Vega 1.1.0 live; Fire OS 1.1.0 once Amazon approves), a phone signed in to a partner account,
+the Amazon Fire TV phone app, a scheduled Live Trivia test game at a test venue, and a second venue within range for the
+change-venue test. Run H1-H3 with the remote, then H2 again with the Fire TV phone app as the remote. Then H4 on Vega.
+
+**H1. Menu**
+- [ ] A person who hasn't seen it finds Change venue without help (note how long and what they pressed).
+- [ ] Every remote button opens the menu; so does the on-screen ☰.
+- [ ] Pick each screen: it shows. Back closes the menu and does not exit the app.
+- [ ] Back with the menu closed on the display still leaves the app.
+
+**H2. Change venue**
+- [ ] QR: phone scans, the TV lists the bar, the remote confirms, the display switches.
+- [ ] QR with location refused: falls back to the display code.
+- [ ] Typed display code works; a wrong code shows an error and can be retyped.
+- [ ] A prospect just added with Add Venue appears in the nearby list at the bar.
+- [ ] The prompts read clearly to someone who isn't tech-savvy (note any wording they stumble on).
+
+**H3. Games**
+- [ ] Scheduled Live Trivia test game: the 60 and 30 minute reminders show, the TV switches to the game 15 minutes
+  before, and it returns to the chosen screen after the final standings.
+- [ ] A Category Blitz pop-up shows on a TV set to another screen.
+
+**H4. Vega**
+- [ ] Repeat H1, the typed-code part of H2, and one reminder on a Vega stick. One press does one action.
+
 ## Reporting
 For each failure, note: device + browser version, phase, viewing distance, and a photo. File findings back against `docs/tv-display-brand-and-animation-plan.md`. Legibility/overscan issues usually mean a spacing/scale tweak in the relevant `components/venue-screen/Tv*.tsx`; color banding is usually a panel setting, not a code bug.
