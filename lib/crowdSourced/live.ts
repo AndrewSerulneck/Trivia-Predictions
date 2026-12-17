@@ -6,6 +6,11 @@ import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
 /** Must match the policy in 20261130132019_crowd_sourced_realtime.sql. Join both with `{ config: { private: true } }`. */
 export const gameChannel = (key: string): string => `crowd-sourced:game:${key}`;
 export const teamChannel = (key: string): string => `crowd-sourced:team:${key}`;
+/**
+ * A bar's TV listens to the game it shows here (TV display plan D3): `key` is worked out from the game's id on the server.
+ * Must match the policy in 20261214011219_crowd_sourced_tv_channel.sql. Join with `{ config: { private: true } }`.
+ */
+export const tvChannel = (key: string): string => `crowd-sourced:tv:${key}`;
 
 /** Join codes. No vowels, so a code can't spell much. */
 export const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
@@ -18,6 +23,8 @@ export const cleanCode = (raw: string): string | null => {
 
 export const GAME_EVENT = "state";
 export const TEAM_EVENT = "suggestion";
+/** On a TV channel: the game as the TV's own read returns it, or `{ kind: "off", gameId }` when it left the TV. */
+export const TV_EVENT = "tv";
 
 /** A phone that has sent nothing for this long sends `advance` with no phaseKey, so it isn't taken for gone (45 s). */
 export const HEARTBEAT_MS = 20_000;
@@ -48,6 +55,8 @@ export interface GamePayload extends GameBroadcast {
   me: SeatView | null;
   /** The game's channel, and once the game has started this player's team's. Teams can change until then. */
   channels: { game: string; team: string | null };
+  /** The bar's TV may show this game (Phase 15). Only the host changes it, in the lobby. */
+  showOnTv: boolean;
   /** False when the request changed nothing; `reason` says why. */
   changed: boolean;
   reason?: RejectReason | "blocked";

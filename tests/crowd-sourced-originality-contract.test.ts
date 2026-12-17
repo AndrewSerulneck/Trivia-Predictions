@@ -18,6 +18,8 @@ const OURS = [
   "lib/crowdSourced", "components/crowd-sourced", "app/crowd-sourced", "app/api/crowd-sourced",
   "scripts/crowd-sourced-build-boards.cjs", "scripts/test-crowd-sourced-channels.cjs", "scripts/test-crowd-sourced-sql.cjs",
   "scripts/crowd-sourced-judge-gate.cjs", "tests/fixtures/crowd-sourced",
+  // The bar's TV screens (Phase 4 of docs/crowd-sourced-tv-display-plan.md).
+  "components/venue-screen/crowdSourced", "lib/venueScreenCrowdSourcedRound.ts", "lib/venueScreenCrowdSourcedFinale.ts",
   // The survey page (S1): its routes, page and scripts; its questions' seed (D110) and seed script.
   "app/api/ask", "app/ask", "components/ask", "scripts/render-ask-link-preview.cjs", "scripts/test-crowd-survey-sql.cjs",
   "scripts/crowd-survey-seed-sql.cjs", "supabase/migrations/20261211163736_crowd_survey_questions.sql",

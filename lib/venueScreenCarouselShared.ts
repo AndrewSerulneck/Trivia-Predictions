@@ -26,6 +26,11 @@ export type VenueScreenCarouselData = {
   allTimeLeaderboard: TvAllTimeEntry[] | null;
   /** Active prizes, at most 3; null when unknown. Empty or null: slide 4 skipped. */
   prizes: TvPrize[] | null;
+  /**
+   * Players here can start a Crowd Sourced game (docs/crowd-sourced-tv-display-plan.md D11): the "Play Crowd Sourced"
+   * slide. Set by the display read, never by the carousel's own reads; absent or false: skipped.
+   */
+  crowdSourced?: boolean;
 };
 
 export const EMPTY_CAROUSEL: VenueScreenCarouselData = { pickEm: null, allTimeLeaderboard: null, prizes: null };

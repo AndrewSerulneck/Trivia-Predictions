@@ -8,6 +8,7 @@ import { CrowdSourcedCardArt } from "@/components/crowd-sourced/tutorial/CardArt
 import { GameLandingExperience } from "@/components/venue/GameLandingExperience";
 import { createCrowdSourcedApi } from "@/lib/crowdSourced/client";
 import { isCrowdSourcedPrizesEnabled } from "@/lib/crowdSourced/flags";
+import { crowdSourcedVenueHop } from "@/lib/crowdSourced/joinReturn";
 import { getUserId, getVenueId } from "@/lib/storage";
 
 /** The panel that plays any moment. Left out of a production build. */
@@ -23,16 +24,31 @@ const cardArt = (stepIndex: number) => <CrowdSourcedCardArt stepIndex={stepIndex
 
 /**
  * Crowd Sourced's page: the tutorial cards the first time (docs/crowd-sourced-plan.md D50, D51), then the game, inside
- * the same wrapper and venue presence gate as other venue games.
+ * the same wrapper and venue presence gate as other venue games. A QR that names another bar than this phone's
+ * (`initialVenueId`, CR1.1) first goes through the join flow's bar switch, which brings the player back here.
  */
-export const CrowdSourced = ({ initialCode, devMoments = false }: { initialCode: string | null; devMoments?: boolean }) => {
+export const CrowdSourced = ({
+  initialCode,
+  initialVenueId = null,
+  devMoments = false,
+}: {
+  initialCode: string | null;
+  initialVenueId?: string | null;
+  devMoments?: boolean;
+}) => {
   /** Undefined until this phone's storage has been read. */
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     const id = getUserId() || "";
     const venueId = getVenueId() || "";
+    const hop = crowdSourcedVenueHop({ currentVenueId: venueId, v: initialVenueId, code: initialCode });
+    // Replace, so Back from the bar list doesn't land here and hop again. The page stays blank meanwhile.
+    if (hop) {
+      window.location.replace(hop);
+      return;
+    }
     Promise.resolve().then(() => setUserId(id && venueId ? id : null));
-  }, []);
+  }, [initialCode, initialVenueId]);
   const api = useMemo(() => (userId ? createCrowdSourcedApi(userId) : null), [userId]);
 
   if (devMoments && DevMoments) return <DevMoments />;

@@ -103,3 +103,19 @@ export const CROWD_SOURCED_NIGHT = {
   deadGameMs: seconds(120),
   overdueMinutes: 30,
 } as const;
+
+/** The bar's TV (Phase 15). It only looks: nothing here moves a game on. */
+export const CROWD_SOURCED_TV = {
+  /** A finished game keeps the screen this long for its result. So does a finished game night, for its standings. */
+  finalMs: seconds(60),
+  /** Of that, the winner has the screen to itself this long; then "Run it back?", or the rematch's lobby (TV plan D14). */
+  celebrateMs: seconds(20),
+  /** A game counts as being played while somebody in it was heard from this recently. The same as "away". */
+  seenWithinMs: CROWD_SOURCED_RULES.awayAfterMs,
+  /** How often a TV asks while a game is on it. Phases last 3 s or more; the clock runs on the TV itself. */
+  pollMs: seconds(2),
+  /** On a result, between rounds of a night, or while a night waits. */
+  slowPollMs: seconds(4),
+  /** A safety poll while the TV's channel brings every change of a game (TV display plan D3). */
+  channelPollMs: seconds(10),
+} as const;

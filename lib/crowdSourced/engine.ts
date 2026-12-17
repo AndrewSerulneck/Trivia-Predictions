@@ -9,6 +9,9 @@ import type {
   Effect,
   GameEvent,
   GameState,
+  GuessEntry,
+  GuessKind,
+  GuessOutcome,
   JudgedSubmission,
   Judging,
   Phase,
@@ -272,6 +275,7 @@ const startBoard = (d: Draft, index: number): void => {
     swing: null,
     swingResult: null,
     paid: null,
+    log: [],
   };
   enter(d, "board_intro", RULES.ms.boardIntro, `board:${index + 1}:intro`);
 };
@@ -313,11 +317,40 @@ const noteFound = (d: Draft, board: Board, answerId: string, seatId: string): vo
   if (points > (d.state.bestAnswer?.points ?? 0)) d.state.bestAnswer = { boardId: board.id, answerId, seatId, points };
 };
 
+/** Counts toward the game's MVP only (TV plan D7): pays nothing. */
+const creditFound = (d: Draft, seatId: string, points: number): void => {
+  const seat = seatOf(d.state, seatId);
+  if (seat) seat.found = (seat.found ?? 0) + points;
+};
+
+/** The round's guesses for the TV (TV plan D6). Replaced, never pushed to, so a draft never edits the state it came from. */
+const logGuess = (
+  d: Draft,
+  kind: GuessKind,
+  outcome: GuessOutcome,
+  by: Pick<Submission, "seatId" | "team">,
+  judged: Pick<JudgedSubmission, "text" | "answerId" | "unsafe" | "unchecked"> | null,
+): void => {
+  const b = need(d.state.board);
+  const entry: GuessEntry = {
+    seatId: by.seatId,
+    team: by.team,
+    kind,
+    outcome,
+    text: judged && !judged.unsafe ? judged.text : null,
+    ...(judged?.unsafe ? { unsafe: true } : {}),
+    ...(judged?.unchecked ? { unchecked: true } : {}),
+    answerId: judged?.answerId ?? null,
+  };
+  b.log = [...(b.log ?? []), entry];
+};
+
 const reveal = (d: Draft, answerId: string, seat: Pick<Seat, "id" | "team">): void => {
   const b = need(d.state.board);
   b.revealed.push({ answerId, team: seat.team, seatId: seat.id });
   b.pot = potPoints(currentBoard(d.state), b.revealed.map((r) => r.answerId));
   noteFound(d, currentBoard(d.state), answerId, seat.id);
+  creditFound(d, seat.id, boardPoints(currentBoard(d.state))[answerId]);
   d.effects.push({ type: "moment", key: `board:${b.index + 1}:answer:${b.revealed.length}` });
 };
 
@@ -386,6 +419,7 @@ const finishTurn = (
   if (outcome === "timeout") seat.timeouts += 1;
   const answerId = outcome === "hit" ? need(judged).answerId : null;
   if (answerId) reveal(d, answerId, seat);
+  logGuess(d, b.swing ? "swing" : "turn", outcome, { seatId: seat.id, team: seat.team }, judged && { ...judged, answerId });
   const result = {
     seatId: seat.id,
     team: seat.team,
@@ -450,8 +484,11 @@ const finishClosing = (d: Draft, judged: JudgedSubmission[]): void => {
     if (!top || worth > top.points) best[answer.team] = { submissionId: answer.id, answerId: answer.answerId, points: worth };
   }
   for (const team of TEAM_IDS) {
-    s.scores[team] += best[team]?.points ?? 0;
-    s.closingPoints[team] += best[team]?.points ?? 0;
+    const top = best[team];
+    s.scores[team] += top?.points ?? 0;
+    s.closingPoints[team] += top?.points ?? 0;
+    const by = top && judged.find((j) => j.id === top.submissionId);
+    if (top && by) creditFound(d, by.seatId, points[top.answerId]);
   }
   c.result = { judged, best };
   enter(d, "closing_reveal", RULES.ms.closingReveal, `closing:${c.index + 1}:reveal`);
@@ -486,6 +523,10 @@ const finishTipOff = (d: Draft, judged: JudgedSubmission[]): void => {
   for (const hit of hits) {
     const answerId = need(hit.answerId);
     if (!b.revealed.some((r) => r.answerId === answerId)) reveal(d, answerId, { id: hit.seatId, team: hit.team });
+  }
+  for (const j of judged) logGuess(d, "tip_off", j.answerId ? "hit" : "miss", j, j);
+  for (const team of TEAM_IDS) {
+    if (!judged.some((j) => j.team === team)) logGuess(d, "tip_off", "timeout", { seatId: b.openers[team], team }, null);
   }
   b.tipOffResult = { judged, winner };
   enter(d, "tip_off_reveal", RULES.ms.tipOffReveal, `board:${b.index + 1}:tip_off_reveal:${b.pair + 1}`);
@@ -598,7 +639,10 @@ const settle = (d: Draft, verdicts: Record<string, Verdict>): void => {
   const [answer] = judged;
   const verdict = verdictOf(verdicts, answer.id);
   if (answer.answerId && b.revealed.some((r) => r.answerId === answer.answerId)) {
-    if (turn.duplicates < RULES.duplicateRetries) return retry(d, judging, turn, "duplicate");
+    if (turn.duplicates < RULES.duplicateRetries) {
+      logGuess(d, b.swing ? "swing" : "turn", "repeat", answer, answer);
+      return retry(d, judging, turn, "duplicate");
+    }
     return finishTurn(d, need(seatOf(s, turn.seatId)), "miss", { ...answer, answerId: null });
   }
   if (!answer.answerId && verdict?.kind === "none" && verdict.degraded && !turn.freeRetryUsed) {

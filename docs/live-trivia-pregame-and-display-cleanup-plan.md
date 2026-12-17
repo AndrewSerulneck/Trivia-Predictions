@@ -266,10 +266,14 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
 
 - No ads, adhesion banners, player animations, transition overlay or player analytics on display paths
   (`isVenueDisplayPath`); a future Live Trivia display ad is its own feature, not the player ad runtime.
-- Display precedence is D8 and lives only in `selectVenueScreenState`. Since 2026-11-22 (`docs/fire-tv-app-plan.md`
-  Phase 9): Live Trivia > pre-game's last 15 min > Category Blitz > pre-game 60→15 min > Squares > Bracket > idle;
-  Squares and Bracket are switched off on every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until reserved
-  phase R2b; Category Blitz is on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44).
+- Display precedence is D8 and lives only in `selectVenueScreenState`. Since 2026-12-13
+  (`docs/crowd-sourced-tv-display-plan.md` Phase 0, merging `docs/crowd-sourced-plan.md` Phase 15 D121,
+  `docs/catchphrase-plan.md` D9/D17 and `docs/fire-tv-app-plan.md` D44): Live Trivia > pre-game's last 15 min >
+  Crowd Sourced > Category Blitz > Catchphrase > pre-game 60→15 min > Squares > Bracket > idle. Squares and Bracket are
+  switched off on every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until reserved phase R2b; Category Blitz is
+  on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44); Catchphrase and Crowd Sourced follow their
+  own switches (`lib/catchphraseShared.ts`, `lib/crowdSourced/flags.ts`), and Crowd Sourced shows only the public view
+  (`docs/crowd-sourced-plan.md` Standing rules).
 - The display never offers Category Blitz as "Next up"; it shows Category Blitz only while a session is in play.
 - The pre-game window is `LIVE_TRIVIA_PREGAME_LEAD_MS` (60 minutes since 2026-11-22, `docs/fire-tv-app-plan.md` D13); the
   go-live takeover fires at the real start, never at pre-game start.

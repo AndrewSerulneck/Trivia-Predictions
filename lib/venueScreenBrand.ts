@@ -13,7 +13,14 @@
 // (The screen previously used emerald for Category Blitz, which did not match
 // the brand's Blitz identity — these tokens are the source of truth now.)
 
-export type VenueScreenMode = "live-trivia" | "category-blitz" | "catchphrase" | "squares" | "bracket" | "idle";
+export type VenueScreenMode =
+  | "live-trivia"
+  | "category-blitz"
+  | "catchphrase"
+  | "crowd-sourced"
+  | "squares"
+  | "bracket"
+  | "idle";
 
 /**
  * Shared framer-motion easing curve for the venue TV's Tv*.tsx panels — a
@@ -103,6 +110,19 @@ const CATEGORY_BLITZ_THEME: VenueScreenTheme = {
   accentBorder: "rgba(240,171,252,0.28)",
 };
 
+// Crowd Sourced: the game's wine stage and one lime accent (docs/crowd-sourced-plan.md D20).
+const CROWD_SOURCED_THEME: VenueScreenTheme = {
+  stageGradient:
+    "radial-gradient(120% 90% at 8% 0%, rgba(92,20,64,0.55), transparent 50%), radial-gradient(120% 90% at 100% 100%, rgba(92,20,64,0.40), transparent 46%), linear-gradient(135deg, #020617 0%, #1a0714 48%, #0a0310 100%)",
+  ambientA: "rgba(92,20,64,0.50)",
+  ambientB: "rgba(190,242,100,0.10)",
+  accent: "#BEF264",
+  accentSoft: "#FFF1C9",
+  glow: "#BEF264",
+  accentTint: "rgba(190,242,100,0.12)",
+  accentBorder: "rgba(190,242,100,0.30)",
+};
+
 const IDLE_THEME: VenueScreenTheme = {
   stageGradient:
     "radial-gradient(120% 90% at 12% 0%, rgba(6,182,212,0.20), transparent 48%), radial-gradient(120% 90% at 100% 100%, rgba(245,158,11,0.16), transparent 46%), linear-gradient(135deg, #020617 0%, #0a1428 52%, #020617 100%)",
@@ -157,6 +177,7 @@ const THEMES: Record<VenueScreenMode, VenueScreenTheme> = {
   "live-trivia": LIVE_TRIVIA_THEME,
   "category-blitz": CATEGORY_BLITZ_THEME,
   catchphrase: CATCHPHRASE_THEME,
+  "crowd-sourced": CROWD_SOURCED_THEME,
   squares: SQUARES_THEME,
   bracket: BRACKET_THEME,
   idle: IDLE_THEME,
@@ -225,3 +246,32 @@ export function withAlpha(hexColor: string, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
+
+/** Crowd Sourced's own screens on the bar's TV (docs/crowd-sourced-tv-display-plan.md Phase 4; the Phase 1 mockups). */
+export const CROWD_SOURCED_TV_COLORS = {
+  team: { regulars: "#7DD3FC", walk_ins: "#FB923C" },
+  /** A group's back rows are darker, so a crowd in one colour still reads as people. */
+  shade: {
+    regulars: ["#7DD3FC", "#5EB7E2", "#4A9CC6"],
+    walk_ins: ["#FB923C", "#E27B2B", "#C4661F"],
+    lit: ["#FFF1C9", "#E6D5AA", "#C9B88E"],
+  },
+  crowd: ["#8C4A70", "#7A3B5E", "#9A5A7E"],
+  lime: "#BEF264",
+  limeInk: "#1a2e05",
+  cream: "#FFF1C9",
+  ink: "#FFF8E7",
+  muted: "#E7C9D8",
+  faded: "#B8A4B0",
+  rose: "#FDA4AF",
+  amber: "#fbbf24",
+  card: "#22081A",
+  cardInk: "#120612",
+  panel: "rgba(2,6,23,0.55)",
+  rule: "rgba(255,248,231,0.14)",
+  /** Words on a winner's flood, and the cards on it. */
+  night: "#0b1120",
+  /** The "Closing Time" sign's glow, inner to outer. */
+  neon: ["#F9A8D4", "#F472B6", "#DB2777"],
+  bulbOff: "#2a1626",
+} as const;

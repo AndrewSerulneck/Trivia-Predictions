@@ -90,6 +90,12 @@ Handoff: `docs/crowd-sourced-plan_PHASE_CR2.5_HANDOFF.md`.
 merged as PR #74. CR2.6 is in `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md`.
 **Waiting on Andrew:** survey answers (0 of 972 questions answered; 8 to rehearse, 40 to launch), the playtest, and one
 new player learning from the cards (§10). Questions, style and scoring come later (D26, D27).
+**Phase 15 (the TV) built 2026-12-05** on `feat/crowd-sourced-tv` (Andrew's choices D119–D121: Live Trivia's last 15 minutes of
+pre-game stay above Crowd Sourced, risqué questions show on the TV, pick-up games are on the TV unless the lobby turns it off;
+numbered D89–D94 on that branch and in its migration's comments, renumbered here because `main` had used D89–D118 for the survey).
+Its migration (`20261205130000`) is applied to production (2026-12-05). It was never merged with batch B; it is merged in the
+batch of [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md) (its Phase 0, 2026-12-13), which builds the rest
+of the TV on it.
 
 ## 1. Summary for Andrew
 
@@ -236,6 +242,12 @@ with real people (Phase 12).
 | D116 | **No counts on the survey page.** After answering, a person never learns how many people answered a question or gave their answer: no "First!", "You're the first to say that", "You and 18 in 100 said that" or "You and 3 others so far", and no crowd that lights up to show it. The server sends no counts at all. Replaces D93's "sees the share that gave theirs" and D107's count words and the common / rare / first moments | Andrew, 2026-12-13 |
 | D117 | **After each answer:** the whole crowd cheers once (every figure jumps in lime, the same every time, then back to normal) and the next question pops in with a quick spark burst. The typed answer is not shown back. After a Skip: the crowd shrugs (as now) and the next question pops in without sparks | Andrew, 2026-12-13 (chose the recommended options) |
 | D118 | Rewards that count only the person's own answers stay: the burst every 10 ("10 done."), and 25 / 50 / 100 answers | Andrew, 2026-12-13 |
+| D119 | The TV shows the game's **public view** and players' names, nothing more, **risqué questions included**, as on the phones. No partner switch for it | Andrew, 2026-12-05 ("Show everything") |
+| D120 | **Show on TV** is on for every pick-up game unless whoever opened the lobby turns it off, there and only there (once the game starts it stays as it is). A game night is always on the TV | Andrew, 2026-12-05 ("On unless turned off") |
+| D121 | **TV order:** Live Trivia (live, incl. final standings) > its pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest started pick-up game that somebody in it was heard from in the last 45 s; a finished one keeps the screen 60 s for its result, a called-off one never shows) > Category Blitz > Catchphrase (placed 2026-12-13 by `crowd-sourced-tv-display-plan.md` Phase 0) > the pre-game's earlier 45 minutes > Squares > Bracket > idle. Crowd Sourced isn't read at all while one of the two above it is on | Andrew, 2026-12-05 ("After pre-game"); details Phase 15 |
+| D122 | The TV plays the crowd's moments as the phones do, but only the people move: no sound, haptics, or phone screen cues. Each is claimed through the display's effects gate (`cs:<gameId>:<moment>`), so a poll or a reload never replays it, and none plays while the display's effects tier is off. The crowd engine is the game's board, not an effect, so it is the one canvas besides `FxCanvas`; it is loaded by the TV only when a game is on (`next/dynamic`). The stage twinkles stay off this mode. The win confetti is the display's own `shower` | Phase 15 |
+| D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
+| D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
 
 ## 3. Phases
 
@@ -271,7 +283,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR2.3 | A quiet room doesn't end the night, nor leave a team out (F19, F27). **Done 2026-12-02** | Agent | Opus 5.5 / high | Shared night engine; decides who can win | Andrew's OK (given 2026-12-02) |
 | CR2.4 | The sweep: never two Prizes for one, never stuck, old Prizes end (F17, F23, F24). **Done 2026-12-02** | Agent | Opus 5.5 / high | Prize money path | Andrew's OK (given 2026-12-02) |
 | CR2.5 | What a team must have played to win the Prize (F20). **Done 2026-12-03** | Agent | Opus 5.5 / high | Decides who gets a Prize | Choice (a) and go given (D88) |
-| 15 | TV board. **Done 2026-12-05** on `feat/crowd-sourced-tv` (batch B, not pushed; migration `20261205130000` applied); see that branch's `docs/crowd-sourced-plan_PHASE_15_HANDOFF.md` | Agent | Opus 5.5 / high | Shared display engine | Andrew said go 2026-12-05 |
+| 15 | TV board. **Built 2026-12-05** on `feat/crowd-sourced-tv` (migration `20261205130000` applied); merged in the batch of [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md) (its Phase 0), which builds the rest of the TV. Handoff: `docs/crowd-sourced-plan_PHASE_15_HANDOFF.md` | Agent | Opus 5.5 / high | Shared display engine | Andrew said go 2026-12-05 |
 | X1 | **Reserved:** play across bars, for all games. Gets its own plan | Agent | Opus 5.5 / high | Design spans five game engines | Andrew says go |
 | **S0** | Agent proposes the tranches (D100); Andrew reads and edits all 972 questions and the tranche numbers; then an agent checks the sheet, refreshes the readable list and commits | Agent, then Andrew, then agent | Sonnet 5.5 / medium | Picking tranche 1 (which 50 questions people will agree on, a spread of topics) is judgment, and a hand-edited spreadsheet breaks in quiet ways (shifted columns, duplicates, banned words); no code | Nothing (beside S1–S4) |
 | **S1** | Survey back end: question file from the sheet, answers tables, save-and-match API, question picker by tranche (D100), switch, privacy line. **Done 2026-12-05** (migration applied) | Agent | Opus 5.5 / high | Migration, a write endpoint open to anyone signed out, a new public path through `proxy.ts`, spam defences | Nothing |
@@ -551,6 +563,15 @@ of games. Two partial indexes cover it, so with nothing to erase it reads nothin
 9 KB and takes 1 ms in PostgreSQL 17. At 30 nights a day: about 0.6 M requests, 2–3 GB of answers and 0.7 M delivered
 messages a month, on top of the games. Schedules: one read per run of the 5-minute sweep (8,600 a month) and one more per
 partner dashboard load.
+
+**Added by Phase 15 (estimated):** an idle TV makes one more small read per state it computes (about every 20 s, the
+answer CDN-cached 15 s): at most ~4,300 a day per TV left on all day, each an index lookup answering ~100 bytes. Never read
+under a live Live Trivia game or its last 15 minutes of pre-game, and not at all with both game switches off. While a game
+is on a TV: one state every 2 s (~450 per TV per 15-minute game), each the existing display reads plus one game read of
+roughly 10–15 KB (the game's state and its 8–9 questions, which the server turns into a ~3–4 KB public view). At 10 TV
+games a day: ~4,500 requests, ~70 MB from the database and ~20 MB to TVs a day. The cheaper option, 4 s polls, halves that
+and makes the TV up to 4 s late on each turn; not chosen. **Baseline:** compare `mode: crowd-sourced` in the display's
+request counter (`lib/venueScreenUsageCounter.ts`) after two weeks of play.
 
 **Caps:** AI spend $2/day with a kill switch. Over the cap or on any AI failure, local matching alone decides and the
 player gets one free retry on a "no". Retries are bounded: one per AI call. Suggestions ≤ 3 per player per turn. At the
@@ -1206,12 +1227,22 @@ Opus 5.5 / high, after CR2.2 (same function). Files: `lib/crowdSourcedPrizes.ts`
    the other two isn't paid; two forfeits aren't enough; `cancelled` and `no_show` pay nobody, as today.
 6. What this can't stop, for the handoff: friends playing badly on purpose. CR2.2's minimum is the only defence.
 
-### Phase 15 — TV board (reserved)
-Only when Andrew says go; amends D21/D26 of `docs/fire-tv-app-plan.md`. One display mode selected only in
-`selectVenueScreenState`; one game holds the screen (a game night first, then the oldest running lobby that chose
-"Show on TV"). Read the display plans' Standing rules: peek only, no player runtime or ads, `useFx` keys, nothing
-replays on a poll. The public view only. Partners see risqué questions on their own TV, so Andrew confirms that choice
-before this phase.
+### Phase 15 — TV board (done 2026-12-05)
+As asked: one display mode, chosen only in `selectVenueScreenState`; one game holds the screen (a game night first, then the
+oldest pick-up game that kept "Show on TV"); peek only; the public view only. Amends D21/D26 of `docs/fire-tv-app-plan.md`:
+Crowd Sourced is on every display (TV app and Silk alike) wherever its own switches let it be played. As built: D119–D124 and
+the Phase 15 handoff.
+- **Migration** `20261205130000_crowd_sourced_tv.sql`: `crowd_sourced_games.show_on_tv` (default on), `crowd_sourced_load`
+  returns it, `crowd_sourced_set_tv` (the server sets it after checking the host), `crowd_sourced_tv` (the TV's one read).
+- **Server:** `lib/crowdSourced/server/tv.ts` (`getCrowdSourcedTv`: switches, then `readTv` in `store.ts`, then `publicView`
+  or the night's names and totals). `showOnTv` in `service.ts`, `POST …/action { type: "tv", show }`.
+- **Display:** mode `crowd-sourced` in `lib/venueScreen.ts`; pace in `lib/venueScreenTiming.ts`; theme in
+  `lib/venueScreenBrand.ts`; fixtures `?mode=crowd-sourced` and `?mode=crowd-sourced-night` in `lib/venueScreenDebug.ts`;
+  screens `components/venue-screen/CrowdSourcedTvScreen.tsx` and `TvCrowdSourcedNight.tsx`; words `lib/crowdSourced/tv.ts`.
+  `CrowdStage` has a `tv` size.
+- **Phone:** the host's lobby has a "Show on TV" switch (`Switch` in `Screen.tsx`, used in `GameRoom.tsx`).
+- **Tests:** `tests/crowd-sourced-tv.test.ts` (the real SQL), `tests/lib.venueScreen-crowd-sourced.test.ts`, the lobby test,
+  and the contracts that now name the TV (`crowd-sourced-server-contract`, `crowd-sourced-nights-contract`).
 
 ### X1 — Play across bars, all games (reserved)
 Write `docs/cross-bar-play-plan.md` when Andrew says go. Covers Crowd Sourced, Live Trivia, Speed Trivia, Category Blitz
@@ -1225,6 +1256,9 @@ strangers, presence, display and cost.
   or visitor could see or request because of this game follows it (`tests/crowd-sourced-wiring-contract.test.ts`).
 - **Hidden answers** reach a phone only through `lib/crowdSourced/view.ts`. The one other way out of the server is
   `/api/admin/crowd-sourced`, admin only.
+- **The TV** (Phase 15) gets `publicView` and names only, built in `lib/crowdSourced/server/tv.ts` from one read
+  (`crowd_sourced_tv`) that marks nobody present and moves nothing on. Its place among the display's games lives only in
+  `selectVenueScreenState` (D121). Its moments go through the display's effects gate; nothing replays on a poll (D122).
 - **Points** move only in `pay_crowd_sourced_points`. Never feed a prize (D7, D8).
 - **The Prize:** `lib/nightPrizeAwards.ts` is the only payer, for its own definition id, at a night a Prize is pinned to; who is
   paid is decided only in `lib/crowdSourcedPrizes.ts`, from the night's own `result`. A schedule with a Prize changes only
@@ -1280,8 +1314,9 @@ strangers, presence, display and cost.
 - The web searches behind §6 and Phase 0 read result summaries, not full license pages. Re-read a page before relying
   on it. Not legal advice; have counsel look at the name and §4 before launch if Andrew wants certainty.
 - `creditSeasonalPoints` accepts only `squares` and `bracket` sources (a SQL check); this game needs its own ledger.
-- TVs show Live Trivia, Pick 'Em, Catchphrase and (since 2026-12-10, fire-tv D44) Category Blitz; Squares and Bracket
-  stay off (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`).
+- TVs show Live Trivia, Pick 'Em, Catchphrase, (since 2026-12-10, fire-tv D44) Category Blitz and (Phase 15, merged by
+  `docs/crowd-sourced-tv-display-plan.md` Phase 0) Crowd Sourced; Squares and Bracket stay off
+  (`VENUE_SCREEN_RESERVED_GAMES_ENABLED = false`).
 - `vercel.json`, `lib/supabaseAdmin.ts` and `.env.local` are off-limits per CLAUDE.md; nothing here needs them.
 
 ## 13. Survey website (S0–S6, CR3)

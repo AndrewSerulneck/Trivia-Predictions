@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Scores } from "@/components/crowd-sourced/phases/Scores";
 import { Notice, PrimaryButton } from "@/components/crowd-sourced/Screen";
+import { PlayerAppOffer } from "@/components/native/AppStorePromotion";
 import { ShareWinButton } from "@/components/social-share/ShareWinButton";
 import { awardWords, type Award } from "@/lib/crowdSourced/points";
 import { bestAnswerWords, finishWords, wonBy, type GameNow } from "@/lib/crowdSourced/words";
@@ -93,6 +94,8 @@ export const FinishPhase = ({
       ) : (
         <PrimaryButton onClick={onLobby}>Standings</PrimaryButton>
       )}
+      {/* The banner stays off during a lobby or a game; this is where the app is offered (TV display plan Phase 7). */}
+      <PlayerAppOffer className="flex shrink-0 justify-center" />
     </>
   );
 };

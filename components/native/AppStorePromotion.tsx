@@ -8,7 +8,7 @@ import { gameHref } from "@/lib/domainSplit";
 import { isNativeApp } from "@/lib/nativeApp";
 import { isRunningAsInstalledPwa } from "@/lib/pwa";
 import {
-  APP_STORE_PROMOTION_DISMISSED_KEY, appStorePromotionReady, isPlayerPromotionPath,
+  APP_STORE_PROMOTION_DISMISSED_KEY, appOfferStore, appStorePromotionReady, isPlayerPromotionPath,
   iosStoreAppId, isPromotionHost, isSafariStoreBrowser, storeDevice, type StoreDevice,
 } from "@/lib/appStorePromotion";
 
@@ -97,6 +97,19 @@ export function JoinAppStoreLink({ nativeAppRequest = false }: { nativeAppReques
       <span>Get the app</span><StoreBadges device={browser.device} />
     </div>
   );
+}
+
+/**
+ * The app, offered on a page the banner skips (Crowd Sourced's result screen, TV display plan Phase 7): one store badge,
+ * only where the banner would have shown. Past hydration by then (`useStoreBrowser` is null before), so reading the
+ * User-Agent here can't change the server's markup.
+ */
+export function PlayerAppOffer({ className = "" }: { className?: string }) {
+  const browser = useStoreBrowser();
+  const dismissed = useSyncExternalStore(subscribeDismissed, readDismissed, () => true);
+  if (!browser || !isPromotionHost(browser.hostname)) return null;
+  const store = appOfferStore(navigator.userAgent, navigator.maxTouchPoints, dismissed);
+  return store ? <div className={className} aria-label="Get the app"><StoreBadges device={store} /></div> : null;
 }
 
 /** Android's small dismissible bar, only on player pages on the game host (and the apex while the split is off). Safari owns its native banner. */

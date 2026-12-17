@@ -5,7 +5,7 @@ import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
 import { LobbyCode } from "@/components/crowd-sourced/LobbyCode";
-import { Notice, PrimaryButton } from "@/components/crowd-sourced/Screen";
+import { Notice, PrimaryButton, Switch } from "@/components/crowd-sourced/Screen";
 import { useCrowdSourcedGame, type CrowdSourcedGameInput } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import type { LobbyAction } from "@/lib/crowdSourced/client";
 import { lobbyMessage, lobbySides, matchup, startButton } from "@/lib/crowdSourced/lobby";
@@ -112,6 +112,9 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
         header={<LobbyCode code={game.code} alone={game.view.seats.length === 1} />}
         footer={
           <>
+            {game.me?.isHost ? (
+              <Switch label="Show on TV" on={game.showOnTv} disabled={busy} onChange={(show) => void send({ type: "tv", show })} />
+            ) : null}
             <Notice>{status}</Notice>
             <PrimaryButton disabled={start.kind !== "ready" || busy} onClick={onStart}>
               {confirming ? "Tap again to start" : start.label}

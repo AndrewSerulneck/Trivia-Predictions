@@ -51,6 +51,12 @@ export interface Seat {
   timeouts: number;
   /** Answers sent that counted as sent. Missing in a game that began before they were counted. */
   answers?: number;
+  /**
+   * The crowd this player's answers found, before multipliers: answers they put on the stage, and their team's best
+   * Closing Time answer when it was theirs. Only names the game's MVP, which pays nothing (TV plan D7). Missing in a
+   * game that began before it was counted.
+   */
+  found?: number;
 }
 
 export interface Submission {
@@ -113,6 +119,25 @@ export interface TurnResult {
   cleared: boolean;
 }
 
+export type GuessKind = "tip_off" | "turn" | "swing";
+
+/** `repeat`: an answer already on the stage, which cost the player nothing but a retry. */
+export type GuessOutcome = TurnOutcome | "repeat";
+
+/** One guess of the round being played, for the bar's TV (TV plan D6). Never a teammate's suggestion. */
+export interface GuessEntry {
+  seatId: string;
+  team: TeamId;
+  kind: GuessKind;
+  outcome: GuessOutcome;
+  /** Null for a timeout or an unsafe answer. As on `TurnResult`, the text stays on the server until a view filters it. */
+  text: string | null;
+  unsafe?: boolean;
+  unchecked?: boolean;
+  /** The answer it matched: one now on the stage for a hit or a repeat. */
+  answerId: string | null;
+}
+
 export interface BoardPlay {
   index: number;
   boardId: string;
@@ -131,6 +156,8 @@ export interface BoardPlay {
   swing: TurnState | null;
   swingResult: TurnResult | null;
   paid: { team: TeamId; points: number } | null;
+  /** Every guess of this round, in order. Missing in a game that began before it was kept: read it as empty. */
+  log?: GuessEntry[];
 }
 
 export interface ClosingPlay {

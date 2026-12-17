@@ -105,7 +105,8 @@ type DemoStep = {
 
 /** The demo's screens, in order. Each builder takes the moment its step starts, so every countdown is fresh. */
 export const TV_DEMO_STEPS: ReadonlyArray<DemoStep> = [
-  ...TV_CAROUSEL_ORDER.map((slide): DemoStep => ({ id: `slide-${slide}`, build: idleState, slide })),
+  // Not Crowd Sourced's slide: the game isn't on TVs anywhere a reviewer could play it (TV display plan D11).
+  ...TV_CAROUSEL_ORDER.filter((slide) => slide !== "crowd-sourced").map((slide): DemoStep => ({ id: `slide-${slide}`, build: idleState, slide })),
   {
     id: "pregame",
     build: (nowMs) => ({
