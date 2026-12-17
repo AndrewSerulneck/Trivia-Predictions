@@ -245,7 +245,7 @@ const config: Config = {
         "coupon-shimmer": "coupon-shimmer 2.6s linear infinite",
         "coupon-spark": "coupon-spark 0.6s ease-out forwards",
         "coupon-flash": "coupon-flash 0.5s ease-out forwards",
-        "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 7s forwards",
+        "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 6s forwards",
         "catchphrase-flip": "catchphrase-flip 0.28s ease-out both",
         "ask-dot": "ask-dot 0.32s ease-out both",
         "ask-in": "ask-in 0.26s ease-out both",

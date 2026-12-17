@@ -1,581 +1,194 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useReducedMotionAfterHydration } from "@/components/venue-screen/fx/useReducedMotionAfterHydration";
 import { readTvPerfFlags, tvPerfMark } from "@/lib/tvPerf";
 import {
+  STINGER_EXIT_EASING,
   STINGER_HARD_STOP_MS,
-  STINGER_LOGO_TIMEOUT_MS,
-  TAG_A,
-  TAG_B,
-  T_HIT,
-  T_IN,
+  STINGER_REDUCED_FADE_MS,
+  STINGER_REDUCED_HOLD_MS,
+  STINGER_SKIP_FADE_MS,
+  STINGER_START_TIMEOUT_MS,
+  T_OUT,
   T_REVEAL_END,
-  T_SHINE,
   T_TAG,
-  easeIn,
-  easeInOut,
-  easeOut,
-  exitProgress,
-  prog,
-  spring,
-  stageAlpha,
-  stingerGeometry,
-  stingerParticles,
-  taglineAlpha,
-  type StingerGeometry,
-  type StingerParticles,
 } from "@/components/venue-screen/stingerTimeline";
-import { coinSprite, ctx2d, glowStarSprite, makeCanvas, type Ctx, type Sprite } from "@/components/venue-screen/fx/fxSprites";
 import { SCREEN_COLORS } from "@/lib/venueScreenBrand";
-import { loadCanvasFonts, resolveCanvasFont } from "@/lib/socialShare/storyCanvas";
 
 /* ------------------------------------------------------------------ *
  * <TvIntroStinger />
- * The "Explosion" ad stinger (logo bursts in with coins, "IT'S GAME TIME."),
- * played over the venue display every time it opens, then the navy stage
- * fades away to reveal the live screen underneath (~4.3 s).
+ * The "Explosion" ad stinger (logo bursts in with coins, "IT'S GAME TIME."), played over the venue display when it
+ * opens, then the navy cover fades away to reveal the live screen underneath (~4.3 s).
  *
- * Port of `stinger.html` from Andrew's ad library: same timeline, seed,
- * particle counts, spring and colours. Differences: sized from the viewport,
- * glows pre-rendered to sprites once (no per-frame shadowBlur), and the exit
- * reveals the screen instead of fading to navy.
+ * It's a pre-rendered video (docs/tv-app-smoothness-plan.md D3): the TV's video decoder plays it off the main thread,
+ * so hydration and the first poll can't freeze it. The video ends on opaque navy; the reveal is a compositor-run
+ * opacity fade of the whole cover, keyed to the video's clock when it starts playing. The sound is in the video.
+ * The canvas renderer that made the file lives in scripts/stinger-video/stingerFrame.ts.
  *
- * Fail open: the overlay unmounts at STINGER_HARD_STOP_MS regardless, is
- * skipped when the logo can't decode within STINGER_LOGO_TIMEOUT_MS, and any
- * drawing error ends it early. The screen and its poll loop run underneath.
+ * Fail open (D7): no `playing` within STINGER_START_TIMEOUT_MS, or a media error → a STINGER_SKIP_FADE_MS fade, done.
+ * A hard stop unmounts it STINGER_HARD_STOP_MS after `playing` whatever happens, and if scripts stall the cover fades
+ * itself by CSS (`animate-stinger-cover-failsafe`). The screen and its poll loop run underneath throughout.
  * ------------------------------------------------------------------ */
 
+/** New file name for any new cut: `/brand/web/*` is immutable-cached. */
+export const STINGER_VIDEO_SRC = "/brand/web/htc-stinger-v1.mp4";
+/** prefers-reduced-motion shows this still logo instead of the video. */
 export const STINGER_LOGO_SRC = "/brand/web/htc-logo-1254.webp";
-/** Impact lands 0.30 s into the file (T_HIT), so it starts with the first animation frame. */
-export const STINGER_SOUND_SRC = "/brand/web/htc-stinger-boom-v1.m4a";
+/** Transparent 1×1 poster: Android WebViews (Fire OS, Vega) otherwise paint a grey play-button poster before frame 1. */
+const BLANK_POSTER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-/** Shine file's sound starts at its first sample; it plays when the tagline starts (T_TAG). */
-export const STINGER_SHINE_SRC = "/brand/web/htc-stinger-shine-v1.m4a";
-
-const makeAudio = (src: string): HTMLAudioElement | null => {
-  // `?tvsound=0` (docs/tv-app-smoothness-plan.md Phase 1): a silent intro, to tell sound problems from drawing ones.
-  if (!readTvPerfFlags().sound) return null;
-  try {
-    const audio = new Audio(src);
-    audio.preload = "auto";
-    return audio;
-  } catch {
-    return null;
-  }
-};
-
-/** Best-effort: TV browsers usually block unprompted sound; any failure stays silent and calls `onBlocked`. */
-const playStingerSound = (audio: HTMLAudioElement | null, onBlocked?: () => void) => {
-  if (!audio) return;
-  try {
-    const played = audio.play();
-    if (played && typeof played.catch === "function") played.catch(() => onBlocked?.());
-  } catch {
-    onBlocked?.();
-  }
-};
-
-/** Backing-store cap: keeps the full-screen fills affordable on TV sticks at 4K. */
-const MAX_CANVAS_LONG_SIDE = 2880;
-const TAG_FONT = (size: number) => resolveCanvasFont(`900 ${Math.round(size)}px var(--ht-font-body)`);
-
-/** The logo at size L with its cyan glow baked in. */
-const logoGlowSprite = (logo: HTMLImageElement, L: number): Sprite => {
-  const half = L * 0.5 + L * 0.2;
-  const canvas = makeCanvas(half * 2, half * 2);
-  const ctx = ctx2d(canvas);
-  ctx.shadowColor = "rgba(34, 211, 238, 0.45)";
-  ctx.shadowBlur = L * 0.08;
-  ctx.drawImage(logo, half - L / 2, half - L / 2, L, L);
-  return { canvas, half, unit: L };
-};
-
-/** Only the tagline's drop shadow (text drawn off-canvas, shadow offset back on). */
-const taglineShadowSprite = (font: string, size: number, W: number): { canvas: HTMLCanvasElement; y0: number; x0: number } => {
-  const pad = size * 1.2;
-  const canvas = makeCanvas(W, size + pad * 2);
-  const ctx = ctx2d(canvas);
-  ctx.font = font;
-  ctx.textBaseline = "middle";
-  setTracking(ctx, size * 0.06);
-  const gap = size * 0.32;
-  const wa = ctx.measureText(TAG_A).width;
-  const wb = ctx.measureText(TAG_B).width;
-  const x0 = W / 2 - (wa + gap + wb) / 2 + (size * 0.06) / 2;
-  const off = W * 2;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
-  ctx.shadowBlur = size * 0.35;
-  ctx.shadowOffsetX = off;
-  ctx.shadowOffsetY = size * 0.06;
-  ctx.fillStyle = "#000";
-  const y = canvas.height / 2;
-  ctx.fillText(TAG_A, x0 - off, y);
-  ctx.fillText(TAG_B, x0 + wa + gap - off, y);
-  return { canvas, y0: canvas.height / 2, x0: 0 };
-};
-
-const setTracking = (ctx: Ctx, px: number) => {
-  const spaced = ctx as Ctx & { letterSpacing?: string };
-  if ("letterSpacing" in ctx) spaced.letterSpacing = `${px}px`;
-};
-
-export type Scene = {
-  W: number;
-  H: number;
-  g: StingerGeometry;
-  parts: StingerParticles;
-  coin: Sprite;
-  sparkCyan: Sprite;
-  sparkGold: Sprite;
-  twinkle: Sprite;
-  logo: Sprite;
-  logoImg: HTMLImageElement;
-  shine: HTMLCanvasElement;
-  font: string;
-  tagShadow: { canvas: HTMLCanvasElement; y0: number; x0: number };
-};
-
-export const buildScene = (W: number, H: number, logoImg: HTMLImageElement): Scene => {
-  const g = stingerGeometry(W, H);
-  const { L } = g;
-  const font = TAG_FONT(g.tagSize);
-  return {
-    W,
-    H,
-    g,
-    parts: stingerParticles(L),
-    coin: coinSprite(L * 0.052 * 1.8),
-    sparkCyan: glowStarSprite("#67e8f9", L * 0.024),
-    sparkGold: glowStarSprite("#fde68a", L * 0.024),
-    twinkle: glowStarSprite("#ffffff", L * 0.042),
-    logo: logoGlowSprite(logoImg, L),
-    logoImg,
-    shine: makeCanvas(L, L),
-    font,
-    tagShadow: taglineShadowSprite(font, g.tagSize, W),
-  };
-};
-
-const drawSprite = (ctx: Ctx, s: Sprite, x: number, y: number, r: number, alpha: number) => {
-  if (alpha <= 0 || r <= 0) return;
-  const k = r / s.unit;
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(s.canvas, x - s.half * k, y - s.half * k, s.half * 2 * k, s.half * 2 * k);
-};
-
-const drawBackground = (ctx: Ctx, sc: Scene, t: number, reduced: boolean) => {
-  const { W, H, g } = sc;
-  const stage = stageAlpha(t);
-  if (stage <= 0) return;
-  const exitP = exitProgress(t);
-  ctx.globalAlpha = stage;
-  ctx.fillStyle = SCREEN_COLORS.canvas;
-  ctx.fillRect(0, 0, W, H);
-  if (reduced) return;
-
-  const R = Math.hypot(W, H) * 0.6;
-  const bloom = easeOut(prog(t, 0, 0.45)) * (1 - 0.35 * exitP);
-  const bg = ctx.createRadialGradient(g.CX, g.CY, 0, g.CX, g.CY, R);
-  bg.addColorStop(0, `rgba(8, 145, 178, ${0.55 * bloom})`);
-  bg.addColorStop(0.35, `rgba(30, 58, 138, ${0.35 * bloom})`);
-  bg.addColorStop(1, "rgba(2, 6, 23, 0)");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  const rayA = easeOut(prog(t, 0.15, 0.8)) * (1 - exitP);
-  if (rayA > 0) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.translate(g.CX, g.CY);
-    ctx.rotate(t * 0.22);
-    const n = 18;
-    const len = R * 1.1;
-    const rg = ctx.createRadialGradient(0, 0, g.L * 0.15, 0, 0, len);
-    rg.addColorStop(0, `rgba(34, 211, 238, ${0.3 * rayA})`);
-    rg.addColorStop(0.5, `rgba(59, 130, 246, ${0.1 * rayA})`);
-    rg.addColorStop(1, "rgba(59, 130, 246, 0)");
-    ctx.fillStyle = rg;
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2;
-      const w = (Math.PI / n) * 0.55;
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, len, a0 - w, a0 + w);
-      ctx.closePath();
-    }
-    ctx.fill();
-    ctx.restore();
-    ctx.globalAlpha = stage;
-  }
-
-  const v = ctx.createRadialGradient(g.CX, g.CY, Math.min(W, H) * 0.35, g.CX, g.CY, Math.hypot(W, H) * 0.62);
-  v.addColorStop(0, "rgba(0,0,0,0)");
-  v.addColorStop(1, "rgba(0,0,0,0.55)");
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, W, H);
-};
-
-const drawShockwave = (ctx: Ctx, sc: Scene, t: number) => {
-  const { g, W, H } = sc;
-  const p = prog(t, T_HIT, T_HIT + 0.65);
-  if (p > 0 && p < 1) {
-    const e = easeOut(p);
-    const radius = g.L * (0.35 + e * 0.95);
-    const core = g.L * 0.03 * (1 - p) + 1;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    // Glow stand-in for the ad's blurred ring: a wide faint stroke under the core.
-    ctx.strokeStyle = `rgba(34, 211, 238, ${0.28 * (1 - p)})`;
-    ctx.lineWidth = core + g.L * 0.05;
-    ctx.beginPath();
-    ctx.arc(g.CX, g.CY, radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(165, 243, 252, ${0.75 * (1 - p)})`;
-    ctx.lineWidth = core;
-    ctx.stroke();
-    ctx.restore();
-  }
-  const f = 1 - prog(t, T_HIT, T_HIT + 0.28);
-  if (f > 0 && t >= T_HIT) {
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    const fg = ctx.createRadialGradient(g.CX, g.CY, 0, g.CX, g.CY, g.L * 0.9);
-    fg.addColorStop(0, `rgba(255,255,255,${0.55 * f})`);
-    fg.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = fg;
-    ctx.fillRect(0, 0, W, H);
-    ctx.restore();
-  }
-};
-
-const drawParticles = (ctx: Ctx, sc: Scene, t: number, front: boolean) => {
-  const dt = t - T_HIT;
-  if (dt <= 0) return;
-  const { g, parts } = sc;
-  const grav = g.L * 1.1;
-  const drag = 1.6;
-  const travel = (sp: number) => (sp / drag) * (1 - Math.exp(-drag * dt));
-  if (front) {
-    const s = sc.coin;
-    for (const c of parts.coins) {
-      if (dt > c.life) continue;
-      const d = c.off + travel(c.sp);
-      const x = g.CX + Math.cos(c.a) * d;
-      const y = g.CY + Math.sin(c.a) * d + 0.5 * grav * dt * dt;
-      const fade = 1 - prog(dt, c.life - 0.35, c.life);
-      if (fade <= 0) continue;
-      const r = c.r * (1 + dt * 0.4);
-      const k = r / s.unit;
-      const squash = Math.max(0.08, Math.abs(Math.cos(c.ph + c.spin * dt)));
-      ctx.save();
-      ctx.globalAlpha = fade;
-      ctx.translate(x, y);
-      ctx.rotate(c.tilt);
-      ctx.scale(squash * k, k);
-      ctx.drawImage(s.canvas, -s.half, -s.half);
-      ctx.restore();
-    }
-  } else {
-    for (const sp of parts.sparks) {
-      if (dt > sp.life) continue;
-      const d = sp.off + travel(sp.sp);
-      const x = g.CX + Math.cos(sp.a) * d;
-      const y = g.CY + Math.sin(sp.a) * d + 0.3 * grav * dt * dt;
-      drawSprite(ctx, sp.gold ? sc.sparkGold : sc.sparkCyan, x, y, sp.r * (1 - (dt / sp.life) * 0.5), 1 - dt / sp.life);
-    }
-    ctx.globalAlpha = 1;
-  }
-};
-
-const drawLogo = (ctx: Ctx, sc: Scene, t: number, reduced: boolean) => {
-  const tau = t - T_IN;
-  if (tau <= 0) return;
-  const { g } = sc;
-  const L = g.L;
-  const ex = easeIn(exitProgress(t));
-
-  if (reduced) {
-    const alpha = easeOut(prog(tau, 0, 0.4)) * (1 - ex);
-    if (alpha <= 0) return;
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(sc.logo.canvas, g.CX - sc.logo.half, g.CY - sc.logo.half);
-    ctx.globalAlpha = 1;
-    return;
-  }
-
-  let s = spring(tau);
-  const rot = -0.28 * Math.exp(-7.5 * tau) * Math.cos(13.5 * tau);
-  const fadeIn = easeOut(prog(tau, 0, 0.12));
-  const idle = prog(t, 1.0, 1.6);
-  const fy = Math.sin((t - 1.0) * 2.4) * L * 0.006 * idle;
-  s *= 1 + Math.sin((t - 1.0) * 2.4 + 1.2) * 0.006 * idle;
-  s *= 1 + ex * 0.45;
-  const alpha = fadeIn * (1 - ex);
-  if (alpha <= 0) return;
-
-  const sd = t - T_HIT;
-  const shake = sd > 0 ? L * 0.014 * Math.exp(-10 * sd) : 0;
-  const sx = shake * Math.sin(sd * 71);
-  const sy = shake * Math.cos(sd * 53);
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(g.CX + sx, g.CY + fy + sy);
-  ctx.rotate(rot);
-  ctx.scale(s, s);
-  ctx.drawImage(sc.logo.canvas, -sc.logo.half, -sc.logo.half);
-
-  const sp = prog(t, T_SHINE, T_SHINE + 0.6);
-  if (sp > 0 && sp < 1) {
-    // Shine masked to the logo (stinger.html sweeps across a 1.4 L box offset by 0.2 L).
-    const S = L * 1.4;
-    const o = (S - L) / 2;
-    const sctx = ctx2d(sc.shine);
-    sctx.globalCompositeOperation = "source-over";
-    sctx.clearRect(0, 0, sc.shine.width, sc.shine.height);
-    sctx.drawImage(sc.logoImg, 0, 0, L, L);
-    sctx.globalCompositeOperation = "source-in";
-    const pos = -S * 0.6 + easeInOut(sp) * S * 1.9 - o;
-    const sg = sctx.createLinearGradient(pos, -o, pos + S * 0.35, S * 0.35 - o);
-    sg.addColorStop(0, "rgba(255,255,255,0)");
-    sg.addColorStop(0.5, "rgba(255,255,255,0.65)");
-    sg.addColorStop(1, "rgba(255,255,255,0)");
-    sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, L, L);
-    ctx.drawImage(sc.shine, -L / 2, -L / 2, L, L);
-  }
-  ctx.restore();
-
-  for (const tw of sc.parts.twinkles) {
-    const p = prog(t, tw.t0, tw.t0 + 0.5);
-    if (p <= 0 || p >= 1) continue;
-    const a = Math.sin(p * Math.PI);
-    drawSprite(ctx, sc.twinkle, g.CX + tw.x * s + sx, g.CY + tw.y * s + fy + sy, tw.r * a, a * (1 - ex));
-  }
-  ctx.globalAlpha = 1;
-};
-
-const drawTagline = (ctx: Ctx, sc: Scene, t: number, reduced: boolean) => {
-  const alpha = taglineAlpha(t);
-  if (alpha <= 0) return;
-  const { g, W } = sc;
-  const size = g.tagSize;
-  const p = reduced ? 1 : easeOut(prog(t, T_TAG, T_TAG + 0.55));
-  const ex = reduced ? 0 : easeIn(exitProgress(t));
-  const y = g.tagY + (1 - p) * size * 0.8 - ex * size * 0.4;
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  const sh = sc.tagShadow;
-  ctx.drawImage(sh.canvas, sh.x0, y - sh.y0);
-  ctx.font = sc.font;
-  ctx.textBaseline = "middle";
-  const track = size * (0.06 + (1 - p) * 0.25);
-  setTracking(ctx, track);
-  const gap = size * 0.32;
-  const wa = ctx.measureText(TAG_A).width;
-  const wb = ctx.measureText(TAG_B).width;
-  const x0 = W / 2 - (wa + gap + wb) / 2 + track / 2;
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillText(TAG_A, x0, y);
-  ctx.fillStyle = SCREEN_COLORS.amber300;
-  ctx.fillText(TAG_B, x0 + wa + gap, y);
-  ctx.restore();
-};
-
-export const renderStingerFrame = (ctx: Ctx, sc: Scene, t: number, reduced: boolean) => {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, sc.W, sc.H);
-  drawBackground(ctx, sc, t, reduced);
-  ctx.globalAlpha = 1;
-  if (!reduced) {
-    drawShockwave(ctx, sc, t);
-    drawParticles(ctx, sc, t, false);
-  }
-  drawLogo(ctx, sc, t, reduced);
-  if (!reduced) drawParticles(ctx, sc, t, true);
-  ctx.globalAlpha = 1;
-  drawTagline(ctx, sc, t, reduced);
-};
-
-const canvasSize = (): { W: number; H: number; cssW: number; cssH: number } => {
-  const cssW = window.innerWidth;
-  const cssH = window.innerHeight;
-  let k = Math.min(window.devicePixelRatio || 1, 2);
-  const longSide = Math.max(cssW, cssH) * k;
-  if (longSide > MAX_CANVAS_LONG_SIDE) k *= MAX_CANVAS_LONG_SIDE / longSide;
-  return { W: Math.max(1, Math.round(cssW * k)), H: Math.max(1, Math.round(cssH * k)), cssW, cssH };
-};
-
-const loadLogo = (src: string, timeoutMs: number): Promise<HTMLImageElement | null> =>
-  new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    const timer = window.setTimeout(() => resolve(null), timeoutMs);
-    img.onerror = () => {
-      window.clearTimeout(timer);
-      resolve(null);
-    };
-    img.src = src;
-    const decoded = typeof img.decode === "function" ? img.decode() : new Promise<void>((ok) => (img.onload = () => ok()));
-    decoded.then(
-      () => {
-        window.clearTimeout(timer);
-        resolve(img.naturalWidth > 0 ? img : null);
-      },
-      () => {
-        window.clearTimeout(timer);
-        resolve(null);
-      },
-    );
-  });
+const prefersReducedMotion = (): boolean =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const onDoneRef = useRef(onDone);
+  // False on the server and while hydrating (matches the server HTML), then the real preference.
+  const reduced = useReducedMotionAfterHydration();
 
   useEffect(() => {
     onDoneRef.current = onDone;
   }, [onDone]);
 
   useEffect(() => {
+    const root = rootRef.current;
+    const video = videoRef.current;
     let finished = false;
-    let raf = 0;
-    let skipTimer = 0;
+    let started = false;
+    let fading = false;
+    let exit: Animation | null = null;
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
     tvPerfMark("intro mounted");
+
     const finish = () => {
       if (finished) return;
       finished = true;
-      tvPerfMark("intro done");
-      window.cancelAnimationFrame(raf);
+      const quality = video && typeof video.getVideoPlaybackQuality === "function" ? video.getVideoPlaybackQuality() : null;
+      tvPerfMark(
+        quality ? `intro done, dropped ${quality.droppedVideoFrames}/${quality.totalVideoFrames} frames` : "intro done",
+      );
+      try {
+        video?.pause();
+      } catch {
+        // Nothing to stop.
+      }
       onDoneRef.current();
     };
-    // Fail open: never hold the screen longer than this, whatever happens below. Re-armed from the first animation
-    // frame, so a slow logo decode doesn't cut the exit fade short.
-    let hardStop = window.setTimeout(finish, STINGER_LOGO_TIMEOUT_MS + STINGER_HARD_STOP_MS);
 
-    // Skip: fade the server-rendered navy cover away, then unmount.
-    const skip = () => {
-      tvPerfMark("intro skipped");
-      const root = rootRef.current;
+    // Skip / fail: fade the navy cover away from wherever it is, then unmount.
+    const fadeOut = (why: string, ms = STINGER_SKIP_FADE_MS) => {
+      if (finished || fading) return;
+      fading = true;
+      tvPerfMark(`intro skipped (${why})`);
       if (root) {
-        root.style.transition = "opacity 300ms ease-out";
+        const from = window.getComputedStyle(root).opacity;
+        exit?.cancel();
+        root.style.opacity = from;
+        void root.offsetWidth;
+        root.style.transition = `opacity ${ms}ms ease-out`;
         root.style.opacity = "0";
       }
-      skipTimer = window.setTimeout(finish, 320);
+      later(finish, ms + 20);
     };
 
-    const reduced =
-      typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion() || !video || !root) {
+      // Reduced motion: the still logo (rendered once `reduced` is true), then a short fade. No video download.
+      if (video) {
+        video.removeAttribute("src");
+        video.load();
+      }
+      later(() => fadeOut("reduced motion", STINGER_REDUCED_FADE_MS), STINGER_REDUCED_HOLD_MS);
+      return () => timers.forEach((id) => window.clearTimeout(id));
+    }
 
-    let scene: Scene | null = null;
-    let logoImg: HTMLImageElement | null = null;
-    let start = 0;
-    const audio = makeAudio(STINGER_SOUND_SRC);
-    const shine = makeAudio(STINGER_SHINE_SRC);
-    let shinePlayed = false;
-    // A blocked boom means a silent stinger: the shine never plays on its own.
-    let soundBlocked = false;
-
-    const fit = () => {
-      const canvas = canvasRef.current;
-      if (!canvas || !logoImg) return;
-      const { W, H, cssW, cssH } = canvasSize();
-      canvas.width = W;
-      canvas.height = H;
-      canvas.style.width = `${cssW}px`;
-      canvas.style.height = `${cssH}px`;
-      scene = buildScene(W, H, logoImg);
-    };
-
-    const tick = (now: number) => {
-      if (finished) return;
-      try {
-        const canvas = canvasRef.current;
-        if (!canvas || !scene) throw new Error("stinger canvas missing");
-        if (!start) {
-          start = now;
-          window.clearTimeout(hardStop);
-          hardStop = window.setTimeout(finish, STINGER_HARD_STOP_MS);
-          tvPerfMark(`intro start, canvas ${canvas.width}x${canvas.height}`);
-          // The canvas now paints the navy stage itself, so it can fade to reveal the screen.
-          if (rootRef.current) rootRef.current.style.background = "transparent";
-          playStingerSound(audio, () => {
-            soundBlocked = true;
-            tvPerfMark("intro sound blocked");
-          });
-        }
-        const t = (now - start) / 1000;
-        if (!shinePlayed && t >= T_TAG) {
-          shinePlayed = true;
-          if (!soundBlocked) playStingerSound(shine);
-          tvPerfMark(soundBlocked ? "intro tagline (silent)" : "intro tagline + shine");
-        }
-        if (t >= T_REVEAL_END) {
-          finish();
-          return;
-        }
-        renderStingerFrame(ctx2d(canvas), scene, t, reduced);
-        raf = window.requestAnimationFrame(tick);
-      } catch {
-        finish();
+    const onPlaying = () => {
+      if (started || finished || fading) return;
+      started = true;
+      later(finish, STINGER_HARD_STOP_MS);
+      const at = video.currentTime;
+      tvPerfMark(`intro start, video ${video.videoWidth}x${video.videoHeight}${video.muted ? ", muted" : ""}`);
+      later(() => tvPerfMark("intro tagline"), Math.max(0, (T_TAG - at) * 1000));
+      // The reveal: the cover's opacity follows stageAlpha (T_OUT → T_REVEAL_END) on the compositor, timed from the
+      // video's clock now. A later stall doesn't hold it back (fail open).
+      const delay = T_OUT * 1000;
+      const duration = (T_REVEAL_END - T_OUT) * 1000;
+      if (typeof root.animate === "function") {
+        exit = root.animate([{ opacity: 1 }, { opacity: 0 }], {
+          delay,
+          duration,
+          easing: STINGER_EXIT_EASING,
+          fill: "forwards",
+        });
+        exit.currentTime = at * 1000;
+        exit.onfinish = finish;
+      } else {
+        later(() => {
+          root.style.transition = `opacity ${duration}ms ${STINGER_EXIT_EASING}`;
+          root.style.opacity = "0";
+          later(finish, duration);
+        }, Math.max(0, delay - at * 1000));
       }
     };
+    const onEnded = () => {
+      if (!exit) finish();
+    };
+    const onError = () => fadeOut("video error");
+    const onStalled = () => {
+      if (!started) fadeOut("video stalled");
+    };
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("error", onError);
+    video.addEventListener("stalled", onStalled);
+    later(() => {
+      if (!started) fadeOut("no start");
+    }, STINGER_START_TIMEOUT_MS);
 
-    void (async () => {
-      const began = performance.now();
-      // Tagline font loads alongside the logo; it's waited on only within the logo's window.
-      const fonts = loadCanvasFonts([TAG_FONT(48)]);
-      const img = await loadLogo(STINGER_LOGO_SRC, STINGER_LOGO_TIMEOUT_MS);
-      if (finished) return;
-      if (!img) {
-        skip();
+    // Sound is best-effort (D6): try with sound, and if the browser refuses, play muted. Never block, never prompt.
+    // `?tvsound=0` (Phase 1) plays it muted from the start, to tell sound problems from picture ones.
+    const play = async () => {
+      video.muted = !readTvPerfFlags().sound;
+      try {
+        await video.play();
+        return;
+      } catch (err) {
+        // A broken file isn't an autoplay refusal: the `error` event or the start timeout ends it.
+        if (finished || fading || (err instanceof DOMException && err.name === "NotSupportedError")) return;
+      }
+      if (video.muted) {
+        fadeOut("play refused");
         return;
       }
-      const left = Math.max(0, STINGER_LOGO_TIMEOUT_MS - (performance.now() - began));
-      await Promise.race([fonts, new Promise<void>((resolve) => window.setTimeout(resolve, left))]);
-      if (finished) return;
-      logoImg = img;
+      tvPerfMark("intro sound blocked, muted");
+      video.muted = true;
       try {
-        fit();
+        await video.play();
       } catch {
-        skip();
-        return;
-      }
-      raf = window.requestAnimationFrame(tick);
-    })();
-
-    const onResize = () => {
-      try {
-        fit();
-      } catch {
-        finish();
+        fadeOut("play refused");
       }
     };
-    window.addEventListener("resize", onResize);
+    void play();
 
     return () => {
       finished = true;
-      window.cancelAnimationFrame(raf);
-      window.clearTimeout(hardStop);
-      window.clearTimeout(skipTimer);
-      window.removeEventListener("resize", onResize);
-      for (const clip of [audio, shine]) {
-        try {
-          clip?.pause();
-        } catch {
-          // Nothing to stop.
-        }
+      timers.forEach((id) => window.clearTimeout(id));
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("error", onError);
+      video.removeEventListener("stalled", onStalled);
+      try {
+        video.pause();
+      } catch {
+        // Nothing to stop.
       }
     };
   }, []);
 
-  // Server-rendered navy cover so the live screen never flashes before the stinger starts. If scripts never run, it
-  // fades itself out by CSS at STINGER_COVER_FAILSAFE_MS (fail open).
+  // Server-rendered navy cover with the video inside, so the download starts while the HTML is parsed and the live
+  // screen never flashes first. If scripts stall, the cover fades itself by CSS at STINGER_COVER_FAILSAFE_MS.
   return (
     <div
       ref={rootRef}
@@ -584,8 +197,23 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
       className="pointer-events-none fixed inset-0 animate-stinger-cover-failsafe"
       style={{ zIndex: 80, background: SCREEN_COLORS.canvas }}
     >
-      <canvas ref={canvasRef} className="absolute left-0 top-0 block" />
+      <video
+        ref={videoRef}
+        src={STINGER_VIDEO_SRC}
+        poster={BLANK_POSTER}
+        preload="auto"
+        playsInline
+        disablePictureInPicture
+        disableRemotePlayback
+        className="absolute inset-0 block h-full w-full object-cover motion-reduce:hidden portrait:object-contain"
+      />
+      {reduced ? (
+        <img
+          src={STINGER_LOGO_SRC}
+          alt=""
+          className="absolute left-1/2 top-[44%] h-[64vmin] w-[64vmin] -translate-x-1/2 -translate-y-1/2 object-contain"
+        />
+      ) : null}
     </div>
   );
 };
-

@@ -41,7 +41,7 @@ describe("tv perf readout", () => {
     expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain("withTvDebugParams(tvDisplayHref(");
   });
 
-  it("tvsound=0 stops the intro from making audio", () => {
-    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("if (!readTvPerfFlags().sound) return null;");
+  it("tvsound=0 plays the intro video muted", () => {
+    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("video.muted = !readTvPerfFlags().sound;");
   });
 });

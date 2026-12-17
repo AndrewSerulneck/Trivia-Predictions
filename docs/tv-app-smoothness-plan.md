@@ -1,7 +1,9 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-17):** Phase 1 done and shipped (see `docs/TV_APP_SMOOTHNESS_PHASE_1_HANDOFF.md`). Phase 3 done, committed locally on `feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_3_HANDOFF.md`; Andrew still to watch the video). **Next: Phase 2** (baseline on both sticks, needs Andrew at the TV) or Phase 4 (video swap; Vega sound verdict waits on Phase 2).
-(baseline on both sticks, needs Andrew at the TV). Branch `feat/tv-smoothness`. Andrew's answers recorded (D1–D4).
+**Status (2026-12-17):** Phase 1 done and shipped (PR #99). Phases 3 and 4 done, committed locally on
+`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_4_HANDOFF.md`). Waiting on Andrew: watch the video
+(Phase 3) and the Phase 2 session at the TV (decides Vega sound, Phase 4 step 6). **Next an agent can do now: Phase 5**
+(intro only on app open). Andrew's answers recorded (D1–D4).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -219,6 +221,14 @@ minutes.
 
 **Done when:** tests, lint and typecheck pass; the four browser checks pass; the readout shows the video's dropped
 frames.
+
+**Done 2026-12-17 (handoff `docs/TV_APP_SMOOTHNESS_PHASE_4_HANDOFF.md`).** Departures: (a) the canvas drawing code,
+`stingerParticles` and `stingerGeometry` moved to `scripts/stinger-video/stingerFrame.ts` (used only by the render
+script) instead of being deleted, so the video can be re-rendered; the shared fx sprites stay. (b) Hard stop is 4.4 s
+from `playing` (was 5 s) so start wait + hard stop (5.9 s) stays inside the 6 s CSS failsafe. (c) `stalled` skips only
+before `playing`; after it, a stall doesn't stop the scheduled reveal (fail open). (d) Step 6 (Vega sound) waits on
+Phase 2: today every browser uses D6 (sound, else muted) and `tvsound=0` plays it muted. (e) The D4 standing rule is
+left for Phase 5, which implements it.
 
 ### Phase 5 — Intro only when the app is opened (D4)
 

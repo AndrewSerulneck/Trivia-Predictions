@@ -321,14 +321,20 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 
 - The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only).
   "IT'S GAME TIME." never shows before 2.15 s.
+- The intro is a pre-rendered video, `/brand/web/htc-stinger-v1.mp4` (docs/tv-app-smoothness-plan.md D3, D5, Phase 4),
+  on every display (TV app, Silk Display URL, dashboard Expand). A new cut gets a new file name (immutable cache),
+  rendered by `scripts/render-stinger-video.mjs` from `scripts/stinger-video/stingerFrame.ts` and encoded by
+  `scripts/encode-stinger-video.swift`. Nothing in `app/` or `components/` imports the canvas renderer.
 - Every effect fires through `useFx` with a stable identity key; nothing fires on a poll tick or replays on reload
   (except the stinger).
 - Canvas effects use pre-rendered sprites and the single `FxCanvas` loop; no per-frame `shadowBlur`, no animated CSS
   `filter`/`box-shadow`.
 - Every effect has a reduced-motion version and degrades through the `full → lite → off` tiers.
-- The screen never waits on an effect: the stinger hard-stops 5 s after its first animation frame (at most 6.5 s after
-  load, counting the logo wait); if scripts never run, its navy cover fades itself by CSS at 7 s
-  (`STINGER_COVER_FAILSAFE_MS`); effect errors drop the effect, not the screen.
+- The screen never waits on an effect: the stinger is skipped if its video hasn't started playing 1.5 s after mount
+  (`STINGER_START_TIMEOUT_MS`) or errors, hard-stops 4.4 s after `playing` (`STINGER_HARD_STOP_MS`, so at most 5.9 s
+  after mount), and if scripts stall its navy cover fades itself by CSS at 6 s (`STINGER_COVER_FAILSAFE_MS`). The
+  reveal is a compositor opacity fade keyed to the video's clock, never a per-frame JS loop. Effect errors drop the
+  effect, not the screen.
 - No new network requests for effects beyond immutable-cached assets loaded once per device.
 - Game moments (plan §4 Phase 5) claim their identity through the engine's gate: canvas effects via `useFx` (`burst`,
   `shower`), CSS ones via `useFxMoment(key)` (`LightStreak`, `OneShotShine` in `fx/MomentOverlays.tsx`). Keys:
@@ -347,6 +353,7 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
   drops one tier per slow spell (`FX_TIER_HOLD_MS`) and retries one tier up with backoff (`fxTierRetryDelayMs`),
   never above the reduced-motion / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow
   spell must never end effects for the night.
-- The stinger's sound is all-or-nothing: if the boom is blocked, the shine doesn't play either.
+- The stinger's sound is all-or-nothing: the boom and shine are one track in the video. If the browser refuses sound,
+  the video plays muted; it never blocks or prompts.
 - The display and `/tv` keep the TV awake via `useKeepScreenAwake()` only; it does nothing when embedded (the dashboard
   preview iframes), so an owner's phone is never held awake.

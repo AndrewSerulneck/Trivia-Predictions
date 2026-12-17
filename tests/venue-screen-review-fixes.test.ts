@@ -7,7 +7,7 @@ import { createFxEngine } from "@/components/venue-screen/fx/fxEngine";
 import {
   STINGER_COVER_FAILSAFE_MS,
   STINGER_HARD_STOP_MS,
-  STINGER_LOGO_TIMEOUT_MS,
+  STINGER_START_TIMEOUT_MS,
   T_REVEAL_END,
 } from "@/components/venue-screen/stingerTimeline";
 
@@ -101,15 +101,15 @@ describe("ambient effects started before attach (StageTwinkles with intro=0)", (
 });
 
 describe("intro stinger fail-safes", () => {
-  it("the hard stop is re-armed from the first animation frame, so a slow logo can't cut the exit", () => {
+  it("the hard stop is armed from the video's playing, so a slow start can't cut the exit", () => {
     const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/let hardStop = window\.setTimeout\(finish, STINGER_LOGO_TIMEOUT_MS \+ STINGER_HARD_STOP_MS\)/);
-    expect(stinger).toMatch(/start = now;\s*window\.clearTimeout\(hardStop\);\s*hardStop = window\.setTimeout\(finish, STINGER_HARD_STOP_MS\)/);
+    expect(stinger).toMatch(/started = true;\s*later\(finish, STINGER_HARD_STOP_MS\)/);
     expect(T_REVEAL_END * 1000).toBeLessThan(STINGER_HARD_STOP_MS);
   });
 
   it("the navy cover fades itself by CSS when scripts never run, after the latest possible hard stop", () => {
-    expect(STINGER_COVER_FAILSAFE_MS).toBeGreaterThan(STINGER_LOGO_TIMEOUT_MS + STINGER_HARD_STOP_MS);
+    expect(STINGER_COVER_FAILSAFE_MS).toBeGreaterThan(STINGER_START_TIMEOUT_MS + STINGER_HARD_STOP_MS);
+    expect(STINGER_COVER_FAILSAFE_MS).toBeLessThanOrEqual(6_000);
     expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("animate-stinger-cover-failsafe");
     const config = read("tailwind.config.ts");
     expect(config).toContain(`"stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out ${STINGER_COVER_FAILSAFE_MS / 1000}s forwards"`);

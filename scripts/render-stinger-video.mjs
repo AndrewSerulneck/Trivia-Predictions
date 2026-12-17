@@ -16,7 +16,7 @@ mkdirSync(outDir, { recursive: true });
 const bundle = await build({
   stdin: {
     contents: `
-      import { buildScene, renderStingerFrame } from "@/components/venue-screen/TvIntroStinger";
+      import { buildScene, renderStingerFrame } from "@/scripts/stinger-video/stingerFrame";
       import { T_REVEAL_END } from "@/components/venue-screen/stingerTimeline";
       import { SCREEN_COLORS } from "@/lib/venueScreenBrand";
       window.Stinger = { buildScene, renderStingerFrame, T_REVEAL_END, NAVY: SCREEN_COLORS.canvas };`,
