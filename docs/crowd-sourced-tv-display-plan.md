@@ -1,0 +1,293 @@
+# Crowd Sourced on the bar's TV — Display Plan
+
+**Status (2026-12-13): planned, nothing built.** Decisions D1–D12 below; Andrew answered the four questions the same day.
+Next: Phase 0 (land the unmerged Phase 15 TV board) and Phase 1 (animated mockups for Andrew's OK), which can run side by side.
+Parent plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) (its "Phase 15 — TV board" is the starting point; its Standing rules
+apply to every phase here).
+
+---
+
+## 1. Summary for Andrew
+
+The bar's TV becomes the scoreboard for Crowd Sourced, so the whole room can follow a game: the teams forming in the lobby,
+the question, every guess each team makes (misses crossed off, hits joining the crowd on stage), the pot, the scores, Closing
+Time, and a big winner moment with the game's MVP. Then it invites both teams to run it back.
+
+**What already exists:** a first version of the TV board was built on 2026-12-05 (Phase 15 of the game's plan) but **never
+merged**. Its database change is already on production; its code sits on the unpushed branch `feat/crowd-sourced-tv`, nine
+files behind `main`. It shows the question, the crowd of 100, both teams with their players and scores, whose turn it is,
+halftime and a confetti result. This plan lands it first, then builds the rest on it.
+
+**What's new:** the lobby on the TV with a join QR; each team's list of guesses; a proper miss moment and Swing moment;
+the pot paying out into the score; Closing Time answers side by side; a winner celebration with MVP and best answer; a
+rematch invite; an idle-screen "Play Crowd Sourced" slide; optional sound; and a live connection so the TV moves at the same
+moment as the phones.
+
+**Your question about the join QR.** What happens when someone scans the TV's lobby QR:
+- **Has the app:** if the app's link handling is switched on, the phone camera opens the app straight into the lobby; inside
+  the app, its own scanner already understands lobby QRs. Phase 7 checks this on a real phone.
+- **No app:** they play in the phone's browser. Nothing makes them download the app first. The "get the app" banner is off
+  today (no store links set); when it goes on it is a small dismissible banner, not a gate.
+- **Recommended (built into Phase 7):** no app banner during a lobby or a game, so nothing slows a new player down. The app
+  is offered on their phone's result screen, after the game, when they've just had fun.
+- **A gap I found:** a first-timer who isn't signed in gets sent to sign in, and **the lobby code is lost**: after signing in
+  they land on the venue's home page, not in the lobby. Phase 7 fixes that so a scan always ends in the lobby.
+
+**Needs you:** approve the mockups (Phase 1); watch one rehearsal game on a real TV (Phase 8); decide whether sound is worth
+keeping after hearing it (Phase 6). The game itself stays switched off for the public until its own launch (parent plan
+Phase 12), so everything here can be built and tried on hidden venues first.
+
+**Cost:** small, and the TV gets cheaper per game than the version already built (≈ 90 requests a game instead of ≈ 450).
+Details in §7.
+
+---
+
+## 2. Decisions
+
+| # | Decision | Source |
+|---|---|---|
+| D89–D94 | From the parent plan's Phase 15, unchanged: the TV gets the public view and names only, risqué questions shown; "Show on TV" is on unless the lobby's opener turns it off; order Live Trivia > pre-game's last 15 min > Crowd Sourced > Category Blitz > the rest; crowd moments through the display's effects gate; a game night shows standings, never one table. | Andrew, 2026-12-05 |
+| D1 | **Lobby join QR replaces the "Get the app" QR** on the TV's lobby screen and rematch screen, in the same fixed corner, larger. Still one QR per screen. Amends the "one QR, the Get the app QR" rule (fire-tv plan, `lib/tvCarousel.ts`) for these two screens only. | Andrew, 2026-12-13 |
+| D2 | **Misses show the words** under the team that guessed them, crossed off. Text goes through the existing filter (`shownText` in `lib/crowdSourced/view.ts`): a crude answer or a "no" no AI read shows as a dash, never as text. | Andrew, 2026-12-13 |
+| D3 | **Live channel plus a slow poll**, like Catchphrase (its D16): every change to a game that is on TV is also sent to the venue's TV channel; the TV polls every 10 s while the channel is up, every 2 s while it isn't. | Andrew, 2026-12-13 |
+| D4 | **Extras in scope:** idle carousel "Play Crowd Sourced" slide; sound effects (off unless the partner turns them on); MVP and best answer on the final screen; rematch invite screen. | Andrew, 2026-12-13 |
+| D5 | **Guesses never seen on the TV:** teammates' suggestions (team-private), the active player's typing, and any Closing Time answer before the reveal. | Plan (fairness; the other team can see the TV) |
+| D6 | **The guess log lives only in the TV's payload**, not in the phones' public view, and holds the current round only. Phones pay nothing extra. Built in `view.ts` (`tvView`), which stays the only builder of what anyone may see. | Plan (cost, §7) |
+| D7 | **MVP is a shout-out only**: the player whose answers scored the most crowd points in the game (hits plus Closing Time best answers, before multipliers; ties share it). It pays nothing and is never stored; points still move only in `pay_crowd_sourced_points`. | Plan (standing rule) |
+| D8 | **A lobby on TV ranks below any game in play** (Crowd Sourced, Category Blitz, Catchphrase) and above the pre-game's 60→15 min and the idle carousel. A lobby never takes the TV from people mid-round. Only a lobby with "Show on TV" on; the oldest open one; a stale lobby (10 min, `staleLobbyAfterMs`) drops off. | Plan; tell Andrew at Phase 3, change if he disagrees |
+| D9 | **The lobby screen also explains the game** to the room: a three-step loop under the teams (few words, pictures first). Spectators who never played can follow from round 1. | Plan (Andrew: "understand what is happening") |
+| D10 | **Sound** is a partner switch in the existing display settings, default off. Sounds are synthesized originals (parent plan §4: no buzzer or "ding" imitation). If the TV's browser blocks audio, the TV plays silently; it never shows a "tap to enable" prompt. | Plan, from D4 |
+| D11 | **The idle invite slide** shows only where Crowd Sourced is reachable (`isCrowdSourcedReachable()`), carries its own QR to start a lobby, and hides the corner app QR while it shows (one QR per screen), like the "Get the app" slide. | Plan, from D1/D4 |
+| D12 | **Game nights' TV stays as Phase 15 built it** (standings). Nights are off (prize switch). Their waiting room on the TV is out of scope until nights go on. | Plan |
+
+---
+
+## 3. What exists (read before Phase 0)
+
+- **Branch `feat/crowd-sourced-tv`**, one commit `8c6d2dd1` on top of the game-nights work (which is on `main`). Handoff:
+  `git show feat/crowd-sourced-tv:docs/crowd-sourced-plan_PHASE_15_HANDOFF.md`. `main`'s copy of the parent plan marks
+  Phase 15 "done" but the code is not on `main`.
+- **Migration `20261205130000_crowd_sourced_tv.sql` is applied to production** (2026-12-05): `show_on_tv` column,
+  `crowd_sourced_set_tv`, `crowd_sourced_tv(p_venue_id, p_away_ms, p_final_ms, p_nights)`. The file exists only on that branch.
+- `git merge-tree main feat/crowd-sourced-tv` (2026-12-13) shows conflicts in: `app/api/crowd-sourced/games/[id]/action/route.ts`,
+  `components/venue-screen/VenueScreenClient.tsx`, `lib/venueScreen.ts`, `lib/venueScreenBrand.ts`, `lib/venueScreenDebug.ts`,
+  `lib/venueScreenTiming.ts`, `tests/venue-screen-reliability.test.ts`, `docs/crowd-sourced-plan.md`,
+  `docs/live-trivia-pregame-and-display-cleanup-plan.md`. Since Phase 15, Category Blitz (fire-tv D44) and Catchphrase
+  (catchphrase D9, D17) went on TVs, so the precedence must be re-merged by hand.
+- **The public view** (`lib/crowdSourced/view.ts`, `PublicView`) has the latest `turnResult` / `swingResult` and
+  `tipOffResult` only, no history of a round's guesses. `BoardPlay.revealed` (`lib/crowdSourced/types.ts`) records who found
+  each hit (`seatId`, `team`), which is enough for the hits half of the log and for MVP; misses need a new log.
+- Moments: every guess resolves through a phase (`tip_off_reveal`, `turn_result` 3 s, `swing_result` 4 s, `board_reveal` 6 s,
+  `closing_reveal` 6 s), and `view.moment` changes once per phase, so each one is a TV moment keyed `cs:<gameId>:<moment>`.
+- **Lobby join link:** `lobbyJoinUrl(code)` → `https://play.hightopchallenge.com/crowd-sourced?code=XXXX`
+  (`lib/crowdSourced/lobby.ts`). Signed out, `proxy.ts` redirects to `/` and keeps only `v`, so `code` is dropped.
+  The in-app scanner already parses lobby QRs (`parseLobbyQr`, `lib/nativeQrScan.ts`).
+- **App banner:** `PlayerAppStoreBanner` (`components/native/AppStorePromotion.tsx`), off until
+  `NEXT_PUBLIC_APP_STORE_LINKS_ENABLED` and both store URLs are set; paths it skips: `PLAYER_PROMOTION_PATH_PATTERN`.
+- **Catchphrase's TV channel** is the model for D3: `components/venue-screen/useCatchphraseTvChannel.ts`,
+  `lib/catchphraseTransport.ts`, catchphrase plan D16 (public channel, hashed name, already-public content only).
+
+---
+
+## 4. Phases
+
+Models are Claude's. Branch for every phase: **`feat/crowd-sourced-tv-display`**, made in Phase 0 from `feat/crowd-sourced-tv`
+merged with `main`. Commit after every phase, locally; push once per batch (CLAUDE.md §Batch pushes).
+
+| Phase | What | Who | Model / effort | Why | Needs |
+|---|---|---|---|---|---|
+| 0 | Land Phase 15: new branch, merge `main`, resolve the nine conflicts, re-place Crowd Sourced in today's TV precedence, all tests green | Agent | Opus 5.5 / high | Shared display precedence (`selectVenueScreenState`) and an already-applied migration; a wrong merge breaks every bar's TV | Nothing |
+| 1 | Animated mockups of every TV screen and moment at 1920×1080, for Andrew's OK | Agent, then Andrew | Opus 5.5 / high | The look and motion are the point of this plan and every later phase builds from them | Nothing (beside 0) |
+| 2 | Engine and view: the round's guess log and MVP in a TV-only view (`tvView`) | Agent | Opus 5.5 / high | Shared engine and the hidden-answer boundary (`view.ts`) | 0 |
+| 3 | Server: lobbies on the TV (migration replacing `crowd_sourced_tv`), the venue TV channel (D3), poll pace | Agent | Opus 5.5 / high | Migration, a new public channel, display precedence | 0, 2 |
+| 4 | TV screens A: lobby (teams forming, QR, how-to loop), round intro, Tip-Off, turns, hits, misses with guess rails, Swing, round reveal, pot paid | Agent | Sonnet 5.5 / high | Specified by Phase 1; high because the animations must hold frame rate on a Fire TV Stick under the fx rules | 1 approved, 3 |
+| 5 | TV screens B: halftime, Closing Time and its reveal, winner / tie / forfeit, MVP and best answer, rematch invite | Agent | Sonnet 5.5 / high | Same as 4 | 4 |
+| 6 | Sound: synthesized original cues, partner switch (default off), silent fallback | Agent | Opus 5.5 / medium | One small migration (a display setting) and the owner settings page; medium because the sounds and switch are small, top model because of the migration | 4 |
+| 7 | Join path and idle invite: keep `?code=` through sign-in; no app banner during a lobby/game, app offer on the phone's result screen; idle "Play Crowd Sourced" slide | Agent | Opus 5.5 / high | Touches the sign-in redirect next to `proxy.ts`'s auth gate and the join flow's standing rules | 0 |
+| CR1 | Code review of Phases 0–7 | Agent | Opus 5.5 / high | Public channel content, migration, auth redirect, shared display engine | 7 |
+| CR1.x | Fixes from CR1 (added by the review) | Agent | per finding | — | Andrew's OK |
+| Ship | One PR for Phases 0–7 and CR1 fixes; CI once; merge; apply Phase 3/6 migrations per §Database changes | Agent | Sonnet 5.5 / low | The usual batch steps | CR1.x done |
+| 8 | Real-TV rehearsal: a full game on a hidden venue on a Fire TV Stick and a Display URL TV; frame rate, readability from 10 ft, QR scan from across the room, sound; Andrew watches | Andrew + agent | Sonnet 5.5 / medium | Checklist and small fixes | Ship (the TV loads the live site) |
+| 9 | Two-week cost check after Crowd Sourced launches: TV requests and channel messages per game against §7 | Agent | Haiku 5.5 / low | Reads numbers, writes one paragraph | Parent plan Phase 12 launched + 14 days |
+
+Phases 0 and 1 run side by side. Phase 7 needs only Phase 0 and can run beside 2–6.
+
+---
+
+## 5. The design
+
+**Principles.** One focal point per moment. The crowd of 100 is the hero; everything else frames it. Few words, big type
+(readable from 10 ft at 1080p: question ≥ 56 px, team and player names ≥ 32 px, guess rail ≥ 28 px; nothing under the
+12 px floor). Team colours carry the story: left team, right team, always on the same side. Every moment has a
+reduced-motion version and degrades `full → lite → off` (display standing rules). Originality rules (parent plan §4)
+apply everywhere: no red X, no "strike", no flipping numbered tiles, no buzzer, no host.
+
+**Layout during a round (16:9).** Top: the question, with "We asked N people", round `2 of 5` and its multiplier. Centre:
+the crowd stage, answer slots as dim spotlights (4–7), found answers standing in their spotlight with label and points.
+Left and right: each team's **dugout**: team mark and name, score, players (the active one lit), and under it that team's
+**guess rail** for this round. Bottom centre: the pot, the three miss lights, the clock ring.
+
+**Screens and moments** (Phase 1 mocks all of them; each moment is a `useFx` / `useFxMoment` key, never a poll tick):
+
+| Screen / moment | What the room sees |
+|---|---|
+| Lobby | Two dugouts fill as people join: each name drops in with a bounce in team colour; a switch slides the name across. Big join code and join QR (D1). Under it the three-step how-to loop (D9). "Ready" lights when both teams have a player. Starting: a 3-2-1 that fills the screen. |
+| Round intro | The question slams in word by word; "We asked 100 people"; the hidden answers' spotlights flick on one by one. |
+| Tip-Off | Split screen, both openers' names facing off, "locked" lights as each answers; both cards flip together; the winning card rises, its team's dugout glows: "Lime holds the round". |
+| Turn | A spotlight sweeps to the active player's name; clock ring counts down; last 5 s edge glow (state cue, not a moment). |
+| Hit | The answer card bursts up from the stage; that share of the crowd runs into the spotlight (Phase 15's crowd engine); points count up and fly into the pot; the guess lands on the team's rail, lit. Clearing the round: all spotlights flare. |
+| Miss | The guess card drops onto the team's rail and is crossed off with one stroke (D2); the crowd shrugs; one miss light snaps dark. Already-said: the card wobbles and fades, no light lost. |
+| Swing | The whole stage tilts toward the other team; their dugout lights; banner "One answer for all 240". Then hit (they take the pot) or miss (holder keeps it). |
+| Round reveal / pot paid | Remaining answers rise least to most popular; the pot pours into the winning team's score as a stream; the score odometers roll. |
+| Halftime | A tug-of-war bar between the team colours, leader's side pulled; both rosters; "3 rounds to go". |
+| Closing Time | A neon "Closing Time" sign flickers on. "Everybody answers": each player's lamp lights as they lock in (never their words). Reveal: both teams' answers side by side, each team's best answer lifted and ×2 counting into the score. |
+| Winner | The winning colour floods the screen; team name slams in; roll call of the players; MVP card (D7); best answer of the game; confetti in team colours (Phase 15's burst). Tie: split screen, both colours, "Both teams win". Forfeit: "The Pink team left", short. |
+| Rematch | After the result: "Run it back?" with the join QR (D1); when someone on a phone starts the rematch, the TV moves to its lobby. |
+| Idle invite slide | In the carousel: a looping mini-crowd, "Play Crowd Sourced", QR that opens a new lobby (D11). |
+
+**Sound (Phase 6, off by default):** a soft whoosh for a hit, a low muted thud for a miss, a rising tone for the Swing, a
+short fanfare for the winner. All synthesized, under 2 s each, cached once per device.
+
+**Suggestions beyond the ask (already folded in):** the how-to loop in the lobby (D9) so spectators understand; the TV as
+a recruiting tool (lobby QR, rematch, idle slide); nothing secret ever on the TV (D5); the log only in the TV payload to keep
+phones as they are (D6). **Not folded in, for later:** a "next game starting" chip on other games' screens when a lobby is
+forming (would add to every display mode; worth it only if lobbies prove hard to fill).
+
+---
+
+## 6. Architecture
+
+- **Engine (Phase 2):** `BoardPlay.log?: GuessEntry[]` — `{ seatId, team, kind: "tip_off" | "turn" | "swing", outcome:
+  "hit" | "miss" | "timeout" | "repeat", text, unsafe?, unchecked?, answerId }`, appended in `reduce` where tip-off, turn
+  and swing results are made; optional so games in flight without it read as an empty log. Pure, no I/O (as `engine.ts`).
+- **View (Phase 2):** `tvView(state)` in `lib/crowdSourced/view.ts`: `publicView` plus `log` for the current board, text
+  through `shownText`, label only for hits (already revealed), and `mvp` at `complete`. Contract test: nothing in
+  `tvView` names an unrevealed answer, and `publicView`'s shape is unchanged.
+- **Server (Phase 3):** new migration replacing `crowd_sourced_tv` to return an open lobby too (D8), with `service_role`
+  grants only, as the old one. `getCrowdSourcedTv` returns `tvView`. After each commit of a game with `show_on_tv`, the
+  service sends the same payload the TV read returns to `crowd-sourced:tv:<hash(venueId)>` (public channel, hashed name
+  like Catchphrase's, send by `service_role` only, payload = what the TV already shows). Lobby joins and team switches are
+  commits, so the lobby screen is live too.
+- **Display (Phases 3–5):** mode `crowd-sourced` in `lib/venueScreen.ts` (one place for precedence); lobby rank per D8;
+  `lib/venueScreenTiming.ts` poll 10 s with channel / 2 s without; merge polls and broadcasts by `view.version`;
+  `components/venue-screen/CrowdSourcedTvScreen.tsx` splits into small per-screen files; crowd engine still only through
+  `next/dynamic`.
+- **Join path (Phase 7):** carry the lobby code through sign-in by the existing return mechanism in the join flow
+  (read `docs/join-flow-location-error-plan.md` Standing rules first; never change `proxy.ts`'s cookie gate default);
+  add `/crowd-sourced` to the banner's skip list only while a lobby or game is open; app offer on the phone's result screen.
+
+---
+
+## 7. Cost
+
+Estimated for a 15-minute, 10-player game with one TV; Phase 9 measures it.
+
+| Item | Phase 15 as built | This plan |
+|---|---|---|
+| TV requests per game | ≈ 450 (2 s poll) | ≈ 90 (10 s safety poll) + a few on reconnect |
+| Realtime messages per game | 0 | ≈ 270 per listening TV (one per commit) |
+| Server work per commit | — | one more channel send (a few ms, awaited) |
+| Phones' broadcasts | unchanged | unchanged (log is TV-only, D6) |
+| Idle TV | one tiny read ≈ 20 s, CDN-cached 15 s | same read, now also returns an open lobby; no new request |
+| Idle invite slide, mockups | — | no request (static, flag read at build) |
+| Sound | — | ≈ 50–150 KB once per device, immutable-cached; nothing when off |
+
+At 100 games a day with one TV each: ≈ 0.27 M TV requests a month instead of ≈ 1.35 M, plus ≈ 0.8 M Realtime messages
+(well inside Supabase Pro's included 5 M). A game whose venue has no TV still sends its ≈ 270 channel messages to nobody;
+skipping them would need a "TV seen recently" read per commit, which costs more than it saves at this scale.
+
+---
+
+## 8. Open questions for Andrew
+
+1. D8 (a lobby never takes the TV from a game in play) is my call; say if a forming lobby should rank higher.
+2. After Phase 6: keep sound or drop it?
+3. Phase 8: which hidden venue and TV to rehearse on, and when.
+
+---
+
+## 9. Phase details
+
+Every phase: read `SYSTEM_CONTEXT.md`, this plan, the parent plan's Standing rules, the display plans' Standing rules
+(`docs/venue-display-hype-and-intro-stinger-plan.md` §8, `docs/live-trivia-pregame-and-display-cleanup-plan.md` §7,
+`docs/fire-tv-app-plan.md`) and the previous handoff. Keep copy minimal. Prove with `npm run test`, `npm run lint`,
+`npx tsc --noEmit` (never alongside `npm run build`), and `npm run test:crowd-sourced-sql` when SQL changes. Commit
+locally; write `docs/crowd-sourced-tv-display-plan_PHASE_<N>_HANDOFF.md`; update this status line. Browser-check from a
+scratchpad clone with no `.env.local`, using `?mode=crowd-sourced&intro=0` fixtures (`lib/venueScreenDebug.ts`).
+
+### Phase 0 — Land Phase 15
+1. `git switch -c feat/crowd-sourced-tv-display feat/crowd-sourced-tv`, then `git merge main`. Commit this plan on it.
+2. Resolve the nine conflicts (§3). Precedence must become: Live Trivia > pre-game's last 15 min > Crowd Sourced game >
+   Category Blitz > Catchphrase > pre-game 60→15 > Squares > Bracket > idle (check Catchphrase's current place in
+   `selectVenueScreenState` first and keep it relative to Category Blitz). Update the precedence line in
+   `docs/live-trivia-pregame-and-display-cleanup-plan.md` §7 and `docs/fire-tv-app-plan.md`.
+3. Keep `supabase/migrations/20261205130000_crowd_sourced_tv.sql` byte for byte (applied). `supabase migration list`
+   must show it as applied, nothing pending from this branch.
+4. Parent plan: fix its Phase 15 row to "built 2026-12-05, merged in this plan's batch" and point to this plan.
+5. Tests: all suites, plus `tests/lib.venueScreen-crowd-sourced.test.ts` extended for Catchphrase and Category Blitz order.
+   Screenshot the two fixtures at 1920×1080.
+
+### Phase 1 — Mockups (Andrew's OK)
+One self-contained animated HTML page per screen of §5 (or one page with a screen picker), 1920×1080, real team colours
+and theme from `lib/venueScreenBrand.ts` / `lib/crowdSourced/rules.ts` (`CROWD_SOURCED_TEAMS`), a realistic question from
+the practice set (never a real survey question, D52), every moment playable with a button. Show the reduced-motion version
+of each. Publish privately as an artifact and give Andrew the link; record his choices as D13+ here. No repo code.
+
+### Phase 2 — Guess log and MVP
+Test first: a reduce sequence (tip-off both miss, turn hit, two misses, a repeat, timeout, Swing hit) yields the log in
+order; an unsafe miss shows `text: null`; `publicView` is deep-equal to before for the same state; `tvView` never contains
+an unrevealed answer's label (fuzz over boards). Then `GuessEntry`, `tvView`, `mvpOf` (D7) with ties. Add `tvView` to the
+allowed callers in `tests/crowd-sourced-server-contract.test.ts`. No migration (state is JSON).
+
+### Phase 3 — Lobby on TV, TV channel, poll pace
+Test first in PGlite: `crowd_sourced_tv` returns the oldest open lobby with `show_on_tv` when no game qualifies, never a
+stale or hidden-venue lobby, never one with "Show on TV" off; grants unchanged (anon refused). Write the migration
+(`supabase migration new crowd_sourced_tv_lobby`), the channel name helper and send, the display hook (copy the Catchphrase
+pattern), D8 precedence, timing. Apply per §Database changes (dry run lists only this file; the old function's callers on
+`main` don't exist). Tell Andrew D8.
+
+### Phase 4 — TV screens A
+Build from the approved mockups: lobby, round intro, Tip-Off, turn, hit, miss and rails, Swing, round reveal, pot paid.
+Every moment via `useFx` / `useFxMoment` keys `cs:<gameId>:<moment>`; nothing replays on reload or poll; reduced-motion
+and tier fallbacks; one QR (D1) in the dock's corner on the lobby. Fixtures for every screen in `lib/venueScreenDebug.ts`.
+Check frame rate with the fx watchdog in a throttled Chrome (6× CPU) as a Fire TV stand-in.
+
+### Phase 5 — TV screens B
+Halftime, Closing Time and reveal, winner / tie / forfeit, MVP and best answer, rematch invite (QR, then follow the new
+lobby when the rematch opens it). Same rules and checks as Phase 4.
+
+### Phase 6 — Sound
+Synthesize the four cues (record how in the handoff; parent plan §4). Find where display settings live today
+(`/owner` display page); add one boolean, default off, by a new migration with grants per the checklist. Play only through
+the fx gate, once per moment; if `play()` rejects, stay silent for the session. Never on the dashboard preview iframe.
+
+### Phase 7 — Join path and idle invite
+Test first: a signed-out visit to `/crowd-sourced?code=BCDF` ends, after sign-in and location, at `/crowd-sourced?code=BCDF`
+(cookies set before navigating, per CLAUDE.md Manual Testing); a code that isn't valid by `cleanCode` is dropped, never
+echoed. Then the banner rule and the phone's result-screen app offer (copy minimal; only when the banner itself would show).
+Idle slide in `lib/tvCarousel.ts` (D11), skipping itself when Crowd Sourced isn't reachable. Check Universal Links status on
+a real phone (native plan §6) and record it.
+
+### CR1 — Review
+Review Phases 0–7 at high effort: channel payload equals what the TV shows and nothing more; `tvView` boundary; migration
+grants; redirect can't be turned into an open redirect; precedence; fx keys. Findings become CR1.x phases here (CLAUDE.md
+§Code review).
+
+### Phase 8 — Real-TV rehearsal
+Hidden venue, `CROWD_SOURCED_REHEARSAL_ENABLED`, four phones, one Fire TV Stick (TV app) and one Display URL TV. Checklist:
+every screen of §5 appears; moments land within 0.5 s of the phones; frame rate holds (fx tier stays `full` or `lite`);
+names readable from 10 ft; join QR scans from 3 m; sound on/off; reload mid-game replays nothing. Fix small things; record.
+
+### Phase 9 — Cost check
+Two weeks after launch: TV requests and channel messages per game from logs (no Observability Plus; use log counters),
+against §7. One paragraph to Andrew.
+
+---
+
+## Standing rules (add as phases land)
+
+- Nothing secret on the TV: no suggestions, no typing, no Closing Time answer before the reveal, no unrevealed answer (D5).
+- The TV's game data comes only from `tvView` in `lib/crowdSourced/view.ts`; the TV channel carries exactly that payload.
+- One QR per screen; the lobby and rematch screens' QR is the join QR (D1).
+- A lobby never takes the TV from a game in play (D8). Precedence lives only in `selectVenueScreenState`.
+- MVP pays nothing and is never stored (D7).
