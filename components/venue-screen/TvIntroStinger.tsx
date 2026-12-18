@@ -27,8 +27,11 @@ import { SCREEN_COLORS } from "@/lib/venueScreenBrand";
  * The canvas renderer that made the file lives in scripts/stinger-video/stingerFrame.ts.
  *
  * Fail open (D7): no `playing` within STINGER_START_TIMEOUT_MS, or a media error → a STINGER_SKIP_FADE_MS fade, done.
- * A hard stop unmounts it STINGER_HARD_STOP_MS after `playing` whatever happens, and if scripts stall the cover fades
- * itself by CSS (`animate-stinger-cover-failsafe`). The screen and its poll loop run underneath throughout.
+ * A hard stop unmounts it STINGER_HARD_STOP_MS after `playing` whatever happens. If scripts never run, the cover fades
+ * itself by CSS (`animate-stinger-cover-failsafe`, timed from first paint, before hydration); once the video plays and
+ * the compositor exit is scheduled, that exit is the failsafe and the CSS one is switched off, so a slow load can't cut
+ * a running intro. An intro that would start after the CSS fade has begun is skipped (CR1.2). The screen and its poll
+ * loop run underneath throughout.
  * ------------------------------------------------------------------ */
 
 /** New file name for any new cut: `/brand/web/*` is immutable-cached. */
@@ -104,8 +107,20 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
       return () => timers.forEach((id) => window.clearTimeout(id));
     }
 
+    // The CSS failsafe's clock started at first paint, before hydration: once its fade has begun, an intro started now
+    // would vanish mid-logo with its sound still playing. Skip it instead (CR1.2).
+    const failsafeBegun = () => {
+      const style = window.getComputedStyle(root);
+      return style.visibility === "hidden" || Number(style.opacity) < 1;
+    };
+
     const onPlaying = () => {
       if (started || finished || fading) return;
+      if (failsafeBegun()) {
+        video.pause();
+        fadeOut("late start");
+        return;
+      }
       started = true;
       later(finish, STINGER_HARD_STOP_MS);
       const at = video.currentTime;
@@ -124,6 +139,9 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
         });
         exit.currentTime = at * 1000;
         exit.onfinish = finish;
+        // The compositor-run exit (fill: forwards) is the failsafe from here; it runs even if the main thread stalls.
+        // Without WAAPI (below) the CSS failsafe stays on.
+        root.style.animation = "none";
       } else {
         later(() => {
           root.style.transition = `opacity ${duration}ms ${STINGER_EXIT_EASING}`;
@@ -170,7 +188,8 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
         fadeOut("play refused");
       }
     };
-    void play();
+    if (failsafeBegun()) fadeOut("late start");
+    else void play();
 
     return () => {
       finished = true;
@@ -188,7 +207,7 @@ export const TvIntroStinger = ({ onDone }: { onDone: () => void }) => {
   }, []);
 
   // Server-rendered navy cover with the video inside, so the download starts while the HTML is parsed and the live
-  // screen never flashes first. If scripts stall, the cover fades itself by CSS at STINGER_COVER_FAILSAFE_MS.
+  // screen never flashes first. If scripts never run, the cover fades itself by CSS at STINGER_COVER_FAILSAFE_MS.
   return (
     <div
       ref={rootRef}

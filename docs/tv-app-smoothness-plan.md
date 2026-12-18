@@ -8,7 +8,7 @@ review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays i
 **held, don't upload it yet**; both go in the Release phase after CR1. **CR1 done 2026-12-18** (handoff
 `docs/TV_APP_SMOOTHNESS_PHASE_CR1_HANDOFF.md`): three findings, all website-only, so **neither shell changes**. They
 became **CR1.1–CR1.3**. **CR1.1 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_1_HANDOFF.md`);
-**CR1.2 and CR1.3 await Andrew's OK**. Then Ship, then Release (vc6 stays as is; Vega b4 needs no rebuild).
+**CR1.2 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_2_HANDOFF.md`); **CR1.3 awaits Andrew's OK**. Then Ship, then Release (vc6 stays as is; Vega b4 needs no rebuild).
 Andrew's answers recorded (D1–D4, D10–D12).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
@@ -133,7 +133,7 @@ the video has a sound track, so the Vega H1 verdict (Phase 11 once that stick is
 | 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video. **Skipped 2026-12-18 (measured, none during the intro or idle).** | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
 | CR1 | **Code review of the whole plan** (Phases 1, 3–8, both shells), after Phase 8 (or its skip note); findings become remedial phases CR1.1… (D11) | Opus 5.5 / high | Review of a shared renderer and two shells; it gates the store builds. |
 | CR1.1 | Venue change from the shell's own menu keeps `intro=skip` (F1) | Sonnet 5.5 / medium | One page file plus a pure helper and its test; the rule (D4) is already written. |
-| CR1.2 | The CSS failsafe never cuts an intro that started late (F2) | Opus 5.5 / high | The shared intro on every display and its fail-open rules (D7); a wrong fix can bring back a stuck intro. |
+| CR1.2 | The CSS failsafe never cuts an intro that started late (F2). **Done 2026-12-18.** | Opus 5.5 / high | The shared intro on every display and its fail-open rules (D7); a wrong fix can bring back a stuck intro. |
 | CR1.3 | A pick whose preload fails gets a full-length request of its own (F3) | Sonnet 5.5 / medium | Small change in the poll loop, pinned by a unit test with fake timers. |
 | Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge (website only) | Sonnet 5.5 / medium | Runbook steps. |
 | Release | Store submissions after CR1 and Ship (D11): Vega 1.1.2 b4 (or a rebuilt b5 if CR1.x changed `native-tv-vega/`); Fire OS a new version only if CR1.x changed `native-tv/` (vc6 is already in review) | Sonnet 5.5 / medium | Scripted releases with runbooks; Vega upload may need Andrew in Amazon's console. |
@@ -416,7 +416,12 @@ TV pairs, `goToDisplay` (~line 203) opens `withTvDebugParams(tvDisplayHref(venue
 
 #### Phase CR1.2 — The CSS failsafe never cuts a late intro (F2)
 
-**Awaiting Andrew's OK.** Opus 5.5 / high. Branch `feat/tv-smoothness`; commit locally.
+**Done 2026-12-18** (handoff `docs/TV_APP_SMOOTHNESS_PHASE_CR1_2_HANDOFF.md`). Departure from step 1, same effect: the
+failsafe is detected by the cover's computed style (`visibility: hidden` or `opacity < 1` = its fade has begun) and
+switched off with `root.style.animation = "none"`, not `getAnimations()` / `CSSAnimation.cancel()`, so it needs no API
+newer than WAAPI itself. The late-start check also runs before `play()`, so a page hydrated after the fade began never
+starts the video. Test in `tests/venue-screen-review-fixes.test.ts` ("intro stinger fail-safes").
+Opus 5.5 / high. Branch `feat/tv-smoothness`; commit locally.
 
 Context: `components/venue-screen/TvIntroStinger.tsx` renders a server-side navy cover with class
 `animate-stinger-cover-failsafe` (`tailwind.config.ts` ~line 248: `0.4s ease-out 6s forwards`, ending at

@@ -30,9 +30,10 @@ export const STINGER_HARD_STOP_MS = 4_400;
 /** A skipped or failed stinger fades its navy cover away this fast. */
 export const STINGER_SKIP_FADE_MS = 300;
 /**
- * No-JS fail-safe: the server-rendered navy cover fades itself out by CSS this long after load (tailwind
- * `animate-stinger-cover-failsafe`), so a TV whose scripts stall still shows the screen. Later than the latest
- * hard stop (start wait + STINGER_HARD_STOP_MS), so it never cuts a running stinger.
+ * No-JS fail-safe: the server-rendered navy cover fades itself out by CSS this long after first paint (tailwind
+ * `animate-stinger-cover-failsafe`), so a TV whose scripts never run still shows the screen. Its clock starts before
+ * hydration, so it alone can't promise not to cut a late intro: TvIntroStinger switches it off once the compositor exit
+ * is scheduled, and skips an intro whose `playing` comes after this fade has begun (CR1.2).
  */
 export const STINGER_COVER_FAILSAFE_MS = 6_000;
 /** CSS form of `stageAlpha`'s easeInOut cubic, for the compositor-run exit fade (T_OUT → T_REVEAL_END). */

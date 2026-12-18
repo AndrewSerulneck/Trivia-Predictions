@@ -338,8 +338,11 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 - Every effect has a reduced-motion version and degrades through the `full → lite → off` tiers.
 - The screen never waits on an effect: the stinger is skipped if its video hasn't started playing 1.5 s after mount
   (`STINGER_START_TIMEOUT_MS`) or errors, hard-stops 4.4 s after `playing` (`STINGER_HARD_STOP_MS`, so at most 5.9 s
-  after mount), and if scripts stall its navy cover fades itself by CSS at 6 s (`STINGER_COVER_FAILSAFE_MS`). The
-  reveal is a compositor opacity fade keyed to the video's clock, never a per-frame JS loop. Effect errors drop the
+  after mount), and if scripts never run its navy cover fades itself by CSS 6 s after first paint
+  (`STINGER_COVER_FAILSAFE_MS`). That CSS clock starts before hydration, so once the video plays and the compositor exit
+  is scheduled the CSS failsafe is switched off (the exit is the failsafe from then), and an intro whose `playing` comes
+  after the CSS fade has begun is skipped (`"late start"`), never played under a vanishing cover (TV smoothness CR1.2).
+  The reveal is a compositor opacity fade keyed to the video's clock, never a per-frame JS loop. Effect errors drop the
   effect, not the screen.
 - No new network requests for effects beyond immutable-cached assets loaded once per device.
 - Game moments (plan §4 Phase 5) claim their identity through the engine's gate: canvas effects via `useFx` (`burst`,
