@@ -5,8 +5,10 @@
 idle; see `docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`). **Phase 2 folded into Phase 11** (D12): no TV session before
 Ship. Waiting on Andrew: watch the video (Phase 3). **Store submissions wait for the whole-plan code
 review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2 (b4) is built but
-**held, don't upload it yet**; both go in the Release phase after CR1. **Next an agent can do now: CR1** (code review of
-the whole plan). Andrew's answers recorded (D1–D4, D10–D12).
+**held, don't upload it yet**; both go in the Release phase after CR1. **CR1 done 2026-12-18** (handoff
+`docs/TV_APP_SMOOTHNESS_PHASE_CR1_HANDOFF.md`): three findings, all website-only, so **neither shell changes**. They
+became **CR1.1–CR1.3, awaiting Andrew's OK**. Then Ship, then Release (vc6 stays as is; Vega b4 needs no rebuild).
+Andrew's answers recorded (D1–D4, D10–D12).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -129,7 +131,9 @@ the video has a sound track, so the Vega H1 verdict (Phase 11 once that stick is
 | 7 | Screen switching: preload the rested tile, fast cross-fade for a picked screen. **Done 2026-12-18.** | Opus 5.5 / high | Poll-loop state (`pollMemory`, takeovers, D8 precedence) across several files. |
 | 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video. **Skipped 2026-12-18 (measured, none during the intro or idle).** | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
 | CR1 | **Code review of the whole plan** (Phases 1, 3–8, both shells), after Phase 8 (or its skip note); findings become remedial phases CR1.1… (D11) | Opus 5.5 / high | Review of a shared renderer and two shells; it gates the store builds. |
-| CR1.x | Fixes from CR1, one phase per finding group (added by CR1) | Named by CR1 per finding | Set per finding (data or shell fixes on the top model). |
+| CR1.1 | Venue change from the shell's own menu keeps `intro=skip` (F1) | Sonnet 5.5 / medium | One page file plus a pure helper and its test; the rule (D4) is already written. |
+| CR1.2 | The CSS failsafe never cuts an intro that started late (F2) | Opus 5.5 / high | The shared intro on every display and its fail-open rules (D7); a wrong fix can bring back a stuck intro. |
+| CR1.3 | A pick whose preload fails gets a full-length request of its own (F3) | Sonnet 5.5 / medium | Small change in the poll loop, pinned by a unit test with fake timers. |
 | Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge (website only) | Sonnet 5.5 / medium | Runbook steps. |
 | Release | Store submissions after CR1 and Ship (D11): Vega 1.1.2 b4 (or a rebuilt b5 if CR1.x changed `native-tv-vega/`); Fire OS a new version only if CR1.x changed `native-tv/` (vc6 is already in review) | Sonnet 5.5 / medium | Scripted releases with runbooks; Vega upload may need Andrew in Amazon's console. |
 | 11 | Real-TV check with Andrew on the Fire OS stick after Ship (Vega deferred, D10), against the targets; includes Phase 2's diagnosis of H1–H4 if anything is still slow or stuck (D12) | Opus 5.5 / high | Was a checklist (Sonnet / medium); now also the diagnosis from logs and traces that Phase 2 had, where a wrong conclusion sends the fix the wrong way. |
@@ -347,6 +351,7 @@ part of Phase 7). Revisit only if Phase 11 on the stick shows a task > 200 ms wh
 - **CR1 (D11):** after Phase 8 (or its skip note), `/code-review` at high of the **whole plan**: `git diff 0fc8a4c0..HEAD`
   on `feat/tv-smoothness` (it starts at Phase 1, commit `519a6e7b`, which shipped in PR #99), covering the website,
   `native-tv/` and `native-tv-vega/`. Findings become CR1.x phases here (CLAUDE.md rule). No store submission before CR1 and its fixes.
+  **Done 2026-12-18:** see **CR1 findings** and CR1.1–CR1.3 below.
 - **Ship:** one PR (`feat/tv-smoothness`), `gh pr checks <n> --watch`, merge.
 - **Release (D11), after Ship:** (1) Fire OS: check vc6's review status in the Amazon console. If CR1.x changed
   `native-tv/`, raise `versionCode` / `versionName` and run `npm run fire-tv:release` (it stops while vc6 is in review:
@@ -362,6 +367,105 @@ part of Phase 7). Revisit only if Phase 11 on the stick shows a task > 200 ms wh
   `docs/tv-display-physical-device-checklist.md` as section I.
 - **12 (~7 days after Ship):** bandwidth for `htc-stinger-v1.mp4` and request count on `/api/venue-screen/state` vs the
   week before; report material differences to Andrew.
+
+### CR1 findings (2026-12-18)
+
+Reviewed `git diff 0fc8a4c0..HEAD` (Phases 1, 3–8: website, `native-tv/`, `native-tv-vega/`) with `/code-review` at
+high; each finding then checked by reading the code. **No live security hole, data leak, wrong points or lost picks.**
+**The shells are fine:** every finding is website-only, so Fire OS vc6 (in review) needs no new version and Vega b4
+needs no rebuild. The CR1.1 fix is on the page and works with the shells as built.
+
+| # | Finding | File:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | A venue change from the **shell's own menu** plays the intro, against D4. Both shells open `/tv-app?change=1&intro=skip`; the connect screen's start effect then strips the **whole** query with `history.replaceState(null, "", pathname)`. `readTvPerfFlags` never stores `skip` (by design), so `goToDisplay` → `withTvDebugParams` no longer sees it. | `components/venue-screen/TvConnectScreen.tsx:250` (start effect), `:203` (`goToDisplay`) | Introduced (Phase 5) | Medium | The shell menu shows when the page doesn't answer ☰: on the connect screen, the "Can't connect." screen, or a page slow to answer. Menu → Change venue → pair a venue → the display opens with no `intro=skip` → the 4.3 s intro and its sound play. | Strip only `change`: keep the rest of the query, so `withTvDebugParams` forwards `intro=skip` to the display. Pure helper + unit test. | CR1.1 |
+| F2 | The CSS failsafe can cut an intro that started late. `animate-stinger-cover-failsafe` (6 s, then `visibility: hidden` at 6.4 s) counts from the **server HTML's first paint**; the JS timeline counts from **hydration** (start wait ≤ 1.5 s, then 4.3 s from `playing`). The comment on `STINGER_COVER_FAILSAFE_MS` ("never cuts a running stinger") ignores the time to hydrate. The margin was 1 s wider before this plan (7 s). | `components/venue-screen/TvIntroStinger.tsx:107` (`onPlaying`), `:197` (class); `components/venue-screen/stingerTimeline.ts:37`; `tailwind.config.ts:248` | Introduced (Phase 4 narrowed the margin; the class itself is older) | Medium (on a real stick: plausible, unverified) | A stick's first open after a deploy (JS not cached, venue Wi-Fi): `playing` comes ~2.6 s or more after first paint. At 6.0 s the CSS starts fading the cover while the logo/tagline is still on screen (before `T_OUT` on the video's clock), and at 6.4 s hides it; the sound keeps playing under the live screen until the JS exit finishes. Phase 8 measured `playing` ~1.25 s after navigation at CPU ×12 with the JS cached, so desktop tests don't show it. | In `onPlaying`, once the compositor exit (`root.animate`) is scheduled, cancel the failsafe's `CSSAnimation`; if the failsafe has already started (late start), skip with `fadeOut("late start")` instead of playing. Keep the failsafe when there's no WAAPI. Fix the constant's comment. | CR1.2 |
+| F3 | A pick whose preload fails late gets only what's left of the poll's 10 s timer. `load` arms `requestTimeoutId` **before** `await preloaded`; the preload has its own 10 s timeout that started earlier. If the preload resolves `null` late, the fallback `requestVenueScreenState` runs on a controller that is already (or nearly) aborted. | `components/venue-screen/VenueScreenClient.tsx:587` (timer), `:591` (`await preloaded`) | Introduced (Phase 7) | Low | The menu rests on a tile, the preload starts, the user picks; the preload fails after ~9–10 s (slow network, then an error). The fallback fetch aborts at once or almost at once → "Refresh timed out. Keeping the last venue screen live.", a counted failure, the old screen stays until the retry. (If the API simply hangs, the old code times out at 10 s too, so that case is no worse.) | Arm the 10 s timer only after the preload has settled, so a fallback request always gets the full 10 s; `activeController` is still set before the await, so `pollNow` can't start a second request. | CR1.3 |
+
+Checked and fine: both shells' `withIntroSkipped` (Kotlin and TS twins, an existing `intro=` is left alone); Fire OS
+crash restart (`onRenderProcessGone` → `recreate()` saves `STATE_RESTART_URL` and no WebView state, so the restart
+loads with `intro=skip`); "Can't connect." retries and network-return reloads (`load(pendingUrl)` skips); Vega's first
+`load(START_URL, true)` is the only intro-playing load; `/tv-app` with a remembered venue forwards `intro=skip` (the
+query is intact on that path); `readTvPerfFlags` never remembers `skip`.
+
+#### Phase CR1.1 — Shell-menu venue change keeps `intro=skip` (F1)
+
+**Awaiting Andrew's OK.** Sonnet 5.5 / medium. Branch `feat/tv-smoothness`; commit locally, don't push (Ship pushes).
+
+Context: D4 says the intro plays only when the TV app is opened, never after a venue change. Both shells open the
+connect page as `<START_URL>?change=1&intro=skip` for Menu → Change venue (`native-tv/.../TvPolicy.kt`
+`changeVenueUrl` + `withIntroSkipped`; `native-tv-vega/src/policy.ts` the same). The page's start effect in
+`components/venue-screen/TvConnectScreen.tsx` (~line 244) calls `readTvPerfFlags()`, then for `change` does
+`forgetTvVenueId()` and `window.history.replaceState(null, "", window.location.pathname)`, dropping `intro=skip`. When the
+TV pairs, `goToDisplay` (~line 203) opens `withTvDebugParams(tvDisplayHref(venueId))`, and `withTvDebugParams`
+(`lib/tvPerf.ts`) reads only the current URL and the stored flags, and `skip` is never stored.
+
+1. In `lib/tvPerf.ts` add a pure, exported helper, e.g. `searchWithoutChange(search: string): string`, that removes
+   only the `change` param and returns the rest (`""` when nothing is left, else `?a=b…`).
+2. In `TvConnectScreen.tsx` replace the `replaceState` call with
+   `window.history.replaceState(null, "", window.location.pathname + searchWithoutChange(window.location.search))`.
+   Nothing else changes: a fresh `/tv-app` (no `intro`) still opens the display with the intro.
+3. **Test that must fail before the fix:** in `tests/tv-perf-contract.test.ts` (or a new
+   `tests/lib.tvPerf-change.test.ts`): `searchWithoutChange("?change=1&intro=skip&tvperf=1")` is `"?intro=skip&tvperf=1"`,
+   `searchWithoutChange("?change=1")` is `""`; and a source check that `TvConnectScreen.tsx` no longer calls
+   `replaceState(null, "", window.location.pathname)` alone (it fails today). Optionally, in keyboard test mode from a
+   scratchpad clone with mocked routes: open `/tv-app?change=1&intro=skip`, pair by display code (mock
+   `/api/tv-app/display-code`), and check the display URL has `intro=skip`.
+4. `npm run test`, `npm run lint`, `npx tsc --noEmit`. No shell change, no store build.
+
+#### Phase CR1.2 — The CSS failsafe never cuts a late intro (F2)
+
+**Awaiting Andrew's OK.** Opus 5.5 / high. Branch `feat/tv-smoothness`; commit locally.
+
+Context: `components/venue-screen/TvIntroStinger.tsx` renders a server-side navy cover with class
+`animate-stinger-cover-failsafe` (`tailwind.config.ts` ~line 248: `0.4s ease-out 6s forwards`, ending at
+`opacity: 0; visibility: hidden`). That CSS clock starts at first paint, before hydration. The effect (after hydration)
+waits up to `STINGER_START_TIMEOUT_MS` (1.5 s) for `playing`, then schedules a compositor fade
+(`root.animate(..., { delay: T_OUT*1000, duration: (T_REVEAL_END−T_OUT)*1000, fill: "forwards" })`, `exit.currentTime =
+video.currentTime*1000`) and a hard stop `STINGER_HARD_STOP_MS` (4.4 s) from `playing`. A WAAPI animation outranks the
+CSS one for `opacity` **only while it is in effect** (`fill: "forwards"` has no backwards fill, so during its delay the
+CSS animation still drives opacity), and it never touches `visibility`. So if `playing` comes later than ~2.6 s after
+first paint, the cover fades at 6.0 s and vanishes at 6.4 s mid-intro.
+
+1. In `onPlaying`, before scheduling the exit, find the failsafe:
+   `root.getAnimations?.().find((a) => a instanceof CSSAnimation && a.animationName === "stinger-cover-failsafe")`
+   (guard `typeof root.getAnimations === "function"` and `typeof CSSAnimation !== "undefined"`).
+   - If it has already begun its fade (`Number(a.currentTime) >= STINGER_COVER_FAILSAFE_MS`) or finished: don't play;
+     `fadeOut("late start")` (it pauses the video in `finish`).
+   - Otherwise, when `root.animate` exists, `a.cancel()` after the exit is scheduled: from here the compositor-run exit
+     (with `fill: "forwards"`) is the failsafe; it still runs if the main thread stalls. Without WAAPI (the timer
+     fallback) leave the CSS failsafe on.
+2. Fix the comment on `STINGER_COVER_FAILSAFE_MS` in `stingerTimeline.ts` (it counts from first paint, not from the
+   effect) and the header comment in `TvIntroStinger.tsx`.
+3. Don't change D7's other rules: no `playing` in 1.5 s → 300 ms fade; `error` / early `stalled` → fade; hard stop;
+   reduced motion path; `intro=0` / `intro=skip` paths.
+4. **Test that must fail before the fix:** in `tests/venue-screen-intro-stinger-contract.test.ts`, a source check that
+   `onPlaying` cancels the `stinger-cover-failsafe` animation and handles the late-start case (fails today). Then a
+   browser check (Playwright from a scratchpad clone, no `.env.local`, state API mocked): delay the page's JS chunks by
+   ~3 s with `page.route`, open a display with the intro, and sample the cover's computed `opacity` / `visibility` and
+   the video's `currentTime`: the cover stays opaque until the video reaches `T_OUT` (3.4 s) and is gone by the hard
+   stop. Also the fast path (no delay) is unchanged, and a 7 s JS delay ends with the CSS failsafe (no video sound
+   after the cover is gone).
+5. `npm run test`, `npm run lint`, `npx tsc --noEmit`. Record the browser numbers in the handoff.
+
+#### Phase CR1.3 — A failed preload's pick gets a full request (F3)
+
+**Awaiting Andrew's OK.** Sonnet 5.5 / medium. Branch `feat/tv-smoothness`; commit locally.
+
+Context: `components/venue-screen/VenueScreenClient.tsx` `load` (~line 583) creates `controller`, sets
+`activeController`, arms `requestTimeoutId` (10 s, `VENUE_SCREEN_FETCH_TIMEOUT_MS`), then `await preloaded` (from
+`preloader.take(url)`, `lib/tvScreenPreload.ts`; the preload has its own 10 s cap in `useTvScreenPreload.ts`). When the
+preload resolves `null` late, the fallback `requestVenueScreenState(url, controller.signal)` has little or no time left.
+
+1. Move `requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS)` to just before
+   the fallback request, i.e. after `const early = preloaded ? await preloaded : null; if (!active) return;`, and only
+   when `early` is null. Keep `activeController = controller` before the await (so `pollNow` doesn't start a second
+   request) and the `finally` clean-up as is.
+2. **Test that must fail before the fix:** simplest is to lift the "preload, else request with its own timeout" step
+   into a pure helper in `lib/tvScreenPreload.ts` (e.g. `resolvePickedState(preloaded, request, controller, timeoutMs)`)
+   and test it in `tests/lib.tvScreenPreload.test.ts` with fake timers: a preload that resolves `null` at 9.9 s → the
+   fallback's signal is **not** aborted and its timer is a full 10 s. If you keep it inline, use a source check plus
+   the existing poll tests. Takeover and same-screen tests from Phase 7 still pass.
+3. `npm run test`, `npm run lint`, `npx tsc --noEmit`.
 
 ## Cost estimate
 
