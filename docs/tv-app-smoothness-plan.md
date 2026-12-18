@@ -7,7 +7,8 @@ Ship. Waiting on Andrew: watch the video (Phase 3). **Store submissions wait for
 review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2 (b4) is built but
 **held, don't upload it yet**; both go in the Release phase after CR1. **CR1 done 2026-12-18** (handoff
 `docs/TV_APP_SMOOTHNESS_PHASE_CR1_HANDOFF.md`): three findings, all website-only, so **neither shell changes**. They
-became **CR1.1–CR1.3, awaiting Andrew's OK**. Then Ship, then Release (vc6 stays as is; Vega b4 needs no rebuild).
+became **CR1.1–CR1.3**. **CR1.1 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_1_HANDOFF.md`);
+**CR1.2 and CR1.3 await Andrew's OK**. Then Ship, then Release (vc6 stays as is; Vega b4 needs no rebuild).
 Andrew's answers recorded (D1–D4, D10–D12).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
@@ -389,7 +390,8 @@ query is intact on that path); `readTvPerfFlags` never remembers `skip`.
 
 #### Phase CR1.1 — Shell-menu venue change keeps `intro=skip` (F1)
 
-**Awaiting Andrew's OK.** Sonnet 5.5 / medium. Branch `feat/tv-smoothness`; commit locally, don't push (Ship pushes).
+**Done 2026-12-18** (`searchWithoutChange` in `lib/tvPerf.ts`; handoff `docs/TV_APP_SMOOTHNESS_PHASE_CR1_1_HANDOFF.md`).
+Sonnet 5.5 / medium. Branch `feat/tv-smoothness`; commit locally, don't push (Ship pushes).
 
 Context: D4 says the intro plays only when the TV app is opened, never after a venue change. Both shells open the
 connect page as `<START_URL>?change=1&intro=skip` for Menu → Change venue (`native-tv/.../TvPolicy.kt`

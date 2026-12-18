@@ -97,6 +97,17 @@ export const withTvIntroSkipped = (href: string): string => {
   return `${queryAt >= 0 ? base.slice(0, queryAt) : base}?${params.toString()}${fragment}`;
 };
 
+/**
+ * The connect screen forgets `?change=1` once it has acted on it, and keeps the rest of the query: the shell's menu
+ * sends `intro=skip` with it, which the display opened after pairing must still get (D4).
+ */
+export const searchWithoutChange = (search: string): string => {
+  const params = new URLSearchParams(search);
+  params.delete("change");
+  const rest = params.toString();
+  return rest ? `?${rest}` : "";
+};
+
 // ---- Event log (intro events, picks) ----
 
 export type TvPerfEvent = { name: string; at: number };

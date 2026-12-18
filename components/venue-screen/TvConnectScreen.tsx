@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { DISPLAY_CODE_ALPHABET, DISPLAY_CODE_LENGTH } from "@/lib/displayCode";
 import { gameHref } from "@/lib/domainSplit";
-import { readTvPerfFlags, withTvDebugParams } from "@/lib/tvPerf";
+import { readTvPerfFlags, searchWithoutChange, withTvDebugParams } from "@/lib/tvPerf";
 import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing, type TvPairing } from "@/components/venue-screen/useTvPairing";
 import {
@@ -247,7 +247,7 @@ export const TvConnectScreen = () => {
     const params = new URLSearchParams(window.location.search);
     if (params.has("change")) {
       forgetTvVenueId();
-      window.history.replaceState(null, "", window.location.pathname);
+      window.history.replaceState(null, "", window.location.pathname + searchWithoutChange(window.location.search));
     } else {
       const remembered = readRememberedTvVenueId();
       if (remembered) {

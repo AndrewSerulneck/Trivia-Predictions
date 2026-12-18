@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseTvPerfFlags, tvPerfMark, withTvDebugParams, withTvIntroSkipped } from "@/lib/tvPerf";
+import {
+  parseTvPerfFlags,
+  searchWithoutChange,
+  tvPerfMark,
+  withTvDebugParams,
+  withTvIntroSkipped,
+} from "@/lib/tvPerf";
 
 // docs/tv-app-smoothness-plan.md Phase 1: the perf readout and sound switch are diagnostics only.
 
@@ -60,6 +66,15 @@ describe("intro only when the TV app is opened (D4)", () => {
     expect(menu).not.toContain("location.reload()");
     expect(read("components/venue-screen/TvChangeVenue.tsx")).toContain(
       "withTvIntroSkipped(withTvDebugParams(tvDisplayHref(",
+    );
+  });
+
+  it("the shell menu's Change venue (?change=1&intro=skip) drops only `change`, so intro=skip reaches the display", () => {
+    expect(searchWithoutChange("?change=1&intro=skip&tvperf=1")).toBe("?intro=skip&tvperf=1");
+    expect(searchWithoutChange("?change=1")).toBe("");
+    expect(searchWithoutChange("")).toBe("");
+    expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain(
+      "window.location.pathname + searchWithoutChange(window.location.search)",
     );
   });
 
