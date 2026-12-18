@@ -2,8 +2,8 @@
 
 **Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4 and 5 done, committed locally on
 `feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_5_HANDOFF.md`). Waiting on Andrew: watch the video
-(Phase 3) and the Phase 2 session at the TV, **now on the older Fire OS stick only (D10)**. Store releases from Phase 5
-are in the handoff. **Next an agent can do now: Phase 6** (remote menu). Andrew's answers recorded (D1–D4, D10).
+(Phase 3) and the Phase 2 session at the TV, **now on the older Fire OS stick only (D10)**. Store releases: Fire OS 1.1.1 (vc6) submitted 2026-12-18;
+Vega 1.1.2 (b4) built, awaiting submission (handoff). **Next an agent can do now: Phase 6** (remote menu). Andrew's answers recorded (D1–D4, D10).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
