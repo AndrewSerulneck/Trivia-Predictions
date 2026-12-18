@@ -1,11 +1,12 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
 **Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4, 5, 6 and 7 done, committed locally on
-`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_7_HANDOFF.md`). Waiting on Andrew: watch the video
-(Phase 3) and the Phase 2 session at the TV, **on the older Fire OS stick only (D10)**. **Store submissions now wait for
-the whole-plan code review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2
-(b4) is built but **held, don't upload it yet**; both go in the Release phase after CR1. **Next an agent can do now:
-Phase 8** (measure load-time jank, then do or skip). Andrew's answers recorded (D1–D4, D10, D11).
+`feat/tv-smoothness`, not pushed. **Phase 8 skipped** (measured: no main-thread task > 200 ms during the intro or while
+idle; see `docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`). Waiting on Andrew: watch the video (Phase 3), and decide whether
+Phase 2 still runs on its own or folds into Phase 11 (open question 3). **Store submissions wait for the whole-plan code
+review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2 (b4) is built but
+**held, don't upload it yet**; both go in the Release phase after CR1. **Next an agent can do now: CR1** (code review of
+the whole plan). Andrew's answers recorded (D1–D4, D10, D11).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -125,7 +126,7 @@ the video has a sound track, so Phase 2's answer decides how Phase 4 handles sou
 | 5 | Intro only on app open (D4): page side (Reload, venue change) and both shells. **Done.** (Store submissions moved to Release, D11.) | Sonnet 5.5 / medium | Small, well-specified changes in each shell plus scripted store releases with runbooks. |
 | 6 | Remote menu: isolate menu state, memoize the screen, compositor-only focus ring, pause the stage under the menu. **Done 2026-12-18.** | Opus 5.5 / high | Re-render architecture of the shared display client; easy to break polling or takeovers. |
 | 7 | Screen switching: preload the rested tile, fast cross-fade for a picked screen. **Done 2026-12-18.** | Opus 5.5 / high | Poll-loop state (`pollMemory`, takeovers, D8 precedence) across several files. |
-| 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
+| 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video. **Skipped 2026-12-18 (measured, none during the intro or idle).** | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
 | CR1 | **Code review of the whole plan** (Phases 1, 3–8, both shells), after Phase 8 (or its skip note); findings become remedial phases CR1.1… (D11) | Opus 5.5 / high | Review of a shared renderer and two shells; it gates the store builds. |
 | CR1.x | Fixes from CR1, one phase per finding group (added by CR1) | Named by CR1 per finding | Set per finding (data or shell fixes on the top model). |
 | Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge (website only) | Sonnet 5.5 / medium | Runbook steps. |
@@ -326,6 +327,17 @@ Options in order: load each mode's screen with `next/dynamic` so the first scree
 poll and fx canvas after the intro's first frame; trim per-poll work found in the trace. Skip with a one-line note if
 not needed.
 
+**Skipped 2026-12-18 (handoff `docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`).** Production build (`next build --webpack`),
+Playwright Chromium 1920×1080 with the TV user-agent, state API mocked at 200 ms, 21 opens across idle carousel, Live
+Trivia question, pre-game + Category Blitz round, intro on and `intro=skip`, at CPU ×6 and ×12: **0 tasks > 50 ms in
+30 s idle** (so the per-second clock from Phase 6 (a) is cheap), **0 tasks > 200 ms while the intro plays** (worst 82 ms,
+at the reveal's end, ×12). The only tasks > 200 ms are the page's own start-up, all **before** the video starts (×6: one
+of 231–305 ms; ×12: two or three of 211–320 ms), behind the still navy cover, and the 1.5 s start timeout only begins
+after them, so they delay the intro's first frame (×6 ~0.6 s, ×12 ~1.25 s after navigation) but can't freeze or skip it.
+Most of that start-up is shared site code (React, the Supabase client from the root layout), not the TV screens, so
+`next/dynamic` screens would barely shorten it and would add a chunk fetch to the first pick of each screen (undoing
+part of Phase 7). Revisit only if Phase 11 on the stick shows a task > 200 ms while the intro plays or while idle.
+
 ### CR1, Ship, 11, 12
 
 - **CR1 (D11):** after Phase 8 (or its skip note), `/code-review` at high of the **whole plan**: `git diff 0fc8a4c0..HEAD`
@@ -360,3 +372,7 @@ not needed.
    (The Vega stick waits until you have it, D10.)
 2. D5: the video replaces the canvas intro on the Silk Display URL and dashboard Expand too. Say if you'd rather keep
    the canvas there.
+3. Phase 2 was meant to measure the old version before the fixes. Phases 3–8 are now built, and the TV can only load the
+   live (old) version until Ship. Recommended: fold Phase 2 into Phase 11 (test the new version on the stick after Ship,
+   and diagnose there only if something is still slow). The alternative is a short Phase 2 on the old version now, which
+   gives a "before" number and an early answer on renderer crashes (H4).
