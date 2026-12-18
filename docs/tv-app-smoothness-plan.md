@@ -1,14 +1,10 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4, 5, 6 and 7 done, committed locally on
-`feat/tv-smoothness`, not pushed. **Phase 8 skipped** (measured: no main-thread task > 200 ms during the intro or while
-idle; see `docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`). **Phase 2 folded into Phase 11** (D12): no TV session before
-Ship. Waiting on Andrew: watch the video (Phase 3). **Store submissions wait for the whole-plan code
-review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2 (b4) is built but
-**held, don't upload it yet**; both go in the Release phase after CR1. **CR1 done 2026-12-18** (handoff
-`docs/TV_APP_SMOOTHNESS_PHASE_CR1_HANDOFF.md`): three findings, all website-only, so **neither shell changes**. They
-became **CR1.1–CR1.3**. **CR1.1 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_1_HANDOFF.md`);
-**CR1.2 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_2_HANDOFF.md`); **CR1.3 done 2026-12-18** (local, `docs/TV_APP_SMOOTHNESS_PHASE_CR1_3_HANDOFF.md`). **Next: Ship**, then Release (vc6 stays as is; Vega b4 needs no rebuild).
+**Status (2026-12-18):** Phase 1 shipped (PR #99). **Ship done:** Phases 3–7 and CR1.1–CR1.3 merged to `main` in one
+PR from `feat/tv-smoothness`. Andrew approved the intro video (Phase 3). Phase 8 skipped (measured; see
+`docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`). Phase 2 folded into Phase 11 (D12). **Next: Release** (D11; see
+`docs/TV_APP_SMOOTHNESS_SHIP_HANDOFF.md`): Fire OS vc6 is already in review and needs nothing new; Vega 1.1.2 (b4) is
+built, needs no rebuild, and can now be uploaded. Then Phase 11, then 12.
 Andrew's answers recorded (D1–D4, D10–D12).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
