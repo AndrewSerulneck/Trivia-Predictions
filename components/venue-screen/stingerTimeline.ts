@@ -1,6 +1,7 @@
-// Intro stinger timeline — a port of the "Explosion" ad stinger (`stinger.html` in Andrew's ad
-// library). Pure and DOM-free so the timing rules are unit-testable
-// (tests/venue-screen-intro-stinger-contract.test.ts).
+// Intro stinger timeline — the "Explosion" ad stinger (`stinger.html` in Andrew's ad library). The app plays it as a
+// pre-rendered video (`components/venue-screen/TvIntroStinger.tsx`, docs/tv-app-smoothness-plan.md D3); the canvas
+// renderer that made the video lives in `scripts/stinger-video/stingerFrame.ts`. Pure and DOM-free so the timing
+// rules are unit-testable (tests/venue-screen-intro-stinger-contract.test.ts).
 //
 // Standing rule (Andrew, 2026-10-26): "IT'S GAME TIME." never shows before T_TAG (2.15 s).
 
@@ -22,21 +23,26 @@ export const T_END = 3.95;
  */
 export const T_REVEAL_END = 4.3;
 
-/** Hard stop, counted from the animation's first frame: the overlay unmounts by now no matter what (fail open). */
-export const STINGER_HARD_STOP_MS = 5_000;
-/** Skip the stinger entirely when the logo can't decode within this window. */
-export const STINGER_LOGO_TIMEOUT_MS = 1_500;
+/** Skip the stinger when the video hasn't fired `playing` this long after mount (fail open, D7). */
+export const STINGER_START_TIMEOUT_MS = 1_500;
+/** Hard stop, counted from the video's `playing`: the overlay unmounts by now no matter what (fail open). */
+export const STINGER_HARD_STOP_MS = 4_400;
+/** A skipped or failed stinger fades its navy cover away this fast. */
+export const STINGER_SKIP_FADE_MS = 300;
 /**
- * No-JS fail-safe: the server-rendered navy cover fades itself out by CSS this long after load (tailwind
- * `animate-stinger-cover-failsafe`), so a TV whose scripts never run still shows the screen. Later than the latest
- * hard stop (logo wait + STINGER_HARD_STOP_MS), so it never cuts a running stinger.
+ * No-JS fail-safe: the server-rendered navy cover fades itself out by CSS this long after first paint (tailwind
+ * `animate-stinger-cover-failsafe`), so a TV whose scripts never run still shows the screen. Its clock starts before
+ * hydration, so it alone can't promise not to cut a late intro: TvIntroStinger switches it off once the compositor exit
+ * is scheduled, and skips an intro whose `playing` comes after this fade has begun (CR1.2).
  */
-export const STINGER_COVER_FAILSAFE_MS = 7_000;
+export const STINGER_COVER_FAILSAFE_MS = 6_000;
+/** CSS form of `stageAlpha`'s easeInOut cubic, for the compositor-run exit fade (T_OUT → T_REVEAL_END). */
+export const STINGER_EXIT_EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
+/** prefers-reduced-motion: the static logo shows this long, then the cover fades over STINGER_REDUCED_FADE_MS. */
+export const STINGER_REDUCED_HOLD_MS = 1_200;
+export const STINGER_REDUCED_FADE_MS = 400;
 
 export const STINGER_SEED = 20261026;
-export const STINGER_COIN_COUNT = 34;
-export const STINGER_SPARK_COUNT = 46;
-export const STINGER_TWINKLE_COUNT = 9;
 
 export const TAG_A = "IT’S";
 export const TAG_B = "GAME TIME.";
@@ -76,61 +82,16 @@ export const taglineAlpha = (t: number): number => {
 /** Opacity of the navy stage (and its bloom/rays/vignette): 1 until T_OUT, then fades to reveal the screen. */
 export const stageAlpha = (t: number): number => 1 - easeInOut(prog(t, T_OUT, T_REVEAL_END));
 
-export type StingerGeometry = {
-  /** Logo size in device pixels. */
-  L: number;
-  CX: number;
-  CY: number;
-  tagSize: number;
-  tagY: number;
-};
-
-/** Layout from stinger.html, sized from the actual canvas instead of a fixed 1920×1080. */
-export const stingerGeometry = (W: number, H: number): StingerGeometry => {
-  const portrait = H > W;
-  const L = Math.min(W, H) * (portrait ? 0.86 : 0.64);
-  const CY = portrait ? H * 0.43 : H * 0.44;
-  const tagSize = L * (portrait ? 0.085 : 0.082);
-  return { L, CX: W / 2, CY, tagSize, tagY: CY + L * 0.5 + tagSize * (portrait ? 1.5 : 1.05) };
-};
-
-export type StingerCoin = {
-  a: number; sp: number; r: number; spin: number; ph: number; off: number; life: number; tilt: number;
-};
-export type StingerSpark = { a: number; sp: number; r: number; off: number; life: number; gold: boolean };
-export type StingerTwinkle = { x: number; y: number; t0: number; r: number };
-export type StingerParticles = { coins: StingerCoin[]; sparks: StingerSpark[]; twinkles: StingerTwinkle[] };
-
-/** Deterministic particles, same draw order as stinger.html so the burst matches the ad. */
-export const stingerParticles = (L: number): StingerParticles => {
-  const rand = rng(STINGER_SEED);
-  const coins = Array.from({ length: STINGER_COIN_COUNT }, () => {
-    const a = rand() * Math.PI * 2;
-    const sp = L * (0.9 + rand() * 1.6);
-    return {
-      a, sp, r: L * (0.022 + rand() * 0.03), spin: 6 + rand() * 10, ph: rand() * 6.28,
-      off: L * (0.08 + rand() * 0.18), life: 1.1 + rand() * 0.7, tilt: rand() * 0.8 - 0.4,
-    };
-  });
-  const sparks = Array.from({ length: STINGER_SPARK_COUNT }, () => {
-    const a = rand() * Math.PI * 2;
-    return {
-      a, sp: L * (1.1 + rand() * 2.0), r: L * (0.008 + rand() * 0.016),
-      off: L * (0.05 + rand() * 0.2), life: 0.6 + rand() * 0.7, gold: rand() >= 0.7,
-    };
-  });
-  const twinkles = Array.from({ length: STINGER_TWINKLE_COUNT }, () => {
-    const a = rand() * Math.PI * 2;
-    const d = L * (0.18 + rand() * 0.3);
-    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.95, t0: 1.45 + rand() * 1.8, r: L * (0.022 + rand() * 0.02) };
-  });
-  return { coins, sparks, twinkles };
-};
-
 /** Whether `intro=0` (dashboard thumbnail only) asks to skip the stinger. */
 export const isIntroDisabled = (value: string | string[] | undefined): boolean => {
   const raw = Array.isArray(value) ? value[0] : value;
   return raw === "0";
+};
+
+/** Whether `intro=skip` (the TV app after Reload, a venue change or a restart; D4) asks to skip the stinger. */
+export const isIntroSkipped = (value: string | string[] | undefined): boolean => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === "skip";
 };
 
 /** The dashboard thumbnail's screen URL: same screen, no intro stinger. The Expand view never uses this. */

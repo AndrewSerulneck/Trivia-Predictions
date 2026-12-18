@@ -1,9 +1,9 @@
 // Build settings for the Vega OS app (docs/fire-tv-app-plan.md Phase 13). No React Native imports: tests read this file.
 
 /** Sent as ` HightopChallengeTV/<version>` and stamped on the package by scripts/build.sh. */
-export const APP_VERSION = "1.1.1";
+export const APP_VERSION = "1.1.2";
 /** Must rise with every VPKG sent to Amazon. Independent of the Fire OS versionCode. */
-export const BUILD_NUMBER = 3;
+export const BUILD_NUMBER = 4;
 
 /** Must equal the Fire OS applicationId: both builds share one Appstore listing. */
 export const PACKAGE_ID = "com.hightopchallenge.tv";

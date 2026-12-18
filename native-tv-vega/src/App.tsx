@@ -22,6 +22,7 @@ import {
   type RemoteButton,
   retryDelayMs,
   tvUserAgent,
+  withIntroSkipped,
 } from "./policy";
 import { CANVAS, MenuScreen, OfflineScreen } from "./Screens";
 
@@ -109,7 +110,9 @@ export const App = () => {
     setMenuOpen(visible);
   }, [shell]);
 
-  const load = useCallback((url: string) => {
+  // `appOpened`: this load is the app being opened. Every other load skips the intro (D4).
+  const load = useCallback((rawUrl: string, appOpened = false) => {
+    const url = appOpened ? rawUrl : withIntroSkipped(rawUrl);
     stopTimer(shell.retryTimer);
     shell.pendingUrl = url;
     shell.currentUrl = url;
@@ -214,7 +217,7 @@ export const App = () => {
     void readVenueId().then((stored) => {
       if (!mounted) return;
       setVenueId(stored);
-      load(START_URL);
+      load(START_URL, true);
     });
     return () => {
       mounted = false;

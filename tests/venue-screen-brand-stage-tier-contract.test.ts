@@ -13,7 +13,15 @@ describe("BrandStage follows the effects quality tier", () => {
     const src = read("components/venue-screen/fx/BrandStage.tsx");
     expect(src).toMatch(/const tier = useFxTier\(\);/);
     expect(src).toMatch(/const still = Boolean\(reduceMotion\) \|\| tier === "off";/);
-    expect(src.match(/animate=\{still \? STILL :/g)).toHaveLength(2);
+    // Both washes go home (to 0, 0) when still; otherwise they drift.
+    expect(src).toContain("? [animate(x, 0, SETTLE), animate(y, 0, SETTLE)]");
+    expect(src.match(/still=\{still\}/g)).toHaveLength(2);
+  });
+
+  it("holds where it is under the TV's menu and carries on from there (docs/tv-app-smoothness-plan.md Phase 6)", () => {
+    const src = read("components/venue-screen/fx/BrandStage.tsx");
+    expect(src).toMatch(/if \(paused\) run\.pause\(\);\s*else run\.play\(\);/);
+    expect(src.match(/paused=\{paused\}/g)).toHaveLength(2);
   });
 
   it("the engine notifies tier changes and useFxTier is hydration-safe", () => {

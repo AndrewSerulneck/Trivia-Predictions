@@ -29,6 +29,7 @@ import {
   REMOTE_ANSWER_TIMEOUT_MS,
   retryDelayMs,
   TV_BRIDGE_NAME,
+  withIntroSkipped,
   TV_REMOTE_NAME,
   TV_UA_TOKEN,
   tvUserAgent,
@@ -175,6 +176,21 @@ describe("remote, retry and staleness rules", () => {
       expect(backActionFor(url)).toBe("exit");
     }
     expect(changeVenueUrl(`${START_URL}?x=1#y`)).toBe(`${START_URL}?change=1`);
+  });
+
+  it("skips the intro on every load except the app being opened (D4)", () => {
+    expect(withIntroSkipped(START_URL)).toBe(`${START_URL}?intro=skip`);
+    expect(withIntroSkipped(`${START_URL}?change=1`)).toBe(`${START_URL}?change=1&intro=skip`);
+    expect(withIntroSkipped("https://hightopchallenge.com/venue/a/screen?tvperf=1#x")).toBe(
+      "https://hightopchallenge.com/venue/a/screen?tvperf=1&intro=skip#x",
+    );
+    expect(withIntroSkipped("https://hightopchallenge.com/venue/a/screen?intro=0")).toBe(
+      "https://hightopchallenge.com/venue/a/screen?intro=0",
+    );
+    expect(page(withIntroSkipped(START_URL))).toBe(true);
+    const app = readFileSync(path.join(process.cwd(), "native-tv-vega/src/App.tsx"), "utf8");
+    expect(app).toContain("load(START_URL, true)");
+    expect(app.match(/load\(START_URL\)/g) ?? []).toHaveLength(1); // the Back fallback; it skips the intro
   });
 
   it("backs off to 30 s, reloads after 5 minutes away, and only 5xx is an outage", () => {

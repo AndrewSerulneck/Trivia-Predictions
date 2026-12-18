@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseTvPerfFlags, tvPerfMark, withTvDebugParams } from "@/lib/tvPerf";
+import {
+  parseTvPerfFlags,
+  searchWithoutChange,
+  tvPerfMark,
+  withTvDebugParams,
+  withTvIntroSkipped,
+} from "@/lib/tvPerf";
 
 // docs/tv-app-smoothness-plan.md Phase 1: the perf readout and sound switch are diagnostics only.
 
@@ -41,7 +47,41 @@ describe("tv perf readout", () => {
     expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain("withTvDebugParams(tvDisplayHref(");
   });
 
-  it("tvsound=0 stops the intro from making audio", () => {
-    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("if (!readTvPerfFlags().sound) return null;");
+  it("tvsound=0 plays the intro video muted", () => {
+    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("video.muted = !readTvPerfFlags().sound;");
+  });
+});
+
+describe("intro only when the TV app is opened (D4)", () => {
+  it("withTvIntroSkipped adds intro=skip and leaves an explicit intro alone", () => {
+    expect(withTvIntroSkipped("/venue/x/screen")).toBe("/venue/x/screen?intro=skip");
+    expect(withTvIntroSkipped("/venue/x/screen?tvperf=1#a")).toBe("/venue/x/screen?tvperf=1&intro=skip#a");
+    expect(withTvIntroSkipped("/venue/x/screen?intro=0")).toBe("/venue/x/screen?intro=0");
+    expect(withTvIntroSkipped("/venue/x/screen?intro=skip")).toBe("/venue/x/screen?intro=skip");
+  });
+
+  it("Reload and a venue change reopen the page without the intro; Reload no longer calls location.reload", () => {
+    const menu = read("components/venue-screen/useTvMenu.ts");
+    expect(menu).toContain("window.location.replace(withTvIntroSkipped(window.location.href))");
+    expect(menu).not.toContain("location.reload()");
+    expect(read("components/venue-screen/TvChangeVenue.tsx")).toContain(
+      "withTvIntroSkipped(withTvDebugParams(tvDisplayHref(",
+    );
+  });
+
+  it("the shell menu's Change venue (?change=1&intro=skip) drops only `change`, so intro=skip reaches the display", () => {
+    expect(searchWithoutChange("?change=1&intro=skip&tvperf=1")).toBe("?intro=skip&tvperf=1");
+    expect(searchWithoutChange("?change=1")).toBe("");
+    expect(searchWithoutChange("")).toBe("");
+    expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain(
+      "window.location.pathname + searchWithoutChange(window.location.search)",
+    );
+  });
+
+  it("the shells skip the intro on every load but the app being opened", () => {
+    const fireOs = read("native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt");
+    expect(fireOs).toContain("withIntroSkipped(url)");
+    expect(fireOs).toContain("appOpened = savedInstanceState == null");
+    expect(fireOs).toContain("load(url)"); // reload() reopens the page instead of replaying it
   });
 });

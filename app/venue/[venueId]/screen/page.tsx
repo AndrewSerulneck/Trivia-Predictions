@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
-import { isIntroDisabled } from "@/components/venue-screen/stingerTimeline";
+import { isIntroDisabled, isIntroSkipped } from "@/components/venue-screen/stingerTimeline";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
 import { parseVenueScreenDebugMode, parseVenueScreenPreviewSlide } from "@/lib/venueScreenTiming";
@@ -27,7 +27,8 @@ export default async function VenueScreenPage({
       initialState={applyVenueScreenDebugMode(initialState, debugMode, initialState.updatedAt)}
       debugMode={debugMode}
       previewSlide={parseVenueScreenPreviewSlide(resolvedSearchParams.slide, debugMode)}
-      intro={!isIntroDisabled(resolvedSearchParams.intro)}
+      intro={!isIntroDisabled(resolvedSearchParams.intro) && !isIntroSkipped(resolvedSearchParams.intro)}
+      thumbnail={isIntroDisabled(resolvedSearchParams.intro)}
       awakeDebug={resolvedSearchParams.awake === "debug"}
     />
   );

@@ -135,6 +135,34 @@ class TvPolicyTest {
         assertEquals("http://10.0.2.2:3117/tv-app?change=1", changeVenueUrl("http://10.0.2.2:3117/tv-app?x=1#y"))
     }
 
+    // ---- intro only when the app is opened (docs/tv-app-smoothness-plan.md D4) ----
+
+    @Test
+    fun withIntroSkippedAddsTheFlag() {
+        assertEquals("https://hightopchallenge.com/tv-app?intro=skip", withIntroSkipped("https://hightopchallenge.com/tv-app"))
+        assertEquals(
+            "https://hightopchallenge.com/tv-app?change=1&intro=skip",
+            withIntroSkipped("https://hightopchallenge.com/tv-app?change=1"),
+        )
+        assertEquals(
+            "https://hightopchallenge.com/venue/a/screen?tvperf=1&intro=skip#x",
+            withIntroSkipped("https://hightopchallenge.com/venue/a/screen?tvperf=1#x"),
+        )
+    }
+
+    @Test
+    fun withIntroSkippedKeepsAnExistingIntroValue() {
+        val url = "https://hightopchallenge.com/venue/a/screen?intro=0"
+        assertEquals(url, withIntroSkipped(url))
+        assertEquals(url.replace("=0", "=skip"), withIntroSkipped(url.replace("=0", "=skip")))
+    }
+
+    @Test
+    fun withIntroSkippedStaysAllowedByThePolicy() {
+        assertTrue(policy.allowsPage(withIntroSkipped("https://hightopchallenge.com/tv-app")))
+        assertFalse(policy.allowsPage(withIntroSkipped("https://hightopchallenge.com/owner")))
+    }
+
     // ---- bridge input ----
 
     @Test

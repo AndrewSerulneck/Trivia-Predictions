@@ -7,7 +7,7 @@ import { createFxEngine } from "@/components/venue-screen/fx/fxEngine";
 import {
   STINGER_COVER_FAILSAFE_MS,
   STINGER_HARD_STOP_MS,
-  STINGER_LOGO_TIMEOUT_MS,
+  STINGER_START_TIMEOUT_MS,
   T_REVEAL_END,
 } from "@/components/venue-screen/stingerTimeline";
 
@@ -101,18 +101,36 @@ describe("ambient effects started before attach (StageTwinkles with intro=0)", (
 });
 
 describe("intro stinger fail-safes", () => {
-  it("the hard stop is re-armed from the first animation frame, so a slow logo can't cut the exit", () => {
+  it("the hard stop is armed from the video's playing, so a slow start can't cut the exit", () => {
     const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/let hardStop = window\.setTimeout\(finish, STINGER_LOGO_TIMEOUT_MS \+ STINGER_HARD_STOP_MS\)/);
-    expect(stinger).toMatch(/start = now;\s*window\.clearTimeout\(hardStop\);\s*hardStop = window\.setTimeout\(finish, STINGER_HARD_STOP_MS\)/);
+    expect(stinger).toMatch(/started = true;\s*later\(finish, STINGER_HARD_STOP_MS\)/);
     expect(T_REVEAL_END * 1000).toBeLessThan(STINGER_HARD_STOP_MS);
   });
 
   it("the navy cover fades itself by CSS when scripts never run, after the latest possible hard stop", () => {
-    expect(STINGER_COVER_FAILSAFE_MS).toBeGreaterThan(STINGER_LOGO_TIMEOUT_MS + STINGER_HARD_STOP_MS);
+    expect(STINGER_COVER_FAILSAFE_MS).toBeGreaterThan(STINGER_START_TIMEOUT_MS + STINGER_HARD_STOP_MS);
+    expect(STINGER_COVER_FAILSAFE_MS).toBeLessThanOrEqual(6_000);
     expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("animate-stinger-cover-failsafe");
     const config = read("tailwind.config.ts");
     expect(config).toContain(`"stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out ${STINGER_COVER_FAILSAFE_MS / 1000}s forwards"`);
+  });
+
+  // TV smoothness CR1.2 (F2): the CSS clock starts at first paint, the video only after hydration, so a slow load
+  // could have the CSS fade cut a running intro. The compositor exit takes over as the failsafe once scheduled, and an
+  // intro that would start after the CSS fade has begun is skipped instead of played under a vanishing cover.
+  it("a late-starting intro is never cut by the CSS failsafe (CR1.2)", () => {
+    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
+    expect(stinger).toMatch(/const failsafeBegun = \(\) => \{[\s\S]*?style\.visibility === "hidden" \|\| Number\(style\.opacity\) < 1/);
+    const onPlaying = stinger.slice(stinger.indexOf("const onPlaying = () =>"), stinger.indexOf("const onEnded ="));
+    expect(onPlaying).toMatch(/if \(failsafeBegun\(\)\) \{\s*video\.pause\(\);\s*fadeOut\("late start"\);\s*return;\s*\}/);
+    // Checked before `started` is set, so a late start never arms the hard stop or the exit.
+    expect(onPlaying.indexOf("failsafeBegun()")).toBeLessThan(onPlaying.indexOf("started = true"));
+    // With WAAPI the CSS failsafe is switched off once the compositor exit exists; without it, the CSS stays on.
+    expect(onPlaying).toMatch(/exit\.onfinish = finish;(\s*\/\/[^\n]*)*\s*root\.style\.animation = "none";/);
+    const fallback = onPlaying.slice(onPlaying.indexOf("} else {"));
+    expect(fallback).not.toContain('style.animation = "none"');
+    // Hydrated after the fade began: don't start the video (no sound under the live screen).
+    expect(stinger).toMatch(/if \(failsafeBegun\(\)\) fadeOut\("late start"\);\s*else void play\(\);/);
   });
 });
 

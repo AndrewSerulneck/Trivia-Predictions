@@ -2,18 +2,18 @@ import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  STINGER_COIN_COUNT,
+  STINGER_EXIT_EASING,
   STINGER_HARD_STOP_MS,
-  STINGER_SPARK_COUNT,
-  STINGER_TWINKLE_COUNT,
+  T_OUT,
   T_REVEAL_END,
   T_TAG,
   isIntroDisabled,
+  isIntroSkipped,
   stageAlpha,
-  stingerParticles,
   taglineAlpha,
   withIntroDisabled,
 } from "@/components/venue-screen/stingerTimeline";
+import { STINGER_COIN_COUNT, STINGER_SPARK_COUNT, STINGER_TWINKLE_COUNT, stingerParticles } from "@/scripts/stinger-video/stingerFrame";
 
 // Contract for docs/venue-display-hype-and-intro-stinger-plan.md §8 (Standing rules).
 
@@ -35,7 +35,13 @@ describe("intro stinger timeline", () => {
     expect(T_REVEAL_END * 1000).toBeLessThan(STINGER_HARD_STOP_MS);
   });
 
-  it("keeps the ad's deterministic particles", () => {
+  it("the exit easing is stageAlpha's easeInOut cubic", () => {
+    expect(STINGER_EXIT_EASING).toBe("cubic-bezier(0.65, 0, 0.35, 1)");
+    // Midpoint of the fade is half-way, as easeInOut is symmetric.
+    expect(stageAlpha((T_OUT + T_REVEAL_END) / 2)).toBeCloseTo(0.5, 5);
+  });
+
+  it("keeps the ad's deterministic particles (video renderer)", () => {
     const a = stingerParticles(1000);
     const b = stingerParticles(1000);
     expect(a).toEqual(b);
@@ -53,6 +59,16 @@ describe("intro=0 skip", () => {
     expect(isIntroDisabled("1")).toBe(false);
   });
 
+  it("intro=skip skips the stinger without muting the display (D4)", () => {
+    expect(isIntroSkipped("skip")).toBe(true);
+    expect(isIntroSkipped(["skip"])).toBe(true);
+    expect(isIntroSkipped("0")).toBe(false);
+    expect(isIntroSkipped(undefined)).toBe(false);
+    expect(isIntroDisabled("skip")).toBe(false);
+    const client = readFileSync(path.join(process.cwd(), "components/venue-screen/VenueScreenClient.tsx"), "utf8");
+    expect(client).toContain("sound={!thumbnail && state.venue.screenSound === true}");
+  });
+
   it("appends intro=0 to the thumbnail URL", () => {
     expect(withIntroDisabled("https://play.example.com/venue/v1/screen")).toBe(
       "https://play.example.com/venue/v1/screen?intro=0",
@@ -65,7 +81,9 @@ describe("intro=0 skip", () => {
 describe("wiring", () => {
   it("the screen page passes intro from the query", () => {
     const page = read("app/venue/[venueId]/screen/page.tsx");
-    expect(page).toMatch(/intro=\{!isIntroDisabled\(resolvedSearchParams\.intro\)\}/);
+    expect(page).toMatch(/intro=\{!isIntroDisabled\(resolvedSearchParams\.intro\) && !isIntroSkipped\(resolvedSearchParams\.intro\)\}/);
+    // `intro=skip` is a real display (sound stays); only the thumbnail (`intro=0`) is silent.
+    expect(page).toMatch(/thumbnail=\{isIntroDisabled\(resolvedSearchParams\.intro\)\}/);
   });
 
   it("VenueScreenClient mounts the stinger by default and queues the go-live takeover behind it", () => {
@@ -86,13 +104,31 @@ describe("wiring", () => {
     expect(expander).toMatch(/src=\{url\}/);
   });
 
-  it("the stinger fails open and draws no per-frame shadowBlur", () => {
+  it("the stinger is a video; the canvas renderer is only used by the render script", () => {
     const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/setTimeout\(finish, STINGER_HARD_STOP_MS\)/);
-    expect(stinger).toMatch(/STINGER_LOGO_TIMEOUT_MS/);
-    // shadowBlur appears only inside the one-time sprite builders.
-    const frameCode = stinger.slice(stinger.indexOf("const drawSprite"), stinger.indexOf("export function TvIntroStinger"));
-    expect(frameCode).not.toMatch(/shadowBlur/);
+    expect(stinger).toContain('STINGER_VIDEO_SRC = "/brand/web/htc-stinger-v1.mp4"');
+    expect(stinger).toMatch(/<video[\s\S]*preload="auto"[\s\S]*playsInline/);
+    expect(stinger).not.toMatch(/<canvas|renderStingerFrame|requestAnimationFrame/);
+    expect(read("scripts/render-stinger-video.mjs")).toContain('from "@/scripts/stinger-video/stingerFrame"');
+  });
+
+  it("the video fails open: start timeout, media error, hard stop from playing", () => {
+    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
+    expect(stinger).toMatch(/if \(!started\) fadeOut\("no start"\);\s*\}, STINGER_START_TIMEOUT_MS\)/);
+    expect(stinger).toMatch(/const onError = \(\) => fadeOut\("video error"\)/);
+    expect(stinger).toMatch(/started = true;\s*later\(finish, STINGER_HARD_STOP_MS\)/);
+    // The reveal is a compositor opacity fade keyed to the video's clock, not a per-frame JS loop.
+    expect(stinger).toMatch(/root\.animate\(\[\{ opacity: 1 \}, \{ opacity: 0 \}\]/);
+    expect(stinger).toMatch(/exit\.currentTime = at \* 1000/);
+  });
+
+  it("ships the video small, network-optimised, under an immutable /brand/web name", () => {
+    const file = path.join(root, "public/brand/web/htc-stinger-v1.mp4");
+    expect(statSync(file).size).toBeLessThan(2_500_000);
+    // moov before mdat, so it starts playing before the whole file arrives.
+    const head = readFileSync(file).subarray(0, 4096).toString("latin1");
+    expect(head.indexOf("moov")).toBeGreaterThan(-1);
+    expect(head.indexOf("moov")).toBeLessThan(head.indexOf("mdat") === -1 ? Infinity : head.indexOf("mdat"));
   });
 
   it("ships the logo and keep-awake assets under immutable /brand/web names", () => {
@@ -102,32 +138,19 @@ describe("wiring", () => {
 });
 
 describe("stinger sound", () => {
-  it("plays once at animation start, never throws or prompts when autoplay is blocked", () => {
+  it("tries with sound, falls back to muted, never throws or prompts", () => {
     const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/makeAudio\(STINGER_SOUND_SRC\)/);
-    expect(stinger).toMatch(/\.catch\(\(\) => onBlocked\?\.\(\)\)/);
-    expect(stinger).toMatch(/playStingerSound\(audio, \(\) => \{\s*soundBlocked = true;/);
-    expect(stinger).toMatch(/clip\?\.pause\(\)/);
+    expect(stinger).toMatch(/video\.muted = !readTvPerfFlags\(\)\.sound;/);
+    expect(stinger).toMatch(/tvPerfMark\("intro sound blocked, muted"\);\s*video\.muted = true;\s*try \{\s*await video\.play\(\);/);
+    expect(stinger).not.toMatch(/new Audio\(/);
   });
 
-  it("plays the shine sound when the tagline starts (T_TAG), not before", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/t >= T_TAG\)\s*\{\s*shinePlayed = true;\s*if \(!soundBlocked\) playStingerSound\(shine\)/);
-  });
-
-  it("stays silent when the boom is blocked: the shine never plays on its own", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/let soundBlocked = false;/);
-    expect(stinger).toMatch(/if \(!soundBlocked\) playStingerSound\(shine\)/);
-  });
-
-  it("ships small AAC files under immutable /brand/web names", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    for (const name of ["STINGER_SOUND_SRC", "STINGER_SHINE_SRC"]) {
-      const src = stinger.match(new RegExp(name + ' = "\\/brand\\/web\\/([^"]+\\.m4a)"'));
-      expect(src).not.toBeNull();
-      expect(statSync(path.join(root, "public/brand/web", src![1])).size).toBeLessThan(60_000);
-    }
+  it("the boom and shine are one track in the video, so the shine can't play without the boom", () => {
+    // The render inputs stay in the repo for re-encoding (scripts/encode-stinger-video.swift).
+    const encoder = read("scripts/encode-stinger-video.swift");
+    expect(encoder).toContain("htc-stinger-boom-v1.m4a");
+    expect(encoder).toContain("htc-stinger-shine-v1.m4a");
+    expect(encoder).toContain("2.15");
   });
 
   it("the Expand iframe delegates autoplay; the thumbnail never plays the stinger", () => {

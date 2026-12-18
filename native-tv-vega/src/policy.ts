@@ -78,6 +78,20 @@ export type RemoteButton = "back" | "menu";
 /** The Connect screen with "forget the remembered venue" (TvConnectScreen reads `?change=1`). */
 export const changeVenueUrl = (startUrl: string): string => `${startUrl.split("#")[0].split("?")[0]}?change=1`;
 
+/**
+ * The same page without the intro (docs/tv-app-smoothness-plan.md D4; twin of `withIntroSkipped` in TvPolicy.kt):
+ * the intro plays only when the app is opened. `/tv-app` forwards `intro` to the display. A URL that already says
+ * what it wants for `intro` is left alone.
+ */
+export const withIntroSkipped = (url: string): string => {
+  const hashAt = url.indexOf("#");
+  const base = hashAt >= 0 ? url.slice(0, hashAt) : url;
+  const fragment = hashAt >= 0 ? url.slice(hashAt) : "";
+  const query = base.includes("?") ? base.slice(base.indexOf("?") + 1) : "";
+  if (query.split("&").some((part) => part.startsWith("intro="))) return url;
+  return `${base}${base.includes("?") ? "&" : "?"}intro=skip${fragment}`;
+};
+
 export const isStorableVenueId = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 

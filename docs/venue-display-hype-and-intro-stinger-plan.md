@@ -319,16 +319,31 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 
 ## 8. Standing rules (for future work on the venue display effects)
 
-- The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only).
-  "IT'S GAME TIME." never shows before 2.15 s.
+- The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only,
+  also silent) or `intro=skip`. "IT'S GAME TIME." never shows before 2.15 s.
+- **In the TV app the intro plays only when the app is opened** (docs/tv-app-smoothness-plan.md D4, Phase 5). Reload,
+  Change venue, the shell's crash restart, a "Can't connect." retry, Back to the start page and the return after 5
+  minutes away all load with `intro=skip`: the page side is `withTvIntroSkipped` (`lib/tvPerf.ts`), the shells' is
+  `withIntroSkipped` (`TvPolicy.kt`, `native-tv-vega/src/policy.ts`), and only the first load of a fresh launch skips
+  it. `intro=skip` is a real display (sound stays on); `intro=0` is the thumbnail and is never forwarded as a skip.
+  Silk (Display URL) and Expand keep the every-open rule.
+- The intro is a pre-rendered video, `/brand/web/htc-stinger-v1.mp4` (docs/tv-app-smoothness-plan.md D3, D5, Phase 4),
+  on every display (TV app, Silk Display URL, dashboard Expand). A new cut gets a new file name (immutable cache),
+  rendered by `scripts/render-stinger-video.mjs` from `scripts/stinger-video/stingerFrame.ts` and encoded by
+  `scripts/encode-stinger-video.swift`. Nothing in `app/` or `components/` imports the canvas renderer.
 - Every effect fires through `useFx` with a stable identity key; nothing fires on a poll tick or replays on reload
   (except the stinger).
 - Canvas effects use pre-rendered sprites and the single `FxCanvas` loop; no per-frame `shadowBlur`, no animated CSS
   `filter`/`box-shadow`.
 - Every effect has a reduced-motion version and degrades through the `full → lite → off` tiers.
-- The screen never waits on an effect: the stinger hard-stops 5 s after its first animation frame (at most 6.5 s after
-  load, counting the logo wait); if scripts never run, its navy cover fades itself by CSS at 7 s
-  (`STINGER_COVER_FAILSAFE_MS`); effect errors drop the effect, not the screen.
+- The screen never waits on an effect: the stinger is skipped if its video hasn't started playing 1.5 s after mount
+  (`STINGER_START_TIMEOUT_MS`) or errors, hard-stops 4.4 s after `playing` (`STINGER_HARD_STOP_MS`, so at most 5.9 s
+  after mount), and if scripts never run its navy cover fades itself by CSS 6 s after first paint
+  (`STINGER_COVER_FAILSAFE_MS`). That CSS clock starts before hydration, so once the video plays and the compositor exit
+  is scheduled the CSS failsafe is switched off (the exit is the failsafe from then), and an intro whose `playing` comes
+  after the CSS fade has begun is skipped (`"late start"`), never played under a vanishing cover (TV smoothness CR1.2).
+  The reveal is a compositor opacity fade keyed to the video's clock, never a per-frame JS loop. Effect errors drop the
+  effect, not the screen.
 - No new network requests for effects beyond immutable-cached assets loaded once per device.
 - Game moments (plan §4 Phase 5) claim their identity through the engine's gate: canvas effects via `useFx` (`burst`,
   `shower`), CSS ones via `useFxMoment(key)` (`LightStreak`, `OneShotShine` in `fx/MomentOverlays.tsx`). Keys:
@@ -343,10 +358,14 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 - Server-rendered panels never gate an element's existence on framer's `useReducedMotion()` (React #418 on every
   reduced-motion TV); use `useReducedMotionAfterHydration()` for that and framer's hook only for animation values
   (`tests/venue-screen-reduced-motion-hydration-contract.test.ts`).
+- While the TV's menu or Change venue covers the screen, the `BrandStage` drift and the effects canvas pause
+  (`coveredByMenu` in `VenueScreenClient`; `BrandStage paused`, `FxProvider paused` → `engine.pause`) and carry on from
+  where they stopped when it closes (docs/tv-app-smoothness-plan.md Phase 6).
 - The quality tier is shared: canvas effects and the `BrandStage` drift both follow it (`useFxTier()`). The watchdog
   drops one tier per slow spell (`FX_TIER_HOLD_MS`) and retries one tier up with backoff (`fxTierRetryDelayMs`),
   never above the reduced-motion / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow
   spell must never end effects for the night.
-- The stinger's sound is all-or-nothing: if the boom is blocked, the shine doesn't play either.
+- The stinger's sound is all-or-nothing: the boom and shine are one track in the video. If the browser refuses sound,
+  the video plays muted; it never blocks or prompts.
 - The display and `/tv` keep the TV awake via `useKeepScreenAwake()` only; it does nothing when embedded (the dashboard
   preview iframes), so an owner's phone is never held awake.

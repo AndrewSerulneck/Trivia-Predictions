@@ -290,7 +290,7 @@ describe("on the TV", () => {
 describe("the partner's switch", () => {
   it("only a real display makes sound: never the dashboard's thumbnail", () => {
     const client = readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8");
-    expect(client).toContain("sound={intro && state.venue.screenSound === true}");
+    expect(client).toContain("sound={!thumbnail && state.venue.screenSound === true}");
   });
 
   it("is read with the venue's other screen settings, so it costs no request", () => {

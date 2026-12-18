@@ -110,7 +110,11 @@ class MainActivity : Activity() {
         webView.webChromeClient = ShellChromeClient()
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            load(savedInstanceState?.getString(STATE_RESTART_URL) ?: BuildConfig.START_URL)
+            // Only a fresh launch plays the intro; a recreated activity (crash restart, config change) skips it (D4).
+            load(
+                savedInstanceState?.getString(STATE_RESTART_URL) ?: BuildConfig.START_URL,
+                appOpened = savedInstanceState == null,
+            )
         }
         webView.requestFocus()
         watchNetwork()
@@ -118,16 +122,24 @@ class MainActivity : Activity() {
 
     // ---- loading and the "Can't connect." screen ----
 
-    private fun load(url: String) {
-        pendingUrl = url
+    /** [appOpened]: this load is the app being opened. Every other load skips the intro (D4). */
+    private fun load(url: String, appOpened: Boolean = false) {
+        val target = if (appOpened) url else withIntroSkipped(url)
+        pendingUrl = target
         handler.removeCallbacks(retryRunnable)
-        mainFrame.begin(url)
-        webView.loadUrl(url)
+        mainFrame.begin(target)
+        webView.loadUrl(target)
     }
 
     private fun reload() {
-        mainFrame.begin(webView.url)
-        webView.reload()
+        val url = webView.url
+        // A plain reload would replay the intro; reopening the same page with `intro=skip` does not.
+        if (url.isNullOrBlank()) {
+            mainFrame.begin(url)
+            webView.reload()
+        } else {
+            load(url)
+        }
     }
 
     private fun retryNow() {
