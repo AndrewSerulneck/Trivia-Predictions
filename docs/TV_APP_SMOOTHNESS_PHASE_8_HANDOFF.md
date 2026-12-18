@@ -25,7 +25,7 @@ this phase).
   layout), shared by every page. `TvIntroStinger` calls `play()` on mount (after hydration), and the 1.5 s start
   timeout starts then, so start-up tasks can't trigger a skip. Phase 6's per-second clock render is cheap (no task
   ≥ 50 ms in idle even at ×12).
-- **Not verified:** a real stick (Phase 11; Phase 2 status is open question 3 in the plan), Silk / Vega WebViews,
+- **Not verified:** a real stick (Phase 11; Phase 2 was folded into it on 2026-12-18, plan D12), Silk / Vega WebViews,
   video download time on a slow network.
 - **Branch / commits:** `feat/tv-smoothness`, local, not pushed; this phase adds one docs-only commit.
 - **Next:** CR1, `/code-review` at high of `git diff 0fc8a4c0..HEAD` on `feat/tv-smoothness` (website, `native-tv/`,
