@@ -241,7 +241,7 @@ describe("moving and picking", () => {
     await mount();
     const replace = vi.fn();
     const reload = vi.fn();
-    vi.stubGlobal("location", { search: "", replace, reload });
+    vi.stubGlobal("location", { search: "", href: "https://play.hightopchallenge.com/venue/v1/screen", replace, reload });
     await press("Enter");
     await press("ArrowDown");
     await press("Enter");
@@ -253,7 +253,10 @@ describe("moving and picking", () => {
     await press("ArrowDown");
     await press("ArrowRight");
     await press("Enter");
-    expect(reload).toHaveBeenCalledTimes(1);
+    // The intro plays only when the app is opened (D4): Reload reopens the page with `intro=skip`.
+    expect(reload).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(String(replace.mock.calls[0]?.[0])).toContain("intro=skip");
   });
 });
 

@@ -8,6 +8,7 @@ import {
   T_REVEAL_END,
   T_TAG,
   isIntroDisabled,
+  isIntroSkipped,
   stageAlpha,
   taglineAlpha,
   withIntroDisabled,
@@ -58,6 +59,16 @@ describe("intro=0 skip", () => {
     expect(isIntroDisabled("1")).toBe(false);
   });
 
+  it("intro=skip skips the stinger without muting the display (D4)", () => {
+    expect(isIntroSkipped("skip")).toBe(true);
+    expect(isIntroSkipped(["skip"])).toBe(true);
+    expect(isIntroSkipped("0")).toBe(false);
+    expect(isIntroSkipped(undefined)).toBe(false);
+    expect(isIntroDisabled("skip")).toBe(false);
+    const client = readFileSync(path.join(process.cwd(), "components/venue-screen/VenueScreenClient.tsx"), "utf8");
+    expect(client).toContain("sound={!thumbnail && state.venue.screenSound === true}");
+  });
+
   it("appends intro=0 to the thumbnail URL", () => {
     expect(withIntroDisabled("https://play.example.com/venue/v1/screen")).toBe(
       "https://play.example.com/venue/v1/screen?intro=0",
@@ -70,7 +81,9 @@ describe("intro=0 skip", () => {
 describe("wiring", () => {
   it("the screen page passes intro from the query", () => {
     const page = read("app/venue/[venueId]/screen/page.tsx");
-    expect(page).toMatch(/intro=\{!isIntroDisabled\(resolvedSearchParams\.intro\)\}/);
+    expect(page).toMatch(/intro=\{!isIntroDisabled\(resolvedSearchParams\.intro\) && !isIntroSkipped\(resolvedSearchParams\.intro\)\}/);
+    // `intro=skip` is a real display (sound stays); only the thumbnail (`intro=0`) is silent.
+    expect(page).toMatch(/thumbnail=\{isIntroDisabled\(resolvedSearchParams\.intro\)\}/);
   });
 
   it("VenueScreenClient mounts the stinger by default and queues the go-live takeover behind it", () => {

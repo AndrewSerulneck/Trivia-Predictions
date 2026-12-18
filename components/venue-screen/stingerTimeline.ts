@@ -87,6 +87,12 @@ export const isIntroDisabled = (value: string | string[] | undefined): boolean =
   return raw === "0";
 };
 
+/** Whether `intro=skip` (the TV app after Reload, a venue change or a restart; D4) asks to skip the stinger. */
+export const isIntroSkipped = (value: string | string[] | undefined): boolean => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === "skip";
+};
+
 /** The dashboard thumbnail's screen URL: same screen, no intro stinger. The Expand view never uses this. */
 export const withIntroDisabled = (url: string): string =>
   url ? `${url}${url.includes("?") ? "&" : "?"}intro=0` : url;

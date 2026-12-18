@@ -220,7 +220,7 @@ describe("a phone scans the QR: the nearby list", () => {
     await press("Enter");
     expect(bridge?.setVenueId).toHaveBeenCalledWith("venue-2");
     await advance(TV_CONNECTED_HOLD_MS);
-    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen");
+    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen?intro=skip");
   });
 
   it("one venue: Back returns to the QR and code, and the same poll doesn't reopen it", async () => {
@@ -317,7 +317,7 @@ describe("an old phone page claims the code (kept one release, D25)", () => {
     expect(window.localStorage.getItem(TV_VENUE_STORAGE_KEY)).toBe("venue-2");
     expect(replace).not.toHaveBeenCalled();
     await advance(TV_CONNECTED_HOLD_MS);
-    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen");
+    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen?intro=skip");
   });
 });
 
@@ -340,7 +340,7 @@ describe("typing the display code (frame 3C)", () => {
     expect(bridge?.setVenueId).toHaveBeenCalledWith("venue-2");
     expect(window.localStorage.getItem(TV_VENUE_STORAGE_KEY)).toBe("venue-2");
     await advance(TV_CONNECTED_HOLD_MS);
-    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen");
+    expect(replace).toHaveBeenCalledWith("/venue/venue-2/screen?intro=skip");
   });
 
   it("Cancel, or Back, goes back to the code and keeps the venue", async () => {

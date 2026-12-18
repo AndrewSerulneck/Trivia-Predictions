@@ -74,6 +74,8 @@ type VenueScreenClientProps = {
   previewSlide?: VenueScreenPreviewSlide | null;
   /** Play the intro stinger on open. False only for the dashboard thumbnail (`intro=0`). */
   intro?: boolean;
+  /** The dashboard thumbnail (`intro=0`): no intro and never a sound. `intro=skip` is a real display without the intro. */
+  thumbnail?: boolean;
   /** Show the keep-awake readout (`?awake=debug`). */
   awakeDebug?: boolean;
   /** Poll the state API. False only for the TV app's Try demo (`/tv-app/demo`), which supplies every state itself. */
@@ -312,6 +314,7 @@ export function VenueScreenClient({
   debugMode = null,
   previewSlide = null,
   intro = true,
+  thumbnail = false,
   awakeDebug = false,
   poll = true,
 }: VenueScreenClientProps) {
@@ -556,7 +559,7 @@ export function VenueScreenClient({
               {state.mode === "crowd-sourced" ? (
                 <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
                   {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
-                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={intro && state.venue.screenSound === true} />
+                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />
                 </ScreenTransition>
               ) : null}
               {state.mode === "catchphrase" ? (

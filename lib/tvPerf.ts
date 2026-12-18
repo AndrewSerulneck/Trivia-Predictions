@@ -8,6 +8,9 @@
 const STORAGE_KEY = "ht_tv_debug_flags";
 const FORWARDED_KEYS = ["tvperf", "tvsound", "intro"] as const;
 
+/** `intro=skip`: a real display that skips the intro (the app was not just opened). `intro=0` is the thumbnail. */
+export const INTRO_SKIP = "skip";
+
 export type TvPerfFlags = { perf: boolean; sound: boolean };
 
 const parseStored = (raw: string | null | undefined): Record<string, string> => {
@@ -47,6 +50,8 @@ export const readTvPerfFlags = (): TvPerfFlags => {
   let changed = false;
   for (const key of FORWARDED_KEYS) {
     const value = params.get(key);
+    // `intro=skip` belongs to this one load (D4); remembering it would silence the next real open in this session.
+    if (key === "intro" && value === INTRO_SKIP) continue;
     if (value !== null && stored[key] !== value) {
       stored[key] = value;
       changed = true;
@@ -75,6 +80,21 @@ export const withTvDebugParams = (href: string): string => {
   const tail = extra.toString();
   if (!tail) return href;
   return `${href}${href.includes("?") ? "&" : "?"}${tail}`;
+};
+
+/**
+ * Opens [href] without the intro (docs/tv-app-smoothness-plan.md D4): Reload and a venue change inside the TV app.
+ * A link that already has `intro` (the thumbnail's `0`) keeps it.
+ */
+export const withTvIntroSkipped = (href: string): string => {
+  const hashAt = href.indexOf("#");
+  const base = hashAt >= 0 ? href.slice(0, hashAt) : href;
+  const fragment = hashAt >= 0 ? href.slice(hashAt) : "";
+  const queryAt = base.indexOf("?");
+  const params = new URLSearchParams(queryAt >= 0 ? base.slice(queryAt + 1) : "");
+  if (params.has("intro")) return href;
+  params.set("intro", INTRO_SKIP);
+  return `${queryAt >= 0 ? base.slice(0, queryAt) : base}?${params.toString()}${fragment}`;
 };
 
 // ---- Event log (intro events, picks) ----

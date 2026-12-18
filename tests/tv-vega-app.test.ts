@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const START = "https://hightopchallenge.com/tv-app";
 const DISPLAY = "https://play.hightopchallenge.com/venue/v1/screen";
+// D4: every load but the app being opened skips the intro.
+const START_SKIP = `${START}?intro=skip`;
+const DISPLAY_SKIP = `${DISPLAY}?intro=skip`;
 
 type WebProps = Record<string, unknown> & {
   source: { uri: string };
@@ -238,7 +241,7 @@ describe("Vega shell", () => {
     await advance(10_000);
     expect(offlineShown()).toBe(true);
     act(() => native.net({ isConnected: true }));
-    expect(lastLoad()).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY_SKIP);
     finish(DISPLAY);
     expect(offlineShown()).toBe(false);
   });
@@ -284,7 +287,7 @@ describe("Vega shell", () => {
       act(() => native.state("active"));
       expect(loads().length).toBe(before + added);
     }
-    expect(lastLoad()).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY_SKIP);
   });
 
   it("Back exits from Connect, the display and Can't connect., and leaves Try demo", async () => {
@@ -299,7 +302,7 @@ describe("Vega shell", () => {
     say({ type: "location", url: `${START}/demo`, depth: 1 });
     back();
     answer(false);
-    expect(lastLoad()).toBe(START);
+    expect(lastLoad()).toBe(START_SKIP);
     finish(DISPLAY);
     expect(native.back()).toBe(true);
     answer(false);
@@ -320,11 +323,11 @@ describe("Vega shell", () => {
     press("menu");
     answer(false);
     fireEvent.click(screen.getByText("Reload"));
-    expect(lastLoad()).toBe(DISPLAY);
+    expect(lastLoad()).toBe(DISPLAY_SKIP);
     press("menu");
     answer(false);
     fireEvent.click(screen.getByText("Change venue"));
-    expect(lastLoad()).toBe(`${START}?change=1`);
+    expect(lastLoad()).toBe(`${START}?change=1&intro=skip`);
     expect(native.removeItem).toHaveBeenCalledWith("venue_id");
     expect(web().injectedJavaScriptBeforeContentLoaded).toContain("var venueId = null;");
   });

@@ -1,9 +1,9 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-17):** Phase 1 done and shipped (PR #99). Phases 3 and 4 done, committed locally on
-`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_4_HANDOFF.md`). Waiting on Andrew: watch the video
-(Phase 3) and the Phase 2 session at the TV (decides Vega sound, Phase 4 step 6). **Next an agent can do now: Phase 5**
-(intro only on app open). Andrew's answers recorded (D1–D4).
+**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4 and 5 done, committed locally on
+`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_5_HANDOFF.md`). Waiting on Andrew: watch the video
+(Phase 3) and the Phase 2 session at the TV, **now on the older Fire OS stick only (D10)**. Store releases from Phase 5
+are in the handoff. **Next an agent can do now: Phase 6** (remote menu). Andrew's answers recorded (D1–D4, D10).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -34,8 +34,9 @@ What this plan does:
 **Cost:** about $0 a month extra. The video is ~2 MB and is cached on each TV. Preloading adds about one small
 request each time someone rests on a tile in the menu. No new scheduled jobs, nothing new to store.
 
-**What you'll do:** Phase 2, about 30 minutes at a TV with both sticks while an agent reads the logs (one setting to
-switch on, below). Then watch the new intro once (Phase 4), and a final check at the TV (Phase 11).
+**What you'll do:** Phase 2, about 20 minutes at a TV with the **older stick (Fire OS)** while an agent reads the logs
+(one setting to switch on, below). Then watch the new intro once (Phase 4), and a final check on the same stick
+(Phase 11). The newer Vega stick isn't tested until you have it (D10).
 
 ## Decisions
 
@@ -49,11 +50,12 @@ switch on, below). Then watch the new intro once (Phase 4), and a final check at
 | D6 | **Sound:** try to play the video with sound; if the browser refuses, play it muted. Never block, never prompt. | Planner, same as today's stinger (sound is best-effort). |
 | D7 | **Fail open, stricter than today:** no `playing` event within 1.5 s → skip with a 300 ms fade; a CSS-only failsafe removes the cover even if scripts stall; the video element is removed when done. | Planner, from D2: the freeze must be impossible, not just rarer. |
 | D8 | **Precedence still lives only in `selectVenueScreenState`.** Preloading a screen calls the same `/api/venue-screen/state?view=` the poll uses; the client never decides what to show. | tv-remote-control D10 (standing). |
-| D9 | **Measure before fixing:** Phase 2's numbers are the baseline; Phase 11 must beat the targets below on both sticks. | Planner, global cost/performance rule. |
+| D9 | **Measure before fixing:** Phase 2's numbers are the baseline; Phase 11 must beat the targets below on the Fire OS stick (Vega when available, D10). | Planner, global cost/performance rule. |
+| D10 | **Real-device testing uses only the older stick, Fire TV Stick 4K / 4K Max (Fire OS).** The Vega stick isn't available, so Phases 2 and 11 run on Fire OS alone. Vega work is proven by its unit tests and the Virtual Device, and the Vega checks (Vega sound H1, a real-stick baseline, 20 opens) stay **open** until Andrew has that stick. Anything Vega-specific that isn't proven is listed as unverified in the handoff, not assumed to work. | Andrew, 2026-12-18 |
 
 ### Targets (planner's; Phase 2 may adjust them with Andrew once the baseline is known)
 
-| What | Target on both sticks |
+| What | Target on the Fire OS stick (Vega when available, D10) |
 |---|---|
 | Intro | Smooth to the eye; `getVideoPlaybackQuality().droppedVideoFrames` ≤ 2 % of frames; **0 stuck intros in 20 opens** |
 | Menu press | Highlight moves ≤ 100 ms after the press (p95); holding an arrow moves steadily, no bursts |
@@ -100,7 +102,7 @@ Read 2026-12-17 on branch `feat/tv-remove-old-connect`. Paths are exact.
 
 | # | Hypothesis | Test in Phase 2 |
 |---|---|---|
-| H1 | The shine `play()` at 2.15 s stalls the page (audio focus or decoder start), worst on Vega where the keep-awake player competes. | 10 opens with sound, 10 with `tvsound=0` (Phase 1 adds it), on each stick. |
+| H1 | The shine `play()` at 2.15 s stalls the page (audio focus or decoder start), worst on Vega where the keep-awake player competes. | 10 opens with sound, 10 with `tvsound=0` (Phase 1 adds it), on the Fire OS stick. **Vega: open** until that stick is available (D10); Fire OS evidence alone can't clear it. |
 | H2 | Hydration + first poll + effects block the main thread during the intro. | Phase 1 readout: long tasks during the first 5 s. |
 | H3 | The canvas is too heavy at the stick's real backing size (Vega's viewport and DPR are unknown). | Readout: viewport, DPR, canvas size, frame times. |
 | H4 | The renderer runs out of memory and dies or hangs. | Fire OS: `adb logcat` for "Renderer gone"; Vega: device logs. |
@@ -113,7 +115,7 @@ the video has a sound track, so Phase 2's answer decides how Phase 4 handles sou
 | Phase | What | Model / effort | Why this tier |
 |---|---|---|---|
 | 1 | Perf readout (`?tvperf=1`), sound-off switch (`tvsound=0`), forward both through `/tv-app`; ship it | Sonnet 5.5 / medium | Well-specified client-only diagnostics; no data or auth. Ships alone because Phase 2 needs it on live TVs. |
-| 2 | Baseline on both sticks with Andrew; confirm H1–H4; adjust targets and later phases | Opus 5.5 / high | Diagnosis from logs and traces on two OSes; wrong conclusions waste every later phase. |
+| 2 | Baseline on the Fire OS stick with Andrew (Vega deferred, D10); confirm H1–H4; adjust targets and later phases | Opus 5.5 / high | Diagnosis from logs and traces on two OSes; wrong conclusions waste every later phase. |
 | 3 | Render today's stinger to a video file (frame-exact, boom + shine muxed) | Sonnet 5.5 / medium | A pipeline with a clear spec (headless render → encode); judgment is mostly on quality and file size. |
 | 4 | Swap the canvas stinger for the video, keeping every fail-open and timing rule; delete the canvas code | Opus 5.5 / high | Shared renderer on every display, standing rules, autoplay edge cases on four browsers. |
 | 5 | Intro only on app open (D4): page side (Reload, venue change) and both shells; store releases | Sonnet 5.5 / medium | Small, well-specified changes in each shell plus scripted store releases with runbooks. |
@@ -122,7 +124,7 @@ the video has a sound track, so Phase 2's answer decides how Phase 4 handles sou
 | 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
 | CR1 | Code review of Phases 3–8; findings become remedial phases CR1.1… | Opus 5.5 / high | Review of a shared renderer and two shells. |
 | Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge; shell releases from Phase 5 if not already out | Sonnet 5.5 / medium | Runbook steps. |
-| 11 | Real-TV check with Andrew on both sticks, against Phase 2's numbers | Sonnet 5.5 / medium | Checklist and comparison. |
+| 11 | Real-TV check with Andrew on the Fire OS stick (Vega deferred, D10), against Phase 2's numbers | Sonnet 5.5 / medium | Checklist and comparison. |
 | 12 | Cost compare ~7 days after Ship: video bandwidth and preload requests vs estimates | Sonnet 5.5 / low | Reading usage numbers. |
 
 ## Phase details
@@ -160,9 +162,9 @@ Goal: numbers on a real stick without devtools. Client-only, no requests, inert 
 
 ### Phase 2 — Baseline on the sticks (Andrew at the TV)
 
-**Needs Andrew:** both sticks on the same Wi-Fi as the Mac; Fire OS: Settings → My Fire TV → Developer options →
-ADB debugging on (as for `npm run fire-tv:dev`); Vega: developer mode as used for the Vega release checks. About 30
-minutes.
+**Needs Andrew:** the **Fire OS stick only** (D10) on the same Wi-Fi as the Mac; Settings → My Fire TV → Developer
+options → ADB debugging on (as for `npm run fire-tv:dev`). About 20 minutes. **Skip every Vega step below** and mark the
+Vega column "not tested (D10)"; Vega's H1 verdict stays open and Phase 4 step 6 stays undone.
 
 1. Record per stick: model, OS and version, WebView version (`navigator.userAgent`), panel resolution.
 2. **Intro:** 10 opens with sound, 10 with `tvsound=0`. For each: stuck yes/no, fps, worst frame, long tasks in the
@@ -176,7 +178,7 @@ minutes.
    the sounds through the shell). If H4 holds, add a phase for it.
 6. Write the numbers into this doc's **Baseline** section (create it) and agree any target changes with Andrew.
 
-**Done when:** the baseline table is filled for both sticks and each hypothesis has a verdict.
+**Done when:** the baseline table is filled for the Fire OS stick (Vega: not tested, D10) and each hypothesis has a verdict.
 
 ### Phase 3 — Render the stinger to video
 
@@ -231,6 +233,10 @@ Phase 2: today every browser uses D6 (sound, else muted) and `tvsound=0` plays i
 left for Phase 5, which implements it.
 
 ### Phase 5 — Intro only when the app is opened (D4)
+
+**Code done 2026-12-18 (handoff `docs/TV_APP_SMOOTHNESS_PHASE_5_HANDOFF.md`; releases recorded there).** Departure: the
+skip is a new value, `intro=skip`, not `intro=0`, because `intro=0` also silences Crowd Sourced sound
+(`VenueScreenClient`'s `thumbnail` prop). `/tv-app` forwards it through `withTvDebugParams`.
 
 1. **Page side (works with today's shells):** the menu's Reload (`useTvMenu.ts` `select` → `TV_MENU_RELOAD`) reloads
    with `intro=0`; a confirmed venue change (`TvChangeVenue.tsx` / `useTvPairing.ts`) opens the new display with
@@ -292,7 +298,7 @@ not needed.
 
 - **CR1:** `/code-review` of Phases 3–8 at high; findings become CR1.x phases here (CLAUDE.md rule).
 - **Ship:** one PR (`feat/tv-smoothness`), `gh pr checks <n> --watch`, merge. Shell releases if Phase 5 queued them.
-- **11:** Andrew at the TV with debug builds and `?tvperf=1`: the Phase 2 script again on both sticks; compare against
+- **11:** Andrew at the TV with debug builds and `?tvperf=1`: the Phase 2 script again on the Fire OS stick (Vega when available, D10); compare against
   the baseline and targets; 20 opens with 0 stuck intros. Add the steps to
   `docs/tv-display-physical-device-checklist.md` as section I.
 - **12 (~7 days after Ship):** bandwidth for `htc-stinger-v1.mp4` and request count on `/api/venue-screen/state` vs the
@@ -309,7 +315,7 @@ not needed.
 
 ## Open questions for Andrew
 
-1. Phase 2 needs you at a TV with both sticks for ~30 minutes, ADB debugging on for the Fire OS stick and developer mode
-   on the Vega stick. When suits you?
+1. Phase 2 needs you at a TV with the older Fire OS stick for ~20 minutes, with ADB debugging on. When suits you?
+   (The Vega stick waits until you have it, D10.)
 2. D5: the video replaces the canvas intro on the Silk Display URL and dashboard Expand too. Say if you'd rather keep
    the canvas there.

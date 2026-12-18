@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { TvChangeVenueControls } from "@/components/venue-screen/TvChangeVenue";
 import type { TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { installTvTestKeys, readTvView, registerTvRemote, rememberTvView, tvRemoteMenuAvailable } from "@/lib/tvApp";
+import { withTvIntroSkipped } from "@/lib/tvPerf";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 
 // The TV's screen menu: open, focus and pick with the remote (docs/tv-remote-control-plan.md Phase 5, D13). Only
@@ -86,7 +87,8 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
         // The TV keeps its venue until the panel connects another (D17), so Back loses nothing.
         showChangeVenue(true);
       } else if (position === TV_MENU_RELOAD) {
-        window.location.reload();
+        // The intro plays only when the app is opened (D4): reload the same page without it.
+        window.location.replace(withTvIntroSkipped(window.location.href));
       } else {
         const next = TV_VIEWS[position];
         if (!next) return;

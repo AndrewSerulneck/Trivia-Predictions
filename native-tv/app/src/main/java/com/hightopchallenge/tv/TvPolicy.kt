@@ -197,6 +197,20 @@ fun changeVenueUrl(startUrl: String): String {
 }
 
 /**
+ * The same page without the intro (docs/tv-app-smoothness-plan.md D4): the intro plays only when the app is opened,
+ * not after Reload, a venue change, a crash restart or a "Can't connect." retry. `/tv-app` forwards `intro` to the
+ * display. A URL that already says what it wants for `intro` is left alone.
+ */
+fun withIntroSkipped(url: String): String {
+    val hashAt = url.indexOf('#')
+    val base = if (hashAt >= 0) url.substring(0, hashAt) else url
+    val fragment = if (hashAt >= 0) url.substring(hashAt) else ""
+    val query = base.substringAfter('?', "")
+    if (query.split('&').any { it.startsWith("intro=") }) return url
+    return "$base${if (base.contains('?')) "&" else "?"}intro=skip$fragment"
+}
+
+/**
  * A venue id the bridge will store. `venues.id` is text; real ids are uuids or short slugs. Anything else is
  * refused, and the page still remembers the venue in its own localStorage.
  */

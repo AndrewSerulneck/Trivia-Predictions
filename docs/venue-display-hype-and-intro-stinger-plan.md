@@ -319,8 +319,14 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 
 ## 8. Standing rules (for future work on the venue display effects)
 
-- The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only).
-  "IT'S GAME TIME." never shows before 2.15 s.
+- The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only,
+  also silent) or `intro=skip`. "IT'S GAME TIME." never shows before 2.15 s.
+- **In the TV app the intro plays only when the app is opened** (docs/tv-app-smoothness-plan.md D4, Phase 5). Reload,
+  Change venue, the shell's crash restart, a "Can't connect." retry, Back to the start page and the return after 5
+  minutes away all load with `intro=skip`: the page side is `withTvIntroSkipped` (`lib/tvPerf.ts`), the shells' is
+  `withIntroSkipped` (`TvPolicy.kt`, `native-tv-vega/src/policy.ts`), and only the first load of a fresh launch skips
+  it. `intro=skip` is a real display (sound stays on); `intro=0` is the thumbnail and is never forwarded as a skip.
+  Silk (Display URL) and Expand keep the every-open rule.
 - The intro is a pre-rendered video, `/brand/web/htc-stinger-v1.mp4` (docs/tv-app-smoothness-plan.md D3, D5, Phase 4),
   on every display (TV app, Silk Display URL, dashboard Expand). A new cut gets a new file name (immutable cache),
   rendered by `scripts/render-stinger-video.mjs` from `scripts/stinger-video/stingerFrame.ts` and encoded by
