@@ -1,9 +1,11 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4 and 5 done, committed locally on
-`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_5_HANDOFF.md`). Waiting on Andrew: watch the video
-(Phase 3) and the Phase 2 session at the TV, **now on the older Fire OS stick only (D10)**. Store releases: Fire OS 1.1.1 (vc6) submitted 2026-12-18;
-Vega 1.1.2 (b4) built, awaiting submission (handoff). **Next an agent can do now: Phase 6** (remote menu). Andrew's answers recorded (D1–D4, D10).
+**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4, 5 and 6 done, committed locally on
+`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_6_HANDOFF.md`). Waiting on Andrew: watch the video
+(Phase 3) and the Phase 2 session at the TV, **on the older Fire OS stick only (D10)**. **Store submissions now wait for
+the whole-plan code review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2
+(b4) is built but **held, don't upload it yet**; both go in the Release phase after CR1. **Next an agent can do now:
+Phase 7** (quick screen switching). Andrew's answers recorded (D1–D4, D10, D11).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -25,7 +27,8 @@ What this plan does:
   smooth while the page loads behind it. If it can't start within 1.5 s it's skipped, so a TV can never get stuck on it.
   (Phases 3–4.)
 - **The intro plays only when someone opens the app** (your choice), not after Reload, a venue change, or an automatic
-  restart. A struggling TV can't loop on it. (Phase 5; this needs a TV app store update, which happens automatically.)
+  restart. A struggling TV can't loop on it. (Phase 5; this needs a TV app store update, submitted after the code
+  review of the whole plan, D11.)
 - **The remote responds instantly.** A press moves the highlight without redrawing the whole screen, and the
   background stops animating while the menu is up. (Phase 6.)
 - **Picking a screen is quick.** The TV starts loading the screen you're resting on before you press, and switches with
@@ -51,6 +54,7 @@ request each time someone rests on a tile in the menu. No new scheduled jobs, no
 | D7 | **Fail open, stricter than today:** no `playing` event within 1.5 s → skip with a 300 ms fade; a CSS-only failsafe removes the cover even if scripts stall; the video element is removed when done. | Planner, from D2: the freeze must be impossible, not just rarer. |
 | D8 | **Precedence still lives only in `selectVenueScreenState`.** Preloading a screen calls the same `/api/venue-screen/state?view=` the poll uses; the client never decides what to show. | tv-remote-control D10 (standing). |
 | D9 | **Measure before fixing:** Phase 2's numbers are the baseline; Phase 11 must beat the targets below on the Fire OS stick (Vega when available, D10). | Planner, global cost/performance rule. |
+| D11 | **Store builds are submitted only after a code review of the whole plan.** CR1 reviews every phase (1, 3–8, both shells), after the last build phase; its fixes (CR1.x) come next; then Ship (website) and then **Release** (store submissions). Fire OS 1.1.1 (vc6) was submitted on 2026-12-18, before this decision; it stays in review, and any CR1 fix to `native-tv/` ships as a new version in Release. Vega 1.1.2 (b4) is held until Release (rebuilt as b5 if CR1 changes `native-tv-vega/`). | Andrew, 2026-12-18 ("should have had a code review before we submitted the amazon build") |
 | D10 | **Real-device testing uses only the older stick, Fire TV Stick 4K / 4K Max (Fire OS).** The Vega stick isn't available, so Phases 2 and 11 run on Fire OS alone. Vega work is proven by its unit tests and the Virtual Device, and the Vega checks (Vega sound H1, a real-stick baseline, 20 opens) stay **open** until Andrew has that stick. Anything Vega-specific that isn't proven is listed as unverified in the handoff, not assumed to work. | Andrew, 2026-12-18 |
 
 ### Targets (planner's; Phase 2 may adjust them with Andrew once the baseline is known)
@@ -118,12 +122,14 @@ the video has a sound track, so Phase 2's answer decides how Phase 4 handles sou
 | 2 | Baseline on the Fire OS stick with Andrew (Vega deferred, D10); confirm H1–H4; adjust targets and later phases | Opus 5.5 / high | Diagnosis from logs and traces on two OSes; wrong conclusions waste every later phase. |
 | 3 | Render today's stinger to a video file (frame-exact, boom + shine muxed) | Sonnet 5.5 / medium | A pipeline with a clear spec (headless render → encode); judgment is mostly on quality and file size. |
 | 4 | Swap the canvas stinger for the video, keeping every fail-open and timing rule; delete the canvas code | Opus 5.5 / high | Shared renderer on every display, standing rules, autoplay edge cases on four browsers. |
-| 5 | Intro only on app open (D4): page side (Reload, venue change) and both shells; store releases | Sonnet 5.5 / medium | Small, well-specified changes in each shell plus scripted store releases with runbooks. |
-| 6 | Remote menu: isolate menu state, memoize the screen, compositor-only focus ring, pause the stage under the menu | Opus 5.5 / high | Re-render architecture of the shared display client; easy to break polling or takeovers. |
+| 5 | Intro only on app open (D4): page side (Reload, venue change) and both shells. **Done.** (Store submissions moved to Release, D11.) | Sonnet 5.5 / medium | Small, well-specified changes in each shell plus scripted store releases with runbooks. |
+| 6 | Remote menu: isolate menu state, memoize the screen, compositor-only focus ring, pause the stage under the menu. **Done 2026-12-18.** | Opus 5.5 / high | Re-render architecture of the shared display client; easy to break polling or takeovers. |
 | 7 | Screen switching: preload the rested tile, fast cross-fade for a picked screen | Opus 5.5 / high | Poll-loop state (`pollMemory`, takeovers, D8 precedence) across several files. |
 | 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
-| CR1 | Code review of Phases 3–8; findings become remedial phases CR1.1… | Opus 5.5 / high | Review of a shared renderer and two shells. |
-| Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge; shell releases from Phase 5 if not already out | Sonnet 5.5 / medium | Runbook steps. |
+| CR1 | **Code review of the whole plan** (Phases 1, 3–8, both shells), after Phase 8 (or its skip note); findings become remedial phases CR1.1… (D11) | Opus 5.5 / high | Review of a shared renderer and two shells; it gates the store builds. |
+| CR1.x | Fixes from CR1, one phase per finding group (added by CR1) | Named by CR1 per finding | Set per finding (data or shell fixes on the top model). |
+| Ship | One PR for Phases 3–8 + CR1 fixes; CI; merge (website only) | Sonnet 5.5 / medium | Runbook steps. |
+| Release | Store submissions after CR1 and Ship (D11): Vega 1.1.2 b4 (or a rebuilt b5 if CR1.x changed `native-tv-vega/`); Fire OS a new version only if CR1.x changed `native-tv/` (vc6 is already in review) | Sonnet 5.5 / medium | Scripted releases with runbooks; Vega upload may need Andrew in Amazon's console. |
 | 11 | Real-TV check with Andrew on the Fire OS stick (Vega deferred, D10), against Phase 2's numbers | Sonnet 5.5 / medium | Checklist and comparison. |
 | 12 | Cost compare ~7 days after Ship: video bandwidth and preload requests vs estimates | Sonnet 5.5 / low | Reading usage numbers. |
 
@@ -249,7 +255,8 @@ skip is a new value, `intro=skip`, not `intro=0`, because `intro=0` also silence
 5. **Store releases (automatic, CLAUDE.md "Native app releases"):** Fire OS: raise `versionCode` / `versionName`
    (`native-tv/app/build.gradle.kts`), `npm run fire-tv:release`. Vega: raise `APP_VERSION` / `BUILD_NUMBER`
    (`native-tv-vega/src/config.ts`) and follow `native-tv-vega/README.md`. The release script stops if a release is
-   still in review; then release at Ship. Record versions in this doc and the handoff.
+   still in review; then release at Ship. Record versions in this doc and the handoff. **Superseded by D11:** Fire OS
+   vc6 went out before the decision; everything else moves to the Release phase, after CR1.
 
 **Done when:** tests pass in both shells; Reload and venue change skip the intro in keyboard test mode
 (`localhost:3000/tv/<venue>?tvtest=1`, tv-remote-control D14); releases submitted or queued for Ship.
@@ -270,6 +277,18 @@ skip is a new value, `intro=skip`, not `intro=0`, because `intro=0` also silence
    `tests/*tv-menu*` / remote contract tests still pass.
 
 **Done when:** the readout shows press → frame ≤ 100 ms in desktop Chrome with CPU throttling ×6, and tests pass.
+
+**Done 2026-12-18 (handoff `docs/TV_APP_SMOOTHNESS_PHASE_6_HANDOFF.md`).** Press → painted frame, Playwright Chromium
+at 1920×1080 with CPU ×6, 24 presses each (before → after): idle carousel median 41 → 13 ms, p95 45 → 15; Live Trivia
+question 37 → 12, p95 47 → 19; Category Blitz round 33 → 13, p95 41 → 16. Departures: (a) the 1 s clock stays at the
+display root and still re-renders the game screen each second (every screen shows a countdown; pushing it into ~25
+leaf files was wide churn for little gain). What changed: the screen is a memoized `ScreenBody`, so the menu, pop-ups,
+hint and the poll's loading flags no longer re-render it, and the header (`VenueTitle`) and `BrandStage` skip the
+tick. If Phase 2 or 11 shows the per-second render is costly on the stick, Phase 8 takes it. (b) `BrandStage` pauses in
+place under the menu (the drift's `pause()` / `play()`), instead of gliding home as at tier `off`, so closing the menu
+never jumps; a drift (re)start now phases from the current wall clock. (c) A focused tile that is also the chosen one
+shows its amber tint faintly under the cyan (the ring is now a layer over the tile). (d) The effects canvas keeps its
+last frame while paused.
 
 ### Phase 7 — Quick screen switching
 
@@ -296,8 +315,17 @@ not needed.
 
 ### CR1, Ship, 11, 12
 
-- **CR1:** `/code-review` of Phases 3–8 at high; findings become CR1.x phases here (CLAUDE.md rule).
-- **Ship:** one PR (`feat/tv-smoothness`), `gh pr checks <n> --watch`, merge. Shell releases if Phase 5 queued them.
+- **CR1 (D11):** after Phase 8 (or its skip note), `/code-review` at high of the **whole plan**: `git diff 0fc8a4c0..HEAD`
+  on `feat/tv-smoothness` (it starts at Phase 1, commit `519a6e7b`, which shipped in PR #99), covering the website,
+  `native-tv/` and `native-tv-vega/`. Findings become CR1.x phases here (CLAUDE.md rule). No store submission before CR1 and its fixes.
+- **Ship:** one PR (`feat/tv-smoothness`), `gh pr checks <n> --watch`, merge.
+- **Release (D11), after Ship:** (1) Fire OS: check vc6's review status in the Amazon console. If CR1.x changed
+  `native-tv/`, raise `versionCode` / `versionName` and run `npm run fire-tv:release` (it stops while vc6 is in review:
+  wait, then release). (2) Vega: if CR1.x changed `native-tv-vega/`, raise `BUILD_NUMBER` to 5 and rebuild
+  (`native-tv-vega/README.md`); then submit the build: open the app in Amazon's console → Release Tracks → Vega OS →
+  Add Upcoming Version, upload the `.vpkg` from `~/Library/Application Support/Hightop Challenge/releases/fire-tv/`
+  (Andrew may need to open that page; see `docs/TV_APP_SMOOTHNESS_PHASE_5_HANDOFF.md`). (3) Record versions and status
+  here and in the handoff.
 - **11:** Andrew at the TV with debug builds and `?tvperf=1`: the Phase 2 script again on the Fire OS stick (Vega when available, D10); compare against
   the baseline and targets; 20 opens with 0 stuck intros. Add the steps to
   `docs/tv-display-physical-device-checklist.md` as section I.

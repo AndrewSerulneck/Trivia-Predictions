@@ -67,7 +67,9 @@ describe("Catchphrase on the TV", () => {
 
   it("carries the corner QR, with the twinkles off under it", () => {
     const client = readFileSync("components/venue-screen/VenueScreenClient.tsx", "utf8");
-    expect(client).toMatch(/const showsCornerQr =\s*state\.mode === "catchphrase" \|\|/);
+    expect(client).toMatch(/function venueScreenShowsCornerQr\(state: VenueScreenState\): boolean \{\s*return \(\s*state\.mode === "catchphrase" \|\|/);
+    // The twinkles and the corner QR both follow it.
+    expect(client.match(/const showsCornerQr = venueScreenShowsCornerQr\(state\);/g)).toHaveLength(2);
   });
 
   it("flips and confetti are keyed moments, and confetti ends above the QR", () => {

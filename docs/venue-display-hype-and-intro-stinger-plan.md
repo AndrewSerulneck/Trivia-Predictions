@@ -355,6 +355,9 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 - Server-rendered panels never gate an element's existence on framer's `useReducedMotion()` (React #418 on every
   reduced-motion TV); use `useReducedMotionAfterHydration()` for that and framer's hook only for animation values
   (`tests/venue-screen-reduced-motion-hydration-contract.test.ts`).
+- While the TV's menu or Change venue covers the screen, the `BrandStage` drift and the effects canvas pause
+  (`coveredByMenu` in `VenueScreenClient`; `BrandStage paused`, `FxProvider paused` → `engine.pause`) and carry on from
+  where they stopped when it closes (docs/tv-app-smoothness-plan.md Phase 6).
 - The quality tier is shared: canvas effects and the `BrandStage` drift both follow it (`useFxTier()`). The watchdog
   drops one tier per slow spell (`FX_TIER_HOLD_MS`) and retries one tier up with backoff (`fxTierRetryDelayMs`),
   never above the reduced-motion / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow

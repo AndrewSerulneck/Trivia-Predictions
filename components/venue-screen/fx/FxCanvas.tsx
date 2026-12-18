@@ -20,7 +20,14 @@ export const FX_CANVAS_Z_INDEX = 60;
 
 export const FxContext = createContext<FxEngine | null>(null);
 
-export const FxProvider = ({ armed, children }: { armed: boolean; children: ReactNode }) => {
+type FxProviderProps = {
+  armed: boolean;
+  /** The TV's menu is up: hold the canvas loop (docs/tv-app-smoothness-plan.md Phase 6). */
+  paused?: boolean;
+  children: ReactNode;
+};
+
+export const FxProvider = ({ armed, paused = false, children }: FxProviderProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Creating the engine touches no browser API (safe on the server); attach() does, in an effect.
   const [engine] = useState(createFxEngine);
@@ -31,6 +38,10 @@ export const FxProvider = ({ armed, children }: { armed: boolean; children: Reac
     if (!canvas) return undefined;
     return engine.attach(canvas);
   }, [engine]);
+
+  useEffect(() => {
+    engine.pause(paused);
+  }, [engine, paused]);
 
   useEffect(() => {
     if (!armed) return undefined;

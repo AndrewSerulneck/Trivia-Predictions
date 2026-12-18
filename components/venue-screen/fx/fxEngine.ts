@@ -43,6 +43,11 @@ export type FxEngine = {
   subscribeTier: (listener: () => void) => () => void;
   /** From now on new keys play (FxProvider calls this a beat after the intro stinger). */
   arm: () => void;
+  /**
+   * Hold the loop while the TV's menu covers the screen (docs/tv-app-smoothness-plan.md Phase 6): the canvas keeps its
+   * last frame and draws nothing until resumed, like a hidden tab. Keys still claim and play as usual.
+   */
+  pause: (paused: boolean) => void;
   /** Bind to the canvas element; returns the detach function. Browser only. */
   attach: (canvas: HTMLCanvasElement) => () => void;
   /** Live emitter count (tests, debugging). */
@@ -110,6 +115,7 @@ export const createFxEngine = (): FxEngine => {
   let scale = 1;
   let shown = false;
   let visible = true;
+  let paused = false;
   let live: Live[] = [];
   let raf = 0;
   let lastFrame = 0;
@@ -207,7 +213,7 @@ export const createFxEngine = (): FxEngine => {
 
   const loop = (now: number) => {
     raf = 0;
-    if (!canvas || !ctx || !visible || tier === "off") return;
+    if (!canvas || !ctx || !visible || paused || tier === "off") return;
     const frameMs = lastFrame ? now - lastFrame : 0;
     lastFrame = now;
     if (frameMs && now >= holdUntil && watchdog.sample(frameMs, now)) {
@@ -233,7 +239,7 @@ export const createFxEngine = (): FxEngine => {
   };
 
   const ensureLoop = () => {
-    if (!canvas || !ctx || !visible || raf || tier === "off" || !live.length) return;
+    if (!canvas || !ctx || !visible || paused || raf || tier === "off" || !live.length) return;
     show();
     watchdog.reset();
     raf = window.requestAnimationFrame(loop);
@@ -303,6 +309,12 @@ export const createFxEngine = (): FxEngine => {
       };
     },
     arm: () => gate.arm(),
+    pause: (next) => {
+      if (next === paused) return;
+      paused = next;
+      if (paused) stopLoop();
+      else ensureLoop();
+    },
     liveCount: () => live.length,
     attach: (element) => {
       canvas = element;

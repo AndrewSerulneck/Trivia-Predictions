@@ -528,3 +528,6 @@ this, but leave them (dropping columns is a separate migration Andrew would have
 - Change venue never forgets the TV's venue before a new one is confirmed; the QR loop is `useTvPairing` only.
 - TV prompts name the button in plain words with the remote-ring icon; never "OK" on screen (D16).
 - `?tvtest=1` works only in development builds; the debug TV build never goes to a store.
+- Menu focus lives in `useTvMenu`'s `TvMenuFocusStore`, read only by `TvMenu` (`useTvMenuFocus`); `VenueScreenClient`
+  re-renders only when the menu opens or closes, and the game screen (`ScreenBody`, memoized) never for the menu. A
+  held arrow moves once per frame at most (docs/tv-app-smoothness-plan.md Phase 6, `tests/tv-menu-smoothness.test.ts`).

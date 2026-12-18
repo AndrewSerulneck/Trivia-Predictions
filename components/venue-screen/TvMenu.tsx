@@ -1,16 +1,25 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import type { CSSProperties, ReactNode } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import { TvRemoteRing } from "@/components/venue-screen/TvRemoteRing";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
-import { TV_MENU_CHANGE_VENUE, TV_MENU_RELOAD } from "@/components/venue-screen/useTvMenu";
+import {
+  TV_MENU_CHANGE_VENUE,
+  TV_MENU_RELOAD,
+  useTvMenuFocus,
+  type TvMenuFocusStore,
+} from "@/components/venue-screen/useTvMenu";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import { TV_VIEWS, type TvView } from "@/lib/tvView";
 import { SCREEN_COLORS, SCREEN_EASE, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
 // The screen menu and its hint (docs/tv-remote-control-plan.md Phase 5, mockup frames 1 and 2), drawn in the mockups'
 // 1920×1080 design pixels. Presentational: focus and picking live in `useTvMenu`.
+//
+// Smoothness (docs/tv-app-smoothness-plan.md Phase 6): a press re-renders only this menu, and only the two tiles whose
+// focus changed. Each tile draws its focus ring once, on its own layer, and focus only switches that layer's opacity,
+// so a press never repaints a 48 px glow.
 
 export const TV_MENU_TILES: Record<TvView, { name: string; icon: ReactNode }> = {
   auto: {
@@ -62,36 +71,94 @@ const stroke = {
   strokeLinejoin: "round",
 } as const;
 
-const tileStyle = (chosen: boolean, focused: boolean): CSSProperties => ({
+const TILE_RADIUS = 30;
+const ACTION_RADIUS = 999;
+
+const tileStyle = (chosen: boolean): CSSProperties => ({
   height: 250,
-  borderRadius: 30,
+  borderRadius: TILE_RADIUS,
   padding: "0 8px",
   gap: 20,
   border: chosen ? "4px solid rgba(251,191,36,0.75)" : "4px solid rgba(148,163,184,0.28)",
   background: chosen ? "rgba(251,191,36,0.14)" : "rgba(255,255,255,0.04)",
-  ...(focused ? SCREEN_FOCUS_RING : null),
 });
 
 const actionStyle = (width: number, fontSize: number, base: CSSProperties, focused: boolean): CSSProperties => ({
   width,
   height: 116,
-  borderRadius: 999,
+  borderRadius: ACTION_RADIUS,
   gap: 22,
   fontSize,
   // Inline, or the global button styles thin it.
   fontWeight: 900,
   ...base,
-  ...(focused ? { ...SCREEN_FOCUS_RING, color: SCREEN_COLORS.white } : null),
+  ...(focused ? { color: SCREEN_COLORS.white } : null),
 });
+
+/** `SCREEN_FOCUS_RING`, drawn over the button's own border and under its content; focus only changes its opacity. */
+const FocusRing = ({ on, radius }: { on: boolean; radius: number }) => (
+  <span
+    aria-hidden
+    data-testid="tv-menu-ring"
+    className="pointer-events-none absolute -z-10 will-change-[opacity]"
+    style={{ inset: -4, borderRadius: radius, ...SCREEN_FOCUS_RING, opacity: on ? 1 : 0 }}
+  />
+);
+
+type MenuTileProps = {
+  id: TvView;
+  position: number;
+  chosen: boolean;
+  focused: boolean;
+  onSelect: (position: number) => void;
+};
+
+const MenuTile = memo(({ id, position, chosen, focused, onSelect }: MenuTileProps) => (
+  <button
+    type="button"
+    role="menuitemradio"
+    aria-checked={chosen}
+    data-focused={focused}
+    onClick={() => onSelect(position)}
+    className="relative isolate flex min-w-0 flex-col items-center justify-center text-center outline-none"
+    style={tileStyle(chosen)}
+  >
+    <FocusRing on={focused} radius={TILE_RADIUS} />
+    {chosen ? (
+      <span
+        data-testid="tv-menu-check"
+        className="absolute flex items-center justify-center rounded-full"
+        style={{ top: -20, right: -12, width: 60, height: 60, background: SCREEN_COLORS.amber400, border: "5px solid #0b1426" }}
+      >
+        <svg viewBox="0 0 24 24" width={32} height={32} {...stroke} style={{ stroke: "#1b1203" }} strokeWidth={3.6} aria-hidden>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+    ) : null}
+    <svg viewBox="0 0 24 24" width={84} height={84} {...stroke} strokeWidth={1.8} aria-hidden>
+      {TV_MENU_TILES[id].icon}
+    </svg>
+    <span className="flex items-center justify-center font-black" style={{ fontSize: 32, lineHeight: 1.1, minHeight: "2.2em" }}>
+      {TV_MENU_TILES[id].name}
+    </span>
+    {id === "auto" ? (
+      <span className="absolute font-bold" style={{ bottom: 10, fontSize: 28, color: "#94a3b8" }}>
+        Rotates
+      </span>
+    ) : null}
+  </button>
+));
+MenuTile.displayName = "MenuTile";
 
 type TvMenuProps = {
   venueName: string;
   view: TvView;
-  focus: number;
+  focusStore: TvMenuFocusStore;
   onSelect: (position: number) => void;
 };
 
-export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
+export const TvMenu = memo(({ venueName, view, focusStore, onSelect }: TvMenuProps) => {
+  const focus = useTvMenuFocus(focusStore);
   const reduceMotion = Boolean(useReducedMotion());
   const slide = { duration: 0.35, ease: SCREEN_EASE };
   return (
@@ -125,39 +192,14 @@ export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
         </div>
         <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 22 }}>
           {TV_VIEWS.map((id, position) => (
-            <button
+            <MenuTile
               key={id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={id === view}
-              data-focused={position === focus}
-              onClick={() => onSelect(position)}
-              className="relative flex min-w-0 flex-col items-center justify-center text-center outline-none"
-              style={tileStyle(id === view, position === focus)}
-            >
-              {id === view ? (
-                <span
-                  data-testid="tv-menu-check"
-                  className="absolute flex items-center justify-center rounded-full"
-                  style={{ top: -20, right: -12, width: 60, height: 60, background: SCREEN_COLORS.amber400, border: "5px solid #0b1426" }}
-                >
-                  <svg viewBox="0 0 24 24" width={32} height={32} {...stroke} style={{ stroke: "#1b1203" }} strokeWidth={3.6} aria-hidden>
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                </span>
-              ) : null}
-              <svg viewBox="0 0 24 24" width={84} height={84} {...stroke} strokeWidth={1.8} aria-hidden>
-                {TV_MENU_TILES[id].icon}
-              </svg>
-              <span className="flex items-center justify-center font-black" style={{ fontSize: 32, lineHeight: 1.1, minHeight: "2.2em" }}>
-                {TV_MENU_TILES[id].name}
-              </span>
-              {id === "auto" ? (
-                <span className="absolute font-bold" style={{ bottom: 10, fontSize: 28, color: "#94a3b8" }}>
-                  Rotates
-                </span>
-              ) : null}
-            </button>
+              id={id}
+              position={position}
+              chosen={id === view}
+              focused={position === focus}
+              onSelect={onSelect}
+            />
           ))}
         </div>
         <div className="flex" style={{ gap: 28 }}>
@@ -166,7 +208,7 @@ export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
             role="menuitem"
             data-focused={focus === TV_MENU_CHANGE_VENUE}
             onClick={() => onSelect(TV_MENU_CHANGE_VENUE)}
-            className="flex items-center justify-center outline-none"
+            className="relative isolate flex items-center justify-center outline-none"
             style={actionStyle(
               720,
               52,
@@ -174,6 +216,7 @@ export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
               focus === TV_MENU_CHANGE_VENUE,
             )}
           >
+            <FocusRing on={focus === TV_MENU_CHANGE_VENUE} radius={ACTION_RADIUS} />
             <svg viewBox="0 0 24 24" width={52} height={52} {...stroke} strokeWidth={2.2} aria-hidden>
               <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
               <circle cx="12" cy="9.5" r="2.5" />
@@ -185,16 +228,18 @@ export const TvMenu = ({ venueName, view, focus, onSelect }: TvMenuProps) => {
             role="menuitem"
             data-focused={focus === TV_MENU_RELOAD}
             onClick={() => onSelect(TV_MENU_RELOAD)}
-            className="flex items-center justify-center outline-none"
+            className="relative isolate flex items-center justify-center outline-none"
             style={actionStyle(300, 38, { border: "4px solid rgba(148,163,184,0.4)", color: "#cbd5e1" }, focus === TV_MENU_RELOAD)}
           >
+            <FocusRing on={focus === TV_MENU_RELOAD} radius={ACTION_RADIUS} />
             Reload
           </button>
         </div>
       </motion.div>
     </TvDesignFrame>
   );
-};
+});
+TvMenu.displayName = "TvMenu";
 
 /** Bottom left, clear of the dots and the corner QR, for 5 s after the display opens (D13, D16). */
 export const TvMenuHint = () => (

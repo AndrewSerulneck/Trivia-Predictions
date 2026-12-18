@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BracketTvScreen } from "@/components/venue-screen/BracketTvScreen";
 import { CatchphraseScreen } from "@/components/venue-screen/CatchphraseScreen";
 import { CategoryBlitzIntermissionScreen } from "@/components/venue-screen/CategoryBlitzIntermissionScreen";
@@ -152,8 +152,9 @@ function ViewportFitCanvas({ children }: { children: ReactNode }) {
   );
 }
 
-// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip.
-function VenueTitle({
+// `compact` (Category Blitz): the board owns the screen, so the header shrinks to a slim strip. Memoized: the 1 s
+// clock re-renders the screen below it, never the header (docs/tv-app-smoothness-plan.md Phase 6).
+const VenueTitle = memo(function VenueTitle({
   state,
   theme,
   compact = false,
@@ -234,7 +235,7 @@ function VenueTitle({
       </div>
     </>
   );
-}
+});
 
 function LiveTriviaPanel({
   state,
@@ -300,6 +301,108 @@ function modeToGameLabel(mode: VenueScreenState["mode"]): GameLabel | null {
   return null;
 }
 
+// The screen's colours. Memoized on what they come from, so memoized children see the same object between polls.
+function useVenueScreenTheme(state: VenueScreenState): VenueScreenTheme {
+  const themeMode: VenueScreenMode =
+    state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode === "waiting" ? state.waiting.game : state.mode;
+  const primary = state.venue.screenBrandPrimary;
+  const secondary = state.venue.screenBrandSecondary;
+  return useMemo(() => getVenueScreenTheme(themeMode, { primary, secondary }), [primary, secondary, themeMode]);
+}
+
+// D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
+// a reveal), on every Catchphrase screen, so a newcomer can join the puzzle in play, and on Category Blitz's breaks
+// between rounds (R2a; never on a round). The round break caps its list at seven rows, the final strip ends above
+// the QR, Catchphrase keeps its bottom-right band empty, and the Category Blitz board shows four rows above it.
+function venueScreenShowsCornerQr(state: VenueScreenState): boolean {
+  return (
+    state.mode === "catchphrase" ||
+    (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
+    (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"))
+  );
+}
+
+type ScreenBodyProps = {
+  state: VenueScreenState;
+  nowMs: number;
+  introPlaying: boolean;
+  previewSlide: VenueScreenPreviewSlide | null;
+  thumbnail: boolean;
+};
+
+// The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state or the 1 s
+// clock changes, never for the TV's menu, its pop-ups, the hint or a poll's loading flags. Every prop is a primitive or
+// the polled state object, so nothing here changes identity on a menu press.
+const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previewSlide, thumbnail }: ScreenBodyProps) {
+  const theme = useVenueScreenTheme(state);
+  const transitionKey = getScreenTransitionKey(state);
+  const showsCornerQr = venueScreenShowsCornerQr(state);
+  // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
+  const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
+  const screenTransform =
+    state.mode === "idle" ||
+    state.mode === "squares" ||
+    state.mode === "bracket" ||
+    state.mode === "live-trivia-pregame" ||
+    state.mode === "waiting"
+      ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
+  return (
+    <>
+      {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered), and off
+          Crowd Sourced, whose crowd is the stage. */}
+      {state.mode === "crowd-sourced" ||
+      introPlaying ||
+      state.mode === "idle" ||
+      state.mode === "live-trivia-pregame" ||
+      state.mode === "waiting" ||
+      showsCornerQr ? null : (
+        <StageTwinkles />
+      )}
+      <div
+        className="flex h-full flex-col will-change-transform"
+        style={{ transform: screenTransform }}
+      >
+        {state.mode !== "idle" && !wholeScreen ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
+        {state.mode === "live-trivia" ||
+        state.mode === "live-trivia-pregame" ||
+        state.mode === "category-blitz" ||
+        state.mode === "waiting" ? (
+          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+            {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} nowMs={nowMs} /> : null}
+            {state.mode === "live-trivia-pregame" ? (
+              <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
+            ) : null}
+            {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
+            {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
+          </ScreenTransition>
+        ) : null}
+        {state.mode === "crowd-sourced" ? (
+          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+            {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
+            <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />
+          </ScreenTransition>
+        ) : null}
+        {state.mode === "catchphrase" ? (
+          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+            <CatchphraseScreen state={state} />
+          </ScreenTransition>
+        ) : null}
+        {state.mode === "squares" ? (
+          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+            <SquaresTvScreen state={state} accent={theme.accent} />
+          </ScreenTransition>
+        ) : null}
+        {state.mode === "bracket" ? (
+          <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
+            <BracketTvScreen state={state} accent={theme.accent} />
+          </ScreenTransition>
+        ) : null}
+        {state.mode === "idle" ? <IdleVenueScreen state={state} nowMs={nowMs} previewSlide={previewSlide} /> : null}
+      </div>
+    </>
+  );
+});
+
 function getRefreshErrorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === "AbortError") {
     return "Refresh timed out. Keeping the last venue screen live.";
@@ -334,7 +437,7 @@ export function VenueScreenClient({
     state,
     nowMs,
     view: tvMenu.view,
-    menuOpen: tvMenu.menu !== null || tvMenu.changeVenueOpen,
+    menuOpen: tvMenu.menuOpen || tvMenu.changeVenueOpen,
     introPlaying,
     controlsRef: popupRef,
   });
@@ -491,33 +594,13 @@ export function VenueScreenClient({
     };
   }, [catchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, tvView, venueId]);
 
-  const themeMode: VenueScreenMode =
-    state.mode === "live-trivia-pregame" ? "live-trivia" : state.mode === "waiting" ? state.waiting.game : state.mode;
-  const theme = getVenueScreenTheme(themeMode, {
-    primary: state.venue.screenBrandPrimary,
-    secondary: state.venue.screenBrandSecondary,
-  });
-  const transitionKey = getScreenTransitionKey(state);
-  // D16: the corner QR is on the round break and final standings (the two Live Trivia screens that aren't a question or
-  // a reveal), on every Catchphrase screen, so a newcomer can join the puzzle in play, and on Category Blitz's breaks
-  // between rounds (R2a; never on a round). The round break caps its list at seven rows, the final strip ends above
-  // the QR, Catchphrase keeps its bottom-right band empty, and the Category Blitz board shows four rows above it.
-  const showsCornerQr =
-    state.mode === "catchphrase" ||
-    (state.mode === "category-blitz" && state.categoryBlitz.phase !== "round") ||
-    (state.mode === "live-trivia" && (state.liveTrivia.phase === "intermission" || state.liveTrivia.phase === "final"));
-  // A Crowd Sourced lobby and round are drawn over the whole TV, without the venue header (TV display plan Phase 4).
-  const wholeScreen = state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" && tvWholeScreen(state.crowdSourced.view);
-  const screenTransform =
-    state.mode === "idle" ||
-    state.mode === "squares" ||
-    state.mode === "bracket" ||
-    state.mode === "live-trivia-pregame" ||
-    state.mode === "waiting"
-      ? getVenueScreenBurnInTransform(nowMs) : "translate3d(0, 0, 0)";
+  const theme = useVenueScreenTheme(state);
+  const showsCornerQr = venueScreenShowsCornerQr(state);
+  // The menu or Change venue covers the screen: the stage drift and the effects canvas hold still under it.
+  const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;
 
   return (
-    <FxProvider armed={!introPlaying}>
+    <FxProvider armed={!introPlaying} paused={coveredByMenu}>
       <ViewportFitCanvas>
         {/* Sizing is relative to the fixed canvas above (h-full/w-full), not the
             raw viewport — ViewportFitCanvas handles fitting the canvas to the
@@ -527,60 +610,16 @@ export function VenueScreenClient({
             AutoScaleToFit needs to see. */}
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
-            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} />
-            {/* The twinkle canvas sits above the stage, so it stays off every screen with the app QR (never covered), and off
-                Crowd Sourced, whose crowd is the stage. */}
-            {state.mode === "crowd-sourced" ||
-            introPlaying ||
-            state.mode === "idle" ||
-            state.mode === "live-trivia-pregame" ||
-            state.mode === "waiting" ||
-            showsCornerQr ? null : (
-              <StageTwinkles />
-            )}
-            <div
-              className="flex h-full flex-col will-change-transform"
-              style={{ transform: screenTransform }}
-            >
-              {state.mode !== "idle" && !wholeScreen ? <VenueTitle state={state} theme={theme} compact={state.mode === "category-blitz"} /> : null}
-              {state.mode === "live-trivia" ||
-              state.mode === "live-trivia-pregame" ||
-              state.mode === "category-blitz" ||
-              state.mode === "waiting" ? (
-                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  {state.mode === "live-trivia" ? <LiveTriviaPanel state={state} nowMs={nowMs} /> : null}
-                  {state.mode === "live-trivia-pregame" ? (
-                    <TvLiveTriviaPregame state={state} nowMs={nowMs} accent={theme.accent} />
-                  ) : null}
-                  {state.mode === "category-blitz" ? <CategoryBlitzPanel state={state} nowMs={nowMs} /> : null}
-                  {state.mode === "waiting" ? <TvGameWaiting state={state} accent={theme.accent} /> : null}
-                </ScreenTransition>
-              ) : null}
-              {state.mode === "crowd-sourced" ? (
-                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  {/* Never on the dashboard's thumbnail (`intro=0`): only a real display makes sound (D10). */}
-                  <CrowdSourcedTvScreen state={state} nowMs={nowMs} sound={!thumbnail && state.venue.screenSound === true} />
-                </ScreenTransition>
-              ) : null}
-              {state.mode === "catchphrase" ? (
-                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  <CatchphraseScreen state={state} />
-                </ScreenTransition>
-              ) : null}
-              {state.mode === "squares" ? (
-                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  <SquaresTvScreen state={state} accent={theme.accent} />
-                </ScreenTransition>
-              ) : null}
-              {state.mode === "bracket" ? (
-                <ScreenTransition transitionKey={transitionKey} className="flex min-h-0 flex-1 flex-col">
-                  <BracketTvScreen state={state} accent={theme.accent} />
-                </ScreenTransition>
-              ) : null}
-              {state.mode === "idle" ? <IdleVenueScreen state={state} nowMs={nowMs} previewSlide={previewSlide} /> : null}
-            </div>
+            <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu} />
+            <ScreenBody
+              state={state}
+              nowMs={nowMs}
+              introPlaying={introPlaying}
+              previewSlide={previewSlide}
+              thumbnail={thumbnail}
+            />
             {showsCornerQr ? <TvAppCorner low /> : null}
-            {tvMenu.showHint && !tvMenu.menu ? <TvMenuHint /> : null}
+            {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
             {/* The hint has the chip's corner for its 5 s. */}
             {tvReminders.chip && !tvMenu.showHint ? (
               <TvReminderChip startsAt={tvReminders.chip.startsAt} nowMs={nowMs} />
@@ -589,11 +628,11 @@ export function VenueScreenClient({
             {state.mode === "live-trivia-pregame" && tvReminders.switchCard?.gameId === state.pregame.gameId ? (
               <TvSwitchCard key={tvReminders.switchCard.gameId} card={tvReminders.switchCard} nowMs={nowMs} />
             ) : null}
-            {tvMenu.menu ? (
+            {tvMenu.menuOpen ? (
               <TvMenu
                 venueName={state.venue.displayName ?? state.venue.name}
                 view={tvMenu.view}
-                focus={tvMenu.menu.focus}
+                focusStore={tvMenu.focusStore}
                 onSelect={tvMenu.select}
               />
             ) : null}
