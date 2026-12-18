@@ -584,13 +584,16 @@ export function VenueScreenClient({
       setIsRefreshing(true);
       const controller = new AbortController();
       activeController = controller;
-      requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
 
       try {
         // A preloaded pick needs no request of its own; a failed preload falls back to one.
-        const early = preloaded ? await preloaded : null;
+        let json = preloaded ? await preloaded : null;
         if (!active) return;
-        const json = early ?? (await requestVenueScreenState(url, controller.signal));
+        if (!json) {
+          // Timed from here, not from the pick: waiting on the preload never shortens this request.
+          requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
+          json = await requestVenueScreenState(url, controller.signal);
+        }
         if (!active) return;
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.
         const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);

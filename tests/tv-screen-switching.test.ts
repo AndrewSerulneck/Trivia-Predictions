@@ -217,6 +217,22 @@ describe("picking", () => {
     expect(views()).toEqual(["category-blitz"]);
   });
 
+  it("a preload that fails late leaves the pick's own request the full 10 s", async () => {
+    reply = () => null;
+    await mount();
+    await focusTile(CATEGORY_BLITZ);
+    await advance(TV_PRELOAD_REST_MS);
+    await advance(5_000);
+    await press("Enter");
+    // The preload hits its own 10 s cap, 5 s after the pick.
+    await advance(5_000);
+    expect(views()).toEqual(["category-blitz", "category-blitz"]);
+    await advance(9_999);
+    expect(requests[1].signal?.aborted).toBe(false);
+    await advance(1);
+    expect(requests[1].signal?.aborted).toBe(true);
+  });
+
   it("a preload older than 3 s isn't used: the pick asks again", async () => {
     reply = (view) => (view === "category-blitz" ? waiting : idle);
     await mount();
