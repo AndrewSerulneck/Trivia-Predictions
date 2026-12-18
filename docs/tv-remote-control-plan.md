@@ -531,3 +531,8 @@ this, but leave them (dropping columns is a separate migration Andrew would have
 - Menu focus lives in `useTvMenu`'s `TvMenuFocusStore`, read only by `TvMenu` (`useTvMenuFocus`); `VenueScreenClient`
   re-renders only when the menu opens or closes, and the game screen (`ScreenBody`, memoized) never for the menu. A
   held arrow moves once per frame at most (docs/tv-app-smoothness-plan.md Phase 6, `tests/tv-menu-smoothness.test.ts`).
+- The menu's focus resting 250 ms on a screen tile preloads that screen with the poll's own request
+  (`venueScreenStateUrl`, `lib/tvScreenPreload.ts`; one answer per screen, kept 3 s; a move aborts it). A pick shows the
+  server's answer (D10) from the preload, or keeps the old screen until its answer comes, and swaps by a 250 ms
+  opacity fade with both screens on show (`ScreenLayer` in `VenueScreenClient`); poll-driven changes keep
+  `ScreenTransition` (docs/tv-app-smoothness-plan.md Phase 7, `tests/tv-screen-switching.test.ts`).

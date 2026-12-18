@@ -40,6 +40,8 @@ import {
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { useTvMenu } from "@/components/venue-screen/useTvMenu";
 import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
+import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload";
+import { requestVenueScreenState, venueScreenStateUrl } from "@/lib/tvScreenPreload";
 import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import { getVenueScreenTheme, type VenueScreenMode, type VenueScreenTheme } from "@/lib/venueScreenBrand";
@@ -403,6 +405,45 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
   );
 });
 
+// What a pick changes on screen: the transition key, plus the slide an idle screen holds. A pick that lands on the same
+// screen (picking Live Trivia while a game is on) updates in place, with no fade and nothing replayed.
+function pickSwapKey(state: VenueScreenState): string {
+  return state.mode === "idle" ? `idle:${state.idle.heldSlide ?? "rotate"}` : getScreenTransitionKey(state);
+}
+
+/** A picked screen's fade (docs/tv-app-smoothness-plan.md Phase 7): opacity only, both screens overlapping. */
+const PICK_FADE_S = 0.25;
+/** Drops the old screen even if the fade's end never arrives (a throttled frame loop). */
+const PICK_FADE_BACKSTOP_MS = 1_000;
+
+// One screen layer. Every screen is drawn in one of these, always, so the screen on show keeps its instance (and its
+// carousel slide, clocks and effects) while a picked one fades in over it. Poll-driven changes happen inside a layer,
+// through `ScreenTransition`, as before.
+function ScreenLayer({
+  phase,
+  onFadedOut,
+  children,
+}: {
+  phase: "in" | "out" | "still";
+  onFadedOut?: () => void;
+  children: ReactNode;
+}) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.div
+      data-testid="tv-screen-layer"
+      data-phase={phase}
+      className="absolute inset-0 flex flex-col"
+      initial={phase === "in" ? { opacity: 0 } : false}
+      animate={{ opacity: phase === "out" ? 0 : 1 }}
+      transition={{ duration: reduceMotion ? 0 : PICK_FADE_S, ease: "linear" }}
+      onAnimationComplete={phase === "out" ? onFadedOut : undefined}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function getRefreshErrorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === "AbortError") {
     return "Refresh timed out. Keeping the last venue screen live.";
@@ -448,6 +489,25 @@ export function VenueScreenClient({
     state: initialState,
     mode: initialState.mode,
   });
+  // The screen the poll asks for, read by the preload: resting on its own tile asks for nothing.
+  const polledView = useRef<TvView>(DEFAULT_TV_VIEW);
+  // The menu's focus resting on a screen tile asks for that screen ahead of the press (Phase 7).
+  const preloader = useTvScreenPreload({
+    enabled: tvMenu.available && poll,
+    focusStore: tvMenu.focusStore,
+    venueId,
+    debugMode,
+    shownViewRef: polledView,
+  });
+  // Screen layers: `gen` is the layer on show; `leaving` the one fading out after a pick.
+  const [layers, setLayers] = useState<{ gen: number; leaving: { gen: number; state: VenueScreenState } | null }>({
+    gen: 0,
+    leaving: null,
+  });
+  const shownState = useRef(initialState);
+  useEffect(() => {
+    shownState.current = state;
+  }, [state]);
   const [error, setError] = useState<string | null>(null);
   const [failureCount, setFailureCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -494,7 +554,7 @@ export function VenueScreenClient({
     let requestTimeoutId: number | null = null;
     let activeController: AbortController | null = null;
     let failures = 0;
-    let load: () => Promise<void>;
+    let load: (preloaded?: Promise<VenueScreenState | null> | null) => Promise<void>;
     // `memory.mode` tracks the mode across polls so a genuine idle → live flip can be detected without ever firing on
     // the very first poll of a fresh mount/reload, even if that reload lands mid-game. Nor on the first answer for a
     // newly picked screen: a menu press is not a game starting.
@@ -503,11 +563,15 @@ export function VenueScreenClient({
     if (picked) {
       tvPerfMark("pick");
       memory.view = tvView ?? DEFAULT_TV_VIEW;
+      polledView.current = memory.view;
       memory.mode = null;
     }
+    const url = venueScreenStateUrl({ venueId, debugMode, view: tvView });
+    // The first answer for a picked screen fades in over the old one; poll answers after it change the screen in place.
+    let pickPending = picked;
 
     const schedule = (delayMs: number) => {
-      timeoutId = window.setTimeout(load, delayMs);
+      timeoutId = window.setTimeout(() => void load(), delayMs);
     };
 
     const handleFailure = (message: string) => {
@@ -516,33 +580,29 @@ export function VenueScreenClient({
       setError(message);
     };
 
-    load = async () => {
+    load = async (preloaded: Promise<VenueScreenState | null> | null = null) => {
       setIsRefreshing(true);
       const controller = new AbortController();
       activeController = controller;
       requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
 
       try {
-        const params = new URLSearchParams({ venueId });
-        if (debugMode) params.set("mode", debugMode);
-        if (tvView) params.set("view", tvView);
-        const response = await fetch(`/api/venue-screen/state?${params.toString()}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        const json = (await response.json()) as VenueScreenState | { ok: false; error?: string };
+        // A preloaded pick needs no request of its own; a failed preload falls back to one.
+        const early = preloaded ? await preloaded : null;
         if (!active) return;
-        if (!json.ok) {
-          throw new Error(json.error ?? "Unable to refresh venue screen.");
-        }
-        if (!response.ok) {
-          throw new Error("Unable to refresh venue screen.");
-        }
+        const json = early ?? (await requestVenueScreenState(url, controller.signal));
+        if (!active) return;
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.
         const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);
         memory.mode = json.mode;
         memory.state = json;
         failures = 0;
+        if (pickPending) {
+          pickPending = false;
+          const before = shownState.current;
+          if (pickSwapKey(before) === pickSwapKey(json)) tvPerfMark("shown");
+          else setLayers((current) => ({ gen: current.gen + 1, leaving: { gen: current.gen, state: before } }));
+        }
         // A Catchphrase reply never takes back a letter a broadcast already showed, nor a Crowd Sourced one a move.
         setState((prev) => mergeCrowdSourcedPoll(prev, mergeVenueScreenPoll(prev, json)));
         setError(null);
@@ -582,8 +642,8 @@ export function VenueScreenClient({
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       void load();
     };
-    // A new pick is asked for at once; otherwise the usual wait.
-    if (picked) void load();
+    // A new pick is shown from its preload, or asked for at once; otherwise the usual wait.
+    if (picked) void load(preloader.take(url));
     else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {
       active = false;
@@ -592,7 +652,18 @@ export function VenueScreenClient({
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [catchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, tvView, venueId]);
+  }, [catchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, preloader, tvView, venueId]);
+
+  const leavingGen = layers.leaving?.gen ?? null;
+  const endPickFade = useCallback(() => {
+    setLayers((current) => (current.leaving ? { ...current, leaving: null } : current));
+    tvPerfMark("shown");
+  }, []);
+  useEffect(() => {
+    if (leavingGen === null) return;
+    const id = window.setTimeout(endPickFade, PICK_FADE_BACKSTOP_MS);
+    return () => window.clearTimeout(id);
+  }, [endPickFade, leavingGen]);
 
   const theme = useVenueScreenTheme(state);
   const showsCornerQr = venueScreenShowsCornerQr(state);
@@ -611,13 +682,21 @@ export function VenueScreenClient({
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu} />
-            <ScreenBody
-              state={state}
-              nowMs={nowMs}
-              introPlaying={introPlaying}
-              previewSlide={previewSlide}
-              thumbnail={thumbnail}
-            />
+            {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
+            {[
+              ...(layers.leaving ? [{ gen: layers.leaving.gen, state: layers.leaving.state, phase: "out" as const }] : []),
+              { gen: layers.gen, state, phase: layers.leaving ? ("in" as const) : ("still" as const) },
+            ].map((layer) => (
+              <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
+                <ScreenBody
+                  state={layer.state}
+                  nowMs={nowMs}
+                  introPlaying={introPlaying}
+                  previewSlide={previewSlide}
+                  thumbnail={thumbnail}
+                />
+              </ScreenLayer>
+            ))}
             {showsCornerQr ? <TvAppCorner low /> : null}
             {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
             {/* The hint has the chip's corner for its 5 s. */}

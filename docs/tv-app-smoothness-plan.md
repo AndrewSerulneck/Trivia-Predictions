@@ -1,11 +1,11 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
-**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4, 5 and 6 done, committed locally on
-`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_6_HANDOFF.md`). Waiting on Andrew: watch the video
+**Status (2026-12-18):** Phase 1 done and shipped (PR #99). Phases 3, 4, 5, 6 and 7 done, committed locally on
+`feat/tv-smoothness`, not pushed (see `docs/TV_APP_SMOOTHNESS_PHASE_7_HANDOFF.md`). Waiting on Andrew: watch the video
 (Phase 3) and the Phase 2 session at the TV, **on the older Fire OS stick only (D10)**. **Store submissions now wait for
 the whole-plan code review (D11):** Fire OS 1.1.1 (vc6) was already submitted 2026-12-18 and stays in review; Vega 1.1.2
 (b4) is built but **held, don't upload it yet**; both go in the Release phase after CR1. **Next an agent can do now:
-Phase 7** (quick screen switching). Andrew's answers recorded (D1–D4, D10, D11).
+Phase 8** (measure load-time jank, then do or skip). Andrew's answers recorded (D1–D4, D10, D11).
 
 Builds on `docs/fire-tv-app-plan.md`, `docs/tv-remote-control-plan.md` and
 `docs/venue-display-hype-and-intro-stinger-plan.md`. Read the **Standing rules** of all three before any phase.
@@ -124,7 +124,7 @@ the video has a sound track, so Phase 2's answer decides how Phase 4 handles sou
 | 4 | Swap the canvas stinger for the video, keeping every fail-open and timing rule; delete the canvas code | Opus 5.5 / high | Shared renderer on every display, standing rules, autoplay edge cases on four browsers. |
 | 5 | Intro only on app open (D4): page side (Reload, venue change) and both shells. **Done.** (Store submissions moved to Release, D11.) | Sonnet 5.5 / medium | Small, well-specified changes in each shell plus scripted store releases with runbooks. |
 | 6 | Remote menu: isolate menu state, memoize the screen, compositor-only focus ring, pause the stage under the menu. **Done 2026-12-18.** | Opus 5.5 / high | Re-render architecture of the shared display client; easy to break polling or takeovers. |
-| 7 | Screen switching: preload the rested tile, fast cross-fade for a picked screen | Opus 5.5 / high | Poll-loop state (`pollMemory`, takeovers, D8 precedence) across several files. |
+| 7 | Screen switching: preload the rested tile, fast cross-fade for a picked screen. **Done 2026-12-18.** | Opus 5.5 / high | Poll-loop state (`pollMemory`, takeovers, D8 precedence) across several files. |
 | 8 | *Conditional:* load-time jank (code-split screens, defer work during the intro). Only if Phase 2 or 4 shows long tasks > 200 ms remaining after the video | Opus 5.5 / high | Bundle and hydration changes to the shared renderer. |
 | CR1 | **Code review of the whole plan** (Phases 1, 3–8, both shells), after Phase 8 (or its skip note); findings become remedial phases CR1.1… (D11) | Opus 5.5 / high | Review of a shared renderer and two shells; it gates the store builds. |
 | CR1.x | Fixes from CR1, one phase per finding group (added by CR1) | Named by CR1 per finding | Set per finding (data or shell fixes on the top model). |
@@ -305,6 +305,19 @@ last frame while paused.
 6. Tests: preload is aborted on move; a pick with a preload swaps without a fetch; takeover still wins.
 
 **Done when:** in throttled desktop Chrome a preloaded pick shows the new screen ≤ 600 ms after Enter.
+
+**Done 2026-12-18 (handoff `docs/TV_APP_SMOOTHNESS_PHASE_7_HANDOFF.md`).** Enter → new screen fully shown, Playwright
+Chromium 1920×1080, CPU ×6, state API mocked at 200 ms, 12 picks each (Auto → Category Blitz → Live Trivia →
+Prizes → Auto, three rounds): **preloaded** median 355 ms, worst 381 (first frame of the new screen median 49 ms), no
+request at the pick; **not preloaded** median 585, worst 595. Old code, same run: 1.16–1.20 s where both screens use
+one `ScreenTransition` (exit, empty stage, enter), ~250 ms hard cut where they don't, and Prizes → Auto stayed on the
+Prizes slide 12–14 s. Departures: (a) closing the menu stops the 250 ms wait but doesn't abort a preload already on its
+way (the pick that closed the menu may want it); only a move aborts. So Back can leave one finished GET unused. (b) The
+short fade applies to every change of the screen the TV asks for: a menu pick, "Show now" on a pop-up, a "Show now"
+ending, and the stored choice restored as the display opens. Server-driven changes keep `ScreenTransition` (Phase 2
+hasn't shown that it stutters). (c) A pick that lands on the same screen (same transition key; idle compares the held
+slide) updates in place, with no fade and nothing replayed. (d) Picking Auto starts the rotation at its first slide
+(a new screen), instead of holding the slide that was up. (e) A failed preload makes the pick ask for itself.
 
 ### Phase 8 — Load-time jank (conditional)
 
