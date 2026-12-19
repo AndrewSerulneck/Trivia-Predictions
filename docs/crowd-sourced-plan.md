@@ -248,6 +248,7 @@ with real people (Phase 12).
 | D122 | The TV plays the crowd's moments as the phones do, but only the people move: no sound, haptics, or phone screen cues. Each is claimed through the display's effects gate (`cs:<gameId>:<moment>`), so a poll or a reload never replays it, and none plays while the display's effects tier is off. The crowd engine is the game's board, not an effect, so it is the one canvas besides `FxCanvas`; it is loaded by the TV only when a game is on (`next/dynamic`). The stage twinkles stay off this mode. The win confetti is the display's own `shower` | Phase 15 |
 | D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
 | D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
+| D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
 
 ## 3. Phases
 
@@ -309,9 +310,8 @@ of S5 because collecting needs it live. Phases 4, 10, 13, 14 and S1 have migrati
 ## 4. Originality rules (apply to every phase)
 
 Mechanics are free to use; expression is not. These are tripwired by `tests/crowd-sourced-originality-contract.test.ts`
-(Phase 3 creates it for code and copy; each phase extends it). The word list itself lives in
-`lib/crowdSourced/content/questionRules.ts` (`ORIGINALITY_BANNED`, since the question admin plan's Phase 3), so the sheet and
-the survey's question admin refuse a question that uses one.
+(Phase 3 creates it for code and copy; each phase extends it). The word list lives in
+that test and covers the game's own code and copy only: a survey question or topic may use any words (D125).
 
 **Never use, in copy, code comments a player could see, art, sound, store text or ads:** "Family Feud", "Feud",
 "Survey says", "Fast Money", "Face-Off", "strike(s)", "steal", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
@@ -1367,7 +1367,7 @@ own accounts; agents never post for him. Every post says honestly that it's for 
 2. When he says he's done, an agent (Sonnet 5.5 / low) on `feat/crowd-sourced`: checks the sheet still reads
    (`npm run crowd-sourced:build`, `npx vitest run tests/crowd-sourced-*`); lists what changed against the last commit
    (reworded, added, deleted ids) for Andrew to glance at; flags duplicates and near-duplicates, questions over 120
-   characters, words the originality test bans (§4), and a spicy question not marked spicy; reports each tranche's size,
+   characters, and a spicy question not marked spicy; reports each tranche's size,
    spicy share and topics (tranche 1 must still have at least 45, about 30% spicy; say if his edits broke that and
    suggest swaps, never make them unasked); rewrites `docs/crowd-sourced-questions.md` by tranche, then topic; runs `npm run crowd-sourced:survey-questions` if S1 has added it (retired by D110, 2026-12-11); commits.
 3. **Done when** Andrew says the questions are final. Later edits still work (D95), one batch at a time.

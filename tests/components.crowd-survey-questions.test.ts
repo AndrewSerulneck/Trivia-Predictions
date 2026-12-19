@@ -104,11 +104,11 @@ describe("the survey's questions in the admin", () => {
   });
 
   it("keeps the form open with the reason when a save is refused", async () => {
-    refusal = { error: "Check the question.", problems: ["question uses another show's words"] };
+    refusal = { error: "Check the question.", problems: ["question is over 120 characters"] };
     await mount();
     await press(button("Edit"));
     await press(button("Save"));
-    expect(screen.getByRole("alert").textContent).toBe("Question uses another show's words.");
+    expect(screen.getByRole("alert").textContent).toBe("Question is over 120 characters.");
     expect(screen.getByRole("form", { name: "Edit cs-101" })).toBeTruthy();
   });
 

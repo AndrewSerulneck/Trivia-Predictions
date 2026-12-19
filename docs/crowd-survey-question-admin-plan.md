@@ -9,6 +9,7 @@ Survey. **Phase 5 done** ([handoff](crowd-survey-question-admin-plan_PHASE_5_HAN
 one. Migration `20261212145846_crowd_survey_meta_where.sql` (`where only_row`) applied to production 2026-12-12 and
 checked read-only; committed on `feat/admin-grading-gate`, ships with admin-simplification Batch D. Guard:
 `tests/migration-update-where-contract.test.ts` (every later migration's UPDATE/DELETE has a WHERE).
+**Change (2026-12-19):** the "another show's words" check is gone; a question or topic may use any words (parent D125).
 Parent feature: `docs/crowd-sourced-plan.md` (§13 Survey website). Read its **Standing rules** before any phase; this plan
 changes two of them (Phase 2, Phase 5).
 
