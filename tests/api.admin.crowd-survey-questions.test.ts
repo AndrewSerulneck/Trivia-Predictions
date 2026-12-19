@@ -162,7 +162,6 @@ describe("add", () => {
     const cases: [Body, string][] = [
       [{ question: " " }, "question is empty"],
       [{ question: "x".repeat(121) }, "question is over 120 characters"],
-      [{ question: "What gets the biggest buzzer at a game show?" }, "question uses another show's words"],
       [{ topic: "" }, "topic is empty"],
       [{ topic: "t".repeat(41) }, "topic is over 40 characters"],
       [{ style: "mild" }, 'style "mild" must be standard or spicy'],

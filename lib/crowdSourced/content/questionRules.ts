@@ -19,24 +19,14 @@ export const QUESTION_RULES = {
   similarShown: 3,
 } as const;
 
-/**
- * Another show's words (docs/crowd-sourced-plan.md §4): mechanics are free to use, its expression isn't. The only list;
- * tests/crowd-sourced-originality-contract.test.ts scans the code with it and leaves this one file out.
- */
-export const ORIGINALITY_BANNED: readonly RegExp[] = [
-  /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /\bsteal(s|ing)?\b/i, /good answer/i,
-  /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i,
-];
-
 export const isStyle = (value: unknown): value is BoardStyle => value === "standard" || value === "spicy";
 
 export const isTranche = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;
 
-/** What is wrong with a question's text, or null. Callers trim first. */
+/** What is wrong with a question's text, or null. Callers trim first. Any words are allowed (D125). */
 export const questionTextProblem = (question: string): string | null => {
   if (!question) return "question is empty";
   if (question.length > QUESTION_RULES.questionMax) return `question is over ${QUESTION_RULES.questionMax} characters`;
-  if (ORIGINALITY_BANNED.some((banned) => banned.test(question))) return "question uses another show's words";
   return null;
 };
 
@@ -44,7 +34,6 @@ export const questionTextProblem = (question: string): string | null => {
 export const topicProblem = (topic: string): string | null => {
   if (!topic) return "topic is empty";
   if (topic.length > QUESTION_RULES.topicMax) return `topic is over ${QUESTION_RULES.topicMax} characters`;
-  if (ORIGINALITY_BANNED.some((banned) => banned.test(topic))) return "topic uses another show's words";
   return null;
 };
 
