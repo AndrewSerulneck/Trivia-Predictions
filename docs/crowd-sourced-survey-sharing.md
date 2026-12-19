@@ -15,6 +15,18 @@ don't swap links between channels. Don't ask anyone to give particular answers.
 | Local subreddits | **Check each one** | Many ban surveys |
 | r/AskReddit, bar and bartender subreddits | **No** | Decided in planning (surveys or promotion not wanted); not rechecked |
 
+**Added 2026-12-19** (web search only; none of these sites' live rules were opened):
+
+| Place | Verdict | Why |
+|---|---|---|
+| r/SampleSize | **Check, then post** | Copies of the rules now say a post needs a flair as well as a clear title; a "Marketing" category shows up in listings |
+| Nextdoor | **Business Page only** | [Promotion from a personal account is restricted](https://blog.nextdoor.com/self-promotion-update). Business Posts are free and reach nearby neighbors; nothing found on surveys |
+| BoardGameGeek, Board Game Design forum | **Ask a moderator** | Has design forums; no survey rule found |
+| r/tabletopgamedesign | **No** | A copy of its guidelines says not to use it to promote your game |
+| Facebook groups: trivia nights, your town, bar staff | **Ask the admin** | Best fit for the video; every group has its own rules |
+| Boosted Reel (paid) | **Small test first** | Adults 21+ near partner bars. Cost per answer unknown until tested |
+| Paid panels | **Not yet** | [Pollfish](https://www.pollfish.com/lp/survey-monkey-audience-alternative/) advertises from $0.95 a response. Not checked: whether it can send people to our own page |
+
 Before any Reddit post: read the sidebar rules and pinned posts, including any karma or account-age minimum. If unsure,
 message the moderators (note at the end).
 
@@ -89,6 +101,24 @@ Pinned post:
 
 > We're building our next game and need your answers. Type the first thing that pops into your head: no sign-up, 18+.
 > https://hightopchallenge.com/ask?s=social
+
+**The video** ([script](crowd-sourced-survey-video-script.md)). Caption:
+
+> What's the worst pizza topping? 🍕
+> We're building a new game and need your answers. Answer as many as you like, then send it to your friends.
+> A like or comment helps too. We'd really appreciate it! 18+
+
+The video says "click the link in the description", so every caption ends with the link. Instagram and TikTok don't make
+it tappable, so it goes in the bio too:
+
+| App | Last line | Also |
+|---|---|---|
+| Instagram | `hightopchallenge.com/ask (link in bio too)` | Bio link: `https://hightopchallenge.com/ask?s=video-ig`. Share the Reel to your Story with a link sticker |
+| TikTok | `hightopchallenge.com/ask (link in bio too)` | Bio link: `https://hightopchallenge.com/ask?s=video-tiktok`. Personal accounts reportedly need 1,000 followers for one |
+| Facebook | `https://hightopchallenge.com/ask?s=video-fb` | Share it to groups from here |
+| YouTube Shorts | `hightopchallenge.com/ask` | Channel link: `https://hightopchallenge.com/ask?s=video-yt` |
+
+Reply to comments with "Got more opinions? We need them." and the address.
 
 ## 7. Partner bars
 
