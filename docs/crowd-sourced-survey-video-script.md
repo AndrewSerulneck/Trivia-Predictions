@@ -1,6 +1,6 @@
 # Survey video: script and build brief
 
-**Status (2026-12-19): version 5, Andrew's wording and his first review. One video for every app. Built as v2, waiting for Andrew's review.**
+**Status (2026-12-19): version 6, Andrew's wording and two reviews. One video for every app. Built as v3, waiting for Andrew's review.**
 **Files:** `~/Documents/Hightop Challenge Advertising/Crowd Survey/` (9x16 and 4x5). **Source:** `ask.html` on the advertising drive.
 **Build with:** Opus 5.5 / medium. One canvas animation, but the hand and the timing decide whether people share it.
 
@@ -14,12 +14,12 @@ Scene changes land on half seconds where they can, so a 120 BPM track fits. **Bo
 
 | # | Time | On screen | Animation |
 |---|---|---|---|
-| 1 | 0.0–2.7 | **Hey!** then **Hey, you!** (1.5) | Frame 0 already shows the fist and "Hey!" (it's also the thumbnail). Three knocks at 0.37, 0.82, 1.27: each flattens the knuckles on the glass, shakes the frame and sends out a ring. |
-| 2 | 2.7–5.0 | **Yeah, YOU.** | The fist opens into a pointing finger, winds back and lunges until the fingertip squashes on the glass (3.05). It pulls back, jabs at you, and leaves a fingerprint. |
+| 1 | 0.0–2.5 | **Hey!** then **Hey, you!** (1.5) | Frame 0 already shows the closed hand and "Hey!" (it's also the thumbnail). Light knuckle taps on glass, from the wrist: tap-tap-tap (0.35, 0.55, 0.75), then tap-tap (1.8, 2.0). Each gives a small glint and a thin ring. A clink, not a thump: no screen shake. |
+| 2 | 2.5–5.0 | **Yeah, YOU.** | The hand opens into a pointing finger, drifts in and touches the glass once, gently (3.1). It eases back, nods at you, and leaves a faint fingerprint. |
 | 3 | 5.0–9.5 | **Quick question.** (two seconds on its own) then (7.2) **What's the worst pizza topping?** | The crowd rises along the bottom. The hand swipes "Quick question." away and slaps a plain cheese pizza onto the glass. The question stays alone for two seconds before anyone answers. |
 | 4 | 9.5–13.5 | The question stays. Bubbles: **Anchovies.** · **Mushrooms.** · **Onions.** · **Pineapple.** · **Pepperoni.** | Five people jump up in lime, one every 0.8 s, each with a bubble, and their topping plops onto the pizza. Pineapple: half the crowd cheers, half throws up its arms in horror. Pepperoni: everyone turns and stares at that person. |
 | 5 | 13.5–20.0 | **Did you think of an answer?** then (16.0) **Good!** then (17.0) **Then you can help us build our next game.** | Everything dims except a spotlight that swings off the crowd and onto the viewer. 16.0: a thumbs-up. 17.0: the lights snap back and the crowd cheers. |
-| 6 | 20.0–26.0 | Logo. **We're Hightop Challenge. We make games for bars.** then (22.9) the App Store badge, the Google Play badge and an **Also on Amazon Fire TV** plate, with the trademark lines | The hand slaps the logo onto the glass like a sticker. The badges appear on one frame and never move. |
+| 6 | 20.0–26.0 | Logo. **We're Hightop Challenge. We make games for bars.** then the App Store badge, the Google Play badge and an **Also on Amazon Fire TV** plate, with the trademark lines | The hand slaps the logo onto the glass like a sticker. Three blank black plates fall in (landing at 22.4, 22.57, 22.72) and bounce. Once they are still, the badges light up on them one by one (22.95–23.5). At 25.5 they go blank again and drop away. |
 | 7 | 26.0–33.0 | **The next game we're working on:** then (28.2) **A team game where you guess the most popular answers to questions we ask people like you.** | The crowd splits into two teams, sky blue and orange, who lean in and whisper. "most popular answers" is in lime. |
 | 8 | 33.0–37.5 | **To build this game, we need people to fill out our survey.** then (36.0) **A LOT of people.** | One small person alone in a spotlight, waving. On 36.0 the camera yanks back: the crowd fills the whole screen. **Andrew: perfect, don't change it.** It is the same, frame for frame, as v1. |
 | 9 | 37.5–44.5 | **Just click the link in the description, or head to** (39.7) **hightopchallenge.com/ask** (41.0) **and answer our survey questions.** · small: **18+** | The hand points down, towards the description. The address drops in on its own line, in lime; the hand taps it twice and the crowd cheers. |
@@ -40,6 +40,8 @@ Same video, only scenes 3 and 4 change.
 - **Andrew's review of v1 (2026-12-19), all in v2:** a real-looking pointing hand (now a 3D model with cartoon shading),
   store logos, a slower pace (40 s became 60 s), more time on "Quick question.", new wording for scene 7 (he left the
   ending blank; "ask people like you" is ours), and scene 8 left alone.
+- **Andrew's review of v2 (2026-12-19), in v3:** the opening is light tapping on glass, to match "clink" sound effects, and
+  the pointing is gentle too; the store badges no longer pop in from nowhere.
 - **The question comes before who we are.** A company introduction in the first seconds is where people scroll away.
 - **One video for every app (Andrew, 2026-12-19).** "The link in the description" everywhere. Instagram and TikTok don't
   make links in a description tappable, so the address is on screen and the link is in our bio too.
@@ -61,11 +63,12 @@ Same video, only scenes 3 and 4 change.
   (Meta's guidance: 14% top, 35% bottom, 6% sides). Crowd and hand may go anywhere. In 4:5, keep a 65 px margin.
 - **Address:** one line, at least 70 px, lime on wine, still for at least 2 s. It can't be tapped inside the video: the
   link goes in the description and the bio, plus a Story sticker or ad button (see Captions).
-- **Store badges:** the official Apple and Google art, App Store first, same height, unaltered, on one frame and never
-  moving, with the trademark lines. **No Amazon logo:** [Amazon's rules](https://developer.amazon.com/support/legal/tuabg)
+- **Store badges:** the official Apple and Google art, App Store first, same height, unaltered and never moving,
+  with the trademark lines. [Apple](https://developer.apple.com/app-store/marketing/guidelines/): "Don't modify, angle, or
+  animate the App Store badge." So only our own blank plates fall and bounce; the art shows while its plate is still. **No Amazon logo:** [Amazon's rules](https://developer.amazon.com/support/legal/tuabg)
   allow its badges and logos only on our own website, not on Facebook or any other site. Our own plate says "Amazon Fire
   TV" in words instead.
-- **Hand:** one original cartoon hand, cream with a dark outline, no skin tone, no sleeve. Poses: knock, point, swipe,
+- **Hand:** one original cartoon hand, cream with a dark outline, no skin tone, no sleeve. Poses: tap, point, swipe,
   slap, tap, thumbs-up. It is the star: give it squash, stretch and overshoot.
 - **No flashing** faster than three times a second.
 
@@ -81,7 +84,7 @@ Same video, only scenes 3 and 4 change.
 | Frame-by-frame rendering, then MP4 | pattern: `scripts/render-stinger-video.mjs` and `scripts/encode-stinger-video.swift` |
 
 Draw every frame as a function of time, at 60 fps. Encode H.264 **without frame reordering**, or CapCut imports it as a
-still. Save to `~/Documents/Hightop Challenge Advertising/Crowd Survey/` as `Crowd Survey 9x16 v2.mp4` and so on; a
+still. Save to `~/Documents/Hightop Challenge Advertising/Crowd Survey/` as `Crowd Survey 9x16 v3.mp4` and so on; a
 changed clip gets a new name, because CapCut caches by name. Don't post it: Andrew adds the music and posts.
 
 **Check before handing over:** stills at 0.0, 3.4, 6.5, 9.0, 12.6, 15.0, 19.0, 24.0, 27.0, 31.0, 35.0, 37.0, 43.0, 46.0, 50.0, 53.0, 56.0, 58.5 and 59.8 s with the safe area
