@@ -188,7 +188,7 @@ describe("getting in", () => {
     expect(button("bigmike starts the game").disabled).toBe(true);
   });
 
-  it("starts a new game on the side tapped, showing its QR and never its code", async () => {
+  it("starts a new game on the side tapped; its QR is for friends, waits for a tap, and never shows the code", async () => {
     const { api } = server(null);
     await show(api);
     await tap("Start a game");
@@ -196,8 +196,11 @@ describe("getting in", () => {
     await tap(/^Regulars:/);
     expect(api.create).toHaveBeenCalledWith("regulars");
     expect(heading()).toBe("1 on 0");
+    // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan (D136).
+    expect(screen.queryByTitle("QR code to join")).toBeNull();
+    await tap("QR for friends");
     expect(screen.getByTitle("QR code to join")).toBeTruthy();
-    expect(document.body.textContent).toContain("Scan to join");
+    expect(document.body.textContent).not.toContain("Scan to join");
     expect(document.body.innerHTML).not.toMatch(/KRVT|K R V T/);
     expect(button("Both teams need a player").disabled).toBe(true);
   });
@@ -236,7 +239,7 @@ describe("getting in", () => {
     const { api } = server(lobbyOf(["s2", "regulars"], ["me", "walk_ins"]), true);
     await show(api);
     expect(screen.queryByTitle("QR code to join")).toBeNull();
-    await tap("Show QR");
+    await tap("QR for friends");
     expect(screen.getByTitle("QR code to join")).toBeTruthy();
     await tap("Hide QR");
     expect(screen.queryByTitle("QR code to join")).toBeNull();

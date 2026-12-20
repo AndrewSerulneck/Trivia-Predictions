@@ -109,7 +109,7 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
           setArmed(null);
           void send({ type: "switch_team", team });
         }}
-        header={<LobbyQr code={game.code} alone={game.view.seats.length === 1} />}
+        header={<LobbyQr code={game.code} />}
         footer={
           <>
             {game.me?.isHost ? (
