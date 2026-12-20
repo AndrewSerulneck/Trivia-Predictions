@@ -108,8 +108,8 @@ Pinned post:
 > We're building a new game and need your answers. Answer as many as you like, then send it to your friends.
 > A like or comment helps too. We'd really appreciate it! 18+
 
-The video says "click the link in the description", so every caption ends with the link. Instagram and TikTok don't make
-it tappable, so it goes in the bio too:
+The video says "click the link in the caption", so every caption ends with the link. Instagram and TikTok don't normally
+make it tappable, so it goes in the bio too:
 
 | App | Last line | Also |
 |---|---|---|
