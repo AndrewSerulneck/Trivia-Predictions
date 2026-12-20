@@ -132,7 +132,7 @@ describe("Venue-list leak guard (Phase 2C)", () => {
     const builder = sourceBetween(
       joinFlowSource,
       "const buildVenueListAfterAuth = useCallback(async () => {",
-      "}, [beginVenueListBuild, commitVenueList]);"
+      "}, [beginVenueListBuild, commitVenueList, listJoinVenues]);"
     );
     const begin = builder.indexOf("const generation = beginVenueListBuild();");
     expect(begin).toBeGreaterThanOrEqual(0);
@@ -146,12 +146,19 @@ describe("Venue-list leak guard (Phase 2C)", () => {
     const retry = sourceBetween(
       joinFlowSource,
       "const handleGrantLocation = useCallback(async (intent",
-      "}, [venue, beginVenueListBuild, commitVenueList]);"
+      "}, [venue, beginVenueListBuild, commitVenueList, listJoinVenues]);"
     );
     const begin = retry.indexOf('const listGeneration = intent === "venue-list" ? beginVenueListBuild() : null;');
     expect(begin).toBeGreaterThanOrEqual(0);
     expect(begin).toBeLessThan(retry.indexOf("await "));
     expect(retry).toContain("if (isStaleListRetry()) return;");
+  });
+
+  it("builds every list from the linked-bar list, still through the geofence filter", () => {
+    expect(joinFlowSource).toContain("withLinkedVenue(await listVenues(), venueParam, getVenueById)");
+    expect(joinFlowSource.match(/const venues = await listJoinVenues\(\);/g) ?? []).toHaveLength(2);
+    expect(joinFlowSource).not.toContain("const venues = await listVenues();");
+    expect(joinFlowSource.match(/const nearbyVenues = filterVenuesInRange\(venues, coords\);/g) ?? []).toHaveLength(2);
   });
 
   it("never fills the list from the direct-venue-link load path", () => {

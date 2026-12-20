@@ -55,6 +55,20 @@ export const filterVenuesInRange = (venues: Venue[], coords: GeofenceCoordinates
     .sort((a, b) => a.distance - b.distance)
     .map((item) => item.venue);
 
+// The bars a sign-in's list is built from: the public list, plus the bar its link names (`/?v=`) when the
+// public list leaves it out because it is hidden. Hiding is soft (docs/lapsed-venue-rehide-plan.md): a direct
+// link still works. This only adds a candidate: the caller still applies filterVenuesInRange, and
+// /api/join/profile still decides. `loadVenue` runs only for a linked bar the list doesn't hold.
+export const withLinkedVenue = async (
+  venues: Venue[],
+  linkedVenueId: string,
+  loadVenue: (venueId: string) => Promise<Venue | null>
+): Promise<Venue[]> => {
+  if (!linkedVenueId || venues.some((item) => item.id === linkedVenueId)) return venues;
+  const linked = await loadVenue(linkedVenueId);
+  return linked ? [...venues, linked] : venues;
+};
+
 // A venue QR scanned on the signed-in venue list (docs/native-app-review-fixes-plan.md R2).
 // A QR proves nothing about where the player is, so the geofence rule is unchanged: the scan
 // selects a venue only when it is in the list this sign-in already built (a God Mode list holds

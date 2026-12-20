@@ -64,6 +64,7 @@ import {
   decideScannedVenue,
   emptyJoinVenueList,
   filterVenuesInRange,
+  withLinkedVenue,
   INITIAL_JOIN_VENUE_LIST,
   scannedVenueMessage,
   visibleJoinVenueList,
@@ -1234,6 +1235,12 @@ export function JoinFlow({
     [godMode]
   );
 
+  // Every list build reads its bars here, so a link to a hidden bar shows it (in range, or God Mode).
+  const listJoinVenues = useCallback(
+    async () => withLinkedVenue(await listVenues(), venueParam, getVenueById),
+    [venueParam]
+  );
+
   // Auth-first venue-list construction. Runs AFTER authentication succeeds (every
   // auth path calls saveGodMode(account.godMode) before transitioning to the list),
   // so getGodMode() is authoritative here — there is no pre-auth god-mode read and
@@ -1249,7 +1256,7 @@ export function JoinFlow({
     setLocationLoading(true);
     setLocationFailureReason(null);
     try {
-      const venues = await listVenues();
+      const venues = await listJoinVenues();
       if (!isCurrentBuild()) return;
       if (isGod) {
         commitVenueList(generation, venues);
@@ -1299,7 +1306,7 @@ export function JoinFlow({
     } finally {
       if (isCurrentBuild()) setLocationLoading(false);
     }
-  }, [beginVenueListBuild, commitVenueList]);
+  }, [beginVenueListBuild, commitVenueList, listJoinVenues]);
 
   // Trigger the builder the moment any path shows the venue list. The ref guard keeps
   // it to once per authenticated session (no rebuild on re-render or back-nav).
@@ -1413,7 +1420,7 @@ export function JoinFlow({
       // No venueParam: re-fetch venues and filter by proximity (venueList may already
       // be empty from the prior denied attempt, so it can't be trusted here).
       if (coords) {
-        const venues = await listVenues();
+        const venues = await listJoinVenues();
         if (isStaleListRetry()) return;
         const nearbyVenues = filterVenuesInRange(venues, coords);
         if (listGeneration !== null) commitVenueList(listGeneration, nearbyVenues);
@@ -1445,7 +1452,7 @@ export function JoinFlow({
     } finally {
       handleGrantLocationPendingRef.current = false;
     }
-  }, [venue, beginVenueListBuild, commitVenueList]);
+  }, [venue, beginVenueListBuild, commitVenueList, listJoinVenues]);
 
   const navigateToResolvedVenue = useCallback(
     async (selectedVenue: Venue, user: User, options?: { viewOnly?: boolean; automatic?: boolean }) => {
