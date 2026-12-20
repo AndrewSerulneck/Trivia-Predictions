@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
-import { LobbyCode } from "@/components/crowd-sourced/LobbyCode";
+import { LobbyQr } from "@/components/crowd-sourced/LobbyQr";
 import { Notice, PrimaryButton, Switch } from "@/components/crowd-sourced/Screen";
 import { useCrowdSourcedGame, type CrowdSourcedGameInput } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import type { LobbyAction } from "@/lib/crowdSourced/client";
@@ -109,7 +109,7 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
           setArmed(null);
           void send({ type: "switch_team", team });
         }}
-        header={<LobbyCode code={game.code} />}
+        header={<LobbyQr code={game.code} />}
         footer={
           <>
             {game.me?.isHost ? (

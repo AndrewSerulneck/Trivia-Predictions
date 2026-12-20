@@ -188,7 +188,7 @@ describe("getting in", () => {
     expect(button("bigmike starts the game").disabled).toBe(true);
   });
 
-  it("starts a new game on the side tapped, showing its code; the QR is for friends and waits for a tap", async () => {
+  it("starts a new game on the side tapped; the QR is for friends and waits for a tap, and no code is shown", async () => {
     const { api } = server(null);
     await show(api);
     await tap("Start a game");
@@ -196,7 +196,7 @@ describe("getting in", () => {
     await tap(/^Regulars:/);
     expect(api.create).toHaveBeenCalledWith("regulars");
     expect(heading()).toBe("1 on 0");
-    expect(screen.getAllByLabelText("Code K R V T").length).toBeGreaterThan(0);
+    expect(screen.queryByText("KRVT")).toBeNull();
     // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan.
     expect(screen.queryByTitle("QR code to join")).toBeNull();
     await tap("QR for friends");
@@ -226,29 +226,20 @@ describe("getting in", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("takes a typed code, keeping only letters a code can hold", async () => {
+  it("has no way to type a code: friends tap the open game or scan (D127); the scanner is the app's only", async () => {
     const { api } = server(null);
     await show(api);
-    await tap(/Have a code/);
-    const input = screen.getByLabelText("Enter the code") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "k a1r-v" } });
-    expect(input.value).toBe("KRV");
-    expect(button("Join").disabled).toBe(true);
-    fireEvent.change(input, { target: { value: "krvt" } });
-    await tap("Join");
-    await tap(/^Walk-Ins:/);
-    expect(api.join).toHaveBeenCalledWith("KRVT", "walk_ins");
-    // Only in the app.
+    expect(screen.queryByText(/Have a code/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Scan QR code" })).toBeNull();
   });
 
-  it("says so when there's no game with that code", async () => {
+  it("says so when a scanned game is gone", async () => {
     const { api } = server(null);
     api.join.mockResolvedValueOnce(refuse("no_game") as never);
     await show(api, "bbbb");
     expect(heading()).toBe("Pick your side");
     await tap(/^Walk-Ins:/);
-    expect(screen.getByRole("status").textContent).toBe("No game with that code.");
+    expect(screen.getByRole("status").textContent).toBe("Game not found.");
   });
 
   it("a scanned link goes to picking a side, and is used only once", async () => {

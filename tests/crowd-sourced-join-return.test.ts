@@ -240,8 +240,8 @@ describe("the TV's QRs name the bar", () => {
     expect(page).not.toMatch(/window\.location\.assign/);
   });
 
-  it("the app's own scanner on the code screen hops the same way", () => {
-    const screen = read("components/crowd-sourced/CodeScreen.tsx");
+  it("the app's own scanner on the start screen hops the same way", () => {
+    const screen = read("components/crowd-sourced/ScanLobbyRow.tsx");
     expect(screen).toMatch(/crowdSourcedVenueHop\(\{ currentVenueId: getVenueId\(\), v: outcome\.venueId, code: outcome\.code \}\)/);
   });
 });

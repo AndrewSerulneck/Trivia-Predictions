@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
+import { ScanLobbyRow } from "@/components/crowd-sourced/ScanLobbyRow";
 import { Notice, PrimaryButton, Screen } from "@/components/crowd-sourced/Screen";
 import type { LobbiesPayload } from "@/lib/crowdSourced/live";
 import { matchup, openGameName, pickSides } from "@/lib/crowdSourced/lobby";
@@ -16,7 +17,7 @@ export const StartScreen = ({
   offer,
   onStart,
   onOpen,
-  onCode,
+  onScanned,
 }: {
   lobbies: LobbiesPayload["lobbies"];
   notice: string | null;
@@ -24,7 +25,8 @@ export const StartScreen = ({
   offer?: ReactNode;
   onStart: () => void;
   onOpen: (code: string) => void;
-  onCode: () => void;
+  /** A lobby QR read by the app's scanner. */
+  onScanned: (code: string) => void;
 }) => (
   <Screen>
     <CrowdStage className="h-[34dvh] shrink-0" />
@@ -44,12 +46,7 @@ export const StartScreen = ({
           </button>
         </li>
       ))}
-      <li>
-        <button type="button" onClick={onCode} className={ROW}>
-          <span className="text-[18px] font-black">Have a code?</span>
-          <span className={`shrink-0 text-[17px] font-black ${THEME.accent}`}>Enter it</span>
-        </button>
-      </li>
+      <ScanLobbyRow className={ROW} onCode={onScanned} />
     </ul>
   </Screen>
 );

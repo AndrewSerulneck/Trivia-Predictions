@@ -144,7 +144,7 @@ describe("two phones in a lobby", () => {
     expect(body(await elsewhere.lobbies()).lobbies).toEqual([]);
     const refused = await elsewhere.join(table.code, "walk_ins");
     expect(refused).toMatchObject({ ok: false, status: 404, code: "no_game" });
-    expect(lobbyMessage("no_game")).toBe("No game with that code.");
+    expect(lobbyMessage("no_game")).toBe("Game not found.");
     expect(refused.ok ? "" : refused.game).toBeUndefined();
   });
 

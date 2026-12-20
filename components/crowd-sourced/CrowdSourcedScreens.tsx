@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { CodeScreen } from "@/components/crowd-sourced/CodeScreen";
 import { GameRoom } from "@/components/crowd-sourced/GameRoom";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
 import { Notice, Screen } from "@/components/crowd-sourced/Screen";
@@ -20,12 +19,11 @@ import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
 type Where =
   | { name: "loading" }
   | { name: "start" }
-  | { name: "code" }
   /** Picking a side. With no code, the pick opens a new game. */
   | { name: "pick"; code: string | null }
   | { name: "game"; game: GamePayload };
 
-/** Which screen a player is on: the open games, a code, picking a side, or their game. */
+/** Which screen a player is on: the open games, picking a side, or their game. */
 export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSourcedApi; initialCode: string | null; offer?: ReactNode }) => {
   const [where, setWhere] = useState<Where>({ name: "loading" });
   const [notice, setNotice] = useState<string | null>(null);
@@ -154,12 +152,10 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
           offer={offer}
           onStart={() => go({ name: "pick", code: null })}
           onOpen={(code) => go({ name: "pick", code })}
-          onCode={() => go({ name: "code" })}
+          onScanned={(code) => go({ name: "pick", code })}
         />
       );
     }
-    case "code":
-      return <CodeScreen onBack={backToStart} onCode={(code) => go({ name: "pick", code })} />;
     case "pick": {
       const lobby = open.lobbies.find((l) => l.code === where.code);
       return (

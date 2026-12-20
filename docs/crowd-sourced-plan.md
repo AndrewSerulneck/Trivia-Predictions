@@ -249,7 +249,8 @@ with real people (Phase 12).
 | D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
 | D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
 | D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
-| D126 | The phone lobby never shows the join QR unasked. It opens on "Friends join with ABCD" and a "QR for friends" button (`LobbyCode.tsx`); the old automatic QR for a host alone in a lobby read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 |
+| D126 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button (`LobbyQr.tsx`; the code beside it went in D127); the old automatic QR for a host alone in a lobby read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 |
+| D127 | No join code on any screen: "Have a code?" and the code entry screen are gone, and neither the phone lobby nor the TV lobby shows the code. Friends tap the game in "Open games here" or scan its QR, which still carries the code in its link (`lobbyJoinUrl`). The app's scanner moved to a "Scan QR code" row on the start screen (`ScanLobbyRow.tsx`). The phone lobby is now one "QR for friends" button (`LobbyQr.tsx`, was `LobbyCode.tsx`). Codes still exist on the server | Andrew, 2026-12-20: "There's never a reason to use it" |
 
 ## 3. Phases
 
