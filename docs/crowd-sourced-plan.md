@@ -339,7 +339,7 @@ music or logo shape. No comparison to the show in marketing.
 | Revealed answer | It **joins the stage** | That share of the crowd runs into a spotlight and forms a group |
 | Wrong answer | A **miss** | The crowd shrugs and one of three spotlights goes dark |
 | Last chance for the other team | The **Swing** | The whole stage tilts toward the other team |
-| Final round | **Closing Time** | Both teams play at once, 20 seconds per question |
+| Final round | **Closing Time** | Both teams play at once, 60 seconds per question |
 
 Phase 8 sounds are synthesized or licensed originals, recorded in the handoff.
 
@@ -354,29 +354,29 @@ full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round
 
 **A board**
 1. **Intro (4 s).** The question, "We asked N people", and the number of hidden answers (4–7).
-2. **Tip-Off (20 s).** One opener per team (rotates each board) types an answer in secret. Both are revealed together.
+2. **Tip-Off (60 s).** One opener per team (rotates each board) types an answer in secret. Both are revealed together.
    The more popular answer wins; a tie goes to whichever reached the server first. If both miss, the next pair goes;
    after two pairs with no hit, the trailing team gets the board (tied: the team that did not open the last board).
    Revealed answers stay revealed and count toward the pot.
-3. **Turns (30 s each).** The winning team holds the board. Players answer in order. Teammates send suggestions, up to
+3. **Turns (60 s each).** The winning team holds the board. Players answer in order. Teammates send suggestions, up to
    3 each per turn; the active player taps one to fill the box or types their own.
    - On the board: the crowd joins the stage and its points go in the pot.
    - Not on the board, or time runs out: a miss. **Three misses** ends the turn sequence.
    - Already said: no penalty, same clock, at most two retries.
    - Clearing the board wins the pot at once.
-4. **Swing (30 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
+4. **Swing (60 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
    next in order submits. On the board: that team takes the whole pot, including that answer. Otherwise the team
    holding the board keeps it.
-5. **Reveal (6 s).** Remaining answers appear, least to most popular.
+5. **Reveal (20 s).** Remaining answers appear, least to most popular.
 
 Board values: ×1, ×1, ×2, ×2, ×3. **Halftime** is 20 s, after board 3. An answer's points = its share of the crowd, rounded (N people → 100 points).
 
-**Closing Time.** Three new questions, 20 s each, both teams at once. Each player sends one secret answer. A team scores
+**Closing Time.** Three new questions, 60 s each, both teams at once. Each reveal stays up 15 s. Each player sends one secret answer. A team scores
 its **single best** answer per question, ×2. No turns, misses or pot, so a trailing team can come back. A player sees
 only their own answer until the reveal. Tie at the end: one more Closing Time question; still tied, both teams win.
 
 **Timeouts and leaving.** A player who misses two turns in a row by timeout is skipped until they act. A player with no
-heartbeat for 45 s is "away" and skipped. A team with nobody present for 45 s forfeits. If nobody at all was there (the
+heartbeat for 45 s is "away" and skipped. A team with nobody present for 75 s forfeits. If nobody at all was there (the
 Wi-Fi dropped), whoever is missing gets 20 s more once somebody is back; after two minutes of nobody, the game is called
 off and pays nobody. An answer counts if it arrives up to 750 ms late. A 1-player team just takes
 every turn. Nobody can join after the first board starts, but a player who left can come back to the same seat.

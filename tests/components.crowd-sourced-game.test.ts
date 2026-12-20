@@ -63,7 +63,7 @@ const answer = async (s: Screen, words: string): Promise<void> => {
   await wait(100);
 };
 const calls = (phone: Phone, name: string): number => phone.calls.filter((c) => c === name).length;
-const until = async (phase: Phase, guard = 1_200): Promise<void> => {
+const until = async (phase: Phase, guard = 2_400): Promise<void> => {
   for (let i = 0; i < guard && t.state.phase !== phase; i += 1) await wait(100);
   expect(t.state.phase).toBe(phase);
   await wait(100);
@@ -161,7 +161,7 @@ describe("each phase, for each player", () => {
     }
     for (const x of Object.values(s)) expect(text(x)).toContain("Pot 15");
     expect(text(s.r1)).toContain("3 answers left");
-    expect(within(s.r1.el).getByRole("timer").textContent).toMatch(/^0:(30|29|28)$/);
+    expect(within(s.r1.el).getByRole("timer").textContent).toMatch(/^(1:00|0:59|0:58)$/);
   });
 
   it("ideas reach the player who is up at once; tapping one fills the box; nobody else sees them", async () => {
@@ -278,7 +278,7 @@ describe("each phase, for each player", () => {
   it("a round nobody scored in says so", { timeout: 30_000 }, async () => {
     const s = await play({ sizes: [1, 1] });
     await until("tip_off");
-    await until("board_reveal", 3_000);
+    await until("board_reveal", 12_000);
     expect(text(s.r1)).toContain("No points");
     expect(text(s.r1)).not.toContain("+0");
   });
@@ -305,7 +305,7 @@ describe("each phase, for each player", () => {
 
 /** Everyone plays badly except where told; the clocks do the rest. */
 const runTo = async (phase: Phase): Promise<void> => {
-  await until(phase, 6_000);
+  await until(phase, 12_000);
 };
 
 describe("the long haul", () => {
@@ -367,7 +367,7 @@ describe("the long haul", () => {
     await answer(s.w1, "wrong");
     await until("turn");
     // A round is played out, then the other team goes.
-    await until("board_reveal", 3_000);
+    await until("board_reveal", 12_000);
     s.w1.phone.online = false;
     const views = s.r1.phone.calls.filter((c) => c === "view").length;
     await wait(1_000);
@@ -914,7 +914,7 @@ describe("the keyboard", () => {
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("340px");
     expect(within(s.r2.el).queryByRole("img")).toBeNull();
     for (const words of ["Question b1?", "Karaoke"]) expect(text(s.r2)).toContain(words);
-    expect(within(s.r2.el).getByRole("timer").textContent).toMatch(/^0:/);
+    expect(within(s.r2.el).getByRole("timer").textContent).toMatch(/^[01]:/);
     expect(box(s.r2)?.value).toBe("Da");
     await resize(before);
     expect(within(s.r2.el).getByRole("img")).toBeTruthy();

@@ -28,7 +28,7 @@ export const CROWD_SOURCED_RULES = {
 
   skipAfterTimeouts: 2,
   awayAfterMs: seconds(45),
-  forfeitAfterMs: seconds(45),
+  forfeitAfterMs: seconds(75),
   staleLobbyAfterMs: seconds(600),
   /**
    * A phase that could have ended this long ago had nobody there to move it on: the phones were all cut off, or all put
@@ -46,17 +46,17 @@ export const CROWD_SOURCED_RULES = {
 
   ms: {
     boardIntro: seconds(4),
-    tipOff: seconds(20),
+    tipOff: seconds(60),
     tipOffReveal: seconds(4),
-    turn: seconds(30),
+    turn: seconds(60),
     turnResult: seconds(3),
-    swing: seconds(30),
+    swing: seconds(60),
     swingResult: seconds(4),
-    boardReveal: seconds(6),
+    boardReveal: seconds(20),
     halftime: seconds(20),
     closingIntro: seconds(4),
-    closing: seconds(20),
-    closingReveal: seconds(6),
+    closing: seconds(60),
+    closingReveal: seconds(15),
     judging: seconds(6),
   },
 

@@ -39,6 +39,8 @@ export interface SimOptions {
   chaos?: boolean;
   /** Check every seat's view after every event (slow). Otherwise the public view and one seat. */
   checkAllViews?: boolean;
+  /** Average time a player takes to answer; 13 s by default. Over the clock, every clock runs out. */
+  thinkMs?: number;
   /** Sees the game after every event that changed it. */
   onState?: (state: GameState, log: SuggestionLog, nowMs: number) => void;
 }
@@ -270,7 +272,7 @@ export const playGame = (options: SimOptions): SimReport => {
 
   const think = (limitMs: number): number => {
     const n = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-    return options.chaos && random() < 0.04 ? limitMs + 1 : Math.max(2000, Math.min(limitMs + 1, 13_000 + 6000 * n));
+    return options.chaos && random() < 0.04 ? limitMs + 1 : Math.max(2000, Math.min(limitMs + 1, (options.thinkMs ?? 13_000) + 6000 * n));
   };
 
   for (let guard = 0; guard < 3000 && !isOver(state); guard += 1) {
