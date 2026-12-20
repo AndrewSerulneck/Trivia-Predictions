@@ -47,7 +47,7 @@ const Team = ({ tv, team, animate }: { tv: CrowdSourcedTvGame; team: TeamId; ani
   );
 };
 
-/** The lobby on the bar's TV: the teams forming, the join code and QR (TV plan D1), and how to play (D9). */
+/** The lobby on the bar's TV: the teams forming, the join QR (TV plan D1), and how to play (D9). */
 /** `venueId`: this TV's bar, so the join QR names it (CR1.1). */
 export const TvCsLobby = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: string }) => {
   const animate = useFxTier() !== "off";
@@ -82,13 +82,7 @@ export const TvCsLobby = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: st
         </p>
         <TvCsHowTo still={!animate} />
         {tv.joinCode ? (
-          <>
-            <div className="absolute text-right" style={{ right: 70, top: 240 }}>
-              <p className="font-extrabold" style={{ fontSize: 40, color: C.muted }}>Code</p>
-              <p className="font-black" style={{ fontSize: 150, lineHeight: 1, letterSpacing: "0.08em", color: C.lime }}>{tv.joinCode}</p>
-            </div>
-            <TvCsJoinQr value={lobbyJoinUrl(tv.joinCode, venueId)} label="Scan to join" title="Join this game" />
-          </>
+          <TvCsJoinQr value={lobbyJoinUrl(tv.joinCode, venueId)} label="Scan to join" title="Join this game" />
         ) : null}
       </TvDesignFrame>
     </div>
