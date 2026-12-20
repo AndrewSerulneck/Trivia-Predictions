@@ -1,6 +1,6 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 3 done (Andrew picked Phone A and TV A, D136–D137; Phase 4 unblocked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally, waiting on Andrew for the night window** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
+**Status (2026-12-20): Phase 2b added 2026-12-20 (nights play to the end, D138–D140; not started); Phase 3 done (Andrew picked Phone A and TV A, D136–D137; Phase 4 unblocked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
 production; committed locally, not pushed). [Phase 1 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md).
 Branch `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby
 work). Next: Phase 2 (Phases 5a and 6 can also start now).
@@ -14,8 +14,9 @@ Your four asks, and what was found:
 
 1. **Pace.** Every answer clock goes to 60 s (Tip-Off, turns, Steal, Closing Time). The full answer list stays up 20 s at
    the end of each round and 15 s after each Closing Time question. A typical game grows from about 18 to about 27
-   minutes; if everyone used every second, the worst case is about 80 minutes (today about 40). Phase 2 checks that a
-   3-team game night still fits its 90-minute window and asks you before changing that window.
+   minutes; if everyone used every second, the worst case is about 80 minutes (today about 40). A 3-team game night no
+   longer fit its 90-minute limit, so **game nights now play until every team has played its games** (your call, D138;
+   Phase 2b). The owner's calendar blocks 3 hours for a night, and a running night keeps the TV.
 2. **Big clock.** A large countdown in the middle of the phone and the TV. You pick a look from mockups first (Phase 3),
    because on a phone the keyboard covers the lower half while someone types.
 3. **Switched-off questions: not safe today.** The survey never asks them, but the game picks rounds from its own list,
@@ -55,6 +56,9 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D136 | **Phone clock: look A** (large ring, number centred under the question; score bar loses its clock), chosen 2026-12-20 |
 | D137 | **TV clock: look A** (large ring centred over the stage; bottom ring goes), chosen 2026-12-20 |
 | D134 | **Tip-Off line:** "The more popular answer plays" → "The player who gives the more popular answer plays first" (Andrew's words, "player" confirmed), everywhere that line appears |
+| D138 | **A game night plays until it's finished:** no time limit on starting the next round (replaces the 90-minute rule in the owner plan's D71). A night still ends when every team has played its games, when a team owed a game doesn't come back (`noShowMs`), or when everyone has gone (new: Phase 2b) |
+| D139 | **The owner's calendar blocks 3 hours** for a Crowd Sourced night (was 90 min): no other game can be scheduled at that bar in that time. Owner sees "up to 3 hours" |
+| D140 | **A running night keeps the TV** past its 3 hours: a game scheduled after it (e.g. Live Trivia) shows on the TV once the night ends. Phones work either way |
 | D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** |
 
 ## Phases
@@ -63,6 +67,7 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 |---|---|---|---|
 | 1 | Switched-off questions never reach a game (migration, build script, tests) | Opus 5.5 / high | Migration that redefines two live SQL functions on production |
 | 2 | 60 s clocks, longer reveals, night-window check | Sonnet 5.5 / medium | Numbers in `rules.ts` plus the tests and TV timings that follow them |
+| 2b | Nights play to the end (D138–D140): no round-start cut-off, an "everyone's gone" ending, 3-hour calendar block, night keeps the TV | Opus 5.5 / high | Shared night engine, the Prize sweep's safety net and the TV's one precedence rule; a mistake leaves nights open forever or pays Prizes wrong |
 | 3 | Big-clock mockups, phone and TV, two looks each | Sonnet 5.5 / medium | Design-only HTML; Andrew picks |
 | 4 | Build the chosen clock (phone + TV) | Sonnet 5.5 / medium | Well-specified UI once the look is chosen |
 | 5a | Wording table: every moment, every screen, with "Steal" | Sonnet 5.5 / medium | Copy proposal for Andrew; doc only |
@@ -71,12 +76,15 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | CR1 | Whole-plan code review | Opus 5.5 / high | Reviews a migration and shared engine timings |
 | Ship | One PR, CI, merge; rehearsal game on a phone and a TV | Sonnet 5.5 / medium | Mechanical, with one real-device check |
 
-Order: 1 → 2 → 3 (wait for Andrew) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
+Order: 1 → 2 → 2b; 3 (done) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
 All on one branch, one PR at
 Ship (CLAUDE.md "Batch pushes"). Phase 1's migration is applied to production in Phase 1 (CLAUDE.md "Database changes");
 it works with the live code because function signatures don't change.
 
-**Cost.** No new cron, poll or paid call. Longer games mean more of the existing requests per game: the TV polls every 2 s
+**Cost.** No new cron, poll or paid call. Phase 2b: a 3-team night may run ~2 h instead of stopping at 90 min, so its
+TV polls (every 2 s) and phone heartbeats (every 20 s) run longer: ~+900 TV polls and ~+90 heartbeats per phone on such a
+night. The Prize sweep re-ticks a night still being played 3.5 h after its start once per 5-minute run (one small read and
+write); that's rare. Longer games mean more of the existing requests per game: the TV polls every 2 s
 during a game (`CROWD_SOURCED_TV.pollMs`), so a typical game goes from ~540 to ~810 TV polls (+~50%); phones heartbeat
 every 20 s (`HEARTBEAT_MS`), +~27 per phone per game. The game isn't public, so today's real cost change is near zero; at
 launch it scales with games played. Phase 1 adds one indexed lookup per game start. Phase 6 adds up to 10 names per open
@@ -142,6 +150,59 @@ Goal: the new times everywhere they are used. Out of scope: the clock's look (Ph
    and ask Andrew** (nights carry Prizes); don't change the window yourself.
 6. Tutorial/how-to text that names seconds, if any: update from `rules.ts`, never a typed number.
 7. Tests, lint, typecheck. Commit. Handoff.
+
+### Phase 2b — Nights play to the end (D138–D140)
+
+Goal: a game night never stops starting rounds because of the clock; it ends only when it's done, when a team owed a game
+doesn't come back, or when everyone has gone. Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) §9, D70–D77.
+
+**What the 90 minutes does today (all must keep working):**
+- `lib/crowdSourced/nights/night.ts` `betweenRounds`: `nowMs >= state.endsAt` ends the night between rounds, and in
+  `waiting` (one team waiting alone ends at 90 min as `no_show`). `holdFor` won't hold past `endsAt`. A game in play is
+  never cut off (D71 already).
+- **The safety net for abandoned nights.** The Prize cron (`settleDueNights` in `lib/crowdSourced/server/nights.ts`,
+  via `lib/nightPrizeAwards.ts`) ticks nights whose `ends_at` is 30 min past (`crowd_sourced_nights_due`,
+  `overdueMinutes`), with no phone. With nobody there, **only the `endsAt` check ends them**: `missingSince` restarts its
+  count whenever no phone asked for `noShowMs + awayAfterMs` (165 s), and the sweep asks every 5 min, so `noShowMs` never
+  fires. Removing the time check alone would leave every abandoned night open forever and its Prize never paid. This is
+  the main trap of this phase.
+- `ends_at` is stored per night (`crowd_sourced_night_open`) and derived from the schedule's `window_minutes`
+  (`lib/crowdSourced/server/schedules.ts:53` writes `NIGHT.windowMinutes`); `calendar.ts` offers a night until `endsAt`;
+  the owner overlap guard (`lib/ownerSchedule.ts` `schedulesCollide`) and the owner form ("up to 90 min",
+  `lib/ownerScheduleForm.ts` `durationMinutesFor`, `lengthLabel`) read it; Prize retirement (`RETIRE_AFTER_MS`) counts
+  from it.
+- Production has **0** `crowd_sourced_schedules` and **0** `crowd_sourced_nights` rows (read 2026-12-20), so no stored
+  window needs changing. Check again before building; if rows exist, stop and plan a data change (top model).
+
+**Steps:**
+1. `rules.ts`: `windowMinutes` 90 → 180 and rename its comment: it is now **the calendar block** (D139), not a cut-off.
+   Add `quietEndMs` (proposed 15 min): a night nobody in it has been heard from for this long ends (D138).
+2. `night.ts`: remove the `endsAt` cut-off from `betweenRounds` for a night that has played a round; drop `endsAt` from
+   `holdFor` (the hold is once a round, so it stays bounded). Add the "everyone's gone" ending: between rounds or while
+   waiting, if no member has been seen within `quietEndMs`, `finish(state, facts, "played")` (`no_show` if no game was
+   played, as `finish` already does). Use the facts the engine already has (`seenWithin`); no new read.
+3. **Waiting alone** (open question 1 below): today a lone team waits up to 90 min. Without a rule it would wait 3 h.
+   Default unless Andrew says otherwise: the first round must start within 60 min of the scheduled start, or the night
+   ends as `no_show`. Constant `firstRoundWithinMinutes: 60`. This is not a limit on a night that has started.
+4. The sweep needs no change: it still lists nights 30 min past `ends_at` (now start + 3 h 30) and ticks them; an
+   abandoned night ends by step 2. Confirm a night still being played at that point is left alone and isn't logged as
+   failed (`settleDueNights` counts only `phase === "over"` as settled; a running night is neither settled nor failed).
+   Note: an abandoned night's Prize is now paid up to ~2 h later than before (at the sweep), unless a phone ends it.
+5. Prize retirement (`lib/nightPrizeAwards.ts`, F24): retires only a night that is "over and checked", so a night running
+   past `ends_at` keeps its Prize. Prove it with a test, don't assume.
+6. **TV (D140):** in `selectVenueScreenState` (`lib/venueScreen.ts`, the one precedence home; read
+   `docs/live-trivia-pregame-and-display-cleanup-plan.md` Standing rules first), a Crowd Sourced **game night in
+   play** (not a pick-up game, not a lobby) goes above Live Trivia and the pre-game's last 15 minutes. Auto and picked
+   views both. Update the precedence comment and its test.
+7. Owner form: "up to 3 hours" from `windowMinutes` (no typed number). The overlap guard follows automatically; test a
+   Live Trivia at start + 2 h now collides and one at start + 3 h doesn't.
+8. Owner plan: mark D71's 90-minute rule replaced by D138; update §9 bullet and open question 1 ("90 minutes (D71)").
+9. **Tests that must fail first:** (a) a 3-team night whose round 4 is due at start + 100 min starts it (today: ends);
+   (b) a night where every phone goes quiet in a break ends after `quietEndMs` when ticked with no user, also at 5-minute
+   tick spacing; (c) a lone team waiting 61 min ends as `no_show`; (d) the TV shows the night over a Live Trivia that
+   started during it; (e) a running night past `ends_at` + 30 min isn't settled, retired or reported failed. Update
+   `tests/api.crowd-sourced-nights.test.ts:578,590` and `tests/lib.crowdSourced.night.test.ts` cases that rely on the cut-off.
+10. Tests, lint, typecheck. Commit. Handoff.
 
 ### Phase 3 — Big-clock mockups (D132)
 
@@ -275,7 +336,8 @@ No native release: no `native/` or `native-tv/` change.
 
 ## Open questions
 
-- Phase 2 may need Andrew's OK to lengthen the game-night window.
-- Phase 3: Andrew picks a clock look (phone and TV).
+1. **Phase 2b, waiting alone:** if only one team turns up, how long does it wait for a second before the night is called
+   off? Default 60 min after the scheduled start (step 3). Doesn't affect a night that has started.
+2. **Phase 2, forfeit time:** OK to keep `forfeitAfterMs` at 75 s (was 45 s; see the Phase 2 handoff)?
 - Phase 5a: Andrew approves the wording table.
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.
