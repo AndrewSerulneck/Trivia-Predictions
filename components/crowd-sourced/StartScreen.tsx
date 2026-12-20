@@ -16,7 +16,6 @@ export const StartScreen = ({
   offer,
   onStart,
   onOpen,
-  onCode,
 }: {
   lobbies: LobbiesPayload["lobbies"];
   notice: string | null;
@@ -24,32 +23,29 @@ export const StartScreen = ({
   offer?: ReactNode;
   onStart: () => void;
   onOpen: (code: string) => void;
-  onCode: () => void;
 }) => (
   <Screen>
     <CrowdStage className="h-[34dvh] shrink-0" />
     {offer}
     <PrimaryButton onClick={onStart}>Start a game</PrimaryButton>
     <Notice>{notice}</Notice>
-    {lobbies.length ? <h1 className="mt-1 shrink-0 text-[22px] font-black">Open games here</h1> : null}
-    <ul className="flex shrink-0 flex-col gap-2.5">
-      {lobbies.map((lobby) => (
-        <li key={lobby.code}>
-          <button type="button" onClick={() => onOpen(lobby.code)} className={ROW}>
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[18px] font-black">{openGameName(lobby)}</span>
-              <span className="text-[15px] font-bold text-slate-400">{matchup(pickSides(lobby))}</span>
-            </span>
-            <span className={`shrink-0 text-[17px] font-black ${THEME.accent}`}>Join</span>
-          </button>
-        </li>
-      ))}
-      <li>
-        <button type="button" onClick={onCode} className={ROW}>
-          <span className="text-[18px] font-black">Have a code?</span>
-          <span className={`shrink-0 text-[17px] font-black ${THEME.accent}`}>Enter it</span>
-        </button>
-      </li>
-    </ul>
+    {lobbies.length ? (
+      <>
+        <h1 className="mt-1 shrink-0 text-[22px] font-black">Open games here</h1>
+        <ul className="flex shrink-0 flex-col gap-2.5">
+          {lobbies.map((lobby) => (
+            <li key={lobby.code}>
+              <button type="button" onClick={() => onOpen(lobby.code)} className={ROW}>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-[18px] font-black">{openGameName(lobby)}</span>
+                  <span className="text-[15px] font-bold text-slate-400">{matchup(pickSides(lobby))}</span>
+                </span>
+                <span className={`shrink-0 text-[17px] font-black ${THEME.accent}`}>Join</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : null}
   </Screen>
 );

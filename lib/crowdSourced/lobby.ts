@@ -119,7 +119,7 @@ export const openGameName = (lobby: LobbiesPayload["lobbies"][number]): string =
   lobby.host ? `${lobby.host}’s game` : "Open game";
 
 const MESSAGES: Record<string, string> = {
-  no_game: "No game with that code.",
+  no_game: "Game not found.",
   gone: "That game is over.",
   over: "That game is over.",
   full: "That team is full.",

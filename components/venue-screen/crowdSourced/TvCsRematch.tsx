@@ -14,7 +14,7 @@ import { rematchPlay, rematchShot } from "@/lib/venueScreenCrowdSourcedFinale";
 
 /**
  * "Run it back?" (TV plan D1, D14). No lobby exists until somebody taps Rematch, so the QR opens the game's start
- * screen at this bar (`venueId`, CR1.1); once one does, the TV moves to it, with its code and join QR.
+ * screen at this bar (`venueId`, CR1.1); once one does, the TV moves to it, with its join QR.
  */
 export const TvCsRematch = ({ tv, venueId }: { tv: CrowdSourcedTvGame; venueId: string }) => {
   const { shot, pending } = useTvCsPlay(tv, rematchShot, rematchPlay, "rematch");
