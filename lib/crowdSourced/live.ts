@@ -75,7 +75,14 @@ export interface TickPayload {
 
 export interface LobbiesPayload {
   ok: true;
-  lobbies: { code: string; host: string | null; regulars: number; walkIns: number }[];
+  lobbies: {
+    code: string;
+    host: string | null;
+    regulars: number;
+    walkIns: number;
+    /** Who sits where, in the order they sat down (D133). Names only. Missing from a server without the read. */
+    seats?: { name: string; team: TeamId; away: boolean }[];
+  }[];
   mine: { gameId: string; code: string; phase: string } | null;
   serverNowMs: number;
 }

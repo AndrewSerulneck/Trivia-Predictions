@@ -123,7 +123,11 @@ export interface Lobbies {
   venueId: string;
   hidden: boolean;
   mine: { id: string; code: string; phase: Phase } | null;
-  lobbies: { code: string; host: string | null; regulars: number; walk_ins: number }[];
+  /** `seats` is missing before 20261220224803_crowd_sourced_lobbies_names.sql. */
+  lobbies: {
+    code: string; host: string | null; regulars: number; walk_ins: number;
+    seats?: { name: string; team: TeamId; away: boolean }[];
+  }[];
   /** Games nobody is in any more, for the caller to close through the engine. */
   stale: string[];
 }

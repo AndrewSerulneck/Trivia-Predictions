@@ -85,12 +85,17 @@ export const lobbySides = (game: GameBroadcast, mySeatId: string | null): LobbyS
     ),
   );
 
-/** Before sitting down: only the counts are known. A new game (nothing passed) is empty. */
-export const pickSides = (counts?: { regulars: number; walkIns: number }): LobbySide[] =>
+/**
+ * Before sitting down: who is on each side, by name (D133), from the open-games read. A server that sends only counts
+ * gets figures without names. A new game (nothing passed) is empty.
+ */
+export const pickSides = (lobby?: Pick<LobbiesPayload["lobbies"][number], "regulars" | "walkIns" | "seats">): LobbySide[] =>
   TEAM_IDS.map((team) => {
-    const count = Math.min(RULES.teamMax, team === "regulars" ? counts?.regulars ?? 0 : counts?.walkIns ?? 0);
-    const taken = Array.from({ length: count }, (_, i) => ({
-      key: `taken:${team}:${i}`, name: null, taken: true, mine: false, away: false,
+    const named = lobby?.seats?.filter((seat) => seat.team === team).map((seat) => ({ name: seat.name, away: seat.away }));
+    const count = team === "regulars" ? lobby?.regulars ?? 0 : lobby?.walkIns ?? 0;
+    const people = named ?? Array.from({ length: count }, () => ({ name: null, away: false }));
+    const taken = people.slice(0, RULES.teamMax).map((person, i) => ({
+      key: `taken:${team}:${i}`, name: person.name, taken: true, mine: false, away: person.away,
     }));
     return sideOf(team, taken, false);
   });

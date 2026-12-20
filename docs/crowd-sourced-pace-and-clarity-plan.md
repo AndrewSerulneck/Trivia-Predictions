@@ -1,11 +1,9 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b done locally; Phase 4's browser check done (two TV clock faults
-fixed). Next: cherry-pick Phase 6, then 7a, 7b, 8 (team names, D144), CR1, Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md). Migration `20261220223430` is applied to
-production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
-**Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
-applied to production): cherry-pick it onto this branch before CR1.
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6 done locally; Phase 4's browser check done (two TV clock faults
+fixed). Next: 7a, 7b, 8 (team names, D144), CR1, Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md). Migrations `20261220223430` and `20261220224803`
+(Phase 6) are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).

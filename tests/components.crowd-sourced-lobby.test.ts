@@ -233,6 +233,31 @@ describe("getting in", () => {
     expect(screen.queryByRole("button", { name: "Scan QR code" })).toBeNull();
   });
 
+  it("names who is on each side before a side is picked, read again the moment a game is opened (D133)", async () => {
+    const { api } = server(null);
+    await show(api);
+    expect(api.lobbies).toHaveBeenCalledTimes(1);
+    api.lobbies.mockResolvedValueOnce(ok<LobbiesPayload>({
+      ok: true,
+      lobbies: [{
+        ...open[0],
+        seats: [
+          { name: "bigmike", team: "regulars", away: false },
+          { name: "tonyp", team: "walk_ins", away: false },
+          { name: "a_really_long_username_here", team: "regulars", away: true },
+        ],
+      }],
+      mine: null,
+      serverNowMs: NOW,
+    }) as never);
+    await tap(/bigmike’s game/);
+    expect(api.lobbies).toHaveBeenCalledTimes(2);
+    expect(heading()).toBe("Pick your side");
+    expect(side("Regulars").getAttribute("aria-label")).toBe("Regulars: bigmike, a_really_long_username_here, away. Join");
+    expect(side("Walk-Ins").getAttribute("aria-label")).toBe("Walk-Ins: tonyp. Join");
+    expect(api.join).not.toHaveBeenCalled();
+  });
+
   it("says so when a scanned game is gone", async () => {
     const { api } = server(null);
     api.join.mockResolvedValueOnce(refuse("no_game") as never);

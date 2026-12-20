@@ -318,7 +318,10 @@ export const listLobbies = async (userId: string): Promise<Result<LobbiesPayload
     ok: true,
     body: {
       ok: true,
-      lobbies: lobbies.lobbies.map((l) => ({ code: l.code, host: l.host, regulars: l.regulars, walkIns: l.walk_ins })),
+      lobbies: lobbies.lobbies.map((l) => ({
+        code: l.code, host: l.host, regulars: l.regulars, walkIns: l.walk_ins,
+        ...(l.seats ? { seats: l.seats.map((s) => ({ name: s.name, team: s.team, away: s.away })) } : {}),
+      })),
       mine: lobbies.mine ? { gameId: lobbies.mine.id, code: lobbies.mine.code, phase: lobbies.mine.phase } : null,
       serverNowMs: lobbies.nowMs,
     },

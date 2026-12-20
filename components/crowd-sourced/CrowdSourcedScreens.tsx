@@ -116,6 +116,15 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
     void refresh();
   }, [go, refresh]);
 
+  /** Names on each side are current the moment the pick screen opens (D133); the 15 s read keeps them so after. */
+  const openGame = useCallback(
+    (code: string) => {
+      go({ name: "pick", code });
+      void refresh();
+    },
+    [go, refresh],
+  );
+
   const gameOver = useCallback(
     (code: string | null) => {
       go({ name: "start" }, code ? lobbyMessage(code) : null);
@@ -151,8 +160,8 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
           notice={notice ?? listProblem}
           offer={offer}
           onStart={() => go({ name: "pick", code: null })}
-          onOpen={(code) => go({ name: "pick", code })}
-          onScanned={(code) => go({ name: "pick", code })}
+          onOpen={openGame}
+          onScanned={openGame}
         />
       );
     }
