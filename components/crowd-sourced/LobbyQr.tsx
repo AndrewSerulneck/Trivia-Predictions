@@ -11,7 +11,7 @@ const BUTTON = `tp-player-hit-target tp-player-pressable shrink-0 px-4 text-[15p
 
 /**
  * How friends get in, besides the open games list: a QR on request. A player alone in a new lobby sees it without
- * asking, if the screen is tall enough. The code inside it is never shown: there is nowhere to type one (D126).
+ * asking, if the screen is tall enough. The code inside it is never shown: there is nowhere to type one (D127).
  */
 export const LobbyQr = ({ code, alone }: { code: string; alone: boolean }) => {
   /** Null until the player says. */

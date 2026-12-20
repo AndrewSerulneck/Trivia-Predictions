@@ -222,7 +222,7 @@ describe("getting in", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("never asks for a code: games here are listed, and friends scan (D126)", async () => {
+  it("never asks for a code: games here are listed, and friends scan (D127)", async () => {
     const { api } = server(null);
     api.lobbies.mockResolvedValueOnce(ok<LobbiesPayload>({ ok: true, lobbies: [], mine: null, serverNowMs: NOW }));
     await show(api);

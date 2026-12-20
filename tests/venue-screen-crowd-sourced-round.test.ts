@@ -317,7 +317,7 @@ const fixture = (mode: Parameters<typeof applyVenueScreenDebugMode>[1]): CrowdSo
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("the screens", () => {
-  it("the lobby: both teams, the join QR (never its code, D126) and how to play", () => {
+  it("the lobby: both teams, the join QR (never its code, D127) and how to play", () => {
     const tv = fixture("crowd-sourced-lobby");
     const html = renderToStaticMarkup(React.createElement(TvCsLobby, { tv, venueId: "v" }));
     for (const words of ["Crowd Sourced", "Regulars", "Walk-Ins", "Casey", "Ready", "Scan to join", "Guess what 100 people said"]) {
