@@ -6,7 +6,6 @@ import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const word = (n: number): string => WORDS[n] ?? String(n);
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-const seconds = (ms: number): number => ms / 1000;
 const timesWord = (n: number): string => (n === 2 ? "doubled" : n === 3 ? "tripled" : `×${n}`);
 
 const misses = RULES.missesPerBoard;
@@ -38,46 +37,10 @@ export const PRACTICE = {
   wrong: "Math",
 } as const;
 
-export const CROWD_SOURCED_RULES_SHEET: readonly { title: string; lines: readonly string[] }[] = [
-  { title: "The crowd", lines: [`Guess what most people said. An answer is worth its share of ${RULES.crowdSize}.`] },
-  {
-    title: "Tip-Off",
-    lines: [
-      "One player from each team answers in secret. The more popular answer plays the round.",
-      `No match? The next two try. After ${word(RULES.tipOffPairs)} tries, the team behind plays.`,
-    ],
-  },
-  {
-    title: "Turns",
-    lines: [
-      `${seconds(RULES.ms.turn)} seconds each. Only the player who’s up locks in. Teammates send up to ${RULES.suggestionsPerTurn} ideas.`,
-      `Already said? No miss, ${word(RULES.duplicateRetries)} more tries.`,
-      `${capital(word(misses))} misses end it. Find every answer to win the pot.`,
-    ],
-  },
-  { title: "The Swing", lines: ["The other team gets one answer. Right: they take the pot. Wrong: it stays."] },
-  {
-    title: "Rounds",
-    lines: [
-      `${capital(word(RULES.boardsPerGame))} rounds, worth ${RULES.boardMultipliers.map((n) => `×${n}`).join(", ")}. Halftime after round ${RULES.halftimeAfterBoard}.`,
-    ],
-  },
-  {
-    title: "Closing Time",
-    lines: [
-      `${capital(word(RULES.closingQuestions))} questions, ${seconds(RULES.ms.closing)} seconds each. Everyone answers. Each team’s best answer counts, ${closingTimes}.`,
-      "Tied? One more question. Still tied, both teams win.",
-    ],
-  },
-  {
-    title: "Leaving",
-    lines: [
-      `Run out of time ${word(RULES.skipAfterTimeouts)} turns in a row and you’re skipped until you send something.`,
-      `A team with nobody here for ${seconds(RULES.forfeitAfterMs)} seconds loses.`,
-      "Nobody joins after the first round starts.",
-    ],
-  },
-];
+/** The "How to play" sheet: the same six cards, heading and words, so it never says more or other than the tutorial. */
+export const CROWD_SOURCED_RULES_SHEET: readonly { title: string; lines: readonly string[] }[] = CROWD_SOURCED_CARDS.map(
+  (card) => ({ title: card.heading, lines: [card.body] }),
+);
 
 export type CrowdSourcedHint = "tip_off" | "swing" | "closing";
 

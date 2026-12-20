@@ -833,7 +833,8 @@ As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still t
    The practice question is marked as practice and is never a real board.
 2. The cards replace the earlier idea of a separate practice round. Skippable, then remembered (D50, D51). Step 1 must
    never wait on the network.
-3. Rules sheet behind "How to play" at any time, including mid-game. First-time hints: one line, once, on Tip-Off,
+3. Rules sheet behind "How to play" at any time, including mid-game. Since 2026-12-20 (Andrew) it shows the six
+   cards' headings and words, nothing more (`CROWD_SOURCED_RULES_SHEET` is built from `CROWD_SOURCED_CARDS`). First-time hints: one line, once, on Tip-Off,
    Swing and Closing Time.
 4. **Tests:** numbers match `rules.ts`, layout at 350 px and 289 px, originality contract. Ask one person who has never
    seen this kind of game to play from the tutorial alone; record what confused them.
