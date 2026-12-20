@@ -249,6 +249,7 @@ with real people (Phase 12).
 | D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
 | D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
 | D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
+| D126 | The phone lobby never shows the join QR unasked. It opens on "Friends join with ABCD" and a "QR for friends" button (`LobbyCode.tsx`); the old automatic QR for a host alone in a lobby read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 |
 
 ## 3. Phases
 
