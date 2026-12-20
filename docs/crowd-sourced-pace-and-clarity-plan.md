@@ -1,9 +1,13 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 2b added 2026-12-20 (nights play to the end, D138–D140; not started); Phase 3 done (Andrew picked Phone A and TV A, D136–D137; Phase 4 unblocked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
-production; committed locally, not pushed). [Phase 1 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md).
-Branch `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby
-work). Next: Phase 2 (Phases 5a and 6 can also start now).
+**Status (2026-12-20): Phase 2b done locally** (nights play to the end, D138–D142; no migration or data change; [Phase 2b
+handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2b_HANDOFF.md))**; Phase 3 done** (Andrew picked Phone A and TV A,
+D136–D137; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md))**; Phase 2 done locally**
+([handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1 done** (migration `20261220223430` applied to
+production; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md)). All committed locally on
+`feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby work), not
+pushed. **Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
+applied to production): cherry-pick it onto this branch before CR1. Next: Phase 4 (build the chosen clock); 5a can also run now.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).
@@ -60,6 +64,8 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D139 | **The owner's calendar blocks 3 hours** for a Crowd Sourced night (was 90 min): no other game can be scheduled at that bar in that time. Owner sees "up to 3 hours" |
 | D140 | **A running night keeps the TV** past its 3 hours: a game scheduled after it (e.g. Live Trivia) shows on the TV once the night ends. Phones work either way |
 | D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** |
+| D141 | **A team alone waits an hour** for a second (`firstRoundWithinMinutes: 60`), then the night is called off as `no_show`; an evening with no night under way isn't offered after that. Andrew: "60 minutes is fine" |
+| D142 | **`forfeitAfterMs` stays 75 s** (was 45 s; Phase 2). Andrew: "keep the 75 second forfeit" |
 
 ## Phases
 
@@ -152,6 +158,14 @@ Goal: the new times everywhere they are used. Out of scope: the clock's look (Ph
 7. Tests, lint, typecheck. Commit. Handoff.
 
 ### Phase 2b — Nights play to the end (D138–D140)
+
+**As built (2026-12-20, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2b_HANDOFF.md)):** as the steps below, with
+three differences. (1) The "everyone's gone" ending (`quietEndMs`, 15 min) applies **between rounds only**; a night still
+waiting is covered by the 60-minute rule instead, so phones pocketed before the start can't end it early. (2) The
+60-minute rule doesn't call off a night whose two teams are there and whose round is settling or held. (3) After that hour,
+an evening with no night under way isn't offered to newcomers (`nightFor`), so nobody sits in a night that ends at once.
+The TV (step 6) reads Crowd Sourced under Live Trivia only when it is already showing a night in play (`keep=night` on its
+poll): no extra reads anywhere else.
 
 Goal: a game night never stops starting rounds because of the clock; it ends only when it's done, when a team owed a game
 doesn't come back, or when everyone has gone. Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md) §9, D70–D77.
@@ -336,8 +350,7 @@ No native release: no `native/` or `native-tv/` change.
 
 ## Open questions
 
-1. **Phase 2b, waiting alone:** if only one team turns up, how long does it wait for a second before the night is called
-   off? Default 60 min after the scheduled start (step 3). Doesn't affect a night that has started.
-2. **Phase 2, forfeit time:** OK to keep `forfeitAfterMs` at 75 s (was 45 s; see the Phase 2 handoff)?
+1. ~~**Phase 2b, waiting alone:** how long does a lone team wait?~~ **60 min (D141, Andrew 2026-12-20).**
+2. ~~**Phase 2, forfeit time:** keep `forfeitAfterMs` at 75 s?~~ **Yes (D142, Andrew 2026-12-20).**
 - Phase 5a: Andrew approves the wording table.
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.

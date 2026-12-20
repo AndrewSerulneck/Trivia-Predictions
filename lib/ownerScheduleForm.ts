@@ -29,9 +29,16 @@ export const asksForRounds = (gameType: OwnerScheduleGameType): boolean => gameT
 export const roundsLabel = (gameType: OwnerScheduleGameType, rounds: number): string =>
   asksForRounds(gameType) ? `${rounds} round${rounds === 1 ? "" : "s"}` : `${CROWD_SOURCED_NIGHT.gamesPerTeam} games each`;
 
-/** "about 82 min total"; a Crowd Sourced night's length depends on how many teams come. */
+/** Whole hours as hours ("3 hours"), anything else in minutes. */
+const durationText = (minutes: number): string => {
+  const rounded = Math.round(minutes);
+  const hours = rounded / 60;
+  return rounded > 0 && Number.isInteger(hours) ? `${hours} hour${hours === 1 ? "" : "s"}` : `${rounded} min`;
+};
+
+/** "about 82 min total"; a Crowd Sourced night's length depends on how many teams come ("up to 3 hours", D139). */
 export const lengthLabel = (gameType: OwnerScheduleGameType, minutes: number): string =>
-  `${asksForRounds(gameType) ? "about" : "up to"} ${Math.round(minutes)} min`;
+  asksForRounds(gameType) ? `about ${Math.round(minutes)} min` : `up to ${durationText(minutes)}`;
 
 /** Best-effort inverse, for prefilling the edit form's rounds field from a stored window. */
 export const roundsFromWindowMinutesFor = (gameType: OwnerScheduleGameType, windowMinutes: number): number =>

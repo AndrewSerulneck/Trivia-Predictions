@@ -7,7 +7,7 @@ import { driveVenueCategoryBlitz, getRoundResults, peekCategoryBlitz } from "@/l
 import { nextRoundStartAtMs } from "@/lib/categoryBlitzShared";
 import { resolveCategoryBlitzRoomId } from "@/lib/categoryBlitzRoom";
 import { readCrowdSourcedTv, type CrowdSourcedTvRead } from "@/lib/crowdSourced/server/tv";
-import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
+import { nightInPlay, type CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState, type LiveShowdownState } from "@/lib/liveShowdownEngine";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia, type QuestionMedia } from "@/lib/questionMedia";
@@ -599,7 +599,8 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
   return state.live ? state : null;
 };
 
-// Display precedence (one place only). Auto (a TV that never picked a screen, D3): Live Trivia active, incl. final
+// Display precedence (one place only). Auto (a TV that never picked a screen, D3): a Crowd Sourced game night in play
+// (docs/crowd-sourced-plan.md D140: it keeps the TV from a game scheduled after it) > Live Trivia active, incl. final
 // standings > pre-game's last 15 minutes > Crowd Sourced (a game night, then the oldest pick-up game, its result
 // included; docs/crowd-sourced-plan.md D121) > Category Blitz (only while someone is playing) > Catchphrase (only while a
 // match is in play) > Crowd Sourced lobby forming
@@ -607,8 +608,8 @@ const getCatchphraseScreenInput = async (venueId: string): Promise<CatchphrasePu
 // docs/catchphrase-plan.md D9). With Squares and March Madness still off (D21, D44; today) that is: Live Trivia >
 // pre-game's last 15 minutes > Crowd Sourced > Category Blitz > Catchphrase > Crowd Sourced lobby > pre-game hour > idle.
 //
-// A TV that picked a screen (`view`, docs/tv-remote-control-plan.md D1, D4, D11, D18): Live Trivia active (incl. final
-// standings) > pre-game's last 15 minutes > the picked screen. The Live Trivia screen keeps the whole pre-game hour and
+// A TV that picked a screen (`view`, docs/tv-remote-control-plan.md D1, D4, D11, D18): a game night in play (D140) >
+// Live Trivia active (incl. final standings) > pre-game's last 15 minutes > the picked screen. The Live Trivia screen keeps the whole pre-game hour and
 // otherwise holds the "Next Live Trivia" slide; Pick 'Em, Leaderboard and Prizes hold their carousel slide; Category
 // Blitz and Catchphrase show their game while it's in play and a waiting screen otherwise. A held slide with nothing to
 // show falls back to Auto, and so does a game whose switch is off. After the final standings the picked screen returns
@@ -673,11 +674,12 @@ const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolea
   if (view === "auto") return selectAutoScreen(input);
   const { venue, liveTrivia, updatedAt } = input;
 
-  // D4: a live game, its final standings and the pre-game's last 15 minutes win on every screen.
+  // D4: a live game, its final standings and the pre-game's last 15 minutes win on every screen; a game night in play
+  // beats them all (D140), as on Auto.
   if (liveTrivia.isGameActive) return selectAutoScreen(input);
   const pregame = getLiveTriviaPregame(liveTrivia, updatedAt);
   if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
-    return pregameScreen(venue, pregame, updatedAt);
+    return nightInPlay(input.crowdSourced) ? selectAutoScreen(input) : pregameScreen(venue, pregame, updatedAt);
   }
 
   if (view === "live-trivia" && pregame) return pregameScreen(venue, pregame, updatedAt);
@@ -808,6 +810,21 @@ const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCor
   const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
   const categoryBlitz = categoryBlitzInPlay(input);
   const catchphrase = catchphraseInPlay(input);
+  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenStateCore => ({
+    ok: true,
+    mode: "crowd-sourced",
+    venue,
+    liveTrivia: null,
+    categoryBlitz: null,
+    idle: null,
+    crowdSourced,
+    updatedAt,
+  });
+
+  // A game night in play keeps the TV, even from a game scheduled after it (docs/crowd-sourced-plan.md D140). Read under
+  // Live Trivia only for a TV already showing it (getVenueScreenState's `nightOnScreen`).
+  const night = nightInPlay(input.crowdSourced);
+  if (night) return crowdSourcedState(night);
 
   if (liveTrivia.isGameActive) {
     const leaderboard = liveTrivia.leaderboard ? toLeaderboard(liveTrivia.leaderboard) : null;
@@ -868,16 +885,6 @@ const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCor
   if (pregame && Date.parse(pregame.startsAt) - updatedAt <= LIVE_TRIVIA_PREGAME_PRIORITY_MS) {
     return pregameScreen(venue, pregame, updatedAt);
   }
-  const crowdSourcedState = (crowdSourced: CrowdSourcedTv): VenueScreenStateCore => ({
-    ok: true,
-    mode: "crowd-sourced",
-    venue,
-    liveTrivia: null,
-    categoryBlitz: null,
-    idle: null,
-    crowdSourced,
-    updatedAt,
-  });
   const crowdLobby =
     input.crowdSourced?.kind === "game" && input.crowdSourced.view.phase === "lobby" ? input.crowdSourced : null;
   const crowdGame = crowdLobby ? null : (input.crowdSourced ?? null);
@@ -931,6 +938,8 @@ export async function getVenueScreenState(
   venueId: string,
   nowMs: number = Date.now(),
   view: TvView = DEFAULT_TV_VIEW,
+  /** The TV is showing a Crowd Sourced game night in play (its poll's `keep=night`), which keeps it (D140). */
+  nightOnScreen = false,
 ): Promise<VenueScreenState | null> {
   const safeVenueId = String(venueId ?? "").trim();
   if (!safeVenueId) return null;
@@ -959,9 +968,11 @@ export async function getVenueScreenState(
   // Crowd Sourced is read only when it could win (D121): the same gate as Catchphrase. Zero I/O while it's switched off
   // everywhere (readCrowdSourcedTv). A failed read never costs the screen. The same read says whether the game is open
   // here, for the idle carousel's "Play Crowd Sourced" slide (TV display plan D11), so that slide costs no request.
+  // Under Live Trivia it is read only for a TV already showing a game night in play (D140): no other TV pays for it, and
+  // that TV polls at the night's slow pace, not Live Trivia's.
   const notRead: CrowdSourcedTvRead = { tv: null, openHere: false };
   const crowdSourcedRead: Promise<CrowdSourcedTvRead> = liveTriviaRead
-    .then((liveTrivia) => (catchphraseCouldShow(liveTrivia, nowMs) ? readCrowdSourcedTv(safeVenueId) : notRead))
+    .then((liveTrivia) => (nightOnScreen || catchphraseCouldShow(liveTrivia, nowMs) ? readCrowdSourcedTv(safeVenueId) : notRead))
     .catch(() => notRead);
   const [screenConfig, liveTrivia, categoryBlitz, catchphrase, { tv: crowdSourced, openHere: crowdSourcedHere }] = await Promise.all([
     getVenueScreenBranding(safeVenueId),

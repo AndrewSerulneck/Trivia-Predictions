@@ -13,13 +13,16 @@ export async function GET(request: Request) {
     // The screen this TV picked (docs/tv-remote-control-plan.md D1); unknown or absent = Auto. It is part of the URL,
     // so the shared cache below keeps one answer per view.
     const view = parseTvView(url.searchParams.get("view"));
+    // The TV shows a Crowd Sourced game night in play, which keeps it even under Live Trivia (docs/crowd-sourced-plan.md
+    // D140). Only says what to read: a TV that sends it wrongly gets the screen it would have had, for one more read.
+    const nightOnScreen = url.searchParams.get("keep") === "night";
     const nowMs = Date.now();
 
     if (!venueId) {
       return NextResponse.json({ ok: false, error: "venueId is required." }, { status: 400 });
     }
 
-    const state = await getVenueScreenState(venueId, nowMs, view);
+    const state = await getVenueScreenState(venueId, nowMs, view, nightOnScreen);
     if (!state) {
       return NextResponse.json({ ok: false, error: "Venue not found." }, { status: 404 });
     }

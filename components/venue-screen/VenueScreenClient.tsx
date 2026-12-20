@@ -30,7 +30,7 @@ import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSour
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
-import { tvScreenKey } from "@/lib/crowdSourced/tv";
+import { nightInPlay, tvScreenKey } from "@/lib/crowdSourced/tv";
 import {
   applyVenueScreenCrowdSourcedMessage,
   crowdSourcedTvMessageAsksAgain,
@@ -592,7 +592,9 @@ export function VenueScreenClient({
         if (!json) {
           // Timed from here, not from the pick: waiting on the preload never shortens this request.
           requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
-          json = await requestVenueScreenState(url, controller.signal);
+          // A game night in play on the screen keeps it, even from Live Trivia (D140): the server is told so it looks.
+          const keepNight = memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null;
+          json = await requestVenueScreenState(keepNight ? venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight }) : url, controller.signal);
         }
         if (!active) return;
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.

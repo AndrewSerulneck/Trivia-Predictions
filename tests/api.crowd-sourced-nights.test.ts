@@ -187,6 +187,27 @@ describe("the doors", () => {
     expect((await look(3)).body.night).toBeNull();
     expect((await sit(3)).status).toBe(404);
   });
+
+  it("a team alone is called off an hour after the start, and the evening isn't offered after that (D141)", async () => {
+    await schedule(5 * MIN);
+    await sit(1);
+    await pass(5 * MIN + NIGHT.firstRoundWithinMinutes * MIN - 20_000);
+    expect((await tick(1)).body.night?.phase).toBe("waiting");
+    expect((await look(2)).body.night).toMatchObject({ phase: "waiting" });
+    await pass(20_000);
+    expect((await tick(1)).body.night).toMatchObject({ phase: "over", result: { reason: "no_show" } });
+    await advanceClock(MIN);
+    expect((await look(2)).body).toMatchObject({ night: null, me: null });
+    expect(await sit(2)).toMatchObject({ status: 404, body: { code: "no_night" } });
+    expect(await query(`select phase from crowd_sourced_nights`)).toEqual([{ phase: "over" }]);
+  });
+
+  it("but a night that has started is still there for a latecomer after that hour", async () => {
+    await playing(2);
+    await pass(NIGHT.firstRoundWithinMinutes * MIN);
+    expect((await look(3)).body.night).toMatchObject({ phase: "playing" });
+    expect((await sit(3, teamOf(await look(1)))).status).toBe(200);
+  });
 });
 
 describe("who may do what", () => {
@@ -582,6 +603,29 @@ describe("nights nobody closed", () => {
     const row = await nightRow();
     expect(row).toMatchObject({ phase: "over", result: { reason: "played", winners: [row.state.games[0].teams[0]], rounds: 1 } });
     expect(await settleDueNights()).toEqual({ due: 0, settled: 0, failed: [] });
+  });
+
+  it("(e) one still being played after its calendar block and the sweep's 30 minutes is left alone, and plays on (D138)", async () => {
+    const { settleDueNights } = await import("@/lib/crowdSourced/server/nights");
+    await playing(2);
+    // Slow games: everyone is still at it, their phones asking all along.
+    for (let m = 0; m <= NIGHT.windowMinutes + NIGHT.overdueMinutes; m += 10) await pass(10 * MIN);
+    expect(await settleDueNights()).toEqual({ due: 1, settled: 0, failed: [] });
+    expect((await nightRow()).phase).toBe("playing");
+    await endGames();
+    expect((await nextRound(1)).body.night).toMatchObject({ phase: "playing", round: 2 });
+    expect(await settleDueNights()).toEqual({ due: 1, settled: 0, failed: [] });
+  });
+
+  it("everyone gone in a break: the sweep ends it, as played", async () => {
+    const { settleDueNights } = await import("@/lib/crowdSourced/server/nights");
+    await playing(3);
+    await endGames(() => [50, 20]);
+    await tick(1);
+    expect((await nightRow()).phase).toBe("break");
+    await advanceClock((NIGHT.windowMinutes + NIGHT.overdueMinutes + 1) * MIN);
+    expect(await settleDueNights()).toEqual({ due: 1, settled: 1, failed: [] });
+    expect((await nightRow()).result).toMatchObject({ reason: "played", rounds: 1 });
   });
 
   it("with a game still open: the game is closed first", async () => {

@@ -212,21 +212,30 @@ const setMissing = (state: NightState, since: number | null): void => {
 
 /**
  * When the round that is due starts (F27): at its time, or, once a round, up to `holdMs` later for a team owed a game whose
- * phones have just gone quiet. It starts the moment that team is back, and never waits past the end of the evening.
+ * phones have just gone quiet. It starts the moment that team is back. Once a round, so it is bounded without a clock.
  */
 const holdFor = (state: NightState, facts: NightFacts, at: number): number => {
   const round = state.round + 1;
   const hold = state.hold ?? null;
-  if (hold?.round === round) return hold.until < state.endsAt && nearlyHere(state, facts) ? Math.max(at, hold.until) : at;
-  if (at + NIGHT.holdMs >= state.endsAt || !nearlyHere(state, facts)) return at;
+  if (hold?.round === round) return nearlyHere(state, facts) ? Math.max(at, hold.until) : at;
+  if (!nearlyHere(state, facts)) return at;
   state.hold = { round, until: at + NIGHT.holdMs };
   return state.hold.until;
 };
 
+/**
+ * Everyone has gone (D138): nobody in the night heard from for `quietEndMs`. With no phone open, only the Prize sweep asks,
+ * every few minutes and marking nobody, so `missingSince` never counts; this is what ends such a night.
+ */
+const everyoneGone = (state: NightState, facts: NightFacts): boolean =>
+  !state.members.some((m) => seenWithin(facts, m, NIGHT.quietEndMs));
+
 const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
   const teams = candidates(state, facts);
   const ready = canPlay(teams);
-  if (facts.nowMs >= state.endsAt) {
+  // A night plays until it's done (D138): the calendar's end stops nothing. Only the wait for a second team is limited;
+  // two teams that are here by then still get their round, which starts within the settle and the one hold.
+  if (state.phase === "waiting" && !ready && facts.nowMs >= state.startsAt + NIGHT.firstRoundWithinMinutes * 60_000) {
     finish(state, facts, "played");
     return [];
   }
@@ -234,7 +243,7 @@ const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
     const owed = state.teams.filter((t) => owedGames(state, t.id) > 0);
     const since = missingSince(state, ready, facts.nowMs);
     setMissing(state, since);
-    if (owed.length === 0 || (since !== null && facts.nowMs >= since + NIGHT.noShowMs)) {
+    if (owed.length === 0 || (since !== null && facts.nowMs >= since + NIGHT.noShowMs) || everyoneGone(state, facts)) {
       finish(state, facts, "played");
       return [];
     }
@@ -266,7 +275,7 @@ const followCalendar = (state: NightState, facts: NightFacts): void => {
     if (state.phase !== "playing") finish(state, facts, "cancelled");
     return;
   }
-  // A night that has started keeps its start; how late it may run can still change.
+  // A night that has started keeps its start. The end is the calendar's block (D139), kept for the Prize sweep; it stops nothing.
   if (state.phase === "waiting") state.startsAt = window.startsAt;
   state.endsAt = window.endsAt;
 };

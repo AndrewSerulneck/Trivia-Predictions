@@ -73,7 +73,10 @@ export interface NightState {
   seed: number;
   phase: NightPhase;
   startsAt: number;
-  /** No round starts after this. */
+  /**
+   * The end of the calendar's block (D139). It stops nothing: a night plays until it's done (D138). The Prize sweep looks at
+   * a night still open `overdueMinutes` after it.
+   */
   endsAt: number;
   phaseStartedAt: number;
   /** When the next round starts, while there is something to wait for. */

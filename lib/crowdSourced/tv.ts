@@ -45,6 +45,14 @@ export interface CrowdSourcedTvNight {
 
 export type CrowdSourcedTv = CrowdSourcedTvGame | CrowdSourcedTvNight;
 
+/**
+ * A game night that has started and isn't over: it keeps the TV, even from a game scheduled after it (D140). Not a pick-up
+ * game, a lobby, a night still waiting for its second team, or its standings once it's over. Where it ranks lives only in
+ * `selectVenueScreenState`.
+ */
+export const nightInPlay = (tv: CrowdSourcedTv | null | undefined): CrowdSourcedTvNight | null =>
+  tv?.kind === "night" && (tv.phase === "playing" || tv.phase === "break") ? tv : null;
+
 /** How often the TV asks again while this is on it. `listening`: the game's channel is up, so a poll is a safety net. */
 export const tvPollMs = (tv: CrowdSourcedTv, listening = false): number => {
   if (tv.kind === "night") return TV.slowPollMs;

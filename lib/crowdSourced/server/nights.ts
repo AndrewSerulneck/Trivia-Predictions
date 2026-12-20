@@ -234,11 +234,17 @@ const here = async (userId: string): Promise<NightsHere | NightFailure> => {
 
 const sitsIn = (night: StoredNight): boolean => night.state.members.some((m) => m.id === night.memberId && !m.left);
 
-/** The night a player is in, or else the one whose doors are open here. */
+/**
+ * The night a player is in, or else the one whose doors are open here. An evening with no night under way is offered only
+ * while a first round could still start (D141): later, nothing could begin, so a latecomer isn't seated in a night that
+ * would end at once. One under way stays open to latecomers until its calendar block ends.
+ */
 const nightFor = (found: NightsHere): { night: StoredNight | null; open: ReturnType<typeof eveningsAt>["open"]; next: ReturnType<typeof eveningsAt>["next"] } => {
   const { open, next } = eveningsAt(found.schedules, found.nowMs, found.done);
-  const night = found.nights.find(sitsIn) ?? found.nights.find((n) => n.scheduleId === open?.scheduleId && n.date === open.date) ?? null;
-  return { night, open, next };
+  const underWay = found.nights.find((n) => n.scheduleId === open?.scheduleId && n.date === open.date) ?? null;
+  const night = found.nights.find(sitsIn) ?? underWay;
+  const startable = open && (underWay || found.nowMs < open.startsAt + NIGHT.firstRoundWithinMinutes * 60_000) ? open : null;
+  return { night, open: startable, next };
 };
 
 /** What the first screen asks. Marks nobody present and opens nothing. */

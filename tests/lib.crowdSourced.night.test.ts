@@ -9,7 +9,10 @@ import { playGame } from "./helpers/crowdSourcedSim";
 
 // A whole game night (docs/crowd-sourced-plan.md §9, Phase 13), without a server.
 const START = 10_000_000;
-const END = START + NIGHT.windowMinutes * 60_000;
+const MINUTE = 60_000;
+/** The partner's calendar block (D139). Nothing stops at it any more (D138). */
+const END = START + NIGHT.windowMinutes * MINUTE;
+const FIRST_ROUND_WITHIN = NIGHT.firstRoundWithinMinutes * MINUTE;
 
 /** Phones and games around one night. Everyone in `open` has the page on screen. */
 const evening = (seed = 5) => {
@@ -174,13 +177,39 @@ describe("the start", () => {
     expect(out.state.phase).toBe("waiting");
   });
 
-  it("nobody comes: over at the end, with no winner", () => {
+  it("nobody comes: over an hour after the start, with no winner (D138)", () => {
     const w = seated(1);
-    w.now = END;
+    w.now = START + FIRST_ROUND_WITHIN;
     w.tick();
     expect(w.state).toMatchObject({ phase: "over", result: { reason: "no_show", winners: [], rounds: 0 } });
     expect(w.tick()).toBe("over");
     expect(w.sit("p9")).toBe("over");
+  });
+
+  it("(c) a team alone waits an hour for a second, not the whole evening (D138)", () => {
+    const w = seated(1);
+    w.now = START + FIRST_ROUND_WITHIN - 1;
+    w.tick();
+    expect(w.state.phase).toBe("waiting");
+    w.tick(60_001);
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "no_show", rounds: 0 } });
+  });
+
+  it("a second team just inside the hour still plays", () => {
+    const w = seated(1);
+    w.now = START + FIRST_ROUND_WITHIN - NIGHT.settleMs - 1000;
+    w.tick();
+    w.sit("p2");
+    w.tick(NIGHT.settleMs);
+    expect(w.state).toMatchObject({ phase: "playing", round: 1 });
+  });
+
+  it("the hour counts from the start the partner moved it to", () => {
+    const w = seated(1);
+    w.window = { startsAt: START + 30 * MINUTE, endsAt: END + 30 * MINUTE };
+    w.now = START + FIRST_ROUND_WITHIN + 1;
+    w.tick();
+    expect(w.state).toMatchObject({ phase: "waiting", startsAt: START + 30 * MINUTE });
   });
 });
 
@@ -260,14 +289,34 @@ describe("between rounds", () => {
     }
   });
 
-  it("no round starts past the end, but one that is being played is finished", () => {
+  it("a round being played past the calendar's end is finished, and the night goes on (D138)", () => {
     const w = seated(2);
     w.toStart();
     w.now = END + 60_000;
     w.tick();
     expect(w.state.phase).toBe("playing");
     w.endRound();
-    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 1 } });
+    expect(w.state.phase).toBe("break");
+    w.next();
+    expect(w.state).toMatchObject({ phase: "playing", round: 2 });
+  });
+
+  it("(a) three teams: a round due well past the calendar's end still starts, and all play three (D138)", () => {
+    const w = seated(3);
+    w.toStart();
+    for (let round = 1; round <= 3; round += 1) {
+      w.endRound();
+      w.next();
+    }
+    expect(w.state).toMatchObject({ phase: "playing", round: 4 });
+    w.endRound();
+    // Slow games: round 4 is over long after the block the partner's calendar keeps for the night.
+    w.now = END + 10 * MINUTE;
+    w.tick();
+    expect(w.state).toMatchObject({ phase: "playing", round: 5 });
+    w.endRound();
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 5 } });
+    expect(w.state.result?.standings.map((r) => r.games)).toEqual([3, 3, 3]);
   });
 });
 
@@ -361,6 +410,39 @@ describe("a quiet room", () => {
       if (round < NIGHT.gamesPerTeam) w.next();
     }
     expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 3 } });
+  });
+
+  it("(b) everyone gone between rounds: the sweep, asking every 5 minutes, ends it once nobody has been heard from for 15 (D138)", () => {
+    const w = toBreak(3, 1);
+    const lastHeard = w.now;
+    w.open.clear();
+    // Only the Prize sweep asks now, and it marks nobody present.
+    while (w.state.phase === "break" && w.now - lastHeard < 2 * NIGHT.quietEndMs) w.tick(5 * MINUTE);
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 1 } });
+    expect(w.now - lastHeard).toBeGreaterThan(NIGHT.quietEndMs);
+    expect(w.now - lastHeard).toBeLessThanOrEqual(NIGHT.quietEndMs + 5 * MINUTE);
+    expect(w.state.result?.winners).toHaveLength(1);
+  });
+
+  it("the same, ticked often by nobody: never before 15 minutes", () => {
+    const w = toBreak(2, 1);
+    const lastHeard = w.now;
+    w.open.clear();
+    w.now = lastHeard + NIGHT.quietEndMs;
+    w.tick();
+    expect(w.state.phase).toBe("break");
+    w.tick(1);
+    expect(w.state.phase).toBe("over");
+  });
+
+  it("every phone in a pocket for 14 minutes, then back: the night goes on", () => {
+    const w = toBreak(2, 1);
+    const phones = silence(w, NIGHT.quietEndMs - MINUTE);
+    w.tick();
+    expect(w.state.phase).toBe("break");
+    for (const phone of phones) w.open.add(phone);
+    w.next();
+    expect(w.state).toMatchObject({ phase: "playing", round: 2 });
   });
 
   it("a night stored without the new fields reads them as none", () => {
@@ -488,7 +570,7 @@ describe("a quiet room", () => {
     expect(w.state).toMatchObject({ phase: "waiting", deadlineAt: null, hold: null });
   });
 
-  it("never past the end of the evening", () => {
+  it("the calendar's end doesn't cut it short: still once, still at most 30 s (D138)", () => {
     const late = seated(4);
     late.window = { startsAt: START, endsAt: START + NIGHT.holdMs };
     late.now = START - 60_000;
@@ -496,17 +578,14 @@ describe("a quiet room", () => {
     late.open.delete("p4");
     late.now = START;
     late.tick();
-    expect(late.state).toMatchObject({ phase: "playing", phaseStartedAt: START, hold: null });
+    expect(late.state).toMatchObject({ phase: "waiting", hold: { round: 1, until: START + NIGHT.holdMs } });
+    late.tick(NIGHT.holdMs);
+    expect(late.state).toMatchObject({ phase: "playing", phaseStartedAt: START + NIGHT.holdMs, hold: null });
 
     const cut = quietAtStart();
-    cut.window = { startsAt: START, endsAt: START + 10_000 };
-    cut.tick(1000);
-    expect(cut.state, "a hold that would now run past the end isn't kept").toMatchObject({ phase: "playing", phaseStartedAt: START + 1000 });
-
-    const over = quietAtStart();
-    over.window = { startsAt: START, endsAt: START + 5000 };
-    over.tick(5000);
-    expect(over.state.phase).toBe("over");
+    cut.window = { startsAt: START, endsAt: START + 5000 };
+    cut.tick(5000);
+    expect(cut.state).toMatchObject({ phase: "waiting", deadlineAt: START + NIGHT.holdMs });
   });
 });
 
@@ -634,8 +713,10 @@ describe("the winner", () => {
     w.toStart();
     w.sit("p3");
     for (const g of w.state.games) w.end(g, 0, 0);
-    w.now = END;
-    w.tick();
+    w.tick(1000);
+    // Everyone goes home after round 1.
+    w.open.clear();
+    w.tick(NIGHT.quietEndMs + 1);
     expect(w.state.phase).toBe("over");
     expect(w.state.result?.winners.sort()).toEqual([w.team("p1"), w.team("p2")].sort());
   });
@@ -675,7 +756,7 @@ describe("simulation", () => {
           // `w.state` changed with the tick: TypeScript still thinks it is in the break.
           if (!ready || (w.state as NightState).phase !== "over") continue;
           const owed = w.state.teams.some((t) => owedGames(w.state, t.id) > 0);
-          expect(w.now >= w.state.endsAt || w.window === null || !owed, `night ${seed}: ended while its teams came back`).toBe(true);
+          expect(w.window === null || !owed, `night ${seed}: ended while its teams came back`).toBe(true);
         }
       }
       for (const m of w.state.members.filter((x) => x.played)) {

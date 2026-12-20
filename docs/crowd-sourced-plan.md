@@ -196,7 +196,7 @@ with real people (Phase 12).
 | D68 | What players typed is erased a day after anyone was last there, at every bar, by one database call (`crowd_sourced_cleanup`) at the start of the existing hourly `signup-sweep` cron: no new cron, `vercel.json` untouched. It also closes unfinished games nobody has been in for a day; they pay nobody. Not behind the game's switch: typed text must go even if the game is turned off. Privacy page: "within two days" | Andrew, 2026-11-30 |
 | D69 | Settled in CR1.1: a game nobody has moved on for two minutes is called off and pays nobody (Andrew's OK). `unattendedAfterMs` is 5 s counted after the phase's own grace, **not the 15 s CR1 proposed**: at 15 s, simulated bar-wide drops of 25–40 s still gave the game away up to 5% of the time. A level Tip-Off goes to the answer that *arrived* first, and a retry gets back the clock the player had when they answered, however long saving took | CR1.1, 2026-12-01 |
 | D70 | How a game night goes (§9): the server pairs the teams, seeded, with the fewest repeat meetings possible. Three games each; an odd number of teams means one sits out a round (never the same one twice running) and, at the end, one plays an **extra game that counts only for the team that needed it** (three games each is impossible for an odd number). It goes to whoever repeats least, then to the leader, who has the least reason to let the other team score. Three teams take five games, five or more at most four | Phase 13; Andrew can change it |
-| D71 | Rounds go together: nobody starts the next until every table is done, then 45 s of standings. A night lasts at most 90 minutes: no round starts after that, and one being played is finished | Phase 13; Andrew can change it |
+| D71 | Rounds go together: nobody starts the next until every table is done, then 45 s of standings. ~~A night lasts at most 90 minutes: no round starts after that, and one being played is finished~~ **90-minute limit replaced by D138 (2026-12-20):** a night plays until it's done | Phase 13; Andrew can change it |
 | D72 | A team whose opponents walk out gets its average from its other games, if that is more than it had. A team that walks out keeps what it had. A game both left counts as it stood. A replay would hold up the whole room | Phase 13; Andrew can change it |
 | D73 | Late: a new team may be made until round 3 starts and is owed one game fewer for each round it missed. A player may join a team at any time and plays from its next game. After a first game nobody changes teams. A player unseen for 3 minutes, or in another game, gets no seat that round | Phase 13 |
 | D74 | Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server. In a game the sides are still Regulars and Walk-Ins; "You play Dartboard" shows for 1.5 s first | Phase 13 |
@@ -261,6 +261,13 @@ with real people (Phase 12).
 | D133 | **A player who opens a game sees who is on each side before picking one.** Replaces D32's "before sitting down a side shows how many are on it, not who". Names only (the same ones the seated lobby and the TV show, D119), only to players the lobbies read already serves (this bar, presence-checked) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
 | D134 | **Tip-Off line:** "The more popular answer plays" → "The player who gives the more popular answer plays first" (Andrew's words, "player" confirmed), everywhere that line appears | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
 | D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D136 | **Phone clock: look A** (large ring, number centred under the question; the score bar loses its clock) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 3) |
+| D137 | **TV clock: look A** (large ring centred over the stage; the bottom ring goes) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 3) |
+| D138 | **A game night plays until it's finished:** no time limit on starting the next round (replaces D71's 90 minutes). It ends when every team has played its games, when a team owed a game is missing between rounds (`noShowMs`, D84), or when nobody in it has been heard from for 15 minutes between rounds (`quietEndMs`; what ends a night everyone left, since the Prize sweep marks nobody present) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 2b; 15 min was the plan's figure) |
+| D139 | **The owner's calendar blocks 3 hours** for a night (`windowMinutes` 180, was 90): no other game at that bar in that time. The owner sees "up to 3 hours". `ends_at` is that block's end; it stops nothing, and the Prize sweep looks at a night still open 30 min after it | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 2b) |
+| D140 | **A game night in play keeps the TV** past its 3 hours, above Live Trivia and its last 15 minutes, on Auto and picked screens; a game scheduled after it shows once the night ends. Read under Live Trivia only for a TV already showing the night (`keep=night`): a TV switched on during that overlap shows Live Trivia | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 2b) |
+| D141 | **A team alone waits an hour:** a night whose first round hasn't started 60 minutes after its scheduled start (`firstRoundWithinMinutes`) is called off as nobody came (`no_show`), unless two teams are there by then | Andrew, 2026-12-20: "60 minutes is fine" |
+| D142 | **A whole team that walks away forfeits after 75 s** (`forfeitAfterMs`, was 45 s), so a bar-wide Wi-Fi drop inside a 60 s clock doesn't hand the game to the first phone back | Andrew, 2026-12-20: "keep the 75 second forfeit" |
 
 ## 3. Phases
 
@@ -624,6 +631,9 @@ A prize at a game anyone can start would be farmed, so a Prize needs a scheduled
   teams. Teams can't choose whom they play, which is what makes throwing games hard.
 - The first round starts at the scheduled time, on the request of a phone in the room, once two teams are here. Nothing
   starts by itself.
+- A night has no time limit once it starts (D138): it ends when every team has played, when a team owed a game is missing,
+  or when everyone has gone (nobody heard from for 15 minutes between rounds). A team alone waits an hour for a second
+  (D141). The partner's calendar blocks 3 hours for it (D139), and a night in play keeps the TV past that (D140).
 - The team with the highest total over its three games wins; ties split by Closing Time points, then by both winning.
 - **The Prize** (Phase 14, D78–D81, D88): each member of the highest team that played the whole night (all its 3 games, 2 of them to the
   end, none walked out of) gets it, so the partner sets a maximum number of winners
@@ -649,7 +659,8 @@ a friendly team from playing badly on purpose.
    (b) **A Prize with no minimum can be won every week by one person with two phones.** Recommended: a Crowd Sourced Prize must
    have a minimum, 6 people to start with, and only people who answered count.
 1. **Game nights (before the prize flag goes on):** is §9 right, including one Prize per winning team member, the extra game
-   (D70), the average after a walkout (D72) and 90 minutes (D71)? (D78 is now choice (a) above.)
+   (D70) and the average after a walkout (D72)? (D78 is now choice (a) above; the 90 minutes of D71 is now D138: a night
+   plays to the end.)
 2. **Counsel:** do you want a lawyer to look at the name and §4 before launch? (Optional.)
 
 **Later (not blocking):**
@@ -1271,7 +1282,7 @@ strangers, presence, display and cost.
   `/api/admin/crowd-sourced`, admin only.
 - **The TV** (Phase 15) gets `publicView` and names only, built in `lib/crowdSourced/server/tv.ts` from one read
   (`crowd_sourced_tv`) that marks nobody present and moves nothing on. Its place among the display's games lives only in
-  `selectVenueScreenState` (D121). Its moments go through the display's effects gate; nothing replays on a poll (D122).
+  `selectVenueScreenState` (D121); a game night in play (`nightInPlay`) ranks above Live Trivia (D140). Its moments go through the display's effects gate; nothing replays on a poll (D122).
 - **Points** move only in `pay_crowd_sourced_points`. Never feed a prize (D7, D8).
 - **The Prize:** `lib/nightPrizeAwards.ts` is the only payer, for its own definition id, at a night a Prize is pinned to; who is
   paid is decided only in `lib/crowdSourcedPrizes.ts`, from the night's own `result`. A schedule with a Prize changes only
@@ -1289,6 +1300,9 @@ strangers, presence, display and cost.
   a request. `nights/` and `server/night*` may use the game's code, never the other way round. Team names come from the
   fixed list. A night pays nobody. `isCrowdSourcedPrizesEnabled` is the one reader of the prize switch. Between rounds, only
   watched time counts toward giving up on a missing team, and a due round holds at most once, at most `holdMs` (D84, D85, CR2.3).
+  No clock ends a night that has started (D138): only its games, a missing team, or `quietEndMs` of silence from everyone in
+  it, which is what ends a night everybody left (the sweep marks nobody, so `missingSince` never counts then). A night not
+  started `firstRoundWithinMinutes` after its start is a `no_show` (D141). `ends_at` is the calendar's block, nothing more.
 - **No cron, no polling worker, no timer** on the server. Phones ask to advance. The one exception is the erasing of typed
   text (D68), which rides on `signup-sweep`; it never runs a game, and it is not behind the switch.
 - **Rounds dealt:** a game or night deals only from the view `crowd_sourced_playable_boards` (active, and its survey

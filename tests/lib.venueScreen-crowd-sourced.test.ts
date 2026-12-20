@@ -14,7 +14,7 @@ vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn() }))
 
 import { driveVenueCategoryBlitz, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
-import type { CrowdSourcedTv, CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
+import type { CrowdSourcedTv, CrowdSourcedTvGame, CrowdSourcedTvNight } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { getVenueScreenState, selectVenueScreenState, type VenueScreenSelectionInput } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
@@ -22,8 +22,8 @@ import { getVenueScreenPollIntervalMs, LIVE_TRIVIA_PREGAME_PRIORITY_MS } from "@
 import type { CatchphrasePublicState, CategoryBlitzRound, CategoryBlitzSession } from "@/types";
 
 // Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15, D121; placed beside Category Blitz and Catchphrase by
-// docs/crowd-sourced-tv-display-plan.md Phase 0): Live Trivia > its last 15 minutes of pre-game > Crowd Sourced >
-// Category Blitz > Catchphrase > the pre-game's earlier 45 minutes > the rest.
+// docs/crowd-sourced-tv-display-plan.md Phase 0): a game night in play (D140) > Live Trivia > its last 15 minutes of
+// pre-game > Crowd Sourced > Category Blitz > Catchphrase > the pre-game's earlier 45 minutes > the rest.
 
 const START_ISO = "2026-07-03T00:00:00.000Z";
 const startMs = Date.parse(START_ISO);
@@ -61,6 +61,15 @@ const catchphrase = { live: true } as CatchphrasePublicState;
 const select = (nowMs: number, more: Partial<VenueScreenSelectionInput> = {}) =>
   selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, crowdSourced: crowd, updatedAt: nowMs, ...more }).mode;
 
+/** The `?mode=crowd-sourced` fixture's pick-up game, being played. */
+const gameOf = (): CrowdSourcedTvGame => {
+  const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(false), categoryBlitz: noBlitz, updatedAt: 0 });
+  const game = applyVenueScreenDebugMode(idle, "crowd-sourced", 0);
+  if (game.mode !== "crowd-sourced" || game.crowdSourced.kind !== "game") throw new Error("expected the game fixture");
+  return game.crowdSourced;
+};
+const nightAt = (phase: CrowdSourcedTvNight["phase"]): CrowdSourcedTv => ({ ...crowd, phase } as CrowdSourcedTvNight);
+
 /** The `?mode=crowd-sourced` fixture's game, put back in its lobby. */
 const lobbyOf = (): CrowdSourcedTvGame => {
   const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(false), categoryBlitz: noBlitz, updatedAt: 0 });
@@ -70,15 +79,38 @@ const lobbyOf = (): CrowdSourcedTvGame => {
 };
 
 describe("display precedence with Crowd Sourced (D121)", () => {
-  it("a live Live Trivia game wins", () => {
-    expect(select(startMs + 60_000, { liveTrivia: activeLive() })).toBe("live-trivia");
+  it("a live Live Trivia game beats a pick-up game", () => {
+    expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: gameOf() })).toBe("live-trivia");
   });
 
-  it("the pre-game's last 15 minutes win; before that, Crowd Sourced keeps the screen", () => {
-    expect(select(startMs - LIVE_TRIVIA_PREGAME_PRIORITY_MS)).toBe("live-trivia-pregame");
-    expect(select(startMs - 60_000)).toBe("live-trivia-pregame");
-    expect(select(startMs - LIVE_TRIVIA_PREGAME_PRIORITY_MS - 1_000)).toBe("crowd-sourced");
-    expect(select(startMs - 59 * 60_000)).toBe("crowd-sourced");
+  it("the pre-game's last 15 minutes beat a pick-up game; before that, it keeps the screen", () => {
+    const game = gameOf();
+    expect(select(startMs - LIVE_TRIVIA_PREGAME_PRIORITY_MS, { crowdSourced: game })).toBe("live-trivia-pregame");
+    expect(select(startMs - 60_000, { crowdSourced: game })).toBe("live-trivia-pregame");
+    expect(select(startMs - LIVE_TRIVIA_PREGAME_PRIORITY_MS - 1_000, { crowdSourced: game })).toBe("crowd-sourced");
+    expect(select(startMs - 59 * 60_000, { crowdSourced: game })).toBe("crowd-sourced");
+  });
+
+  it("(d) a game night in play keeps the TV from a Live Trivia game scheduled after it, and its last 15 minutes (D140)", () => {
+    for (const phase of ["playing", "break"] as const) {
+      expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: nightAt(phase) }), phase).toBe("crowd-sourced");
+      expect(select(startMs - 60_000, { crowdSourced: nightAt(phase) }), phase).toBe("crowd-sourced");
+    }
+  });
+
+  it("but not once it's over, nor while it still waits for a second team", () => {
+    for (const phase of ["over", "waiting"] as const) {
+      expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: nightAt(phase) }), phase).toBe("live-trivia");
+      expect(select(startMs - 60_000, { crowdSourced: nightAt(phase) }), phase).toBe("live-trivia-pregame");
+    }
+  });
+
+  it("a TV that picked a screen keeps a night in play too, but only over Live Trivia (D140)", () => {
+    const night = nightAt("break");
+    expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: night, view: "leaderboard" })).toBe("crowd-sourced");
+    expect(select(startMs - 60_000, { crowdSourced: night, view: "live-trivia" })).toBe("crowd-sourced");
+    expect(select(startMs - 60_000, { crowdSourced: gameOf(), view: "live-trivia" })).toBe("live-trivia-pregame");
+    expect(select(startMs - 3 * 60 * 60_000, { crowdSourced: night, view: "catchphrase", catchphraseEnabled: true })).toBe("waiting");
   });
 
   it("beats Category Blitz, Catchphrase and the idle screen", () => {
@@ -100,7 +132,7 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     expect(select(hour, { crowdSourced: null, categoryBlitz: blitz(hour), categoryBlitzEnabled: true })).toBe("category-blitz");
     expect(select(hour, { crowdSourced: null, catchphrase })).toBe("catchphrase");
     expect(select(hour, { crowdSourced: null })).toBe("live-trivia-pregame");
-    expect(select(startMs - 60_000, { categoryBlitz: blitz(startMs), categoryBlitzEnabled: true, catchphrase })).toBe(
+    expect(select(startMs - 60_000, { crowdSourced: null, categoryBlitz: blitz(startMs), categoryBlitzEnabled: true, catchphrase })).toBe(
       "live-trivia-pregame",
     );
   });
@@ -129,6 +161,7 @@ describe("display precedence with Crowd Sourced (D121)", () => {
       return i;
     };
     const order = [
+      "if (night) return crowdSourcedState(night);",
       "if (liveTrivia.isGameActive) {",
       "LIVE_TRIVIA_PREGAME_PRIORITY_MS) {",
       "if (crowdGame) return crowdSourcedState(crowdGame);",
@@ -165,6 +198,16 @@ describe("reading Crowd Sourced for the TV", () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
     expect((await getVenueScreenState("venue-1", startMs - 60_000))?.mode).toBe("live-trivia-pregame");
     expect(readCrowdSourcedTv).not.toHaveBeenCalled();
+  });
+
+  it("(d) is asked there only by a TV already showing a night in play, which keeps it until the night is over (D140)", async () => {
+    vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
+    expect((await getVenueScreenState("venue-1", startMs + 60_000, "auto", true))?.mode).toBe("crowd-sourced");
+    expect(readCrowdSourcedTv).toHaveBeenCalledTimes(1);
+    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: nightAt("over"), openHere: true });
+    expect((await getVenueScreenState("venue-1", startMs + 60_000, "auto", true))?.mode).toBe("live-trivia");
+    vi.mocked(readCrowdSourcedTv).mockRejectedValue(new Error("down"));
+    expect((await getVenueScreenState("venue-1", startMs + 60_000, "auto", true))?.mode).toBe("live-trivia");
   });
 
   it("is asked otherwise, and a failed read leaves the screen as it would be", async () => {

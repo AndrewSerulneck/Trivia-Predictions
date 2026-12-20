@@ -62,7 +62,8 @@ describe("a Crowd Sourced night", () => {
     expect([asksForRounds("crowd_sourced"), asksForRounds("live_trivia"), asksForRounds("category_blitz")]).toEqual([false, true, true]);
     expect(durationMinutesFor("crowd_sourced", 9)).toBe(CROWD_SOURCED_NIGHT.windowMinutes);
     expect(roundsFromWindowMinutesFor("crowd_sourced", 90)).toBe(CROWD_SOURCED_NIGHT.gamesPerTeam);
-    expect([roundsLabel("crowd_sourced", 9), lengthLabel("crowd_sourced", 90)]).toEqual(["3 games each", "up to 90 min"]);
+    expect([roundsLabel("crowd_sourced", 9), lengthLabel("crowd_sourced", CROWD_SOURCED_NIGHT.windowMinutes)]).toEqual(["3 games each", "up to 3 hours"]);
+    expect([lengthLabel("crowd_sourced", 60), lengthLabel("crowd_sourced", 90)]).toEqual(["up to 1 hour", "up to 90 min"]);
     expect([roundsLabel("live_trivia", 1), roundsLabel("live_trivia", 3), lengthLabel("live_trivia", 81.6)]).toEqual(["1 round", "3 rounds", "about 82 min"]);
     expect(scheduleSteps({ gameOptions: scheduleGameOptions(true, true), gameType: "crowd_sourced" })).toEqual(["game", "when", "repeat", "review"]);
     expect(repeatError({ ...form, recurringDays: [] })).toBe(WEEKLY_DAYS_REQUIRED_MESSAGE);
@@ -73,7 +74,7 @@ describe("a Crowd Sourced night", () => {
     const request = buildScheduleRequest({ venueId: "v1", editingId: null, form });
     expect(request).toMatchObject({
       ok: true, method: "POST",
-      body: { gameType: "crowd_sourced", endTime: "2026-12-10T21:30", recurringType: "weekly", recurringDays: ["thu"] },
+      body: { gameType: "crowd_sourced", endTime: "2026-12-10T23:00", recurringType: "weekly", recurringDays: ["thu"] },
     });
   });
 });
