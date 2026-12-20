@@ -1,6 +1,6 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 1 done; Phase 2 done locally, waiting on Andrew for the night window** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
+**Status (2026-12-20): Phase 3 done (mockups made, waiting on Andrew's pick; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally, waiting on Andrew for the night window** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
 production; committed locally, not pushed). [Phase 1 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md).
 Branch `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby
 work). Next: Phase 2 (Phases 5a and 6 can also start now).

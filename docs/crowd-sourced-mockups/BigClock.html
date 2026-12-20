@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crowd Sourced big clock: pick a look</title>
+<meta name="claude:search" content="Mockups of a big countdown clock for a team party game on a phone and a bar TV: two looks each, keyboard up, other team's turn, tip-off, closing time.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0510;--panel:#1a0a17;--line:rgba(255,241,201,.16);--fg:#FFF8E7;--muted:#E7C9D8;--lime:#BEF264;--sky:#7dd3fc;--org:#fb923c;--amber:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Nunito,system-ui,sans-serif;padding:28px 16px 80px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:34px;font-weight:900;margin:0}h2{font-size:22px;font-weight:900;margin:18px 0 0}h3{font-size:16px;font-weight:800;margin:0 0 8px;color:var(--lime)}
+p{margin:0;color:var(--muted);max-width:75ch}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{cursor:pointer;font-weight:800}.seg input{position:absolute;opacity:0}.seg span{display:block;padding:9px 18px}
+.seg input:checked+span{background:var(--lime);color:#1a2e05}
+.grid{display:flex;flex-wrap:wrap;gap:22px}
+.col{display:flex;flex-direction:column;gap:6px}
+.cap{font-size:14px;color:var(--muted);font-weight:700}
+.ph{background:#12060f;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.kb{background:#2a2430;height:150px;display:grid;place-items:center;color:#9a8fa5;font-weight:800;font-size:14px;margin-top:auto}
+.sb{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;padding:10px 12px 0}
+.sd{border-bottom:3px solid #3a2a36;padding-bottom:4px}.sd.up{border-color:currentColor}
+.sd b{display:block;font-size:13px;font-weight:800}.sd i{font-style:normal;font-size:24px;font-weight:900;line-height:26px}
+.reg{color:var(--sky)}.wal{color:var(--org)}
+.q{padding:10px 12px;font-weight:800;font-size:17px;color:#fff;line-height:1.25}
+.q small{display:block;font-size:13px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.ans{margin:8px 12px;border:2px solid var(--lime);border-radius:14px;background:#1a0a17;padding:12px;font-weight:700;color:#fff}
+.btn{margin:0 12px 8px;background:var(--lime);color:#1a2e05;border-radius:16px;text-align:center;font-weight:900;padding:12px}
+.mid{display:grid;place-items:center;padding:6px 0}
+.ring{position:relative;display:grid;place-items:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring span{font-weight:900;font-variant-numeric:tabular-nums;color:#fff;position:relative}
+.low span{color:var(--amber)}
+.dr{margin:0 12px;height:10px;border-radius:6px;background:rgba(255,248,231,.14);overflow:hidden}.dr u{display:block;height:100%;background:var(--lime);border-radius:6px}
+.dr.low u{background:var(--amber)}
+.row{display:flex;align-items:center;gap:10px;padding:0 12px}
+.num{font-size:48px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:#fff}.low .num,.num.low{color:var(--amber)}
+.note{padding:8px 12px;color:var(--muted);font-weight:700;font-size:14px}
+.tv{position:relative;width:960px;height:540px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#22081A}
+.tv .t{position:absolute;color:var(--fg);font-weight:900}
+.tv .dug{position:absolute;top:70px;bottom:20px;width:200px;border:2px solid;border-radius:14px;background:rgba(0,0,0,.25);padding:10px;font-weight:800}
+.tv .stage{position:absolute;left:230px;right:230px;top:70px;bottom:20px;border:2px dashed rgba(255,248,231,.25);border-radius:14px;display:grid;place-items:center;text-align:center;font-weight:900}
+.hide{display:none}
+</style></head><body><div class="wrap">
+<h1>Big clock: pick a look</h1>
+<p>Phone and TV, two looks each. Amber shows the last 5 seconds. Tell me <b>Phone A or B</b> and <b>TV A or B</b>.</p>
+<div class="bar"><div class="seg"><label><input type="radio" name="w" value="390" checked><span>390 px</span></label><label><input type="radio" name="w" value="289"><span>289 px</span></label></div>
+<div class="seg"><label><input type="radio" name="t" value="38" checked><span>38 s left</span></label><label><input type="radio" name="t" value="4"><span>4 s left</span></label></div></div>
+<h2>Phone</h2><div id="phone" class="grid"></div>
+<h2>TV (1920×1080, shown at half size)</h2><div id="tv" class="grid"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),TOT=60;
+const sb=(w)=>`<div class="sb"><div class="sd reg up"><b>Regulars</b><i>34</i></div><div></div><div class="sd wal"><b>Walk-Ins</b><i>12</i></div></div>`;
+const ringA=(left,size,fs)=>{const r=size/2-7,c=2*Math.PI*r,low=left<=5;return `<div class="ring ${low?'low':''}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,248,231,.14)" stroke-width="9"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${low?'#fbbf24':'#BEF264'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-left/TOT)}"/></svg><span style="font-size:${fs}px">${left}</span></div>`};
+const barB=(left)=>`<div class="row" style="padding-top:2px"><div class="dr ${left<=5?'low':''}" style="flex:1;margin:0"><u style="width:${left/TOT*100}%"></u></div><span class="num ${left<=5?'low':''}" style="font-size:48px">${left}</span></div>`;
+const scen={
+ mine:{n:'Your turn, keyboard up',q:'<small>Name something at a barbecue</small>Round 2 · 18 points',kb:1,act:1},
+ mate:{n:"Other team's turn",q:'<small>Walk-Ins are answering</small>Name something at a barbecue',kb:0,act:0},
+ tip:{n:'Tip-Off',q:'<small>Tip-Off</small>Name a fruit that is red',kb:1,act:1},
+ close:{n:'Closing Time',q:'<small>Closing Time · Your turn</small>Name a late-night snack',kb:1,act:1}};
+function phone(look,k,w,left){const s=scen[k],h=s.kb?(w==289?620:700):(w==289?460:520);
+ const small=w==289;let mid='',score=sb(w);
+ if(look=='A'){mid=`<div class="mid">${ringA(left,small?96:124,small?44:60)}</div>`;}
+ else{mid=barB(left);}
+ const body=look=='A'?`${score}<div class="q">${s.q}</div>${mid}${s.act?'<div class="ans">Type an answer…</div><div class="btn">Send</div>':'<div class="note">Waiting for Walk-Ins</div>'}`
+  :`${score}<div class="q">${s.q}</div>${mid}${s.act?'<div class="ans" style="margin-top:10px">Type an answer…</div><div class="btn">Send</div>':'<div class="note" style="margin-top:6px">Waiting for Walk-Ins</div>'}`;
+ return `<div class="col"><div class="cap">${s.n}</div><div class="ph" style="width:${w}px;height:${h}px">${body}${s.kb?'<div class="kb">keyboard</div>':''}</div></div>`}
+function tvA(left){return `<div class="tv"><div class="t" style="left:20px;top:14px;font-size:26px">Name something at a barbecue</div>
+<div class="dug" style="left:20px;color:#7dd3fc;border-color:#7dd3fc">Regulars 34<br><span style="font-size:14px;color:#E7C9D8">Burgers · Ribs</span></div>
+<div class="dug" style="right:20px;color:#fb923c;border-color:#fb923c">Walk-Ins 12</div>
+<div class="stage"><div>Pot 18 &nbsp; 💡💡💡<div style="margin-top:14px;display:inline-block">${ringA(left,220,110)}</div></div></div></div>`}
+function tvB(left){const low=left<=5;return `<div class="tv"><div class="t" style="left:20px;top:10px;right:200px;font-size:26px;line-height:1.1">Name something at a barbecue</div>
+<div class="t" style="right:24px;top:2px;font-size:96px;line-height:1.1;color:${low?'#fbbf24':'#fff'};font-variant-numeric:tabular-nums">${left}</div>
+<div class="dug" style="left:20px;color:#7dd3fc;border-color:#7dd3fc">Regulars 34<br><span style="font-size:14px;color:#E7C9D8">Burgers · Ribs</span></div>
+<div class="dug" style="right:20px;color:#fb923c;border-color:#fb923c">Walk-Ins 12</div>
+<div class="stage"><div>Pot 18 &nbsp; 💡💡💡</div></div></div>`}
+function draw(){const w=+document.querySelector('[name=w]:checked').value,left=+document.querySelector('[name=t]:checked').value;
+ $('#phone').innerHTML=['A','B'].map(l=>`<div style="width:100%"><h3>Phone ${l}: ${l=='A'?'big ring in the middle, score bar loses its clock':'draining bar and 48 px number under the question'}</h3><div class="grid">${Object.keys(scen).map(k=>phone(l,k,w,left)).join('')}</div></div>`).join('');
+ $('#tv').innerHTML=`<div class="col"><h3>TV A: big ring over the stage, bottom ring goes</h3>${tvA(left)}</div><div class="col"><h3>TV B: number in the header beside the question</h3>${tvB(left)}</div>`}
+document.querySelectorAll('input').forEach(i=>i.onchange=draw);draw();
+</script></body></html>
