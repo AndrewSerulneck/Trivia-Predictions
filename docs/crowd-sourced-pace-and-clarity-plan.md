@@ -30,8 +30,8 @@ Added later the same day:
 5. **See the teams before picking one.** Today a player who opens a game sees only figures on each side, not names,
    until they sit down (an early choice, D32). Phase 6 shows the names straight away, the same names the TV already
    shows. Needs a small database change.
-6. **Tip-Off wording:** "The more popular answer plays" becomes "The user who gives the more popular answer plays first"
-   (Phase 5b).
+6. **Tip-Off wording:** "The more popular answer plays" becomes "The player who gives the more popular answer plays
+   first" (Phase 5b).
 7. **Make the Steal obvious.** Every screen during the Steal says it: the team stealing sees that one right answer takes
    the round's points, the other team sees its points are at risk, the TV says the same, and the misses before it count
    down to it (Phase 5a/5b).
@@ -50,8 +50,8 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D131 | **A switched-off survey question is never a game round.** `crowd_survey_questions.ask = false` is the one switch, read when a game or night picks its rounds; switching it back on restores the round. A round whose question was deleted (D112) or never was a survey question still plays |
 | D132 | **The clock is big and centred** on phone and TV (look chosen in Phase 3) |
 | D133 | **A player who opens a game sees who is on each side before picking one.** Replaces D32's "before sitting down a side shows how many are on it, not who". Names only (the same ones the seated lobby and the TV show, D119), only to players the lobbies read already serves (this bar, presence-checked) |
-| D134 | **Tip-Off line:** "The more popular answer plays" → "The user who gives the more popular answer plays first" (Andrew's words), everywhere that line appears |
-| D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it (stealing team: one right answer takes the round's points; other team: its points are at risk) and after it (stolen or kept), on phone and TV |
+| D134 | **Tip-Off line:** "The more popular answer plays" → "The player who gives the more popular answer plays first" (Andrew's words, "player" confirmed), everywhere that line appears |
+| D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** |
 
 ## Phases
 
@@ -176,25 +176,27 @@ Goal: one plain line for every moment, so a newcomer knows what's happening. Doc
    `turnSaid`, `swingSaid`, …) and the TV's `lib/venueScreenCrowdSourcedRound.ts` (`swingBanner`, `bannerFor`).
 2. Write today's line beside the proposed one. Rules: fewest words (CLAUDE.md product copy); say who acts and what's at
    stake; "round", never "board"; "in 100", never "people" for a share (D12). The Steal moment must say it's the chance to
-   take the round's points, e.g. eyebrow "Steal" and "Walk-Ins: one answer steals all 48"; for the team being stolen from,
-   "One miss and you keep 48". The lead-in during turns: "2 more misses and Walk-Ins can steal 48".
+   take the round's points: every Steal line says "points" and which team gets them (D135); a bare number ("all 48") or
+   a vague verb ("swipes") is not enough.
 3. Same for tutorial card 5 (`lib/crowdSourced/howToPlay.ts`, e.g. "Then the other team can steal" / "One right answer
-   takes every point your team found"), the first-time hint, the TV how-to (`TvCsHowTo.tsx:65`), the venue game card
+   steals all your team's points for their team"), the first-time hint, the TV how-to (`TvCsHowTo.tsx:65`), the venue game card
    (`lib/venueGameCards.ts` via `CROWD_SOURCED_CARD_RULES`) and any Share-to-social text for this game.
-4. **Tip-Off line (D134), fixed, not proposed:** "The user who gives the more popular answer plays first" replaces "The
+4. **Tip-Off line (D134), fixed, not proposed:** "The player who gives the more popular answer plays first" replaces "The
    more popular answer plays" in `words.ts` (`introSaid` line 98 twice, `tipOffSaid` lines 104–105). Tutorial card 2
    (`howToPlay.ts:16`, "One player from each team answers. The more popular answer wins it for their team.") becomes
-   "One player from each team answers. The user who gives the more popular answer plays first." Check the TV's Tip-Off
+   "One player from each team answers. The player who gives the more popular answer plays first." Check the TV's Tip-Off
    banner too. Show these rows in the table as already decided. If the line no longer fits one line at 289 px, say so
    in the table; don't shorten Andrew's words yourself.
 5. **The Steal at every step (D135).** The table must have a Steal line for each of these, phone (stealing team, team
    being stolen from, the player typing) and TV:
-   - during `turn`, once the team has a miss: the count-down to the Steal ("2 more misses and Walk-Ins can steal 48");
-   - `turn_result` on the third miss: the hand-over moment, said big ("Steal! Walk-Ins can take all 48");
-   - `swing`: stealing team "One right answer steals all 48"; the team being stolen from "Walk-Ins are trying to steal
-     your 48"; TV banner the same idea (`swingBanner` today says "Swing · One answer for all N");
-   - `swing_result`: "Stolen! Walk-Ins take 48" / "Safe. Regulars keep 48";
-   - `board_reveal` after a Steal names who got the points and why ("Walk-Ins stole 48").
+   - during `turn`, once the team has a miss: the count-down to the Steal (e.g. "2 more misses and Walk-Ins can steal
+     your 48 points");
+   - `turn_result` on the third miss: the hand-over moment, said big (e.g. "Steal! Walk-Ins can steal all 48 points");
+   - `swing`, stealing team: **"One answer steals all 48 points for your team!"** (Andrew's line, fixed, with the
+     round's real total); the team being stolen from, e.g. "Walk-Ins can steal your 48 points"; TV banner, e.g.
+     "Walk-Ins: one answer steals all 48 points" (`swingBanner` today says "Swing · One answer for all N");
+   - `swing_result`: e.g. "Stolen! Walk-Ins get 48 points" / "Safe! Regulars keep 48 points";
+   - `board_reveal` after a Steal names who got the points (e.g. "Walk-Ins stole 48 points").
    Also list the moment animations that play here (`components/crowd-sourced/fx/plays.ts`, the TV's `useFxMoment` keys)
    and whether each carries the word; the hand-over is the one moment that should feel like an event.
 6. Put the table in this doc under "Wording (Phase 5a)", publish it as a private artifact for Andrew, and wait.
@@ -211,7 +213,8 @@ Goal: one plain line for every moment, so a newcomer knows what's happening. Doc
 3. TV sound id `"swing"` (`lib/venueScreenCrowdSourcedSound.ts`) is internal; leave it.
 4. Tests for D134 and D135: no copy file still says "The more popular answer plays"; for each of `swing` and
    `swing_result`, the words every viewer gets (each phone role from `words.ts`, and the TV banner) contain "steal" or
-   "stole(n)", and `turn` with at least one miss names the Steal. Write them before the copy so they fail first.
+   "stole(n)" (or "keep" when the Steal fails), **and "points"**, and `turn` with at least one miss names the Steal; the
+   stealing team's `swing` line equals "One answer steals all N points for your team!" for the round's N. Write them before the copy so they fail first.
 5. Tests, lint, typecheck. Commit. Handoff.
 
 ### Phase 6 — Names on each side before picking a team (D133)
@@ -271,6 +274,4 @@ No native release: no `native/` or `native-tv/` change.
 - Phase 2 may need Andrew's OK to lengthen the game-night window.
 - Phase 3: Andrew picks a clock look (phone and TV).
 - Phase 5a: Andrew approves the wording table.
-- D134 uses Andrew's words, "The user who gives…". Everywhere else the game says "player"; Phase 5b keeps "user" unless
-  Andrew says otherwise.
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.
