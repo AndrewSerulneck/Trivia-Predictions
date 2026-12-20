@@ -1,6 +1,6 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): planned, nothing built.** Branch `feat/crowd-sourced-pace-clarity` (from
+**Status (2026-12-20): planned, nothing built; D133–D135 and Phase 6 added the same day.** Branch `feat/crowd-sourced-pace-clarity` (from
 `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby work). Next: Phase 1.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -25,6 +25,17 @@ Your four asks, and what was found:
    the originality ban). Phase 5 writes one plain line for each moment of the game (who is answering, what is at stake,
    what happens next) for you to approve before it is built.
 
+Added later the same day:
+
+5. **See the teams before picking one.** Today a player who opens a game sees only figures on each side, not names,
+   until they sit down (an early choice, D32). Phase 6 shows the names straight away, the same names the TV already
+   shows. Needs a small database change.
+6. **Tip-Off wording:** "The more popular answer plays" becomes "The user who gives the more popular answer plays first"
+   (Phase 5b).
+7. **Make the Steal obvious.** Every screen during the Steal says it: the team stealing sees that one right answer takes
+   the round's points, the other team sees its points are at risk, the TV says the same, and the misses before it count
+   down to it (Phase 5a/5b).
+
 Nothing here needs you until Phase 3 (pick a clock look) and Phase 5a (approve the wording).
 
 ## Decisions (Andrew, 2026-12-20)
@@ -38,6 +49,9 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D130 | **Reveals stay up longer:** `boardReveal` 20 s, `closingReveal` 15 s |
 | D131 | **A switched-off survey question is never a game round.** `crowd_survey_questions.ask = false` is the one switch, read when a game or night picks its rounds; switching it back on restores the round. A round whose question was deleted (D112) or never was a survey question still plays |
 | D132 | **The clock is big and centred** on phone and TV (look chosen in Phase 3) |
+| D133 | **A player who opens a game sees who is on each side before picking one.** Replaces D32's "before sitting down a side shows how many are on it, not who". Names only (the same ones the seated lobby and the TV show, D119), only to players the lobbies read already serves (this bar, presence-checked) |
+| D134 | **Tip-Off line:** "The more popular answer plays" → "The user who gives the more popular answer plays first" (Andrew's words), everywhere that line appears |
+| D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it (stealing team: one right answer takes the round's points; other team: its points are at risk) and after it (stolen or kept), on phone and TV |
 
 ## Phases
 
@@ -49,17 +63,21 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | 4 | Build the chosen clock (phone + TV) | Sonnet 5.5 / medium | Well-specified UI once the look is chosen |
 | 5a | Wording table: every moment, every screen, with "Steal" | Sonnet 5.5 / medium | Copy proposal for Andrew; doc only |
 | 5b | Build the approved wording and the Steal rename; lift "steal" from §4 | Sonnet 5.5 / medium | Copy across `words.ts`, tutorial, TV; contract test edit |
+| 6 | Names on each side before picking a team (D133) | Opus 5.5 / high | Migration that redefines a live security-definer function; reverses a privacy-shaped decision (D32) |
 | CR1 | Whole-plan code review | Opus 5.5 / high | Reviews a migration and shared engine timings |
 | Ship | One PR, CI, merge; rehearsal game on a phone and a TV | Sonnet 5.5 / medium | Mechanical, with one real-device check |
 
-Order: 1 → 2 → 3 (wait for Andrew) → 4; 5a can run any time after 1 (wait for Andrew) → 5b. All on one branch, one PR at
+Order: 1 → 2 → 3 (wait for Andrew) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
+All on one branch, one PR at
 Ship (CLAUDE.md "Batch pushes"). Phase 1's migration is applied to production in Phase 1 (CLAUDE.md "Database changes");
 it works with the live code because function signatures don't change.
 
 **Cost.** No new cron, poll or paid call. Longer games mean more of the existing requests per game: the TV polls every 2 s
 during a game (`CROWD_SOURCED_TV.pollMs`), so a typical game goes from ~540 to ~810 TV polls (+~50%); phones heartbeat
 every 20 s (`HEARTBEAT_MS`), +~27 per phone per game. The game isn't public, so today's real cost change is near zero; at
-launch it scales with games played. Phase 1 adds one indexed lookup per game start.
+launch it scales with games played. Phase 1 adds one indexed lookup per game start. Phase 6 adds up to 10 names per open
+game to the open-games read the phone already makes every 15 s (a few hundred bytes), plus one extra read when a player
+opens a game; it does **not** poll faster on the pick screen (that would triple those reads while someone decides).
 
 ## Phase details
 
@@ -83,7 +101,7 @@ Facts found in planning (2026-12-20, read-only on production):
 - `data/crowd-sourced/boards.json` is untracked in git on this machine. Don't commit or delete it; ask Andrew if it matters.
 
 Steps:
-1. Branch `feat/crowd-sourced-pace-clarity` exists with this plan. Copy D128–D132 into the owner plan's decision table.
+1. Branch `feat/crowd-sourced-pace-clarity` exists with this plan. Copy D128–D135 into the owner plan's decision table.
 2. Write the failing test first: a contract test that reads both functions' latest definitions and fails unless each pool
    excludes boards whose id has a `crowd_survey_questions` row with `ask = false`. Also a SQL test in the style of
    `scripts/test-crowd-survey-sql.cjs` if that harness can load both functions.
@@ -163,7 +181,23 @@ Goal: one plain line for every moment, so a newcomer knows what's happening. Doc
 3. Same for tutorial card 5 (`lib/crowdSourced/howToPlay.ts`, e.g. "Then the other team can steal" / "One right answer
    takes every point your team found"), the first-time hint, the TV how-to (`TvCsHowTo.tsx:65`), the venue game card
    (`lib/venueGameCards.ts` via `CROWD_SOURCED_CARD_RULES`) and any Share-to-social text for this game.
-4. Put the table in this doc under "Wording (Phase 5a)", publish it as a private artifact for Andrew, and wait.
+4. **Tip-Off line (D134), fixed, not proposed:** "The user who gives the more popular answer plays first" replaces "The
+   more popular answer plays" in `words.ts` (`introSaid` line 98 twice, `tipOffSaid` lines 104–105). Tutorial card 2
+   (`howToPlay.ts:16`, "One player from each team answers. The more popular answer wins it for their team.") becomes
+   "One player from each team answers. The user who gives the more popular answer plays first." Check the TV's Tip-Off
+   banner too. Show these rows in the table as already decided. If the line no longer fits one line at 289 px, say so
+   in the table; don't shorten Andrew's words yourself.
+5. **The Steal at every step (D135).** The table must have a Steal line for each of these, phone (stealing team, team
+   being stolen from, the player typing) and TV:
+   - during `turn`, once the team has a miss: the count-down to the Steal ("2 more misses and Walk-Ins can steal 48");
+   - `turn_result` on the third miss: the hand-over moment, said big ("Steal! Walk-Ins can take all 48");
+   - `swing`: stealing team "One right answer steals all 48"; the team being stolen from "Walk-Ins are trying to steal
+     your 48"; TV banner the same idea (`swingBanner` today says "Swing · One answer for all N");
+   - `swing_result`: "Stolen! Walk-Ins take 48" / "Safe. Regulars keep 48";
+   - `board_reveal` after a Steal names who got the points and why ("Walk-Ins stole 48").
+   Also list the moment animations that play here (`components/crowd-sourced/fx/plays.ts`, the TV's `useFxMoment` keys)
+   and whether each carries the word; the hand-over is the one moment that should feel like an event.
+6. Put the table in this doc under "Wording (Phase 5a)", publish it as a private artifact for Andrew, and wait.
 
 ### Phase 5b — Build the wording and the Steal rename
 
@@ -175,7 +209,48 @@ Goal: one plain line for every moment, so a newcomer knows what's happening. Doc
    (`tests/tutorial-statement-layout-contract.test.ts`, 350 px and 289 px); `CardArt.tsx`'s `Swing` art can stay as art
    and may be renamed `Steal` in code.
 3. TV sound id `"swing"` (`lib/venueScreenCrowdSourcedSound.ts`) is internal; leave it.
-4. Tests, lint, typecheck. Commit. Handoff.
+4. Tests for D134 and D135: no copy file still says "The more popular answer plays"; for each of `swing` and
+   `swing_result`, the words every viewer gets (each phone role from `words.ts`, and the TV banner) contain "steal" or
+   "stole(n)", and `turn` with at least one miss names the Steal. Write them before the copy so they fail first.
+5. Tests, lint, typecheck. Commit. Handoff.
+
+### Phase 6 — Names on each side before picking a team (D133)
+
+Goal: a player who taps an open game (or scans its QR) sees who is on each side at once, before choosing. Out of scope:
+the start screen's list rows (they keep "3 on 2"); game nights (`components/crowd-sourced/night/*`) unless the same gap
+is there, in which case note it in the handoff and ask Andrew.
+
+How it works today:
+- The open games come from one read, `crowd_sourced_lobbies(p_user_id, p_lobby_idle_ms, p_away_ms)`
+  (`supabase/migrations/20261130132017_crowd_sourced_games.sql` line 242, defined once; revoke line 594, grant line 606).
+  Per game it returns `code`, `host` (`users.username` of the host seat), and only **counts** per side.
+- `lib/crowdSourced/server/service.ts` `listLobbies` maps that to `LobbiesPayload` (`lib/crowdSourced/live.ts:76`:
+  `{ code, host, regulars, walkIns }`).
+- Tapping a game goes to the "pick" screen (`components/crowd-sourced/CrowdSourcedScreens.tsx` ~line 159), which draws
+  `pickSides(lobby)` (`lib/crowdSourced/lobby.ts`): taken seats with `name: null`, so `TeamColumn.tsx` shows a figure
+  and no name. Once seated, `lobbySides` uses `game.people[seat.id].name`.
+- `useOpenGames` re-reads the list every 15 s while the start or pick screen is open (`OPEN_GAMES_POLL_MS`).
+
+Steps:
+1. In the owner plan, mark D32's "not who" clause as replaced by D133 (Phase 1 copied D133 into its table).
+2. Failing tests first: `pickSides` given names returns named seats in join order with `away` set; a contract test that
+   the latest `crowd_sourced_lobbies` definition still has its revoke/grant pair.
+3. New migration (`supabase migration new crowd_sourced_lobbies_names`): `create or replace` the function copied exactly,
+   adding per game `'seats', [{ 'name', 'team', 'away' }]` ordered by when each sat down (the column the seated lobby
+   orders by). `name` must be the **same** name the seated lobby shows: find where `game.people` names come from (the
+   seats read in `lib/crowdSourced/server/store.ts`, `seats: { seat_id, name }`) and use that expression, not a guess.
+   `away` = `last_seen_at` older than `p_away_ms`, matching `!seat.here`. Keep the counts. Repeat the revoke/grant lines.
+   Bounded: ≤ 20 games × ≤ 10 seats.
+4. `LobbiesPayload.lobbies[n]` gains `seats: { name: string; team: TeamId; away: boolean }[]`; `listLobbies` maps it;
+   `pickSides` uses names when present and falls back to today's nameless figures when absent (the live code must keep
+   working before and after the migration). No user id or seat id goes to the phone.
+5. Freshness: `onOpen` / `onScanned` call `open.refresh()` once, so names are current the moment the pick screen opens;
+   keep the 15 s poll. Don't poll faster (cost note above).
+6. Apply: `supabase migration list` and `supabase db push --dry-run` show only this file (and Phase 1's if not yet
+   applied — never another branch's); `supabase db push`. Then, read only, call the function for one real user id and
+   check the new `seats` field.
+7. Browser check from a scratchpad clone with mocked routes: open a game with 2 on one side and 1 on the other; names
+   show before tapping a side, at 350 px and 289 px; long names truncate. Tests, lint, typecheck. Commit. Handoff.
 
 ### CR1 — Whole-plan code review
 
@@ -187,7 +262,8 @@ line; no hidden answer leaves the server outside `view.ts`; nothing replays on a
 
 Push once, open one PR (title "Crowd Sourced: 60 s clocks, big clock, Steal, off questions stay out"), `gh pr checks
 <n> --watch`, merge when green. Then a rehearsal game (`CROWD_SOURCED_REHEARSAL_ENABLED` is set in production) on a phone
-and a TV: clock visible at a glance, reveal readable for 20 s, Steal words clear, none of the 8 off questions appears.
+and a TV: clock visible at a glance, reveal readable for 20 s, Steal words clear at every step, the new Tip-Off line,
+names on each side before picking (second phone), none of the 8 off questions appears.
 No native release: no `native/` or `native-tv/` change.
 
 ## Open questions
@@ -195,4 +271,6 @@ No native release: no `native/` or `native-tv/` change.
 - Phase 2 may need Andrew's OK to lengthen the game-night window.
 - Phase 3: Andrew picks a clock look (phone and TV).
 - Phase 5a: Andrew approves the wording table.
+- D134 uses Andrew's words, "The user who gives…". Everywhere else the game says "player"; Phase 5b keeps "user" unless
+  Andrew says otherwise.
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.

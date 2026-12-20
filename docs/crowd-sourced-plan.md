@@ -1,6 +1,6 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-20): pace, big clock, "Steal" and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D132); nothing built. 8 of 44 game rounds are switched-off survey questions; Phase 1 fixes it.**
+**Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135); nothing built. 8 of 44 game rounds are switched-off survey questions; Phase 1 fixes it.**
 
 **Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 and S7.2 built, not pushed.** Andrew doesn't want `/ask` to
 tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
