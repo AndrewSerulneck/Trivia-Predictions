@@ -1,6 +1,6 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 3 done (mockups made, waiting on Andrew's pick; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally, waiting on Andrew for the night window** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
+**Status (2026-12-20): Phase 3 done (Andrew picked Phone A and TV A, D136–D137; Phase 4 unblocked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md)); Phase 1 done; Phase 2 done locally, waiting on Andrew for the night window** ([Phase 2 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1:** (switched-off questions never reach a game; migration `20261220223430` applied to
 production; committed locally, not pushed). [Phase 1 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md).
 Branch `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby
 work). Next: Phase 2 (Phases 5a and 6 can also start now).
@@ -52,6 +52,8 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D131 | **A switched-off survey question is never a game round.** `crowd_survey_questions.ask = false` is the one switch, read when a game or night picks its rounds; switching it back on restores the round. A round whose question was deleted (D112) or never was a survey question still plays |
 | D132 | **The clock is big and centred** on phone and TV (look chosen in Phase 3) |
 | D133 | **A player who opens a game sees who is on each side before picking one.** Replaces D32's "before sitting down a side shows how many are on it, not who". Names only (the same ones the seated lobby and the TV show, D119), only to players the lobbies read already serves (this bar, presence-checked) |
+| D136 | **Phone clock: look A** (large ring, number centred under the question; score bar loses its clock), chosen 2026-12-20 |
+| D137 | **TV clock: look A** (large ring centred over the stage; bottom ring goes), chosen 2026-12-20 |
 | D134 | **Tip-Off line:** "The more popular answer plays" → "The player who gives the more popular answer plays first" (Andrew's words, "player" confirmed), everywhere that line appears |
 | D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** |
 
