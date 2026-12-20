@@ -1,4 +1,4 @@
-// Everything that teaches Crowd Sourced (docs/crowd-sourced-plan.md Phase 9): the six cards, the practice question they
+// Everything that teaches Crowd Sourced (docs/crowd-sourced-plan.md Phase 9): the five cards, the practice question they
 // share, the rules sheet and the three first-time hints. Every number is read from rules.ts. The venue game card imports
 // this, so it stays small and client-safe.
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -9,33 +9,44 @@ const capital = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 const seconds = (ms: number): number => ms / 1000;
 const timesWord = (n: number): string => (n === 2 ? "doubled" : n === 3 ? "tripled" : `×${n}`);
 
+const pointsWord = (n: number): string => (n === 2 ? "double" : n === 3 ? "triple" : `×${n}`);
+
 const misses = RULES.missesPerBoard;
 const closingTimes = timesWord(RULES.closingMultiplier);
 
+/** Andrew's words (2026-12-20, D126): change them only when he asks. */
 export const CROWD_SOURCED_CARDS = [
-  { heading: "We asked a crowd of people", body: "Guess their top answers. The more popular the answer, the more it’s worth." },
-  { heading: "Who plays the round?", body: "One player from each team answers. The more popular answer wins it for their team." },
-  { heading: "Take turns", body: "Only the player who’s up can lock in an answer. Teammates send ideas." },
-  { heading: `${capital(word(misses))} misses, you’re done`, body: "A wrong answer is a miss. So is running out of time." },
-  { heading: "Then it’s the Swing", body: "The other team gets one guess at everything your team found." },
   {
-    heading: "Closing Time",
-    body: `After ${word(RULES.boardsPerGame)} rounds, everyone answers ${word(RULES.closingQuestions)} last questions. Only your team’s best answer counts, ${closingTimes}.`,
+    heading: "We surveyed people, now you have to guess what the top answers were.",
+    body: "The more popular the answer, the more points you earn for your team.",
+  },
+  { heading: "One player answers at a time.", body: "They can type their own answer, or tap a response from a teammate." },
+  {
+    heading: `${capital(word(misses))} wrong guesses ends the round for your team.`,
+    body: "Running out of time also counts as a wrong guess.",
+  },
+  {
+    heading: "That gives the other team a chance to steal that round’s points.",
+    body: "One correct guess is all they need.",
+  },
+  {
+    heading: `After ${word(RULES.boardsPerGame)} rounds, everyone answers ${RULES.closingQuestions} final questions.`,
+    body: `The game counts the best answer from each team and awards you ${pointsWord(RULES.closingMultiplier)} points.`,
   },
 ] as const;
 
 /** Made up for the cards: not in the survey sheet and never a real round (a test keeps it that way). */
 export const PRACTICE = {
-  question: "Your karaoke was awful. What do you blame?",
-  /** Most popular first. `points` out of the crowd. */
+  question: "Name a pizza topping.",
+  /** Most popular first. `points` out of the crowd. Short: three of them share a row on a small phone. */
   answers: [
-    { label: "The mic", points: 29 },
-    { label: "Drinks", points: 24 },
-    { label: "A cold", points: 17 },
-    { label: "The song", points: 12 },
+    { label: "Pepperoni", points: 46 },
+    { label: "Sausage", points: 19 },
+    { label: "Mushrooms", points: 14 },
+    { label: "Olives", points: 6 },
   ],
-  /** On card 1, the one that isn't there. */
-  wrong: "Math",
+  /** Nobody said these. Card 1 offers the first. */
+  wrong: ["Candy", "Lettuce"],
 } as const;
 
 export const CROWD_SOURCED_RULES_SHEET: readonly { title: string; lines: readonly string[] }[] = [
