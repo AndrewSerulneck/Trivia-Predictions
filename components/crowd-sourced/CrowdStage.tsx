@@ -22,8 +22,9 @@ const CARD_ROOMY_PX = 120;
 /** Where the answers stand, by what the stage is in. */
 const GROUPS = {
   game: "inset-x-1 bottom-[58px] top-5 min-[340px]:bottom-[72px] [@media(min-height:701px)]:bottom-[88px] [@media(min-height:701px)]:top-7",
-  // Just above the waiting crowd, whose height goes with the card's width; lower on a stage too short for that.
-  card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3",
+  // Just above the waiting crowd, whose height goes with the card's width; lower on a stage too short for that. On a short
+  // card the words would lie over the people, and the line below the stage says the same.
+  card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3 [@container(max-height:240px)]:opacity-0",
 } as const;
 
 /** A label's own height that sits inside its box, where the people's feet are (`LABEL_H` in fx/layout.ts). */

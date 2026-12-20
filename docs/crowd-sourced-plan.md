@@ -249,6 +249,7 @@ with real people (Phase 12).
 | D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
 | D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
 | D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
+| D126 | **The tutorial is five cards in Andrew's own words** (pinned word for word by a test), replacing Phase 9's six: the Tip-Off card is gone (the game's own screen and the rules sheet explain it). The practice question is "Name a pizza topping." (replaces D52's karaoke one). Cards 2–5 have new pictures that play on a loop: typing or tapping a teammate's idea; three wrong guesses putting out three lights; the round's points crossing to the other team; each team's best answer doubled. He asked for the word "steal" on card 4: the one exception to §4, allowed by the contract test for that sentence only | Andrew, 2026-12-20 |
 
 ## 3. Phases
 
@@ -314,7 +315,7 @@ Mechanics are free to use; expression is not. These are tripwired by `tests/crow
 that test and covers the game's own code and copy only: a survey question or topic may use any words (D125).
 
 **Never use, in copy, code comments a player could see, art, sound, store text or ads:** "Family Feud", "Feud",
-"Survey says", "Fast Money", "Face-Off", "strike(s)", "steal", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
+"Survey says", "Fast Money", "Face-Off", "strike(s)", "steal" (one exception: D126), "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
 flipping numbered-tile board, no buzzer or "ding" imitation, no host character or likeness, no show set, font, theme
 music or logo shape. No comparison to the show in marketing.
 
@@ -814,6 +815,7 @@ As built: D48, D49 and the Phase 8 handoff. Not measured on a real Android phone
    moment. Record a full-game screen capture for Andrew.
 
 ### Phase 9 — Tutorial and rules (done 2026-11-30)
+**The cards below were replaced on 2026-12-20: see D126.**
 As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still to do (§10).
 0. Add the `crowd-sourced` game key and its card, put the page inside `GameLandingExperience` in place of
    `CrowdSourced.tsx`'s shell (D31), and give the lobby its "How to play" button.

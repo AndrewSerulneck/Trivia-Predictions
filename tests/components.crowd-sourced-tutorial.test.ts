@@ -55,18 +55,14 @@ afterEach(() => {
 });
 
 describe("the words", () => {
-  it("are the plan's six cards", () => {
-    expect(CROWD_SOURCED_CARDS.map((c) => c.heading)).toEqual([
-      "We asked a crowd of people",
-      "Who plays the round?",
-      "Take turns",
-      "Three misses, you’re done",
-      "Then it’s the Swing",
-      "Closing Time",
+  it("are Andrew's five cards, word for word (D126)", () => {
+    expect(CROWD_SOURCED_CARDS.map((c) => `${c.heading} ${c.body}`)).toEqual([
+      "We surveyed people, now you have to guess what the top answers were. The more popular the answer, the more points you earn for your team.",
+      "One player answers at a time. They can type their own answer, or tap a response from a teammate.",
+      "Three wrong guesses ends the round for your team. Running out of time also counts as a wrong guess.",
+      "That gives the other team a chance to steal that round’s points. One correct guess is all they need.",
+      "After five rounds, everyone answers 3 final questions. The game counts the best answer from each team and awards you double points.",
     ]);
-    expect(CROWD_SOURCED_CARDS[5].body).toBe(
-      "After five rounds, everyone answers three last questions. Only your team’s best answer counts, doubled.",
-    );
   });
 
   it("take every number from rules.ts", async () => {
@@ -92,9 +88,9 @@ describe("the words", () => {
     const changed = await import("@/lib/crowdSourced/howToPlay");
     vi.doUnmock("@/lib/crowdSourced/rules");
     const cards = changed.CROWD_SOURCED_CARDS.flatMap((c) => [c.heading, c.body]).join(" ");
-    expect(cards).toContain("Four misses, you’re done");
-    expect(cards).toContain("After seven rounds, everyone answers six last questions.");
-    expect(cards).toContain("best answer counts, tripled.");
+    expect(cards).toContain("Four wrong guesses ends the round");
+    expect(cards).toContain("After seven rounds, everyone answers 6 final questions.");
+    expect(cards).toContain("awards you triple points.");
     const sheet = changed.CROWD_SOURCED_RULES_SHEET.flatMap((s) => s.lines).join(" ");
     for (const said of [
       "share of 200", "After five tries", "41 seconds each", "up to 9 ideas", "three more tries", "Four misses end it",
@@ -128,7 +124,8 @@ describe("the words", () => {
     const points: number[] = PRACTICE.answers.map((a) => a.points);
     expect(points).toEqual([...points].sort((a, b) => b - a));
     expect(points.reduce((a, b) => a + b)).toBeLessThanOrEqual(RULES.crowdSize);
-    expect(PRACTICE.answers.map((a) => a.label)).not.toContain(PRACTICE.wrong);
+    const labels: string[] = PRACTICE.answers.map((a) => a.label);
+    expect(PRACTICE.wrong.filter((w) => labels.includes(w))).toEqual([]);
   });
 });
 
@@ -140,80 +137,107 @@ describe("each card shows its rule happening", () => {
     expect(screen.getByText("Try one")).toBeTruthy();
     expect(stage().getAttribute("aria-label")).toContain("nobody yet");
 
-    fireEvent.click(screen.getByRole("button", { name: "The mic" }));
-    expect(screen.getByText("29 in 100 said it: +29")).toBeTruthy();
-    expect(stage().getAttribute("aria-label")).toContain("The mic, 29");
+    fireEvent.click(screen.getByRole("button", { name: "Pepperoni" }));
+    expect(screen.getByText("46 in 100 said it: +46")).toBeTruthy();
+    expect(stage().getAttribute("aria-label")).toContain("Pepperoni, 46");
 
-    fireEvent.click(screen.getByRole("button", { name: "Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "Candy" }));
     expect(screen.getByText("Nobody said that")).toBeTruthy();
     expect(stage().dataset.lights).toBe("2");
     expect(stage().getAttribute("aria-label")).toContain("nobody yet");
 
-    fireEvent.click(screen.getByRole("button", { name: "Drinks" }));
-    expect(screen.getByText("24 in 100 said it: +24")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Olives" }));
+    expect(screen.getByText("6 in 100 said it: +6")).toBeTruthy();
     expect(stage().dataset.lights).toBe("3");
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("2: the two openers' answers, and whose round it is", () => {
+  const box = () => document.querySelector("[data-box]")?.textContent;
+  const out = () => document.querySelectorAll("[data-out]").length;
+  const holder = () => document.querySelector<HTMLElement>("[data-has]");
+  const best = () => [...document.querySelectorAll("[data-best]")].map((el) => el.textContent);
+
+  it("2: an answer is typed, then a teammate's is tapped, and it plays again", async () => {
+    vi.useFakeTimers();
     card(1);
-    const text = document.body.textContent;
-    expect(text).toContain("29 in 100");
-    expect(text).toContain("24 in 100");
-    expect(screen.getByText("Your team plays")).toBeTruthy();
-    expect(document.querySelectorAll("[data-won]")).toHaveLength(1);
+    expect(box()).toBe("");
+    await pass(900);
+    expect(box()).toBe("P");
+    for (let i = 1; i < "Pepperoni".length; i += 1) await pass(110);
+    expect(box()).toBe("Pepperoni");
+    await pass(1_500);
+    expect(box()).toBe("");
+    await pass(700);
+    expect(box()).toBe("Sausage");
+    expect(screen.getByRole("button", { name: "Sausage" }).getAttribute("aria-pressed")).toBe("true");
+    await pass(2_200);
+    expect(box()).toBe("");
   });
 
-  it("3: tapping an idea fills the box of whoever is up", () => {
+  it("2: tapping an idea for real fills the box and stops the show", async () => {
+    vi.useFakeTimers();
+    card(1);
+    fireEvent.click(screen.getByRole("button", { name: "Olives" }));
+    expect(box()).toBe("Olives");
+    await pass(20_000);
+    expect(box()).toBe("Olives");
+    fireEvent.click(screen.getByRole("button", { name: "Sausage" }));
+    expect(box()).toBe("Sausage");
+  });
+
+  it("3: two wrong guesses and the clock each put out a light, then the round is over", async () => {
+    vi.useFakeTimers();
     card(2);
-    expect(screen.getByText("Tap an idea")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /A cold/ }));
-    expect(screen.queryByText("Tap an idea")).toBeNull();
-    expect(screen.getByText("Lock it").parentElement?.textContent).toContain("A cold");
-    fireEvent.click(screen.getByRole("button", { name: /The song/ }));
-    expect(screen.getByText("Lock it").parentElement?.textContent).toContain("The song");
+    const over = () => !screen.getByText("Round over").className.includes("opacity-0");
+    expect(document.querySelectorAll("li")).toHaveLength(RULES.missesPerBoard);
+    expect(screen.getByText("Out of time")).toBeTruthy();
+    expect(out()).toBe(0);
+    await pass(900);
+    expect(out()).toBe(1);
+    await pass(1_100);
+    await pass(1_100);
+    expect([out(), over()]).toEqual([3, false]);
+    await pass(900);
+    expect(over()).toBe(true);
+    await pass(2_800);
+    expect([out(), over()]).toEqual([0, false]);
   });
 
-  it("4: three misses, one of them the clock, and the lights go out one by one", async () => {
+  it("4: one right guess and the round's points cross to the other team", async () => {
     vi.useFakeTimers();
     card(3);
-    expect(stage().dataset.lights).toBe("3");
-    expect(screen.getByText("Out of time")).toBeTruthy();
-    expect(screen.getAllByText("Miss")).toHaveLength(RULES.missesPerBoard);
-    await pass(600);
-    expect(stage().dataset.lights).toBe("2");
-    await pass(600);
-    await pass(600);
-    expect(stage().dataset.lights).toBe("0");
-    expect(document.querySelectorAll("li.opacity-0")).toHaveLength(0);
+    expect(holder()?.dataset.side).toBe("regulars");
+    expect(holder()?.textContent).toContain("65");
+    for (const ms of [1_300, 1_300, 1_000]) await pass(ms);
+    expect(screen.getByText("Correct!").className).not.toContain("opacity-0");
+    expect(document.querySelectorAll("[data-has]")).toHaveLength(1);
+    expect(holder()?.dataset.side).toBe("walk_ins");
+    expect(holder()?.textContent).toContain("65");
   });
 
-  it("5: the stage tips to the other team, with the pot and both outcomes", async () => {
+  it("5: each team's best answer is lit, and doubled", async () => {
     vi.useFakeTimers();
     card(4);
-    expect(stage().dataset.lean).toBeUndefined();
-    await pass(900);
-    expect(stage().dataset.lean).toBe("walk_ins");
-    expect(screen.getByText("53 points up for grabs")).toBeTruthy();
-    expect(screen.getByText("They take it all")).toBeTruthy();
-    expect(screen.getByText("You keep it")).toBeTruthy();
+    expect(screen.getByText("Final question 1 of 3")).toBeTruthy();
+    expect(best()).toEqual([]);
+    await pass(1_500);
+    expect(best()).toEqual(["Pepperoni46", "Sausage19"]);
+    expect(screen.getByText("46 × 2 = 92")).toBeTruthy();
+    expect(screen.getByText("19 × 2 = 38")).toBeTruthy();
   });
 
-  it("6: the best of three answers is lit, and doubled", () => {
-    card(5);
-    expect(screen.getByText(PRACTICE.question)).toBeTruthy();
-    expect(screen.getByText("Best answer: 29 × 2 = +58")).toBeTruthy();
-    const best = document.querySelectorAll<HTMLElement>("[data-best]");
-    expect(best).toHaveLength(1);
-    expect(within(best[0]).getByText("jess")).toBeTruthy();
-  });
-
-  it("with Reduce Motion everything is there at once", async () => {
+  it("with Reduce Motion each shows how it ends, and stays there", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion") }));
-    card(3);
-    await pass(0);
-    expect(stage().dataset.lights).toBe("0");
+    const ends = [() => box() === "Sausage", () => out() === 3, () => holder()?.dataset.side === "walk_ins", () => best().length === 2];
+    for (const [i, ended] of ends.entries()) {
+      card(i + 1);
+      await pass(0);
+      expect(ended(), `card ${i + 2}`).toBe(true);
+      await pass(20_000);
+      expect(ended(), `card ${i + 2}, later`).toBe(true);
+      cleanup();
+    }
   });
 
   // CLAUDE.md: never a label under 14px inside tutorial art.
@@ -335,13 +359,13 @@ describe("the page: cards the first time, then the game", () => {
   const button = (name: string) => screen.queryByRole("button", { name });
   const inGame = () => screen.queryByText("THE GAME KRVT");
 
-  it("shows six cards, each with its picture, ending on Pick your team", async () => {
+  it("shows five cards, each with its picture, ending on Pick your team", async () => {
     signIn("a");
     page();
     await settle();
     for (let i = 0; i < CROWD_SOURCED_CARDS.length; i += 1) {
       expect(heading(i), CROWD_SOURCED_CARDS[i].heading).toBeTruthy();
-      expect(document.querySelector("[data-lights]"), `card ${i + 1}`).toBeTruthy();
+      expect(document.querySelector("[data-lights], [data-box], [role=img][aria-label]"), `card ${i + 1}`).toBeTruthy();
       const last = i === CROWD_SOURCED_CARDS.length - 1;
       expect(Boolean(button("Skip"))).toBe(!last);
       expect(Boolean(button("Pick your team"))).toBe(last);
