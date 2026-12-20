@@ -1,7 +1,9 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): planned, nothing built; D133–D135 and Phase 6 added the same day.** Branch `feat/crowd-sourced-pace-clarity` (from
-`fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby work). Next: Phase 1.
+**Status (2026-12-20): Phase 1 done** (switched-off questions never reach a game; migration `20261220223430` applied to
+production; committed locally, not pushed). [Phase 1 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md).
+Branch `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby
+work). Next: Phase 2 (Phases 5a and 6 can also start now).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).

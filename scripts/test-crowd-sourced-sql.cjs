@@ -24,6 +24,7 @@ const TV = "supabase/migrations/20261205130000_crowd_sourced_tv.sql";
 const TV_LOBBY = "supabase/migrations/20261214011217_crowd_sourced_tv_lobby.sql";
 const TV_CHANNEL = "supabase/migrations/20261214011219_crowd_sourced_tv_channel.sql";
 const TV_REMATCH = "supabase/migrations/20261214130753_crowd_sourced_tv_rematch.sql";
+const SKIP_OFF = "supabase/migrations/20261220223430_crowd_sourced_rounds_skip_off_questions.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -57,6 +58,8 @@ const SCHEMA = `
   grant usage on schema realtime to anon, authenticated, service_role;
   grant select, insert, update on realtime.messages to anon, authenticated, service_role;
   create function realtime.topic() returns text language sql stable as $f$ select nullif(current_setting('realtime.topic', true), '') $f$;
+  create table crowd_survey_questions(id text primary key, ask boolean not null default true);
+  grant select on crowd_survey_questions to service_role;
 `;
 
 const setup = async (db) => {
@@ -75,6 +78,7 @@ const setup = async (db) => {
   await db.exec(read(TV_LOBBY).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(TV_CHANNEL));
   await db.exec(read(TV_REMATCH).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(SKIP_OFF).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -297,6 +301,21 @@ async function run() {
     assert.deepEqual(Object.keys((await startData(2)).last_seen).sort(), ["cs-101", "cs-102"], "seen at another bar counts");
     await advanceClock(db, 61 * 24 * 3_600_000);
     assert.deepEqual((await startData(6)).last_seen, {}, "for 60 days");
+
+    // A survey question switched off is never a round; back on, it is again (D131). One that never was a survey
+    // question (cs-101 here) or was deleted plays as before.
+    const survey = (sql) => db.exec(`reset role; ${sql}; set role service_role;`);
+    await survey(`insert into crowd_survey_questions (id, ask) values ('cs-102', false), ('cs-103', true)`);
+    assert.deepEqual((await startData(6)).boards.map((b) => b.id), ["cs-101", "cs-103"], "an off question isn't dealt");
+    assert.deepEqual((await rows(`select id from crowd_sourced_playable_boards order by id`)).map((r) => r.id), ["cs-101", "cs-103"]);
+    await survey(`update crowd_survey_questions set ask = true where id = 'cs-102'`);
+    assert.deepEqual((await startData(6)).boards.map((b) => b.id), ["cs-101", "cs-102", "cs-103"], "back on, back in");
+    await survey(`update crowd_survey_questions set ask = false where id = 'cs-102'; delete from crowd_survey_questions where id = 'cs-103'`);
+    assert.deepEqual((await startData(6)).boards.map((b) => b.id), ["cs-101", "cs-103"], "a deleted question's round still plays");
+    await importBoards([board(101), board(102)]);
+    assert.deepEqual((await startData(6)).boards.map((b) => b.id), ["cs-101"], "an inactive board stays out too");
+    await importBoards([board(101), board(102), board(103)]);
+    await survey(`delete from crowd_survey_questions`);
 
     // ── The judge's budget and ledger ────────────────────────────────────────────────────────────────────────────
     const claim = (micros, cap = 1000) => call(db, "crowd_sourced_ai_claim", { p_micros: micros, p_cap_micros: cap });
@@ -803,6 +822,10 @@ async function run() {
       assert.equal(await call(db, "crowd_sourced_commit", { p_game_id: id(711), p_expected_version: 2, p_state: done(3), p_phase_key: "complete:9", p_deadline_ms: null, p_content: null, p_board_ids: ["b1", "b2"], p_summary: summary, p_seat: null }), "committed");
       const boards = await call(db, "crowd_sourced_night_boards", { p_night_id: N, p_tables: JSON.stringify([[`s${n.a}`], [`s${n.d}`], []]), p_days: 60 });
       assert.deepEqual([boards.last_seen.map((x) => Object.keys(x).sort()), boards.shown, boards.boards.length > 0], [[["b1", "b2"], [], []], ["b1", "b2"], true]);
+      await db.exec(`reset role; insert into crowd_survey_questions (id, ask) values ('cs-102', false); set role service_role;`);
+      const offIds = (await call(db, "crowd_sourced_night_boards", { p_night_id: N, p_tables: "[]", p_days: 60 })).boards.map((b) => b.id);
+      assert.ok(offIds.length > 0 && !offIds.includes("cs-102"), "a night never deals an off question (D131)");
+      await db.exec(`reset role; delete from crowd_survey_questions; set role service_role;`);
       // What the same account saw at another bar counts as seen.
       await db.query(`insert into crowd_sourced_games (id, host_venue_id, code, channel_key, team_channel_keys, version, phase, phase_key, ended_at, started_at, board_ids)
         values ($1, 'n2', 'NFRR', 'k', '{}', 1, 'complete', 'x', public.test_now(), public.test_now(), '{b9}')`, [id(730)]);

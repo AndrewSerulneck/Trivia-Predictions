@@ -152,13 +152,14 @@ describe("the status", () => {
     });
   });
 
-  it("still shows an Off question's answers and counts its round (D111, D112)", async () => {
+  it("keeps an Off question's answers but doesn't count its round until it's back on (D112, D131)", async () => {
     await sixPeople();
     await db().query("update crowd_survey_questions set ask = false where id = $1", [first.id]);
+    expect(await ready()).toEqual({ standard: 0, spicy: 0, needed: 40 });
+    await db().query("update crowd_survey_questions set ask = true where id = $1", [first.id]);
     expect(await ready()).toEqual({
       standard: first.style === "standard" ? 1 : 0, spicy: first.style === "spicy" ? 1 : 0, needed: 40,
     });
-    await db().query("update crowd_survey_questions set ask = true where id = $1", [first.id]);
   });
 
   it("never asks the database for more than 50 questions at once, nor for the ones too empty to matter", async () => {

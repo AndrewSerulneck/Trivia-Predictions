@@ -1,6 +1,6 @@
 # Crowd Sourced — Team Survey Game Plan
 
-**Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135); nothing built. 8 of 44 game rounds are switched-off survey questions; Phase 1 fixes it.**
+**Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135). Phase 1 done: a switched-off survey question is never a game round (D131; migration `20261220223430` applied to production, 36 of 44 rounds now play); [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md). Next: Phase 2.**
 
 **Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 and S7.2 built, not pushed.** Andrew doesn't want `/ask` to
 tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
@@ -253,6 +253,14 @@ with real people (Phase 12).
 | D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
 | D126 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button (`LobbyQr.tsx`; the code beside it went in D127); the old automatic QR for a host alone in a lobby read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 |
 | D127 | No join code on any screen: "Have a code?" and the code entry screen are gone, and neither the phone lobby nor the TV lobby shows the code. Friends tap the game in "Open games here" or scan its QR, which still carries the code in its link (`lobbyJoinUrl`). The app's scanner moved to a "Scan QR code" row on the start screen (`ScanLobbyRow.tsx`). The phone lobby is now one "QR for friends" button (`LobbyQr.tsx`, was `LobbyCode.tsx`). Codes still exist on the server | Andrew, 2026-12-20: "There's never a reason to use it" |
+| D128 | **"Steal" replaces "the Swing"** on every screen, tutorial card, TV and store text. "steal" leaves the §4 banned list; every other banned word stays. Internal ids (`swing`, `swing_result`, `swingResult`) keep their names, as Group Games did. Andrew chose this knowing it moves the game closer to the show; counsel may want to look before public launch | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D129 | **Every answer clock is 60 s:** `tipOff`, `turn`, `swing`, `closing` | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D130 | **Reveals stay up longer:** `boardReveal` 20 s, `closingReveal` 15 s | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D131 | **A switched-off survey question is never a game round.** `crowd_survey_questions.ask = false` is the one switch, read when a game or night picks its rounds; switching it back on restores the round. A round whose question was deleted (D112) or never was a survey question still plays | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D132 | **The clock is big and centred** on phone and TV (look chosen in Phase 3) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D133 | **A player who opens a game sees who is on each side before picking one.** Replaces D32's "before sitting down a side shows how many are on it, not who". Names only (the same ones the seated lobby and the TV show, D119), only to players the lobbies read already serves (this bar, presence-checked) | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D134 | **Tip-Off line:** "The more popular answer plays" → "The player who gives the more popular answer plays first" (Andrew's words, "player" confirmed), everywhere that line appears | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
+| D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
 
 ## 3. Phases
 
@@ -1283,6 +1291,9 @@ strangers, presence, display and cost.
   watched time counts toward giving up on a missing team, and a due round holds at most once, at most `holdMs` (D84, D85, CR2.3).
 - **No cron, no polling worker, no timer** on the server. Phones ask to advance. The one exception is the erasing of typed
   text (D68), which rides on `signup-sweep`; it never runs a game, and it is not behind the switch.
+- **Rounds dealt:** a game or night deals only from the view `crowd_sourced_playable_boards` (active, and its survey
+  question not switched off), and the admin's "in the game" reads the same view; the build leaves `ask = no` rows out
+  (D131, `tests/crowd-sourced-off-questions-contract.test.ts`).
 - **Every rule number** lives in `rules.ts`, every points number in `points.ts` (and, pinned equal, in the migration).
 - **Originality:** §4, everywhere the game appears (`tests/crowd-sourced-originality-contract.test.ts`). Agents never
   write survey answers (D9); the practice question is never a real one (D52).

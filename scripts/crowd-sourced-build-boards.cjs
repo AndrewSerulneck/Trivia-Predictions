@@ -215,7 +215,10 @@ const main = async () => {
     return;
   }
 
-  const build = buildBoards(sheet.rows, groupings);
+  // A switched-off question (ask = no) is never a round (D131); back on, it's built again.
+  const off = new Set(surveyQuestionsFromSheet(fs.readFileSync(sheetPath, "utf8")).all.filter((q) => !q.ask).map((q) => q.id));
+  const playable = sheet.rows.filter((r) => !off.has(r.id));
+  const build = buildBoards(playable, groupings);
   if (args.status) {
     console.log(statusText(build));
   } else {
@@ -229,7 +232,10 @@ const main = async () => {
   const { boards, kept } = keepDeletedRounds(published, build.boards, sheet.rows.map((r) => r.id));
   if (kept.length) console.log(`kept (question deleted): ${kept.join(", ")}`);
   const changes = boardChanges(published, boards);
+  const switchedOff = changes.removed.filter((id) => off.has(id));
+  changes.removed = changes.removed.filter((id) => !off.has(id));
   for (const [name, ids] of Object.entries(changes)) if (ids.length) console.log(`${name}: ${ids.join(", ")}`);
+  if (switchedOff.length) console.log(`switched off: ${switchedOff.join(", ")}`);
   if (!args.write) console.log("Dry run. Read every board above, then add --write to publish boards.json.");
   else {
     // Without the export, rounds made from survey answers would vanish, and the next import would switch them off.
