@@ -109,14 +109,14 @@ Pinned post:
 > If you like this post, it gives our survey a boost. We'd really appreciate it! 18+
 
 The video says "click the link in our bio" and "Link in our bio and Story", so **set the bio link before posting**. Captions
-carry the address too, but Instagram and TikTok don't normally make it tappable:
+carry the address too, but Instagram and TikTok don't normally make it tappable. Every video link is the plain address (Andrew, 2026-12-20):
 
 | App | Last line | Also |
 |---|---|---|
-| Instagram | `Link in our bio and Story, or hightopchallenge.com/ask` | Post it as a Reel. Bio link: `https://hightopchallenge.com/ask?s=video-ig`. Then share the Reel to your Story with a link sticker, `https://hightopchallenge.com/ask?s=story`, and save that Story as a Highlight so it outlasts 24 hours |
-| TikTok | `Link in our bio, or hightopchallenge.com/ask` | Bio link: `https://hightopchallenge.com/ask?s=video-tiktok`. Personal accounts reportedly need 1,000 followers for one |
-| Facebook | `https://hightopchallenge.com/ask?s=video-fb` | Put the same link in the Page's bio or website field. Share it to groups from here |
-| YouTube Shorts | `hightopchallenge.com/ask` | Channel link: `https://hightopchallenge.com/ask?s=video-yt` |
+| Instagram | `Link in our bio and Story, or hightopchallenge.com/ask` | Post it as a Reel. Bio link: `https://hightopchallenge.com/ask`. Then share the Reel to your Story with a link sticker, `https://hightopchallenge.com/ask`, and save that Story as a Highlight so it outlasts 24 hours |
+| TikTok | `Link in our bio, or hightopchallenge.com/ask` | Bio link: `https://hightopchallenge.com/ask`. Personal accounts reportedly need 1,000 followers for one |
+| Facebook | `https://hightopchallenge.com/ask` | Put the same link in the Page's bio or website field. Share it to groups from here |
+| YouTube Shorts | `hightopchallenge.com/ask` | Channel link: `https://hightopchallenge.com/ask` |
 
 Reply to comments with "Got more opinions? We need them." and the address.
 

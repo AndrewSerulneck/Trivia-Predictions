@@ -101,4 +101,4 @@ Collection and TikTok's Commercial Music Library.
 
 ## Captions
 
-Captions and tagged links are in [crowd-sourced-survey-sharing.md](crowd-sourced-survey-sharing.md), section 6.
+Captions and links are in [crowd-sourced-survey-sharing.md](crowd-sourced-survey-sharing.md), section 6.
