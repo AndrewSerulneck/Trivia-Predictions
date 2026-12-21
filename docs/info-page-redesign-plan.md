@@ -1,7 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–3 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-Next: Phase 4. Handoff: `docs/info-page-redesign-plan_PHASE_3_HANDOFF.md`. Waiting on Andrew: O4.
+**Status (2026-12-21):** Phases 1–4 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+Next: Phase 6 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_4_HANDOFF.md`.
+Nothing waiting on Andrew.
 
 ## Summary for Andrew
 
@@ -38,6 +39,8 @@ phone-side JavaScript.
 | D11 | **Customer-facing descriptions are simple**: they make sense to someone with no context (everyday words, short sentences, no internal names or mechanics). Now a rule in CLAUDE.md and AGENTS.md. All new copy here follows it. | Andrew, 2026-12-21 |
 | D12 | **Draft copy approved as written**: Snatchphrase callouts, Partner Tools (Prizes, Share to social). Frozen like D1. It lives in `components/info/infoContent.ts`. | Andrew, 2026-12-21 |
 | D13 | **Three typos fixed** on the page and in the wording lock: "designate", "winners", "the day's matchups". Nothing else changes (D1). | Andrew, 2026-12-21 |
+| D14 | **Prizes picture: the partner creating a prize** (`prizes-setup.webp`), O4's default. | Andrew ("your defaults are fine"), 2026-12-21 |
+| D15 | **Games catalog details (Phase 4):** the section's heading is the existing word "Games" (eyebrow style); the switch is the big element, so no new heading. Prev/next stay inside the open list and wrap around, and show the neighbor's name. The picture switcher's dots are named by each picture's existing alt text. The only new words are screen-reader-only: "Close" on the detail's close button. | Plan (follows D1, D4); Andrew OK'd defaults 2026-12-21 |
 
 ## The new page, top to bottom
 
@@ -196,7 +199,7 @@ merge after Andrew's OK, check `hightopchallenge.com/info` on a phone-size and a
 | O1 | ~~Ship the Fire TV band alone or with the redesign?~~ | **Answered: with the redesign (D7)** |
 | O2 | ~~Keep "No hardware required"?~~ | **Answered: keep (D10)** |
 | O3 | ~~Draft copy for Snatchphrase callouts, Prizes, Share to social~~ | **Answered: approved (D12)** |
-| O4 | Prizes picture: the partner creating a prize (`prizes-setup.webp`) or a guest's Prizes tab (`prizes-player.webp`)? | Partner creating a prize |
+| O4 | ~~Prizes picture: partner creating a prize or a guest's Prizes tab?~~ | **Answered: partner creating a prize (D14)** |
 
 ## Standing rules
 
@@ -204,6 +207,10 @@ merge after Andrew's OK, check `hightopchallenge.com/info` on a phone-size and a
 - New `/info` wording needs Andrew's OK before it ships, and must make sense to someone with no context (D11).
 - One accent (cyan); one main button per section.
 - Games are one catalog; a new game is one entry in `components/info/infoContent.ts`, gated by its own switch.
+  The catalog (`components/info/GameCatalog.tsx`, `GameDetail.tsx`) is pinned by `tests/info-game-catalog-contract.test.ts`.
+- Card ids are `gameSlug(name)` and never change: old shares and the footer link to them (`/info#live-trivia`).
+- Buttons on `/info` need `!` on border, corners and weight (`!border-0 !rounded-full !font-black`): `app/globals.css`
+  styles every bare button with more specificity than one Tailwind class.
 - `/info` pictures get new file names when they change (they are cached).
 - Amazon badge: unchanged file, ≥ 40 px high, ≥ 12 px clear, links only to `FIRE_TV_APPSTORE_URL`; "Fire TV Stick",
   never "Firestick"; trademark line in the footer.

@@ -1,12 +1,11 @@
 // /info, the home page on the website (docs/info-page-redesign-plan.md). A server component: only the top bar's
-// menu, the hero video, the scroll fade-in and the games lists run in the browser. Andrew's wording is frozen
+// menu, the hero video, the scroll fade-in and the games catalog run in the browser. Andrew's wording is frozen
 // (tests/info-wording-contract.test.ts); the words and data live in components/info/infoContent.ts.
 
 import Image from "next/image";
 import Link from "next/link";
-import { CollapsibleSection } from "@/components/info/CollapsibleSection";
 import { ContactForm } from "@/components/info/ContactForm";
-import { GameShowcaseBlock } from "@/components/info/AnnotatedScreenshot";
+import { GameCatalog } from "@/components/info/GameCatalog";
 import { HeroVideo } from "@/components/info/HeroVideo";
 import { InfoTopBar } from "@/components/info/InfoTopBar";
 import { Reveal } from "@/components/info/Reveal";
@@ -21,7 +20,6 @@ import {
   SIGNUP_HREF,
   SPORTS_SHOWCASES,
   barGames,
-  gameSlug,
 } from "@/components/info/infoContent";
 import { AppStoreDownloadSection } from "@/components/native/AppStorePromotion";
 import { LEGAL_LINKS } from "@/lib/legalInfo";
@@ -124,45 +122,27 @@ export default function InfoPage() {
           </div>
         </section>
 
-        {/* 5 ── GAMES. Phase 3 stub with today's two lists; Phase 4 replaces it with the games catalog
-            (the switch keeps the accessible name "Bar Trivia & Party Games"). */}
+        {/* 5 ── GAMES: one catalog (D4). A new game is one entry in components/info/infoContent.ts. */}
         <section id="games" className={`${SECTION} bg-slate-900/40`}>
-          <div className="mx-auto flex max-w-6xl flex-col gap-6">
-            <CollapsibleSection
-              id="bar-games"
-              eyebrow="Games"
-              title="Bar Trivia & Party Games"
-              subtitle="Hosting a trivia night doesn't have to be hard or expensive. Hightop Challenge does all the work for you."
-            >
-              <div className="flex flex-col gap-24">
-                {barGames().map((game) => (
-                  <GameShowcaseBlock key={game.name} game={game} descriptionSide="left" id={gameSlug(game.name)} />
-                ))}
-              </div>
-            </CollapsibleSection>
-            <CollapsibleSection
-              id="sports-games"
-              eyebrow="Games"
-              title="Sports Prediction Games"
-              subtitle="Turn the sports you show on TV into a promotional tool for your bar. Guests compete for bragging rights and prizes — and they have to be at your venue to play."
-            >
-              <div className="flex flex-col gap-24">
-                {SPORTS_SHOWCASES.map((game) => (
-                  <GameShowcaseBlock key={game.name} game={game} descriptionSide="left" id={gameSlug(game.name)} />
-                ))}
-                <div className={`${CARD} flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between`}>
-                  <div>
-                    <h3 className="mb-1 text-xl font-black text-white">More coming soon</h3>
-                    <p className="text-base leading-relaxed text-slate-400">
-                      New game formats are added regularly. Get in touch to learn what&apos;s next.
-                    </p>
-                  </div>
-                  <a href="#contact" className="flex-shrink-0 text-base font-bold text-cyan-400 transition-colors hover:text-cyan-300">
-                    Contact us →
-                  </a>
-                </div>
-              </div>
-            </CollapsibleSection>
+          <div className="mx-auto max-w-6xl">
+            <GameCatalog
+              groups={[
+                {
+                  id: "bar-games",
+                  label: "Bar Trivia & Party Games",
+                  subtitle: "Hosting a trivia night doesn't have to be hard or expensive. Hightop Challenge does all the work for you.",
+                  games: barGames(),
+                },
+                {
+                  id: "sports-games",
+                  label: "Sports Prediction Games",
+                  subtitle:
+                    "Turn the sports you show on TV into a promotional tool for your bar. Guests compete for bragging rights and prizes — and they have to be at your venue to play.",
+                  games: SPORTS_SHOWCASES,
+                  moreComingSoon: true,
+                },
+              ]}
+            />
           </div>
         </section>
 
