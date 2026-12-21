@@ -6,6 +6,10 @@
 > Omit redundant labels, obvious instructions, unsolicited helper text and implementation details.
 > Confirm success with “Saved.” when sufficient. Review new and edited screens for unnecessary copy before finishing.
 >
+> **Customer-facing descriptions must be simple (Andrew, 2026-12-21).** Anything players, partners or visitors read
+> (game descriptions, `/info`, store listings, ads) must make sense to someone with no context: everyday words, short
+> sentences, no internal names or game mechanics they haven't seen yet.
+>
 > **Read `SYSTEM_CONTEXT.md` before starting any task.** Feature rules live in each feature's plan doc, in a section
 > called **"Standing rules (moved from CLAUDE.md, 2026-11-03)"** at the end of the doc. **Before touching a feature
 > listed under "Feature rules" below, read that section.** Most rules are also pinned by a contract test in
@@ -223,3 +227,4 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 | Venue display: pre-game, no ads, Display URL, Category Blitz yields | `docs/live-trivia-pregame-and-display-cleanup-plan.md` | No player runtime or ads on display paths (`isVenueDisplayPath`); precedence lives only in `selectVenueScreenState`; the TV only peeks at Category Blitz; set up by Display URL, or by connecting the Hightop Challenge TV app (QR or display code; `docs/fire-tv-app-plan.md`), which grants a venue id only. |
 | Admin dashboard (`/admin`) | `docs/admin-simplification-plan.md` | A page does one job, no extras unless Andrew asks; the menu is pinned in `tests/admin-nav-contract.test.ts`. |
 | Snatchphrase (race-to-solve phrase game) | `docs/snatchphrase-plan.md` | Hidden letters leave the server only via `lib/snatchphrasePublic.ts`; solves only via `snatchphrase_submit_guess`; real puzzles live only in the private writer repo. |
+| `/info` page | `docs/info-page-redesign-plan.md` | Andrew's wording is frozen (`tests/info-wording-contract.test.ts`); one accent; games are one catalog. |

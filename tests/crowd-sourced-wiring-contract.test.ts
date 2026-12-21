@@ -128,17 +128,22 @@ describe("the public pages", () => {
     privacy: privacyPage,
     "delete-account": async () => renderToStaticMarkup(createElement((await import("@/app/delete-account/page")).default)),
   };
-  const opened = async (load: () => Promise<{ default: () => React.ReactNode }>, button: string): Promise<string> => {
+  const opened = async (
+    load: () => Promise<{ default: () => React.ReactNode }>,
+    button: string,
+    role: "button" | "tab" = "button",
+  ): Promise<string> => {
     vi.resetModules();
     const { default: Page } = await load();
     const { container } = render(createElement(Page));
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(button) }));
+    fireEvent.click(screen.getByRole(role, { name: new RegExp(button) }));
     const text = container.textContent ?? "";
     cleanup();
     return text;
   };
   const faqs = () => opened(() => import("@/app/faqs/page"), "What games are available");
-  const info = () => opened(() => import("@/app/info/page"), "Bar Trivia & Party Games");
+  // /info's games switch is a tab (docs/info-page-redesign-plan.md Phase 4).
+  const info = () => opened(() => import("@/app/info/page"), "Bar Trivia & Party Games", "tab");
 
   it("off, say nothing about it", async () => {
     for (const [name, html] of Object.entries(pages)) {

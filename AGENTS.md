@@ -6,6 +6,10 @@
 Omit redundant labels, obvious instructions, unsolicited helper text and implementation details.
 Confirm success with “Saved.” when sufficient. Review new and edited screens for unnecessary copy before finishing.
 
+**Customer-facing descriptions must be simple (Andrew, 2026-12-21).** Anything players, partners or visitors read
+(game descriptions, `/info`, store listings, ads) must make sense to someone with no context: everyday words, short
+sentences, no internal names or game mechanics they haven't seen yet.
+
 This file exists because some agent tools look for `AGENTS.md` by convention.
 The canonical project rules live in **`CLAUDE.md`** (hard boundaries, code
 style, naming rules) and **`SYSTEM_CONTEXT.md`** (architecture, product
@@ -47,6 +51,11 @@ the model and its effort/reasoning level**, with a one-line reason; keep the pla
 If Andrew names a model, use it. If the exact model is unknown, state the family and uncertainty instead of
 inventing a version. An agent that can't run the named model uses the nearest equivalent and says so in its handoff.
 Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
+
+## `/info` redesign — in progress
+
+Plan: `docs/info-page-redesign-plan.md`. Andrew's wording on `/info` is frozen
+(`tests/info-wording-contract.test.ts`): move or restyle it, never reword it.
 
 ## Snatchphrase — in progress
 

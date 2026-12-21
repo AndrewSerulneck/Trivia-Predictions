@@ -94,7 +94,7 @@ describe("Category Blitz: 6 categories, 1 minute", () => {
       const text = read(path).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
       expect(text, path).not.toMatch(stale);
     }
-    const info = read("app/info/page.tsx");
+    const info = read("components/info/infoContent.ts");
     expect(info).toContain("One letter, six categories, one minute");
     expect(info).not.toMatch(/twelve categories|all 12 categories/);
   });
