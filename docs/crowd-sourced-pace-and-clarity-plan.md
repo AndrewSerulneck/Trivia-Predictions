@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
 **Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
-CR1 found three faults, now remedial phases CR1.1–CR1.3 (awaiting Andrew's OK). Next: CR1.1, CR1.2, CR1.3, then Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_CR1_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+CR1.1 done; CR1.2 and CR1.3 await Andrew's OK. Next: CR1.2, CR1.3, then Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.1_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -373,6 +373,10 @@ swear words off the bar's TV).
 
 **Model / effort:** Sonnet 5.5 / medium: two small pure functions and their tests, fully specified here.
 **Gate:** awaiting Andrew's OK. Do before Ship.
+
+**Done 2026-12-20** (Sonnet 5.5, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.1_HANDOFF.md); Andrew: "Execute
+CR1.1"). As below, plus two changes the steps' own test inputs needed: the server refuses any name with a letter the lists
+can't read (dropping it left "fck" or "uck"), and it also checks the singular ("shitheads" passed even without accents).
 
 1. **Failing test first** in `tests/crowd-sourced-team-names.test.ts` (where `cleanTeamName` is already tested): each of `"fùck"`, `"shìtheads"`, `"f\u0443ck"`, `"Sh\u0456t Heads"`,
    `"\uA730\u1D1C\u1D04\u1D0B"`, `"\u0192uck"` comes back `{ ok: false }` (`"blocked"` or `"empty"`); `"Café Crew"`,

@@ -6,20 +6,27 @@ import type { TeamId } from "@/lib/crowdSourced/types";
 /** A side's chosen name; null until somebody names it. */
 export type TeamNames = Record<TeamId, string | null>;
 
+/** A letter that is a-z under any accent ("é", "ñ"). The word lists can't read other letters ("у", "ƒ", "ᴋ"). */
+export const readableLetters = (char: string): boolean =>
+  !/\p{L}/u.test(char) || /^[a-z]+$/i.test(char.normalize("NFKD").replace(/\p{M}/gu, ""));
+
 /**
- * Letters, numbers, spaces and ' & - !, with single spaces. A phone keyboard's curly apostrophe becomes a straight one
- * and anything else is dropped. "" when no letter or number is left. The length is not checked here.
+ * Latin letters, digits 0-9, spaces and ' & - !, with single spaces. A phone keyboard's curly apostrophe becomes a
+ * straight one and anything else is dropped. "" when no letter or number is left. The length is not checked here.
  */
 export const shapeTeamName = (text: unknown): string => {
   if (typeof text !== "string") return "";
-  const name = text
+  const kept = text
     .normalize("NFC")
     .replace(/[‘’]/g, "'")
     .replace(/\s/g, " ")
-    .replace(/[^\p{L}\p{M}\p{N} '&!-]/gu, "")
+    .replace(/[^\p{L}0-9 '&!-]/gu, "");
+  const name = [...kept]
+    .filter(readableLetters)
+    .join("")
     .replace(/ +/g, " ")
     .trim();
-  return /[\p{L}\p{N}]/u.test(name) ? name : "";
+  return /[\p{L}0-9]/u.test(name) ? name : "";
 };
 
 const nameKey = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

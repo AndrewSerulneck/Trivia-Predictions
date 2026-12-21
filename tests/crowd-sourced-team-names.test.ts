@@ -53,8 +53,13 @@ describe("the shape of a team name", () => {
     expect(shapeTeamName("Jess’s ‘Crew’")).toBe("Jess's 'Crew'");
   });
 
-  it("drops everything else, and keeps letters and numbers of any alphabet", () => {
+  it("drops everything else, and keeps accented Latin letters", () => {
     expect(shapeTeamName("Équipe 9 🎉 <b>.")).toBe("Équipe 9 b");
+  });
+
+  it("drops letters and digits the word lists can't read", () => {
+    expect(shapeTeamName("Crew \u0443\u03B1\uA730\u0192 \u0663")).toBe("Crew");
+    expect(shapeTeamName("Cre\u0338w")).toBe("Crew");
   });
 
   it("a name with no letter or number is no name", () => {
@@ -85,6 +90,24 @@ describe("what the server lets through", () => {
 
   it.each(["shit heads", "c*nt", "n i g g e r", "Hitler", "d1ck", "The F.u.c.k"])("refuses %s", (name) => {
     expect(cleanTeamName(name)).toEqual({ ok: false, reason: "blocked" });
+  });
+});
+
+describe("letters the word lists can't read (CR1.1)", () => {
+  it.each([
+    "f\u00F9ck",
+    "sh\u00ECtheads",
+    "f\u0443ck",
+    "Sh\u0456t Heads",
+    "\uA730\u1D1C\u1D04\u1D0B",
+    "\u0192uck",
+    "\uFF46\uFF55\uFF43\uFF4B",
+  ])("refuses %s", (name) => {
+    expect(cleanTeamName(name).ok).toBe(false);
+  });
+
+  it.each(["Caf\u00E9 Crew", "Ni\u00F1o's Squad", "Team 7", "Rock & Roll!", "Walk-Ins"])("keeps %s", (name) => {
+    expect(cleanTeamName(name)).toEqual({ ok: true, name });
   });
 });
 
