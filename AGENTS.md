@@ -6,6 +6,10 @@
 Omit redundant labels, obvious instructions, unsolicited helper text and implementation details.
 Confirm success with “Saved.” when sufficient. Review new and edited screens for unnecessary copy before finishing.
 
+**Customer-facing descriptions must be simple (Andrew, 2026-12-21).** Anything players, partners or visitors read
+(game descriptions, `/info`, store listings, ads) must make sense to someone with no context: everyday words, short
+sentences, no internal names or game mechanics they haven't seen yet.
+
 This file exists because some agent tools look for `AGENTS.md` by convention.
 The canonical project rules live in **`CLAUDE.md`** (hard boundaries, code
 style, naming rules) and **`SYSTEM_CONTEXT.md`** (architecture, product

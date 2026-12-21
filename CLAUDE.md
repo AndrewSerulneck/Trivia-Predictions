@@ -6,6 +6,10 @@
 > Omit redundant labels, obvious instructions, unsolicited helper text and implementation details.
 > Confirm success with “Saved.” when sufficient. Review new and edited screens for unnecessary copy before finishing.
 >
+> **Customer-facing descriptions must be simple (Andrew, 2026-12-21).** Anything players, partners or visitors read
+> (game descriptions, `/info`, store listings, ads) must make sense to someone with no context: everyday words, short
+> sentences, no internal names or game mechanics they haven't seen yet.
+>
 > **Read `SYSTEM_CONTEXT.md` before starting any task.** Feature rules live in each feature's plan doc, in a section
 > called **"Standing rules (moved from CLAUDE.md, 2026-11-03)"** at the end of the doc. **Before touching a feature
 > listed under "Feature rules" below, read that section.** Most rules are also pinned by a contract test in
