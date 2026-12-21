@@ -1,7 +1,7 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phase 1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-All copy approved (D12). Next: Phase 2. Handoff: `docs/info-page-redesign-plan_PHASE_1_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–2 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+Next: Phase 3. Handoff: `docs/info-page-redesign-plan_PHASE_2_HANDOFF.md`. Waiting on Andrew: O4.
 
 ## Summary for Andrew
 
@@ -37,6 +37,7 @@ phone-side JavaScript.
 | D10 | **Keep "No hardware required"** (feature card) as is, next to the Fire TV band (O2). | Andrew, 2026-12-21 |
 | D11 | **Customer-facing descriptions are simple**: they make sense to someone with no context (everyday words, short sentences, no internal names or mechanics). Now a rule in CLAUDE.md and AGENTS.md. All new copy here follows it. | Andrew, 2026-12-21 |
 | D12 | **Draft copy approved as written**: Snatchphrase callouts, Partner Tools (Prizes, Share to social). Frozen like D1. It lives in `components/info/infoContent.ts`. | Andrew, 2026-12-21 |
+| D13 | **Three typos fixed** on the page and in the wording lock: "designate", "winners", "the day's matchups". Nothing else changes (D1). | Andrew, 2026-12-21 |
 
 ## The new page, top to bottom
 
@@ -194,6 +195,7 @@ merge after Andrew's OK, check `hightopchallenge.com/info` on a phone-size and a
 | O1 | ~~Ship the Fire TV band alone or with the redesign?~~ | **Answered: with the redesign (D7)** |
 | O2 | ~~Keep "No hardware required"?~~ | **Answered: keep (D10)** |
 | O3 | ~~Draft copy for Snatchphrase callouts, Prizes, Share to social~~ | **Answered: approved (D12)** |
+| O4 | Prizes picture: the partner creating a prize (`prizes-setup.webp`) or a guest's Prizes tab (`prizes-player.webp`)? | Partner creating a prize |
 
 ## Standing rules
 

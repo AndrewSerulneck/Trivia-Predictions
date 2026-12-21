@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 // Andrew's wording on /info is frozen (docs/info-page-redesign-plan.md D1): it may move between these
 // folders and be restyled, never reworded. New wording needs his OK, then a line here.
-// Typos included ("desginate", "winnners"): only Andrew changes them.
+// That includes typo fixes: Andrew asked for three on 2026-12-21 (D13).
 //
 // Not listed, because the redesign drops them (D5 and "No Show more boxes"): the quote band
 // ("Turn slow nights into game nights with Hightop Challenge."), the top bar's "Follow us", the phone
@@ -39,7 +39,7 @@ const FROZEN: readonly string[] = [
   "Why should I sign up?",
   "There's lots of online games out there. We're more than that. We're a digital prizes and advertising platform built to increase dwell time and repeat visits.",
   "How does it work?",
-  "Gameplay is geofenced to locations you desginate — it only works when users are physically at your establishment. Guests join from their phones by scanning a QR code.",
+  "Gameplay is geofenced to locations you designate — it only works when users are physically at your establishment. Guests join from their phones by scanning a QR code.",
   "What games are there?",
   "Everything from classic bar trivia to live sports competitions like pick 'em leagues, fantasy sports, sports brackets, and much more. See below for a partial slate of products we offer.",
   "Is it complicated?",
@@ -107,7 +107,7 @@ const FROZEN: readonly string[] = [
   "Venue leaderboard",
   "See how you rank against everyone else in the bar, updated play by play.",
   "Pick'Em",
-  "A pick 'em league that all of your guests can join. The goal is simple: Look at the days matchups and pick more winners than everyone else. Just one idea: Offer a discount to the user who can predict the most winnners each week of the NFL season, then watch passive viewers turn into active competitors with a reason to come back week after week.",
+  "A pick 'em league that all of your guests can join. The goal is simple: Look at the day's matchups and pick more winners than everyone else. Just one idea: Offer a discount to the user who can predict the most winners each week of the NFL season, then watch passive viewers turn into active competitors with a reason to come back week after week.",
   "Pick the day's winners",
   "Guests check a team to lock a pick — fast, simple, and tied to the games on your screens.",
   "Daily pick allowance",

@@ -33,14 +33,14 @@ const CROWD_SOURCED_SHOWCASE: GameShowcase = {
     "We ask a crowd of people a question. Two teams at your bar guess what most of them said. Guests start a game themselves, any time, with no host and no schedule.",
   shots: [
     {
-      src: "/info/crowd-sourced.png",
+      src: "/info/crowd-sourced-v2.webp",
       alt: "A Crowd Sourced practice question, with the crowd that gave the right answer on the stage",
       width: 750,
-      height: 1200,
+      height: 1484,
       callouts: [
-        { x: 50, y: 46, label: "Survey questions", description: "Every question is asked of real people. Guests guess what most of them said." },
-        { x: 50, y: 62, label: "The crowd is the score", description: "The more people who gave an answer, the more it's worth." },
-        { x: 50, y: 86, label: "Cards teach the rules", description: `New players see how it works, then pick a team of up to ${CROWD_SOURCED_RULES.teamMax}.` },
+        { x: 74, y: 41, label: "Survey questions", description: "Every question is asked of real people. Guests guess what most of them said." },
+        { x: 50, y: 48, label: "The crowd is the score", description: "The more people who gave an answer, the more it's worth." },
+        { x: 50, y: 70, label: "Cards teach the rules", description: `New players see how it works, then pick a team of up to ${CROWD_SOURCED_RULES.teamMax}.` },
       ],
     },
   ],
@@ -152,7 +152,7 @@ const SPORTS_SHOWCASES: GameShowcase[] = [
   {
     name: "Pick'Em",
     description:
-      "A pick 'em league that all of your guests can join. The goal is simple: Look at the days matchups and pick more winners than everyone else. Just one idea: Offer a discount to the user who can predict the most winnners each week of the NFL season, then watch passive viewers turn into active competitors with a reason to come back week after week.",
+      "A pick 'em league that all of your guests can join. The goal is simple: Look at the day's matchups and pick more winners than everyone else. Just one idea: Offer a discount to the user who can predict the most winners each week of the NFL season, then watch passive viewers turn into active competitors with a reason to come back week after week.",
     shots: [
       {
         src: "/info/pick-em.png",
@@ -213,7 +213,7 @@ const SEMANTIC_QA = [
   {
     question: "How does it work?",
     answer:
-      "Gameplay is geofenced to locations you desginate — it only works when users are physically at your establishment. Guests join from their phones by scanning a QR code.",
+      "Gameplay is geofenced to locations you designate — it only works when users are physically at your establishment. Guests join from their phones by scanning a QR code.",
   },
       {
     question: "What games are there?",
