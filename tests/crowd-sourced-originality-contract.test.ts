@@ -84,7 +84,7 @@ describe("the rules are the plan's (§5)", () => {
     expect(CROWD_SOURCED_RULES).toMatchObject({
       teamMin: 1, teamMax: 5, boardsPerGame: 5, boardMultipliers: [1, 1, 2, 2, 3], halftimeAfterBoard: 3,
       closingQuestions: 3, closingMultiplier: 2, answersMin: 4, answersMax: 7, missesPerBoard: 3, tipOffPairs: 2,
-      duplicateRetries: 2, suggestionsPerTurn: 3, answerMaxChars: 60, skipAfterTimeouts: 2, awayAfterMs: 45_000,
+      duplicateRetries: 2, suggestionsPerTurn: 3, answerMaxChars: 60, teamNameMaxChars: 16, skipAfterTimeouts: 2, awayAfterMs: 45_000,
       forfeitAfterMs: 75_000, unattendedAfterMs: 5_000, returnGraceMs: 20_000, abandonAfterMs: 120_000,
       submitGraceMs: 750, collectGraceMs: 2_500, recentBoardDays: 60,
       ms: { boardIntro: 4_000, tipOff: 60_000, turn: 60_000, swing: 60_000, boardReveal: 20_000, halftime: 20_000, closing: 60_000, closingReveal: 15_000, judging: 6_000 },

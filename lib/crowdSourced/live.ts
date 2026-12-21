@@ -1,5 +1,6 @@
 // Live-sync names and numbers shared by the server and the phones (docs/crowd-sourced-plan.md §7). No hidden answers here.
 import type { Award } from "@/lib/crowdSourced/points";
+import type { TeamNames } from "@/lib/crowdSourced/teamName";
 import type { RejectReason, TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, SeatView } from "@/lib/crowdSourced/view";
 
@@ -82,6 +83,8 @@ export interface LobbiesPayload {
     walkIns: number;
     /** Who sits where, in the order they sat down (D133). Names only. Missing from a server without the read. */
     seats?: { name: string; team: TeamId; away: boolean }[];
+    /** What each side calls itself (D144). Missing, or null for a side: the game's own name. */
+    names?: TeamNames;
   }[];
   mine: { gameId: string; code: string; phase: string } | null;
   serverNowMs: number;

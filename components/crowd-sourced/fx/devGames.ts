@@ -57,7 +57,7 @@ export const devGame = (over: Partial<PublicView>): GameNow => {
   const ms = phase === "complete" ? null : phase.endsWith("_result") || phase.endsWith("_intro") ? 4_000 : phase.endsWith("reveal") ? 6_000 : 20_000;
   const view: PublicView = {
     version, phase, phaseKey: `${phase}:${version}`, turnKey: null, moment: `dev:${version}`, phaseStartedAt: 0, deadlineAt: ms,
-    hostSeatId: "r1",
+    hostSeatId: "r1", teamNames: { regulars: null, walk_ins: null }, teamNamers: { regulars: null, walk_ins: null },
     seats: Object.keys(PEOPLE).map((id) => ({ id, team: (id.startsWith("r") ? "regulars" : "walk_ins") as TeamId, here: true, left: false, skipped: false })),
     scores: { regulars: 41, walk_ins: 53 }, boardsFinished: 1, board: null, closing: null, result: null,
     best: phase === "complete" ? { seatId: "r3", label: "Check my phone", points: 41 } : null,

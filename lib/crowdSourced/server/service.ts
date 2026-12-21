@@ -14,6 +14,7 @@ import {
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { selectBoards } from "@/lib/crowdSourced/selectBoards";
 import { judgeDeps } from "@/lib/crowdSourced/server/judging";
+import { cleanTeamName } from "@/lib/crowdSourced/server/teamName";
 import {
   commitGame, createGameRow, findGame, loadGame, readLobbies, readStartData, saveSuggestions, setShowOnTv, touchGame,
   type CommitOutcome, type Load, type LoadedGame, type Lobbies, type SeatChange,
@@ -59,7 +60,7 @@ const casExhausted = (what: string, attempts: number): Failure => {
 const IDLE = { lobbyMs: RULES.staleLobbyAfterMs, awayMs: RULES.awayAfterMs };
 
 const REJECT_STATUS: Partial<Record<RejectReason, number>> = {
-  bad_event: 400, empty: 400, not_in_game: 403, not_host: 403, not_your_turn: 403,
+  bad_event: 400, empty: 400, not_in_game: 403, not_host: 403, not_namer: 403, not_your_turn: 403,
 };
 
 /** What the letters in CODE_LETTERS could still spell. */
@@ -321,6 +322,7 @@ export const listLobbies = async (userId: string): Promise<Result<LobbiesPayload
       lobbies: lobbies.lobbies.map((l) => ({
         code: l.code, host: l.host, regulars: l.regulars, walkIns: l.walk_ins,
         ...(l.seats ? { seats: l.seats.map((s) => ({ name: s.name, team: s.team, away: s.away })) } : {}),
+        ...(l.names ? { names: { regulars: l.names.regulars ?? null, walk_ins: l.names.walk_ins ?? null } } : {}),
       })),
       mine: lobbies.mine ? { gameId: lobbies.mine.id, code: lobbies.mine.code, phase: lobbies.mine.phase } : null,
       serverNowMs: lobbies.nowMs,
@@ -413,6 +415,7 @@ export const viewGame = async (userId: string, gameId: string): Promise<Result<G
 export type Action =
   | { type: "return" | "leave" | "start" }
   | { type: "switch_team"; team: TeamId }
+  | { type: "name_team"; name: string }
   | { type: "submit"; phaseKey: string; submissionId: string; text: string };
 
 export const act = async (userId: string, gameId: string, action: Action): Promise<Result<GamePayload>> => {
@@ -438,6 +441,13 @@ export const act = async (userId: string, gameId: string, action: Action): Promi
           return { event: { type: "leave", seatId }, seat: { op: "leave", seat_id: seatId, user_id: userId } };
         case "switch_team":
           return { event: { type: "switch_team", seatId, team: action.team } };
+        case "name_team": {
+          const cleaned = cleanTeamName(action.name);
+          if (cleaned.ok) return { event: { type: "name_team", seatId, name: cleaned.name } };
+          if (cleaned.reason === "blocked") return fail(409, "blocked");
+          // The box allows neither an empty name nor a longer one.
+          return fail(400, cleaned.reason === "empty" ? "empty" : "bad_event");
+        }
         case "submit":
           // In time or not by when it arrived, so our own retries never cost the player the question.
           return { event: { ...action, seatId, receivedAtMs: firstMs } };

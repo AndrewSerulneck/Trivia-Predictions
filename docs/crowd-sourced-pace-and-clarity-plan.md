@@ -1,9 +1,9 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6 done locally; Phase 4's browser check done (two TV clock faults
-fixed). Next: 7a, 7b, 8 (team names, D144), CR1, Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md). Migrations `20261220223430` and `20261220224803`
-(Phase 6) are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a done locally; Phase 4's browser check done (two TV clock
+faults fixed). Next: 7b, 8 (team names, D144), CR1, Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7a_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+`20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).
@@ -456,6 +456,14 @@ Steps:
    only answers and ideas, add "team names" (copy only).
 10. Tests, lint, typecheck. Commit. Handoff.
 
+**As built (2026-12-20, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7a_HANDOFF.md)):** as the steps above, with
+these differences. (1) The word lists are in `lib/crowdSourced/server/teamName.ts` (`cleanTeamName`): the username
+blocklist is server-only, so `lib/crowdSourced/teamName.ts` holds only the pure shape, comparison and label rules.
+(2) Other characters are dropped, not refused, and a curly apostrophe becomes a straight one. (3) A side never named
+passes the box to its next player if its namer leaves or crosses over. (4) Step 8 moved to 7b: the box's starting text
+is screen state, so there is nothing to pass until the box exists. (5) Step 9: the privacy line ("what you type…")
+already covers team names; no change.
+
 ### Phase 7b — Team names, screens
 
 Goal: the naming box, and the chosen name everywhere a team is named. Out of scope: nights (8).
@@ -464,13 +472,15 @@ Goal: the naming box, and the chosen name everywhere a team is named. Out of sco
    "Name your team", a text box filled with today's name and selected, and "Save" (D145). It doesn't block anything:
    the game can start with the default. After saving, the name is a tap target for the namer only, until the start.
    Minimal copy (CLAUDE.md). 350 px and 289 px, keyboard up, light and dark.
-2. Every reader in 7a's list uses `teamNameOf`. Names truncate with an ellipsis where they sit side by side (score bar,
+2. The box's starting text after **Rematch** is the team's last name (D145; moved from 7a): `CrowdSourcedScreens.tsx`
+   holds the finished game's `view.teamNames` across `rematch(...)`. `LobbiesPayload.names` feeds `pickSides`.
+3. Every reader in 7a's list uses `teamNameOf`. Names truncate with an ellipsis where they sit side by side (score bar,
    pick screen columns, TV dugouts). Phone lines follow D143 ("your team" / "the other team"); the TV and the finish
    use the name. **Finish:** phone "Your team wins" / "The other team wins" / "Dead even"; TV "Winner: [Name]".
-3. TV lobby shows each name as it is saved (it already redraws from the view; no new poll, no replay on a poll, D122).
-4. Tests: `teamNameOf` falls back; no component reads `CROWD_SOURCED_TEAMS[...].name` except `teamNameOf` (contract
+4. TV lobby shows each name as it is saved (it already redraws from the view; no new poll, no replay on a poll, D122).
+5. Tests: `teamNameOf` falls back; no component reads `CROWD_SOURCED_TEAMS[...].name` except `teamNameOf` (contract
    test); text-size floor; tutorial layout unaffected.
-5. Browser check from a scratchpad clone with mocked data (a temporary preview page, not committed; see the Phase 5b
+6. Browser check from a scratchpad clone with mocked data (a temporary preview page, not committed; see the Phase 5b
    handoff for how): the box at 289 px, a 16-character name in the score bar and on the TV. Commit. Handoff.
 
 ### Phase 8 — Team names in game nights (D144)

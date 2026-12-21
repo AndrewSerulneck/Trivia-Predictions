@@ -25,6 +25,7 @@ export const CROWD_SOURCED_RULES = {
   freeRetryMinMs: seconds(10),
   suggestionsPerTurn: 3,
   answerMaxChars: 60,
+  teamNameMaxChars: 16,
 
   skipAfterTimeouts: 2,
   awayAfterMs: seconds(45),

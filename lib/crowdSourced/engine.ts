@@ -1,6 +1,7 @@
 import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import { seededRandom } from "@/lib/crowdSourced/random";
 import { answerPeople, boardAnswers, boardPoints, isPlayableBoard, potPoints } from "@/lib/crowdSourced/scoring";
+import { sameTeamName, shapeTeamName, teamLabel } from "@/lib/crowdSourced/teamName";
 import { TEAM_IDS } from "@/lib/crowdSourced/types";
 import type {
   AskPhase,
@@ -52,6 +53,8 @@ export const cleanAnswerText = (text: unknown): string =>
     ? [...text.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim()].slice(0, RULES.answerMaxChars).join("").trim()
     : "";
 
+const NOBODY: Record<TeamId, null> = { regulars: null, walk_ins: null };
+
 export const createGame = (input: { seed: number; nowMs: number }): GameState => ({
   schema: 1,
   version: 1,
@@ -75,6 +78,8 @@ export const createGame = (input: { seed: number; nowMs: number }): GameState =>
   bestRound: { regulars: 0, walk_ins: 0 },
   closingPoints: { regulars: 0, walk_ins: 0 },
   result: null,
+  teamNames: { ...NOBODY },
+  teamNamers: { ...NOBODY },
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -105,6 +110,8 @@ const draftOf = (state: GameState, nowMs: number): Draft => ({
     scores: { ...state.scores },
     bestRound: { ...state.bestRound },
     closingPoints: { ...(state.closingPoints ?? { regulars: 0, walk_ins: 0 }) },
+    teamNames: { ...(state.teamNames ?? NOBODY) },
+    teamNamers: { ...(state.teamNamers ?? NOBODY) },
     board: state.board ? copyBoard(state.board) : null,
     closing: state.closing ? { ...state.closing, submissions: [...state.closing.submissions] } : null,
   },
@@ -665,6 +672,18 @@ const validVerdict = (value: unknown): value is Verdict =>
   isRecord(value) &&
   (value.kind === "none" || value.kind === "unsafe" || (value.kind === "match" && typeof value.answerId === "string"));
 
+/**
+ * Who may name each side, after the lobby's seats change. A side already named keeps its namer, gone or not, so nobody
+ * else can change it; one never named passes to whoever has been on it longest (D145).
+ */
+const settleNamers = (s: GameState): void => {
+  for (const team of TEAM_IDS) {
+    const seats = teamSeats(s, team);
+    if (s.teamNames[team] !== null || seats.some((seat) => seat.id === s.teamNamers[team])) continue;
+    s.teamNamers[team] = seats[0]?.id ?? null;
+  }
+};
+
 const join: Handler<"join"> = (d, event) => {
   const s = d.state;
   if (typeof event.seatId !== "string" || !event.seatId || !isTeam(event.team)) return "bad_event";
@@ -684,6 +703,7 @@ const join: Handler<"join"> = (d, event) => {
   if (teamSeats(s, event.team).length >= RULES.teamMax) return "full";
   s.seats.push({ id: event.seatId, team: event.team, lastSeenAt: d.nowMs, left: false, away: false, timeouts: 0, answers: 0 });
   s.hostSeatId ??= event.seatId;
+  settleNamers(s);
   d.changed = true;
   return null;
 };
@@ -695,6 +715,7 @@ const leave: Handler<"leave"> = (d, event) => {
   if (s.phase === "lobby") {
     s.seats = s.seats.filter((other) => other.id !== seat.id);
     if (s.hostSeatId === seat.id) s.hostSeatId = (s.seats.find(isHere) ?? s.seats[0])?.id ?? null;
+    settleNamers(s);
     if (s.seats.length === 0) enter(d, "abandoned", null, "abandoned");
   } else {
     seat.left = true;
@@ -715,6 +736,22 @@ const switchTeam: Handler<"switch_team"> = (d, event) => {
   // Goes to the end of the order, as if they had just sat down on that side.
   s.seats = [...s.seats.filter((other) => other.id !== seat.id), { ...seat, team: event.team }];
   touch(d, need(seatOf(s, seat.id)));
+  settleNamers(s);
+  d.changed = true;
+  return null;
+};
+
+const nameTeam: Handler<"name_team"> = (d, event) => {
+  const s = d.state;
+  const seat = seatOf(s, event.seatId);
+  if (s.phase !== "lobby") return "started";
+  if (!seat) return "not_in_game";
+  if (s.teamNamers[seat.team] !== seat.id) return "not_namer";
+  const { name } = event;
+  if (!name || shapeTeamName(name) !== name || [...name].length > RULES.teamNameMaxChars) return "bad_event";
+  if (sameTeamName(name, teamLabel(s.teamNames, otherTeam(seat.team)))) return "taken";
+  if (s.teamNames[seat.team] === name) return "no_change";
+  s.teamNames[seat.team] = name;
   d.changed = true;
   return null;
 };
@@ -875,6 +912,8 @@ const apply = (d: Draft, event: GameEvent): RejectReason | null => {
       return leave(d, event);
     case "switch_team":
       return switchTeam(d, event);
+    case "name_team":
+      return nameTeam(d, event);
     case "start":
       return start(d, event);
     case "submit":
@@ -910,7 +949,10 @@ export const reduce = (state: GameState, event: GameEvent, nowMs: number): Reduc
   welcomeBack(d, seen);
   refreshPresence(d, seen);
   // The seat acting right now is here, whatever its last heartbeat said. Only for a seat that is really in the game.
-  const actor = event.type === "submit" || event.type === "start" || event.type === "switch_team" ? seatOf(d.state, event.seatId) : undefined;
+  const actor =
+    event.type === "submit" || event.type === "start" || event.type === "switch_team" || event.type === "name_team"
+      ? seatOf(d.state, event.seatId)
+      : undefined;
   if (actor && !actor.left) touch(d, actor);
 
   if (!endIfDeserted(d)) {

@@ -46,6 +46,11 @@ describe("names on each side before picking a team (D133)", () => {
     expect(seats).not.toMatch(/'(seat_id|user_id|id|account_id)'/);
   });
 
+  it("sends what each side calls itself (D144)", () => {
+    expect(flat).toMatch(/g\.state -> 'teamNames' as team_names/);
+    expect(flat).toMatch(/'names', o\.team_names,/);
+  });
+
   it("the phone's payload carries names only", () => {
     const live = readFileSync("lib/crowdSourced/live.ts", "utf8");
     expect(live).toMatch(/seats\?: \{ name: string; team: TeamId; away: boolean \}\[\]/);

@@ -12,6 +12,9 @@ const readAction = (body: Record<string, unknown>): Action | null => {
       return { type: body.type };
     case "switch_team":
       return isTeamId(body.team) ? { type: "switch_team", team: body.team } : null;
+    case "name_team":
+      // The service cleans it; this only refuses an absurd one.
+      return typeof body.name === "string" && body.name.length <= 100 ? { type: "name_team", name: body.name } : null;
     case "submit": {
       const phaseKey = shortText(body.phaseKey);
       const submissionId = clientId(body.submissionId);
@@ -26,7 +29,7 @@ const readAction = (body: Record<string, unknown>): Action | null => {
 };
 
 /**
- * POST { userId, type, … }: return, leave, start, switch_team { team }, submit { phaseKey, submissionId, text }, and
+ * POST { userId, type, … }: return, leave, start, switch_team { team }, name_team { name }, submit { phaseKey, submissionId, text }, and
  * tv { show } (the host, in the lobby: Phase 15).
  */
 export const POST = async (request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> => {

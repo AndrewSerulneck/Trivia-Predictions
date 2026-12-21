@@ -89,6 +89,10 @@ export interface PublicView {
     result: { judged: ViewJudged[]; best: Record<TeamId, { seatId: string; label: string; points: number } | null> } | null;
   } | null;
   result: GameResult | null;
+  /** What each side calls itself; null: the game's own name (read it with `teamNameOf`). */
+  teamNames: Record<TeamId, string | null>;
+  /** The seat that may name each side while this is a lobby. */
+  teamNamers: Record<TeamId, string | null>;
   /** The most popular answer anyone found. Only once the game is over. */
   best: { seatId: string; label: string; points: number } | null;
 }
@@ -261,6 +265,8 @@ export const publicView = (state: GameState): PublicView => ({
   closing: closingView(state),
   result: state.result ? { reason: state.result.reason, winners: [...state.result.winners] } : null,
   best: bestView(state),
+  teamNames: { regulars: state.teamNames?.regulars ?? null, walk_ins: state.teamNames?.walk_ins ?? null },
+  teamNamers: { regulars: state.teamNamers?.regulars ?? null, walk_ins: state.teamNamers?.walk_ins ?? null },
 });
 
 /** Answers on the stage now: found ones, and every one once the round is over. */

@@ -26,6 +26,7 @@ const TV_CHANNEL = "supabase/migrations/20261214011219_crowd_sourced_tv_channel.
 const TV_REMATCH = "supabase/migrations/20261214130753_crowd_sourced_tv_rematch.sql";
 const SKIP_OFF = "supabase/migrations/20261220223430_crowd_sourced_rounds_skip_off_questions.sql";
 const LOBBY_NAMES = "supabase/migrations/20261220224803_crowd_sourced_lobbies_names.sql";
+const TEAM_NAMES = "supabase/migrations/20261221031020_crowd_sourced_lobbies_team_names.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -81,6 +82,7 @@ const setup = async (db) => {
   await db.exec(read(TV_REMATCH).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(SKIP_OFF).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(LOBBY_NAMES).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(TEAM_NAMES).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -207,10 +209,14 @@ async function run() {
     assert.equal(await call(db, "crowd_sourced_find", { p_user_id: id(99), p_code: "BCDF" }), null);
 
     let list = await lobbies(9);
-    assert.deepEqual(list.lobbies.map(({ seats, ...counts }) => counts), [
+    assert.deepEqual(list.lobbies.map(({ seats, names, ...counts }) => counts), [
       { code: "BCDF", host: "player1", regulars: 3, walk_ins: 3 },
       { code: "BCDG", host: "player4", regulars: 1, walk_ins: 0 },
     ]);
+    // D144: what the sides call themselves; null for a game whose state has no names.
+    assert.deepEqual(list.lobbies.map((l) => l.names), [null, null]);
+    await db.query(`update crowd_sourced_games set state = state || '{"teamNames":{"regulars":"Table Six","walk_ins":null}}' where id = $1`, [id(901)]);
+    assert.deepEqual((await lobbies(9)).lobbies[0].names, { regulars: "Table Six", walk_ins: null });
     // D133: who sits where, before picking a side. Names, team and presence only.
     assert.deepEqual(list.lobbies[1].seats, [{ name: "player4", team: "regulars", away: false }]);
     assert.equal(list.lobbies[0].seats.length, 6);

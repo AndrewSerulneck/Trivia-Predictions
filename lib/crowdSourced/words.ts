@@ -2,6 +2,7 @@
 // answers three things: whose turn, how long (the clock), what's at stake. Shares are "29 in 100", never people (D12).
 import type { People } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
+import { teamLabel } from "@/lib/crowdSourced/teamName";
 import { askedBy, isOpenPhase, otherSide, teamOf } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, SeatView, ViewJudged } from "@/lib/crowdSourced/view";
@@ -48,6 +49,8 @@ type ClosingView = NonNullable<PublicView["closing"]>;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 const teamName = (team: TeamId): string => CROWD_SOURCED_TEAMS[team].name;
+/** What a side is called in this game: the name it chose, else the game's own (D144). */
+export const teamNameOf = (view: Pick<PublicView, "teamNames">, team: TeamId): string => teamLabel(view.teamNames, team);
 const quote = (text: string | null): string => (text ? `“${text}”` : "—");
 const timesWords = (times: number): string => (times === 2 ? "Double points" : times === 3 ? "Triple points" : times > 1 ? `${times}× points` : "");
 const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · ");
@@ -409,6 +412,7 @@ const PLAY_MESSAGES: Record<string, string> = {
   too_late: "Too late.",
   limited: "Too many tries. Wait a minute.",
   over: "That game is over.",
+  taken: "The other team has that name.",
   forbidden: "Sign in again.",
   signed_out: "Sign in again.",
 };

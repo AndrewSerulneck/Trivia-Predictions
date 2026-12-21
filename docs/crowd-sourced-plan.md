@@ -199,7 +199,7 @@ with real people (Phase 12).
 | D71 | Rounds go together: nobody starts the next until every table is done, then 45 s of standings. ~~A night lasts at most 90 minutes: no round starts after that, and one being played is finished~~ **90-minute limit replaced by D138 (2026-12-20):** a night plays until it's done | Phase 13; Andrew can change it |
 | D72 | A team whose opponents walk out gets its average from its other games, if that is more than it had. A team that walks out keeps what it had. A game both left counts as it stood. A replay would hold up the whole room | Phase 13; Andrew can change it |
 | D73 | Late: a new team may be made until round 3 starts and is owed one game fewer for each round it missed. A player may join a team at any time and plays from its next game. After a first game nobody changes teams. A player unseen for 3 minutes, or in another game, gets no seat that round | Phase 13 |
-| D74 | Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server. In a game the sides are still Regulars and Walk-Ins; "You play Dartboard" shows for 1.5 s first | Phase 13 |
+| D74 | ~~Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server.~~ (replaced by D144: that name is only the default until the team names itself) In a game the sides are still Regulars and Walk-Ins; "You play Dartboard" shows for 1.5 s first | Phase 13 |
 | D75 | Tables in the same round, and the same room in a later one, get different questions as far as the pool allows, because people can hear each other. A round of n games uses 8n or 9n | Phase 13 |
 | D76 | Built off: with either switch off the game type doesn't exist for partners, no request is made and no table read. Partners never see it on rehearsal alone. If the prize switch goes off during a night, players can't go on with it and the server can still end it | Phase 13 |
 | D77 | No Venue Home tile for it, no "Remind me", no admin panel: Phase 14 or later, if wanted. "Crowd Sourced starts soon" goes to the `games` phones 30 minutes before, once an evening | Phase 13 |
@@ -268,6 +268,9 @@ with real people (Phase 12).
 | D140 | **A game night in play keeps the TV** past its 3 hours, above Live Trivia and its last 15 minutes, on Auto and picked screens; a game scheduled after it shows once the night ends. Read under Live Trivia only for a TV already showing the night (`keep=night`): a TV switched on during that overlap shows Live Trivia | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 2b) |
 | D141 | **A team alone waits an hour:** a night whose first round hasn't started 60 minutes after its scheduled start (`firstRoundWithinMinutes`) is called off as nobody came (`no_show`), unless two teams are there by then | Andrew, 2026-12-20: "60 minutes is fine" |
 | D142 | **A whole team that walks away forfeits after 75 s** (`forfeitAfterMs`, was 45 s), so a bar-wide Wi-Fi drop inside a 60 s clock doesn't hand the game to the first phone back | Andrew, 2026-12-20: "keep the 75 second forfeit" |
+| D143 | **A phone never names a team in the game's lines:** it says "your team" and "the other team". The TV, seen by both teams, uses each team's name | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
+| D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces the fixed list of team names (§5 Setup, D74). Internal ids stay | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
+| D145 | **Team naming rules:** the box opens filled with today's name; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list and the username blocklist (no AI call); not the other team's name; only the player who named it can change it, until the start; it stays if they leave; a Rematch box opens filled with the last name; erased with the game's other typed text a day after it ends (D30). A team never named passes the box to its next player if its first one goes | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 
 ## 3. Phases
 
@@ -352,8 +355,8 @@ Phase 8 sounds are synthesized or licensed originals, recorded in the handoff.
 
 ## 5. How the game plays
 
-**Setup.** Two teams of 1–5. Start needs at least one player per team. The team names and colors come from a fixed
-list, so there is no free text to moderate.
+**Setup.** Two teams of 1–5. Start needs at least one player per team. The colors are fixed. Each team starts with a
+fixed name and may choose its own (D144); a chosen name is checked by the word lists (D145).
 
 **Five rounds, a halftime, then Closing Time. About 15 minutes.** A rough simulation with guessed pace gave a median of
 14.9 minutes (10th to 90th percentile 13.3 to 16.4); Phase 12 measures the truth. With five rounds, each member of a

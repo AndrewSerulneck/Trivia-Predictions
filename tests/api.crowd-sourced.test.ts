@@ -123,7 +123,7 @@ describe("who may do what", () => {
     expect(await api.join(20, body.code)).toMatchObject({ status: 404, body: { code: "no_game" } });
     expect((await api.list(20)).body.lobbies).toEqual([]);
     expect((await api.list(3)).body.lobbies).toEqual([{
-      code: body.code, host: "Player 1", regulars: 1, walkIns: 0, seats: [{ name: "Player 1", team: "regulars", away: false }],
+      code: body.code, host: "Player 1", regulars: 1, walkIns: 0, names: { regulars: null, walk_ins: null }, seats: [{ name: "Player 1", team: "regulars", away: false }],
     }]);
     expect(await seatCount(body.gameId)).toBe(1);
   });

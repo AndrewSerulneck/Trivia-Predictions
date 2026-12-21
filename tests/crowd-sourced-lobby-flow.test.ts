@@ -78,6 +78,7 @@ describe("two phones in a lobby", () => {
     expect(listed).toEqual({
       code: created.code, host: "Player 1", regulars: 1, walkIns: 0,
       seats: [{ name: "Player 1", team: "regulars", away: false }],
+      names: { regulars: null, walk_ins: null },
     });
     expect(pickSides(listed).map((s) => [s.count, s.cta])).toEqual([[1, "Join"], [0, "Join"]]);
 
@@ -234,5 +235,26 @@ describe("the pick screen's sides (D133)", () => {
 
   it("a new game is empty", () => {
     expect(pickSides().map((s) => s.count)).toEqual([0, 0]);
+  });
+});
+
+describe("a side names itself (D144)", () => {
+  it("its first player names it; the lobby, the other phone and the pick screen's read get it", async () => {
+    const one = phone(1);
+    const two = phone(2);
+    const created = body(await one.create("regulars"));
+    const { gameId } = created;
+    body(await two.join(created.code, "walk_ins"));
+
+    const named = body(await one.act(gameId, { type: "name_team", name: "  Table  Six " }));
+    expect(named.view.teamNames).toEqual({ regulars: "Table Six", walk_ins: null });
+    expect(body(await two.view(gameId)).view.teamNames.regulars).toBe("Table Six");
+    expect(body(await two.lobbies()).lobbies[0].names).toEqual({ regulars: "Table Six", walk_ins: null });
+
+    expect(await two.act(gameId, { type: "name_team", name: "table six" })).toMatchObject({ ok: false, status: 409, code: "taken" });
+    expect(await two.act(gameId, { type: "name_team", name: "Shit Heads" })).toMatchObject({ ok: false, status: 409, code: "blocked" });
+    expect(await two.act(gameId, { type: "name_team", name: "!!" })).toMatchObject({ ok: false, status: 400, code: "empty" });
+    expect(await two.act(gameId, { type: "name_team", name: "a".repeat(17) })).toMatchObject({ ok: false, status: 400 });
+    expect(body(await one.view(gameId)).view.teamNames.walk_ins).toBeNull();
   });
 });
