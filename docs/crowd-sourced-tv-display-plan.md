@@ -420,7 +420,8 @@ against §7. One paragraph to Andrew.
 - The TV's game data comes only from `tvView` in `lib/crowdSourced/view.ts`; the TV channel carries exactly that payload.
 - One QR per screen; the lobby and rematch screens' QR is the join QR (D1).
 - A lobby never takes the TV from a game in play (D8). Precedence lives only in `selectVenueScreenState`. A game night in
-  play keeps the TV even from Live Trivia (parent plan D140); the TV says it is showing one with `keep=night`.
+  play keeps the TV even from Live Trivia (parent plan D140); the TV says it is showing one with `keep=night`, and
+  remembers it across a reload or a menu pick only through `lib/tvNightKeep.ts` (pace plan CR1.3).
 - TV sound (D10, D15): off unless the venue's `screen_sound_enabled` is on; never on the dashboard thumbnail (`intro=0`);
   only through `useTvCsSound`, which claims every moment through the fx gate whether sound is on or not; made in the browser
   from `lib/crowdSourced/synth.ts`, never a sound file; a TV that won't play without a tap stays silent and never asks

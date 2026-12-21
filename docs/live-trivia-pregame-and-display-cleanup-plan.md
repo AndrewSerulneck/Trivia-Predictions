@@ -272,7 +272,8 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
   Crowd Sourced > Category Blitz > Catchphrase > pre-game 60→15 min > Squares > Bracket > idle. Since 2026-12-20
   (`docs/crowd-sourced-plan.md` D140) a Crowd Sourced **game night in play** (`nightInPlay`) sits above Live Trivia, on
   Auto and picked screens: it keeps the TV from a game scheduled after it. It is read under Live Trivia only for a TV
-  already showing it (the poll's `keep=night`), so no other TV pays for that read. Squares and Bracket are
+  already showing it (the poll's `keep=night`, remembered across a reload by `lib/tvNightKeep.ts`), so no other TV pays
+  for that read. Squares and Bracket are
   switched off on every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until reserved phase R2b; Category Blitz is
   on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44); Catchphrase and Crowd Sourced follow their
   own switches (`lib/catchphraseShared.ts`, `lib/crowdSourced/flags.ts`), and Crowd Sourced shows only the public view

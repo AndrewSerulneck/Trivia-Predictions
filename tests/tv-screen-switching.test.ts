@@ -287,7 +287,8 @@ describe("source pins", () => {
     expect(transition).toContain("duration: 0.55");
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toContain("const PICK_FADE_S = 0.25;");
-    expect(client).toMatch(/if \(picked\) void load\(preloader\.take\(url\)\);/);
+    // While keeping a game night (CR1.3) a pick asks itself, with keep=night: the preload never asks to keep one.
+    expect(client).toMatch(/if \(picked\) void load\(keepingNight\(\) \? null : preloader\.take\(url\)\);/);
   });
 
   it("the poll and the preload build their request in one place", () => {

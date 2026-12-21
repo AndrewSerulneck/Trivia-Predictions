@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
-CR1.1 and CR1.2 done; CR1.3 awaits Andrew's OK. Next: CR1.3, then Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.2_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+**Status (2026-12-21): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
+CR1.1, CR1.2 and CR1.3 done. Next: Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.3_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -360,7 +360,7 @@ Special-attention checks, all clean: `crowd_sourced_start_data` and `crowd_sourc
 definitions in the pool line alone (`where b.active` → `crowd_sourced_playable_boards`), and both `crowd_sourced_lobbies`
 redefinitions add only `seats` (Phase 6) and `names` (7a); the new view fields are names and seat ids, no hidden answer;
 the TV's new banners and big clock are worked out from the newest view alone, so a poll replays nothing. Three findings,
-each confirmed by running the code. **CR1.1–CR1.3: awaiting Andrew's OK.** Ship waits for CR1.1 at least (CR1.1 keeps
+each confirmed by running the code. **CR1.1–CR1.3 done (2026-12-20/21, on Andrew's OK).** Ship waits for CR1.1 at least (CR1.1 keeps
 swear words off the bar's TV).
 
 | # | Finding | Where | Kind | Severity | Failure scenario | Fix | Phase |
@@ -416,7 +416,11 @@ script's own rule: Andrew's call).
 #### CR1.3 — The TV remembers a game night on screen (finding 3)
 
 **Model / effort:** Opus 5.5 / high: the TV's one state loop that every screen shares, and D140's precedence.
-**Gate:** awaiting Andrew's OK.
+
+**Done 2026-12-21** (Opus 5.5 / high, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.3_HANDOFF.md); Andrew:
+"Execute CR1.3"). As below, with one change to step 3: while the TV keeps a night, a menu pick doesn't use the preload
+(made without `keep=night`) but asks at once with it, so a pick never flashes Live Trivia for a poll. A debug fixture
+(`?mode=`) never reads or writes the marker. Step 5's gap (a TV first switched on after Live Trivia starts) is still open.
 
 1. **Failing test first**, in a new `tests/lib.tvNightKeep.test.ts`, against a new pure helper `lib/tvNightKeep.ts` with
    storage passed in (a `Map`-backed fake): `remember(venueId, nightId, nowMs)` then `shouldKeep(venueId, nowMs)` is true;
