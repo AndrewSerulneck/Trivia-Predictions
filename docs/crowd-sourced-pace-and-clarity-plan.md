@@ -505,7 +505,6 @@ Steps:
 
 1. ~~**Phase 2b, waiting alone:** how long does a lone team wait?~~ **60 min (D141, Andrew 2026-12-20).**
 2. ~~**Phase 2, forfeit time:** keep `forfeitAfterMs` at 75 s?~~ **Yes (D142, Andrew 2026-12-20).**
-- Phase 5a: Andrew approves the wording table (rewritten for D143).
-- **D145 (team names):** box filled with today's name; 16 characters; word lists only; only the namer changes it, until
-  the start; Rematch keeps the name; nights too. Andrew to confirm or change before 7a.
+- ~~Phase 5a: Andrew approves the wording table (rewritten for D143).~~ **Approved (Andrew, 2026-12-20).**
+- ~~**D145 (team names):** confirm the naming rules before 7a.~~ **Approved as proposed (Andrew, 2026-12-20).**
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.
