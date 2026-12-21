@@ -5310,6 +5310,251 @@
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "drama-cable"
+    },
+    {
+      "slug": "what-reality-show-has-featured-entrepreneurs-pitching-businesses-to-mark-cuban-and",
+      "question": "What reality show has featured entrepreneurs pitching businesses to Mark Cuban and Barbara Corcoran?",
+      "answer": "Shark Tank",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "which-host-asked-is-that-your-final-answer-when-who-wants-to-be-a-millionaire-debuted-in",
+      "question": "Which host asked 'Is that your final answer?' when Who Wants to Be a Millionaire debuted in America in 1999?",
+      "answer": "Regis Philbin",
+      "acceptableAnswers": [
+        "Philbin",
+        "Regis"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "what-animated-series-aired-the-pandemic-special-in-2020-with-stan-kyle-cartman-and-kenny",
+      "question": "What animated series aired 'The Pandemic Special' in 2020 with Stan, Kyle, Cartman and Kenny?",
+      "answer": "South Park",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "what-young-animated-explorer-travels-with-a-monkey-named-boots-and-a-talking-backpack",
+      "question": "What young animated explorer travels with a monkey named Boots and a talking backpack?",
+      "answer": "Dora",
+      "acceptableAnswers": [
+        "Márquez"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "who-played-the-leather-jacketed-fonzie-on-happy-days",
+      "question": "Who played the leather-jacketed Fonzie on 'Happy Days'?",
+      "answer": "Henry Winkler",
+      "acceptableAnswers": [
+        "Winkler"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "on-breaking-bad-walter-white-becomes-notorious-for-making-a-blue-version-of-what-illegal",
+      "question": "On Breaking Bad, Walter White becomes notorious for making a blue version of what illegal drug?",
+      "answer": "Methamphetamine",
+      "acceptableAnswers": [
+        "Meth"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "who-remained-the-letter-turning-co-host-of-wheel-of-fortune-when-pat-sajak-retired-in-2024",
+      "question": "Who remained the letter-turning co-host of Wheel of Fortune when Pat Sajak retired in 2024?",
+      "answer": "Vanna White",
+      "acceptableAnswers": [
+        "White",
+        "Vanna"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-paper-company-employs-michael-scott-and-jim-halpert-on-the-office",
+      "question": "What paper company employs Michael Scott and Jim Halpert on The Office?",
+      "answer": "Dunder Mifflin",
+      "acceptableAnswers": [
+        "Dunder Mifflin Paper Company"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "who-took-over-cbss-the-late-show-from-david-letterman-in-2015",
+      "question": "Who took over CBS's The Late Show from David Letterman in 2015?",
+      "answer": "Stephen Colbert",
+      "acceptableAnswers": [
+        "Colbert"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "who-played-archies-son-in-law-nicknamed-meathead-on-all-in-the-family",
+      "question": "Who played Archie's son-in-law, nicknamed 'Meathead,' on All in the Family?",
+      "answer": "Rob Reiner",
+      "acceptableAnswers": [
+        "Reiner"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "what-abc-drama-begins-with-the-crash-of-oceanic-flight-815-on-a-mysterious-island",
+      "question": "What ABC drama begins with the crash of Oceanic Flight 815 on a mysterious island?",
+      "answer": "Lost",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "what-2022-series-follows-the-addams-familys-daughter-at-nevermore-academy",
+      "question": "What 2022 series follows the Addams family's daughter at Nevermore Academy?",
+      "answer": "Wednesday",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "who-plays-relentlessly-upbeat-pawnee-parks-official-leslie-knope-on-parks-and-recreation",
+      "question": "Who plays relentlessly upbeat Pawnee parks official Leslie Knope on Parks and Recreation?",
+      "answer": "Amy Poehler",
+      "acceptableAnswers": [
+        "Poehler"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "which-animated-scientist-drags-his-grandson-morty-on-interdimensional-adventures",
+      "question": "Which animated scientist drags his grandson Morty on interdimensional adventures?",
+      "answer": "Rick Sanchez",
+      "acceptableAnswers": [
+        "Sanchez"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "what-hidden-camera-show-hosted-by-allen-funt-and-his-son-peter-revealed-its-pranks-with",
+      "question": "What hidden-camera show hosted by Allen Funt and his son Peter revealed its pranks with 'Smile, you're on...'?",
+      "answer": "Candid Camera",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "which-30-rock-star-returned-to-saturday-night-live-in-2008-to-impersonate-sarah-palin",
+      "question": "Which '30 Rock' star returned to 'Saturday Night Live' in 2008 to impersonate Sarah Palin?",
+      "answer": "Tina Fey",
+      "acceptableAnswers": [
+        "Fey"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "who-introduced-viewers-to-the-twilight-zone-with-his-distinctive-voice-and-on-screen",
+      "question": "Who introduced viewers to 'The Twilight Zone' with his distinctive voice and on-screen appearances?",
+      "answer": "Rod Serling",
+      "acceptableAnswers": [
+        "Serling"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "drama-cable"
+    },
+    {
+      "slug": "what-nbc-late-night-franchise-debuted-in-1954-decades-before-hosts-jay-leno-and-conan",
+      "question": "What NBC late-night franchise debuted in 1954, decades before hosts Jay Leno and Conan O'Brien?",
+      "answer": "Tonight Show",
+      "acceptableAnswers": [
+        "The Tonight Show",
+        "Tonight"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "on-the-addams-family-what-is-the-name-of-the-cousin-covered-from-head-to-toe-in-long-hair",
+      "question": "On 'The Addams Family,' what is the name of the cousin covered from head to toe in long hair?",
+      "answer": "Cousin Itt",
+      "acceptableAnswers": [
+        "Itt",
+        "Cousin It",
+        "It"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "sitcoms-comedy"
+    },
+    {
+      "slug": "which-british-comedian-launched-hbos-last-week-tonight-in-2014",
+      "question": "Which British comedian launched HBO's 'Last Week Tonight' in 2014?",
+      "answer": "John Oliver",
+      "acceptableAnswers": [
+        "Oliver"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "snl-late-night-recent"
+    },
+    {
+      "slug": "what-streaming-service-launched-in-2020-with-a-name-inspired-by-nbcs-colorful-bird-logo",
+      "question": "What streaming service launched in 2020 with a name inspired by NBC's colorful bird logo?",
+      "answer": "Peacock",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "television-history"
     }
   ]
 }

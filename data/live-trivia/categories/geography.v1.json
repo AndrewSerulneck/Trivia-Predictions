@@ -6893,6 +6893,271 @@
       "category": "Geography",
       "difficulty": "hard",
       "subcategory": "rivers-and-lakes"
+    },
+    {
+      "slug": "what-city-home-to-bourbon-street-and-mardi-gras-parades-is-nicknamed-the-big-easy",
+      "question": "What city, home to Bourbon Street and Mardi Gras parades, is nicknamed the Big Easy?",
+      "answer": "New Orleans",
+      "acceptableAnswers": [
+        "NOLA"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "us-cities-and-nicknames"
+    },
+    {
+      "slug": "what-state-is-home-to-both-elviss-graceland-and-the-grand-ole-opry",
+      "question": "What state is home to both Elvis's Graceland and the Grand Ole Opry?",
+      "answer": "Tennessee",
+      "acceptableAnswers": [
+        "TN",
+        "Tenn."
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "us-states-quirky"
+    },
+    {
+      "slug": "what-us-city-is-nicknamed-the-steel-city-a-heritage-reflected-in-its-nfl-teams-name",
+      "question": "What U.S. city is nicknamed the Steel City, a heritage reflected in its NFL team's name?",
+      "answer": "Pittsburgh",
+      "acceptableAnswers": [
+        "Pittsburg"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "us-cities-and-nicknames"
+    },
+    {
+      "slug": "what-european-capital-was-divided-by-a-wall-whose-opening-in-1989-became-a-symbol-of-the",
+      "question": "What European capital was divided by a wall whose opening in 1989 became a symbol of the Cold War's end?",
+      "answer": "Berlin",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "europe"
+    },
+    {
+      "slug": "in-what-italian-city-would-you-take-a-gondola-ride-along-the-grand-canal",
+      "question": "In what Italian city would you take a gondola ride along the Grand Canal?",
+      "answer": "Venice",
+      "acceptableAnswers": [
+        "Venezia"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "world-cities"
+    },
+    {
+      "slug": "what-us-city-earned-the-nickname-motor-city-as-a-center-of-the-american-auto-industry",
+      "question": "What U.S. city earned the nickname 'Motor City' as a center of the American auto industry?",
+      "answer": "Detroit",
+      "acceptableAnswers": [
+        "Motown"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "us-cities-and-nicknames"
+    },
+    {
+      "slug": "what-pacific-island-nation-shares-its-name-with-a-bottled-water-brand-sold-in-square",
+      "question": "What Pacific island nation shares its name with a bottled water brand sold in square bottles?",
+      "answer": "Fiji",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "australia-and-the-pacific"
+    },
+    {
+      "slug": "what-greek-letter-name-describes-the-often-triangular-landform-built-by-sediment-at-a",
+      "question": "What Greek-letter name describes the often triangular landform built by sediment at a river's mouth?",
+      "answer": "Delta",
+      "acceptableAnswers": [
+        "River delta"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "physical-geography"
+    },
+    {
+      "slug": "what-us-state-divides-its-map-into-parishes-instead-of-counties",
+      "question": "What U.S. state divides its map into parishes instead of counties?",
+      "answer": "Louisiana",
+      "acceptableAnswers": [
+        "LA"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "us-states-quirky"
+    },
+    {
+      "slug": "what-german-city-hosts-the-original-oktoberfest-celebration",
+      "question": "What German city hosts the original Oktoberfest celebration?",
+      "answer": "Munich",
+      "acceptableAnswers": [
+        "München",
+        "Muenchen"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "world-cities"
+    },
+    {
+      "slug": "what-mediterranean-island-appears-to-be-getting-kicked-by-the-toe-of-italys-boot",
+      "question": "What Mediterranean island appears to be getting kicked by the toe of Italy's boot?",
+      "answer": "Sicily",
+      "acceptableAnswers": [
+        "Sicilia"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "islands-and-island-nations"
+    },
+    {
+      "slug": "which-of-the-five-great-lakes-has-the-largest-surface-area",
+      "question": "Which of the five Great Lakes has the largest surface area?",
+      "answer": "Lake Superior",
+      "acceptableAnswers": [
+        "Superior"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "rivers-and-lakes"
+    },
+    {
+      "slug": "what-pacific-island-group-includes-maui-kauai-and-the-big-island",
+      "question": "What Pacific island group includes Maui, Kauai and the Big Island?",
+      "answer": "Hawaii",
+      "acceptableAnswers": [
+        "Hawaiian Islands",
+        "Hawaiʻi"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "australia-and-the-pacific"
+    },
+    {
+      "slug": "what-british-currency-is-nicknamed-quid",
+      "question": "What British currency is nicknamed 'quid'?",
+      "answer": "Pound sterling",
+      "acceptableAnswers": [
+        "Pound",
+        "GBP",
+        "Pounds"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "currencies"
+    },
+    {
+      "slug": "what-is-the-capital-of-louisiana-whose-name-means-red-stick-in-french",
+      "question": "What is the capital of Louisiana, whose name means 'red stick' in French?",
+      "answer": "Baton Rouge",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "us-state-capitals"
+    },
+    {
+      "slug": "which-us-state-is-nicknamed-the-garden-state",
+      "question": "Which U.S. state is nicknamed the 'Garden State'?",
+      "answer": "New Jersey",
+      "acceptableAnswers": [
+        "NJ"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "us-states-quirky"
+    },
+    {
+      "slug": "bangkok-known-for-its-temples-and-street-food-is-the-capital-of-what-country",
+      "question": "Bangkok, known for its temples and street food, is the capital of what country?",
+      "answer": "Thailand",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "asia"
+    },
+    {
+      "slug": "what-language-written-from-right-to-left-is-the-main-language-spoken-in-israel",
+      "question": "What language, written from right to left, is the main language spoken in Israel?",
+      "answer": "Hebrew",
+      "acceptableAnswers": [
+        "Ivrit"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "languages-of-the-world"
+    },
+    {
+      "slug": "naples-the-birthplace-of-modern-pizza-is-in-what-country",
+      "question": "Naples, the birthplace of modern pizza, is in what country?",
+      "answer": "Italy",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "foods-by-country"
+    },
+    {
+      "slug": "what-city-in-floridas-panhandle-serves-as-the-state-capital",
+      "question": "What city in Florida's Panhandle serves as the state capital?",
+      "answer": "Tallahassee",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "hard",
+      "subcategory": "us-state-capitals"
+    },
+    {
+      "slug": "what-is-the-united-kingdoms-red-white-and-blue-flag-commonly-called",
+      "question": "What is the United Kingdom's red, white and blue flag commonly called?",
+      "answer": "Union Jack",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "flags"
+    },
+    {
+      "slug": "what-country-gave-the-statue-of-liberty-to-the-united-states",
+      "question": "What country gave the Statue of Liberty to the United States?",
+      "answer": "France",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "landmarks-wonders"
+    },
+    {
+      "slug": "what-major-river-flows-past-st-louis-memphis-and-new-orleans",
+      "question": "What major river flows past St. Louis, Memphis and New Orleans?",
+      "answer": "Mississippi",
+      "acceptableAnswers": [
+        "Mississippi River"
+      ],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "rivers-and-lakes"
     }
   ]
 }

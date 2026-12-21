@@ -166,6 +166,120 @@
       "subcategory": "business-and-tech",
       "expires_on": "2027-11-01",
       "sourceUrl": "https://news.xbox.com/en-us/2026/11/15/xbox-25th-anniversary-the-magazine/"
+    },
+    {
+      "slug": "in-june-2026-which-nba-team-ended-a-53-year-title-drought-by-beating-the-spurs",
+      "question": "In June 2026, which NBA team ended a 53-year title drought by beating the Spurs?",
+      "answer": "Knicks",
+      "acceptableAnswers": [
+        "New York Knicks",
+        "NY Knicks",
+        "New York Knickerbockers",
+        "Knickerbockers"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "sports",
+      "expires_on": "2027-06-01",
+      "sourceUrl": "https://pr.nba.com/2026-nba-finals-game-notes/"
+    },
+    {
+      "slug": "in-july-2026-the-united-states-celebrated-how-many-years-since-the-declaration-of",
+      "question": "In July 2026, the United States celebrated how many years since the Declaration of Independence?",
+      "answer": "250",
+      "acceptableAnswers": [
+        "250 years",
+        "Two hundred fifty",
+        "Two hundred and fifty"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "easy",
+      "subcategory": "politics-and-government",
+      "expires_on": "2027-07-01",
+      "sourceUrl": "https://www.whitehouse.gov/presidential-actions/2026/07/250th-anniversary-of-the-adoption-of-the-declaration-of-independence/"
+    },
+    {
+      "slug": "in-november-2026-which-in-the-air-tonight-singer-entered-the-rock-roll-hall-of-fame-as-a",
+      "question": "In November 2026, which \"In the Air Tonight\" singer entered the Rock & Roll Hall of Fame as a solo artist?",
+      "answer": "Phil Collins",
+      "acceptableAnswers": [
+        "Collins",
+        "Philip Collins"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "entertainment-and-celebrities",
+      "expires_on": "2027-11-01",
+      "sourceUrl": "https://www.nme.com/news/music/travis-barker-cynthia-erivo-in-the-air-tonight-phil-collins-rock-roll-hall-fame-3976002"
+    },
+    {
+      "slug": "in-march-2026-michael-b-jordan-won-best-actor-for-playing-twins-in-what-vampire-movie",
+      "question": "In March 2026, Michael B. Jordan won Best Actor for playing twins in what vampire movie?",
+      "answer": "Sinners",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "entertainment-and-celebrities",
+      "expires_on": "2027-03-01",
+      "sourceUrl": "https://www.oscars.org/oscars/ceremonies/2026"
+    },
+    {
+      "slug": "pope-leo-xiv-marked-one-year-in-office-in-may-2026-but-in-what-american-city-was-he-born",
+      "question": "Pope Leo XIV marked one year in office in May 2026, but in what American city was he born?",
+      "answer": "Chicago",
+      "acceptableAnswers": [
+        "Chicago, Illinois"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "world-news",
+      "expires_on": "2027-05-01",
+      "sourceUrl": "https://chicago.suntimes.com/pope-leo-xiv/2026/05/08/chicago-archdiocese-marks-1-year-since-pope-leo-xivs-election"
+    },
+    {
+      "slug": "in-november-2026-who-returned-as-nervous-dad-greg-focker-in-the-comedy-focker-in-law",
+      "question": "In November 2026, who returned as nervous dad Greg Focker in the comedy Focker In-Law?",
+      "answer": "Ben Stiller",
+      "acceptableAnswers": [
+        "Stiller"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "entertainment-and-celebrities",
+      "expires_on": "2027-11-01",
+      "sourceUrl": "https://www.fandango.com/focker-in-law-2026-241598/movie-overview"
+    },
+    {
+      "slug": "in-november-2026-ebenezer-brought-which-authors-christmas-miser-scrooge-back-to-movie",
+      "question": "In November 2026, 'Ebenezer' brought which author's Christmas miser Scrooge back to movie theaters?",
+      "answer": "Charles Dickens",
+      "acceptableAnswers": [
+        "Dickens"
+      ],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "entertainment-and-celebrities",
+      "expires_on": "2027-11-01",
+      "sourceUrl": "https://www.rottentomatoes.com/m/ebenezer_2026"
+    },
+    {
+      "slug": "in-august-2026-serena-williams-reunited-with-which-sister-for-doubles-at-the-cincinnati",
+      "question": "In August 2026, Serena Williams reunited with which sister for doubles at the Cincinnati Open?",
+      "answer": "Venus Williams",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Current Events",
+      "difficulty": "medium",
+      "subcategory": "sports",
+      "expires_on": "2027-08-01",
+      "sourceUrl": "https://www.usopen.org/amp/en_US/news/articles/2026-08-22/serena_williams_comeback_so_far_what_to_know_before_the_2026_us_open.html"
     }
   ]
 }

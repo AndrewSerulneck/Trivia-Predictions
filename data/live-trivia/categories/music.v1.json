@@ -5076,6 +5076,328 @@
       "category": "Music",
       "difficulty": "medium",
       "subcategory": "classic-rock"
+    },
+    {
+      "slug": "which-former-hannah-montana-star-swung-into-her-2013-wrecking-ball-video",
+      "question": "Which former Hannah Montana star swung into her 2013 'Wrecking Ball' video?",
+      "answer": "Miley Cyrus",
+      "acceptableAnswers": [
+        "Cyrus",
+        "Miley"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "which-former-nsync-singer-brought-sexyback-to-the-charts-in-2006",
+      "question": "Which former NSYNC singer brought 'SexyBack' to the charts in 2006?",
+      "answer": "Justin Timberlake",
+      "acceptableAnswers": [
+        "Timberlake",
+        "JT"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "what-rapper-teamed-with-dj-jazzy-jeff-before-starring-in-the-fresh-prince-of-bel-air",
+      "question": "What rapper teamed with DJ Jazzy Jeff before starring in 'The Fresh Prince of Bel-Air'?",
+      "answer": "Will Smith",
+      "acceptableAnswers": [
+        "Smith"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "gloria-gaynors-i-will-survive-became-an-anthem-of-what-1970s-dance-music-genre",
+      "question": "Gloria Gaynor's 'I Will Survive' became an anthem of what 1970s dance-music genre?",
+      "answer": "Disco",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "which-detroit-rapper-played-an-aspiring-mc-named-b-rabbit-in-the-2002-film-8-mile",
+      "question": "Which Detroit rapper played an aspiring MC named B-Rabbit in the 2002 film '8 Mile'?",
+      "answer": "Eminem",
+      "acceptableAnswers": [
+        "Mathers"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "which-2012-song-by-psy-sparked-a-worldwide-horse-riding-dance-craze",
+      "question": "Which 2012 song by Psy sparked a worldwide horse-riding dance craze?",
+      "answer": "Gangnam Style",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "which-singers-all-i-want-for-christmas-is-you-topped-billboards-hot-100-during-the-2020",
+      "question": "Which singer's 'All I Want for Christmas Is You' topped Billboard's Hot 100 during the 2020 holiday season?",
+      "answer": "Mariah Carey",
+      "acceptableAnswers": [
+        "Carey"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "in-amy-winehouses-2006-hit-she-says-no-no-no-to-going-where",
+      "question": "In Amy Winehouse's 2006 hit, she says 'no, no, no' to going where?",
+      "answer": "Rehab",
+      "acceptableAnswers": [
+        "Rehabilitation"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "what-woodwind-instrument-plays-the-opening-melody-of-george-michaels-careless-whisper",
+      "question": "What woodwind instrument plays the opening melody of George Michael's 'Careless Whisper'?",
+      "answer": "Saxophone",
+      "acceptableAnswers": [
+        "Sax"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "what-instrument-did-the-whos-pete-townshend-become-known-for-smashing-onstage-in-the-1960s",
+      "question": "What instrument did the Who's Pete Townshend become known for smashing onstage in the 1960s?",
+      "answer": "Guitar",
+      "acceptableAnswers": [
+        "Electric guitar"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "what-2003-outkast-song-tells-listeners-to-shake-it-like-a-polaroid-picture",
+      "question": "What 2003 Outkast song tells listeners to 'shake it like a Polaroid picture'?",
+      "answer": "Hey Ya!",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "who-sang-the-james-bond-theme-no-time-to-die-and-the-barbie-ballad-what-was-i-made-for",
+      "question": "Who sang the James Bond theme 'No Time to Die' and the Barbie ballad 'What Was I Made For?'?",
+      "answer": "Billie Eilish",
+      "acceptableAnswers": [
+        "Eilish",
+        "Billie"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "what-band-sang-come-on-baby-light-my-fire-in-its-1967-hit",
+      "question": "What band sang 'Come on baby, light my fire' in its 1967 hit?",
+      "answer": "The Doors",
+      "acceptableAnswers": [
+        "Doors"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "which-singer-went-from-get-the-party-started-in-2001-to-declaring-so-what-in-2008",
+      "question": "Which singer went from 'Get the Party Started' in 2001 to declaring 'So What' in 2008?",
+      "answer": "Pink",
+      "acceptableAnswers": [
+        "P!nk",
+        "Alecia Moore",
+        "Moore"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "contemporary-pop-culture"
+    },
+    {
+      "slug": "which-singer-served-up-espresso-and-please-please-please-on-her-2024-album-short-n-sweet",
+      "question": "Which singer served up 'Espresso' and 'Please Please Please' on her 2024 album Short n' Sweet?",
+      "answer": "Sabrina Carpenter",
+      "acceptableAnswers": [
+        "Carpenter",
+        "Sabrina"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "contemporary-pop-culture"
+    },
+    {
+      "slug": "which-rb-singer-brought-yeah-to-the-super-bowl-halftime-stage-in-las-vegas-in-2024",
+      "question": "Which R&B singer brought 'Yeah!' to the Super Bowl halftime stage in Las Vegas in 2024?",
+      "answer": "Usher",
+      "acceptableAnswers": [
+        "Usher Raymond",
+        "Usher Raymond IV",
+        "Raymond"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-2013-daft-punk-hit-features-pharrell-williams-singing-about-being-up-all-night",
+      "question": "What 2013 Daft Punk hit features Pharrell Williams singing about being up all night?",
+      "answer": "Get Lucky",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "which-guitarist-turned-layla-into-an-acoustic-hit-on-his-1992-unplugged-album",
+      "question": "Which guitarist turned 'Layla' into an acoustic hit on his 1992 'Unplugged' album?",
+      "answer": "Eric Clapton",
+      "acceptableAnswers": [
+        "Clapton"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "bts-and-blackpink-brought-what-south-korean-pop-genre-to-global-charts-in-the-2020s",
+      "question": "BTS and Blackpink brought what South Korean pop genre to global charts in the 2020s?",
+      "answer": "K-pop",
+      "acceptableAnswers": [
+        "Kpop"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "genres-instruments-terminology"
+    },
+    {
+      "slug": "which-maroon-5-lead-singer-also-coached-contestants-on-the-voice-throughout-much-of-the",
+      "question": "Which Maroon 5 lead singer also coached contestants on 'The Voice' throughout much of the 2010s?",
+      "answer": "Adam Levine",
+      "acceptableAnswers": [
+        "Levine"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "band-lineups"
+    },
+    {
+      "slug": "what-actor-performs-as-childish-gambino-the-artist-behind-the-2018-song-this-is-america",
+      "question": "What actor performs as Childish Gambino, the artist behind the 2018 song 'This Is America'?",
+      "answer": "Donald Glover",
+      "acceptableAnswers": [
+        "Glover"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "which-singers-2013-super-bowl-halftime-show-reunited-her-with-destinys-child",
+      "question": "Which singer's 2013 Super Bowl halftime show reunited her with Destiny's Child?",
+      "answer": "Beyoncé",
+      "acceptableAnswers": [
+        "Knowles",
+        "Knowles-Carter"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-singer-led-the-heartbreakers-on-the-1993-hit-mary-janes-last-dance",
+      "question": "What singer led the Heartbreakers on the 1993 hit 'Mary Jane's Last Dance'?",
+      "answer": "Tom Petty",
+      "acceptableAnswers": [
+        "Petty"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "classic-rock"
+    },
+    {
+      "slug": "what-singers-paisley-park-home-and-recording-complex-became-a-museum-after-his-death-in",
+      "question": "What singer's Paisley Park home and recording complex became a museum after his death in 2016?",
+      "answer": "Prince",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "music-history-events"
+    },
+    {
+      "slug": "what-blind-singer-and-pianist-recorded-i-got-a-woman-in-1954",
+      "question": "What blind singer and pianist recorded 'I Got a Woman' in 1954?",
+      "answer": "Ray Charles",
+      "acceptableAnswers": [
+        "Charles",
+        "Robinson"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "artist-identity"
+    },
+    {
+      "slug": "in-bruno-marss-2010-hit-what-explosive-does-he-say-hed-catch-for-someone-he-loves",
+      "question": "In Bruno Mars's 2010 hit, what explosive does he say he'd catch for someone he loves?",
+      "answer": "Grenade",
+      "acceptableAnswers": [
+        "A grenade"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "what-fruit-gives-harry-styless-2020-hit-its-sugar",
+      "question": "What fruit gives Harry Styles's 2020 hit its 'Sugar'?",
+      "answer": "Watermelon",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "albums-songs-lyrics"
     }
   ]
 }
