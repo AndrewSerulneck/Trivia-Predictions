@@ -1,8 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4, 6, 7, CR1 and CR1.1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-CR1.1 (old `/info#sports-games` links) fixed. Next: Phase 8 (ship, after
-Andrew's OK). Phase 5 waits for the Snatchphrase rename on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_CR1.1_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–4, 6, 7, CR1, CR1.1 and 8 done: the redesign ships in one PR from
+`feat/info-fire-tv-mention` (Andrew's go-ahead: "Execute Phase 8", 2026-12-21), without Snatchphrase. Next: Phase 5
+(Snatchphrase card) as its own small PR once the rename is on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_8_HANDOFF.md`.
 
 ## Summary for Andrew
 
@@ -111,7 +111,7 @@ Written to be clear to someone with no context (D11).
 | 7 | Look-and-feel pass: every width, keyboard, reduced motion, Lighthouse, text floor; screenshots for Andrew | Sonnet 5.5 / medium | Checking and small fixes |
 | CR1 | Code review of Phases 3–7 (done 2026-12-21; findings below) | Opus 5.5 / high | Review of a whole-page rewrite |
 | CR1.1 | Old `/info#sports-games` links open the sports list again (F1). **Done locally 2026-12-21** | Sonnet 5.5 / medium | One small function and one test in a component Phase 4 already tests |
-| 8 | Ship after Andrew's OK: one PR, CI, merge, live check | Sonnet 5.5 / low | Mechanical |
+| 8 | Ship after Andrew's OK: one PR, CI, merge, live check. **Done 2026-12-21** (without Snatchphrase) | Sonnet 5.5 / low | Mechanical |
 
 Phase 5 can run any time after Phase 4 once the rename's Phase 2 (`/snatchphrase` route and flag) is on `main`. If the
 rename isn't merged by the time Phase 7 is done, ship without Snatchphrase and do Phase 5 as its own small PR.
