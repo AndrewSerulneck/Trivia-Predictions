@@ -62,7 +62,7 @@ const Misses = ({ on }: { on: boolean }) => (
 const STEPS = [
   { words: "Guess what 100 people said", Art: Crowd },
   { words: "Popular answers score more", Art: Popular },
-  { words: "Three misses, the other team steals", Art: Misses },
+  { words: "Three misses, the other team can steal the points", Art: Misses },
 ];
 
 /** The game in three pictures, for whoever is watching (TV plan D9). Each step has its turn; `still`: all shown. */
@@ -81,7 +81,7 @@ export const TvCsHowTo = ({ still }: { still: boolean }) => {
           <div
             key={words}
             className="flex flex-col items-center gap-2 rounded-3xl border-[3px] px-[18px] py-[14px] transition-opacity duration-300"
-            style={{ height: 206, background: C.panel, borderColor: on ? "rgba(190,242,100,0.6)" : "rgba(255,248,231,0.1)", opacity: on || still ? 1 : 0.5 }}
+            style={{ height: 242, background: C.panel, borderColor: on ? "rgba(190,242,100,0.6)" : "rgba(255,248,231,0.1)", opacity: on || still ? 1 : 0.5 }}
           >
             <svg aria-hidden="true" viewBox="0 0 300 96" className="overflow-visible" style={{ width: 300, height: 96 }}>
               <Art on={on} />

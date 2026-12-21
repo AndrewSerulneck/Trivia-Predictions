@@ -20,8 +20,8 @@ import { tvPlay, tvSecondsLeft, tvShot, type TvShot } from "@/lib/venueScreenCro
 /** A question this long takes the smaller type, so two lines stay clear of the dugouts. */
 const LONG_QUESTION = 58;
 
-/** The big clock: centred between the dugouts, low on the stage, under the found answers and over the crowd's feet. */
-const CLOCK_TOP = 690;
+/** The big clock: centred between the dugouts, low on the stage, clear of the Steal banner and over the Tip-Off panel. */
+const CLOCK_TOP = 810;
 
 const Header = ({ view, shot }: { view: PublicView; shot: TvShot }) => {
   const board = view.board;
@@ -87,7 +87,7 @@ export const TvCsRound = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGame; up
           />
         ))}
         <TvCsStage shot={shot} people={tv.people} tier={tier} pending={pending} />
-        <div className="absolute" style={{ left: 960 - CLOCK_SIZE / 2, top: CLOCK_TOP, zIndex: 3 }}>
+        <div className="absolute" style={{ left: 960 - CLOCK_SIZE / 2, top: CLOCK_TOP, zIndex: 7 }}>
           <TvCsClockRing clock={left === null ? null : { left, total: clockSeconds(view) }} />
         </div>
         <TvCsBottom pot={shot.pot} misses={shot.misses} animate={animate} />

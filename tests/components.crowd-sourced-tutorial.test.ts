@@ -59,7 +59,7 @@ describe("the words", () => {
       "Who plays the round?",
       "Take turns",
       "Three misses, you’re done",
-      "Then it’s the Steal",
+      "Then they can steal",
       "Closing Time",
     ]);
     expect(CROWD_SOURCED_CARDS[5].body).toBe(
@@ -180,9 +180,9 @@ describe("each card shows its rule happening", () => {
     expect(stage().dataset.lean).toBeUndefined();
     await pass(900);
     expect(stage().dataset.lean).toBe("walk_ins");
-    expect(screen.getByText("53 points up for grabs")).toBeTruthy();
-    expect(screen.getByText("They take it all")).toBeTruthy();
-    expect(screen.getByText("You keep it")).toBeTruthy();
+    expect(screen.getByText("53 points to steal")).toBeTruthy();
+    expect(screen.getByText("They steal the points")).toBeTruthy();
+    expect(screen.getByText("You keep the points")).toBeTruthy();
   });
 
   it("6: the best of three answers is lit, and doubled", () => {

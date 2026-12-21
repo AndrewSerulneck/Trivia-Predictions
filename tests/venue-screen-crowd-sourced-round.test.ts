@@ -145,7 +145,7 @@ describe("plays", () => {
     expect(all[0]).toMatchObject({ pot: 0, rows: [], up: [] });
     expect(shown(all[0])).toBe(0);
     expect(all[1].tipOff!.cards.every((c) => c.turned && c.won === null)).toBe(true);
-    expect(all[2].tipOff!.line).toBe("Regulars play the round");
+    expect(all[2].tipOff!.line).toBe("This round: Regulars");
     expect(all[2].tipOff!.cards.map((c) => c.won)).toEqual([true, false]);
     const end = all.at(-1)!;
     expect(end.tipOff).toBeNull();
@@ -222,7 +222,7 @@ describe("plays", () => {
 
   it("the Swing leans the stage and says what is at stake", () => {
     expect(tvShot(swinging().view)).toMatchObject({
-      lean: "walk_ins", dim: "regulars", up: ["walk_ins"], banner: { team: "walk_ins", text: "Steal · One answer for all 25" },
+      lean: "walk_ins", dim: "regulars", up: ["walk_ins"], banner: { team: "walk_ins", text: "Walk-Ins: one answer steals all 25 points" },
     });
   });
 
@@ -231,7 +231,7 @@ describe("plays", () => {
     const all = playOf(g.view);
     inOrder(tvPlay(g.view)!);
     expect(all[0]).toMatchObject({ pot: 25, lean: "walk_ins", scores: { regulars: 0, walk_ins: 0 } });
-    expect(all.find((s) => s.banner?.text === "Walk-Ins take 65")).toBeTruthy();
+    expect(all.find((s) => s.banner?.text === "Stolen! 65 points to Walk-Ins")).toBeTruthy();
     expect(all.find((s) => s.pour)!.pour!.team).toBe("walk_ins");
     expect(all.at(-1)).toMatchObject({ pot: 0, lean: null, dim: null, pour: null, scores: { regulars: 0, walk_ins: 65 } });
   });
@@ -239,7 +239,7 @@ describe("plays", () => {
   it("a Swing miss leaves the holders the pot", () => {
     const g = swinging().turn(null);
     const all = playOf(g.view);
-    expect(all.at(-1)).toMatchObject({ pot: 0, scores: { regulars: 25, walk_ins: 0 }, banner: { team: "regulars", text: "Regulars keep 25" } });
+    expect(all.at(-1)).toMatchObject({ pot: 0, scores: { regulars: 25, walk_ins: 0 }, banner: { team: "regulars", text: "Safe! 25 points stay with Regulars" } });
   });
 
   it("finding every answer flares the lights and pays at once", () => {

@@ -16,7 +16,7 @@ export const CROWD_SOURCED_CARDS = [
   { heading: "Who plays the round?", body: "One player from each team answers. The player who gives the more popular answer plays first." },
   { heading: "Take turns", body: "Only the player who’s up can lock in an answer. Teammates send ideas." },
   { heading: `${capital(word(misses))} misses, you’re done`, body: "A wrong answer is a miss. So is running out of time." },
-  { heading: "Then it’s the Steal", body: "The other team gets one guess at everything your team found." },
+  { heading: "Then they can steal", body: "One right answer steals all your team’s points for their team." },
   {
     heading: "Closing Time",
     body: `After ${word(RULES.boardsPerGame)} rounds, everyone answers ${word(RULES.closingQuestions)} last questions. Only your team’s best answer counts, ${closingTimes}.`,
@@ -47,7 +47,7 @@ export type CrowdSourcedHint = "tip_off" | "swing" | "closing";
 /** One line, shown the first time a player meets each. */
 export const CROWD_SOURCED_HINTS: Record<CrowdSourcedHint, string> = {
   tip_off: "Answers stay secret until both are in.",
-  swing: "One right answer takes the whole pot.",
+  swing: "One right answer steals all the points.",
   closing: `Only your team’s best answer counts, ${closingTimes}.`,
 };
 

@@ -123,8 +123,9 @@ describe("each phase, for each player", () => {
     for (const id of ["w1", "r2", "w2"]) expect(text(s[id])).not.toContain("HIDDEN");
     await answer(s.w1, "HIDDEN b1 1");
     await until("tip_off_reveal");
+    expect(text(s.r1)).toContain("The other team plays this round");
+    expect(text(s.w2)).toContain("Your team plays this round");
     for (const id of ["r1", "w2"]) {
-      expect(text(s[id])).toContain("Walk-Ins play this round");
       expect(text(s[id])).toContain("40 in 100");
       expect(text(s[id])).toContain("25 in 100");
     }
@@ -156,7 +157,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r1)?.placeholder).toBe("Send an idea");
     for (const id of ["w1", "w2"]) {
       expect(text(s[id])).toContain("R2 is up");
-      expect(text(s[id])).toContain("Three misses and you Steal for 15. Start thinking.");
+      expect(text(s[id])).toContain("3 misses and your team can steal 15 points.");
       expect(box(s[id])).toBeNull();
     }
     for (const x of Object.values(s)) expect(text(x)).toContain("Pot 15");
@@ -220,15 +221,15 @@ describe("each phase, for each player", () => {
     await answer(s.r2, "UNSAFE");
     await until("turn_result");
     expect(text(s.w1)).toContain("Miss");
-    expect(text(s.w1)).toContain("— · Two misses left");
+    expect(text(s.w1)).toContain("— · 2 more misses and your team can steal 15 points");
     expect(lights()).toBe(2);
     // Out of time.
     await until("turn");
     await until("turn_result");
-    expect(text(s.w1)).toContain("Out of time · One miss left");
+    expect(text(s.w1)).toContain("Out of time · 1 more miss and your team can steal 15 points");
     await until("turn");
-    expect(text(s.r2)).toContain("One miss left");
-    expect(text(s.w1)).toContain("One more miss and you Steal for 15");
+    expect(text(s.r2)).toContain("1 more miss and the other team can steal your 15 points");
+    expect(text(s.w1)).toContain("1 more miss and your team can steal 15 points.");
   });
 
   it("already said: the same clock and the reason, and an empty box", async () => {
@@ -262,15 +263,15 @@ describe("each phase, for each player", () => {
     expect(box(s[up])?.placeholder).toBe("Type your answer");
     expect(text(s[mate])).toContain("One answer steals all 15 points for your team!");
     expect(box(s[mate])?.placeholder).toBe("Send an idea");
-    expect(text(s.r1)).toContain("A miss and your team keeps it.");
+    expect(text(s.r1)).toContain("A miss and your team keeps them.");
     expect(box(s.r1)).toBeNull();
     for (const x of Object.values(s)) expect(x.el.querySelector("[data-lean]")?.getAttribute("data-lean")).toBe("walk_ins");
     await answer(s[up], "HIDDEN b1 1");
     await until("swing_result");
-    expect(text(s.r1)).toContain("“HIDDEN b1 1” takes the pot for the Walk-Ins");
+    expect(text(s.r1)).toContain("The other team gets your 55 points");
     await until("board_reveal");
-    expect(text(s.r1)).toContain("+55 Walk-Ins");
-    expect(text(s.r1)).toContain("“HIDDEN b1 1” won the Steal");
+    expect(text(s.r1)).toContain("The other team stole 55 points");
+    expect(text(s.r1)).toContain("“HIDDEN b1 1”");
     expect(text(s.r1)).toContain("All 4 answers");
     expect(s.r1.el.querySelector("[data-lean]")).toBeNull();
   });
@@ -288,7 +289,7 @@ describe("each phase, for each player", () => {
     await toSwing(s);
     await answer(s[t.state.board?.swing?.seatId ?? ""], "wrong");
     await until("swing_result");
-    expect(text(s.w1)).toContain("“wrong” · Regulars keep the pot");
+    expect(text(s.w1)).toContain("The other team keeps 15 points");
   });
 
   it("a player skipped for timing out is told the way back", async () => {

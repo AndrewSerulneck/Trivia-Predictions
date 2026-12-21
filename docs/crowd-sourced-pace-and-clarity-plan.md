@@ -1,12 +1,11 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Andrew approved the Phase 5a table (D143) and the naming rules (D145). Next session starts with
-the owed Phase 4 browser check, then the rest of 5b; team names are Phases 7a, 7b, 8 (D144).** Phase 5b part done
-(Swing → Steal, D134 line, stealing team's line, "steal" off the §4 list; the other lines wait on the table;
-[handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md)). Phases 1, 2, 2b, 3, 4 done locally
-(migration `20261220223430` applied to production). Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b done locally; Phase 4's browser check done (two TV clock faults
+fixed). Next: cherry-pick Phase 6, then 7a, 7b, 8 (team names, D144), CR1, Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md). Migration `20261220223430` is applied to
+production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 **Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
-applied to production): cherry-pick it onto this branch before CR1. A browser check of Phase 4 is owed.
+applied to production): cherry-pick it onto this branch before CR1.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).
@@ -411,7 +410,8 @@ Share to social text names the Steal. The finish ("Regulars win") follows the te
 **Animations:** the third miss, the Steal and its result carry no words of their own; the headline (phone) and banner
 (TV) are what say "Steal". At the third miss, "Steal!" becomes the big headline.
 
-**Fit:** the two fixed lines fit at 289 px (Tip-Off on two lines). The proposed lines aren't checked.
+**Fit (checked in a browser, 2026-12-20):** the phone lines fit at 289 px, wrapping to two lines; the longer TV banners
+wrap to two lines.
 
 ### Phase 7a — Team names, server: pick-up games (D144, D145)
 

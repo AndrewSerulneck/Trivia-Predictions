@@ -209,8 +209,8 @@ const Misses = () => {
 
 const POT = MIC.points + DRINKS.points;
 const OUTCOMES: { said: string; then: string; team: TeamId }[] = [
-  { said: "Right", then: "They take it all", team: "walk_ins" },
-  { said: "Wrong", then: "You keep it", team: "regulars" },
+  { said: "Right", then: "They steal the points", team: "walk_ins" },
+  { said: "Wrong", then: "You keep the points", team: "regulars" },
 ];
 
 /** 5: the stage tips toward the other team, with the pot and both ways it can go. */
@@ -219,7 +219,7 @@ const Steal = () => {
   return (
     <div className={BOX}>
       <Stage answers={FOUND} beats={FOUND_IN} lights={0} lean={tipped ? "walk_ins" : null} />
-      <p className={`${SAID} ${THEME.warm}`}>{POT} points up for grabs</p>
+      <p className={`${SAID} ${THEME.warm}`}>{POT} points to steal</p>
       <ul className="flex shrink-0 flex-col gap-1">
         {OUTCOMES.map((o) => (
           <li key={o.said} className={`${ROW} ${THEME.line[o.team]}`}>

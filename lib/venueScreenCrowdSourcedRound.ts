@@ -100,7 +100,20 @@ const without = (slots: TvSlot[], hidden: ReadonlySet<number>): TvSlot[] => slot
 
 const stake = (board: Board): number => board.pot * board.multiplier;
 
-const swingBanner = (team: TeamId, pot: number): TvShot["banner"] => ({ team, text: pot > 0 ? `Steal · One answer for all ${pot}` : "Steal" });
+const swingBanner = (team: TeamId, pot: number): TvShot["banner"] => ({
+  team,
+  text: `${teamName(team)}: one answer steals ${pot > 0 ? `all ${pot} points` : "the points"}`,
+});
+
+/** The count-down to the Steal (D135), from the first miss; the third is the hand-over. */
+const stealAheadBanner = (board: Board): TvShot["banner"] => {
+  if (!board.holder || board.misses === 0 || board.paid) return null;
+  const team = otherSide(board.holder);
+  const left = RULES.missesPerBoard - board.misses;
+  const pot = stake(board);
+  if (left <= 0) return { team, text: `Steal! ${teamName(team)} can steal ${pot > 0 ? `all ${pot} points` : "the points"}` };
+  return { team, text: `${left} more ${left === 1 ? "miss" : "misses"} and ${teamName(team)} can steal ${pot > 0 ? `${pot} points` : "the points"}` };
+};
 
 const asksSwing = (view: PublicView): boolean => view.phase === "swing" || (view.phase === "judging" && askedBy(view) === "swing");
 
@@ -133,10 +146,17 @@ const bannerOf = (view: PublicView): TvShot["banner"] => {
   if (view.phase === "swing_result" && board.swingResult && board.paid) {
     const { team, points } = board.paid;
     if (points <= 0) return null;
-    return { team, text: board.swingResult.outcome === "hit" ? `${teamName(team)} take ${points}` : `${teamName(team)} keep ${points}` };
+    const text = board.swingResult.outcome === "hit" ? `Stolen! ${points} points to ${teamName(team)}` : `Safe! ${points} points stay with ${teamName(team)}`;
+    return { team, text };
   }
   if (view.phase === "turn_result" && board.turnResult?.cleared && board.paid) return { team: board.paid.team, text: "All found" };
-  return null;
+  if (view.phase === "board_reveal" && board.paid && board.paid.points > 0) {
+    const { team, points } = board.paid;
+    const text = board.swingResult?.outcome === "hit" ? `${teamName(team)} stole ${points} points` : `${points} points stay with ${teamName(team)}`;
+    return { team, text };
+  }
+  const onTurn = view.phase === "turn" || view.phase === "turn_result" || (view.phase === "judging" && askedBy(view) === "turn");
+  return onTurn ? stealAheadBanner(board) : null;
 };
 
 const noteOf = (view: PublicView): string | null => {
@@ -146,7 +166,7 @@ const noteOf = (view: PublicView): string | null => {
 
 const tipOffLine = (view: PublicView, board: Board): string => {
   const winner = board.tipOffResult?.winner;
-  if (winner) return `${teamName(winner)} play the round`;
+  if (winner) return `This round: ${teamName(winner)}`;
   return board.pair < RULES.tipOffPairs ? "Two more players try" : "No match";
 };
 
@@ -361,7 +381,7 @@ const turnPlay = (view: TvView, shot: TvShot): TvPlay | null => {
     lengthMs += 1_100;
   } else if (shot.lean) {
     // The third miss: the light goes out first, then the stage gives way.
-    steps.push({ at: lengthMs + 200, patch: { lean: shot.lean, dim: shot.dim, up: shot.up } });
+    steps.push({ at: lengthMs + 200, patch: { lean: shot.lean, dim: shot.dim, up: shot.up, banner: shot.banner } });
     lengthMs += 700;
   }
   return { lengthMs, steps };
