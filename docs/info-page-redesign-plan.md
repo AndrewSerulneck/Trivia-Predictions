@@ -1,8 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4, 6 and 7 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-Next: CR1 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_7_HANDOFF.md`.
-Nothing waiting on Andrew.
+**Status (2026-12-21):** Phases 1–4, 6, 7 and CR1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+CR1 found one fix worth making: CR1.1 (old `/info#sports-games` links), **awaiting Andrew's OK**. Then Phase 8 (ship, after
+Andrew's OK). Phase 5 waits for the Snatchphrase rename on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_CR1_HANDOFF.md`.
 
 ## Summary for Andrew
 
@@ -109,7 +109,8 @@ Written to be clear to someone with no context (D11).
 | 5 | Snatchphrase card + picture (waits for the rename on `main`) | Sonnet 5.5 / medium | One card entry, one capture, following Phase 4's pattern |
 | 6 | Partner tools, features icons, pricing, FAQ, For players, contact, footer | Sonnet 5.5 / medium | Well-specified layout work on existing pieces |
 | 7 | Look-and-feel pass: every width, keyboard, reduced motion, Lighthouse, text floor; screenshots for Andrew | Sonnet 5.5 / medium | Checking and small fixes |
-| CR1 | Code review of Phases 3–7 | Opus 5.5 / high | Review of a whole-page rewrite |
+| CR1 | Code review of Phases 3–7 (done 2026-12-21; findings below) | Opus 5.5 / high | Review of a whole-page rewrite |
+| CR1.1 | Old `/info#sports-games` links open the sports list again (F1). **Awaiting Andrew's OK** | Sonnet 5.5 / medium | One small function and one test in a component Phase 4 already tests |
 | 8 | Ship after Andrew's OK: one PR, CI, merge, live check | Sonnet 5.5 / low | Mechanical |
 
 Phase 5 can run any time after Phase 4 once the rename's Phase 2 (`/snatchphrase` route and flag) is on `main`. If the
@@ -192,6 +193,43 @@ Fix what he asks.
 
 `/code-review` of the branch; findings become CR1.x phases (CLAUDE.md rule). Then one PR, `gh pr checks <n> --watch`,
 merge after Andrew's OK, check `hightopchallenge.com/info` on a phone-size and a desktop window.
+
+### CR1 findings (2026-12-21, Opus 5.5 / high; `/code-review high` of `origin/main..feat/info-fire-tv-mention` plus a manual pass)
+
+No security, data, points or picks issue (the page reads no data and writes none). One finding worth fixing.
+
+| # | Finding | file:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | No element has id `sports-games` any more (the tab panel is `sports-games-panel`), and `reveal()` only knows game slugs, so a group id is ignored | `components/info/GameCatalog.tsx:88-100` | Introduced (Phase 4) | Medium | Someone opens an old link, bookmark or ad to `hightopchallenge.com/info#sports-games` (the old top bar's "Sports" link and section id). The page stays at the hero with Bar Trivia selected. On `main` it jumps to the Sports Prediction Games section | `reveal()` also maps each group id to its tab, then scrolls to `#games` | CR1.1 |
+| F2 | The footer year (`new Date().getFullYear()`) is now fixed at build time (the page became a server component, prerendered) | `app/info/page.tsx:52` | Nit (introduced, Phase 3) | Low | After 2027-01-01 the footer says "© 2026" until the next deploy. Deploys happen most weeks, so it corrects itself | None (not worth a phase; recorded only) | — |
+
+Checked and fine: dialog open/close, focus return and Esc; prev/next wrap; `#hash` for games already in the address bar;
+Crowd Sourced only behind `isCrowdSourcedEnabled()`; one accent; no text under 12 px; no `slate-500` text; `/info#app` still
+has a target (`AppStoreDownloadSection`, `id="app"`); `/info#live-trivia`, `#prop-bingo`, `#fantasy-sports` keep their
+slugs; Partner Login and sign-up stay relative (apex). The phone-menu button has no `!border-0` (globals.css gives it a
+thin border), but it is the same as on `main`, so it is not a finding.
+
+#### Phase CR1.1: old `#sports-games` links open the sports list (F1)
+
+**Model / effort:** Sonnet 5.5 / medium. **Waits on:** Andrew's OK. **Branch:** `feat/info-fire-tv-mention` (commit
+locally; ships in the Phase 8 PR, no separate push).
+
+1. **Test first** (must fail before the fix), in `tests/info-game-catalog-contract.test.ts`, next to the existing
+   deep-link tests: set `window.history.replaceState(null, "", "/info#sports-games")`, render with `show()`, `await
+   nextFrame()`, then expect the "Sports Prediction Games" tab to have `aria-selected="true"`. Add the same for
+   `#bar-games` after switching to sports first (or a `hashchange` to `#bar-games` while sports is selected), so both
+   group ids work. Run `npx vitest run tests/info-game-catalog-contract.test.ts` and see the new test fail.
+2. **Fix** in `components/info/GameCatalog.tsx` `reveal()`: after decoding the slug, if it equals a `groups[i].id`,
+   `flushSync` to `setOpenIndex(null); setTab(i)`, then `document.getElementById("games")?.scrollIntoView({ block:
+   "start" })` and return. Otherwise keep the game-slug path as it is. Build the group-id lookup in the same `useMemo`
+   (or a second one); don't hard-code the two ids in the component (they come from `app/info/page.tsx`).
+3. Don't add an element with `id="sports-games"`: the tab is `sports-games-tab` and the panel `sports-games-panel`; a
+   third id would duplicate the panel's job and the `#games` section already has `scroll-mt-16`.
+4. Proof: the catalog test passes; `npm run test`, `npm run lint`, `npx tsc --noEmit` (not at the same time as a build).
+   Optional browser check from a scratchpad clone (no `.env.local`): open `/info#sports-games` at 390 and 1440 px and see
+   the sports list at the top of the screen.
+5. Commit `/info redesign CR1.1: old #sports-games links open the sports list`; short handoff
+   `docs/info-page-redesign-plan_PHASE_CR1.1_HANDOFF.md`; update this plan's status line.
 
 ## Open questions
 
