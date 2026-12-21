@@ -11,6 +11,7 @@ import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { gameHref } from "@/lib/domainSplit";
 import { LEGAL_LINKS } from "@/lib/legalInfo";
 import { signupEntryPath } from "@/lib/selfServeSignup";
+import { FIRE_TV_APP_NAME, FIRE_TV_APPSTORE_URL } from "@/lib/tvApp";
 import { AppStoreDownloadSection } from "@/components/native/AppStorePromotion";
 
 // Game CTAs point at the player game, which moves to `play.` under the domain
@@ -583,17 +584,6 @@ export default function InfoPage() {
               Digital games that can only be accessed at your bar, played on your guests&apos; phones.
              
             </p>
-            {/* Square's official badge, shown whole (never cropped/recoloured/re-worded) with >= 40 px clear space (my-10 = 40 px). */}
-            <div className="my-10 flex justify-center">
-              <Image
-                src="/brand/partners/built-with-square-badge.webp"
-                alt="Built with Square"
-                width={352}
-                height={100}
-                className="h-auto w-44"
-              />
-            </div>
-
           </div>
 
           <a
@@ -605,6 +595,44 @@ export default function InfoPage() {
               <path d="M12 5v14M5 12l7 7 7-7" />
             </svg>
           </a>
+        </section>
+
+        {/* ── FIRE TV ── Amazon badge rules: public/brand/stores/README.md (unchanged, >= 40 px high, >= 12 px clear, links
+            only to the app's own listing). */}
+        <section id="fire-tv" className="scroll-mt-16 px-5 py-16">
+          <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-2">
+            <div className="text-center md:text-left">
+              <h2 className="htm-reveal text-3xl sm:text-4xl font-black leading-tight mb-4" data-reveal>
+                Now available on <span className="htm-grad">Amazon Fire TV!</span>
+              </h2>
+              <p className="htm-reveal text-lg text-slate-400 leading-relaxed mb-8" data-reveal>
+                Display games on your TVs using an Amazon Fire TV Stick!
+              </p>
+              <a
+                href={FIRE_TV_APPSTORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block p-3"
+              >
+                <Image
+                  src="/brand/stores/amazon-appstore.png"
+                  alt={`Get ${FIRE_TV_APP_NAME} at the Amazon Appstore`}
+                  width={572}
+                  height={168}
+                  className="h-14 w-auto"
+                />
+              </a>
+            </div>
+            <div className="htm-reveal rounded-2xl border border-white/15 bg-slate-800 p-2 shadow-2xl shadow-black/60" data-reveal>
+              <Image
+                src="/info/tv/tv-question.webp"
+                alt="A Live Trivia question on a bar TV"
+                width={1280}
+                height={720}
+                className="h-auto w-full rounded-lg"
+              />
+            </div>
+          </div>
         </section>
 
         {/* ── SEMANTIC QA ── */}
@@ -886,6 +914,9 @@ export default function InfoPage() {
                 ))}
               </nav>
             </div>
+            <p className="mt-6 text-center text-xs text-slate-500">
+              Amazon, Fire TV and Amazon Appstore are trademarks of Amazon.com, Inc. or its affiliates.
+            </p>
           </div>
         </footer>
 

@@ -1,11 +1,11 @@
-import { readFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
 const page = readFileSync(join(root, "app/info/page.tsx"), "utf8");
 
-describe("/info Partner Login and Square badge (Phase 3B.2)", () => {
+describe("/info Partner Login, no Square badge, Fire TV section", () => {
   it("has a Partner Login link visible on phones outside the hamburger menu", () => {
     const anchors = [...page.matchAll(/<a\s+href="\/owner\/login"[\s\S]*?<\/a>/g)].map((m) => m[0]);
     const phoneHeader = anchors.filter((a) => a.includes("md:hidden") && a.includes("Partner Login") && !a.includes("onClick"));
@@ -18,13 +18,18 @@ describe("/info Partner Login and Square badge (Phase 3B.2)", () => {
     expect(page).not.toContain("Already a partner? Sign in");
   });
 
-  it("shows Square's badge whole, with alt text, 40 px clear space and a small optimized file", () => {
-    expect(page).toContain('src="/brand/partners/built-with-square-badge.webp"');
-    expect(page).toContain('alt="Built with Square"');
-    expect(page).toMatch(/my-10/);
-    const file = join(root, "public/brand/partners/built-with-square-badge.webp");
-    expect(existsSync(file)).toBe(true);
-    expect(statSync(file).size).toBeLessThan(30 * 1024);
-    expect(existsSync(join(root, "assets/partner-src/built-with-square-badge.png"))).toBe(true);
+  it("no longer shows Square's badge (Andrew, 2026-12-21)", () => {
+    expect(page).not.toContain("built-with-square-badge");
+    expect(page).not.toContain("Built with Square");
+  });
+
+  it("has a small Fire TV section with Amazon's badge linked only to the app's listing", () => {
+    expect(page).toContain("Now available on");
+    expect(page).toContain("Amazon Fire TV!");
+    expect(page).toContain("Display games on your TVs using an Amazon Fire TV Stick!");
+    expect(page).toContain('src="/brand/stores/amazon-appstore.png"');
+    expect(page).toContain("href={FIRE_TV_APPSTORE_URL}");
+    expect(page).toContain("Amazon, Fire TV and Amazon Appstore are trademarks of Amazon.com, Inc. or its affiliates.");
+    expect(page).not.toMatch(/firestick/i);
   });
 });
