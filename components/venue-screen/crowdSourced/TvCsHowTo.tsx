@@ -62,7 +62,7 @@ const Misses = ({ on }: { on: boolean }) => (
 const STEPS = [
   { words: "Guess what 100 people said", Art: Crowd },
   { words: "Popular answers score more", Art: Popular },
-  { words: "Three misses, the other team swings", Art: Misses },
+  { words: "Three misses, the other team steals", Art: Misses },
 ];
 
 /** The game in three pictures, for whoever is watching (TV plan D9). Each step has its turn; `still`: all shown. */

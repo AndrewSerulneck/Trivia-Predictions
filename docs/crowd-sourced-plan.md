@@ -333,7 +333,7 @@ Mechanics are free to use; expression is not. These are tripwired by `tests/crow
 that test and covers the game's own code and copy only: a survey question or topic may use any words (D125).
 
 **Never use, in copy, code comments a player could see, art, sound, store text or ads:** "Family Feud", "Feud",
-"Survey says", "Fast Money", "Face-Off", "strike(s)", "steal", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
+"Survey says", "Fast Money", "Face-Off", "strike(s)", "Good answer!", "Number one answer", "Last Call" (D17). No big red X, no
 flipping numbered-tile board, no buzzer or "ding" imitation, no host character or likeness, no show set, font, theme
 music or logo shape. No comparison to the show in marketing.
 
@@ -345,7 +345,7 @@ music or logo shape. No comparison to the show in marketing.
 | Starting duel | **Tip-Off** | Both openers answer in secret; both answers are revealed together |
 | Revealed answer | It **joins the stage** | That share of the crowd runs into a spotlight and forms a group |
 | Wrong answer | A **miss** | The crowd shrugs and one of three spotlights goes dark |
-| Last chance for the other team | The **Swing** | The whole stage tilts toward the other team |
+| Last chance for the other team | The **Steal** (D128) | The whole stage tilts toward the other team |
 | Final round | **Closing Time** | Both teams play at once, 60 seconds per question |
 
 Phase 8 sounds are synthesized or licensed originals, recorded in the handoff.
@@ -371,7 +371,7 @@ full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round
    - Not on the board, or time runs out: a miss. **Three misses** ends the turn sequence.
    - Already said: no penalty, same clock, at most two retries.
    - Clearing the board wins the pot at once.
-4. **Swing (60 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
+4. **Steal (60 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
    next in order submits. On the board: that team takes the whole pot, including that answer. Otherwise the team
    holding the board keeps it.
 5. **Reveal (20 s).** Remaining answers appear, least to most popular.
@@ -847,10 +847,10 @@ As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still t
    | # | Heading | Body | What it shows |
    |---|---|---|---|
    | 1 | We asked a crowd of people | Guess their top answers. The more popular the answer, the more it's worth. | A question and three answers to tap. A right one runs people onto the stage: "29 in 100 said it: +29". The wrong one: "Nobody said that" |
-   | 2 | Who plays the round? | One player from each team answers. The more popular answer wins it for their team. | The two answers side by side, then "Your team plays" |
+   | 2 | Who plays the round? | One player from each team answers. The player who gives the more popular answer plays first. | The two answers side by side, then "Your team plays" |
    | 3 | Take turns | Only the player who's up can lock in an answer. Everyone else sends ideas. | Two teammates' ideas; tapping one fills the player's box |
    | 4 | Three misses, you're done | A wrong answer is a miss. So is running out of time. | Three misses, one of them a timeout, and all three lights out |
-   | 5 | Then it's the Swing | The other team gets one guess at everything your team found. | The tilted stage, the points at stake, and both outcomes |
+   | 5 | Then it's the Steal | The other team gets one guess at everything your team found. | The tilted stage, the points at stake, and both outcomes |
    | 6 | Closing Time | After five rounds, everyone answers three last questions. Only your team's best answer counts, doubled. | Three teammates' answers, the best one lit, and the sum |
 
    The practice question is marked as practice and is never a real board.

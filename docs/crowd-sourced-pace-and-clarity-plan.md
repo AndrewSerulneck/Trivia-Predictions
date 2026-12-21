@@ -1,13 +1,11 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 4 done locally** (big clock built, Phone A + TV A; not browser-checked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_4_HANDOFF.md))**; Phase 2b done locally** (nights play to the end, D138–D142; no migration or data change; [Phase 2b
-handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2b_HANDOFF.md))**; Phase 3 done** (Andrew picked Phone A and TV A,
-D136–D137; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md))**; Phase 2 done locally**
-([handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1 done** (migration `20261220223430` applied to
-production; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md)). All committed locally on
-`feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby work), not
-pushed. **Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
-applied to production): cherry-pick it onto this branch before CR1. Next: Phase 5a (wording table); a browser check of Phase 4 is owed.
+**Status (2026-12-20): Phase 5a written, awaiting Andrew's OK** ([table](#wording-phase-5a))**; Phase 5b part done**
+(Swing → Steal, D134 line, stealing team's line, "steal" off the §4 list; the other lines wait on the table;
+[handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md)). Phases 1, 2, 2b, 3, 4 done locally
+(migration `20261220223430` applied to production). Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
+**Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
+applied to production): cherry-pick it onto this branch before CR1. A browser check of Phase 4 is owed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).
@@ -347,6 +345,50 @@ Push once, open one PR (title "Crowd Sourced: 60 s clocks, big clock, Steal, off
 and a TV: clock visible at a glance, reveal readable for 20 s, Steal words clear at every step, the new Tip-Off line,
 names on each side before picking (second phone), none of the 8 off questions appears.
 No native release: no `native/` or `native-tv/` change.
+
+## Wording (Phase 5a)
+
+**Awaiting Andrew's OK.** Example: Regulars hold the round with 48 points, Walk-Ins can steal, Jess answers for them.
+"Fixed" lines are already decided and built.
+
+| Moment | Who sees it | Today | Proposed |
+|---|---|---|---|
+| Tip-Off and round intro | Everyone | The player who gives the more popular answer plays first | Fixed (D134) |
+| A turn, no misses yet | Walk-Ins | Three misses and you Steal for 48. Start thinking. | 3 misses and your team can steal 48 points. |
+| A turn after a miss | Regulars | (nothing until "One miss left") | 2 more misses and Walk-Ins can steal your 48 points |
+| A turn after a miss | Walk-Ins | 2 more misses and you Steal for 48. Start thinking. | 2 more misses and your team can steal 48 points. |
+| A turn after a miss | TV | (nothing) | 2 more misses and Walk-Ins can steal 48 points |
+| First or second miss | Regulars | Miss · “Pizza” · Two misses left | Miss · “Pizza” · 2 more misses and Walk-Ins can steal 48 points |
+| First or second miss | Walk-Ins | same as Regulars | Miss · “Pizza” · 2 more misses and your team can steal 48 points |
+| Third miss | Regulars | Miss · “Pizza” · Now the Steal | **Steal!** · Walk-Ins can steal your 48 points |
+| Third miss | Walk-Ins | same as Regulars | **Steal!** · Your team can steal all 48 points |
+| Third miss | TV | (nothing) | Steal! Walk-Ins can steal all 48 points |
+| The Steal | Walk-Ins | One answer steals all 48 points for your team! | Fixed (D135) |
+| The Steal | Regulars | Jess has one answer for all 48 · A miss and your team keeps it. | Walk-Ins can steal your 48 points · Jess has one answer |
+| The Steal | TV | Steal · One answer for all 48 | Walk-Ins: one answer steals all 48 points |
+| Stolen | Walk-Ins | 24 in 100 agree · “Keys” takes the pot for the Walk-Ins | Stolen! · Your team gets 70 points |
+| Stolen | Regulars | same as Walk-Ins | Stolen! · Walk-Ins get your 70 points |
+| Stolen | TV | Walk-Ins take 70 | Stolen! Walk-Ins get 70 points |
+| Not stolen | Regulars | Miss · “Keys” · Regulars keep the pot | Safe! · Your team keeps 48 points |
+| Not stolen | Walk-Ins | same as Regulars | Miss · Regulars keep 48 points |
+| Not stolen | TV | Regulars keep 48 | Safe! Regulars keep 48 points |
+| Round reveal after a steal | Everyone | +70 Walk-Ins · “Keys” won the Steal | Walk-Ins stole 70 points · “Keys” |
+| Round reveal, not stolen | Everyone | +48 Regulars | Regulars keep 48 points |
+| Tutorial card 5, heading | Player | Then it’s the Steal | Then they can steal |
+| Tutorial card 5, text | Player | The other team gets one guess at everything your team found. | One right answer steals all your team’s points for their team. |
+| Tutorial card 5, picture | Player | 53 points up for grabs · They take it all · You keep it | 53 points to steal · They steal the points · You keep the points |
+| First-time hint | Player | One right answer takes the whole pot. | One right answer steals all the points. |
+| TV how-to | TV | Three misses, the other team steals | Three misses, the other team can steal the points |
+
+**No change:** Tip-Off result ("Regulars play this round", "No match · Two more players try"), "Checking…",
+"Already said · Try another.", a hit ("24 in 100 agree · “Keys” joins the stage"), halftime, Closing Time, the finish,
+and the "Pot" count under the stage. The venue game card copies the tutorial cards. No store or Share to social text
+names the Steal.
+
+**Animations:** the third miss, the Steal and its result carry no words of their own; the headline (phone) and banner
+(TV) are what say "Steal". At the third miss, "Steal!" becomes the big headline.
+
+**Fit:** the two fixed lines fit at 289 px (Tip-Off on two lines). The proposed lines aren't checked.
 
 ## Open questions
 

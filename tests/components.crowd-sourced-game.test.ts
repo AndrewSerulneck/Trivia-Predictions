@@ -156,7 +156,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r1)?.placeholder).toBe("Send an idea");
     for (const id of ["w1", "w2"]) {
       expect(text(s[id])).toContain("R2 is up");
-      expect(text(s[id])).toContain("Three misses and you Swing for 15. Start thinking.");
+      expect(text(s[id])).toContain("Three misses and you Steal for 15. Start thinking.");
       expect(box(s[id])).toBeNull();
     }
     for (const x of Object.values(s)) expect(text(x)).toContain("Pot 15");
@@ -228,7 +228,7 @@ describe("each phase, for each player", () => {
     expect(text(s.w1)).toContain("Out of time · One miss left");
     await until("turn");
     expect(text(s.r2)).toContain("One miss left");
-    expect(text(s.w1)).toContain("One more miss and you Swing for 15");
+    expect(text(s.w1)).toContain("One more miss and you Steal for 15");
   });
 
   it("already said: the same clock and the reason, and an empty box", async () => {
@@ -252,15 +252,15 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).not.toContain("Couldn’t check that");
   });
 
-  it("the Swing: the stage leans to the team that has it, and everyone knows what it's for", async () => {
+  it("the Steal: the stage leans to the team that has it, and everyone knows what it's for", async () => {
     const s = await play();
     await toSwing(s);
     const up = t.state.board?.swing?.seatId ?? "";
     const mate = up === "w1" ? "w2" : "w1";
-    expect(text(s[up])).toContain("The Swing");
-    expect(text(s[up])).toContain("One answer for all 15");
+    expect(text(s[up])).toContain("Steal");
+    expect(text(s[up])).toContain("One answer steals all 15 points for your team!");
     expect(box(s[up])?.placeholder).toBe("Type your answer");
-    expect(text(s[mate])).toContain(`${up.toUpperCase()} has one answer for all 15`);
+    expect(text(s[mate])).toContain("One answer steals all 15 points for your team!");
     expect(box(s[mate])?.placeholder).toBe("Send an idea");
     expect(text(s.r1)).toContain("A miss and your team keeps it.");
     expect(box(s.r1)).toBeNull();
@@ -270,7 +270,7 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).toContain("“HIDDEN b1 1” takes the pot for the Walk-Ins");
     await until("board_reveal");
     expect(text(s.r1)).toContain("+55 Walk-Ins");
-    expect(text(s.r1)).toContain("“HIDDEN b1 1” won the Swing");
+    expect(text(s.r1)).toContain("“HIDDEN b1 1” won the Steal");
     expect(text(s.r1)).toContain("All 4 answers");
     expect(s.r1.el.querySelector("[data-lean]")).toBeNull();
   });
@@ -283,7 +283,7 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).not.toContain("+0");
   });
 
-  it("a missed Swing leaves the pot where it was", async () => {
+  it("a missed Steal leaves the pot where it was", async () => {
     const s = await play();
     await toSwing(s);
     await answer(s[t.state.board?.swing?.seatId ?? ""], "wrong");

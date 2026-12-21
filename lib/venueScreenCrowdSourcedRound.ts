@@ -100,7 +100,7 @@ const without = (slots: TvSlot[], hidden: ReadonlySet<number>): TvSlot[] => slot
 
 const stake = (board: Board): number => board.pot * board.multiplier;
 
-const swingBanner = (team: TeamId, pot: number): TvShot["banner"] => ({ team, text: pot > 0 ? `Swing · One answer for all ${pot}` : "Swing" });
+const swingBanner = (team: TeamId, pot: number): TvShot["banner"] => ({ team, text: pot > 0 ? `Steal · One answer for all ${pot}` : "Steal" });
 
 const asksSwing = (view: PublicView): boolean => view.phase === "swing" || (view.phase === "judging" && askedBy(view) === "swing");
 

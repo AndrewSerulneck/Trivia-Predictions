@@ -93,16 +93,18 @@ const ideasLine = (game: GameNow): string => {
   return left === 0 ? "" : left === RULES.suggestionsPerTurn ? "Send ideas." : `Send ideas. You have ${left} left.`;
 };
 
+const PLAYS_FIRST = "The player who gives the more popular answer plays first";
+
 const introSaid = (game: GameNow, board: BoardView): Said => {
   const mine = TEAM_IDS.some((team) => board.openers[team] === game.me?.seatId);
-  return mine ? say("You’re up first", "The more popular answer plays", "accent") : say(pair(game, board), "The more popular answer plays");
+  return mine ? say("You’re up first", PLAYS_FIRST, "accent") : say(pair(game, board), PLAYS_FIRST);
 };
 
 const tipOffSaid = (game: GameNow, board: BoardView): Said => {
   const { me } = game;
   const opener = me !== null && board.openers[me.team] === me.seatId;
-  if (!opener) return say(pair(game, board), "The more popular answer plays");
-  if (me.canSubmit) return say("The more popular answer plays");
+  if (!opener) return say(pair(game, board), PLAYS_FIRST);
+  if (me.canSubmit) return say(PLAYS_FIRST);
   return say("Locked in", me.myAnswer ? quote(me.myAnswer) : "", "accent");
 };
 
@@ -132,19 +134,19 @@ const turnSaid = (game: GameNow, board: BoardView): Said => {
   const name = `${nameOf(game, up)} is up`;
   if (team === me?.team) return say(name, ideasLine(game) || last, team ?? "plain");
   const more = `${countWord(missesLeft(board))} ${board.misses ? "more " : ""}${missesLeft(board) === 1 ? "miss" : "misses"}`;
-  return say(name, `${more} and you Swing${pot(board) ? ` for ${pot(board)}` : ""}. Start thinking.`, team ?? "plain");
+  return say(name, `${more} and you Steal${pot(board) ? ` for ${pot(board)}` : ""}. Start thinking.`, team ?? "plain");
 };
 
 const swingSaid = (game: GameNow, board: BoardView): Said => {
   const { me, view } = game;
   const up = board.activeSeatId;
   const team = teamOf(view, up);
-  const stake = `all ${pot(board)}`;
-  if (up === me?.seatId) return retrySaid(board) ?? say(`One answer for ${stake}`, "", team ?? "plain");
-  const headline = `${nameOf(game, up)} has one answer for ${stake}`;
+  // The stealing team's line is Andrew's (D135).
+  const ours = `One answer steals all ${pot(board)} points for your team!`;
+  if (up === me?.seatId) return retrySaid(board) ?? say(ours, "", team ?? "plain");
   return team === me?.team
-    ? say(headline, ideasLine(game), team ?? "plain")
-    : say(headline, "A miss and your team keeps it.", team ?? "plain");
+    ? say(ours, ideasLine(game) || `${nameOf(game, up)} is up`, team ?? "plain")
+    : say(`${nameOf(game, up)} has one answer for all ${pot(board)}`, "A miss and your team keeps it.", team ?? "plain");
 };
 
 const judgingSaid = (game: GameNow): Said => {
@@ -162,7 +164,7 @@ const turnResultSaid = (board: BoardView): Said => {
     const taken = r.cleared && board.paid ? `Every answer found · +${board.paid.points} ${teamName(board.paid.team)}` : `${quote(r.label)} joins the stage`;
     return say(`${inHundred(r.points)} agree`, taken, "accent");
   }
-  const next = missesLeftWords(board) || "Now the Swing";
+  const next = missesLeftWords(board) || "Now the Steal";
   return say("Miss", joined(r.outcome === "timeout" ? "Out of time" : quote(r.text), next), "miss");
 };
 
@@ -177,7 +179,7 @@ const swingResultSaid = (board: BoardView): Said => {
 const revealSaid = (board: BoardView): Said => {
   const { paid, swingResult, turnResult } = board;
   if (!paid) return say("");
-  const why = swingResult?.outcome === "hit" ? `${quote(swingResult.label)} won the Swing` : turnResult?.cleared ? "Every answer found" : "";
+  const why = swingResult?.outcome === "hit" ? `${quote(swingResult.label)} won the Steal` : turnResult?.cleared ? "Every answer found" : "";
   return paid.points > 0 ? say(`+${paid.points} ${teamName(paid.team)}`, why, paid.team) : say("No points", why);
 };
 
@@ -241,14 +243,14 @@ const boardWords = (game: GameNow, board: BoardView): Words => {
     case "turn_result":
       return { ...base, stake: potWords, ...turnResultSaid(board) };
     case "swing":
-      return { ...base, eyebrow: joined("The Swing", timesWords(board.multiplier)), stake: potWords, ...swingSaid(game, board) };
+      return { ...base, eyebrow: joined("Steal", timesWords(board.multiplier)), stake: potWords, ...swingSaid(game, board) };
     case "swing_result":
-      return { ...base, eyebrow: joined("The Swing", timesWords(board.multiplier)), stake: potWords, ...swingResultSaid(board) };
+      return { ...base, eyebrow: joined("Steal", timesWords(board.multiplier)), stake: potWords, ...swingResultSaid(board) };
     case "board_reveal":
       return { ...base, stake: people, ...revealSaid(board) };
     case "judging": {
       const ask = askedBy(game.view);
-      const eyebrow = ask === "tip_off" ? "Tip-Off" : ask === "swing" ? joined("The Swing", timesWords(board.multiplier)) : round;
+      const eyebrow = ask === "tip_off" ? "Tip-Off" : ask === "swing" ? joined("Steal", timesWords(board.multiplier)) : round;
       return { ...base, eyebrow, stake: ask === "tip_off" ? people : potWords, ...judgingSaid(game) };
     }
     default:

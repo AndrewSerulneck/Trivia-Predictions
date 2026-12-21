@@ -13,10 +13,10 @@ const closingTimes = timesWord(RULES.closingMultiplier);
 
 export const CROWD_SOURCED_CARDS = [
   { heading: "We asked a crowd of people", body: "Guess their top answers. The more popular the answer, the more it’s worth." },
-  { heading: "Who plays the round?", body: "One player from each team answers. The more popular answer wins it for their team." },
+  { heading: "Who plays the round?", body: "One player from each team answers. The player who gives the more popular answer plays first." },
   { heading: "Take turns", body: "Only the player who’s up can lock in an answer. Teammates send ideas." },
   { heading: `${capital(word(misses))} misses, you’re done`, body: "A wrong answer is a miss. So is running out of time." },
-  { heading: "Then it’s the Swing", body: "The other team gets one guess at everything your team found." },
+  { heading: "Then it’s the Steal", body: "The other team gets one guess at everything your team found." },
   {
     heading: "Closing Time",
     body: `After ${word(RULES.boardsPerGame)} rounds, everyone answers ${word(RULES.closingQuestions)} last questions. Only your team’s best answer counts, ${closingTimes}.`,

@@ -214,7 +214,7 @@ const OUTCOMES: { said: string; then: string; team: TeamId }[] = [
 ];
 
 /** 5: the stage tips toward the other team, with the pot and both ways it can go. */
-const Swing = () => {
+const Steal = () => {
   const tipped = useSteps(1, 900) === 1;
   return (
     <div className={BOX}>
@@ -268,7 +268,7 @@ const Closing = () => (
   </div>
 );
 
-const CARDS = [Crowd, TipOff, Turns, Misses, Swing, Closing];
+const CARDS = [Crowd, TipOff, Turns, Misses, Steal, Closing];
 
 export const CrowdSourcedCardArt = ({ stepIndex }: { stepIndex: number }) => {
   const Card = CARDS[stepIndex];

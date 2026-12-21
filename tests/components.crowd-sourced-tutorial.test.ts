@@ -59,7 +59,7 @@ describe("the words", () => {
       "Who plays the round?",
       "Take turns",
       "Three misses, you’re done",
-      "Then it’s the Swing",
+      "Then it’s the Steal",
       "Closing Time",
     ]);
     expect(CROWD_SOURCED_CARDS[5].body).toBe(

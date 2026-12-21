@@ -222,7 +222,7 @@ describe("plays", () => {
 
   it("the Swing leans the stage and says what is at stake", () => {
     expect(tvShot(swinging().view)).toMatchObject({
-      lean: "walk_ins", dim: "regulars", up: ["walk_ins"], banner: { team: "walk_ins", text: "Swing · One answer for all 25" },
+      lean: "walk_ins", dim: "regulars", up: ["walk_ins"], banner: { team: "walk_ins", text: "Steal · One answer for all 25" },
     });
   });
 
