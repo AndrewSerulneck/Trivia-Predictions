@@ -1,7 +1,7 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
 **Status (2026-12-21): all phases and CR1.1–CR1.4 done. Ship: `main` merged in (its tutorial and lobby work won the
-overlaps, on Andrew's answers), pushed, one PR. Left: the rehearsal game on a phone and a TV (Andrew).**
+overlaps, on Andrew's answers); PR #106, CI green, merged 2026-12-21. Left: the rehearsal game on a phone and a TV (Andrew).**
 [Ship handoff](crowd-sourced-pace-and-clarity-plan_SHIP_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production.
 

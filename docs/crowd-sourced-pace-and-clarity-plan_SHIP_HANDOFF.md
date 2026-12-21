@@ -13,7 +13,7 @@ a rehearsal game on a phone (plus a second phone) and a TV; checklist below.
 1. **Scope of Ship:** push once, one PR, CI, merge; then the rehearsal game. Out of scope: any new copy or feature.
    No native release: nothing under `native/` or `native-tv/` changed.
 2. **State:** branch `feat/crowd-sourced-pace-clarity`. `origin/main` (PRs #101–#105) was merged into it in one merge
-   commit; PR number and merge result are in the plan status once known. Migrations `20261220223430`,
+   commit; PR #106, CI green, merged to `main` 2026-12-21 (production deploy follows the merge). Migrations `20261220223430`,
    `20261220224803`, `20261221031020` were already applied to production in Phases 1, 2b and 7a; no new migration.
    `data/crowd-sourced/boards.json` stays untracked (generated).
 3. **Decisions at the merge (Andrew, 2026-12-21, by question):**
