@@ -10,10 +10,11 @@ The Supabase tool can't connect to the database from this Mac today. It gets "Co
 every time, though Supabase's status page shows no problem. Everything else is done: the migration file, its tests and
 a read-only before/after check script. Nothing is pushed or deployed, and the live site is unchanged.
 
-**What needs you:** run `supabase migration list` in the repo. If it connects, the next agent (or I) can finish Phase
-1 in a few minutes. If it fails for you too, try `brew upgrade supabase` (installed: 2.116.0, current: 3.7.0; the
-error comes from the old "legacy" login path), or check whether a VPN or firewall on this Mac blocks database
-connections.
+**What needs you:** the network this Mac is on blocks database traffic to Supabase (narrowed down on 2026-12-21; see
+the first trap in §5). Upgrading the Supabase tool to 3.7.0 didn't help. Run `supabase migration list --remote` from
+another network, such as your phone's hotspot. If it connects, the next agent (or I) can finish Phase 1 there in a few
+minutes. Otherwise, look in your router or security software for a setting that blocks or inspects database (Postgres)
+traffic.
 
 ## For the next agent
 
@@ -69,6 +70,13 @@ Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, f
   unexpectedly / Connection timed out" (8 retries). `nc -z` to the pooler on 5432 and 6543 works, and it fails with
   the sandbox off too. status.supabase.com shows us-east-2 pooler at 100%. **REST works**
   (`node --env-file=<main checkout>/.env.local …`).
+  **Narrowed 2026-12-21 after upgrading to CLI 3.7.0** (same error): the project has no network bans
+  (`supabase network-bans get`) and allows every IP (`network-restrictions get`: 0.0.0.0/0 and ::/0). With the sandbox
+  off, `openssl s_client -starttls postgres -connect aws-1-us-east-2.pooler.supabase.com:5432` (and `:6543`) opens
+  the TCP connection, but the server never answers the SSLRequest. The direct host `db.pkmxupsayzshvpirkaav.supabase.co`
+  only has an IPv6 address, and this network has no IPv6. The Mac has no proxy, VPN service or network-filter
+  extension. So the local network (router or ISP) is cutting Postgres traffic. Fix: use another network. In CLI 3.x,
+  `migration list` and `db query` default to the local stack: pass `--remote` (`--linked` is deprecated).
 - **The auto-mode check blocks** reading `.env.local` names (`cut -d= -f1`) and running downloaded Postgres binaries
   (`@embedded-postgres/darwin-arm64` in the scratchpad). Don't work around either.
 - PGlite 0.5.8 is Postgres 18 (named NOT NULL constraints); production is 17.6. The rename loop handles both.
@@ -94,15 +102,17 @@ Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, f
 
 ### 7. Open questions for Andrew
 
-- Why the CLI can't reach the database from this Mac (see Summary). Blocks finishing Phase 1.
+- This Mac's network blocks Postgres traffic (see Summary). Blocks finishing Phase 1 until it runs from another
+  network.
 - O1 (trademark check) still blocks Ship, not Phase 2.
 
 ### 8. Next steps (Phase 1 remainder: Opus 5.5 / high)
 
 From the worktree (`cd .claude/worktrees/snatchphrase`):
 
-1. `supabase migration list` must connect. Read the live definitions and compare with the migration:
-   `supabase db query --linked -o json "select p.proname, pg_get_functiondef(p.oid) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'catchphrase%'"`
+1. `supabase migration list --remote` must connect (on a network that lets Postgres traffic through). Read the live
+   definitions and compare with the migration:
+   `supabase db query --remote -o json "select p.proname, pg_get_functiondef(p.oid) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'catchphrase%'"`
    and `"select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint where conname in ('game_sessions_type_valid','challenge_campaigns_game_types_valid') or conname like 'catchphrase%'"`.
    Bodies must match the 2026-12-07 files; the two CHECK lists must match section 5's old values. If they differ,
    change the migration and rerun the tests first.
