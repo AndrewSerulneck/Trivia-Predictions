@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
 **Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
-CR1.1 done; CR1.2 and CR1.3 await Andrew's OK. Next: CR1.2, CR1.3, then Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.1_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+CR1.1 and CR1.2 done; CR1.3 awaits Andrew's OK. Next: CR1.3, then Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.2_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -395,7 +395,10 @@ can't read (dropping it left "fck" or "uck"), and it also checks the singular ("
 #### CR1.2 — Switched-off questions stay published (finding 2)
 
 **Model / effort:** Sonnet 5.5 / medium: one script filter and its test; no data change.
-**Gate:** awaiting Andrew's OK. Never run `--write` against the real `data/` files or `crowd-sourced:import` (the
+**Done 2026-12-20** (Sonnet 5.5, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.2_HANDOFF.md); Andrew: "Execute
+CR1.2"). As below, plus the matching line of the D131 contract test and the owner plan's "Rounds dealt" rule.
+
+Never run `--write` against the real `data/` files or `crowd-sourced:import` (the
 script's own rule: Andrew's call).
 
 1. **Failing test first:** change the D131 test in `tests/scripts.crowd-sourced-boards.test.ts` ("leaves a switched-off

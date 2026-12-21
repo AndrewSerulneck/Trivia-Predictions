@@ -328,7 +328,7 @@ describe("the script", () => {
     expect(readFileSync(file("starter-questions.csv"))).toEqual(before);
   }, 60_000);
 
-  it("leaves a switched-off question (ask = no) out of the game, and puts it back when it's on again (D131)", () => {
+  it("keeps a switched-off question's board published, so the game can bring it back (D131)", () => {
     const dir = folder();
     const csv = path.join(dir, "starter-questions.csv");
     const [header, ...lines] = parseCsv(readFileSync(csv, "utf8"));
@@ -339,10 +339,7 @@ describe("the script", () => {
     run(dir, "--write");
     expect(ids()).toEqual(["cs-901", "cs-902"]);
     withAsk({ "cs-902": "no" });
-    expect(run(dir, "--write")).toContain("switched off: cs-902");
-    expect(ids()).toEqual(["cs-901"]);
-    withAsk({});
-    run(dir, "--write");
+    expect(run(dir, "--write")).toContain("off in the survey (the game skips it): cs-902");
     expect(ids()).toEqual(["cs-901", "cs-902"]);
   }, 60_000);
 

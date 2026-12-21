@@ -1310,8 +1310,8 @@ strangers, presence, display and cost.
 - **No cron, no polling worker, no timer** on the server. Phones ask to advance. The one exception is the erasing of typed
   text (D68), which rides on `signup-sweep`; it never runs a game, and it is not behind the switch.
 - **Rounds dealt:** a game or night deals only from the view `crowd_sourced_playable_boards` (active, and its survey
-  question not switched off), and the admin's "in the game" reads the same view; the build leaves `ask = no` rows out
-  (D131, `tests/crowd-sourced-off-questions-contract.test.ts`).
+  question not switched off), and the admin's "in the game" reads the same view; the build and import keep a
+  switched-off question's board, so switching it on restores the round (D131, `tests/crowd-sourced-off-questions-contract.test.ts`).
 - **Every rule number** lives in `rules.ts`, every points number in `points.ts` (and, pinned equal, in the migration).
 - **Originality:** §4, everywhere the game appears (`tests/crowd-sourced-originality-contract.test.ts`). Agents never
   write survey answers (D9); the practice question is never a real one (D52).

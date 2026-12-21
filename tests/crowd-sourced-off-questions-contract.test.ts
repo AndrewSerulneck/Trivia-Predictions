@@ -52,8 +52,9 @@ describe("switched-off survey questions stay out of games (D131)", () => {
     expect(admin).not.toMatch(/\.from\("crowd_sourced_boards"\)/);
   });
 
-  it("the build leaves ask = no rows out", () => {
+  // A board left out of boards.json is set inactive by the import, so switching its question on wouldn't restore it.
+  it("the build publishes every row's board, switched off or not", () => {
     const script = readFileSync("scripts/crowd-sourced-build-boards.cjs", "utf8");
-    expect(script).toMatch(/buildBoards\(playable/);
+    expect(script).toMatch(/buildBoards\(sheet\.rows, groupings\)/);
   });
 });
