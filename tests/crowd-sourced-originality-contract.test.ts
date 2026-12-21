@@ -28,6 +28,8 @@ const OURS = [
   "supabase/migrations/20261211164943_crowd_survey_questions_list.sql",
 ];
 // Our game's code and copy only. Survey questions and topics may use any words (D125).
+/** Andrew asked for this sentence on the fourth tutorial card, with this word (D126, 2026-12-20). Nowhere else. */
+const ALLOWED = { file: "lib/crowdSourced/howToPlay.ts", line: "a chance to steal that round’s points" };
 const BANNED: readonly RegExp[] = [
   /\bfeud\b/i, /survey says/i, /fast money/i, /face.?off/i, /\bstrikes?\b/i, /good answer/i,
   /(number one|no\. ?1|#1) answer/i, /last call/i, /\bbuzzer/i,
@@ -38,7 +40,11 @@ describe("Crowd Sourced is our own game", () => {
 
   it("uses none of another show's words", () => {
     expect(ours.length).toBeGreaterThan(5);
-    for (const file of ours) for (const banned of BANNED) expect(readFileSync(file, "utf8"), file).not.toMatch(banned);
+    for (const file of ours) {
+      const text = readFileSync(file, "utf8");
+      const checked = file === ALLOWED.file ? text.replace(ALLOWED.line, "") : text;
+      for (const banned of BANNED) expect(checked, file).not.toMatch(banned);
+    }
   });
 
   it("calls the last chance Steal, never Swing (D128), and says who plays first after the Tip-Off (D134)", () => {

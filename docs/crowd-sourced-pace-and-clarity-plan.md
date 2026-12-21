@@ -1,9 +1,9 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-21): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
-CR1.1, CR1.2, CR1.3 and CR1.4 done. Next: Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.4_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
-`20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
+**Status (2026-12-21): all phases and CR1.1–CR1.4 done. Ship: `main` merged in (its tutorial and lobby work won the
+overlaps, on Andrew's answers), pushed, one PR. Left: the rehearsal game on a phone and a TV (Andrew).**
+[Ship handoff](crowd-sourced-pace-and-clarity-plan_SHIP_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+`20261221031020` are applied to production.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).
@@ -500,7 +500,7 @@ changes with the number right after [Name]** (no "get/gets", "keep/keeps", "play
 | Round reveal after a steal | Phone | +70 Walk-Ins · “Keys” won the Steal | Your team stole 70 points / The other team stole 70 points · “Keys” |
 | Round reveal, not stolen | Phone | +48 Regulars | Your team keeps 48 points / The other team keeps 48 points |
 | Round reveal | TV | (banner from the result) | [Name] stole 70 points / 48 points stay with [Name] |
-| Tutorial card 5, heading | Player | Then it’s the Steal | Then they can steal |
+| Tutorial card 5, heading (superseded: Andrew's five cards, owner plan D126, kept at the Ship merge) | Player | Then it’s the Steal | Then they can steal |
 | Tutorial card 5, text | Player | The other team gets one guess at everything your team found. | One right answer steals all your team’s points for their team. |
 | Tutorial card 5, picture | Player | 53 points up for grabs · They take it all · You keep it | 53 points to steal · They steal the points · You keep the points |
 | First-time hint | Player | One right answer takes the whole pot. | One right answer steals all the points. |

@@ -53,7 +53,7 @@ const FAQ_ITEMS: FaqItem[] = [
         ? [
             {
               title: "Crowd Sourced",
-              description: `Two teams of up to ${CROWD_SOURCED_RULES.teamMax} guess what most people said when we asked. Start a game or join one with its code, any time.`,
+              description: `Two teams of up to ${CROWD_SOURCED_RULES.teamMax} guess what most people said when we asked. Start a game or join an open one, any time.`,
             },
           ]
         : []),

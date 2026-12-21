@@ -2,6 +2,11 @@
 
 **Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135). Phase 1 done: a switched-off survey question is never a game round (D131; migration `20261220223430` applied to production, 36 of 44 rounds now play); [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md). Next: Phase 2.**
 
+**Status (2026-12-20, earlier): typed join codes removed (D127).** The start screen is "Start a game" and the open games here; a lobby
+shows only its QR, on phones and on the TV. Removed `CodeScreen.tsx` and `scanLobbyQr`; `LobbyCode.tsx` is now `LobbyQr.tsx`.
+No server, database or app-shell change: the code still rides inside the QR's link. Checked at 289 and 390 px with mocked routes
+(branch `fix/crowd-sourced-qr-only`).
+
 **Status (2026-12-13): survey "no counts" planned (S7.1–S7.3, D116–D118; §13 "S7"); S7.1 and S7.2 built, not pushed.** Andrew doesn't want `/ask` to
 tell anyone how many people gave the same answer ("You're the first to say that", "You and 18 in 100 said that"). After
 an answer the whole crowd cheers once and the next question pops in with sparks; nothing else. Branch
@@ -101,8 +106,8 @@ of the TV on it.
 
 ## 1. Summary for Andrew
 
-Crowd Sourced is a new game for two teams of 1–5 people at the same bar. Someone opens a lobby, friends join by code
-or QR and pick a team. Both teams then try to guess the most popular answers to survey questions. It runs on phones,
+Crowd Sourced is a new game for two teams of 1–5 people at the same bar. Someone opens a lobby, friends join from
+the list or by QR and pick a team. Both teams then try to guess the most popular answers to survey questions. It runs on phones,
 with no host and no schedule.
 
 - **It's original.** The general idea (two teams guess popular answers) is open to anyone. The name, look, wording,
@@ -251,8 +256,8 @@ with real people (Phase 12).
 | D123 | The TV asks every 2 s during a game and every 4 s at halftime, on a result and on a night; the clock counts down on the TV from the game's deadline. No "We're live" takeover for Crowd Sourced (it names Live Trivia and Category Blitz only) | Phase 15 |
 | D124 | A game night on the TV is its teams, players and totals (waiting, each round, between rounds, the winners), never one table's game. A night called off, or that nobody came to, isn't shown. Only with the prize switch (D76) | Phase 15 |
 | D125 | Survey questions and topics may use any words. The word check ("Question uses another show's words") is gone from the admin and the sheet: it was too broad and blocked ordinary questions. The §4 words still may not appear in our game's own code and copy | Andrew, 2026-12-19 |
-| D126 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button (`LobbyQr.tsx`; the code beside it went in D127); the old automatic QR for a host alone in a lobby read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 |
-| D127 | No join code on any screen: "Have a code?" and the code entry screen are gone, and neither the phone lobby nor the TV lobby shows the code. Friends tap the game in "Open games here" or scan its QR, which still carries the code in its link (`lobbyJoinUrl`). The app's scanner moved to a "Scan QR code" row on the start screen (`ScanLobbyRow.tsx`). The phone lobby is now one "QR for friends" button (`LobbyQr.tsx`, was `LobbyCode.tsx`). Codes still exist on the server | Andrew, 2026-12-20: "There's never a reason to use it" |
+| D126 | **The tutorial is five cards in Andrew's own words** (pinned word for word by a test), replacing Phase 9's six: the Tip-Off card is gone (the game's own Tip-Off screen explains it; "How to play" shows these same five cards). The practice question is "Name a pizza topping." (replaces D52's karaoke one). Cards 2–5 have new pictures that play on a loop: typing or tapping a teammate's idea; three wrong guesses putting out three lights; the round's points crossing to the other team; each team's best answer doubled. He asked for the word "steal" on card 4: the one exception to §4, allowed by the contract test for that sentence only | Andrew, 2026-12-20 |
+| D127 | No typed codes. "Have a code?" and its screen are gone, and no phone or TV shows a game's letters: the open games here are listed, and friends scan the QR ("Scan to join"). The code still lives inside the QR's link (`?code=`). The app's scanner for a lobby QR went with the screen; the phone's camera reads it | Andrew, 2026-12-20: "Why would someone have a code?" |
 | D128 | **"Steal" replaces "the Swing"** on every screen, tutorial card, TV and store text. "steal" leaves the §4 banned list; every other banned word stays. Internal ids (`swing`, `swing_result`, `swingResult`) keep their names, as Group Games did. Andrew chose this knowing it moves the game closer to the show; counsel may want to look before public launch | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
 | D129 | **Every answer clock is 60 s:** `tipOff`, `turn`, `swing`, `closing` | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
 | D130 | **Reveals stay up longer:** `boardReveal` 20 s, `closingReveal` 15 s | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md)) |
@@ -271,6 +276,7 @@ with real people (Phase 12).
 | D143 | **A phone never names a team in the game's lines:** it says "your team" and "the other team". The TV, seen by both teams, uses each team's name | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces the fixed list of team names (§5 Setup, D74). Internal ids stay | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D145 | **Team naming rules:** the box opens filled with today's name; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list and the username blocklist (no AI call); not the other team's name; only the player who named it can change it, until the start; it stays if they leave; a Rematch box opens filled with the last name; erased with the game's other typed text a day after it ends (D30). A team never named passes the box to its next player if its first one goes | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
+| D146 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button; the QR shows only when tapped, with "Hide QR" (`LobbyQr.tsx`). The old QR that opened by itself for a player alone in a new lobby, under "Scan to join", read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 (numbered D136 on `main` and D126 on the pace branch; renumbered at the Ship merge, 2026-12-21): "a user would never scan their own phone to join a game they are already playing" |
 
 ## 3. Phases
 
@@ -797,7 +803,7 @@ against agreement.
 ### Phase 6 — Lobby and teams (done 2026-11-30)
 As built: D31, D32 and the Phase 6 handoff.
 1. `/crowd-sourced` inside `GameLandingExperience` (moved to Phase 9, D31). First screen: **Start a game** and the open lobbies at this bar.
-2. Lobby: join code and QR (through `lib/joinQr.ts` patterns; the permanent join QR itself doesn't change), two team
+2. Lobby: join code (no longer shown, D127) and QR (through `lib/joinQr.ts` patterns; the permanent join QR itself doesn't change), two team
    columns, **tap a side to pick or switch teams**, ready state, Start (host; passes to the next player if the host
    leaves). Uneven teams are allowed with one tap to confirm. Native app scans through `lib/nativeQrScan.ts`.
 3. Cards animate between seats; a full team pulses once. Reduce Motion: fades.
@@ -840,6 +846,7 @@ As built: D48, D49 and the Phase 8 handoff. Not measured on a real Android phone
    moment. Record a full-game screen capture for Andrew.
 
 ### Phase 9 — Tutorial and rules (done 2026-11-30)
+**The cards below were replaced on 2026-12-20: see D126.**
 As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still to do (§10).
 0. Add the `crowd-sourced` game key and its card, put the page inside `GameLandingExperience` in place of
    `CrowdSourced.tsx`'s shell (D31), and give the lobby its "How to play" button.
@@ -859,7 +866,7 @@ As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still t
    The practice question is marked as practice and is never a real board.
 2. The cards replace the earlier idea of a separate practice round. Skippable, then remembered (D50, D51). Step 1 must
    never wait on the network.
-3. Rules sheet behind "How to play" at any time, including mid-game. Since 2026-12-20 (Andrew) it shows the six
+3. Rules sheet behind "How to play" at any time, including mid-game. Since 2026-12-20 (Andrew) it shows the five
    cards' headings and words, nothing more (`CROWD_SOURCED_RULES_SHEET` is built from `CROWD_SOURCED_CARDS`). First-time hints: one line, once, on Tip-Off,
    Swing and Closing Time.
 4. **Tests:** numbers match `rules.ts`, layout at 350 px and 289 px, originality contract. Ask one person who has never

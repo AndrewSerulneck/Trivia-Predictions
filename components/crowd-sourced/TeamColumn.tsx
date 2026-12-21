@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { motion, useAnimate, useReducedMotion } from "framer-motion";
 import { Pencil } from "lucide-react";
+import { Person } from "@/components/crowd-sourced/Person";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import type { LobbySeat, LobbySide } from "@/lib/crowdSourced/lobby";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -29,10 +30,7 @@ const Seat = ({ seat, team, still }: { seat: LobbySeat; team: TeamId; still: boo
       animate={{ opacity: seat.away ? 0.45 : 1 }}
       className={`flex min-h-[34px] w-full items-center gap-2 rounded-xl px-2 min-[380px]:min-h-[48px] ${seat.mine ? THEME.mySeat : ""}`}
     >
-      <svg aria-hidden="true" viewBox="0 0 20 28" className={`h-7 w-5 shrink-0 ${figure}`}>
-        <circle cx="10" cy="7" r="6" />
-        <path d="M1 28v-6c0-5 4-8 9-8s9 3 9 8v6z" />
-      </svg>
+      <Person className={`h-7 w-5 ${figure}`} />
       <span className={`min-w-0 truncate text-[14px] font-extrabold min-[380px]:text-[18px] ${seat.taken ? "" : "text-slate-400"}`}>
         {/* A taken seat whose name this phone hasn't been told is just the figure. */}
         {seat.mine ? "You" : seat.taken ? seat.name : "Open"}

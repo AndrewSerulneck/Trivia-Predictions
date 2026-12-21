@@ -7,11 +7,11 @@ import { JOIN_QR_LEVEL, JOIN_QR_MARGIN } from "@/lib/joinQr";
 import { getVenueId } from "@/lib/storage";
 import { GAME_THEME } from "@/lib/themeTokens";
 
-const THEME = GAME_THEME.crowdSourced;
+const BUTTON = `tp-player-hit-target tp-player-pressable shrink-0 px-4 text-[15px] !font-extrabold ${GAME_THEME.crowdSourced.secondary}`;
 
 /**
- * A QR for friends to scan, shown only when asked: a QR on your own phone reads as one for you to scan (D126). No code
- * on screen: friends tap the game in "Open games here" or scan (D127).
+ * How friends get in, besides the open games list: a QR for them to scan, shown only when asked. Never unasked: a QR
+ * on your own phone reads as one for you to scan (D146). The code inside it is never shown (D127).
  */
 export const LobbyQr = ({ code }: { code: string }) => {
   const [open, setOpen] = useState(false);
@@ -21,20 +21,12 @@ export const LobbyQr = ({ code }: { code: string }) => {
       <div className="overflow-hidden rounded-2xl bg-white">
         <QRCodeSVG value={lobbyJoinUrl(code, getVenueId())} size={150} level={JOIN_QR_LEVEL} marginSize={JOIN_QR_MARGIN} title="QR code to join" />
       </div>
-      <button
-        type="button"
-        onClick={() => setOpen(false)}
-        className={`tp-player-hit-target tp-player-pressable min-h-[44px] px-4 text-[15px] !font-extrabold ${THEME.secondary}`}
-      >
+      <button type="button" onClick={() => setOpen(false)} className={`${BUTTON} min-h-[44px]`}>
         Hide QR
       </button>
     </div>
   ) : (
-    <button
-      type="button"
-      onClick={() => setOpen(true)}
-      className={`tp-player-hit-target tp-player-pressable min-h-[48px] w-full shrink-0 px-4 text-[15px] !font-extrabold ${THEME.secondary}`}
-    >
+    <button type="button" onClick={() => setOpen(true)} className={`${BUTTON} min-h-[48px] w-full`}>
       QR for friends
     </button>
   );

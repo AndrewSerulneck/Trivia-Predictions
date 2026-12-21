@@ -165,7 +165,6 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
           offer={offer}
           onStart={() => go({ name: "pick", code: null })}
           onOpen={openGame}
-          onScanned={openGame}
         />
       );
     }

@@ -793,6 +793,9 @@ jobs to a shape that exists. Everything else was always mechanical.
   (`hidden.is.null,hidden.eq.false`). Already-joined players, direct URLs, the
   owner dashboard and the TV screen are all unaffected. Do not harden this into a
   real access gate without a separate, explicit decision.
+- **A direct link adds the bar back for someone who is there (2026-12-20).** `/?v=<hidden bar>` lists that one bar
+  in the join flow, in range or God Mode only (`withLinkedVenue`, `lib/joinVenueList.ts`), so a lapsed bar's printed
+  QR still works on site.
 - **`lib/venueVisibility.ts` is the single home** of `shouldRevealVenue` /
   `shouldRehideVenue` / `shouldRestoreVenue` — one truth table, all three built on
   `classifyBillingRow()` from `lib/billing.ts` and on `lib/venueClaim.ts`'s

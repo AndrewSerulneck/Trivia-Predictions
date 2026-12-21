@@ -192,7 +192,7 @@ describe("getting in", () => {
     expect(button("bigmike starts the game").disabled).toBe(true);
   });
 
-  it("starts a new game on the side tapped; the QR is for friends and waits for a tap, and no code is shown", async () => {
+  it("starts a new game on the side tapped; its QR is for friends, waits for a tap, and never shows the code", async () => {
     const { api } = server(null);
     await show(api);
     await tap("Start a game");
@@ -200,13 +200,12 @@ describe("getting in", () => {
     await tap(/^Regulars:/);
     expect(api.create).toHaveBeenCalledWith("regulars");
     expect(heading()).toBe("1 on 0");
-    expect(screen.queryByText("KRVT")).toBeNull();
-    // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan.
+    // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan (D146).
     expect(screen.queryByTitle("QR code to join")).toBeNull();
     await tap("QR for friends");
     expect(screen.getByTitle("QR code to join")).toBeTruthy();
-    await tap("Hide QR");
-    expect(screen.queryByTitle("QR code to join")).toBeNull();
+    expect(document.body.textContent).not.toContain("Scan to join");
+    expect(document.body.innerHTML).not.toMatch(/KRVT|K R V T/);
     expect(button("Both teams need a player").disabled).toBe(true);
   });
 
@@ -230,11 +229,14 @@ describe("getting in", () => {
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
-  it("has no way to type a code: friends tap the open game or scan (D127); the scanner is the app's only", async () => {
+  it("never asks for a code: games here are listed, and friends scan (D127)", async () => {
     const { api } = server(null);
+    api.lobbies.mockResolvedValueOnce(ok<LobbiesPayload>({ ok: true, lobbies: [], mine: null, serverNowMs: NOW }));
     await show(api);
-    expect(screen.queryByText(/Have a code/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Scan QR code" })).toBeNull();
+    expect(button("Start a game")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/code/i);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("names who is on each side before a side is picked, read again the moment a game is opened (D133)", async () => {
@@ -262,7 +264,17 @@ describe("getting in", () => {
     expect(api.join).not.toHaveBeenCalled();
   });
 
-  it("says so when a scanned game is gone", async () => {
+  it("the QR can be shown and hidden once a friend is in", async () => {
+    const { api } = server(lobbyOf(["s2", "regulars"], ["me", "walk_ins"]), true);
+    await show(api);
+    expect(screen.queryByTitle("QR code to join")).toBeNull();
+    await tap("QR for friends");
+    expect(screen.getByTitle("QR code to join")).toBeTruthy();
+    await tap("Hide QR");
+    expect(screen.queryByTitle("QR code to join")).toBeNull();
+  });
+
+  it("says so when a link's game isn't there", async () => {
     const { api } = server(null);
     api.join.mockResolvedValueOnce(refuse("no_game") as never);
     await show(api, "bbbb");

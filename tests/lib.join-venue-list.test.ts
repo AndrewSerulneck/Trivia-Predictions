@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   commitJoinVenueList,
   decideScannedVenue,
@@ -7,6 +7,7 @@ import {
   INITIAL_JOIN_VENUE_LIST,
   scannedVenueMessage,
   visibleJoinVenueList,
+  withLinkedVenue,
   type JoinVenueListState,
 } from "@/lib/joinVenueList";
 import type { Venue } from "@/types";
@@ -70,6 +71,38 @@ describe("filterVenuesInRange", () => {
 
   it("returns nothing when no venue is in range", () => {
     expect(filterVenuesInRange([ACROSS_TOWN, OTHER_STATE], HERE)).toEqual([]);
+  });
+});
+
+// A hidden bar (a rehearsal bar) is not in the public list; the link that names it adds it back.
+describe("withLinkedVenue", () => {
+  const HIDDEN_NEARBY = venue("hidden-nearby", 40.6807, -73.9753);
+
+  it("adds a linked bar the public list leaves out, for someone who is there", async () => {
+    const venues = await withLinkedVenue(ALL_VENUES, "hidden-nearby", async () => HIDDEN_NEARBY);
+    expect(filterVenuesInRange(venues, HERE).map((item) => item.id).sort()).toEqual(["hidden-nearby", "nearby"]);
+  });
+
+  it("never shows a linked bar to someone who isn't there", async () => {
+    const hiddenFar = venue("hidden-far", 39.9526, -75.1652);
+    const venues = await withLinkedVenue(ALL_VENUES, "hidden-far", async () => hiddenFar);
+    expect(filterVenuesInRange(venues, HERE).map((item) => item.id)).toEqual(["nearby"]);
+  });
+
+  it("changes nothing, and reads nothing, with no link or a bar already listed", async () => {
+    const load = vi.fn(async () => HIDDEN_NEARBY);
+    expect(await withLinkedVenue(ALL_VENUES, "", load)).toBe(ALL_VENUES);
+    expect(await withLinkedVenue(ALL_VENUES, "nearby", load)).toBe(ALL_VENUES);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("keeps the public list when the linked bar can't be found", async () => {
+    expect(await withLinkedVenue(ALL_VENUES, "missing", async () => null)).toBe(ALL_VENUES);
+  });
+
+  it("leaves hidden bars nobody linked to out", async () => {
+    const venues = await withLinkedVenue(ALL_VENUES, "nearby", async () => HIDDEN_NEARBY);
+    expect(venues.map((item) => item.id)).not.toContain("hidden-nearby");
   });
 });
 

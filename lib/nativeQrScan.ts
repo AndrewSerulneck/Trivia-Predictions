@@ -9,13 +9,8 @@
 //  2. `scanQr()` opens the phone's scanner through @capacitor/barcode-scanner and returns one outcome.
 //     The camera permission prompt happens inside the plugin, only when this is called (a tap).
 //
-// A Crowd Sourced lobby has its own QR (`/crowd-sourced?code=`): `scanLobbyQr` gives back only a valid join code.
-//
 // The scanned text is never logged, stored or sent anywhere.
 
-import { cleanVenueId } from "@/lib/crowdSourced/joinReturn";
-import { cleanCode } from "@/lib/crowdSourced/live";
-import { CROWD_SOURCED_PATH } from "@/lib/crowdSourced/lobby";
 import { callNative, hasNativeCapability } from "@/lib/nativeApp";
 
 /** Hosts a scanned link may point at. The permanent join QR is the first (lib/joinQr.ts). */
@@ -56,16 +51,6 @@ export const parseHightopQr = (scanned: string): HightopQrTarget | null => {
   return VENUE_ID_PATTERN.test(venue) ? { venueId: venue } : null;
 };
 
-/** A Crowd Sourced lobby's QR (`lobbyJoinUrl`, lib/crowdSourced/lobby.ts): its join code, and the bar a TV's QR names (CR1.1). */
-const parseLobbyQrTarget = (scanned: string): { code: string; venueId: string | null } | null => {
-  const link = hightopLink(scanned);
-  const code = link && link.path === CROWD_SOURCED_PATH ? cleanCode(link.url.searchParams.get("code") ?? "") : null;
-  return link && code ? { code, venueId: cleanVenueId(link.url.searchParams.get("v")) } : null;
-};
-
-/** The join code in a Crowd Sourced lobby's QR. */
-export const parseLobbyQr = (scanned: string): string | null => parseLobbyQrTarget(scanned)?.code ?? null;
-
 /** The in-app path for a valid scan. Built from the validated id only, never from the scanned text. */
 export const joinPathForScan = (target: HightopQrTarget): string =>
   target.venueId ? `/?v=${encodeURIComponent(target.venueId)}` : "/";
@@ -73,7 +58,6 @@ export const joinPathForScan = (target: HightopQrTarget): string =>
 type ScanStopped = { status: "invalid" } | { status: "canceled" } | { status: "denied" } | { status: "failed" } | { status: "unavailable" };
 
 export type QrScanOutcome = { status: "scanned"; target: HightopQrTarget } | ScanStopped;
-export type LobbyScanOutcome = { status: "scanned"; code: string; venueId: string | null } | ScanStopped;
 
 // @capacitor/barcode-scanner option values (its enums are numbers; we don't import the package into the website).
 const QR_CODE_HINT = 0;
@@ -121,11 +105,4 @@ export const scanQr = async (): Promise<QrScanOutcome> => {
   if (scan.status !== "read") return scan;
   const target = parseHightopQr(scan.text);
   return target ? { status: "scanned", target } : { status: "invalid" };
-};
-
-export const scanLobbyQr = async (): Promise<LobbyScanOutcome> => {
-  const scan = await openScanner();
-  if (scan.status !== "read") return scan;
-  const target = parseLobbyQrTarget(scan.text);
-  return target ? { status: "scanned", ...target } : { status: "invalid" };
 };
