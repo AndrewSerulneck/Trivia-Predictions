@@ -1,8 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4, 6, 7, CR1, CR1.1 and 8 done. **LIVE** (PR #109, squash `74f482f0`), without
-Snatchphrase. Next: Phase 5 (Snatchphrase card) as its own small PR once the rename is on `main`. Handoff:
-`docs/info-page-redesign-plan_PHASE_8_HANDOFF.md`.
+**Status (2026-12-21):** **All phases done.** Phases 1–4, 6, 7, CR1, CR1.1 and 8 LIVE (PR #109, squash `74f482f0`);
+Phase 5 (Snatchphrase card + picture) ships in its own PR after the rename went live (#110). Handoff:
+`docs/info-page-redesign-plan_PHASE_5_HANDOFF.md`. No phases remain.
 
 ## Summary for Andrew
 
@@ -106,7 +106,7 @@ Written to be clear to someone with no context (D11).
 | 2 | New pictures: Crowd Sourced (current game), Prizes, Share to social | Sonnet 5.5 / high | Mocked Playwright captures are fiddly but touch no data; high effort to get real-looking states |
 | 3 | Page frame: server page + small client parts, top bar, hero, section order, intro, How It Works, Fire TV band, no `<style>` block | Opus 5.5 / high | Restructures a 926-line page into several files; contract tests and SEO depend on it |
 | 4 | Games: switch, cards, detail view, deep links, Crowd Sourced switch | Opus 5.5 / high | New shared component with dialog accessibility, two layouts and flag-gated content |
-| 5 | Snatchphrase card + picture (waits for the rename on `main`) | Sonnet 5.5 / medium | One card entry, one capture, following Phase 4's pattern |
+| 5 | Snatchphrase card + picture (waits for the rename on `main`). **Done 2026-12-21** | Sonnet 5.5 / medium | One card entry, one capture, following Phase 4's pattern |
 | 6 | Partner tools, features icons, pricing, FAQ, For players, contact, footer | Sonnet 5.5 / medium | Well-specified layout work on existing pieces |
 | 7 | Look-and-feel pass: every width, keyboard, reduced motion, Lighthouse, text floor; screenshots for Andrew | Sonnet 5.5 / medium | Checking and small fixes |
 | CR1 | Code review of Phases 3–7 (done 2026-12-21; findings below) | Opus 5.5 / high | Review of a whole-page rewrite |
