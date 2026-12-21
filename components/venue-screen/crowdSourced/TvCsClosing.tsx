@@ -80,7 +80,7 @@ export const TvCsClosingAsk = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGam
                 </ul>
               ))}
             </div>
-            <div className="absolute flex justify-center" style={{ left: 0, right: 0, top: 870 }}>
+            <div className="absolute flex justify-center" style={{ left: 0, right: 0, top: 830 }}>
               {shot.checking ? (
                 <motion.p
                   initial={{ opacity: 0 }}

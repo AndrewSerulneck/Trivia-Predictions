@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { TvCsClockRing } from "@/components/venue-screen/crowdSourced/TvCsClockRing";
 import { TvCsOdometer } from "@/components/venue-screen/crowdSourced/TvCsOdometer";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { CROWD_SOURCED_TV_COLORS as C } from "@/lib/venueScreenBrand";
@@ -21,13 +20,12 @@ const Lamp = ({ out, animate }: { out: boolean; animate: boolean }) => (
   </motion.svg>
 );
 
-/** The pot, the three miss lights and the clock. */
+/** The pot and the three miss lights. The clock is the ring over the stage. */
 export const TvCsBottom = ({
-  pot, misses, clock, animate,
+  pot, misses, animate,
 }: {
   pot: number;
   misses: number;
-  clock: { left: number; total: number } | null;
   animate: boolean;
 }) => {
   return (
@@ -41,7 +39,6 @@ export const TvCsBottom = ({
           <Lamp key={i} out={i < misses} animate={animate} />
         ))}
       </div>
-      <TvCsClockRing clock={clock} />
     </div>
   );
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ClockRing } from "@/components/crowd-sourced/ClockRing";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { SoundToggle } from "@/components/crowd-sourced/fx/SoundToggle";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
@@ -8,7 +9,7 @@ import type { CrowdStageEngine } from "@/components/crowd-sourced/fx/stage";
 import { ScoreBar } from "@/components/crowd-sourced/ScoreBar";
 import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
-import { leaning, lightsOn, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
+import { clockSeconds, leaning, lightsOn, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -54,7 +55,7 @@ export const GameFrame = ({
         <header className="flex shrink-0 items-center gap-1">
           <ExitBackButton onExit={onBack} className="-ml-2" />
           {words ? (
-            <ScoreBar game={game} offsetMs={offsetMs} />
+            <ScoreBar game={game} />
           ) : (
             <div className="-mr-2 ml-auto flex">
               <HowToPlayButton icon onClick={rules.show} />
@@ -74,6 +75,11 @@ export const GameFrame = ({
               </>
             )}
             <h1 className="text-pretty text-[18px] font-black leading-[1.16] min-[380px]:text-[24px]">{words.question}</h1>
+          </div>
+        ) : null}
+        {words && showsClock(view) && view.deadlineAt !== null ? (
+          <div className="flex shrink-0 justify-center">
+            <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} small={compact} />
           </div>
         ) : null}
         {compact ? null : (

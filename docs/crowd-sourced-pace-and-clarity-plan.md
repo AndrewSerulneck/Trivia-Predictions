@@ -1,13 +1,13 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 2b done locally** (nights play to the end, D138–D142; no migration or data change; [Phase 2b
+**Status (2026-12-20): Phase 4 done locally** (big clock built, Phone A + TV A; not browser-checked; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_4_HANDOFF.md))**; Phase 2b done locally** (nights play to the end, D138–D142; no migration or data change; [Phase 2b
 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2b_HANDOFF.md))**; Phase 3 done** (Andrew picked Phone A and TV A,
 D136–D137; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_3_HANDOFF.md))**; Phase 2 done locally**
 ([handoff](crowd-sourced-pace-and-clarity-plan_PHASE_2_HANDOFF.md))**; Phase 1 done** (migration `20261220223430` applied to
 production; [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md)). All committed locally on
 `feat/crowd-sourced-pace-clarity` (from `fix/crowd-survey-word-check`, which holds the unpushed D125–D127 lobby work), not
 pushed. **Phase 6 done** on side branch `feat/crowd-sourced-pace-clarity-p6` (commit 457249d6; migration `20261220224803`
-applied to production): cherry-pick it onto this branch before CR1. Next: Phase 4 (build the chosen clock); 5a can also run now.
+applied to production): cherry-pick it onto this branch before CR1. Next: Phase 5a (wording table); a browser check of Phase 4 is owed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
 (originality) before any phase. TV code also follows [crowd-sourced-tv-display-plan.md](crowd-sourced-tv-display-plan.md).

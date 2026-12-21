@@ -1,8 +1,7 @@
-import { Countdown } from "@/components/crowd-sourced/Countdown";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
 import type { TeamId } from "@/lib/crowdSourced/types";
-import { showsClock, teamsUp, type GameNow } from "@/lib/crowdSourced/words";
+import { teamsUp, type GameNow } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -28,17 +27,14 @@ const Side = ({ team, score, up, mine, later }: { team: TeamId; score: number; u
   );
 };
 
-/** Both scores, whose team this player is on, whose turn it is, and the clock. */
-export const ScoreBar = ({ game, offsetMs }: { game: GameNow; offsetMs: number }) => {
+/** Both scores, whose team this player is on, and whose turn it is. The clock is the ring under the question. */
+export const ScoreBar = ({ game }: { game: GameNow }) => {
   const { view, me } = game;
   const up = teamsUp(view);
   const side = (team: TeamId) => <Side team={team} score={view.scores[team]} up={up.includes(team)} mine={me?.team === team} later={view.phase === "tip_off_reveal"} />;
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-center gap-1">
+    <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-6">
       {side("regulars")}
-      <span className={`text-center text-[24px] font-black ${THEME.clock}`}>
-        {showsClock(view) && view.deadlineAt !== null ? <Countdown deadlineAt={view.deadlineAt} offsetMs={offsetMs} /> : null}
-      </span>
       {side("walk_ins")}
     </div>
   );

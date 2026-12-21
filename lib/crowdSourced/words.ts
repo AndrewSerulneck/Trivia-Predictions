@@ -374,6 +374,12 @@ const scoreLine = (view: PublicView): string => TEAM_IDS.map((team) => `${teamNa
 /** The clock is shown only while somebody is answering. */
 export const showsClock = (view: PublicView): boolean => isOpenPhase(view.phase) && view.deadlineAt !== null;
 
+/** How long the clock on screen started from, so a ring can show how much of it is left. */
+export const clockSeconds = (view: PublicView): number => {
+  const ms = view.phase === "tip_off" ? RULES.ms.tipOff : view.phase === "swing" ? RULES.ms.swing : view.phase === "closing" ? RULES.ms.closing : RULES.ms.turn;
+  return ms / 1000;
+};
+
 const PLAY_MESSAGES: Record<string, string> = {
   blocked: "Keep it clean.",
   too_late: "Too late.",

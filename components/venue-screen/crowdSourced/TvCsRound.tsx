@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { TvCsBottom } from "@/components/venue-screen/crowdSourced/TvCsBottom";
+import { CLOCK_SIZE, TvCsClockRing } from "@/components/venue-screen/crowdSourced/TvCsClockRing";
 import { TvCsDugout } from "@/components/venue-screen/crowdSourced/TvCsDugout";
 import { TvCsFlights } from "@/components/venue-screen/crowdSourced/TvCsFlights";
 import { TvCsStage } from "@/components/venue-screen/crowdSourced/TvCsStage";
@@ -12,17 +13,15 @@ import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
-import { showsClock } from "@/lib/crowdSourced/words";
+import { clockSeconds, showsClock } from "@/lib/crowdSourced/words";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
 import { tvPlay, tvSecondsLeft, tvShot, type TvShot } from "@/lib/venueScreenCrowdSourcedRound";
 
 /** A question this long takes the smaller type, so two lines stay clear of the dugouts. */
 const LONG_QUESTION = 58;
 
-const clockSeconds = (view: PublicView): number => {
-  const ms = view.phase === "tip_off" ? RULES.ms.tipOff : view.phase === "swing" ? RULES.ms.swing : RULES.ms.turn;
-  return ms / 1000;
-};
+/** The big clock: centred between the dugouts, low on the stage, under the found answers and over the crowd's feet. */
+const CLOCK_TOP = 690;
 
 const Header = ({ view, shot }: { view: PublicView; shot: TvShot }) => {
   const board = view.board;
@@ -88,7 +87,10 @@ export const TvCsRound = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGame; up
           />
         ))}
         <TvCsStage shot={shot} people={tv.people} tier={tier} pending={pending} />
-        <TvCsBottom pot={shot.pot} misses={shot.misses} clock={left === null ? null : { left, total: clockSeconds(view) }} animate={animate} />
+        <div className="absolute" style={{ left: 960 - CLOCK_SIZE / 2, top: CLOCK_TOP, zIndex: 3 }}>
+          <TvCsClockRing clock={left === null ? null : { left, total: clockSeconds(view) }} />
+        </div>
+        <TvCsBottom pot={shot.pot} misses={shot.misses} animate={animate} />
         <TvCsFlights shot={shot} nameOf={(id) => tv.people[id]?.name || "Player"} players={players} />
         {left !== null && left <= 5 && left > 0 ? (
           <div
