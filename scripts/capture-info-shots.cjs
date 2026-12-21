@@ -10,6 +10,11 @@
  *   cd <copy> && NEXT_PUBLIC_CROWD_SOURCED_ENABLED=true npx next build --webpack && npx next start -p 3102
  *   node scripts/capture-info-shots.cjs --url http://localhost:3102 --out <dir> [--only crowd-sourced,share-post]
  *
+ * Snatchphrase (`--only snatchphrase`) uses the game's demo room (made-up phrases, no server; components/snatchphrase/
+ * devTransport.ts), which exists only under `next dev`. For it, run the copy with
+ *   NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true npx next dev -p 3103
+ * instead of build + start (still a scratchpad copy with no .env*, never :3000).
+ *
  * Every /api/* call is answered with the made-up bar and data below, and every other origin is blocked.
  * Writes <dir>/<name>.webp. Copy the ones /info uses into public/info/ under a NEW name (served pictures are cached).
  */
@@ -107,6 +112,15 @@ const crowdSourced = async (page, out) => {
   await page.screenshot({ path: out });
 };
 
+/** The demo room's first made-up phrase, about half its letters showing (a letter every 4 s in the demo). */
+const snatchphrase = async (page, out) => {
+  await page.getByText("Thing", { exact: false }).first().waitFor({ timeout: 20000 });
+  // next dev draws its own badge in the corner; it isn't part of the game.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+  await settle(page, 26000);
+  await page.screenshot({ path: out });
+};
+
 const openPrizesTab = async (page) => {
   await page.getByRole("button", { name: /^Prizes/ }).first().click();
   await settle(page);
@@ -154,6 +168,7 @@ const sharePost = async (page, out) => {
 
 const SHOTS = [
   { name: "crowd-sourced", path: "/crowd-sourced", run: crowdSourced },
+  { name: "snatchphrase", path: "/snatchphrase?demo=1", run: snatchphrase },
   { name: "prize-list", path: `/venue/${VENUE_ID}`, run: prizeList },
   { name: "prize-wizard", path: "/owner/dashboard?sheet=prizes&step=definition", run: prizeWizard, owner: true },
   { name: "share-post", path: "/owner/dashboard?sheet=social", run: sharePost, owner: true },

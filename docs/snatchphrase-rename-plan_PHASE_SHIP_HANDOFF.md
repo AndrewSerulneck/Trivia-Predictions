@@ -21,8 +21,16 @@ from Vercel (Production and the `feat/catchphrase` Preview) — agents may not r
 
 **Verified locally:** `npx tsc --noEmit` clean; `npm run lint` clean; `npm run test` — all pass except the one D10
 failure fixed above (re-run of the affected files: 15/15).
-**Production checks** (plan Ship step 4) are done after merge and recorded in the next PR that touches this plan
-(the /info redesign Phase 5 PR).
+**Merged:** PR #110 (merge commit `7019ce5b`, CI green on `e68e704b`), Vercel production deploy succeeded.
+**Production checks (2026-12-21, read-only):**
+- `play.hightopchallenge.com/catchphrase` → 308 `/snatchphrase` (query kept); apex `/snatchphrase` → 308 `play.`.
+- `/snatchphrase` with no sign-in → 307 to the sign-in page (the normal cookie gate).
+- `POST /api/catchphrase/guess` with an empty body reaches the new handler ("venueId, puzzleId and guess are
+  required.", 400), same as `/api/snatchphrase/guess`: the rewrite works and nothing was written.
+- `snatchphrase:sync --dry-run` against production (env from the main checkout's `.env.local`): 690 valid, unchanged
+  690, would upsert 0 — the renamed `snatchphrase_bank` reads fine.
+- Not checked live in a browser (would need a signed-in player at a venue): venue-home tile, TV display, Prizes wizard,
+  Share to social. They are covered by the contract tests that passed in CI.
 
 **Next:** C1 (Opus 5.5 / medium) on or after 2026-12-23: drop the DB shims and old CHECK value, drop the flag
 fallback, shrink the tripwire allowlist (plan §C1). Then R (Haiku 5.5 / low) ~2027-01-22.

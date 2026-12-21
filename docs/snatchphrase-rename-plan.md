@@ -1,11 +1,10 @@
 # Rename Catchphrase → Snatchphrase (plan)
 
-**Status (2026-12-21):** Phases 1–3, CR1, CR1.1, CR1.2 done; **Ship in progress**: O1 cleared (Andrew: "merge to
-main", 2026-12-21); `NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true` added to Vercel Production and `.env.local`; `main` (the
-/info redesign, #109) merged in (conflicts in `CLAUDE.md` / `AGENTS.md`: both new rows kept; /info copy now takes the
-name from `SNATCHPHRASE_NAME`). One PR for code + docs. Phase 1 migration `20261221200551_snatchphrase_rename.sql` is
-live on production since ~15:35 EST. Handoff: `docs/snatchphrase-rename-plan_PHASE_SHIP_HANDOFF.md`. Next: C1 (cleanup,
-≥ 2026-12-23), then R (~2027-01-22).
+**Status (2026-12-21):** Phases 1–3, CR1, CR1.1, CR1.2 and **Ship done: LIVE** (PR #110, merge `7019ce5b`; O1
+cleared by Andrew's "merge to main"; `NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true` in Vercel Production and `.env.local`).
+Production checks passed (see `docs/snatchphrase-rename-plan_PHASE_SHIP_HANDOFF.md`). Phase 1 migration
+`20261221200551_snatchphrase_rename.sql` live since ~15:35 EST. Next: C1 (cleanup) on or after 2026-12-23, then R
+(~2027-01-22). Waiting on Andrew after C1: remove `NEXT_PUBLIC_CATCHPHRASE_ENABLED` from Vercel.
 
 ## Summary for Andrew
 

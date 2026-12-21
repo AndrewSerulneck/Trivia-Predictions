@@ -5,7 +5,7 @@ import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { gameHref } from "@/lib/domainSplit";
 import { signupEntryPath } from "@/lib/selfServeSignup";
-import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
+import { SNATCHPHRASE_NAME, isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 
 export interface Callout {
   /** Horizontal position of the target point, as a percentage of image width. */
@@ -140,8 +140,12 @@ const TRIVIA_SHOWCASES: readonly GameShowcase[] = [
   },
 ];
 
-/** Bar Trivia & Party Games. Read the switch per render, never at import (tests flip it). */
-export const barGames = (): GameShowcase[] => [...TRIVIA_SHOWCASES, ...(isCrowdSourcedEnabled() ? [CROWD_SOURCED_SHOWCASE] : [])];
+/** Bar Trivia & Party Games. Read the switches per render, never at import (tests flip them). */
+export const barGames = (): GameShowcase[] => [
+  ...TRIVIA_SHOWCASES,
+  ...(isSnatchphraseEnabled() ? [snatchphraseShowcase()] : []),
+  ...(isCrowdSourcedEnabled() ? [CROWD_SOURCED_SHOWCASE] : []),
+];
 
 export const SPORTS_SHOWCASES: readonly GameShowcase[] = [
   {
@@ -242,7 +246,7 @@ export const PRICING_POINTS = [
   "Custom promotions and sponsor opportunities available",
 ] as const;
 
-/** Footer Games list: the catalog's own games, so it follows the same switches. Snatchphrase joins it in Phase 5. */
+/** Footer Games list: the catalog's own games, so it follows the same switches. */
 export const footerGames = (): (readonly [string, string])[] =>
   [...barGames(), ...SPORTS_SHOWCASES].map((game) => [game.name, `#${gameSlug(game.name)}`] as const);
 
@@ -277,7 +281,7 @@ export const FAQ = [
   },
 ];
 
-// Approved 2026-12-21 (D9, D12). Rendered by Phase 5 (Snatchphrase) and Phase 6 (Partner Tools).
+// Approved 2026-12-21 (D9, D12). Rendered in the games catalog (Phase 5) and Partner Tools (Phase 6).
 export const SNATCHPHRASE_COPY = {
   name: SNATCHPHRASE_NAME,
   description:
@@ -288,6 +292,27 @@ export const SNATCHPHRASE_COPY = {
     { label: "One guess per puzzle", description: "Guess wrong and you sit out until the next puzzle." },
   ],
 } as const;
+
+/** The demo room's made-up phrase (scripts/capture-info-shots.cjs `--only snatchphrase`); dots follow the copy's order. */
+const SNATCHPHRASE_CALLOUT_SPOTS = [
+  { x: 81, y: 10 }, // beside the next-letter ring
+  { x: 86, y: 51 }, // beside the letter tiles
+  { x: 24, y: 95 }, // on Submit, clear of the word
+] as const;
+
+const snatchphraseShowcase = (): GameShowcase => ({
+  name: SNATCHPHRASE_COPY.name,
+  description: SNATCHPHRASE_COPY.description,
+  shots: [
+    {
+      src: "/info/snatchphrase.webp",
+      alt: `${SNATCHPHRASE_NAME} puzzle in progress`,
+      width: 750,
+      height: 1484,
+      callouts: SNATCHPHRASE_COPY.callouts.map((callout, i) => ({ ...SNATCHPHRASE_CALLOUT_SPOTS[i], ...callout })),
+    },
+  ],
+});
 
 export const PARTNER_TOOLS_COPY = {
   eyebrow: "Partner Tools",
