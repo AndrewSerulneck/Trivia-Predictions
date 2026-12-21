@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 done locally; Phase 4's browser check done (two TV clock
-faults fixed). Next: CR1 (whole-plan code review), then Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_8_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
+CR1 found three faults, now remedial phases CR1.1–CR1.3 (awaiting Andrew's OK). Next: CR1.1, CR1.2, CR1.3, then Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_CR1_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -86,12 +86,15 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | 8 | Team names in game nights: first member names the night team; night games show night names (D144) | Opus 5.5 / high | Night state shape change, Prize winners on the partner Results page, TV night view |
 | 6 | Names on each side before picking a team (D133) | Opus 5.5 / high | Migration that redefines a live security-definer function; reverses a privacy-shaped decision (D32) |
 | CR1 | Whole-plan code review | Opus 5.5 / high | Reviews a migration and shared engine timings |
+| CR1.1 | Team names: only letters the word lists can read (finding 1) | Sonnet 5.5 / medium | Two small pure functions and their tests, fully specified |
+| CR1.2 | Switched-off questions stay published (finding 2) | Sonnet 5.5 / medium | One script filter and its test; no data change |
+| CR1.3 | The TV remembers a game night on screen (finding 3) | Opus 5.5 / high | The TV state loop every screen shares, and D140's precedence |
 | Ship | One PR, CI, merge; rehearsal game on a phone and a TV | Sonnet 5.5 / medium | Mechanical, with one real-device check |
 
 Order: 1 → 2 → 2b; 3 (done) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
 Team names: cherry-pick Phase 6 first (7a redefines the same `crowd_sourced_lobbies`) → 7a → 7b → 8. 5b's TV lines read
 team names through 7a's one helper, so do 7a before the rest of 5b, or have 5b use `teamName` and let 7b switch it.
-CR1 reviews everything through Phase 8.
+CR1 reviews everything through Phase 8; its fixes CR1.1–CR1.3 come before Ship.
 All on one branch, one PR at
 Ship (CLAUDE.md "Batch pushes"). Phase 1's migration is applied to production in Phase 1 (CLAUDE.md "Database changes");
 it works with the live code because function signatures don't change.
@@ -350,6 +353,83 @@ Steps:
 `/code-review high` on the branch against `main`. Findings become CR1.x phases in this doc (CLAUDE.md "Code review
 findings become remedial phases"). Special attention: both redefined SQL functions match their originals except the pool
 line; no hidden answer leaves the server outside `view.ts`; nothing replays on a TV poll.
+
+**Done 2026-12-20** (Opus 5.5 / high) on `e581dbd3^..ce0188e9`, this plan's 19 commits (the branch also carries earlier,
+unmerged Crowd Sourced work that other plans own). [Handoff](crowd-sourced-pace-and-clarity-plan_CR1_HANDOFF.md).
+Special-attention checks, all clean: `crowd_sourced_start_data` and `crowd_sourced_night_boards` differ from their only
+definitions in the pool line alone (`where b.active` → `crowd_sourced_playable_boards`), and both `crowd_sourced_lobbies`
+redefinitions add only `seats` (Phase 6) and `names` (7a); the new view fields are names and seat ids, no hidden answer;
+the TV's new banners and big clock are worked out from the newest view alone, so a poll replays nothing. Three findings,
+each confirmed by running the code. **CR1.1–CR1.3: awaiting Andrew's OK.** Ship waits for CR1.1 at least (CR1.1 keeps
+swear words off the bar's TV).
+
+| # | Finding | Where | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| 1 | A team name with accented or look-alike letters gets past both word lists | `lib/crowdSourced/server/teamName.ts:19`, `lib/crowdSourced/teamName.ts:19` | Introduced (7a; nights use it from 8) | High | Checked 2026-12-20: `cleanTeamName` accepts "fùck", "shìtheads", "fуck" (Cyrillic у), "Shіt Heads" (Cyrillic і), "ꜰᴜᴄᴋ" (small capitals), "ƒuck". The name then shows on the bar's TV (lobby, dugouts, banners, end). `checkContent` folds look-alikes but allows mild swearing by design; `checkUsernameStatic`, the only check that blocks "fuck"/"shit", drops every letter outside a–z | Keep only letters that fold to a–z; also check the folded form against the username list | CR1.1 |
+| 2 | Publishing boards while a question is off switches its board off, so turning the question back on doesn't bring the round back (breaks D131) | `scripts/crowd-sourced-build-boards.cjs:219` | Introduced (Phase 1) | Medium | cs-112 is off; `crowd-sourced:build --write`, then `crowd-sourced:import --write`: `boards.json` lacks cs-112 and the import sets its board `active = false` (script header, line 34). Back on in the admin, `crowd_sourced_playable_boards` still skips it (inactive) until someone rebuilds and imports | Publish switched-off questions' boards as usual; the view already keeps them out of games while off | CR1.2 |
+| 3 | A TV forgets that it is showing a game night in play when it reloads, or after a menu pick, and shows Live Trivia for the rest of the night (D140) | `components/venue-screen/VenueScreenClient.tsx:596`; `lib/tvScreenPreload.ts` | Introduced (2b) | Medium (rare: a night running past its 3-hour block with Live Trivia scheduled after it) | During Live Trivia a night is in round 2; the Fire TV app reloads the page (or someone picks a screen in the TV menu, whose preloaded answer is asked without `keep=night`). The next answer is Live Trivia, the screen's memory no longer holds a night, so `keep=night` is never sent again. A second TV at the bar keeps the night: the two screens differ until the night ends | The TV remembers "night on screen" in `localStorage` per venue and sends `keep=night` from it | CR1.3 |
+
+#### CR1.1 — Team names: only letters the word lists can read (finding 1)
+
+**Model / effort:** Sonnet 5.5 / medium: two small pure functions and their tests, fully specified here.
+**Gate:** awaiting Andrew's OK. Do before Ship.
+
+1. **Failing test first** in `tests/crowd-sourced-team-names.test.ts` (where `cleanTeamName` is already tested): each of `"fùck"`, `"shìtheads"`, `"f\u0443ck"`, `"Sh\u0456t Heads"`,
+   `"\uA730\u1D1C\u1D04\u1D0B"`, `"\u0192uck"` comes back `{ ok: false }` (`"blocked"` or `"empty"`); `"Café Crew"`,
+   `"Niño's Squad"`, `"Team 7"`, `"Rock & Roll!"` and `"Walk-Ins"` stay `ok` with the same text. Run it: it must fail.
+2. `lib/crowdSourced/content/contentLine.ts`: export its `latinLetters` (NFKD, marks removed, lower case, its
+   `LOOKALIKE_LETTERS` map). Don't change what it does: `checkContent` callers depend on it.
+3. `lib/crowdSourced/teamName.ts` `shapeTeamName`: a letter stays only if its NFKD form with marks removed is a–z or A–Z
+   (`[...name].filter(...)` after the existing NFC step). Accented Latin letters stay as typed ("é"); Cyrillic, Greek,
+   small capitals, "ƒ" and other scripts are dropped. Digits: ASCII `0-9` only (replace `\p{N}`). Keep `' & - !` and
+   single spaces. It stays pure (phones and the engine read it), so the engine's `shapeTeamName(name) !== name` check and
+   the phone's box agree.
+4. `lib/crowdSourced/server/teamName.ts` `cleanTeamName`: check `[text, name, latinLetters(name)]` (was `[text, name]`),
+   so "fùck" is read as "fuck" by `checkUsernameStatic`.
+5. `npm run test`, `npm run lint`, `npx tsc --noEmit`. Commit locally on `feat/crowd-sourced-pace-clarity`. Short handoff.
+
+#### CR1.2 — Switched-off questions stay published (finding 2)
+
+**Model / effort:** Sonnet 5.5 / medium: one script filter and its test; no data change.
+**Gate:** awaiting Andrew's OK. Never run `--write` against the real `data/` files or `crowd-sourced:import` (the
+script's own rule: Andrew's call).
+
+1. **Failing test first:** change the D131 test in `tests/scripts.crowd-sourced-boards.test.ts` ("leaves a switched-off
+   question …"): after `withAsk({ "cs-902": "no" })` and `--write`, `ids()` is still `["cs-901", "cs-902"]` and the
+   output says `off in the survey (the game skips it): cs-902`. Run it: it must fail.
+2. `scripts/crowd-sourced-build-boards.cjs` ~line 218: build from every sheet row again (`buildBoards(sheet.rows, …)`),
+   drop the `playable` filter and the `changes.removed` rewrite; keep reading `off` only to print that line for the off
+   ids that are on a board. Update the header comment so nobody re-adds the filter: the one rule is the view
+   `crowd_sourced_playable_boards` (D131), read at deal time and by the admin's "rounds ready".
+3. Run `npm run crowd-sourced:build` (dry run, no `--write`) and compare with the Phase 1 handoff's numbers: the 8 off ids
+   are listed as off and not as removed.
+4. Tests, lint, typecheck. Commit. Short handoff. Tell Andrew: if `boards.json` was imported while any of the 8 were
+   off, those boards are inactive in production; one build-and-import (his call) restores them.
+
+#### CR1.3 — The TV remembers a game night on screen (finding 3)
+
+**Model / effort:** Opus 5.5 / high: the TV's one state loop that every screen shares, and D140's precedence.
+**Gate:** awaiting Andrew's OK.
+
+1. **Failing test first**, in a new `tests/lib.tvNightKeep.test.ts`, against a new pure helper `lib/tvNightKeep.ts` with
+   storage passed in (a `Map`-backed fake): `remember(venueId, nightId, nowMs)` then `shouldKeep(venueId, nowMs)` is true;
+   false after `NIGHT_KEEP_MAX_MS` (6 h: longer than any night, a safety net only); `forget(venueId)` clears it; another
+   venue's marker never counts; a storage that throws (private mode, quota) reads as false and never throws.
+2. `lib/tvNightKeep.ts`: key `hc:tv:night-on-screen:<venueId>`, value `{ nightId, atMs }`; browser storage is
+   `window.localStorage` (it survives a reload and the TV app's restart; `sessionStorage` doesn't survive a restart).
+3. `components/venue-screen/VenueScreenClient.tsx` ~line 596: `keepNight` = the memory check **or** `shouldKeep(venueId,
+   Date.now())`. After each answer: a night in play on screen (`nightInPlay(...)`) → `remember` (refreshes `atMs`);
+   an answer to a request that **sent** `keep=night` with no night in play → `forget` (the night is over). An answer to a
+   request without it never forgets: that's the menu-pick case. A preloaded answer (`json` from `take`) is then followed
+   by a normal poll that carries `keep=night` from the marker, so a menu pick loses the night for one poll at most.
+4. Don't change `lib/venueScreen.ts` precedence or the server's read gate (`nightOnScreen`): cost stays as Phase 2b
+   estimated (only TVs that showed the night read Crowd Sourced under Live Trivia).
+5. Still not covered, and to tell Andrew: a TV switched on for the first time after Live Trivia starts, while a night
+   runs late, shows Live Trivia. Covering it needs the server to read "a night in play here" on every Live Trivia poll
+   from every TV at the bar (one indexed read per poll): ask him before building that.
+6. A component test in `tests/` for the reload case (render with an empty memory and a stored marker; the first request
+   URL has `keep=night`). Tests, lint, typecheck. Browser check from a scratchpad clone with mocked routes (reload during a
+   night under Live Trivia keeps the night). Commit. Handoff.
 
 ### Ship
 
