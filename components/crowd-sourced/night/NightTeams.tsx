@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import type { NightTeamView, NightView } from "@/lib/crowdSourced/nights/live";
 import { teamCta } from "@/lib/crowdSourced/nights/words";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -16,12 +17,15 @@ export const NightTeams = ({
   myId,
   busy,
   onJoin,
+  onRename,
 }: {
   night: NightView;
   mine: NightTeamView | null;
   myId: string | null;
   busy: boolean;
   onJoin: (team: string) => void;
+  /** This player's team's name is theirs to change (D144). */
+  onRename?: () => void;
 }) => {
   const scored = night.teams.some((t) => t.games > 0);
   const teams = scored ? [...night.teams].sort((a, b) => a.place - b.place) : night.teams;
@@ -33,7 +37,21 @@ export const NightTeams = ({
         const body = (
           <>
             <span className="flex min-w-0 flex-col">
-              <span className={`truncate text-[17px] font-black ${won ? THEME.accent : ""}`}>{scored ? `${team.place}. ${team.name}` : team.name}</span>
+              {onRename && mine?.id === team.id ? (
+                // Your own team's row isn't a button to tap, so its name can be one.
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onRename}
+                  aria-label={`Rename ${team.name}`}
+                  className="tp-player-hit-target tp-player-pressable -my-[11px] flex min-h-[44px] min-w-0 max-w-full items-center gap-1.5 self-start !border-0 !bg-transparent !p-0 text-left text-[17px] !font-black"
+                >
+                  <span className="truncate">{team.name}</span>
+                  <Pencil aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              ) : (
+                <span className={`truncate text-[17px] font-black ${won ? THEME.accent : ""}`}>{scored ? `${team.place}. ${team.name}` : team.name}</span>
+              )}
               <span className={`truncate text-[14px] font-bold ${THEME.sub}`}>{people(team, myId)}</span>
               {team.against && night.phase === "playing" ? <span className={`truncate text-[14px] font-bold ${THEME.warm}`}>Playing {team.against}</span> : null}
             </span>

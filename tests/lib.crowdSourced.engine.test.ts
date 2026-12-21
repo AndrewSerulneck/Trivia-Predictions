@@ -213,10 +213,10 @@ describe("lobby", () => {
 });
 
 describe("Tip-Off", () => {
-  it("runs intro 4 s, then 20 s for one opener a team", () => {
+  it("runs intro 4 s, then 60 s for one opener a team", () => {
     const g = started().next();
     expect(g.phase).toBe("tip_off");
-    expect(g.state.deadlineAt).toBe(g.now + 20_000);
+    expect(g.state.deadlineAt).toBe(g.now + 60_000);
     expect(g.board.openers).toEqual({ regulars: "r1", walk_ins: "w1" });
     expect(g.submit("r2").reason).toBe("not_your_turn");
     expect(g.submit("r1").phase).toBe("tip_off");
@@ -299,9 +299,9 @@ describe("Tip-Off", () => {
 });
 
 describe("turns", () => {
-  it("go in order after the opener, 30 s each, and wrap", () => {
+  it("go in order after the opener, 60 s each, and wrap", () => {
     const g = started(3, 1).toTurn();
-    expect(g.state.deadlineAt).toBe(g.now + 30_000);
+    expect(g.state.deadlineAt).toBe(g.now + 60_000);
     const order = [g.up];
     g.turn(1).next();
     order.push(g.up);
@@ -351,7 +351,7 @@ describe("turns", () => {
       expect(g.phase).toBe("turn");
       expect(g.board.misses).toBe(0);
       expect(g.board.turn).toMatchObject({ id: turn, seatId: "r2", retry: "duplicate" });
-      expect((g.state.deadlineAt ?? 0) - g.now).toBe(20_000); // judging time isn't charged
+      expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.ms.turn - 10_000); // judging time isn't charged
     }
     expect(g.turn(3).board.turnResult?.outcome).toBe("miss");
     expect(g.board.misses).toBe(1);
@@ -383,7 +383,7 @@ describe("turns", () => {
   });
 
   it("a 'no' without the AI gives one retry with at least ten seconds, once", () => {
-    const g = started().toTurn().wait(28_000).turn({ kind: "none", degraded: true });
+    const g = started().toTurn().wait(RULES.ms.turn - 2_000).turn({ kind: "none", degraded: true });
     expect(g.phase).toBe("turn");
     expect(g.board.turn?.retry).toBe("unavailable");
     expect((g.state.deadlineAt ?? 0) - g.now).toBe(RULES.freeRetryMinMs);
@@ -429,10 +429,10 @@ describe("turns", () => {
 });
 
 describe("Swing", () => {
-  it("goes to the other team's next opener for 30 s", () => {
+  it("goes to the other team's next opener for 60 s", () => {
     const g = started(3, 3).toSwing();
     expect(g.up).toBe("w2");
-    expect(g.state.deadlineAt).toBe(g.now + 30_000);
+    expect(g.state.deadlineAt).toBe(g.now + 60_000);
     expect(g.submit("w1").reason).toBe("not_your_turn");
     expect(g.submit("r1").reason).toBe("not_your_turn");
   });
@@ -495,10 +495,10 @@ describe("boards and halftime", () => {
 });
 
 describe("Closing Time", () => {
-  it("asks everyone, 20 s, and ends early once everyone present has answered", () => {
+  it("asks everyone, 60 s, and ends early once everyone present has answered", () => {
     const g = toClosing(started()).next();
     expect(g.phase).toBe("closing");
-    expect(g.state.deadlineAt).toBe(g.now + 20_000);
+    expect(g.state.deadlineAt).toBe(g.now + 60_000);
     g.submit("r1").submit("r2").submit("w1");
     expect(g.phase).toBe("closing");
     expect(g.submit("r1").reason).toBe("already_answered");
@@ -803,13 +803,13 @@ describe("a game nobody was there to move on", () => {
   });
 
   it.each([["regulars", "r1"], ["walk_ins", "w1"]])("after a cut-off the first phone back doesn't win (%s)", (_, first) => {
-    const g = cutOff(inRoundTwo(), 50_000, first);
+    const g = cutOff(inRoundTwo(), RULES.ms.tipOff + 20_000, first);
     expect(g.phase).toBe("tip_off");
     expect(g.pub.seats.map((s) => s.here)).toEqual([true, true]);
   });
 
   it("and the other, back within the time it is given, plays on", () => {
-    const g = cutOff(inRoundTwo(), 50_000, "r1");
+    const g = cutOff(inRoundTwo(), RULES.ms.tipOff + 20_000, "r1");
     g.gone.add("w1");
     g.playOn(RULES.returnGraceMs).send({ type: "presence" });
     expect(g.pub.seats.find((s) => s.id === "w1")?.here).toBe(true);
@@ -819,7 +819,7 @@ describe("a game nobody was there to move on", () => {
   });
 
   it("or doesn't come back, and forfeits: the time is given once, not at every phase", () => {
-    const g = cutOff(inRoundTwo(), 50_000, "r1");
+    const g = cutOff(inRoundTwo(), RULES.ms.tipOff + 20_000, "r1");
     const back = g.now;
     g.gone.add("w1");
     while (!g.is("complete") && !g.is("abandoned")) g.next();
@@ -831,7 +831,7 @@ describe("a game nobody was there to move on", () => {
   it("nobody's teammates are dropped either: the turn stays with whoever had it", () => {
     const g = started(3, 1).toTurn();
     const { up } = g;
-    cutOff(g, 50_000, "w1");
+    cutOff(g, RULES.ms.turn + 20_000, "w1");
     expect(g.phase).toBe("turn_result");
     expect(g.board.turnResult).toMatchObject({ seatId: up, outcome: "timeout" });
     expect(g.pub.seats.every((s) => s.here)).toBe(true);
@@ -839,15 +839,15 @@ describe("a game nobody was there to move on", () => {
 
   it("a team that walked out still forfeits", () => {
     const g = inRoundTwo(1, 2).send({ type: "leave", seatId: "w1" }).send({ type: "leave", seatId: "w2" });
-    cutOff(g, 50_000, "r1");
+    cutOff(g, RULES.ms.turn + 20_000, "r1");
     expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
   });
 
   it("with nobody back it is called off as before, so tidying up can't keep a dead game going", () => {
-    const g = cutOff(inRoundTwo(), 50_000);
+    const g = cutOff(inRoundTwo(), RULES.ms.tipOff + 20_000);
     expect(g.phase).toBe("abandoned");
     const left = inRoundTwo().send({ type: "leave", seatId: "w1" });
-    expect(cutOff(left, 50_000, "w1").phase).toBe("abandoned");
+    expect(cutOff(left, RULES.ms.tipOff + 20_000, "w1").phase).toBe("abandoned");
   });
 
   it("no time is given when the game was never left alone", () => {
@@ -857,7 +857,7 @@ describe("a game nobody was there to move on", () => {
     while (!g.is("complete") && !g.is("abandoned")) g.next();
     expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
     const short = inRoundTwo();
-    const seen = short.now - RULES.awayAfterMs;
+    const seen = short.now - RULES.forfeitAfterMs;
     short.state = { ...short.state, seats: short.state.seats.map((s) => ({ ...s, lastSeenAt: seen })) };
     short.wait(overdue(short, RULES.unattendedAfterMs));
     short.send({ type: "deadline", phaseKey: phaseKey(short.state), seen: { r1: short.now } });
@@ -899,7 +899,7 @@ describe("a game nobody was there to move on", () => {
     expect([at("r1"), at("w1"), at("r2")]).toEqual([0, 1_000, 5_000]);
     for (const seen of [undefined, {}, { r1: Number.NaN }, { r1: "x" }, { stranger: 9e15 }, { __proto__: { r1: 9e15 } }]) {
       const dead = inRoundTwo();
-      dead.wait(overdue(dead, 60_000)).send({ type: "deadline", phaseKey: phaseKey(dead.state), seen: seen as never });
+      dead.wait(overdue(dead, RULES.forfeitAfterMs + 5_000)).send({ type: "deadline", phaseKey: phaseKey(dead.state), seen: seen as never });
       expect(dead.phase).toBe("abandoned");
     }
   });
@@ -922,7 +922,7 @@ describe("a game nobody was there to move on", () => {
 });
 
 describe("a team loses by absence only when it was seen missing twice (CR1.5)", () => {
-  /** A 30 s turn has just begun; both phones were last heard 20 s ago, and then the bar was cut off. */
+  /** A 60 s turn has just begun; both phones were last heard 20 s ago, and then the bar was cut off. */
   const cutOffInATurn = (): Game => {
     const g = started(1, 1).toTurn();
     g.state = { ...g.state, seats: g.state.seats.map((s) => ({ ...s, lastSeenAt: g.now - 20_000 })) };
@@ -932,7 +932,7 @@ describe("a team loses by absence only when it was seen missing twice (CR1.5)", 
   it("a cut-off the question's clock covers doesn't give the game to the first phone back (F13)", () => {
     const g = cutOffInATurn();
     const lastBeat = g.now - 20_000;
-    g.wait(30_000);
+    g.wait(RULES.ms.turn);
     expect(g.now).toBeLessThan((g.state.deadlineAt ?? 0) + endGraceMs("turn"));
     // r1 is back; w1's last heartbeat is 50 s old. Its phone is told it looks away, and comes back.
     g.send({ type: "presence", acted: "r1", seen: { r1: g.now, w1: lastBeat } });
@@ -947,7 +947,7 @@ describe("a team loses by absence only when it was seen missing twice (CR1.5)", 
   it("but a team that stays missing loses on the next event", () => {
     const g = cutOffInATurn();
     const lastBeat = g.now - 20_000;
-    g.wait(30_000).send({ type: "presence", acted: "r1", seen: { r1: g.now, w1: lastBeat } });
+    g.wait(RULES.ms.turn).send({ type: "presence", acted: "r1", seen: { r1: g.now, w1: lastBeat } });
     g.wait(1_000).send({ type: "presence", seen: { r1: g.now, w1: lastBeat } });
     expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
   });
@@ -973,7 +973,7 @@ describe("a team loses by absence only when it was seen missing twice (CR1.5)", 
         s.id === "w1"
           ? { ...s, away: true, lastSeenAt: g.now - 10 * RULES.awayAfterMs }
           : s.id === "w2"
-            ? { ...s, away: false, lastSeenAt: g.now - RULES.awayAfterMs - 1 }
+            ? { ...s, away: false, lastSeenAt: g.now - RULES.forfeitAfterMs - 1 }
             : s,
       ),
     };
@@ -985,7 +985,7 @@ describe("a team loses by absence only when it was seen missing twice (CR1.5)", 
     expect(g.state.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
   });
 
-  it("a phone shut for good still loses, at most one phase (33 s) after it was first seen missing", () => {
+  it("a phone shut for good still loses, at most one phase (60 s + 10 s) after it was first seen missing", () => {
     let longest = 0;
     for (let steps = 0; steps < 60; steps += 1) {
       const g = started(1, 1);
@@ -1000,7 +1000,7 @@ describe("a team loses by absence only when it was seen missing twice (CR1.5)", 
       longest = Math.max(longest, g.now - (seenMissingAt ?? g.now));
     }
     expect(longest).toBeGreaterThan(0);
-    expect(longest).toBeLessThanOrEqual(33_000);
+    expect(longest).toBeLessThanOrEqual(RULES.ms.turn + 10_000);
     if (process.env.CROWD_SOURCED_SIM_REPORT) console.log(`CR1.5 longest extra wait: ${longest} ms`);
   });
 });

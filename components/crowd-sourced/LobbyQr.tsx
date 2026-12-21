@@ -11,7 +11,7 @@ const BUTTON = `tp-player-hit-target tp-player-pressable shrink-0 px-4 text-[15p
 
 /**
  * How friends get in, besides the open games list: a QR for them to scan, shown only when asked. Never unasked: a QR
- * on your own phone reads as one for you to scan (D136). The code inside it is never shown (D127).
+ * on your own phone reads as one for you to scan (D146). The code inside it is never shown (D127).
  */
 export const LobbyQr = ({ code }: { code: string }) => {
   const [open, setOpen] = useState(false);

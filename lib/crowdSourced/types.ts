@@ -211,6 +211,10 @@ export interface GameState {
   /** The part of each score that came from Closing Time. A game night settles a tie with it. */
   closingPoints: Record<TeamId, number>;
   result: GameResult | null;
+  /** What each side calls itself (D144); null: the game's own name. Missing in a game from before. */
+  teamNames: Record<TeamId, string | null>;
+  /** The seat that may name each side, in the lobby: the first on it, and nobody else once it has a name (D145). */
+  teamNamers: Record<TeamId, string | null>;
 }
 
 interface EventBase {
@@ -226,6 +230,8 @@ export type GameEvent = EventBase &
     | { type: "join"; seatId: string; team: TeamId }
     | { type: "leave"; seatId: string }
     | { type: "switch_team"; seatId: string; team: TeamId }
+    /** `name` is already cleaned and checked against the word lists (`server/teamName.ts`). */
+    | { type: "name_team"; seatId: string; name: string }
     | { type: "start"; seatId: string; boards: Board[]; closingBoards: Board[] }
     | {
         type: "submit"; seatId: string; phaseKey: string; submissionId: string; text: string;
@@ -253,9 +259,11 @@ export type RejectReason =
   | "not_in_game"
   | "not_your_turn"
   | "no_change"
+  | "not_namer"
   | "over"
   | "stale"
   | "started"
+  | "taken"
   | "team_empty"
   | "too_late"
   | "wrong_phase";

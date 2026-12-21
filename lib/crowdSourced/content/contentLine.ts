@@ -57,7 +57,7 @@ const LOOKALIKE_LETTERS: Record<string, string> = {
 };
 
 /** The lunate sigma looks like a c, but NFKD turns it into a final sigma. */
-const latinLetters = (text: string): string =>
+export const latinLetters = (text: string): string =>
   [...text.replace(/[ϲϹ]/g, "c").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()]
     .map((c) => LOOKALIKE_LETTERS[c] ?? c)
     .join("");

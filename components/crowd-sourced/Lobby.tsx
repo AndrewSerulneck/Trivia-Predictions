@@ -16,6 +16,7 @@ export const Lobby = ({
   onTapSide,
   header,
   footer,
+  onRename,
 }: {
   title: string;
   sides: LobbySide[];
@@ -25,6 +26,8 @@ export const Lobby = ({
   /** The join code, once there is one. */
   header?: ReactNode;
   footer?: ReactNode;
+  /** Set when this player can change their side's name. */
+  onRename?: () => void;
 }) => (
   <Screen onBack={onBack}>
     {header}
@@ -34,7 +37,7 @@ export const Lobby = ({
     <LayoutGroup>
       <div className="grid flex-1 grid-cols-2 gap-2.5">
         {sides.map((side) => (
-          <TeamColumn key={side.team} side={side} busy={busy} onTap={() => onTapSide(side.team)} />
+          <TeamColumn key={side.team} side={side} busy={busy} onTap={() => onTapSide(side.team)} onRename={side.cta === "Your team" ? onRename : undefined} />
         ))}
       </div>
     </LayoutGroup>

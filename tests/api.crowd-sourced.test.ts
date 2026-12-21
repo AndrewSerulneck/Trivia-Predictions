@@ -122,7 +122,9 @@ describe("who may do what", () => {
     const { body } = await api.create(1);
     expect(await api.join(20, body.code)).toMatchObject({ status: 404, body: { code: "no_game" } });
     expect((await api.list(20)).body.lobbies).toEqual([]);
-    expect((await api.list(3)).body.lobbies).toEqual([{ code: body.code, host: "Player 1", regulars: 1, walkIns: 0 }]);
+    expect((await api.list(3)).body.lobbies).toEqual([{
+      code: body.code, host: "Player 1", regulars: 1, walkIns: 0, names: { regulars: null, walk_ins: null }, seats: [{ name: "Player 1", team: "regulars", away: false }],
+    }]);
     expect(await seatCount(body.gameId)).toBe(1);
   });
 
@@ -324,7 +326,7 @@ describe("the lobby", () => {
     const running = await seatPlayers([1], [2]);
     await startGame(running);
     const quiet = await api.create(3);
-    await advanceClock(60_000);
+    await advanceClock(90_000);
     await api.create(4);
     const phase = async (id: string): Promise<string> => (await query<{ phase: string }>(`select phase from crowd_sourced_games where id = $1`, [id]))[0].phase;
     expect(await phase(running.id)).toBe("abandoned");
@@ -452,7 +454,7 @@ describe("nobody wins a game because the others weren't there to play it", () =>
       view = (await advance(1, table.id)).body.view;
     }
     expect(view.result).toEqual({ reason: "forfeit", winners: ["regulars"] });
-    expect((await serverNow()) - back).toBeLessThan(65_000);
+    expect((await serverNow()) - back).toBeLessThan(80_000);
     expect((await ledger(table.id)).map((r) => r.reason)).toEqual(["win", "left"]);
   });
 });
@@ -975,7 +977,7 @@ describe("the points", () => {
     const early = await seatPlayers([1, 3], [2]);
     await startGame(early);
     await api.act(2, early.id, { type: "leave" });
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       await passTime(early, 20_000);
       await api.advance(1, early.id, (await api.view(1, early.id)).body.view.phaseKey);
     }
@@ -987,7 +989,7 @@ describe("the points", () => {
     await runUntil(table, (v) => v.boardsFinished === 1);
     await api.act(6, table.id, { type: "leave" });
     await api.act(5, table.id, { type: "leave" });
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 6; i += 1) {
       await passTime(table, 20_000);
       await api.advance(4, table.id, (await api.view(4, table.id)).body.view.phaseKey);
     }

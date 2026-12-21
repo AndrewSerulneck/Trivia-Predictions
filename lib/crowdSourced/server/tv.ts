@@ -5,7 +5,7 @@ import { broadcastPrivate } from "@/lib/liveGameBroadcast";
 import { areNightsOpenAt, isCrowdSourcedOpenAt, isCrowdSourcedPrizesEnabled, isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
 import { TV_EVENT, tvChannel, type People } from "@/lib/crowdSourced/live";
 import { nightView } from "@/lib/crowdSourced/nights/show";
-import { nightTeamName } from "@/lib/crowdSourced/nights/names";
+import { nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
 import type { NightState } from "@/lib/crowdSourced/nights/shapes";
 import { readTv, type TvGameRow, type TvRow } from "@/lib/crowdSourced/server/store";
@@ -21,7 +21,7 @@ import { tvView } from "@/lib/crowdSourced/view";
 const nightForTv = (row: NonNullable<TvRow<NightState>["night"]>, nowMs: number): CrowdSourcedTvNight => {
   const people = row.members.map((m) => ({ memberId: m.member_id, name: m.name, seenAt: m.last_seen_ms }));
   const view = nightView(row.id, row.state, people, nowMs);
-  const nameOf = (team: string): string => nightTeamName(row.state.teams.find((t) => t.id === team)?.name ?? -1);
+  const nameOf = (team: string): string => nightTeamLabel(row.state.teams.find((t) => t.id === team) ?? { name: -1 });
   return {
     kind: "night",
     nightId: view.id,

@@ -4,6 +4,7 @@ import { isMissingFunction, type RpcErrorLike } from "@/lib/supabaseRpcErrors";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import type { JudgeMemory } from "@/lib/crowdSourced/judge";
 import type { SuggestionLog } from "@/lib/crowdSourced/suggestions";
+import type { TeamNames } from "@/lib/crowdSourced/teamName";
 import type { Board, GameState, Phase, TeamId, Verdict } from "@/lib/crowdSourced/types";
 
 // The only database access for Crowd Sourced games (docs/crowd-sourced-plan.md §7). Every call is one function in
@@ -123,7 +124,13 @@ export interface Lobbies {
   venueId: string;
   hidden: boolean;
   mine: { id: string; code: string; phase: Phase } | null;
-  lobbies: { code: string; host: string | null; regulars: number; walk_ins: number }[];
+  /** `seats` is missing before 20261220224803_crowd_sourced_lobbies_names.sql. */
+  lobbies: {
+    code: string; host: string | null; regulars: number; walk_ins: number;
+    seats?: { name: string; team: TeamId; away: boolean }[];
+    /** Missing before 20261221031020_crowd_sourced_lobbies_team_names.sql; null for a game from before names. */
+    names?: Partial<TeamNames> | null;
+  }[];
   /** Games nobody is in any more, for the caller to close through the engine. */
   stale: string[];
 }

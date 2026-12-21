@@ -9,6 +9,10 @@
  *
  * Nothing is written without --write.
  *
+ * A switched-off question's board (ask = no) is published like any other. Never leave it out: the import would set it
+ * inactive, and switching the question back on would not restore the round. Games skip it through the view
+ * crowd_sourced_playable_boards (D131).
+ *
  *   npm run crowd-sourced:build                         show every board that would be published
  *   npm run crowd-sourced:build -- --write              publish them to boards.json
  *   npm run crowd-sourced:status                        counts only
@@ -230,6 +234,9 @@ const main = async () => {
   if (kept.length) console.log(`kept (question deleted): ${kept.join(", ")}`);
   const changes = boardChanges(published, boards);
   for (const [name, ids] of Object.entries(changes)) if (ids.length) console.log(`${name}: ${ids.join(", ")}`);
+  const off = new Set(surveyQuestionsFromSheet(fs.readFileSync(sheetPath, "utf8")).all.filter((q) => !q.ask).map((q) => q.id));
+  const skipped = boards.filter((b) => off.has(b.id)).map((b) => b.id);
+  if (skipped.length) console.log(`off in the survey (the game skips it): ${skipped.join(", ")}`);
   if (!args.write) console.log("Dry run. Read every board above, then add --write to publish boards.json.");
   else {
     // Without the export, rounds made from survey answers would vanish, and the next import would switch them off.

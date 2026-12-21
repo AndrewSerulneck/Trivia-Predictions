@@ -98,9 +98,13 @@ describe("rematch", () => {
     const table = await seatPlayers([1], [2]);
     await startGame(table);
     await phone(2).act(table.id, { type: "leave" });
-    await advanceClock(46_000);
-    const { view } = body(await phone(1).view(table.id));
-    const end = body(await phone(1).advance(table.id, view.phaseKey)) as GamePayload;
+    let end = body(await phone(1).view(table.id)) as GamePayload;
+    // Seen missing at 45 s, forfeit on a later move once 75 s have passed; moves come as each clock runs out.
+    for (let i = 0; i < 8 && end.view.phase !== "complete"; i += 1) {
+      await advanceClock(Math.max(0, (dueAt(end.view) ?? 0) - (await serverNow())) + 100);
+      const moved = body(await phone(1).advance(table.id, end.view.phaseKey)) as GamePayload;
+      end = moved.view ? moved : (body(await phone(1).view(table.id)) as GamePayload);
+    }
     expect(end.view.phase).toBe("complete");
     return new Set(Object.values(end.people).map((p) => p.name));
   };

@@ -12,7 +12,8 @@ export interface PlayedNight {
   startsAt: string;
   title: string;
   result: NightResult;
-  teamNames: { id: string; name: number }[];
+  /** `chosen`: the name the team gave itself (D144); absent in a night from before. */
+  teamNames: { id: string; name: number; chosen?: string | null }[];
   members: { userId: string; team: string; games: number }[];
 }
 
@@ -36,7 +37,7 @@ const toNight = (row: Row): PlayedNight => ({
   startsAt: new Date(row.starts_at).toISOString(),
   title: row.schedule?.title.trim() || "Crowd Sourced",
   result: row.result,
-  teamNames: (row.teams ?? []).map(({ id, name }) => ({ id, name })),
+  teamNames: (row.teams ?? []).map(({ id, name, chosen }) => ({ id, name, chosen: chosen ?? null })),
   members: (row.members ?? []).map((m) => ({ userId: m.user_id, team: m.team_id, games: m.games })),
 });
 

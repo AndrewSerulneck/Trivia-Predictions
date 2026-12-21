@@ -4,6 +4,7 @@ import { isIntroDisabled, isIntroSkipped } from "@/components/venue-screen/sting
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
 import { parseVenueScreenDebugMode, parseVenueScreenPreviewSlide } from "@/lib/venueScreenTiming";
+import { DEFAULT_TV_VIEW } from "@/lib/tvView";
 
 export default async function VenueScreenPage({
   params,
@@ -15,7 +16,10 @@ export default async function VenueScreenPage({
   const { venueId } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const debugMode = parseVenueScreenDebugMode(resolvedSearchParams.mode);
-  const initialState = await getVenueScreenState(venueId);
+  // A TV first switched on while a game night runs late into Live Trivia has nothing to say a night is on screen: its
+  // page load asks once, so the night keeps this TV too (D140, docs/crowd-sourced-pace-and-clarity-plan.md CR1.4). One
+  // read per load; its polls then ask only while it shows the night (lib/tvNightKeep.ts).
+  const initialState = await getVenueScreenState(venueId, undefined, DEFAULT_TV_VIEW, true);
 
   if (!initialState) {
     notFound();

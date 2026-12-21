@@ -57,7 +57,7 @@ export const devGame = (over: Partial<PublicView>): GameNow => {
   const ms = phase === "complete" ? null : phase.endsWith("_result") || phase.endsWith("_intro") ? 4_000 : phase.endsWith("reveal") ? 6_000 : 20_000;
   const view: PublicView = {
     version, phase, phaseKey: `${phase}:${version}`, turnKey: null, moment: `dev:${version}`, phaseStartedAt: 0, deadlineAt: ms,
-    hostSeatId: "r1",
+    hostSeatId: "r1", teamNames: { regulars: null, walk_ins: null }, teamNamers: { regulars: null, walk_ins: null },
     seats: Object.keys(PEOPLE).map((id) => ({ id, team: (id.startsWith("r") ? "regulars" : "walk_ins") as TeamId, here: true, left: false, skipped: false })),
     scores: { regulars: 41, walk_ins: 53 }, boardsFinished: 1, board: null, closing: null, result: null,
     best: phase === "complete" ? { seatId: "r3", label: "Check my phone", points: 41 } : null,
@@ -87,8 +87,8 @@ export const devMoments = (): DevMoment[] => [
   { name: "Round cleared", before: game({ phase: "judging", board: held({ answers: answers([3, 1, 5, 4]), pot: 64 }) }), after: game({ phase: "turn_result", scores: { regulars: 129, walk_ins: 53 }, board: held({ answers: answers(ALL), pot: 88, turnResult: result("r2", 2, true), paid: { team: "regulars", points: 88 } }) }) },
   { name: "Miss", before: game({ phase: "judging", board: held({}) }), after: game({ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }) },
   { name: "Third miss", before: game({ phase: "judging", board: held({ misses: 2 }) }), after: game({ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }) },
-  { name: "Swing won", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 41, walk_ins: 123 }, board: swinging({ answers: answers([3, 1, 2]), pot: 70, swingResult: result("w2", 2), paid: { team: "walk_ins", points: 70 } }) }) },
-  { name: "Swing missed", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 87, walk_ins: 53 }, board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }) },
+  { name: "Steal won", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 41, walk_ins: 123 }, board: swinging({ answers: answers([3, 1, 2]), pot: 70, swingResult: result("w2", 2), paid: { team: "walk_ins", points: 70 } }) }) },
+  { name: "Steal missed", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 87, walk_ins: 53 }, board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }) },
   { name: "Reveal", before: game({ phase: "swing_result", board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }), after: game({ phase: "board_reveal", board: swinging({ answers: answers(ALL, 2), swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }) },
   { name: "Halftime", before: game({ phase: "board_reveal", board: held({ number: 3, answers: answers(ALL, 2) }) }), after: game({ phase: "halftime", board: held({ number: 3, answers: answers(ALL, 2) }) }) },
   { name: "Closing Time", before: game({ phase: "board_reveal", board: held({ number: 5, answers: answers(ALL, 2) }) }), after: game({ phase: "closing_intro", closing: closing({}) }) },

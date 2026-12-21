@@ -36,8 +36,6 @@ const { CrowdSourcedCardArt } = await import("@/components/crowd-sourced/tutoria
 const { Hint } = await import("@/components/crowd-sourced/tutorial/Hint");
 const { HowToPlayButton, useHowToPlay } = await import("@/components/crowd-sourced/tutorial/HowToPlay");
 
-const sheetText = (): string => CROWD_SOURCED_RULES_SHEET.flatMap((s) => [s.title, ...s.lines]).join(" ");
-
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 
 const card = (stepIndex: number) => render(createElement(CrowdSourcedCardArt, { stepIndex }));
@@ -91,24 +89,12 @@ describe("the words", () => {
     expect(cards).toContain("Four wrong guesses ends the round");
     expect(cards).toContain("After seven rounds, everyone answers 6 final questions.");
     expect(cards).toContain("awards you triple points.");
-    const sheet = changed.CROWD_SOURCED_RULES_SHEET.flatMap((s) => s.lines).join(" ");
-    for (const said of [
-      "share of 200", "After five tries", "41 seconds each", "up to 9 ideas", "three more tries", "Four misses end it",
-      "Seven rounds, worth ×1, ×2, ×3, ×4, ×5, ×6, ×7. Halftime after round 4.",
-      "Six questions, 17 seconds each.", "counts, tripled.", "six turns in a row", "for 90 seconds",
-    ]) {
-      expect(sheet).toContain(said);
-    }
+    expect(changed.CROWD_SOURCED_RULES_SHEET.flatMap((s) => [s.title, ...s.lines]).join(" ")).toBe(cards);
     expect(changed.CROWD_SOURCED_HINTS.closing).toContain("tripled");
   });
 
-  it("say today's rules", () => {
-    const sheet = sheetText();
-    expect(sheet).toContain("30 seconds each");
-    expect(sheet).toContain("×1, ×1, ×2, ×2, ×3");
-    expect(sheet).toContain("Halftime after round 3");
-    expect(sheet).toContain("20 seconds each");
-    expect(sheet).toContain("45 seconds");
+  it("put the cards' words in the rules sheet, and nothing else", () => {
+    expect(CROWD_SOURCED_RULES_SHEET).toEqual(CROWD_SOURCED_CARDS.map((c) => ({ title: c.heading, lines: [c.body] })));
     expect(Object.keys(CROWD_SOURCED_HINTS)).toEqual(["tip_off", "swing", "closing"]);
   });
 

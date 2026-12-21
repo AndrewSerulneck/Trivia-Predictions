@@ -1,7 +1,8 @@
 // What the lobby screens say, worked out from what the server sent (docs/crowd-sourced-plan.md §11 Phase 6).
 import type { GameBroadcast, GamePayload, LobbiesPayload } from "@/lib/crowdSourced/live";
 import { cleanVenueId } from "@/lib/crowdSourced/joinReturn";
-import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { teamLabel, type TeamNames } from "@/lib/crowdSourced/teamName";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import { JOIN_QR_URL } from "@/lib/joinQr";
 
@@ -53,12 +54,12 @@ const openSeats = (team: TeamId, taken: LobbySeat[]): LobbySeat[] => [
   })),
 ];
 
-const sideOf = (team: TeamId, taken: LobbySeat[], seated: boolean): LobbySide => {
+const sideOf = (team: TeamId, names: TeamNames | undefined, taken: LobbySeat[], seated: boolean): LobbySide => {
   const mine = taken.some((s) => s.mine);
   const full = taken.length >= RULES.teamMax;
   return {
     team,
-    name: CROWD_SOURCED_TEAMS[team].name,
+    name: teamLabel(names, team),
     seats: openSeats(team, taken),
     count: taken.length,
     here: taken.filter((s) => !s.away).length,
@@ -72,6 +73,7 @@ export const lobbySides = (game: GameBroadcast, mySeatId: string | null): LobbyS
   TEAM_IDS.map((team) =>
     sideOf(
       team,
+      game.view.teamNames,
       game.view.seats
         .filter((seat) => seat.team === team)
         .map((seat) => ({
@@ -85,14 +87,19 @@ export const lobbySides = (game: GameBroadcast, mySeatId: string | null): LobbyS
     ),
   );
 
-/** Before sitting down: only the counts are known. A new game (nothing passed) is empty. */
-export const pickSides = (counts?: { regulars: number; walkIns: number }): LobbySide[] =>
+/**
+ * Before sitting down: who is on each side, by name (D133), from the open-games read. A server that sends only counts
+ * gets figures without names. A new game (nothing passed) is empty.
+ */
+export const pickSides = (lobby?: Pick<LobbiesPayload["lobbies"][number], "regulars" | "walkIns" | "seats" | "names">): LobbySide[] =>
   TEAM_IDS.map((team) => {
-    const count = Math.min(RULES.teamMax, team === "regulars" ? counts?.regulars ?? 0 : counts?.walkIns ?? 0);
-    const taken = Array.from({ length: count }, (_, i) => ({
-      key: `taken:${team}:${i}`, name: null, taken: true, mine: false, away: false,
+    const named = lobby?.seats?.filter((seat) => seat.team === team).map((seat) => ({ name: seat.name, away: seat.away }));
+    const count = team === "regulars" ? lobby?.regulars ?? 0 : lobby?.walkIns ?? 0;
+    const people = named ?? Array.from({ length: count }, () => ({ name: null, away: false }));
+    const taken = people.slice(0, RULES.teamMax).map((person, i) => ({
+      key: `taken:${team}:${i}`, name: person.name, taken: true, mine: false, away: person.away,
     }));
-    return sideOf(team, taken, false);
+    return sideOf(team, lobby?.names, taken, false);
   });
 
 export const matchup = (sides: LobbySide[]): string => `${sides[0].count} on ${sides[1].count}`;

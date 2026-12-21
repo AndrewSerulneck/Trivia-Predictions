@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NIGHT_TEAM_NAMES } from "@/lib/crowdSourced/nights/names";
+import { NIGHT_TEAM_NAMES, nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { openNight, reduceNight, seatedIn, type NightEvent, type NightFacts } from "@/lib/crowdSourced/nights/night";
 import type { NightGame, NightGameResult, NightState } from "@/lib/crowdSourced/nights/shapes";
+import { nightView } from "@/lib/crowdSourced/nights/show";
 import { owedGames, standings } from "@/lib/crowdSourced/nights/standings";
 import { seededRandom } from "@/lib/crowdSourced/random";
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -9,7 +10,10 @@ import { playGame } from "./helpers/crowdSourcedSim";
 
 // A whole game night (docs/crowd-sourced-plan.md §9, Phase 13), without a server.
 const START = 10_000_000;
-const END = START + NIGHT.windowMinutes * 60_000;
+const MINUTE = 60_000;
+/** The partner's calendar block (D139). Nothing stops at it any more (D138). */
+const END = START + NIGHT.windowMinutes * MINUTE;
+const FIRST_ROUND_WITHIN = NIGHT.firstRoundWithinMinutes * MINUTE;
 
 /** Phones and games around one night. Everyone in `open` has the page on screen. */
 const evening = (seed = 5) => {
@@ -44,6 +48,9 @@ const evening = (seed = 5) => {
     tick: (ms = 0) => { w.now += ms; return w.send({ type: "tick" }); },
     sit: (id: string, team: string | null = null) => { w.open.add(id); return w.send({ type: "sit", memberId: id, team }); },
     leave: (id: string) => { w.open.delete(id); return w.send({ type: "leave", memberId: id }); },
+    name: (id: string, name: string) => w.send({ type: "name", memberId: id, name }),
+    /** What a team is called, by one of its members. */
+    label: (id: string) => nightTeamLabel(w.state.teams.find((t) => t.id === w.team(id)) ?? { name: -1 }),
     team: (id: string) => w.state.members.find((m) => m.id === id)?.team ?? "",
     end: (game: NightGame, a: number, b: number, more: Partial<NightGameResult> = {}) => {
       w.ended[game.id] = { reason: "played", scores: [a, b], closing: [0, 0], stayed: null, ...more };
@@ -111,6 +118,103 @@ describe("sitting down", () => {
   });
 });
 
+describe("naming a team (D144)", () => {
+  const teamRow = (w: ReturnType<typeof evening>, id: string) => w.state.teams.find((t) => t.id === w.team(id));
+
+  it("its first member names it; until then, and for anyone else, it has its name from the list", () => {
+    const w = seated(2);
+    const listed = w.label("p1");
+    expect(NIGHT_TEAM_NAMES).toContain(listed);
+    w.sit("p3", w.team("p1"));
+    expect(w.name("p3", "Quiz Wizards")).toBe("not_namer");
+    expect(w.name("p2", "Quiz Wizards"), "not their team").toBeUndefined();
+    expect(w.name("p1", "Quiz Wizards"), "taken by the other team, in any case or spelling").toBe("taken");
+    expect(w.name("p1", "quiz-wizards")).toBe("taken");
+    expect(w.name("p1", w.label("p2"))).toBe("taken");
+    expect(w.name("p1", "Trivia Newton John")).toBe("bad_event");
+    expect(w.name("p1", "")).toBe("bad_event");
+    expect(w.name("p1", "<b>Bold</b>"), "the server cleans it first; the rules only check").toBe("bad_event");
+    expect(w.label("p1")).toBe(listed);
+    expect(w.name("p1", "Back Row")).toBeUndefined();
+    expect(w.label("p1")).toBe("Back Row");
+    expect(w.label("p3")).toBe("Back Row");
+    expect(w.name("p1", "Back Row")).toBe("no_change");
+    expect(w.name("p1", "Front Row"), "the namer can change it").toBeUndefined();
+    expect(teamRow(w, "p1")?.name, "the list name stays, for an old reader").toBe(NIGHT_TEAM_NAMES.indexOf(listed as (typeof NIGHT_TEAM_NAMES)[number]));
+    expect(w.name("nobody", "Ghosts")).toBe("not_in_night");
+  });
+
+  it("not once the team's first game has started; a team that sat out a round still can", () => {
+    const w = seated(3);
+    w.toStart();
+    const out = w.state.teams.find((t) => !w.state.games.some((g) => g.teams.includes(t.id)));
+    const playingMember = w.state.members.find((m) => m.team !== out?.id)?.id ?? "";
+    const outMember = w.state.members.find((m) => m.team === out?.id)?.id ?? "";
+    expect(w.name(playingMember, "Late Idea")).toBe("started");
+    expect(w.name(outMember, "Sat Out")).toBeUndefined();
+    w.endRound();
+    w.next();
+    expect(w.name(outMember, "Sat Out Again")).toBe("started");
+  });
+
+  it("a namer who leaves an unnamed team passes it on; one who named it keeps it, and nobody else can change it", () => {
+    const w = seated(1);
+    w.sit("p2", w.team("p1"));
+    w.sit("p3", w.team("p1"));
+    w.leave("p1");
+    expect(w.name("p3", "Third")).toBe("not_namer");
+    expect(w.name("p2", "Second")).toBeUndefined();
+    w.leave("p2");
+    expect(w.name("p3", "Third")).toBe("not_namer");
+    expect(w.label("p3")).toBe("Second");
+    w.sit("p2", w.team("p3"));
+    expect(w.name("p2", "Second Again"), "back on it").toBeUndefined();
+  });
+
+  it("a new team never gets a list name another team chose", () => {
+    for (const name of NIGHT_TEAM_NAMES) {
+      const w = seated(1, 11);
+      if (w.label("p1") !== name) expect(w.name("p1", name)).toBeUndefined();
+      for (let i = 2; i <= NIGHT.teamsMax; i += 1) expect(w.sit(`p${i}`)).toBeUndefined();
+      const labels = w.state.teams.map((t) => nightTeamLabel(t).toLowerCase());
+      expect(new Set(labels).size).toBe(NIGHT.teamsMax);
+    }
+  });
+
+  it("phones see the name, whom they play, and who may name it only while it can be named", () => {
+    const w = seated(2);
+    w.name("p1", "Back Row");
+    const before = nightView("n", w.state, [], w.now);
+    const mine = before.teams.find((t) => t.id === w.team("p1"));
+    const theirs = before.teams.find((t) => t.id === w.team("p2"));
+    expect(mine).toMatchObject({ name: "Back Row", named: true, namer: "p1" });
+    expect(theirs).toMatchObject({ name: w.label("p2"), named: false, namer: "p2" });
+    w.toStart();
+    const during = nightView("n", w.state, [], w.now);
+    expect(during.teams.find((t) => t.id === w.team("p2"))).toMatchObject({ against: "Back Row", namer: null });
+  });
+
+  it("the night's end keeps the name and forgets who typed it", () => {
+    const w = seated(2);
+    w.name("p1", "Back Row");
+    w.window = null;
+    w.tick();
+    expect(w.state.phase).toBe("over");
+    expect(teamRow(w, "p1")).toMatchObject({ chosen: "Back Row", namer: null });
+    expect(w.state.teams.every((t) => (t.namer ?? null) === null)).toBe(true);
+  });
+
+  it("a night stored before names reads as it did", () => {
+    expect(nightTeamLabel({ name: 0 })).toBe(NIGHT_TEAM_NAMES[0]);
+    expect(nightTeamLabel({ name: 99 })).toBe("Team");
+    const w = seated(2);
+    const old: NightState = { ...w.state, teams: w.state.teams.map(({ id, name, target, byes, outRound }) => ({ id, name, target, byes, outRound })) };
+    w.state = old;
+    expect(nightView("n", old, [], w.now).teams.map((t) => t.name)).toEqual(old.teams.map((t) => NIGHT_TEAM_NAMES[t.name]));
+    expect(w.name("p1", "Back Row"), "its first member on it may name it").toBeUndefined();
+  });
+});
+
 describe("the start", () => {
   it("waits for the time, then goes on somebody's request", () => {
     const w = seated(2);
@@ -174,13 +278,39 @@ describe("the start", () => {
     expect(out.state.phase).toBe("waiting");
   });
 
-  it("nobody comes: over at the end, with no winner", () => {
+  it("nobody comes: over an hour after the start, with no winner (D138)", () => {
     const w = seated(1);
-    w.now = END;
+    w.now = START + FIRST_ROUND_WITHIN;
     w.tick();
     expect(w.state).toMatchObject({ phase: "over", result: { reason: "no_show", winners: [], rounds: 0 } });
     expect(w.tick()).toBe("over");
     expect(w.sit("p9")).toBe("over");
+  });
+
+  it("(c) a team alone waits an hour for a second, not the whole evening (D138)", () => {
+    const w = seated(1);
+    w.now = START + FIRST_ROUND_WITHIN - 1;
+    w.tick();
+    expect(w.state.phase).toBe("waiting");
+    w.tick(60_001);
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "no_show", rounds: 0 } });
+  });
+
+  it("a second team just inside the hour still plays", () => {
+    const w = seated(1);
+    w.now = START + FIRST_ROUND_WITHIN - NIGHT.settleMs - 1000;
+    w.tick();
+    w.sit("p2");
+    w.tick(NIGHT.settleMs);
+    expect(w.state).toMatchObject({ phase: "playing", round: 1 });
+  });
+
+  it("the hour counts from the start the partner moved it to", () => {
+    const w = seated(1);
+    w.window = { startsAt: START + 30 * MINUTE, endsAt: END + 30 * MINUTE };
+    w.now = START + FIRST_ROUND_WITHIN + 1;
+    w.tick();
+    expect(w.state).toMatchObject({ phase: "waiting", startsAt: START + 30 * MINUTE });
   });
 });
 
@@ -260,14 +390,34 @@ describe("between rounds", () => {
     }
   });
 
-  it("no round starts past the end, but one that is being played is finished", () => {
+  it("a round being played past the calendar's end is finished, and the night goes on (D138)", () => {
     const w = seated(2);
     w.toStart();
     w.now = END + 60_000;
     w.tick();
     expect(w.state.phase).toBe("playing");
     w.endRound();
-    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 1 } });
+    expect(w.state.phase).toBe("break");
+    w.next();
+    expect(w.state).toMatchObject({ phase: "playing", round: 2 });
+  });
+
+  it("(a) three teams: a round due well past the calendar's end still starts, and all play three (D138)", () => {
+    const w = seated(3);
+    w.toStart();
+    for (let round = 1; round <= 3; round += 1) {
+      w.endRound();
+      w.next();
+    }
+    expect(w.state).toMatchObject({ phase: "playing", round: 4 });
+    w.endRound();
+    // Slow games: round 4 is over long after the block the partner's calendar keeps for the night.
+    w.now = END + 10 * MINUTE;
+    w.tick();
+    expect(w.state).toMatchObject({ phase: "playing", round: 5 });
+    w.endRound();
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 5 } });
+    expect(w.state.result?.standings.map((r) => r.games)).toEqual([3, 3, 3]);
   });
 });
 
@@ -361,6 +511,39 @@ describe("a quiet room", () => {
       if (round < NIGHT.gamesPerTeam) w.next();
     }
     expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 3 } });
+  });
+
+  it("(b) everyone gone between rounds: the sweep, asking every 5 minutes, ends it once nobody has been heard from for 15 (D138)", () => {
+    const w = toBreak(3, 1);
+    const lastHeard = w.now;
+    w.open.clear();
+    // Only the Prize sweep asks now, and it marks nobody present.
+    while (w.state.phase === "break" && w.now - lastHeard < 2 * NIGHT.quietEndMs) w.tick(5 * MINUTE);
+    expect(w.state).toMatchObject({ phase: "over", result: { reason: "played", rounds: 1 } });
+    expect(w.now - lastHeard).toBeGreaterThan(NIGHT.quietEndMs);
+    expect(w.now - lastHeard).toBeLessThanOrEqual(NIGHT.quietEndMs + 5 * MINUTE);
+    expect(w.state.result?.winners).toHaveLength(1);
+  });
+
+  it("the same, ticked often by nobody: never before 15 minutes", () => {
+    const w = toBreak(2, 1);
+    const lastHeard = w.now;
+    w.open.clear();
+    w.now = lastHeard + NIGHT.quietEndMs;
+    w.tick();
+    expect(w.state.phase).toBe("break");
+    w.tick(1);
+    expect(w.state.phase).toBe("over");
+  });
+
+  it("every phone in a pocket for 14 minutes, then back: the night goes on", () => {
+    const w = toBreak(2, 1);
+    const phones = silence(w, NIGHT.quietEndMs - MINUTE);
+    w.tick();
+    expect(w.state.phase).toBe("break");
+    for (const phone of phones) w.open.add(phone);
+    w.next();
+    expect(w.state).toMatchObject({ phase: "playing", round: 2 });
   });
 
   it("a night stored without the new fields reads them as none", () => {
@@ -488,7 +671,7 @@ describe("a quiet room", () => {
     expect(w.state).toMatchObject({ phase: "waiting", deadlineAt: null, hold: null });
   });
 
-  it("never past the end of the evening", () => {
+  it("the calendar's end doesn't cut it short: still once, still at most 30 s (D138)", () => {
     const late = seated(4);
     late.window = { startsAt: START, endsAt: START + NIGHT.holdMs };
     late.now = START - 60_000;
@@ -496,17 +679,14 @@ describe("a quiet room", () => {
     late.open.delete("p4");
     late.now = START;
     late.tick();
-    expect(late.state).toMatchObject({ phase: "playing", phaseStartedAt: START, hold: null });
+    expect(late.state).toMatchObject({ phase: "waiting", hold: { round: 1, until: START + NIGHT.holdMs } });
+    late.tick(NIGHT.holdMs);
+    expect(late.state).toMatchObject({ phase: "playing", phaseStartedAt: START + NIGHT.holdMs, hold: null });
 
     const cut = quietAtStart();
-    cut.window = { startsAt: START, endsAt: START + 10_000 };
-    cut.tick(1000);
-    expect(cut.state, "a hold that would now run past the end isn't kept").toMatchObject({ phase: "playing", phaseStartedAt: START + 1000 });
-
-    const over = quietAtStart();
-    over.window = { startsAt: START, endsAt: START + 5000 };
-    over.tick(5000);
-    expect(over.state.phase).toBe("over");
+    cut.window = { startsAt: START, endsAt: START + 5000 };
+    cut.tick(5000);
+    expect(cut.state).toMatchObject({ phase: "waiting", deadlineAt: START + NIGHT.holdMs });
   });
 });
 
@@ -634,8 +814,10 @@ describe("the winner", () => {
     w.toStart();
     w.sit("p3");
     for (const g of w.state.games) w.end(g, 0, 0);
-    w.now = END;
-    w.tick();
+    w.tick(1000);
+    // Everyone goes home after round 1.
+    w.open.clear();
+    w.tick(NIGHT.quietEndMs + 1);
     expect(w.state.phase).toBe("over");
     expect(w.state.result?.winners.sort()).toEqual([w.team("p1"), w.team("p2")].sort());
   });
@@ -675,7 +857,7 @@ describe("simulation", () => {
           // `w.state` changed with the tick: TypeScript still thinks it is in the break.
           if (!ready || (w.state as NightState).phase !== "over") continue;
           const owed = w.state.teams.some((t) => owedGames(w.state, t.id) > 0);
-          expect(w.now >= w.state.endsAt || w.window === null || !owed, `night ${seed}: ended while its teams came back`).toBe(true);
+          expect(w.window === null || !owed, `night ${seed}: ended while its teams came back`).toBe(true);
         }
       }
       for (const m of w.state.members.filter((x) => x.played)) {

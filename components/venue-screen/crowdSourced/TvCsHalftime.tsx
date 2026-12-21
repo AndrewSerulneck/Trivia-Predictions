@@ -8,6 +8,7 @@ import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE } from "@/lib/venueScreenBrand";
 import { halftimePlay, halftimeShot, tvRoster } from "@/lib/venueScreenCrowdSourcedFinale";
+import { teamNameOf } from "@/lib/crowdSourced/words";
 
 const BAR = 1500;
 
@@ -24,7 +25,7 @@ export const TvCsHalftime = ({ tv }: { tv: CrowdSourcedTvGame }) => {
           </h2>
           <div className="absolute flex justify-between" style={{ left: 210, width: BAR, top: 320 }}>
             {TEAM_IDS.map((team) => (
-              <TvCsSide key={team} team={team} score={shot.scores[team]} name={52} size={120} />
+              <TvCsSide key={team} team={team} label={teamNameOf(tv.view, team)} score={shot.scores[team]} name={52} size={120} />
             ))}
           </div>
           <div className="absolute rounded-full" style={{ left: 210, width: BAR, top: 560, height: 96, background: C.team.walk_ins }}>

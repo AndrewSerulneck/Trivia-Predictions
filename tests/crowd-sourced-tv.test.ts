@@ -350,6 +350,13 @@ describe("a game night", () => {
     expect(tv.phase).toBe("waiting");
     expect(tv.teams.map((t) => t.players)).toEqual([["Player 5"], ["Player 6"]]);
     expect(JSON.stringify(tv)).not.toMatch(/memberId|gameId|seed|channel/);
+    // A team's chosen name, never who chose it (D144).
+    const { POST } = await import("@/app/api/crowd-sourced/night/route");
+    const [{ id }] = await query<{ id: string }>(`select id from crowd_sourced_nights`);
+    expect((await POST(api.raw.post({ userId: uid(5), type: "name", nightId: id, name: "Back Row" }))).status).toBe(200);
+    const named = await getCrowdSourcedTv("v1");
+    expect(named?.kind === "night" && named.teams.map((t) => t.name)).toContain("Back Row");
+    expect(JSON.stringify(named)).not.toMatch(/namer|named/);
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED", "");
     expect((await game())?.gameId).toBe(pickup.id);
   });

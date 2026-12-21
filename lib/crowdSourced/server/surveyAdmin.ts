@@ -54,10 +54,10 @@ export const getSurveyOverview = (nowMs = Date.now()): Promise<AdminResult<Surve
  */
 export const getSurveyRoundsReady = (): Promise<AdminResult<SurveyRoundsReady>> =>
   guarded(async () => {
-    // Every question, asked or Off: switching one off keeps its answers (D111, D112).
+    // Switching a question off keeps its answers (D112) but takes its round out of the game (D131), so only asked ones count.
     const [questions, counts] = await Promise.all([readAllSurveyQuestions(), readSurveyCountsNow()]);
     // Fewer people than a round needs answers can't make one, so those aren't read.
-    const asked = questions.filter((q) => (counts[q.id] ?? 0) >= CROWD_SOURCED_RULES.answersMin);
+    const asked = questions.filter((q) => q.ask && (counts[q.id] ?? 0) >= CROWD_SOURCED_RULES.answersMin);
     const raw = rawFromGroups(await readSurveyGroups(asked.map((q) => q.id)));
     const rows: SheetRow[] = asked.map((q) => ({
       id: q.id, style: q.style, topic: "survey", question: q.question, total: null, sources: "", answers: [],

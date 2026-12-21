@@ -23,6 +23,8 @@ export type ApiResult<T> = { ok: true; body: T } | ApiFailure;
 export type LobbyAction =
   | { type: "return" | "leave" | "start" }
   | { type: "switch_team"; team: TeamId }
+  /** A side's namer, in the lobby (D144). */
+  | { type: "name_team"; name: string }
   /** The host, in the lobby: the bar's TV may show this game (Phase 15). */
   | { type: "tv"; show: boolean };
 

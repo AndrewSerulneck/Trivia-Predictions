@@ -103,8 +103,12 @@ const server = (state: GameState | null, mine = false) => {
       return ok(current());
     }),
     view: vi.fn(async () => ok(current())),
-    act: vi.fn(async (_id: string, action: { type: string; team?: TeamId; show?: boolean }) => {
+    act: vi.fn(async (_id: string, action: { type: string; team?: TeamId; show?: boolean; name?: string }) => {
       const seatId = "me";
+      if (action.type === "name_team") {
+        if (action.name === "Rude") return refuse("blocked");
+        world.state = run(world.state as GameState, { type: "name_team", seatId, name: action.name as string });
+      }
       if (action.type === "tv") world.tv = action.show === true;
       if (action.type === "switch_team") world.state = run(world.state as GameState, { type: "switch_team", seatId, team: action.team as TeamId });
       if (action.type === "leave") {
@@ -196,7 +200,7 @@ describe("getting in", () => {
     await tap(/^Regulars:/);
     expect(api.create).toHaveBeenCalledWith("regulars");
     expect(heading()).toBe("1 on 0");
-    // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan (D136).
+    // Alone in a new lobby is no reason to show it: a QR on your own phone reads as one for you to scan (D146).
     expect(screen.queryByTitle("QR code to join")).toBeNull();
     await tap("QR for friends");
     expect(screen.getByTitle("QR code to join")).toBeTruthy();
@@ -233,6 +237,31 @@ describe("getting in", () => {
     expect(document.body.textContent).not.toMatch(/code/i);
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("names who is on each side before a side is picked, read again the moment a game is opened (D133)", async () => {
+    const { api } = server(null);
+    await show(api);
+    expect(api.lobbies).toHaveBeenCalledTimes(1);
+    api.lobbies.mockResolvedValueOnce(ok<LobbiesPayload>({
+      ok: true,
+      lobbies: [{
+        ...open[0],
+        seats: [
+          { name: "bigmike", team: "regulars", away: false },
+          { name: "tonyp", team: "walk_ins", away: false },
+          { name: "a_really_long_username_here", team: "regulars", away: true },
+        ],
+      }],
+      mine: null,
+      serverNowMs: NOW,
+    }) as never);
+    await tap(/bigmike’s game/);
+    expect(api.lobbies).toHaveBeenCalledTimes(2);
+    expect(heading()).toBe("Pick your side");
+    expect(side("Regulars").getAttribute("aria-label")).toBe("Regulars: bigmike, a_really_long_username_here, away. Join");
+    expect(side("Walk-Ins").getAttribute("aria-label")).toBe("Walk-Ins: tonyp. Join");
+    expect(api.join).not.toHaveBeenCalled();
   });
 
   it("the QR can be shown and hidden once a friend is in", async () => {
@@ -475,5 +504,36 @@ describe("in the lobby", () => {
     await act(async () => { channel.status?.("CHANNEL_ERROR"); });
     await wait(10_000);
     expect(api.view).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe("naming a team (D144)", () => {
+  const box = (): HTMLInputElement | null => screen.queryByLabelText("Name your team") as HTMLInputElement | null;
+
+  it("asks the first player on a side, and lets them rename from the name", async () => {
+    const { api } = server(null);
+    await show(api);
+    await tap("Start a game");
+    await tap(/^Regulars:/);
+    expect(box()?.value).toBe("Regulars");
+    fireEvent.change(box() as HTMLInputElement, { target: { value: "Rude" } });
+    await tap("Save");
+    expect(screen.getByText("Keep it clean.")).toBeTruthy();
+    fireEvent.change(box() as HTMLInputElement, { target: { value: "Table Six" } });
+    await tap("Save");
+    expect(api.act).toHaveBeenLastCalledWith("g1", { type: "name_team", name: "Table Six" });
+    expect(box()).toBeNull();
+    await tap("Rename Table Six");
+    expect(box()?.value).toBe("Table Six");
+    await tap("Save");
+    expect(box()).toBeNull();
+  });
+
+  it("doesn't ask anyone else on the side", async () => {
+    const { api } = server(lobbyOf(["s2", "regulars"], ["s3", "walk_ins"]));
+    await show(api, "KRVT");
+    await tap(/^Walk-Ins:/);
+    expect(box()).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Rename/ })).toBeNull();
   });
 });

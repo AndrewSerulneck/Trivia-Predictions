@@ -268,6 +268,11 @@ describe("Results", () => {
     });
   });
 
+  it("a team that named itself is shown by its name (D144)", async () => {
+    mocks.played.mockResolvedValue([night(1, "2026-12-10", { teamNames: [{ id: "a", name: 0, chosen: "Back Row" }, { id: "b", name: 1, chosen: null }] })]);
+    expect((await list(10)).games[0].winners).toEqual(["Back Row"]);
+  });
+
   it("a page never splits a date", async () => {
     const rows = [night(1, "2026-12-12"), night(2, "2026-12-11"), night(3, "2026-12-11"), night(4, "2026-12-10")];
     mocks.played.mockResolvedValue(rows);

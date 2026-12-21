@@ -318,7 +318,7 @@ describe("the view parameter", () => {
   it("is read by the state route, kept in the cache key and counted", () => {
     const route = readFileSync("app/api/venue-screen/state/route.ts", "utf8");
     expect(route).toContain('parseTvView(url.searchParams.get("view"))');
-    expect(route).toContain("getVenueScreenState(venueId, nowMs, view)");
+    expect(route).toContain("getVenueScreenState(venueId, nowMs, view, nightOnScreen)");
     expect(route).toMatch(/countVenueScreenStateRequest\(\{\s*mode: screenState\.mode,\s*view,/);
     // Shared caching stays per URL, and `view` is in the URL: no Vary or cookie games.
     expect(route).not.toMatch(/Vary|cookies\(/);

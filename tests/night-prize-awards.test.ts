@@ -586,8 +586,8 @@ describe("a partner's change while players are there (CR2.1)", () => {
     }
   };
   const owner = (type: Type): OwnerSchedule => ({
-    id: SCHEDULE, venueId: "v1", title: "Game night", startTime: iso(start), endTime: iso(start + 90 * MIN), timezone: NY, recurringType: type,
-    recurringDays: [], windowMinutes: 90, isActive: true, gameType: "crowd_sourced", createdAt: "", updatedAt: "",
+    id: SCHEDULE, venueId: "v1", title: "Game night", startTime: iso(start), endTime: iso(start + NIGHT_RULES.windowMinutes * MIN), timezone: NY, recurringType: type,
+    recurringDays: [], windowMinutes: NIGHT_RULES.windowMinutes, isActive: true, gameType: "crowd_sourced", createdAt: "", updatedAt: "",
   });
   /** What PATCH /api/owner/schedule/[id] does once validated; `between` runs after the look and before the write. */
   const edit = (type: Type, to: number, between?: () => Promise<unknown>, title = "Game night") =>
@@ -969,7 +969,7 @@ describe("a partner's change while players are there (CR2.1)", () => {
   describe("the hourly look: a single night's Prize ends with its night (CR2.4, F24)", () => {
     const hourly = async (more: Parameters<typeof sweep>[0] = {}) => sweep({ hourly: true, now: new Date(await serverNow()), ...more });
     /** From the night's start to an hour after its end. */
-    const AFTER_END = (90 + 60) * MIN;
+    const AFTER_END = (NIGHT_RULES.windowMinutes + 60) * MIN;
 
     it("L: nobody ever opened the night: retired an hour after its end, never before, and nobody paid", async () => {
       await open("none");
@@ -1015,6 +1015,16 @@ describe("a partner's change while players are there (CR2.1)", () => {
       expect((await nightRow()).phase).toBe("waiting");
       expect(await hourly()).toMatchObject({ retired: 0 });
       expect(engine.updates).toEqual([]);
+    });
+
+    it("(e) kept: a night still being played an hour after its calendar block, with nothing reported failed (D138)", async () => {
+      const mine = await begin("none");
+      for (let m = 0; m <= NIGHT_RULES.windowMinutes + 60; m += 10) await pass(10 * MIN);
+      expect(await hourly()).toMatchObject({ nights: 0, awarded: 0, retired: 0, errors: [] });
+      expect([(await nightRow()).phase, engine.updates]).toEqual(["playing", []]);
+      await finish(mine);
+      expect((await nightRow()).result?.reason).toBe("played");
+      expect(await hourly()).toMatchObject({ nights: 1, awarded: 1, errors: [] });
     });
 
     it("kept: a night over but not yet paid; then paid, and spent by its night", async () => {

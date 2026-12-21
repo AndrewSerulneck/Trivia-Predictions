@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useAnimate, useReducedMotion } from "framer-motion";
+import { Pencil } from "lucide-react";
 import { Person } from "@/components/crowd-sourced/Person";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import type { LobbySeat, LobbySide } from "@/lib/crowdSourced/lobby";
@@ -38,7 +39,7 @@ const Seat = ({ seat, team, still }: { seat: LobbySeat; team: TeamId; still: boo
   );
 };
 
-export const TeamColumn = ({ side, busy, onTap }: { side: LobbySide; busy: boolean; onTap: () => void }) => {
+export const TeamColumn = ({ side, busy, onTap, onRename }: { side: LobbySide; busy: boolean; onTap: () => void; onRename?: () => void }) => {
   const still = Boolean(useReducedMotion());
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const full = side.count >= RULES.teamMax;
@@ -51,26 +52,47 @@ export const TeamColumn = ({ side, busy, onTap }: { side: LobbySide; busy: boole
 
   const colors = THEME.teams[side.team];
   const mine = side.cta === "Your team";
+  const name = (
+    <>
+      <TeamMark team={side.team} />
+      <span className="min-w-0 truncate">{side.name}</span>
+    </>
+  );
+  const nameClass = `flex max-w-full items-center gap-1.5 text-[15px] font-black min-[380px]:text-[18px] ${colors.text}`;
+  const rest = (
+    <>
+      <span className="flex min-h-0 w-full flex-1 flex-col justify-evenly gap-0.5">
+        {side.seats.map((seat) => (
+          <Seat key={seat.key} seat={seat} team={side.team} still={still} />
+        ))}
+      </span>
+      <span className={`text-[15px] font-black ${mine ? THEME.accent : colors.text}`}>{side.cta}</span>
+    </>
+  );
+  const column = `flex w-full min-w-0 flex-col items-center gap-2 px-1.5 py-3 min-[380px]:px-2.5 ${THEME.column} ${mine ? colors.mine : THEME.columnIdle}`;
   return (
     <div ref={scope} data-team={side.team} data-full={full || undefined} className="flex min-h-0 min-w-0">
-      <button
-        type="button"
-        disabled={!side.canTap || busy}
-        onClick={onTap}
-        aria-label={label(side)}
-        className={`tp-player-pressable flex w-full min-w-0 flex-col items-center gap-2 px-1.5 py-3 min-[380px]:px-2.5 ${THEME.column} ${mine ? colors.mine : THEME.columnIdle}`}
-      >
-        <span className={`flex items-center gap-1.5 text-[15px] font-black min-[380px]:text-[18px] ${colors.text}`}>
-          <TeamMark team={side.team} />
-          {side.name}
-        </span>
-        <span className="flex min-h-0 w-full flex-1 flex-col justify-evenly gap-0.5">
-          {side.seats.map((seat) => (
-            <Seat key={seat.key} seat={seat} team={side.team} still={still} />
-          ))}
-        </span>
-        <span className={`text-[15px] font-black ${mine ? THEME.accent : colors.text}`}>{side.cta}</span>
-      </button>
+      {onRename ? (
+        // Your own side isn't a button to tap, so its name can be one.
+        <div role="group" aria-label={label(side)} className={column}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRename}
+            aria-label={`Rename ${side.name}`}
+            className={`tp-player-hit-target tp-player-pressable -my-[11px] min-h-[44px] !border-0 !bg-transparent !p-0 !font-black ${nameClass}`}
+          >
+            {name}
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          </button>
+          {rest}
+        </div>
+      ) : (
+        <button type="button" disabled={!side.canTap || busy} onClick={onTap} aria-label={label(side)} className={`tp-player-pressable ${column}`}>
+          <span className={nameClass}>{name}</span>
+          {rest}
+        </button>
+      )}
     </div>
   );
 };

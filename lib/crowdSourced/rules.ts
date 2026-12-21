@@ -25,10 +25,11 @@ export const CROWD_SOURCED_RULES = {
   freeRetryMinMs: seconds(10),
   suggestionsPerTurn: 3,
   answerMaxChars: 60,
+  teamNameMaxChars: 16,
 
   skipAfterTimeouts: 2,
   awayAfterMs: seconds(45),
-  forfeitAfterMs: seconds(45),
+  forfeitAfterMs: seconds(75),
   staleLobbyAfterMs: seconds(600),
   /**
    * A phase that could have ended this long ago had nobody there to move it on: the phones were all cut off, or all put
@@ -46,17 +47,17 @@ export const CROWD_SOURCED_RULES = {
 
   ms: {
     boardIntro: seconds(4),
-    tipOff: seconds(20),
+    tipOff: seconds(60),
     tipOffReveal: seconds(4),
-    turn: seconds(30),
+    turn: seconds(60),
     turnResult: seconds(3),
-    swing: seconds(30),
+    swing: seconds(60),
     swingResult: seconds(4),
-    boardReveal: seconds(6),
+    boardReveal: seconds(20),
     halftime: seconds(20),
     closingIntro: seconds(4),
-    closing: seconds(20),
-    closingReveal: seconds(6),
+    closing: seconds(60),
+    closingReveal: seconds(15),
     judging: seconds(6),
   },
 
@@ -86,8 +87,15 @@ export const CROWD_SOURCED_TEAMS = {
 export const CROWD_SOURCED_NIGHT = {
   gamesPerTeam: 3,
   teamsMax: 12,
-  /** No round starts later than this after the scheduled start. Three teams need five rounds. */
-  windowMinutes: 90,
+  /**
+   * The block the partner's calendar keeps for a night (D139): no other game can be scheduled at the bar in it. Not a
+   * cut-off: a night plays until it's done (D138), and the Prize sweep looks at one still open 30 min after it.
+   */
+  windowMinutes: 180,
+  /** A night still waiting for its second team this long after the scheduled start is called off (D138). */
+  firstRoundWithinMinutes: 60,
+  /** Between rounds, a night nobody in it has been heard from for this long is over: everyone has gone (D138). */
+  quietEndMs: seconds(15 * 60),
   opensBeforeMs: seconds(600),
   /** Between rounds: the standings are up. */
   breakMs: seconds(45),

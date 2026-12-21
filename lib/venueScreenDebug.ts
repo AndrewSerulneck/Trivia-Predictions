@@ -51,6 +51,8 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
       closing: null,
       result: null,
       best: null,
+      teamNames: { regulars: null, walk_ins: null },
+      teamNamers: { regulars: null, walk_ins: null },
       log: [
         { seatId: "r1", team: "regulars", kind: "tip_off", outcome: "hit", text: "pool", label: "Pool", points: 17 },
         { seatId: "w1", team: "walk_ins", kind: "tip_off", outcome: "miss", text: "Darts", label: null, points: 0 },

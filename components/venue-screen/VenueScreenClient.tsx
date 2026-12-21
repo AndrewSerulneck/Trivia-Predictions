@@ -30,7 +30,7 @@ import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSour
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
 import type { CatchphraseEvent } from "@/lib/catchphraseLive";
-import { tvScreenKey } from "@/lib/crowdSourced/tv";
+import { nightInPlay, tvScreenKey } from "@/lib/crowdSourced/tv";
 import {
   applyVenueScreenCrowdSourcedMessage,
   crowdSourcedTvMessageAsksAgain,
@@ -41,6 +41,7 @@ import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { useTvMenu } from "@/components/venue-screen/useTvMenu";
 import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload";
+import { browserNightKeepStorage, tvNightKeep } from "@/lib/tvNightKeep";
 import { requestVenueScreenState, venueScreenStateUrl } from "@/lib/tvScreenPreload";
 import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
@@ -569,6 +570,12 @@ export function VenueScreenClient({
     const url = venueScreenStateUrl({ venueId, debugMode, view: tvView });
     // The first answer for a picked screen fades in over the old one; poll answers after it change the screen in place.
     let pickPending = picked;
+    // A game night in play on the screen keeps it, even from Live Trivia (D140): the server is told so it looks. The TV
+    // remembers it across a reload, the app's restart and a menu pick (CR1.3). A debug fixture never touches the marker.
+    const nightKeep = debugMode ? null : tvNightKeep(browserNightKeepStorage());
+    const keepingNight = () =>
+      (memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
+      (nightKeep?.shouldKeep(venueId, Date.now()) ?? false);
 
     const schedule = (delayMs: number) => {
       timeoutId = window.setTimeout(() => void load(), delayMs);
@@ -589,12 +596,22 @@ export function VenueScreenClient({
         // A preloaded pick needs no request of its own; a failed preload falls back to one.
         let json = preloaded ? await preloaded : null;
         if (!active) return;
+        let askedToKeepNight = false;
         if (!json) {
           // Timed from here, not from the pick: waiting on the preload never shortens this request.
           requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
-          json = await requestVenueScreenState(url, controller.signal);
+          askedToKeepNight = keepingNight();
+          json = await requestVenueScreenState(
+            askedToKeepNight ? venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight: true }) : url,
+            controller.signal,
+          );
         }
         if (!active) return;
+        // A night in play renews the marker. Only an answer to a request that asked to keep it says the night is over:
+        // an answer to one that didn't (a preloaded pick) never forgets it.
+        const nightShown = json.mode === "crowd-sourced" ? nightInPlay(json.crowdSourced) : null;
+        if (nightShown) nightKeep?.remember(venueId, nightShown.nightId, Date.now());
+        else if (askedToKeepNight) nightKeep?.forget(venueId);
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.
         const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);
         memory.mode = json.mode;
@@ -645,8 +662,9 @@ export function VenueScreenClient({
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       void load();
     };
-    // A new pick is shown from its preload, or asked for at once; otherwise the usual wait.
-    if (picked) void load(preloader.take(url));
+    // A new pick is shown from its preload, or asked for at once; otherwise the usual wait. The preload never asks to keep
+    // a night, so while keeping one the pick asks itself rather than flash Live Trivia for a poll.
+    if (picked) void load(keepingNight() ? null : preloader.take(url));
     else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {
       active = false;

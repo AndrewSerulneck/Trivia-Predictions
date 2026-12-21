@@ -5,6 +5,7 @@ import {
 import { createCrowdSourcedApi, type ApiResult } from "@/lib/crowdSourced/client";
 import { gameChannel, type GameBroadcast, type GamePayload } from "@/lib/crowdSourced/live";
 import { lobbyMessage, lobbySides, matchup, pickSides, startButton } from "@/lib/crowdSourced/lobby";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 
 // Two phones in one lobby: the phone's real client and the lobby's real words, against the real routes and the real SQL
 // (docs/crowd-sourced-plan.md Phase 6). What the screens do with them is in components.crowd-sourced-lobby.test.ts.
@@ -74,7 +75,11 @@ describe("two phones in a lobby", () => {
     expect(screen(created)).toMatchObject({ title: "1 on 0", start: { kind: "short", label: "Both teams need a player" } });
 
     const [listed] = body(await two.lobbies()).lobbies;
-    expect(listed).toEqual({ code: created.code, host: "Player 1", regulars: 1, walkIns: 0 });
+    expect(listed).toEqual({
+      code: created.code, host: "Player 1", regulars: 1, walkIns: 0,
+      seats: [{ name: "Player 1", team: "regulars", away: false }],
+      names: { regulars: null, walk_ins: null },
+    });
     expect(pickSides(listed).map((s) => [s.count, s.cta])).toEqual([[1, "Join"], [0, "Join"]]);
 
     const joined = body(await two.join(listed.code, "walk_ins"));
@@ -91,6 +96,37 @@ describe("two phones in a lobby", () => {
     expect(heard.view.version).toBeGreaterThan(created.view.version);
     expect(screen({ ...created, ...heard }).start).toEqual({ kind: "ready", label: "Start", uneven: false });
     expect(created.channels.game).toMatch(new RegExp(`^${gameChannel("")}`));
+  });
+
+  it("shows who is on each side before picking one, in the order they sat down, and who is away (D133)", async () => {
+    const created = body(await phone(1).create("regulars"));
+    await advanceClock(1_000);
+    body(await phone(2).join(created.code, "walk_ins"));
+    await advanceClock(1_000);
+    body(await phone(3).join(created.code, "regulars"));
+    // Players 1 and 2 keep their phones open; player 3 puts theirs down.
+    await advanceClock(RULES.awayAfterMs + 1_000);
+    body(await phone(1).view(created.gameId));
+    body(await phone(2).view(created.gameId));
+
+    const [listed] = body(await phone(9).lobbies()).lobbies;
+    expect(listed.seats).toEqual([
+      { name: "Player 1", team: "regulars", away: false },
+      { name: "Player 2", team: "walk_ins", away: false },
+      { name: "Player 3", team: "regulars", away: true },
+    ]);
+    expect([listed.regulars, listed.walkIns]).toEqual([2, 1]);
+    // Names only: no account or seat id reaches a phone that isn't seated.
+    const sent = JSON.stringify(listed);
+    expect(sent).not.toMatch(/00000000-0000-4000-8000/);
+    expect(Object.keys(listed.seats?.[0] ?? {}).sort()).toEqual(["away", "name", "team"]);
+
+    const sides = pickSides(listed);
+    expect(sides.map((s) => s.seats.filter((x) => x.taken).map((x) => [x.name, x.away]))).toEqual([
+      [["Player 1", false], ["Player 3", true]],
+      [["Player 2", false]],
+    ]);
+    expect(sides.map((s) => [s.count, s.here, s.cta])).toEqual([[2, 1, "Join"], [1, 1, "Join"]]);
   });
 
   it("a refresh finds the same seat on the same side", async () => {
@@ -169,5 +205,56 @@ describe("two phones in a lobby", () => {
       throw new TypeError("offline");
     }) as unknown as typeof fetch);
     expect(await dead.lobbies()).toEqual({ ok: false, status: 0, code: "network", payload: null });
+  });
+});
+
+describe("the pick screen's sides (D133)", () => {
+  const lobby = { code: "KRVT", host: "Ana", regulars: 2, walkIns: 1 };
+
+  it("names each side's players in the order they sat down", () => {
+    const sides = pickSides({
+      ...lobby,
+      seats: [
+        { name: "Ana", team: "regulars", away: false },
+        { name: "Bo", team: "walk_ins", away: true },
+        { name: "Cy", team: "regulars", away: false },
+      ],
+    });
+    expect(sides.map((s) => s.seats.map((x) => [x.name, x.taken, x.away]))).toEqual([
+      [["Ana", true, false], ["Cy", true, false], ...Array(RULES.teamMax - 2).fill([null, false, false])],
+      [["Bo", true, true], ...Array(RULES.teamMax - 1).fill([null, false, false])],
+    ]);
+    expect(sides.map((s) => [s.count, s.here])).toEqual([[2, 2], [1, 0]]);
+    expect(sides.every((s) => s.seats.every((x) => !x.mine))).toBe(true);
+  });
+
+  it("falls back to figures without names from a server that sends only counts", () => {
+    const sides = pickSides(lobby);
+    expect(sides.map((s) => s.seats.filter((x) => x.taken).map((x) => x.name))).toEqual([[null, null], [null]]);
+  });
+
+  it("a new game is empty", () => {
+    expect(pickSides().map((s) => s.count)).toEqual([0, 0]);
+  });
+});
+
+describe("a side names itself (D144)", () => {
+  it("its first player names it; the lobby, the other phone and the pick screen's read get it", async () => {
+    const one = phone(1);
+    const two = phone(2);
+    const created = body(await one.create("regulars"));
+    const { gameId } = created;
+    body(await two.join(created.code, "walk_ins"));
+
+    const named = body(await one.act(gameId, { type: "name_team", name: "  Table  Six " }));
+    expect(named.view.teamNames).toEqual({ regulars: "Table Six", walk_ins: null });
+    expect(body(await two.view(gameId)).view.teamNames.regulars).toBe("Table Six");
+    expect(body(await two.lobbies()).lobbies[0].names).toEqual({ regulars: "Table Six", walk_ins: null });
+
+    expect(await two.act(gameId, { type: "name_team", name: "table six" })).toMatchObject({ ok: false, status: 409, code: "taken" });
+    expect(await two.act(gameId, { type: "name_team", name: "Shit Heads" })).toMatchObject({ ok: false, status: 409, code: "blocked" });
+    expect(await two.act(gameId, { type: "name_team", name: "!!" })).toMatchObject({ ok: false, status: 400, code: "empty" });
+    expect(await two.act(gameId, { type: "name_team", name: "a".repeat(17) })).toMatchObject({ ok: false, status: 400 });
+    expect(body(await one.view(gameId)).view.teamNames.walk_ins).toBeNull();
   });
 });

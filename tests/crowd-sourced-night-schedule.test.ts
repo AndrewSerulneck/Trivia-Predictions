@@ -105,7 +105,7 @@ describe("scheduling one", () => {
     db.rows = [];
     db.from.mockImplementationOnce(builder).mockImplementation((table: string) => { db.rows = [row({ recurring_type: "weekly", recurring_days: ["thu"] })]; return builder(table); });
     const reply = await send(POST, body);
-    expect(reply).toMatchObject({ status: 200, body: { schedule: { gameType: "crowd_sourced", endTime: "2026-12-11T02:30:00.000Z", recurringType: "weekly" } } });
+    expect(reply).toMatchObject({ status: 200, body: { schedule: { gameType: "crowd_sourced", endTime: new Date(Date.parse(START) + NIGHT.windowMinutes * 60_000).toISOString(), recurringType: "weekly" } } });
     expect(asked("insert")).toEqual([[{ venue_id: "v1", title: "Game night", start_time: START, timezone: "America/New_York", recurring_type: "weekly", recurring_days: ["thu"], window_minutes: NIGHT.windowMinutes }]]);
   });
 

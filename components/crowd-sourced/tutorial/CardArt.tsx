@@ -231,16 +231,16 @@ const WrongGuesses = () => {
 };
 
 const POT = PEPPERONI.points + SAUSAGE.points;
-const SWING_TIMES = [1_300, 1_300, 1_000, 3_000];
+const STEAL_TIMES = [1_300, 1_300, 1_000, 3_000];
 const SIDES: { team: TeamId; name: string }[] = [
   { team: "regulars", name: "Your team" },
   { team: "walk_ins", name: "Other team" },
 ];
 
 /** 4: the other team's one guess is right, and the round's points cross over to them. */
-const Swing = () => {
-  const step = useLoop(SWING_TIMES);
-  const holder: TeamId = step === SWING_TIMES.length - 1 ? "walk_ins" : "regulars";
+const Steal = () => {
+  const step = useLoop(STEAL_TIMES);
+  const holder: TeamId = step === STEAL_TIMES.length - 1 ? "walk_ins" : "regulars";
   return (
     <Picture label={`The other team guesses ${MUSHROOMS.label}. Correct: the round’s ${POT} points move from your team to theirs.`}>
       <div className="grid max-h-[130px] min-h-[92px] flex-1 grid-cols-2 gap-2">
@@ -342,7 +342,7 @@ const Final = () => {
   );
 };
 
-const CARDS = [Crowd, Turn, WrongGuesses, Swing, Final];
+const CARDS = [Crowd, Turn, WrongGuesses, Steal, Final];
 
 export const CrowdSourcedCardArt = ({ stepIndex }: { stepIndex: number }) => {
   const Card = CARDS[stepIndex];

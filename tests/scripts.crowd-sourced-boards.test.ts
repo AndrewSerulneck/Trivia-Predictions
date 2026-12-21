@@ -328,6 +328,21 @@ describe("the script", () => {
     expect(readFileSync(file("starter-questions.csv"))).toEqual(before);
   }, 60_000);
 
+  it("keeps a switched-off question's board published, so the game can bring it back (D131)", () => {
+    const dir = folder();
+    const csv = path.join(dir, "starter-questions.csv");
+    const [header, ...lines] = parseCsv(readFileSync(csv, "utf8"));
+    const withAsk = (ask: Record<string, string>) =>
+      writeFileSync(csv, formatCsv([[...header, "ask"], ...lines.map((line) => [...line, ask[line[0]] ?? ""])]));
+    const ids = () => (JSON.parse(readFileSync(path.join(dir, "boards.json"), "utf8")) as PublishedBoard[]).map((b) => b.id);
+    withAsk({});
+    run(dir, "--write");
+    expect(ids()).toEqual(["cs-901", "cs-902"]);
+    withAsk({ "cs-902": "no" });
+    expect(run(dir, "--write")).toContain("off in the survey (the game skips it): cs-902");
+    expect(ids()).toEqual(["cs-901", "cs-902"]);
+  }, 60_000);
+
   it("writes nothing when a row, a flag or the groupings file is wrong", () => {
     const dir = folder();
     const boards = path.join(dir, "boards.json");

@@ -41,6 +41,15 @@ describe("venueScreenStateUrl", () => {
       "/api/venue-screen/state?venueId=v1&mode=live-trivia&view=auto",
     );
   });
+
+  it("says when a game night in play is on the screen, so the server reads it under Live Trivia (D140)", () => {
+    expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: true })).toBe(
+      "/api/venue-screen/state?venueId=v1&view=auto&keep=night",
+    );
+    expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: false })).toBe(
+      "/api/venue-screen/state?venueId=v1&view=auto",
+    );
+  });
 });
 
 describe("createTvScreenPreloader", () => {

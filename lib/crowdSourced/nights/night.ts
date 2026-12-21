@@ -1,8 +1,10 @@
+import { NIGHT_TEAM_NAMES, nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { pairRound, type PairingTeam } from "@/lib/crowdSourced/nights/pairing";
 import type { NightGame, NightGameResult, NightMember, NightResult, NightState, NightTeam } from "@/lib/crowdSourced/nights/shapes";
 import { owedGames, standings, targetNow, winnersOf } from "@/lib/crowdSourced/nights/standings";
 import { seededRandom, seededShuffle } from "@/lib/crowdSourced/random";
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { sameTeamName, shapeTeamName } from "@/lib/crowdSourced/teamName";
 
 /**
  * A whole game night, as one pure function (docs/crowd-sourced-plan.md §9): who sits with whom, when a round starts and
@@ -25,9 +27,13 @@ export interface NightFacts {
 export type NightEvent =
   | { type: "sit"; memberId: string; team: string | null }
   | { type: "leave"; memberId: string }
+  /** Names the member's team (D144). `name` is already cleaned and checked by the server's word lists. */
+  | { type: "name"; memberId: string; name: string }
   | { type: "tick" };
 
-export type NightReject = "already_played" | "full" | "no_team" | "no_change" | "not_in_night" | "over" | "too_late";
+export type NightReject =
+  | "already_played" | "bad_event" | "full" | "no_team" | "no_change" | "not_in_night" | "not_namer" | "over" | "started"
+  | "taken" | "too_late";
 
 export interface NightOutcome {
   state: NightState;
@@ -110,6 +116,8 @@ const finish = (state: NightState, facts: NightFacts, reason: NightResult["reaso
   const rows = standings(state);
   state.phase = "over";
   state.phaseStartedAt = facts.nowMs;
+  // The night is kept for the partner's Results; who typed its names isn't (privacy page: "within two days").
+  for (const team of state.teams) team.namer = null;
   state.deadlineAt = null;
   state.readyAt = null;
   state.result = { reason: reason === "played" && !state.games.length ? "no_show" : reason, winners: winnersOf(rows), standings: rows, rounds: state.round };
@@ -118,10 +126,25 @@ const finish = (state: NightState, facts: NightFacts, reason: NightResult["reaso
 // ---------------------------------------------------------------------------------------------------------------------
 // Sitting down and leaving
 
-/** The fixed list in an order of this night's own, so the same names don't always go first. */
+/**
+ * The fixed list in an order of this night's own, so the same names don't always go first. A name another team goes by,
+ * from the list or chosen, isn't free; one a team has left for a name of its own is.
+ */
 const freeName = (state: NightState): number => {
   const order = seededShuffle(Array.from({ length: NIGHT.teamsMax }, (_, i) => i), seededRandom(state.seed));
-  return order.find((name) => !state.teams.some((t) => t.name === name)) ?? 0;
+  return order.find((name) => !state.teams.some((t) => sameTeamName(nightTeamLabel(t), NIGHT_TEAM_NAMES[name] ?? ""))) ?? 0;
+};
+
+/**
+ * Who may name each team (D144, as D145 for a pick-up game). A named team keeps its namer, gone or not, so nobody else can
+ * change it; one never named passes to whoever has been on it longest.
+ */
+const settleNamers = (state: NightState): void => {
+  for (const team of state.teams) {
+    const on = sitting(state, team.id);
+    if ((team.chosen ?? null) !== null || on.some((m) => m.id === team.namer)) continue;
+    team.namer = on[0]?.id ?? null;
+  }
 };
 
 /** A team nobody is on any more, and that never played, was never there. */
@@ -142,7 +165,7 @@ const sit = (state: NightState, event: Extract<NightEvent, { type: "sit" }>): Ni
     // A player alone on a team they made gets the same thing back.
     if (mine && !mine.left && sitting(state, mine.team).length === 1) return "no_change";
     const id = `t${1 + Math.max(0, ...state.teams.map((t) => Number(t.id.slice(1))))}`;
-    state.teams.push({ id, name: freeName(state), target: targetNow(state), byes: 0, outRound: 0 });
+    state.teams.push({ id, name: freeName(state), chosen: null, namer: event.memberId, target: targetNow(state), byes: 0, outRound: 0 });
     place(state, event.memberId, id);
   } else {
     if (!teamOf(state, event.team)) return "no_team";
@@ -150,6 +173,7 @@ const sit = (state: NightState, event: Extract<NightEvent, { type: "sit" }>): Ni
     place(state, event.memberId, event.team);
   }
   dropEmptyTeams(state);
+  settleNamers(state);
   return null;
 };
 
@@ -164,6 +188,24 @@ const leave = (state: NightState, memberId: string): NightReject | null => {
   if (!mine || mine.left) return "not_in_night";
   mine.left = true;
   dropEmptyTeams(state);
+  settleNamers(state);
+  return null;
+};
+
+/** Until the team's first game starts, by the member who may (D144). Not another team's name, in any spelling. */
+const nameTeam = (state: NightState, event: Extract<NightEvent, { type: "name" }>): NightReject | null => {
+  const mine = state.members.find((m) => m.id === event.memberId && !m.left);
+  const team = mine && teamOf(state, mine.team);
+  if (!mine || !team) return "not_in_night";
+  // A night stored before names has nobody named to do it yet.
+  settleNamers(state);
+  if (team.namer !== mine.id) return "not_namer";
+  if (state.games.some((g) => g.teams.includes(team.id))) return "started";
+  const text = event.name;
+  if (typeof text !== "string" || !text || shapeTeamName(text) !== text || [...text].length > RULES.teamNameMaxChars) return "bad_event";
+  if (state.teams.some((t) => t.id !== team.id && sameTeamName(text, nightTeamLabel(t)))) return "taken";
+  if (team.chosen === text) return "no_change";
+  team.chosen = text;
   return null;
 };
 
@@ -212,21 +254,30 @@ const setMissing = (state: NightState, since: number | null): void => {
 
 /**
  * When the round that is due starts (F27): at its time, or, once a round, up to `holdMs` later for a team owed a game whose
- * phones have just gone quiet. It starts the moment that team is back, and never waits past the end of the evening.
+ * phones have just gone quiet. It starts the moment that team is back. Once a round, so it is bounded without a clock.
  */
 const holdFor = (state: NightState, facts: NightFacts, at: number): number => {
   const round = state.round + 1;
   const hold = state.hold ?? null;
-  if (hold?.round === round) return hold.until < state.endsAt && nearlyHere(state, facts) ? Math.max(at, hold.until) : at;
-  if (at + NIGHT.holdMs >= state.endsAt || !nearlyHere(state, facts)) return at;
+  if (hold?.round === round) return nearlyHere(state, facts) ? Math.max(at, hold.until) : at;
+  if (!nearlyHere(state, facts)) return at;
   state.hold = { round, until: at + NIGHT.holdMs };
   return state.hold.until;
 };
 
+/**
+ * Everyone has gone (D138): nobody in the night heard from for `quietEndMs`. With no phone open, only the Prize sweep asks,
+ * every few minutes and marking nobody, so `missingSince` never counts; this is what ends such a night.
+ */
+const everyoneGone = (state: NightState, facts: NightFacts): boolean =>
+  !state.members.some((m) => seenWithin(facts, m, NIGHT.quietEndMs));
+
 const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
   const teams = candidates(state, facts);
   const ready = canPlay(teams);
-  if (facts.nowMs >= state.endsAt) {
+  // A night plays until it's done (D138): the calendar's end stops nothing. Only the wait for a second team is limited;
+  // two teams that are here by then still get their round, which starts within the settle and the one hold.
+  if (state.phase === "waiting" && !ready && facts.nowMs >= state.startsAt + NIGHT.firstRoundWithinMinutes * 60_000) {
     finish(state, facts, "played");
     return [];
   }
@@ -234,7 +285,7 @@ const betweenRounds = (state: NightState, facts: NightFacts): NightGame[] => {
     const owed = state.teams.filter((t) => owedGames(state, t.id) > 0);
     const since = missingSince(state, ready, facts.nowMs);
     setMissing(state, since);
-    if (owed.length === 0 || (since !== null && facts.nowMs >= since + NIGHT.noShowMs)) {
+    if (owed.length === 0 || (since !== null && facts.nowMs >= since + NIGHT.noShowMs) || everyoneGone(state, facts)) {
       finish(state, facts, "played");
       return [];
     }
@@ -266,7 +317,7 @@ const followCalendar = (state: NightState, facts: NightFacts): void => {
     if (state.phase !== "playing") finish(state, facts, "cancelled");
     return;
   }
-  // A night that has started keeps its start; how late it may run can still change.
+  // A night that has started keeps its start. The end is the calendar's block (D139), kept for the Prize sweep; it stops nothing.
   if (state.phase === "waiting") state.startsAt = window.startsAt;
   state.endsAt = window.endsAt;
 };
@@ -280,9 +331,10 @@ export const reduceNight = (before: NightState, event: NightEvent, facts: NightF
   followCalendar(state, facts);
 
   if (state.phase !== "over") {
-    const reason = event.type === "sit" ? sit(state, event) : event.type === "leave" ? leave(state, event.memberId) : null;
+    const reason =
+      event.type === "sit" ? sit(state, event) : event.type === "leave" ? leave(state, event.memberId) : event.type === "name" ? nameTeam(state, event) : null;
     if (reason) return reject(reason);
-  } else if (event.type === "sit") {
+  } else if (event.type === "sit" || event.type === "name") {
     // The next tick writes it down.
     return reject("over");
   }

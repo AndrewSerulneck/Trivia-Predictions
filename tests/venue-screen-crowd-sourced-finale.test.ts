@@ -168,7 +168,7 @@ describe("the end", () => {
   it("names the winner, its players, the MVP and the best answer", () => {
     const g = over(["walk_ins"]);
     const shot = endShot(g.view)!;
-    expect(shot).toMatchObject({ title: "Walk-Ins win", winner: "walk_ins", gone: null, score: "377 – 412", roll: ["w1", "w2"], confetti: true });
+    expect(shot).toMatchObject({ title: "Winner: Walk-Ins", winner: "walk_ins", gone: null, score: "377 – 412", roll: ["w1", "w2"], confetti: true });
     expect(shot.mvp).not.toBeNull();
     const play = endPlay(g.view)!;
     inOrder(play);
@@ -176,7 +176,7 @@ describe("the end", () => {
     expect(all[0]).toMatchObject({ flood: false, headline: false, confetti: false, rolled: 0, cards: 0 });
     expect(all.at(-1)).toEqual(shot);
     const html = text(draw(TvCsEnd, { tv: g.tv }));
-    for (const words of ["Walk-Ins win", "Name w1", "Name w2", "MVP", "crowd points", "Best answer"]) expect(html).toContain(words);
+    for (const words of ["Winner: Walk-Ins", "Name w1", "Name w2", "MVP", "crowd points", "Best answer"]) expect(html).toContain(words);
     expect(html).not.toContain("Name r1 </li>");
   });
 
@@ -185,9 +185,9 @@ describe("the end", () => {
     expect(tie).toMatchObject({ title: "Both teams win", winner: null });
     expect(tie.roll).toHaveLength(4);
     const forfeit = over(["regulars"], "forfeit");
-    expect(endShot(forfeit.view)).toMatchObject({ title: "Regulars win", gone: "The Walk-Ins left", confetti: false, mvp: null, best: null });
+    expect(endShot(forfeit.view)).toMatchObject({ title: "Winner: Regulars", gone: "Walk-Ins left", confetti: false, mvp: null, best: null });
     const html = text(draw(TvCsEnd, { tv: forfeit.tv }));
-    expect(html).toContain("The Walk-Ins left");
+    expect(html).toContain("Walk-Ins left");
     expect(html).not.toContain("MVP");
   });
 
