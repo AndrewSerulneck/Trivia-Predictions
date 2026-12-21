@@ -5,6 +5,7 @@ import { CROWD_SOURCED_RULES } from "@/lib/crowdSourced/rules";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { gameHref } from "@/lib/domainSplit";
 import { signupEntryPath } from "@/lib/selfServeSignup";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 
 export interface Callout {
   /** Horizontal position of the target point, as a percentage of image width. */
@@ -278,7 +279,7 @@ export const FAQ = [
 
 // Approved 2026-12-21 (D9, D12). Rendered by Phase 5 (Snatchphrase) and Phase 6 (Partner Tools).
 export const SNATCHPHRASE_COPY = {
-  name: "Snatchphrase",
+  name: SNATCHPHRASE_NAME,
   description:
     "A race to fill in the word or phrase. A new letter appears every few seconds and the first player to type the whole answer wins the puzzle.",
   callouts: [

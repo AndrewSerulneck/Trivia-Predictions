@@ -1,13 +1,11 @@
 # Rename Catchphrase → Snatchphrase (plan)
 
-**Status (2026-12-21):** Phase 1 done (migration `20261221200551_snatchphrase_rename.sql` **applied to production**
-~15:35 EST; old names still work as shims; `docs/snatchphrase-rename-plan_PHASE_1_HANDOFF.md`). **Phase 2 done**
-(code rename, redirects, flag fallback, name tripwire; commit 0a8dfd8b; `docs/snatchphrase-rename-plan_PHASE_2_HANDOFF.md`).
-Phase 3 done (docs, memory, writer repo, tripwire; `docs/snatchphrase-rename-plan_PHASE_3_HANDOFF.md`). **CR1 done**
-(no live hole; two findings → CR1.1, CR1.2, **awaiting Andrew's OK**; `docs/snatchphrase-rename-plan_PHASE_CR1_HANDOFF.md`).
-Next: Ship. CR1.1 and CR1.2 done locally (handoffs `_PHASE_CR1.1_HANDOFF.md`, `_PHASE_CR1.2_HANDOFF.md`). Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
-off `main` at `2f7b3e58`), committed locally; no code pushed or deployed.
-Handoffs: `docs/snatchphrase-rename-plan_PHASE_<N>_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–3, CR1, CR1.1, CR1.2 done; **Ship in progress**: O1 cleared (Andrew: "merge to
+main", 2026-12-21); `NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true` added to Vercel Production and `.env.local`; `main` (the
+/info redesign, #109) merged in (conflicts in `CLAUDE.md` / `AGENTS.md`: both new rows kept; /info copy now takes the
+name from `SNATCHPHRASE_NAME`). One PR for code + docs. Phase 1 migration `20261221200551_snatchphrase_rename.sql` is
+live on production since ~15:35 EST. Handoff: `docs/snatchphrase-rename-plan_PHASE_SHIP_HANDOFF.md`. Next: C1 (cleanup,
+≥ 2026-12-23), then R (~2027-01-22).
 
 ## Summary for Andrew
 
@@ -54,8 +52,7 @@ What needs you: OK to start; the trademark check on "Snatchphrase" (O1); removin
 
 ## Open questions for Andrew
 
-- **O1 — Trademark check on "Snatchphrase".** A quick USPTO / common-law search before ship. Doesn't block building;
-  blocks Ship.
+- **O1 — Trademark check on "Snatchphrase".** ~~Blocks Ship.~~ **Cleared:** Andrew asked to merge to main, 2026-12-21.
 - **O2 — Outside the repo** (his list; agents can't reach them): already-posted social posts and Reels, Canva
   designs, the owners' Meta ad and any ad clips that show the Catchphrase tile, printed materials.
 
