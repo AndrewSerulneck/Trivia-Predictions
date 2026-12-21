@@ -32,3 +32,11 @@ the plan under "Wording (Phase 5a)".
   stealing team's line and Tip-Off line fit at 289 px. **Found (from Phase 4):** during `swing` the TV banner
   (`TvCsStage.tsx`, `BANNER_TOP`) overlaps the clock ring's top (`TvCsRound.tsx`, `CLOCK_TOP` 690). Fix it with the
   TV banner work, before shipping. Not checked: tutorial card 5 inside its real container, light theme, keyboard up.
+
+## Update (2026-12-20, after Andrew's reply)
+- **D143:** phone lines say "your team" / "the other team", never a team's name; the TV names the team. The Phase 5a
+  table is rewritten for it (TV lines avoid a verb right after the name, since chosen names can be singular or plural).
+- **D144:** teams name themselves. New Phases 7a (server, Opus 5.5 / high), 7b (screens, Sonnet 5.5 / medium), 8 (game
+  nights, Opus 5.5 / high) in the plan. D145 (the naming rules) is proposed and waits on Andrew, as does the table.
+- The rest of 5b needs the viewer's team in `turnResultSaid`, `swingResultSaid` and `revealSaid` (they take only the
+  board today) to say "your team" / "the other team".

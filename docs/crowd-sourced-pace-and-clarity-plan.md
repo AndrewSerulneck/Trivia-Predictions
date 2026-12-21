@@ -1,6 +1,6 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 5a written, awaiting Andrew's OK** ([table](#wording-phase-5a))**; Phase 5b part done**
+**Status (2026-12-20): Phase 5a rewritten for "the other team" (D143), awaiting Andrew's OK** ([table](#wording-phase-5a))**; team names added as Phases 7a, 7b, 8 (D144; details D145 await Andrew's OK)**; Phase 5b part done**
 (Swing → Steal, D134 line, stealing team's line, "steal" off the §4 list; the other lines wait on the table;
 [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md)). Phases 1, 2, 2b, 3, 4 done locally
 (migration `20261220223430` applied to production). Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
@@ -41,6 +41,10 @@ Added later the same day:
    the round's points, the other team sees its points are at risk, the TV says the same, and the misses before it count
    down to it (Phase 5a/5b).
 
+8. **Teams name themselves (D144).** The first player on a team is asked to name it; every screen then uses that
+   name. Steal lines on a phone never name a team: they say "your team" and "the other team" (D143). The TV, which
+   has no "your", uses the chosen names. Phases 7a, 7b (pick-up games) and 8 (game nights).
+
 Nothing here needs you until Phase 3 (pick a clock look) and Phase 5a (approve the wording).
 
 ## Decisions (Andrew, 2026-12-20)
@@ -63,6 +67,9 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D140 | **A running night keeps the TV** past its 3 hours: a game scheduled after it (e.g. Live Trivia) shows on the TV once the night ends. Phones work either way |
 | D135 | **The Steal is spelled out at every step:** players are told before it (the misses count down to it), during it and after it (stolen or kept), on phone and TV. **Every Steal line says "points" and which team gets them.** The stealing team's line is Andrew's: **"One answer steals all [N] points for your team!"** |
 | D141 | **A team alone waits an hour** for a second (`firstRoundWithinMinutes: 60`), then the night is called off as `no_show`; an evening with no night under way isn't offered after that. Andrew: "60 minutes is fine" |
+| D143 | **A phone never names a team in the game's lines:** it says "your team" and "the other team" (Andrew: "Don't call them Walk-Ins. Just say the other team"). The TV, seen by both teams, uses each team's name |
+| D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces "the team names come from a fixed list" (owner plan §5) and D74's fixed list for nights. Internal ids (`regulars`, `walk_ins`, night `t1`…) stay |
+| D145 | **Proposed, awaiting Andrew's OK** (Phase 7a builds these unless he changes them): the box opens filled with today's name (Regulars / Walk-Ins; a night team's list name), so one tap keeps it; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list (`checkContent`) and the username blocklist (`checkUsernameStatic`), no AI call; not the same as the other team's name; only the player who named it can change it, until the game starts; it stays if they leave; a Rematch box opens filled with the team's last name; a name is erased with the game's other typed text a day after it ends (D30) |
 | D142 | **`forfeitAfterMs` stays 75 s** (was 45 s; Phase 2). Andrew: "keep the 75 second forfeit" |
 
 ## Phases
@@ -76,11 +83,17 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | 4 | Build the chosen clock (phone + TV) | Sonnet 5.5 / medium | Well-specified UI once the look is chosen |
 | 5a | Wording table: every moment, every screen, with "Steal" | Sonnet 5.5 / medium | Copy proposal for Andrew; doc only |
 | 5b | Build the approved wording and the Steal rename; lift "steal" from §4 | Sonnet 5.5 / medium | Copy across `words.ts`, tutorial, TV; contract test edit |
+| 7a | Team names, server: pick-up games (D144, D145) | Opus 5.5 / high | Shared engine event, free text players type that the TV shows, and a migration redefining the live `crowd_sourced_lobbies` again |
+| 7b | Team names, screens: the naming box, and every place a team's name is drawn (phone + TV) | Sonnet 5.5 / medium | Well-specified UI once 7a's helper exists |
+| 8 | Team names in game nights: first member names the night team; night games show night names (D144) | Opus 5.5 / high | Night state shape change, Prize winners on the partner Results page, TV night view |
 | 6 | Names on each side before picking a team (D133) | Opus 5.5 / high | Migration that redefines a live security-definer function; reverses a privacy-shaped decision (D32) |
 | CR1 | Whole-plan code review | Opus 5.5 / high | Reviews a migration and shared engine timings |
 | Ship | One PR, CI, merge; rehearsal game on a phone and a TV | Sonnet 5.5 / medium | Mechanical, with one real-device check |
 
 Order: 1 → 2 → 2b; 3 (done) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
+Team names: cherry-pick Phase 6 first (7a redefines the same `crowd_sourced_lobbies`) → 7a → 7b → 8. 5b's TV lines read
+team names through 7a's one helper, so do 7a before the rest of 5b, or have 5b use `teamName` and let 7b switch it.
+CR1 reviews everything through Phase 8.
 All on one branch, one PR at
 Ship (CLAUDE.md "Batch pushes"). Phase 1's migration is applied to production in Phase 1 (CLAUDE.md "Database changes");
 it works with the live code because function signatures don't change.
@@ -94,6 +107,8 @@ every 20 s (`HEARTBEAT_MS`), +~27 per phone per game. The game isn't public, so 
 launch it scales with games played. Phase 1 adds one indexed lookup per game start. Phase 6 adds up to 10 names per open
 game to the open-games read the phone already makes every 15 s (a few hundred bytes), plus one extra read when a player
 opens a game; it does **not** poll faster on the pick screen (that would triple those reads while someone decides).
+Phases 7a/8 (team names): one extra write per team per game (the name), through the existing action route; up to two
+short names more per game in the open-games read and the TV view; word lists only, no AI call. Near zero.
 
 ## Phase details
 
@@ -348,51 +363,148 @@ No native release: no `native/` or `native-tv/` change.
 
 ## Wording (Phase 5a)
 
-**Awaiting Andrew's OK.** Example: Regulars hold the round with 48 points, Walk-Ins can steal, Jess answers for them.
-"Fixed" lines are already decided and built.
+**Awaiting Andrew's OK.** Rewritten for D143: a phone says "your team" / "the other team", never a team's name. The TV
+names the team (shown here as **[Name]**: today's fixed name until 7b, then the name the team chose). Example: one team
+holds the round with 48 points; Jess answers for it. "Fixed" lines are already decided and built.
+
+Because a chosen name may be singular ("Table Six") or plural ("The Quizzards"), **a TV line never puts a verb that
+changes with the number right after [Name]** (no "get/gets", "keep/keeps", "play/plays"); "can steal", "stole" and
+"[Name]:" are fine.
 
 | Moment | Who sees it | Today | Proposed |
 |---|---|---|---|
 | Tip-Off and round intro | Everyone | The player who gives the more popular answer plays first | Fixed (D134) |
-| A turn, no misses yet | Walk-Ins | Three misses and you Steal for 48. Start thinking. | 3 misses and your team can steal 48 points. |
-| A turn after a miss | Regulars | (nothing until "One miss left") | 2 more misses and Walk-Ins can steal your 48 points |
-| A turn after a miss | Walk-Ins | 2 more misses and you Steal for 48. Start thinking. | 2 more misses and your team can steal 48 points. |
-| A turn after a miss | TV | (nothing) | 2 more misses and Walk-Ins can steal 48 points |
-| First or second miss | Regulars | Miss · “Pizza” · Two misses left | Miss · “Pizza” · 2 more misses and Walk-Ins can steal 48 points |
-| First or second miss | Walk-Ins | same as Regulars | Miss · “Pizza” · 2 more misses and your team can steal 48 points |
-| Third miss | Regulars | Miss · “Pizza” · Now the Steal | **Steal!** · Walk-Ins can steal your 48 points |
-| Third miss | Walk-Ins | same as Regulars | **Steal!** · Your team can steal all 48 points |
-| Third miss | TV | (nothing) | Steal! Walk-Ins can steal all 48 points |
-| The Steal | Walk-Ins | One answer steals all 48 points for your team! | Fixed (D135) |
-| The Steal | Regulars | Jess has one answer for all 48 · A miss and your team keeps it. | Walk-Ins can steal your 48 points · Jess has one answer |
-| The Steal | TV | Steal · One answer for all 48 | Walk-Ins: one answer steals all 48 points |
-| Stolen | Walk-Ins | 24 in 100 agree · “Keys” takes the pot for the Walk-Ins | Stolen! · Your team gets 70 points |
-| Stolen | Regulars | same as Walk-Ins | Stolen! · Walk-Ins get your 70 points |
-| Stolen | TV | Walk-Ins take 70 | Stolen! Walk-Ins get 70 points |
-| Not stolen | Regulars | Miss · “Keys” · Regulars keep the pot | Safe! · Your team keeps 48 points |
-| Not stolen | Walk-Ins | same as Regulars | Miss · Regulars keep 48 points |
-| Not stolen | TV | Regulars keep 48 | Safe! Regulars keep 48 points |
-| Round reveal after a steal | Everyone | +70 Walk-Ins · “Keys” won the Steal | Walk-Ins stole 70 points · “Keys” |
-| Round reveal, not stolen | Everyone | +48 Regulars | Regulars keep 48 points |
+| Tip-Off result | Phone | Regulars play this round | Your team plays this round / The other team plays this round |
+| Tip-Off result | TV | Regulars play the round | This round: [Name] |
+| A turn, no misses yet | Team that could steal | Three misses and you Steal for 48. Start thinking. | 3 misses and your team can steal 48 points. |
+| A turn after a miss | Team answering | (nothing until "One miss left") | 2 more misses and the other team can steal your 48 points |
+| A turn after a miss | Team that could steal | 2 more misses and you Steal for 48. Start thinking. | 2 more misses and your team can steal 48 points. |
+| A turn after a miss | TV | (nothing) | 2 more misses and [Name] can steal 48 points |
+| First or second miss | Team answering | Miss · “Pizza” · Two misses left | Miss · “Pizza” · 2 more misses and the other team can steal 48 points |
+| First or second miss | Team that could steal | same as above | Miss · “Pizza” · 2 more misses and your team can steal 48 points |
+| Third miss | Team answering | Miss · “Pizza” · Now the Steal | **Steal!** · The other team can steal your 48 points |
+| Third miss | Team stealing | same as above | **Steal!** · Your team can steal all 48 points |
+| Third miss | TV | (nothing) | Steal! [Name] can steal all 48 points |
+| The Steal | Team stealing | One answer steals all 48 points for your team! | Fixed (D135) |
+| The Steal | Team being stolen from | Jess has one answer for all 48 · A miss and your team keeps it. | The other team can steal your 48 points · A miss and your team keeps them. |
+| The Steal | TV | Steal · One answer for all 48 | [Name]: one answer steals all 48 points |
+| Stolen | Team stealing | 24 in 100 agree · “Keys” takes the pot for the Walk-Ins | Stolen! · Your team gets 70 points |
+| Stolen | Team stolen from | same as above | Stolen! · The other team gets your 70 points |
+| Stolen | TV | Walk-Ins take 70 | Stolen! 70 points to [Name] |
+| Not stolen | Team answering | Miss · “Keys” · Regulars keep the pot | Safe! · Your team keeps 48 points |
+| Not stolen | Team stealing | same as above | Miss · The other team keeps 48 points |
+| Not stolen | TV | Regulars keep 48 | Safe! 48 points stay with [Name] |
+| Round reveal after a steal | Phone | +70 Walk-Ins · “Keys” won the Steal | Your team stole 70 points / The other team stole 70 points · “Keys” |
+| Round reveal, not stolen | Phone | +48 Regulars | Your team keeps 48 points / The other team keeps 48 points |
+| Round reveal | TV | (banner from the result) | [Name] stole 70 points / 48 points stay with [Name] |
 | Tutorial card 5, heading | Player | Then it’s the Steal | Then they can steal |
 | Tutorial card 5, text | Player | The other team gets one guess at everything your team found. | One right answer steals all your team’s points for their team. |
 | Tutorial card 5, picture | Player | 53 points up for grabs · They take it all · You keep it | 53 points to steal · They steal the points · You keep the points |
 | First-time hint | Player | One right answer takes the whole pot. | One right answer steals all the points. |
 | TV how-to | TV | Three misses, the other team steals | Three misses, the other team can steal the points |
 
-**No change:** Tip-Off result ("Regulars play this round", "No match · Two more players try"), "Checking…",
-"Already said · Try another.", a hit ("24 in 100 agree · “Keys” joins the stage"), halftime, Closing Time, the finish,
-and the "Pot" count under the stage. The venue game card copies the tutorial cards. No store or Share to social text
-names the Steal.
+**No change:** "Checking…", "Already said · Try another.", a hit ("24 in 100 agree · “Keys” joins the stage"),
+halftime, Closing Time, and the "Pot" count under the stage. The venue game card copies the tutorial cards. No store or
+Share to social text names the Steal. The finish ("Regulars win") follows the team-name rule in Phase 7b.
 
 **Animations:** the third miss, the Steal and its result carry no words of their own; the headline (phone) and banner
 (TV) are what say "Steal". At the third miss, "Steal!" becomes the big headline.
 
 **Fit:** the two fixed lines fit at 289 px (Tip-Off on two lines). The proposed lines aren't checked.
 
+### Phase 7a — Team names, server: pick-up games (D144, D145)
+
+Goal: a team's chosen name lives in the game, reaches every phone and the TV, and is safe to show. Out of scope: the
+screens (7b), game nights (8).
+
+Facts found (2026-12-20):
+- Today the names are constants: `CROWD_SOURCED_TEAMS` in `lib/crowdSourced/rules.ts:80` (Regulars, Walk-Ins), read in
+  `words.ts` (`teamName`), `lobby.ts`, `ScoreBar.tsx`, `phases/Scores.tsx`, `fx/Takeover.tsx`, and on the TV in
+  `venueScreenCrowdSourcedRound.ts`, `venueScreenCrowdSourcedFinale.ts`, `TvCsLobby.tsx`, `TvCsRematch.tsx`,
+  `TvCsDugout.tsx`, `TvCsSide.tsx`. The seats table's `team` is checked to `regulars`/`walk_ins`: that stays.
+- The game state (`GameState`, `lib/crowdSourced/types.ts:186`, stored in `crowd_sourced_games.state`) is nulled a day
+  after the game ends by the cleanup function (`20261201140000_crowd_sourced_new_faces.sql` ~line 193), so a name kept
+  in the state is erased with the rest of what players typed (D30). No new column needed.
+- Moderation that exists: `checkContent` (`lib/crowdSourced/content/contentLine.ts`, the game's word list) and
+  `checkUsernameStatic` (`lib/usernameModerator.ts`). `checkUsernameAI` needs a key that isn't set and sends text to
+  Anthropic: don't use it (and see the ChatGPT-first rule before adding any AI check).
+- Lobby events go through `app/api/crowd-sourced/games/[id]/action` → `service.ts` → engine `reduce`. The open-games
+  read is `crowd_sourced_lobbies`, which Phase 6 redefines (`20261220224803`, on the -p6 branch).
+
+Steps:
+1. Cherry-pick Phase 6 (457249d6) onto this branch if not done. Copy D143–D145 into the owner plan's decision table;
+   mark §5 "team names … come from a fixed list" and D74 as replaced by D144.
+2. Failing tests first (engine): the first seat on a side may `name_team` in the lobby; a later seat may not
+   (`not_namer`); after `start` nobody may (`started`); a blocked word, an empty name, 17 characters and the other side's
+   name (any case) are refused; the name is in the public view and the TV view; an old state with no `teamNames` reads
+   as unnamed. A text test: `lib/crowdSourced/teamName.ts` cleans spaces and keeps `' & - !`.
+3. `rules.ts`: `teamNameMaxChars: 16` (the originality test wants every number there). New `lib/crowdSourced/teamName.ts`,
+   the one home for the rule: `cleanTeamName(text)` → `{ ok, name } | { ok: false, reason: "empty" | "blocked" | "taken" }`.
+4. Engine (`engine.ts`, pure): `GameState.teamNames: Record<TeamId, string | null>` and `teamNamers: Record<TeamId,
+   string | null>` (the seat that joined the empty side first; set on `join`/`switch_team` when the side was empty, kept
+   if they leave, D145). Event `{ type: "name_team"; seatId; name }` (cleaned by the service before it reaches the
+   engine; the engine re-checks length and "taken"). Missing fields on an old state read as null; `schema` stays 1.
+5. Service + route: accept `name_team` on the action route; reply `blocked` → "Keep it clean." (exists), `taken` → new
+   `playMessage` "The other team has that name.". Rate limit as other lobby events.
+6. View: `PublicView.teamNames` (and the TV view). One client helper, `teamNameOf(view, team)` in `words.ts`: the chosen
+   name, else `CROWD_SOURCED_TEAMS[team].name`. 7b switches every reader to it.
+7. Migration (`supabase migration new crowd_sourced_lobbies_team_names`): `create or replace crowd_sourced_lobbies`
+   copied exactly from Phase 6's definition, adding per game `'names', g.state -> 'teamNames'`. Repeat the revoke/grant
+   pair. `LobbiesPayload` gains `names`; absent → today's names. Apply under CLAUDE.md "Database changes" (dry run shows
+   only this file).
+8. Rematch (`lib/crowdSourced/rematch.ts`): pass the team's last name so the new lobby's box opens filled with it.
+9. Check the privacy page's Crowd Sourced paragraph covers team names under "what players type is erased"; if it names
+   only answers and ideas, add "team names" (copy only).
+10. Tests, lint, typecheck. Commit. Handoff.
+
+### Phase 7b — Team names, screens
+
+Goal: the naming box, and the chosen name everywhere a team is named. Out of scope: nights (8).
+
+1. **The box:** in the lobby, the player who is their side's namer and whose side isn't named yet sees one line,
+   "Name your team", a text box filled with today's name and selected, and "Save" (D145). It doesn't block anything:
+   the game can start with the default. After saving, the name is a tap target for the namer only, until the start.
+   Minimal copy (CLAUDE.md). 350 px and 289 px, keyboard up, light and dark.
+2. Every reader in 7a's list uses `teamNameOf`. Names truncate with an ellipsis where they sit side by side (score bar,
+   pick screen columns, TV dugouts). Phone lines follow D143 ("your team" / "the other team"); the TV and the finish
+   use the name. **Finish:** phone "Your team wins" / "The other team wins" / "Dead even"; TV "Winner: [Name]".
+3. TV lobby shows each name as it is saved (it already redraws from the view; no new poll, no replay on a poll, D122).
+4. Tests: `teamNameOf` falls back; no component reads `CROWD_SOURCED_TEAMS[...].name` except `teamNameOf` (contract
+   test); text-size floor; tutorial layout unaffected.
+5. Browser check from a scratchpad clone with mocked data (a temporary preview page, not committed; see the Phase 5b
+   handoff for how): the box at 289 px, a 16-character name in the score bar and on the TV. Commit. Handoff.
+
+### Phase 8 — Team names in game nights (D144)
+
+Goal: a night team is named by its first member, and that name is used in the night's games, standings, TV and the
+partner's Results page. Out of scope: Prize rules.
+
+Facts found (2026-12-20):
+- A night team gets a number into a fixed list (`lib/crowdSourced/nights/names.ts`; `NightTeam.name: number` in
+  `nights/shapes.ts:9`; `freeName` in `nights/night.ts:121`). Readers: `nights/show.ts`, `server/tv.ts:24`,
+  `server/nightResults.ts:15,39`, `lib/results/adapters/gameNight.ts:33` (the partner Results page's winners).
+- Inside a night's game the sides are still Regulars and Walk-Ins (D74, `server/nights.ts:124` maps night teams to the
+  two ids): with D144 the game should carry the night teams' names into `teamNames` when `server/nights.ts` starts it.
+- Production had 0 `crowd_sourced_nights` rows on 2026-12-20 (Phase 2b). **Check again**; if rows exist, plan a data
+  change (top model) instead of a shape change.
+
+Steps:
+1. Failing tests first: the member who creates a night team may name it, nobody else; a list name is used until then;
+   a night game's view has both night names; the Results adapter shows chosen names; an old night state with a numeric
+   `name` still reads.
+2. `NightTeam` gains `chosen: string | null` and `namer: memberId` (keep `name: number` as the fallback, so no stored
+   state changes shape). One helper `nightTeamLabel(team)` replaces every `nightTeamName(...)` read.
+3. A night event or route to name the team, through `cleanTeamName` (7a). Not after the team's first game starts.
+4. `server/nights.ts`: start each night game with `teamNames` from the two night teams.
+5. Phone night screens (`components/crowd-sourced/night/*`): the same box as 7b for the team's first member.
+6. Migration only if a SQL function reads night team names (check `crowd_sourced_night_*` functions first); else none.
+7. Tests, lint, typecheck; browser check of the night screen at 289 px. Commit. Handoff.
+
 ## Open questions
 
 1. ~~**Phase 2b, waiting alone:** how long does a lone team wait?~~ **60 min (D141, Andrew 2026-12-20).**
 2. ~~**Phase 2, forfeit time:** keep `forfeitAfterMs` at 75 s?~~ **Yes (D142, Andrew 2026-12-20).**
-- Phase 5a: Andrew approves the wording table.
+- Phase 5a: Andrew approves the wording table (rewritten for D143).
+- **D145 (team names):** box filled with today's name; 16 characters; word lists only; only the namer changes it, until
+  the start; Rematch keeps the name; nights too. Andrew to confirm or change before 7a.
 - Who is "marc" switching questions off in the admin? Not a blocker; Phase 1 makes their switch work as expected.
