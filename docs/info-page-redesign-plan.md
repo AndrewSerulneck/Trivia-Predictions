@@ -1,7 +1,7 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–2 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-Next: Phase 3. Handoff: `docs/info-page-redesign-plan_PHASE_2_HANDOFF.md`. Waiting on Andrew: O4.
+**Status (2026-12-21):** Phases 1–3 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+Next: Phase 4. Handoff: `docs/info-page-redesign-plan_PHASE_3_HANDOFF.md`. Waiting on Andrew: O4.
 
 ## Summary for Andrew
 
@@ -41,7 +41,8 @@ phone-side JavaScript.
 
 ## The new page, top to bottom
 
-Widths checked: 360 and 390 px (phones), 768 px (tablet), 1024 and 1440 px (computers). Content max width `max-w-6xl`,
+Use `white/[0.08]` and `white/[0.03]`, not `white/8` / `white/3`: Tailwind 3 has no such step and they render nothing
+(Phase 3). Widths checked: 360 and 390 px (phones), 768 px (tablet), 1024 and 1440 px (computers). Content max width `max-w-6xl`,
 side padding 20 px on phones. Every section has the same pattern: small cyan eyebrow, one heading, then content.
 No "Show more" boxes except the FAQ.
 

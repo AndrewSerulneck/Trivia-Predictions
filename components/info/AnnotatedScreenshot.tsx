@@ -2,35 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-
-export interface Callout {
-  /** Horizontal position of the target point, as a percentage of image width. */
-  x: number;
-  /** Vertical position of the target point, as a percentage of image height. */
-  y: number;
-  label: string;
-  description: string;
-}
-
-export interface ShowcaseShot {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  callouts: Callout[];
-  /** Render the landscape "feature" layout: text on top, wide image, callouts below. */
-  wide?: boolean;
-  /** Heading shown above a wide shot. */
-  heading?: string;
-  /** Supporting copy shown above a wide shot. */
-  blurb?: string;
-}
-
-export interface GameShowcase {
-  name: string;
-  description: string;
-  shots: ShowcaseShot[];
-}
+import type { Callout, GameShowcase, ShowcaseShot } from "@/components/info/infoContent";
 
 interface Line {
   x1: number;
@@ -177,7 +149,7 @@ const ShotRow = ({ shot, calloutsSide, descriptionSide, heading, description }: 
   );
 
   return (
-    <div ref={rowRef} className="htm-reveal relative flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-6" data-reveal>
+    <div ref={rowRef} className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-6">
       {descBlock}
 
       <div ref={frameRef} className="order-2 mx-auto w-full max-w-[280px] flex-shrink-0 lg:order-2">
@@ -199,7 +171,7 @@ const ShotRow = ({ shot, calloutsSide, descriptionSide, heading, description }: 
             ref={(el) => {
               cardRefs.current[i] = el;
             }}
-            className="htm-card-hover flex items-start gap-3 rounded-xl border border-white/8 bg-white/5 p-4"
+            className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/5 p-4"
           >
             <CalloutCard n={i + 1} label={c.label} description={c.description} />
           </div>
@@ -222,7 +194,7 @@ const WideShotRow = ({ shot }: { shot: ShowcaseShot }) => {
   const { lines, box } = useConnectors(rowRef, frameRef, cardRefs, callouts, "bottom");
 
   return (
-    <div ref={rowRef} className="htm-reveal relative flex flex-col gap-8" data-reveal>
+    <div ref={rowRef} className="relative flex flex-col gap-8">
       {(shot.heading || shot.blurb) && (
         <div className="mx-auto max-w-2xl text-center">
           {shot.heading && <h3 className="mb-3 text-2xl font-black text-white">{shot.heading}</h3>}
@@ -249,7 +221,7 @@ const WideShotRow = ({ shot }: { shot: ShowcaseShot }) => {
             ref={(el) => {
               cardRefs.current[i] = el;
             }}
-            className="htm-card-hover flex items-start gap-3 rounded-xl border border-white/8 bg-white/5 p-4"
+            className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/5 p-4"
           >
             <CalloutCard n={i + 1} label={c.label} description={c.description} />
           </div>
