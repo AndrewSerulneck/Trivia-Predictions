@@ -493,7 +493,7 @@ const describeScheduleReward = (
   };
 };
 
-// ── Any-time games (Catchphrase) ────────────────────────────────────────────
+// ── Any-time games (Snatchphrase) ────────────────────────────────────────────
 
 type AnyTimeTemplates = Extract<RewardDefinition["description"], { calendar: "any_time" }>;
 

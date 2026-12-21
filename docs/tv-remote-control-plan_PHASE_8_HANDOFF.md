@@ -108,7 +108,7 @@ Out of scope: shipping (Phase 10), removing the old claim route (Phase 13), any 
 - **`supabase db push` from this checkout is blocked** while production holds migrations from the unmerged
   `feat/crowd-sourced-tv-display` branch (`20261214011217`, `20261214011219`, `20261214130753`, and
   `20261214132910_crowd_sourced_tv_sound.sql`, which was only in the `.claude/worktrees/cs-tv-display` working tree,
-  uncommitted, when this ran). Workaround used (as the Catchphrase and Crowd Sourced handoffs): copy those files into
+  uncommitted, when this ran). Workaround used (as the Snatchphrase and Crowd Sourced handoffs): copy those files into
   `supabase/migrations/` temporarily (`git show feat/crowd-sourced-tv-display:<path>`, `cp` for the uncommitted one),
   dry-run, push, delete the copies. **Never `migration repair`, never `--include-all`.**
 - **A new migration must sort after the newest remote one**, or the CLI asks for `--include-all`. This phase's file

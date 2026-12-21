@@ -9,11 +9,11 @@ export type VenueGameKey =
   | "squares"
   | "bracket"
   | "crowd-sourced"
-  | "catchphrase";
+  | "snatchphrase";
 
 import { CATEGORY_BLITZ_RULES, CATEGORY_BLITZ_TUTORIAL_CARDS } from "@/lib/categoryBlitzHowToPlay";
-import { CATCHPHRASE_RULES, CATCHPHRASE_TUTORIAL_CARDS } from "@/lib/catchphraseHowToPlay";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_RULES, SNATCHPHRASE_TUTORIAL_CARDS } from "@/lib/snatchphraseHowToPlay";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { CROWD_SOURCED_CARD_RULES, CROWD_SOURCED_CARDS } from "@/lib/crowdSourced/howToPlay";
 import { SQUARES_PER_PLAYER_CAP } from "@/lib/seasonalGames";
 import { BRACKET_ROUND_POINTS, SQUARES_MOMENT_POINTS } from "@/lib/seasonalPoints";
@@ -302,13 +302,13 @@ export const VENUE_GAME_CARDS: VenueGameCardConfig[] = [
     steps: CROWD_SOURCED_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
   {
-    key: "catchphrase",
-    title: CATCHPHRASE_NAME,
-    path: "/catchphrase",
+    key: "snatchphrase",
+    title: SNATCHPHRASE_NAME,
+    path: "/snatchphrase",
     cardClassName: "bg-indigo-950 text-white",
     visibleOnVenueHome: true,
-    rules: CATCHPHRASE_RULES,
-    steps: CATCHPHRASE_TUTORIAL_CARDS.map(({ heading, body }) => ({ heading, body })),
+    rules: SNATCHPHRASE_RULES,
+    steps: SNATCHPHRASE_TUTORIAL_CARDS.map(({ heading, body }) => ({ heading, body })),
   },
 ];
 
@@ -321,11 +321,11 @@ export const VENUE_GAME_CARD_BY_KEY: Record<VenueGameKey, VenueGameCardConfig> =
 );
 
 // The seasonal cards (squares, bracket) show only inside their window with their flag on, and Crowd Sourced and
-// Catchphrase only with their flags on: venueHomeCardState in lib/seasonalGames.ts.
+// Snatchphrase only with their flags on: venueHomeCardState in lib/seasonalGames.ts.
 export const VENUE_HOME_GAME_KEYS: VenueGameKey[] = [
   "category-blitz",
   "crowd-sourced",
-  "catchphrase",
+  "snatchphrase",
   "speed-trivia",
   "live_trivia",
   "bingo",
@@ -348,6 +348,6 @@ export function inferVenueGameKeyFromPath(pathname: string): VenueGameKey | null
   if (pathname.startsWith("/squares")) return "squares";
   if (pathname.startsWith("/bracket")) return "bracket";
   if (pathname.startsWith("/crowd-sourced")) return "crowd-sourced";
-  if (pathname.startsWith("/catchphrase")) return "catchphrase";
+  if (pathname.startsWith("/snatchphrase")) return "snatchphrase";
   return null;
 }

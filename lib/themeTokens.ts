@@ -289,10 +289,10 @@ export const GAME_THEME = {
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
   },
   /**
-   * Catchphrase: night indigo, warm amber tiles (docs/catchphrase-plan.md D11: our own look). Dark only.
+   * Snatchphrase: night indigo, warm amber tiles (docs/snatchphrase-plan.md D11: our own look). Dark only.
    * `!` beats the global bare-button styles.
    */
-  catchphrase: {
+  snatchphrase: {
     pageBg:    "bg-slate-950",
     accent:    "text-amber-300",
     primary:   "!border-0 !rounded-2xl bg-amber-300 text-slate-950",

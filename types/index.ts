@@ -1,6 +1,6 @@
 import type { BusinessType } from "@/lib/partnerBusinessType";
-import type { CatchphraseLayout } from "@/lib/catchphraseNormalize";
-import type { CatchphrasePhase } from "@/lib/catchphraseClock";
+import type { SnatchphraseLayout } from "@/lib/snatchphraseNormalize";
+import type { SnatchphrasePhase } from "@/lib/snatchphraseClock";
 
 export type AdSlot =
   | "header"
@@ -191,7 +191,7 @@ export type ChallengeGameType =
   | "squares"
   | "bracket"
   | "crowd-sourced"
-  | "catchphrase";
+  | "snatchphrase";
 export type ChallengeStatus =
   | "pending"
   | "accepted"
@@ -914,16 +914,16 @@ export interface BillingInvoice {
   chargedAt: string;
 }
 
-// ── Catchphrase (docs/catchphrase-plan.md) ────────────────────────────────────
-// Everything a phone or TV receives. Built ONLY by lib/catchphrasePublic.ts, which emits a letter only once the server
+// ── Snatchphrase (docs/snatchphrase-plan.md) ────────────────────────────────────
+// Everything a phone or TV receives. Built ONLY by lib/snatchphrasePublic.ts, which emits a letter only once the server
 // clock has made it due and the phrase only once the puzzle is over.
 
-export type { CatchphraseLayout, CatchphrasePhase };
+export type { SnatchphraseLayout, SnatchphrasePhase };
 
-/** One letter on the board: its 0-based position among the phrase's letters (CatchphraseLayout cell `i`). */
-export type CatchphraseRevealedLetter = { position: number; letter: string };
+/** One letter on the board: its 0-based position among the phrase's letters (SnatchphraseLayout cell `i`). */
+export type SnatchphraseRevealedLetter = { position: number; letter: string };
 
-export type CatchphraseWinnerPublic = {
+export type SnatchphraseWinnerPublic = {
   /** The winner's username; null if the player has since deleted their account. */
   name: string | null;
   /** The viewer won it (false on the TV and in broadcasts). */
@@ -933,12 +933,12 @@ export type CatchphraseWinnerPublic = {
   hiddenAtSolve: number;
 };
 
-export type CatchphrasePuzzlePublic = {
+export type SnatchphrasePuzzlePublic = {
   id: string;
   /** 1 … puzzlesPerMatch. */
   index: number;
   category: string;
-  layout: CatchphraseLayout;
+  layout: SnatchphraseLayout;
   letterCount: number;
   startedAtMs: number;
   /** When it ends unsolved: the moment the last letter appears. */
@@ -948,16 +948,16 @@ export type CatchphrasePuzzlePublic = {
   /** How many letters `revealed` holds. Never goes down for one puzzle; a lower step from a broadcast is stale. */
   step: number;
   /** Every letter shown so far (the full list, not a delta). All letters once the puzzle is over. */
-  revealed: CatchphraseRevealedLetter[];
+  revealed: SnatchphraseRevealedLetter[];
   /** Letters the clock had revealed when the puzzle closed (null while open). */
   cluesAtClose: number | null;
   /** The answer as written; null while the puzzle is open. */
   phrase: string | null;
   closedAtMs: number | null;
-  winner: CatchphraseWinnerPublic | null;
+  winner: SnatchphraseWinnerPublic | null;
 };
 
-export type CatchphraseStanding = {
+export type SnatchphraseStanding = {
   name: string | null;
   solves: number;
   points: number;
@@ -965,7 +965,7 @@ export type CatchphraseStanding = {
   isMe: boolean;
 };
 
-export type CatchphraseViewer = {
+export type SnatchphraseViewer = {
   /** Guessed wrong on the current puzzle: out until the next one (D3). */
   eliminated: boolean;
   /** Solved the current puzzle. */
@@ -974,8 +974,8 @@ export type CatchphraseViewer = {
   matchPoints: number;
 };
 
-export type CatchphrasePublicState = {
-  phase: CatchphrasePhase;
+export type SnatchphrasePublicState = {
+  phase: SnatchphrasePhase;
   /** The next moment the room changes on the clock (a reveal, a card's end, the standings' end); null when idle. */
   phaseEndsAtMs: number | null;
   /** Something is showing (a puzzle, a card or standings): venue home's "LIVE" badge. */
@@ -983,11 +983,11 @@ export type CatchphrasePublicState = {
   matchId: string | null;
   puzzlesPerMatch: number;
   /** The match's latest puzzle; null when idle. */
-  puzzle: CatchphrasePuzzlePublic | null;
+  puzzle: SnatchphrasePuzzlePublic | null;
   /** This match so far, best first (top 10). Empty when idle. */
-  standings: CatchphraseStanding[];
+  standings: SnatchphraseStanding[];
   /** Null for a reader with no player (the TV, a peek without a user). */
-  viewer: CatchphraseViewer | null;
+  viewer: SnatchphraseViewer | null;
   realtimeChannel: string;
   /** The server's clock (ms epoch) as the reply leaves, for the phone's clock offset. */
   serverNowMs: number;
@@ -995,7 +995,7 @@ export type CatchphrasePublicState = {
   snapshotAtMs: number;
 };
 
-export type CatchphraseGuessOutcome =
+export type SnatchphraseGuessOutcome =
   | "solved"
   | "wrong"
   | "eliminated"
@@ -1006,13 +1006,13 @@ export type CatchphraseGuessOutcome =
   | "not_found"
   | "stale";
 
-export type CatchphraseGuessResult = {
-  outcome: CatchphraseGuessOutcome;
+export type SnatchphraseGuessResult = {
+  outcome: SnatchphraseGuessOutcome;
   /** solved: points won. */
   points?: number;
   /** solved: letters still hidden at the solve. */
   hiddenAtSolve?: number;
   /** already_solved: who got it (null if since deleted). */
   winnerName?: string | null;
-  state: CatchphrasePublicState;
+  state: SnatchphrasePublicState;
 };

@@ -57,10 +57,10 @@ Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
 Plan: `docs/info-page-redesign-plan.md`. Andrew's wording on `/info` is frozen
 (`tests/info-wording-contract.test.ts`): move or restyle it, never reword it.
 
-## Catchphrase — in progress
+## Snatchphrase — in progress
 
-Plan: `docs/catchphrase-plan.md` (branch `feat/catchphrase`). Standing rule: hidden letters leave the server only via
-`lib/catchphrasePublic.ts`; solves only via `catchphrase_submit_guess`; points only via `catchphrase_credit_points`;
+Plan: `docs/snatchphrase-plan.md`. Standing rule: hidden letters leave the server only via
+`lib/snatchphrasePublic.ts`; solves only via `snatchphrase_submit_guess`; points only via `snatchphrase_credit_points`;
 real puzzles live only in the private writer repo (this repo is public). Full rules: the plan's §Standing rules.
 
 ## Venue Location usability — live
@@ -234,7 +234,7 @@ another:
    prize per chosen moment — docs/squares-and-brackets-plan.md Phase 4); a
    seasonal definition is hidden out of season by `offeredRewardDefinitions`.
    `calendar: "any_time"` is a points target in a game with no schedule
-   (Catchphrase, `lib/catchphrasePrizes.ts`).
+   (Snatchphrase, `lib/snatchphrasePrizes.ts`).
 2. **Only if `requiresScheduledGame` points at a game with no existing lookup
    yet**, add a schedule lookup in `lib/rewards.ts` (mirror
    `getVenueLiveTriviaSchedules`) and wire it into

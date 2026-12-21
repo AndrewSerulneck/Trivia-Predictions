@@ -6,7 +6,7 @@
 
 - **What changed:** the TV's "brain" now understands a TV that picked its own screen. It keeps Live Trivia on every
   TV from 15 minutes before a game through the final standings, then goes back to the picked screen. It also sends the
-  data the reminder pop-ups will need, and the Category Blitz / Catchphrase waiting screens are built (as in your
+  data the reminder pop-ups will need, and the Category Blitz / Snatchphrase waiting screens are built (as in your
   mockups 7A / 7B).
 - **Is it live?** No. It's committed on the branch only. Nothing changes on any TV until the menu (Phase 5) exists and
   the batch ships (Phase 10). A TV that never picks a screen shows exactly what it shows today; a test pins that.
@@ -36,8 +36,8 @@ independent and can also run now. Out of scope for Phase 5: reminders (6), chang
   draw it. It reuses the pre-game's three steps (`TvJoinSteps`).
 - **Live Trivia screen:** pre-game for the whole hour (as planned); otherwise it holds the "Next Live Trivia" slide;
   with no game ahead it falls back to Auto (D11).
-- **A game switched off** (Category Blitz `VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, Catchphrase
-  `NEXT_PUBLIC_CATCHPHRASE_ENABLED`) sends its picked screen to Auto, not a waiting screen.
+- **A game switched off** (Category Blitz `VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, Snatchphrase
+  `NEXT_PUBLIC_SNATCHPHRASE_ENABLED`) sends its picked screen to Auto, not a waiting screen.
 - **Held slide with nothing to show → Auto** (D11), which may then show a Category Blitz round in play (Auto's
   precedence). D5 is not broken: Auto is what D11 says to show.
 - **`upcoming.liveTrivia` adds `gameId`** (`scheduleId:occurrenceDate`) beyond the plan's `{ startsAt, title }`: Phase
@@ -55,15 +55,15 @@ independent and can also run now. Out of scope for Phase 5: reminders (6), chang
 - `lib/tvView.ts` (new): `TV_VIEWS` (menu order, D12 excludes Squares/Bracket), `TvView`, `DEFAULT_TV_VIEW`,
   `isTvView`, `parseTvView` (case-insensitive, unknown → `auto`), `TvWaitingGame`.
 - `lib/venueScreen.ts`: types `VenueScreenUpcoming`, mode `waiting`, `idle.heldSlide?`, input `view` and
-  `catchphraseEnabled`. `selectVenueScreenState` = `selectScreen(view)` + `upcomingOf`. Auto is `selectAutoScreen`
+  `snatchphraseEnabled`. `selectVenueScreenState` = `selectScreen(view)` + `upcomingOf`. Auto is `selectAutoScreen`
   (today's body, unchanged, now built from shared builders `pregameScreen`, `categoryBlitzScreen`,
-  `catchphraseScreen`, `idleScreen`). `venueScreenWillBeIdle(input)` = the same selection with held slides assumed
+  `snatchphraseScreen`, `idleScreen`). `venueScreenWillBeIdle(input)` = the same selection with held slides assumed
   present; `getVenueScreenState(venueId, nowMs, view)` uses it to decide the idle reads (precedence stays in one place,
   D10). "Next Live Trivia" is never assumed (no read needed to know it).
 - `app/api/venue-screen/state/route.ts`: `?view=` parsed, passed in, counted; `waiting` cacheable.
 - `lib/venueScreenUsageCounter.ts`: `view:<name>=<n>` tokens after the mode counts.
 - `lib/venueScreenTiming.ts`: `waiting` in `isGoLiveTransition`, poll pacing (both edges), debug modes
-  `category-blitz-waiting` / `catchphrase-waiting`. `lib/venueScreenDebug.ts`: those fixtures; `upcoming` rides along.
+  `category-blitz-waiting` / `snatchphrase-waiting`. `lib/venueScreenDebug.ts`: those fixtures; `upcoming` rides along.
 - `components/venue-screen/TvGameWaiting.tsx` (new); `TvLiveTriviaPregame.tsx` exports `TvJoinSteps` /
   `TvJoinGameKey` (kept in that file so its contract tests still read it); `VenueScreenClient.tsx` renders `waiting`
   (game theme, header label, burn-in shift, no twinkles, no corner QR).
@@ -79,7 +79,7 @@ independent and can also run now. Out of scope for Phase 5: reminders (6), chang
 
 - The golden file must not be regenerated casually: it's the "Auto unchanged" proof. If Auto is *meant* to change,
   regenerate it in its own commit with the reason.
-- `selectVenueScreenState`'s `catchphraseEnabled` defaults to the env flag (off in tests); the view tests pass `true`.
+- `selectVenueScreenState`'s `snatchphraseEnabled` defaults to the env flag (off in tests); the view tests pass `true`.
 - Scratch browser check: Turbopack refuses a symlinked `node_modules` ("points out of the filesystem root"); use
   `next dev --webpack`. An rsync `--exclude native` also drops `components/native`; anchor it (`/native`).
 - Full `npm run test` once failed `tests/api.crowd-sourced-nights.test.ts` ("starts on a request once it is time…")

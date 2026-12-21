@@ -36,7 +36,7 @@ import {
 } from "@/lib/venueHomeBootstrap";
 import { VENUE_GAME_CARD_BY_KEY, VENUE_HOME_GAME_KEYS, type VenueGameKey } from "@/lib/venueGameCards";
 import { venueHomeCardState } from "@/lib/seasonalGames";
-import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
+import { isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { runVenueGameOpenTransition } from "@/lib/venueGameTransition";
 import { hasSeenTutorialRecently, markTutorialSeen } from "@/lib/gameOnboarding";
 import { minimizeNativeApp, useNativeBackHandler } from "@/components/navigation/nativeBackButton";
@@ -121,7 +121,7 @@ const VENUE_HUB_GAME_ORDER: VenueGameKey[] = [
   "bracket",
   "category-blitz",
   "crowd-sourced",
-  "catchphrase",
+  "snatchphrase",
   "speed-trivia",
   "nfl-pickem",
   "live_trivia",
@@ -353,7 +353,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
     recurringDays: [],
   });
   const [categoryBlitzSessionActive, setCategoryBlitzSessionActive] = useState(false);
-  const [catchphraseLive, setCatchphraseLive] = useState(false);
+  const [snatchphraseLive, setSnatchphraseLive] = useState(false);
   const [liveCountdownNowMs, setLiveCountdownNowMs] = useState(() => Date.now());
   const [leaderboardBootstrapEntries, setLeaderboardBootstrapEntries] = useState<LeaderboardEntry[]>([]);
   const [activeScreen, setActiveScreen] = useState<HomeScreenIndex>(0);
@@ -1095,17 +1095,17 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
     }
   }, [venue.id]);
 
-  // Catchphrase's LIVE badge: one look per visit, never a poll. `peek=1` never starts a match.
-  const loadCatchphraseStatus = useCallback(async (signal: AbortSignal) => {
+  // Snatchphrase's LIVE badge: one look per visit, never a poll. `peek=1` never starts a match.
+  const loadSnatchphraseStatus = useCallback(async (signal: AbortSignal) => {
     try {
       const payload = await fetchJsonWithTimeout<{ ok: boolean; state?: { phase?: string } }>(
-        `/api/catchphrase/state?venueId=${encodeURIComponent(venue.id)}&peek=1`,
+        `/api/snatchphrase/state?venueId=${encodeURIComponent(venue.id)}&peek=1`,
         3600,
         signal
       );
       if (signal.aborted) return;
       const phase = payload?.state?.phase;
-      setCatchphraseLive(Boolean(phase) && phase !== "idle");
+      setSnatchphraseLive(Boolean(phase) && phase !== "idle");
     } catch {
       // Non-fatal: the button shows without the badge.
     }
@@ -1367,11 +1367,11 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
   }, [contentReady, homeRevealComplete, loadCategoryBlitzStatus]);
 
   useEffect(() => {
-    if (!homeRevealComplete || !contentReady || !isCatchphraseEnabled()) return;
+    if (!homeRevealComplete || !contentReady || !isSnatchphraseEnabled()) return;
     const controller = new AbortController();
-    void loadCatchphraseStatus(controller.signal);
+    void loadSnatchphraseStatus(controller.signal);
     return () => controller.abort();
-  }, [contentReady, homeRevealComplete, loadCatchphraseStatus]);
+  }, [contentReady, homeRevealComplete, loadSnatchphraseStatus]);
 
   useEffect(() => {
     if (!homeRevealComplete) return;
@@ -1695,7 +1695,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
           visibleBadgeByGame={visibleBadgeByGame}
           badgeError={badgeError}
           categoryBlitzSessionActive={categoryBlitzSessionActive}
-          catchphraseLive={catchphraseLive}
+          snatchphraseLive={snatchphraseLive}
           onGoTo={handleGoTo}
           onRetryBadges={retryBadges}
           pushAskEligible={menuPoints > 0}

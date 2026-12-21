@@ -28,7 +28,7 @@ phone-side JavaScript.
 |---|---|---|
 | D1 | **Your wording is frozen.** Every sentence, heading, callout and button label on today's page stays word for word. Allowed: moving it, restyling it, and dropping a repeat (D5). Any new text is drafted, then OK'd by Andrew before it goes live. A contract test pins this (Phase 1). | Andrew, 2026-12-21 |
 | D2 | **Crowd Sourced shows on /info when the game goes live**, through its existing switch (`isCrowdSourcedEnabled()`, Crowd Sourced D64). Nothing to turn on here. **Its screenshot must be redone** from the current game (it has changed since D66), still the tutorial's practice question so no survey result is made up. | Andrew, 2026-12-21 |
-| D3 | **Add Snatchphrase** (always "Snatchphrase", never "Catchphrase"; the rename is under way in `docs/snatchphrase-rename-plan.md`, branch `feat/snatchphrase-rename`) under Bar Trivia & Party Games, and **Prizes** and **Share to social** as partner tools. Not added: Super Bowl Squares / March Madness Bracket, POS. | Andrew, 2026-12-21 |
+| D3 | **Add Snatchphrase** (always "Snatchphrase", never the old name; the rename is under way in `docs/snatchphrase-rename-plan.md`, branch `feat/snatchphrase-rename`) under Bar Trivia & Party Games, and **Prizes** and **Share to social** as partner tools. Not added: Super Bowl Squares / March Madness Bracket, POS. | Andrew, 2026-12-21 |
 | D4 | **Game cards.** One Games section with a two-way switch (Bar Trivia & Party Games / Sports Prediction Games). Each game is a card: screenshot, name, description. A tap opens the game's detail: full screenshot(s) with numbered markers and the numbered callouts. | Andrew, 2026-12-21 |
 | D5 | **Drop repeats.** Each sentence appears once. Top of page: one main button (**Get Your Venue Started**) and **See the Games**. **Play Hightop Challenge** and **Partner Login** live in the top bar (and the phone menu). The quote band ("Turn slow nights into game nights with Hightop Challenge.") goes; the hero says it. Social icons stay in the footer only. | Andrew, 2026-12-21 |
 | D6 | **One accent.** Cyan (`cyan-400`) is the only button and highlight color; the cyan-to-indigo gradient stays only on the gradient words (`htm-grad` today). Indigo, amber and white buttons go. Dark slate-950 page, Nunito, cards `rounded-2xl border-white/8 bg-white/3` (design system "north star"). | Plan (CLAUDE.md "one focal point, one accent") |
@@ -87,7 +87,7 @@ Written to be clear to someone with no context (D11).
 - Callouts: **"Everyone sees the same letters"**: "A new letter appears on every phone at the same time." ·
   **"Solve it early, score more"**: "The fewer letters showing, the more points you win." · **"One guess per puzzle"**:
   "Guess wrong and you sit out until the next puzzle."
-- Facts to check: scoring (10 + 1 per hidden letter), one strike per puzzle (`CATCHPHRASE_RULES`, catchphrase plan),
+- Facts to check: scoring (10 + 1 per hidden letter), one strike per puzzle (`SNATCHPHRASE_RULES`, `docs/snatchphrase-plan.md`),
   names after the rename.
 
 **Partner tools** (eyebrow "Partner Tools", heading "Bring them back.")
@@ -175,7 +175,7 @@ rename isn't merged by the time Phase 7 is done, ship without Snatchphrase and d
   the game's switch is on, read through the rename's flag helper (never a new reader).
 - Capture a mid-puzzle practice/fixture state (made-up phrase, never a real puzzle: real puzzles live only in the
   private writer repo), using Phase 2's script.
-- Test: `/info` never contains "Catchphrase" (case-insensitive, outside comments).
+- Test: the game's old name never appears on `/info` (already pinned repo-wide by `tests/snatchphrase-name-contract.test.ts`).
 
 ### Phase 6: the rest of the page
 

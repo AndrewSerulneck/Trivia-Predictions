@@ -3,8 +3,8 @@
 ## For Andrew
 
 The first version of the Crowd Sourced TV board (built 2026-12-05, never merged) now sits on top of today's `main`, with
-Catchphrase and Category Blitz, which went on TVs after it was built, in their right places. Order on a bar's TV is now:
-Live Trivia > its last 15 minutes of pre-game > **Crowd Sourced** > Category Blitz > Catchphrase > the pre-game's earlier
+Snatchphrase and Category Blitz, which went on TVs after it was built, in their right places. Order on a bar's TV is now:
+Live Trivia > its last 15 minutes of pre-game > **Crowd Sourced** > Category Blitz > Snatchphrase > the pre-game's earlier
 45 minutes > idle. Nothing is live: it is committed on a local branch, not pushed (it ships with the rest of this plan in
 one PR). No database change: the TV board's database piece was already on production. Nothing needs you.
 
@@ -33,11 +33,11 @@ here: anything new on the TV; this phase only merged and re-placed what Phase 15
   `20261205130000_crowd_sourced_tv.sql`; nothing pending from this branch.
 
 ### 3. Decisions made here
-- Precedence per the plan's Phase 0 step 2, in `selectVenueScreenState` (`lib/venueScreen.ts`). Catchphrase kept after
-  Category Blitz (catchphrase D17).
-- Crowd Sourced's read now uses the same gate as Catchphrase (`catchphraseCouldShow`: not during a live game or the
+- Precedence per the plan's Phase 0 step 2, in `selectVenueScreenState` (`lib/venueScreen.ts`). Snatchphrase kept after
+  Category Blitz (snatchphrase D17).
+- Crowd Sourced's read now uses the same gate as Snatchphrase (`snatchphraseCouldShow`: not during a live game or the
   pre-game's last 15 min) and runs in parallel with the other reads (was a sequential await after them). Same cost,
-  lower latency. The function keeps its name (it is exported and tested by Catchphrase); its comment now names both games.
+  lower latency. The function keeps its name (it is exported and tested by Snatchphrase); its comment now names both games.
 - `wouldBeIdle` also excludes a Crowd Sourced game, so Squares/Bracket/carousel aren't read under one (as Phase 15 had).
 - **Decision renumbering:** Phase 15's D89–D94 → D119–D124 in the parent plan (only its TV rows; `main`'s survey D89–D94
   are untouched), in the code comments, tests, fire-tv plan D21a, the Phase 15 handoff and this plan. The applied
@@ -52,7 +52,7 @@ here: anything new on the TV; this phase only merged and re-placed what Phase 15
   `clientId` plus Phase 15's `showOnTv`), `tests/venue-screen-reliability.test.ts`, `docs/crowd-sourced-plan.md`,
   `docs/live-trivia-pregame-and-display-cleanup-plan.md` (§7 precedence line).
 - Also edited: `docs/fire-tv-app-plan.md` (screen-state modes and precedence), `tests/lib.venueScreen-crowd-sourced.test.ts`
-  (Catchphrase and Category Blitz order; source-order check of all nine branches; Category Blitz peek mocked because it
+  (Snatchphrase and Category Blitz order; source-order check of all nine branches; Category Blitz peek mocked because it
   is on since D44).
 
 ### 5. Traps
@@ -67,7 +67,7 @@ here: anything new on the TV; this phase only merged and re-placed what Phase 15
 - `npx tsc --noEmit` clean (after `npx next typegen`); `npm run lint` clean; `npm run test`: 702 files, all pass after
   the test update (it was 3 failures before, all in the crowd-sourced precedence test); `npm run test:crowd-sourced-sql` passes.
 - Screenshots at 1920×1080 from `next dev --webpack -p 3117` here (no `.env.local`):
-  `/private/tmp/claude-501/s/228927884309/scratchpad/crowd-sourced.png`, `crowd-sourced-night.png`, `catchphrase.png`,
+  `/private/tmp/claude-501/s/228927884309/scratchpad/crowd-sourced.png`, `crowd-sourced-night.png`, `snatchphrase.png`,
   `category-blitz.png` (scratchpad, may be cleared). Both Crowd Sourced fixtures render as Phase 15 built them; no
   page errors. Script: `/private/tmp/claude-501/s/228927884309/scratchpad/shot.mjs`.
 - Not verified: a real TV; a real game on production.

@@ -17,7 +17,7 @@ const nowMs = Date.parse("2026-07-02T20:00:00.000Z");
 function makeState(
   mode: Exclude<
     VenueScreenState["mode"],
-    "squares" | "bracket" | "live-trivia-pregame" | "catchphrase" | "crowd-sourced" | "waiting"
+    "squares" | "bracket" | "live-trivia-pregame" | "snatchphrase" | "crowd-sourced" | "waiting"
   >,
 ): VenueScreenState {
   const venue = {

@@ -1,4 +1,4 @@
-import { isCatchphraseEnabled } from "@/lib/catchphraseShared";
+import { isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_LEDGER } from "@/lib/crowdSourced/server/points";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -308,11 +308,11 @@ async function getSourceLeaderboardForVenue(
       }).catch(() => null)
     : null;
 
-  // Catchphrase (docs/catchphrase-plan.md CR1.2): "all" only. Off = nothing is read.
-  const catchphrasePromise = game === "all" && isCatchphraseEnabled()
+  // Snatchphrase (docs/snatchphrase-plan.md CR1.2): "all" only. Off = nothing is read.
+  const snatchphrasePromise = game === "all" && isSnatchphraseEnabled()
     ? withTimedLeaderboardQuery(async (signal) => {
         const query = adminClient
-          .from("catchphrase_puzzles")
+          .from("snatchphrase_puzzles")
           .select("winner_user_id, points_awarded")
           .abortSignal(signal)
           .eq("venue_id", venueId)
@@ -334,7 +334,7 @@ async function getSourceLeaderboardForVenue(
     predictionsResult,
     seasonalResult,
     crowdSourcedResult,
-    catchphraseResult,
+    snatchphraseResult,
   ] = await Promise.all([
     speedTriviaPromise,
     liveTriviaPromise,
@@ -345,7 +345,7 @@ async function getSourceLeaderboardForVenue(
     predictionsPromise,
     seasonalPromise,
     crowdSourcedPromise,
-    catchphrasePromise,
+    snatchphrasePromise,
   ]);
 
   if (speedTriviaResult?.data) {
@@ -394,8 +394,8 @@ async function getSourceLeaderboardForVenue(
     }
   }
 
-  if (catchphraseResult?.data) {
-    for (const row of catchphraseResult.data as Array<{ winner_user_id: string; points_awarded: number }>) {
+  if (snatchphraseResult?.data) {
+    for (const row of snatchphraseResult.data as Array<{ winner_user_id: string; points_awarded: number }>) {
       addPoints(pointsByUserId, row.winner_user_id, row.points_awarded);
     }
   }

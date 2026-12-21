@@ -4,9 +4,9 @@
 approved the mockups as drawn (D18–D21). **Phase 3 done:** both shells ask the page about Back and ☰ first; **Fire OS
 1.1.0 (vc5) and Vega 1.1.0 (build 2) submitted to Amazon 2026-12-13**, awaiting review; `npm run fire-tv:dev` added.
 **Phase 4 done (2026-12-13):** the engine takes `view`, switches set screens to the pre-game at 15 minutes, sends
-`upcoming`, and draws the Category Blitz / Catchphrase waiting screen. **Phase 5 done (2026-12-13):** the menu, the
+`upcoming`, and draws the Category Blitz / Snatchphrase waiting screen. **Phase 5 done (2026-12-13):** the menu, the
 screen picker, the menu hint and keyboard test mode; a picked screen is sent on every refresh and holds its slide.
-**Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Catchphrase pop-ups and the
+**Phase 6 done (2026-12-14):** the Live Trivia reminders and chip, the Category Blitz / Snatchphrase pop-ups and the
 15-minute title card. **Phase 7 done (2026-12-14):** Change venue is a panel on the display (QR or typed code with
 "Connect to <name>?"); the TV keeps its venue until one is confirmed. **Phase 8 done (2026-12-14):** anyone scans the
 QR with no sign-in, the phone sends its location, and the TV lists the venues players can see within 100 m (Add Venue
@@ -35,7 +35,7 @@ change it except through the hidden ☰ button → Change venue. After this plan
 
 - **Press any button on the remote** (the middle button, ☰ or an arrow; the Amazon Fire TV phone app works as the same remote)
   and a menu slides up. **Change venue** is always on it, so a salesperson finds it without being told. Pick what this TV shows: **Auto** (today's rotation), **Live Trivia**, **Pick 'Em**, **Leaderboard**,
-  **Prizes**, **Category Blitz** or **Catchphrase**. Each TV remembers its own choice, so one TV in a row of sports
+  **Prizes**, **Category Blitz** or **Snatchphrase**. Each TV remembers its own choice, so one TV in a row of sports
   TVs can stay on Pick 'Em all day.
 - **Live Trivia is never missed.** A TV set to another screen gets a smooth pop-up 60 and 30 minutes before a
   scheduled Live Trivia game ("Press the middle button on your remote to show it now"). At 15 minutes before, it switches to the pre-game screen by
@@ -62,7 +62,7 @@ releases of the TV app happen automatically (Phase 3).
 | D2 | **Anyone with the remote** can change the screen and the venue. No PIN. | Andrew, 2026-12-13 |
 | D3 | **New and updated TVs start on Auto**, which is today's rotation and precedence, unchanged. | Planner. Reason: nothing changes for a venue that never opens the menu. |
 | D4 | **A TV set to a screen other than Auto or Live Trivia:** a Live Trivia reminder pops up at 60 and 30 minutes before a scheduled game (OK switches now). At 15 minutes before, the TV switches to the Live Trivia pre-game screen by itself, then shows the live game, then returns to the chosen screen after the final standings. | Andrew, 2026-12-13 ("Have the reminder pop up long before, and then 15 minutes before the game starts switch it automatically to the Live Trivia pre-game screen"). Why: players need time to get the app and join the lobby, so more of them are in when the game starts. The 60 / 30 times are the planner's; 60 matches the pre-game hour (fire-tv D13). |
-| D5 | **Category Blitz and Catchphrase on a set screen: pop-up only.** When someone starts a round or match, a TV set to another screen shows "Category Blitz is on" with "Press the middle button on your remote to show it" (D16). It never switches by itself. Auto keeps today's precedence. | Planner. Reason: these games start any time a player starts one; auto-switching would take over a TV the partner chose. Andrew can overrule. |
+| D5 | **Category Blitz and Snatchphrase on a set screen: pop-up only.** When someone starts a round or match, a TV set to another screen shows "Category Blitz is on" with "Press the middle button on your remote to show it" (D16). It never switches by itself. Auto keeps today's precedence. | Planner. Reason: these games start any time a player starts one; auto-switching would take over a TV the partner chose. Andrew can overrule. |
 | D6 | **The menu is a website screen** (fire-tv D5), shown only inside the TV app (`isTvAppUserAgent` in `lib/tvApp.ts`), and only on a shell new enough to pass Back and ☰ to the page (D7). The Display URL in Silk is unchanged. | Planner. Reason: one menu for Fire OS and Vega, changed without a store review. |
 | D7 | **The shells pass Back and ☰ to the page first.** Today Back on the display exits the app and ☰ opens a native dialog. New shells (Fire OS 1.1.0, Vega 1.1.0) ask the page first; a page that doesn't answer gets today's behaviour, so old and new site versions both work. | Planner. Reason: Back must close the menu, not quit the app. |
 | D8 | ~~Change venue offers three ways, including venues this TV has used (up to 5)~~ **Replaced by D17.** Still holds: typing the display code (the TV shows the venue name to confirm) and the phone QR. **No venue-name search on the TV.** | Planner. Reason: typing names with a remote is slow, and a public TV listing every venue would expose the whole venue list. |
@@ -73,11 +73,11 @@ releases of the TV app happen automatically (Phase 3).
 | D13 | **Any button opens the menu** (OK, ☰, any arrow) when it's closed; Back still leaves the app from the display, as every Fire TV app does. **Change venue** is a fixed item on the menu, one move below the screen tiles. The menu hint ("Press any button for the menu", D16) still shows for 5 s after the display opens and after a venue change. Sales path: any button → Change venue → scan the QR → middle button on "Connect to <bar>?" (D22). | Planner, from Andrew's question "Will my sales people know how to navigate to the change venue button?" (2026-12-13). Reason: people press whatever button they see first; the hint is gone by the time a salesperson walks up. |
 | D14 | **Keyboard test mode in Chrome, development builds only.** `localhost:3000/tv/<venue>?tvtest=1` acts as a 1.1.0 TV app: arrows and Enter are the remote, Escape is Back, M is ☰. Off in production builds, so the website never shows the menu outside the TV app (D6). | Planner, from Andrew's request to test and tweak on the Mac (2026-12-13). Reason: the Fire TV phone app pairs only with Fire TV devices, so it can't drive the Mac; the keyboard sends the same key events the TV page receives. |
 | D15 | **Real-remote dev loop:** a debug Fire OS build that loads the Mac's dev server (`-PtvStartUrl`, already in `native-tv/app/build.gradle.kts`), installed on a Fire TV over Wi-Fi with `adb`. The phone app or remote drives it and each saved change shows after a reload. Optional: mirror the Fire TV onto the Mac with `scrcpy` (free). | Planner, same request. Reason: the feel of the real remote and focus ring can only be judged on a Fire TV. |
-| D16 | **Every prompt on the TV names the button in plain words and shows the remote's ring with the middle button lit.** Pop-ups: "Press the middle button / on your remote to show it now" (Live Trivia) or "… to show it" (Category Blitz, Catchphrase). Menu hint: "Press any button for the menu". The word "OK" never appears on the TV. | Andrew, 2026-12-13 ("the current language is too vague and people who are not tech-savvy may not understand"). The Fire TV remote's middle button has no label; the Amazon Fire TV phone app has the same middle button. |
+| D16 | **Every prompt on the TV names the button in plain words and shows the remote's ring with the middle button lit.** Pop-ups: "Press the middle button / on your remote to show it now" (Live Trivia) or "… to show it" (Category Blitz, Snatchphrase). Menu hint: "Press any button for the menu". The word "OK" never appears on the TV. | Andrew, 2026-12-13 ("the current language is too vague and people who are not tech-savvy may not understand"). The Fire TV remote's middle button has no label; the Amazon Fire TV phone app has the same middle button. |
 | D17 | **Change venue lists the venues near the phone, not venues the TV used before.** The TV keeps no list of past venues. The TV panel shows the QR ("Scan with your phone / to see the venues near you") and the typed code. *Where the list shows and who sees it: replaced by D22–D25 (2026-12-14); the rest of this row is history.* On the phone, for an admin session, the page asks for location as soon as it opens (no extra tap) and lists venues within 100 m, nearest first, each with Connect; "Not listed? Type the code on the TV." A partner session sees its own venues, as today. | Andrew, 2026-12-13 ("I'd prefer it to automatically just list the venues that are within range … the number of venues sales people will have visited will be massive"). A Fire TV has no GPS or location service, so the phone's location is used (D9). |
 
-| D18 | **A TV set to Category Blitz or Catchphrase with no round running shows a waiting screen** (frames 7A / 7B: the game's name, then 1 Get the app / 2 Sign in / 3 Tap <Game>, the step-1 QR the only QR). Not Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show (D11). | Andrew, 2026-12-13 (approved the mockups as drawn) |
-| D19 | **Category Blitz / Catchphrase pop-up: once per sitting**, not every round: no new pop-up for that game until nobody has played it for 15 minutes. Client state only. | Andrew, 2026-12-13 (approved the recommendation) |
+| D18 | **A TV set to Category Blitz or Snatchphrase with no round running shows a waiting screen** (frames 7A / 7B: the game's name, then 1 Get the app / 2 Sign in / 3 Tap <Game>, the step-1 QR the only QR). Not Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show (D11). | Andrew, 2026-12-13 (approved the mockups as drawn) |
+| D19 | **Category Blitz / Snatchphrase pop-up: once per sitting**, not every round: no new pop-up for that game until nobody has played it for 15 minutes. Client state only. | Andrew, 2026-12-13 (approved the recommendation) |
 | D20 | **Keep "Rotates" under Auto** on the menu tile. | Andrew, 2026-12-13 (approved as drawn) |
 | D21 | **While a pop-up is up:** the middle button shows the game, Back dismisses the pop-up (the page answers `true`), arrows and ☰ open the menu. | Andrew, 2026-12-13 (approved as drawn) |
 | D22 | **The nearby list is on the TV, for anyone who scans.** The QR page asks for the phone's location as it opens (signed in or not, no extra tap) and sends it; the server finds the venues within 100 m that players can see and hands them to the TV. The remote picks: **one venue** → "Connect to <name>?" (frame 3C, Connect / Cancel); **several** → a list, nearest first, max 10, then the same confirm; **none, or location refused** → "No venues found nearby" with the code boxes. The phone only says "Pick your venue on the TV." "Players can see" = `hidden` null or false, the filter in `lib/venues.ts`: in practice subscribed venues plus every venue added with `/admin` → Add Venue, subscribed or not (D24). | Andrew, 2026-12-14 ("allow anyone (admin or otherwise) to scan for nearby venues … then allow that person to select their venue using their Fire TV remote or the Fire TV app on their phone"; "usually this will result in the bar owner or sales person simply seeing the venue they are standing in") |
@@ -89,7 +89,7 @@ releases of the TV app happen automatically (Phase 3).
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
-| 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Catchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
+| 1 | Mockups: menu (with Change venue always on it), screen picker, change-venue panel, reminder pop-up and its animation, "OK · Menu" hint, Category Blitz / Snatchphrase waiting screens | Agent | Sonnet 5.5 / high | UI design over several screens; motion matters | Done 2026-12-13 |
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-13 (approved as drawn, D18–D21) |
 | 3 | Native shells pass Back and ☰ to the page; `npm run fire-tv:dev` loop (D15); release Fire OS 1.1.0 and Vega 1.1.0 | Agent | Opus 5.5 / high | Two native shells, store releases, must stay compatible with the live site | Done 2026-12-13; both builds in Amazon review |
 | 4 | Engine: `view` input, Live Trivia override at 15 min, `upcoming` field, state API `view` param, waiting screen (D18) | Agent | Opus 5.5 / high | Shared display engine and cache keys | Done 2026-12-13 |
@@ -159,7 +159,7 @@ One HTML file, `docs/tv-remote-control-plan_PHASE_1_MOCKUPS.src.html`, 1920×108
 
 1. Display with the "OK · Menu" hint (shown 5 s after the display opens and after a venue change; nothing else).
 2. Menu open: a row of screen tiles (Auto, Live Trivia, Pick 'Em, Leaderboard, Prizes, Category Blitz,
-   Catchphrase), the current one marked, focus ring on one; below them **Change venue** and **Reload**. Venue name
+   Snatchphrase), the current one marked, focus ring on one; below them **Change venue** and **Reload**. Venue name
    small at the top. Minimal copy (CLAUDE.md). Change venue must read as a clear button a first-timer finds (D13).
 3. Change venue panel: recent venues (up to 5) as buttons, then "Option 1 · Scan with your phone" / "Option 2 · Type
    your display code" as on the Connect screen (fire-tv D10), and the typed-code confirm ("Connect to <venue>?").
@@ -167,8 +167,8 @@ One HTML file, `docs/tv-remote-control-plan_PHASE_1_MOCKUPS.src.html`, 1920×108
    animation (slide and glow in, about 600 ms, stay 20 s, slide out; a small corner chip stays until the switch) and
    draw its key frames.
 5. The 15-minute auto-switch moment (a short transition into the existing pre-game screen).
-6. Category Blitz / Catchphrase "on now" pop-up (D5).
-7. Category Blitz and Catchphrase set as the TV's screen with no round running: a waiting screen with the game's
+6. Category Blitz / Snatchphrase "on now" pop-up (D5).
+7. Category Blitz and Snatchphrase set as the TV's screen with no round running: a waiting screen with the game's
    name and "Get the app" QR (fire-tv D16), or Auto fallback (D11); draw both and recommend one.
 
 No text under the 12 px floor scaled to TV; "Hightop Challenge" in full; never "Firestick". Hand to Andrew with a
@@ -210,16 +210,16 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 ### Phase 4 — Engine (Opus 5.5 / high)
 
 1. `VenueScreenSelectionInput` gains `view: TvView` where
-   `TvView = "auto" | "live-trivia" | "pickem" | "leaderboard" | "prizes" | "category-blitz" | "catchphrase"`
+   `TvView = "auto" | "live-trivia" | "pickem" | "leaderboard" | "prizes" | "category-blitz" | "snatchphrase"`
    (one exported list, also used by the menu). Parse it in the state route (unknown → `"auto"`).
 2. `auto` = today's output, byte for byte (pin with a test over the existing fixtures).
 3. Any other view: Live Trivia active (incl. final standings) wins; pre-game wins only in the last 15 minutes
    (D4), not the 60-minute window; otherwise the chosen view. `live-trivia` view keeps today's 60-minute pre-game.
    Pick 'Em / Leaderboard / Prizes return `mode: "idle"` with a `heldSlide` the client holds instead of rotating.
-   Category Blitz / Catchphrase return their live mode when live; otherwise a waiting mode for that game (D18), never
+   Category Blitz / Snatchphrase return their live mode when live; otherwise a waiting mode for that game (D18), never
    Auto. Live Trivia, Pick 'Em, Leaderboard and Prizes with nothing to show fall back to Auto (D11).
 4. Every response gains `upcoming: { liveTrivia: { startsAt, title } | null; categoryBlitzLive: boolean;
-   catchphraseLive: boolean }`, built from reads `getVenueScreenState` already does. No new reads.
+   snatchphraseLive: boolean }`, built from reads `getVenueScreenState` already does. No new reads.
 5. Cache headers stay keyed by mode; `view` is in the URL so shared caching stays correct. Add `view` to the usage
    counter and record a 24 h baseline in the handoff.
 6. Tests: precedence table per view, the 15-minute edge, return to the view after final standings, `upcoming` on
@@ -229,8 +229,8 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
 `components/venue-screen/TvGameWaiting.tsx` (the pre-game's three steps, now `TvJoinSteps`); `idle.heldSlide` set only
 on a picked screen; `upcoming.liveTrivia` also carries `gameId` (Phase 6 keys reminders on it). `upcoming` is optional
 on the type (demo and test fixtures omit it) but always set by the engine. The Live Trivia screen with no game ahead
-falls back to Auto; a game switched off (Category Blitz D44, Catchphrase flag) falls back to Auto. Idle and waiting
-polls also wake at the 15-minute edge. `?mode=category-blitz-waiting` / `catchphrase-waiting` fixtures. Auto is pinned
+falls back to Auto; a game switched off (Category Blitz D44, Snatchphrase flag) falls back to Auto. Idle and waiting
+polls also wake at the 15-minute edge. `?mode=category-blitz-waiting` / `snatchphrase-waiting` fixtures. Auto is pinned
 by `tests/fixtures/venue-screen/auto-golden.json`. Baseline in the Phase 4 handoff.
 
 ### Phase 5 — Menu overlay and screen picker (Sonnet 5.5 / high)
@@ -263,7 +263,7 @@ the configured site URL).
 1. From `upcoming.liveTrivia`, on a TV whose view isn't `auto` or `live-trivia`: pop-up at 60 and 30 minutes before
    (D4), the middle button (Enter) switches the view to `live-trivia` for this game only (returns after final standings). Corner chip
    until the 15-minute switch. Phase 4 makes the switch itself; the client only animates it.
-2. Category Blitz / Catchphrase pop-ups from `upcoming` flags (D5), once per sitting (D19): after one shows, no new
+2. Category Blitz / Snatchphrase pop-ups from `upcoming` flags (D5), once per sitting (D19): after one shows, no new
    pop-up for that game until its flag has been false for 15 minutes (client state, no requests). While any pop-up is
    up: middle button shows the game, Back dismisses (`back()` returns `true`), arrows and ☰ open the menu (D21).
 3. Animations through `useFx` / `useFxMoment` keys only, keyed so a poll tick never replays one (display-hype rules).

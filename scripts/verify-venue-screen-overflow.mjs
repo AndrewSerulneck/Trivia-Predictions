@@ -151,8 +151,8 @@ const FINAL_LEADERBOARD = [
   { rank: 6, username: "Riley", points: 10 },
 ];
 
-// Catchphrase at its content limits (20 letters, an 11-letter word, 5 words). Made-up phrases only (public repo).
-function catchphraseState({ phrase, phase = "open", winnerName = null, standings = [] }) {
+// Snatchphrase at its content limits (20 letters, an 11-letter word, 5 words). Made-up phrases only (public repo).
+function snatchphraseState({ phrase, phase = "open", winnerName = null, standings = [] }) {
   let next = 0;
   const letters = phrase.replace(/[^a-z]/gi, "").toUpperCase();
   const layout = phrase.split(" ").map((word) => ({
@@ -162,12 +162,12 @@ function catchphraseState({ phrase, phase = "open", winnerName = null, standings
   const now = Date.now();
   return {
     ok: true,
-    mode: "catchphrase",
+    mode: "snatchphrase",
     venue: VENUE,
     liveTrivia: null,
     categoryBlitz: null,
     idle: null,
-    catchphrase: {
+    snatchphrase: {
       phase,
       phaseEndsAtMs: now + 8_000,
       live: true,
@@ -192,35 +192,35 @@ function catchphraseState({ phrase, phase = "open", winnerName = null, standings
       },
       standings,
       viewer: null,
-      realtimeChannel: "catchphrase:verify",
+      realtimeChannel: "snatchphrase:verify",
       serverNowMs: now,
     },
     updatedAt: now,
   };
 }
 
-const CATCHPHRASE_FIXTURES = [
-  { name: "catchphrase:three-lines", marker: "Nextletter", state: catchphraseState({ phrase: "Wobbled Pretend Gizmos" }) },
-  { name: "catchphrase:longest-word", marker: "Nextletter", state: catchphraseState({ phrase: "Marshmallow-y Ox & Ax!" }) },
-  { name: "catchphrase:five-words", marker: "Nextletter", state: catchphraseState({ phrase: "Gigantic, Odd: Tin Elk Pans?" }) },
+const SNATCHPHRASE_FIXTURES = [
+  { name: "snatchphrase:three-lines", marker: "Nextletter", state: snatchphraseState({ phrase: "Wobbled Pretend Gizmos" }) },
+  { name: "snatchphrase:longest-word", marker: "Nextletter", state: snatchphraseState({ phrase: "Marshmallow-y Ox & Ax!" }) },
+  { name: "snatchphrase:five-words", marker: "Nextletter", state: snatchphraseState({ phrase: "Gigantic, Odd: Tin Elk Pans?" }) },
   {
-    name: "catchphrase:solved-long-name",
+    name: "snatchphrase:solved-long-name",
     marker: "gotit",
-    state: catchphraseState({ phrase: "Wobbled Pretend Gizmos", phase: "hold", winnerName: "AnExtraordinarilyLongUsernameThatGoesOn" }),
+    state: snatchphraseState({ phrase: "Wobbled Pretend Gizmos", phase: "hold", winnerName: "AnExtraordinarilyLongUsernameThatGoesOn" }),
   },
   {
-    name: "catchphrase:standings-ten",
+    name: "snatchphrase:standings-ten",
     marker: "Standings",
-    state: catchphraseState({
+    state: snatchphraseState({
       phrase: "Wobbled Pretend Gizmos",
       phase: "standings",
       standings: Array.from({ length: 10 }, (_, i) => ({ name: `AVeryLongPlayerName_${i}`, solves: 1, points: 100 - i, isMe: false })),
     }),
   },
-].map((fixture) => ({ ...fixture, debugMode: "catchphrase", clearOfQr: true }));
+].map((fixture) => ({ ...fixture, debugMode: "snatchphrase", clearOfQr: true }));
 
 const FIXTURES = [
-  ...CATCHPHRASE_FIXTURES,
+  ...SNATCHPHRASE_FIXTURES,
   {
     name: "idle",
     debugMode: "idle",
@@ -448,7 +448,7 @@ async function underQr(page) {
     if (!dock) return "no QR on screen";
     const qr = dock.getBoundingClientRect();
     const content = document.querySelectorAll(
-      'main.bg-slate-950 [data-tile], main.bg-slate-950 section p, main.bg-slate-950 section li, [data-testid="tv-catchphrase-ring"]'
+      'main.bg-slate-950 [data-tile], main.bg-slate-950 section p, main.bg-slate-950 section li, [data-testid="tv-snatchphrase-ring"]'
     );
     for (const el of content) {
       const r = el.getBoundingClientRect();

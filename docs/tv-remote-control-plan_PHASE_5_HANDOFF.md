@@ -5,7 +5,7 @@
 ## For Andrew
 
 - **What changed:** on the TV display, any remote button now opens a menu (your mockups 1 and 2). You pick what that
-  TV shows: Auto, Live Trivia, Pick 'Em, Leaderboard, Prizes, Category Blitz or Catchphrase. Change venue and Reload
+  TV shows: Auto, Live Trivia, Pick 'Em, Leaderboard, Prizes, Category Blitz or Snatchphrase. Change venue and Reload
   are under the tiles. The TV remembers its choice and sends it with every refresh.
 - **Is it live?** No. It's committed on the branch only and ships in Phase 10. Even then, only TVs on app version
   1.1.0 (still in Amazon's review) get the menu.

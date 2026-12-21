@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 import { VENUE_HUB_TILE_SUBTITLE_BY_KEY } from "@/components/venue/venueHubShared";
 import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { APP_DOWNLOAD_DISPLAY_URL } from "@/lib/appDownloadLink";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
-// docs/tv-remote-control-plan.md D18 (mockup frames 7A / 7B): a TV set to Category Blitz or Catchphrase with nobody
+// docs/tv-remote-control-plan.md D18 (mockup frames 7A / 7B): a TV set to Category Blitz or Snatchphrase with nobody
 // playing shows the game's name and the three steps, with the step-1 QR as the only QR.
 type WaitingState = Extract<VenueScreenState, { mode: "waiting" }>;
 
@@ -29,7 +29,7 @@ const render = (game: WaitingState["waiting"]["game"]) =>
 describe("TvGameWaiting", () => {
   it.each([
     ["category-blitz", "Category Blitz"],
-    ["catchphrase", CATCHPHRASE_NAME],
+    ["snatchphrase", SNATCHPHRASE_NAME],
   ] as const)("%s: the name, then get the app / sign in / tap the game", (game, name) => {
     const html = render(game);
     expect(html).toContain(`data-testid="waiting-title"`);

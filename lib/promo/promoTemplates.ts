@@ -1,4 +1,4 @@
-import { CATCHPHRASE_NAME, isCatchphraseEnabled } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME, isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
 import { BRACKET_GAME_NAME, SQUARES_EVENT_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
@@ -11,7 +11,7 @@ import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
 // tests/promo-coverage-contract.test.ts fails until every supportedOwnerScheduleGameTypes() entry and
 // every REWARD_DEFINITIONS game has one.
 
-export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket" | "crowd_sourced" | "catchphrase";
+export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket" | "crowd_sourced" | "snatchphrase";
 
 export type PromoTemplate = {
   game: PromoGameId;
@@ -133,17 +133,17 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     fileSlug: "crowd-sourced",
   },
   {
-    // No schedule: it runs whenever someone plays, so it is offered whenever the game is on (docs/catchphrase-plan.md D14).
-    game: "catchphrase",
-    name: CATCHPHRASE_NAME,
-    titleLines: [CATCHPHRASE_NAME.toUpperCase()],
+    // No schedule: it runs whenever someone plays, so it is offered whenever the game is on (docs/snatchphrase-plan.md D14).
+    game: "snatchphrase",
+    name: SNATCHPHRASE_NAME,
+    titleLines: [SNATCHPHRASE_NAME.toUpperCase()],
     accent: "#FCD34D",
     scheduleGameType: null,
-    prizeGameTypes: ["catchphrase"],
+    prizeGameTypes: ["snatchphrase"],
     standingWhen: "Play any time",
-    standingOffer: isCatchphraseEnabled,
-    hashtags: ["catchphrase", "bargames", "gamenight"],
-    fileSlug: "catchphrase",
+    standingOffer: isSnatchphraseEnabled,
+    hashtags: ["snatchphrase", "bargames", "gamenight"],
+    fileSlug: "snatchphrase",
   },
 ];
 

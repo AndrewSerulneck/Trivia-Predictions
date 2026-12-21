@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 import type {
   ChallengeGameType,
@@ -131,7 +131,7 @@ function getGameTypeLabel(gameType: ChallengeGameType): string {
   if (gameType === "squares") return SQUARES_GAME_NAME;
   if (gameType === "bracket") return BRACKET_GAME_NAME;
   if (gameType === "crowd-sourced") return "Crowd Sourced";
-  if (gameType === "catchphrase") return CATCHPHRASE_NAME;
+  if (gameType === "snatchphrase") return SNATCHPHRASE_NAME;
   return "Prop Bingo";
 }
 

@@ -75,6 +75,6 @@ None new. Plan §8 stands.
 
 ### 8. First steps for Phase 3
 Read the plan's Phase 3 details and §6, `lib/crowdSourced/server/tv.ts`, the applied
-`supabase/migrations/20261205130000_crowd_sourced_tv.sql`, and Catchphrase's channel (`useCatchphraseTvChannel.ts`,
-`lib/catchphraseTransport.ts`). Write the PGlite tests first. The channel payload must be the same `tvView` object
+`supabase/migrations/20261205130000_crowd_sourced_tv.sql`, and Snatchphrase's channel (`useSnatchphraseTvChannel.ts`,
+`lib/snatchphraseTransport.ts`). Write the PGlite tests first. The channel payload must be the same `tvView` object
 `getCrowdSourcedTv` returns.

@@ -22,8 +22,8 @@ and is not ours: leave it.
   moves the page's data arrays into it, Phases 5 and 6 render these.
 - `CLAUDE.md` Feature rules row and an `AGENTS.md` note.
 
-**Facts checked:** Snatchphrase scoring `10 + 1 per hidden letter` (`lib/catchphraseScoring.ts`), one guess per
-puzzle (`lib/catchphraseHowToPlay.ts`); prize kinds `menu_item` / `gift_card` (`types/index.ts`); Share to social makes
+**Facts checked:** Snatchphrase scoring `10 + 1 per hidden letter` (`lib/snatchphraseScoring.ts`), one guess per
+puzzle (`lib/snatchphraseHowToPlay.ts`); prize kinds `menu_item` / `gift_card` (`types/index.ts`); Share to social makes
 Post, Story, Reel (`ShareToSocialSheet.tsx`). "Guests see how close they are" describes points-target prizes, not
 winner-takes-it prizes.
 

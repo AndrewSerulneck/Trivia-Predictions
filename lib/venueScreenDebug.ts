@@ -1,11 +1,11 @@
-import { buildLayout } from "@/lib/catchphraseNormalize";
+import { buildLayout } from "@/lib/snatchphraseNormalize";
 import {
-  catchphraseChannelName,
+  snatchphraseChannelName,
   MATCH_STANDINGS_MS,
   PUZZLES_PER_MATCH,
   REVEAL_INTERVAL_MS,
   SOLVED_HOLD_MS,
-} from "@/lib/catchphraseShared";
+} from "@/lib/snatchphraseShared";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
@@ -242,39 +242,39 @@ const debugCrowdSourcedNight = (nowMs: number): CrowdSourcedTv => ({
 });
 
 // A made-up phrase (never a real puzzle: this repo is public, plan D8). 14 letters.
-const DEBUG_CATCHPHRASE = "Tile Board Check!";
-const DEBUG_CATCHPHRASE_ANSWER = "TILEBOARDCHECK";
-const DEBUG_CATCHPHRASE_ORDER = [3, 9, 0, 12, 6, 1, 13, 4, 10, 7, 2, 11, 5, 8];
+const DEBUG_SNATCHPHRASE = "Tile Board Check!";
+const DEBUG_SNATCHPHRASE_ANSWER = "TILEBOARDCHECK";
+const DEBUG_SNATCHPHRASE_ORDER = [3, 9, 0, 12, 6, 1, 13, 4, 10, 7, 2, 11, 5, 8];
 
-/** `?mode=catchphrase` (puzzle 3 of 5, 6 letters shown), `catchphrase-solved` (its answer card), `catchphrase-standings`. */
-function debugCatchphrase(
+/** `?mode=snatchphrase` (puzzle 3 of 5, 6 letters shown), `snatchphrase-solved` (its answer card), `snatchphrase-standings`. */
+function debugSnatchphrase(
   state: VenueScreenState,
-  mode: "catchphrase" | "catchphrase-solved" | "catchphrase-standings",
+  mode: "snatchphrase" | "snatchphrase-solved" | "snatchphrase-standings",
   nowMs: number,
 ): VenueScreenState {
-  const letterCount = DEBUG_CATCHPHRASE_ANSWER.length;
+  const letterCount = DEBUG_SNATCHPHRASE_ANSWER.length;
   const shown = 6;
-  const open = mode === "catchphrase";
+  const open = mode === "snatchphrase";
   const startedAtMs = nowMs - shown * REVEAL_INTERVAL_MS - 4_000;
   const closedAtMs = open ? null : nowMs - 2_000;
-  const revealed = DEBUG_CATCHPHRASE_ORDER.slice(0, open ? shown : letterCount).map((position) => ({
+  const revealed = DEBUG_SNATCHPHRASE_ORDER.slice(0, open ? shown : letterCount).map((position) => ({
     position,
-    letter: DEBUG_CATCHPHRASE_ANSWER[position],
+    letter: DEBUG_SNATCHPHRASE_ANSWER[position],
   }));
   const hidden = letterCount - shown;
-  const index = mode === "catchphrase-standings" ? PUZZLES_PER_MATCH : 3;
+  const index = mode === "snatchphrase-standings" ? PUZZLES_PER_MATCH : 3;
   return {
     ok: true,
-    mode: "catchphrase",
+    mode: "snatchphrase",
     venue: state.venue,
     liveTrivia: null,
     categoryBlitz: null,
     idle: null,
-    catchphrase: {
-      phase: open ? "open" : mode === "catchphrase-solved" ? "hold" : "standings",
+    snatchphrase: {
+      phase: open ? "open" : mode === "snatchphrase-solved" ? "hold" : "standings",
       phaseEndsAtMs: open
         ? startedAtMs + (shown + 1) * REVEAL_INTERVAL_MS
-        : mode === "catchphrase-solved"
+        : mode === "snatchphrase-solved"
           ? (closedAtMs ?? nowMs) + SOLVED_HOLD_MS
           : (closedAtMs ?? nowMs) + SOLVED_HOLD_MS + MATCH_STANDINGS_MS,
       live: true,
@@ -284,7 +284,7 @@ function debugCatchphrase(
         id: `debug-puzzle-${index}`,
         index,
         category: "Phrase",
-        layout: buildLayout(DEBUG_CATCHPHRASE),
+        layout: buildLayout(DEBUG_SNATCHPHRASE),
         letterCount,
         startedAtMs,
         endsAtMs: startedAtMs + letterCount * REVEAL_INTERVAL_MS,
@@ -293,7 +293,7 @@ function debugCatchphrase(
         step: revealed.length,
         revealed,
         cluesAtClose: open ? null : shown,
-        phrase: open ? null : DEBUG_CATCHPHRASE,
+        phrase: open ? null : DEBUG_SNATCHPHRASE,
         closedAtMs,
         winner: open ? null : { name: "trivia_ace", isMe: false, points: 10 + hidden, hiddenAtSolve: hidden },
       },
@@ -303,7 +303,7 @@ function debugCatchphrase(
         { name: "barstool_bob", solves: 1, points: 12, isMe: false },
       ],
       viewer: null,
-      realtimeChannel: catchphraseChannelName("debug"),
+      realtimeChannel: snatchphraseChannelName("debug"),
       serverNowMs: nowMs,
       snapshotAtMs: nowMs,
     },
@@ -323,7 +323,7 @@ export function applyVenueScreenDebugMode(
 
 function debugState(state: VenueScreenState, mode: VenueScreenDebugMode | null, nowMs: number): VenueScreenState {
   if (!mode || state.mode === mode) return state;
-  if (mode === "category-blitz-waiting" || mode === "catchphrase-waiting") {
+  if (mode === "category-blitz-waiting" || mode === "snatchphrase-waiting") {
     return {
       ok: true,
       mode: "waiting",
@@ -331,7 +331,7 @@ function debugState(state: VenueScreenState, mode: VenueScreenDebugMode | null, 
       liveTrivia: null,
       categoryBlitz: null,
       idle: null,
-      waiting: { game: mode === "category-blitz-waiting" ? "category-blitz" : "catchphrase" },
+      waiting: { game: mode === "category-blitz-waiting" ? "category-blitz" : "snatchphrase" },
       updatedAt: nowMs,
     };
   }
@@ -413,8 +413,8 @@ function debugState(state: VenueScreenState, mode: VenueScreenDebugMode | null, 
     };
   }
 
-  if (mode === "catchphrase" || mode === "catchphrase-solved" || mode === "catchphrase-standings") {
-    return debugCatchphrase(state, mode, nowMs);
+  if (mode === "snatchphrase" || mode === "snatchphrase-solved" || mode === "snatchphrase-standings") {
+    return debugSnatchphrase(state, mode, nowMs);
   }
 
   if (mode === "category-blitz" || mode === "category-blitz-results") {

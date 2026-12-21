@@ -85,7 +85,7 @@ Note §8 Q4 before you tune targets: the runway target is now dominated by Garde
 ### 6. Verification
 - New tests failed before the code change (3 seeding; both contract tests against the old code via `git stash`) and
   pass after.
-- `npm run test`: all pass except 9 tests in 5 contract files (catchphrase, crowd-sourced ×3, prize-sweep), which fail
+- `npm run test`: all pass except 9 tests in 5 contract files (snatchphrase, crowd-sourced ×3, prize-sweep), which fail
   only because of Andrew's untracked `* 2.*` copies (same as the Phase 5 handoff; CI's clean clone doesn't see them).
   `no-finder-duplicates-contract` passes now that the two tracked copies are gone.
 - `npm run lint` clean; `npx tsc --noEmit` clean outside `.next/`.

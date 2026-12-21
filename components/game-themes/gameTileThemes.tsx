@@ -457,13 +457,14 @@ const crowdSourced: GameTileTheme = {
 };
 
 // A speech bubble holding a half-solved phrase: amber tiles are letters already showing. Our own look
-// (docs/catchphrase-plan.md D11). One long word, so its size is set to fit the title column on one line.
-const CATCHPHRASE_ROWS: readonly { y: number; x: number; filled: readonly boolean[] }[] = [
+// (docs/snatchphrase-plan.md D11). One long word (12 capitals), so its size is set to fit the title column on one line: measured in
+// Nunito Black at tile widths 289-500 px, 12+ px to spare (it was 11 letters, 6.5cqw, before the 2026-12 rename).
+const SNATCHPHRASE_ROWS: readonly { y: number; x: number; filled: readonly boolean[] }[] = [
   { y: 52, x: 224, filled: [true, false, true, true, false] },
   { y: 86, x: 236, filled: [false, true, false, true] },
 ];
 
-const catchphrase: GameTileTheme = {
+const snatchphrase: GameTileTheme = {
   surfaceClass: "bg-[linear-gradient(145deg,#0F0B2E_0%,#1E1B4B_55%,#3730A3_100%)]",
   art: (
     <Art>
@@ -473,7 +474,7 @@ const catchphrase: GameTileTheme = {
         stroke="#818CF8"
         strokeWidth="3"
       />
-      {CATCHPHRASE_ROWS.map(({ y, x, filled }) =>
+      {SNATCHPHRASE_ROWS.map(({ y, x, filled }) =>
         filled.map((shown, index) => (
           <rect
             key={`${y}-${index}`}
@@ -497,7 +498,7 @@ const catchphrase: GameTileTheme = {
   ),
   splitTitle: false,
   renderTitle: (lines) =>
-    twoLines(lines, "text-[clamp(18px,6.5cqw,30px)] text-amber-300 [text-shadow:0_3px_0_#92400E]", `${SMALL} text-white`),
+    twoLines(lines, "text-[clamp(15px,5.8cqw,30px)] text-amber-300 [text-shadow:0_3px_0_#92400E]", `${SMALL} text-white`),
 };
 
 export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
@@ -511,5 +512,5 @@ export const GAME_TILE_THEMES: Record<VenueGameKey, GameTileTheme> = {
   squares,
   bracket,
   "crowd-sourced": crowdSourced,
-  catchphrase,
+  snatchphrase,
 };

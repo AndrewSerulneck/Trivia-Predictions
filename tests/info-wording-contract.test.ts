@@ -182,8 +182,8 @@ const FROZEN: readonly string[] = [
   "Hightop Challenge. All rights reserved.",
   "Amazon, Fire TV and Amazon Appstore are trademarks of Amazon.com, Inc. or its affiliates.",
 
-  // New products, approved 2026-12-21 (D9, D12)
-  "Snatchphrase",
+  // New products, approved 2026-12-21 (D9, D12). The name "Snatchphrase" itself comes from SNATCHPHRASE_NAME
+  // (lib/snatchphraseShared.ts, pinned by tests/snatchphrase-contract.test.ts), so it is not listed here.
   "A race to fill in the word or phrase. A new letter appears every few seconds and the first player to type the whole answer wins the puzzle.",
   "Everyone sees the same letters",
   "A new letter appears on every phone at the same time.",

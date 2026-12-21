@@ -56,7 +56,7 @@ const Step = ({ n, label, children }: { n: number; label: string; children: Reac
 );
 
 /** The games a TV screen walks people into: Live Trivia (pre-game) and the waiting screens (TvGameWaiting, D18). */
-export type TvJoinGameKey = "live_trivia" | "category-blitz" | "catchphrase";
+export type TvJoinGameKey = "live_trivia" | "category-blitz" | "snatchphrase";
 
 /**
  * The three steps: get the app (the screen's only QR), sign in, tap the game. The game's button is the real Venue Home

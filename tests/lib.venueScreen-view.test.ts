@@ -70,7 +70,7 @@ const shortOf = (state: VenueScreenState): string => {
 };
 
 const pick = (input: VenueScreenSelectionInput, view: TvView) =>
-  selectVenueScreenState({ ...input, view, catchphraseEnabled: true });
+  selectVenueScreenState({ ...input, view, snatchphraseEnabled: true });
 
 describe("Auto is today's screen, byte for byte (Phase 4 step 2)", () => {
   it("has a golden answer for every fixture", () => {
@@ -81,9 +81,9 @@ describe("Auto is today's screen, byte for byte (Phase 4 step 2)", () => {
     const expected = JSON.stringify(golden[name]);
     expect(JSON.stringify(withoutUpcoming(selectVenueScreenState(input)))).toBe(expected);
     expect(JSON.stringify(withoutUpcoming(selectVenueScreenState({ ...input, view: "auto" })))).toBe(expected);
-    // The Catchphrase switch changes nothing on Auto (the room is only shown while live, as before).
+    // The Snatchphrase switch changes nothing on Auto (the room is only shown while live, as before).
     expect(
-      JSON.stringify(withoutUpcoming(selectVenueScreenState({ ...input, view: "auto", catchphraseEnabled: false }))),
+      JSON.stringify(withoutUpcoming(selectVenueScreenState({ ...input, view: "auto", snatchphraseEnabled: false }))),
     ).toBe(expected);
   });
 
@@ -97,33 +97,33 @@ describe("Auto is today's screen, byte for byte (Phase 4 step 2)", () => {
 });
 
 describe("precedence per picked screen (D4, D11, D18)", () => {
-  // Columns: live-trivia, pickem, leaderboard, prizes, category-blitz, catchphrase.
+  // Columns: live-trivia, pickem, leaderboard, prizes, category-blitz, snatchphrase.
   const table: Record<string, [string, string, string, string, string, string]> = {
-    "idle, nothing scheduled, empty carousel": ["idle", "idle", "idle", "idle", "wait:category-blitz", "wait:catchphrase"],
-    "idle, game in 3 h, full carousel": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:catchphrase"],
-    "pre-game 59 min": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:catchphrase"],
-    "pre-game 30 min": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:catchphrase"],
+    "idle, nothing scheduled, empty carousel": ["idle", "idle", "idle", "idle", "wait:category-blitz", "wait:snatchphrase"],
+    "idle, game in 3 h, full carousel": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:snatchphrase"],
+    "pre-game 59 min": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:snatchphrase"],
+    "pre-game 30 min": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:snatchphrase"],
     "pre-game exactly 15 min": ["pregame", "pregame", "pregame", "pregame", "pregame", "pregame"],
     "pre-game 10 min": ["pregame", "pregame", "pregame", "pregame", "pregame", "pregame"],
-    "pre-game 30 min + Category Blitz round": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:catchphrase"],
+    "pre-game 30 min + Category Blitz round": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:snatchphrase"],
     "pre-game 10 min + Category Blitz round": ["pregame", "pregame", "pregame", "pregame", "pregame", "pregame"],
-    "pre-game 30 min + Catchphrase": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "catchphrase"],
+    "pre-game 30 min + Snatchphrase": ["pregame", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "snatchphrase"],
     "Live Trivia question": ["live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia"],
     "Live Trivia reveal": ["live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia"],
     "Live Trivia round break": ["live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia"],
     "Live Trivia final standings": ["live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia", "live-trivia"],
     // No game scheduled: the Live Trivia screen has nothing to show, so Auto (which shows the round in play).
-    "Category Blitz round, no game": ["category-blitz", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:catchphrase"],
-    "Category Blitz results": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:catchphrase"],
+    "Category Blitz round, no game": ["category-blitz", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:snatchphrase"],
+    "Category Blitz results": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "wait:snatchphrase"],
     // Switched off (D44): the Category Blitz screen falls back to Auto, which shows idle.
-    "Category Blitz switched off": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "idle", "wait:catchphrase"],
-    "Catchphrase, game in 3 h": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "catchphrase"],
-    "Category Blitz + Catchphrase": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "catchphrase"],
-    "Squares (reserved on)": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:catchphrase"],
+    "Category Blitz switched off": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "idle", "wait:snatchphrase"],
+    "Snatchphrase, game in 3 h": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "snatchphrase"],
+    "Category Blitz + Snatchphrase": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "category-blitz", "snatchphrase"],
+    "Squares (reserved on)": ["held:next", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:snatchphrase"],
     // The start time passed but the engine hasn't gone live: no game ahead, so the Live Trivia screen is Auto.
-    "game started, not active yet": ["idle", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:catchphrase"],
+    "game started, not active yet": ["idle", "held:pick-em", "held:all-time", "held:prizes", "wait:category-blitz", "wait:snatchphrase"],
   };
-  const views: TvView[] = ["live-trivia", "pickem", "leaderboard", "prizes", "category-blitz", "catchphrase"];
+  const views: TvView[] = ["live-trivia", "pickem", "leaderboard", "prizes", "category-blitz", "snatchphrase"];
 
   it("covers every fixture", () => {
     expect(Object.keys(table).sort()).toEqual(venueScreenCases().map(([name]) => name).sort());
@@ -188,8 +188,8 @@ describe("a held slide with nothing to show falls back to Auto (D11)", () => {
     expect(state.idle.nextLiveTrivia?.startsAt).toBe(START_ISO);
   });
 
-  it("sends the Catchphrase screen to Auto while Catchphrase is switched off", () => {
-    const state = selectVenueScreenState({ ...base, view: "catchphrase", catchphraseEnabled: false });
+  it("sends the Snatchphrase screen to Auto while Snatchphrase is switched off", () => {
+    const state = selectVenueScreenState({ ...base, view: "snatchphrase", snatchphraseEnabled: false });
     expect(state.mode).toBe("idle");
   });
 });
@@ -201,14 +201,14 @@ describe("the 15-minute edge (D4)", () => {
     liveTrivia: inactiveLive(),
     categoryBlitz: noBlitz,
     idle: { carousel: fullCarousel(nowMs) },
-    catchphraseEnabled: true,
+    snatchphraseEnabled: true,
     categoryBlitzEnabled: true,
     reservedGamesEnabled: false,
     updatedAt: nowMs,
   });
   const edge = startMs - LIVE_TRIVIA_PREGAME_PRIORITY_MS;
 
-  it.each(["pickem", "leaderboard", "prizes", "category-blitz", "catchphrase"] as const)(
+  it.each(["pickem", "leaderboard", "prizes", "category-blitz", "snatchphrase"] as const)(
     "%s: its own screen until 15:00, then the pre-game",
     (view) => {
       expect(selectVenueScreenState(input(edge - 1_000, view)).mode).not.toBe("live-trivia-pregame");
@@ -272,7 +272,7 @@ describe("`upcoming` on every answer (Phase 4 step 4)", () => {
       );
       const blitzOn = (input.categoryBlitzEnabled ?? true) && input.categoryBlitz.session !== null;
       expect(upcoming?.categoryBlitzLive).toBe(blitzOn);
-      expect(upcoming?.catchphraseLive).toBe(Boolean(input.catchphrase?.live));
+      expect(upcoming?.snatchphraseLive).toBe(Boolean(input.snatchphrase?.live));
     }
   });
 
@@ -283,12 +283,12 @@ describe("`upcoming` on every answer (Phase 4 step 4)", () => {
       categoryBlitz: noBlitz,
       updatedAt: startMs,
     });
-    expect(state.upcoming).toEqual({ liveTrivia: null, categoryBlitzLive: false, catchphraseLive: false });
+    expect(state.upcoming).toEqual({ liveTrivia: null, categoryBlitzLive: false, snatchphraseLive: false });
   });
 
   it("rides along on the `?mode=` fixtures", () => {
     const real = selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, updatedAt: startMs - 3 * 60 * MIN });
-    for (const mode of ["live-trivia", "category-blitz", "catchphrase", "carousel", "category-blitz-waiting"] as const) {
+    for (const mode of ["live-trivia", "category-blitz", "snatchphrase", "carousel", "category-blitz-waiting"] as const) {
       expect(applyVenueScreenDebugMode(real, mode, real.updatedAt).upcoming).toEqual(real.upcoming);
     }
   });
@@ -306,12 +306,14 @@ describe("the view parameter", () => {
     [" PickEm ", "pickem"],
     [["leaderboard", "prizes"], "leaderboard"],
     ["category-blitz", "category-blitz"],
+    ["catchphrase", "snatchphrase"], // a TV's saved pick from before the 2026-12 rename (CR1.1; removed in Phase R)
+    [" CatchPhrase ", "snatchphrase"],
   ])("%j → %s", (raw, expected) => {
     expect(parseTvView(raw)).toBe(expected);
   });
 
   it("lists the menu's screens in order, Auto first (D3, D12)", () => {
-    expect(TV_VIEWS).toEqual(["auto", "live-trivia", "pickem", "leaderboard", "prizes", "category-blitz", "catchphrase"]);
+    expect(TV_VIEWS).toEqual(["auto", "live-trivia", "pickem", "leaderboard", "prizes", "category-blitz", "snatchphrase"]);
     expect(DEFAULT_TV_VIEW).toBe("auto");
   });
 
@@ -331,11 +333,11 @@ describe("the waiting screen (D18)", () => {
 
   it("is a `?mode=` fixture for both games", () => {
     expect(parseVenueScreenDebugMode("category-blitz-waiting")).toBe("category-blitz-waiting");
-    expect(parseVenueScreenDebugMode("catchphrase-waiting")).toBe("catchphrase-waiting");
+    expect(parseVenueScreenDebugMode("snatchphrase-waiting")).toBe("snatchphrase-waiting");
     expect(parseVenueScreenDebugMode("waiting")).toBeNull();
     const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, updatedAt: far });
-    const state = applyVenueScreenDebugMode(idle, "catchphrase-waiting", far);
-    expect(state.mode === "waiting" && state.waiting.game).toBe("catchphrase");
+    const state = applyVenueScreenDebugMode(idle, "snatchphrase-waiting", far);
+    expect(state.mode === "waiting" && state.waiting.game).toBe("snatchphrase");
   });
 
   it("polls like idle and wakes for the 15-minute switch", () => {
@@ -362,7 +364,7 @@ describe("the waiting screen (D18)", () => {
 
   it("a round starting from the waiting screen is a go-live moment", () => {
     expect(isGoLiveTransition("waiting", "category-blitz")).toBe(true);
-    expect(isGoLiveTransition("waiting", "catchphrase")).toBe(true);
+    expect(isGoLiveTransition("waiting", "snatchphrase")).toBe(true);
     expect(isGoLiveTransition("waiting", "live-trivia-pregame")).toBe(false);
   });
 });
@@ -380,7 +382,7 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
   };
 
   beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_CATCHPHRASE_ENABLED", "");
+    vi.stubEnv("NEXT_PUBLIC_SNATCHPHRASE_ENABLED", "");
     vi.mocked(getVenueById).mockResolvedValue({ id: "venue-1", name: "Hightop Pub" } as never);
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
     vi.mocked(getVenueScreenCarousel).mockReset();
@@ -428,7 +430,7 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
   it("decides idle by the same rules as the selection (one place for precedence, D10)", () => {
     for (const [, input] of venueScreenCases()) {
       for (const view of TV_VIEWS) {
-        const probe = venueScreenWillBeIdle({ ...input, view, catchphraseEnabled: true });
+        const probe = venueScreenWillBeIdle({ ...input, view, snatchphraseEnabled: true });
         const real = pick(input, view).mode === "idle";
         // A full carousel is what the probe assumes, so with one the two agree exactly.
         if (input.idle?.carousel?.pickEm) expect(probe, view).toBe(real);

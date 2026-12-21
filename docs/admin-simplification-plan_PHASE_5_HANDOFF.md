@@ -60,7 +60,7 @@ pushed, no PR. No migration, no data change. Untracked `.claude/settings 2.json`
 
 ### 6. Verification
 Test file passed (5). `npm run lint` clean. `npx tsc --noEmit` clean outside `.next/`. Full `npm run test`: 9,687 passed, 9 failed in 5 contract files
-(catchphrase, crowd-sourced x3, prize-sweep). Cause: ~60 untracked macOS-style duplicates (`lib/catchphrase 2.ts`,
+(snatchphrase, crowd-sourced x3, prize-sweep). Cause: ~60 untracked macOS-style duplicates (`lib/snatchphrase 2.ts`,
 `app/ask/page 2.tsx`, `.claude/settings 2.json`, ...) appeared in the working tree during the session; the contract
 tests scan files and see them. Not from this phase; untracked so CI never sees them. Andrew should delete them
 (`find . -name '* 2.*' -not -path './node_modules/*' -not -path './.next/*'`); I did not. Production, read-only: the loader ran and returned the numbers above. Not browser-tested (admin needs a login).

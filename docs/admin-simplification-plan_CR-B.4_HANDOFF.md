@@ -111,7 +111,7 @@ bundle (plan §6 "CR-B.5", finding F12). Then **Ship-B** (Sonnet 5.5 / medium): 
   floor gets ≥ 1.
 
 ### 6. Build, run, test
-- `npm run test`: 9,741 passed, 9 failed (all from Andrew's untracked `… 2.*` copies: catchphrase-contract ×4,
+- `npm run test`: 9,741 passed, 9 failed (all from Andrew's untracked `… 2.*` copies: snatchphrase-contract ×4,
   crowd-sourced-nights ×2, crowd-sourced-server, crowd-survey, prize-sweep-ownership; same as CR-B.3; CI doesn't see
   them). `npm run lint` clean. `npx tsc --noEmit` clean outside `.next/` (stale generated types).
 - Tests failed first: swapped in the `HEAD` versions of the seven changed source files by copy (never `git checkout`):

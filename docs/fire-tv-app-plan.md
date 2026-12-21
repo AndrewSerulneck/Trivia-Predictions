@@ -28,7 +28,7 @@ copying the URL. This plan adds an Amazon Appstore app, **Hightop Challenge TV**
    type your 4-character display code with the remote.
 3. The TV shows the venue display from then on, including after it's turned off and on.
 
-**What the TV shows (D21, D44):** Live Trivia, Pick 'Em, Catchphrase and, since 2026-12-10, Category Blitz. Super
+**What the TV shows (D21, D44):** Live Trivia, Pick 'Em, Snatchphrase and, since 2026-12-10, Category Blitz. Super
 Bowl Squares and March Madness screens are kept but switched off until you say go (reserved phase R2b).
 - During Live Trivia it shows the screens it shows today.
 - For the hour before Live Trivia it shows only the pre-game screen: a big "LIVE TRIVIA", the countdown and the
@@ -274,10 +274,10 @@ this file's **Status** line.
   - The column is `venues.display_code`. The old `tv_pairing_codes` table was dropped on 2026-11-14.
 - **Screen state:**
   - `lib/venueScreen.ts`: `getVenueScreenState` → `selectVenueScreenState`.
-  - Modes: `live-trivia`, `live-trivia-pregame`, `crowd-sourced`, `category-blitz`, `catchphrase`, `squares`,
+  - Modes: `live-trivia`, `live-trivia-pregame`, `crowd-sourced`, `category-blitz`, `snatchphrase`, `squares`,
     `bracket`, `idle` (with `nextLiveTrivia` and `sponsorSlots`).
   - Precedence (2026-12-13, `docs/crowd-sourced-tv-display-plan.md` Phase 0): Live Trivia > pre-game's last 15 min >
-    Crowd Sourced > Category Blitz > Catchphrase > pre-game 60→15 min > Squares > Bracket > idle.
+    Crowd Sourced > Category Blitz > Snatchphrase > pre-game 60→15 min > Squares > Bracket > idle.
 - **Polling:** `lib/venueScreenTiming.ts` `getVenueScreenPollIntervalMs`.
   - 1 s during a question, reveal or round; otherwise 4 s.
   - Squares 15 s, bracket 30 s, idle 20 s.
@@ -1674,4 +1674,4 @@ Added at Phase 15 close-out, 2026-12-10.
 - Game ranking lives only in `lib/tvSportsRelevance.ts`.
 - Squares and Bracket stay off every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until Andrew says go
   (R2b). Category Blitz has its own switch (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`) and is on (D44); the TV only peeks
-  at it. Catchphrase has its own switch and is on (`docs/catchphrase-plan.md` D9).
+  at it. Snatchphrase has its own switch and is on (`docs/snatchphrase-plan.md` D9).

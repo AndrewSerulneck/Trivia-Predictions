@@ -10,7 +10,7 @@ import {
   useTvMenuFocus,
   type TvMenuFocusStore,
 } from "@/components/venue-screen/useTvMenu";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { TV_VIEWS, type TvView } from "@/lib/tvView";
 import { SCREEN_COLORS, SCREEN_EASE, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
 
@@ -58,8 +58,8 @@ export const TV_MENU_TILES: Record<TvView, { name: string; icon: ReactNode }> = 
     icon: <path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7 4.5S10 3 12 7c2-4 5-4 5-2.5S15 7 12 7" />,
   },
   "category-blitz": { name: "Category Blitz", icon: <path d="M13 2L5 14h6l-1 8 9-13h-6z" /> },
-  catchphrase: {
-    name: CATCHPHRASE_NAME,
+  snatchphrase: {
+    name: SNATCHPHRASE_NAME,
     icon: <path d="M3 4h18v12h-8l-5 4v-4H3zM6.5 10H9M10.8 10h2.5M15 10h2.5" />,
   },
 };

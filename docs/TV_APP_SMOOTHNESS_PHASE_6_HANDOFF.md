@@ -42,7 +42,7 @@ is now: Phase 7 → Phase 8 → code review (CR1) → its fixes → Ship (websit
    - `components/venue-screen/fx/fxEngine.ts` (`pause`), `fx/FxCanvas.tsx` (`paused` prop).
    - Tests: new `tests/tv-menu-smoothness.test.ts` (render count, ring by opacity, held arrow, idle close, engine
      pause); updated `tests/venue-screen-brand-stage-tier-contract.test.ts` and
-     `tests/components.venue-screen-catchphrase.test.ts` (source pins of the moved code).
+     `tests/components.venue-screen-snatchphrase.test.ts` (source pins of the moved code).
    - Docs: plan (status, D11, phase table, Phase 6 note, CR1 / Release details), standing rules lines in
      `docs/tv-remote-control-plan.md` and `docs/venue-display-hype-and-intro-stinger-plan.md` §8.
 5. **Traps:**
