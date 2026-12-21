@@ -40,3 +40,8 @@ the plan under "Wording (Phase 5a)".
   nights, Opus 5.5 / high) in the plan. D145 (the naming rules) is proposed and waits on Andrew, as does the table.
 - The rest of 5b needs the viewer's team in `turnResultSaid`, `swingResultSaid` and `revealSaid` (they take only the
   board today) to say "your team" / "the other team".
+
+## Approved (2026-12-20)
+Andrew approved the Phase 5a table as written and D145 as proposed. Build both unchanged. He'll continue in a new
+session, starting with the owed **Phase 4 browser check** (clock on phone and TV, scratch clone, light theme, keyboard
+up; fix the Steal banner / clock ring overlap with the TV lines), then the rest of 5b, cherry-pick Phase 6, then 7a.

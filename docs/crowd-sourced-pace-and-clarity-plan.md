@@ -1,6 +1,7 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phase 5a rewritten for "the other team" (D143), awaiting Andrew's OK** ([table](#wording-phase-5a))**; team names added as Phases 7a, 7b, 8 (D144; details D145 await Andrew's OK)**; Phase 5b part done**
+**Status (2026-12-20): Andrew approved the Phase 5a table (D143) and the naming rules (D145). Next session starts with
+the owed Phase 4 browser check, then the rest of 5b; team names are Phases 7a, 7b, 8 (D144).** Phase 5b part done
 (Swing → Steal, D134 line, stealing team's line, "steal" off the §4 list; the other lines wait on the table;
 [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_5b_HANDOFF.md)). Phases 1, 2, 2b, 3, 4 done locally
 (migration `20261220223430` applied to production). Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
@@ -69,7 +70,7 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | D141 | **A team alone waits an hour** for a second (`firstRoundWithinMinutes: 60`), then the night is called off as `no_show`; an evening with no night under way isn't offered after that. Andrew: "60 minutes is fine" |
 | D143 | **A phone never names a team in the game's lines:** it says "your team" and "the other team" (Andrew: "Don't call them Walk-Ins. Just say the other team"). The TV, seen by both teams, uses each team's name |
 | D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces "the team names come from a fixed list" (owner plan §5) and D74's fixed list for nights. Internal ids (`regulars`, `walk_ins`, night `t1`…) stay |
-| D145 | **Proposed, awaiting Andrew's OK** (Phase 7a builds these unless he changes them): the box opens filled with today's name (Regulars / Walk-Ins; a night team's list name), so one tap keeps it; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list (`checkContent`) and the username blocklist (`checkUsernameStatic`), no AI call; not the same as the other team's name; only the player who named it can change it, until the game starts; it stays if they leave; a Rematch box opens filled with the team's last name; a name is erased with the game's other typed text a day after it ends (D30) |
+| D145 | **Decided (Andrew, 2026-12-20):** the box opens filled with today's name (Regulars / Walk-Ins; a night team's list name), so one tap keeps it; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list (`checkContent`) and the username blocklist (`checkUsernameStatic`), no AI call; not the same as the other team's name; only the player who named it can change it, until the game starts; it stays if they leave; a Rematch box opens filled with the team's last name; a name is erased with the game's other typed text a day after it ends (D30) |
 | D142 | **`forfeitAfterMs` stays 75 s** (was 45 s; Phase 2). Andrew: "keep the 75 second forfeit" |
 
 ## Phases
@@ -363,7 +364,7 @@ No native release: no `native/` or `native-tv/` change.
 
 ## Wording (Phase 5a)
 
-**Awaiting Andrew's OK.** Rewritten for D143: a phone says "your team" / "the other team", never a team's name. The TV
+**Approved by Andrew (2026-12-20).** Rewritten for D143: a phone says "your team" / "the other team", never a team's name. The TV
 names the team (shown here as **[Name]**: today's fixed name until 7b, then the name the team chose). Example: one team
 holds the round with 48 points; Jess answers for it. "Fixed" lines are already decided and built.
 
