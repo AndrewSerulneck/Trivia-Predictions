@@ -263,7 +263,7 @@ export default function InfoPage() {
                   <span className="text-6xl font-black text-white">$100</span>
                   <span className="mb-2 text-lg text-slate-400">/mo</span>
                 </p>
-                <p className="text-sm text-slate-500">That&apos;s just $25 per week.</p>
+                <p className="text-sm text-slate-400">That&apos;s just $25 per week.</p>
               </div>
               <ul className="flex flex-col gap-4 text-sm text-slate-300">
                 {PRICING_POINTS.map((point) => (
@@ -281,7 +281,7 @@ export default function InfoPage() {
               >
                 Sign Up
               </a>
-              <p className="text-center text-caption text-slate-500">
+              <p className="text-center text-caption text-slate-400">
                 Prefer to talk first?{" "}
                 <a href="#contact" className="font-semibold text-slate-300 hover:text-white">
                   Contact us
@@ -333,7 +333,7 @@ export default function InfoPage() {
           <div className="mb-12 grid grid-cols-2 gap-10 md:grid-cols-4">
             <div className="col-span-2 md:col-span-1">
               <Image src="/brand/htc_logo_glow.svg" alt="Hightop Challenge" width={73} height={44} className="mb-4 h-11 w-auto" />
-              <p className="mb-6 text-sm leading-relaxed text-slate-500">Venue-based social gaming for bars and restaurants.</p>
+              <p className="mb-6 text-sm leading-relaxed text-slate-400">Venue-based social gaming for bars and restaurants.</p>
               <p className="mb-3 text-caption font-black uppercase tracking-widest text-slate-400">Follow us on social!</p>
               <div className="flex items-center gap-5">
                 <a
@@ -364,9 +364,9 @@ export default function InfoPage() {
             </div>
             <FooterList title="Games" links={footerGames()} />
             <FooterList title="Platform" links={FOOTER_PLATFORM} />
-            <div>
+            <div className="col-span-2 md:col-span-1">
               <h2 className="mb-4 text-caption font-black uppercase tracking-widest text-slate-400">Contact</h2>
-              <ul className="flex flex-col gap-2 text-sm text-slate-500">
+              <ul className="flex flex-col gap-2 text-sm text-slate-400">
                 <li>
                   <a href="#contact" className="transition-colors hover:text-white">
                     Contact Us
@@ -380,7 +380,7 @@ export default function InfoPage() {
               </ul>
             </div>
           </div>
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[0.08] pt-6 text-caption text-slate-500 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/[0.08] pt-6 text-caption text-slate-400 sm:flex-row">
             <p>© {year} Hightop Challenge. All rights reserved.</p>
             <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
               {LEGAL_LINKS.map((link) => (
@@ -390,7 +390,7 @@ export default function InfoPage() {
               ))}
             </nav>
           </div>
-          <p className="mt-6 text-center text-caption text-slate-500">
+          <p className="mt-6 text-center text-caption text-slate-400">
             Amazon, Fire TV and Amazon Appstore are trademarks of Amazon.com, Inc. or its affiliates.
           </p>
         </div>
@@ -402,7 +402,7 @@ export default function InfoPage() {
 const FooterList = ({ title, links }: { title: string; links: readonly (readonly [string, string])[] }) => (
   <div>
     <h2 className="mb-4 text-caption font-black uppercase tracking-widest text-slate-400">{title}</h2>
-    <ul className="flex flex-col gap-2 text-sm text-slate-500">
+    <ul className="flex flex-col gap-2 text-sm text-slate-400">
       {links.map(([label, href]) => (
         <li key={label}>
           <a href={href} className="transition-colors hover:text-white">

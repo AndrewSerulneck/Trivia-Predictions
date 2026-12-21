@@ -18,6 +18,8 @@ export const HeroVideo = () => {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    // Reduced motion: the poster stays; the video never plays.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     play(video);
 
     const onInteraction = () => {
@@ -35,6 +37,7 @@ export const HeroVideo = () => {
 
   return (
     <>
+      <link rel="preload" as="image" href="/brand/hero-poster.jpg" fetchPriority="high" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url('/brand/hero-poster.jpg')] bg-cover bg-center" />
       <video
         ref={videoRef}
@@ -43,7 +46,6 @@ export const HeroVideo = () => {
           playing ? "opacity-100" : "opacity-0"
         }`}
         src="/brand/hero-video-2-compressed.mp4"
-        autoPlay
         muted
         playsInline
         loop

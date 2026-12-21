@@ -1,7 +1,7 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4 and 6 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-Next: Phase 7 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_6_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–4, 6 and 7 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+Next: CR1 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_7_HANDOFF.md`.
 Nothing waiting on Andrew.
 
 ## Summary for Andrew
