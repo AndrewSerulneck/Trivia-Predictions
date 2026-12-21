@@ -52,6 +52,11 @@ If Andrew names a model, use it. If the exact model is unknown, state the family
 inventing a version. An agent that can't run the named model uses the nearest equivalent and says so in its handoff.
 Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
 
+## `/info` redesign — in progress
+
+Plan: `docs/info-page-redesign-plan.md`. Andrew's wording on `/info` is frozen
+(`tests/info-wording-contract.test.ts`): move or restyle it, never reword it.
+
 ## Catchphrase — in progress
 
 Plan: `docs/catchphrase-plan.md` (branch `feat/catchphrase`). Standing rule: hidden letters leave the server only via

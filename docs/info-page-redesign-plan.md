@@ -1,9 +1,7 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Plan written; Andrew answered D1–D7 and D9–D11. Fire TV band OK'd and committed locally on
-`feat/info-fire-tv-mention` (not pushed; it goes live with the redesign, D7). **Awaiting Andrew:** OK the plan and the
-remaining draft copy (Snatchphrase callouts, Prizes, Share to social; §"Draft copy"). Phases 1–8 not started. Handoffs:
-`docs/info-page-redesign-plan_PHASE_<N>_HANDOFF.md`.
+**Status (2026-12-21):** Phase 1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+All copy approved (D12). Next: Phase 2. Handoff: `docs/info-page-redesign-plan_PHASE_1_HANDOFF.md`.
 
 ## Summary for Andrew
 
@@ -38,6 +36,7 @@ phone-side JavaScript.
 | D9 | **Snatchphrase description (final):** "A race to fill in the word or phrase. A new letter appears every few seconds and the first player to type the whole answer wins the puzzle." Frozen like D1. | Andrew, 2026-12-21 |
 | D10 | **Keep "No hardware required"** (feature card) as is, next to the Fire TV band (O2). | Andrew, 2026-12-21 |
 | D11 | **Customer-facing descriptions are simple**: they make sense to someone with no context (everyday words, short sentences, no internal names or mechanics). Now a rule in CLAUDE.md and AGENTS.md. All new copy here follows it. | Andrew, 2026-12-21 |
+| D12 | **Draft copy approved as written**: Snatchphrase callouts, Partner Tools (Prizes, Share to social). Frozen like D1. It lives in `components/info/infoContent.ts`. | Andrew, 2026-12-21 |
 
 ## The new page, top to bottom
 
@@ -72,14 +71,14 @@ which need room on both sides and don't fit phones well.
 **Deep links:** `/info#live-trivia`, `#prop-bingo` etc. (footer links, old shares) switch to the right tab and scroll to
 the card. Card ids keep today's slugs (`game.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")`).
 
-## Draft copy (NEW, awaiting Andrew's OK; Phase 1 checks every fact in code first)
+## New copy (approved, D12; facts checked in Phase 1)
 
-Written to be clear to someone with no context (D11). Change anything.
+Written to be clear to someone with no context (D11).
 
 **Snatchphrase** (Bar Trivia & Party Games)
 - Description (Andrew's final text, D9): "A race to fill in the word or phrase. A new letter appears every few seconds
   and the first player to type the whole answer wins the puzzle."
-- Callouts (draft): **"Everyone sees the same letters"**: "A new letter appears on every phone at the same time." ·
+- Callouts: **"Everyone sees the same letters"**: "A new letter appears on every phone at the same time." ·
   **"Solve it early, score more"**: "The fewer letters showing, the more points you win." · **"One guess per puzzle"**:
   "Guess wrong and you sit out until the next puzzle."
 - Facts to check: scoring (10 + 1 per hidden letter), one strike per puzzle (`CATCHPHRASE_RULES`, catchphrase plan),
@@ -194,7 +193,7 @@ merge after Andrew's OK, check `hightopchallenge.com/info` on a phone-size and a
 |---|---|---|
 | O1 | ~~Ship the Fire TV band alone or with the redesign?~~ | **Answered: with the redesign (D7)** |
 | O2 | ~~Keep "No hardware required"?~~ | **Answered: keep (D10)** |
-| O3 | Draft copy for Snatchphrase callouts, Prizes, Share to social | Blocks Phase 6 and 5 only |
+| O3 | ~~Draft copy for Snatchphrase callouts, Prizes, Share to social~~ | **Answered: approved (D12)** |
 
 ## Standing rules
 
