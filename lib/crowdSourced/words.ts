@@ -1,7 +1,7 @@
 // What the game screens say, worked out from what the server sent (docs/crowd-sourced-plan.md Phase 7). Every screen
 // answers three things: whose turn, how long (the clock), what's at stake. Shares are "29 in 100", never people (D12).
 import type { People } from "@/lib/crowdSourced/live";
-import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { teamLabel } from "@/lib/crowdSourced/teamName";
 import { askedBy, isOpenPhase, otherSide, teamOf } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
@@ -48,7 +48,6 @@ type BoardView = NonNullable<PublicView["board"]>;
 type ClosingView = NonNullable<PublicView["closing"]>;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-const teamName = (team: TeamId): string => CROWD_SOURCED_TEAMS[team].name;
 /** What a side is called in this game: the name it chose, else the game's own (D144). */
 export const teamNameOf = (view: Pick<PublicView, "teamNames">, team: TeamId): string => teamLabel(view.teamNames, team);
 const quote = (text: string | null): string => (text ? `“${text}”` : "—");
@@ -237,7 +236,8 @@ export const finishWords = (game: GameNow): Finish => {
   const won = winner === mine;
   const played = won ? "You’ve got the crowd" : "The crowd went with them";
   const left = won ? "The other team left" : "Your team left";
-  return { title: `${teamName(winner)} win`, sub: result?.reason === "forfeit" ? left : played, tone: winner };
+  // A phone never names a team (D143).
+  return { title: won ? "Your team wins" : "The other team wins", sub: result?.reason === "forfeit" ? left : played, tone: winner };
 };
 
 /** This player was there at the end, on a side that won, and a round was played: what the points call a win. */
@@ -373,7 +373,7 @@ export const duoCards = (game: GameNow): DuoCard[] => {
     return TEAM_IDS.map((team) => {
       const b = best[team];
       return {
-        key: team, team, who: b ? nameOf(game, b.seatId) : teamName(team), answer: b?.label ?? "No match",
+        key: team, team, who: b ? nameOf(game, b.seatId) : teamNameOf(game.view, team), answer: b?.label ?? "No match",
         result: `+${b?.points ?? 0}`, hit: b !== null, won: b !== null && b.points === top,
       };
     });
@@ -396,7 +396,7 @@ export const announcement = (game: GameNow): string => {
   return [question, duo, words.headline, words.sub].filter(Boolean).join(". ");
 };
 
-const scoreLine = (view: PublicView): string => TEAM_IDS.map((team) => `${teamName(team)} ${view.scores[team]}`).join(", ");
+const scoreLine = (view: PublicView): string => TEAM_IDS.map((team) => `${teamNameOf(view, team)} ${view.scores[team]}`).join(", ");
 
 /** The clock is shown only while somebody is answering. */
 export const showsClock = (view: PublicView): boolean => isOpenPhase(view.phase) && view.deadlineAt !== null;

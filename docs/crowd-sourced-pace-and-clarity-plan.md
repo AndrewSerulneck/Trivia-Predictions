@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a done locally; Phase 4's browser check done (two TV clock
-faults fixed). Next: 7b, 8 (team names, D144), CR1, Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7a_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b done locally; Phase 4's browser check done (two TV clock
+faults fixed). Next: 8 (team names in nights, D144), CR1, Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7b_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -482,6 +482,9 @@ Goal: the naming box, and the chosen name everywhere a team is named. Out of sco
    test); text-size floor; tutorial layout unaffected.
 6. Browser check from a scratchpad clone with mocked data (a temporary preview page, not committed; see the Phase 5b
    handoff for how): the box at 289 px, a 16-character name in the score bar and on the TV. Commit. Handoff.
+
+**As built (2026-12-20, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7b_HANDOFF.md)):** as the steps above; the
+box selects its text on tap instead of opening the keyboard itself, and the TV forfeit line is "[Name] left".
 
 ### Phase 8 — Team names in game nights (D144)
 

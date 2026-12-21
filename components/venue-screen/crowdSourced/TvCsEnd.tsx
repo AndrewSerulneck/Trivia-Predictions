@@ -10,6 +10,9 @@ import type { TeamId } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
 import { endPlay, endShot, type TvEndShot } from "@/lib/venueScreenCrowdSourcedFinale";
 
+/** "Winner: " and a 16-character name stay on one line. */
+const titleSize = (title: string): number => (title.length > 16 ? 120 : 170);
+
 /** Paper in the winning side's colours. */
 const CONFETTI: Record<TeamId | "tie", readonly string[]> = {
   regulars: [C.team.regulars, C.cream, C.lime],
@@ -40,7 +43,7 @@ const Forfeit = ({ shot }: { shot: TvEndShot & { winner: TeamId; gone: string } 
       animate={{ opacity: shot.headline ? 1 : 0, scale: shot.headline ? 1 : 1.8 }}
       transition={{ duration: 0.6, ease: SCREEN_EASE }}
       className="font-black"
-      style={{ fontSize: 170, lineHeight: 1, color: C.team[shot.winner] }}
+      style={{ fontSize: titleSize(shot.title), lineHeight: 1, color: C.team[shot.winner] }}
     >
       {shot.title}
     </motion.h2>
@@ -84,7 +87,7 @@ export const TvCsEnd = ({ tv }: { tv: CrowdSourcedTvGame }) => {
                 animate={{ opacity: shot.headline ? 1 : 0, scale: shot.headline ? 1 : 2.2 }}
                 transition={{ duration: 0.55, ease: SCREEN_EASE }}
                 className="font-black"
-                style={{ fontSize: 170, lineHeight: 1, letterSpacing: "-0.02em" }}
+                style={{ fontSize: titleSize(shot.title), lineHeight: 1, letterSpacing: "-0.02em" }}
               >
                 {shot.title}
               </motion.h2>

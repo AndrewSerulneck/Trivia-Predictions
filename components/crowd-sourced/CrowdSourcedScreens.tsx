@@ -12,6 +12,7 @@ import type { ApiFailure, CrowdSourcedApi } from "@/lib/crowdSourced/client";
 import { cleanCode, type GamePayload } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_PATH, lobbyMessage, pickSides } from "@/lib/crowdSourced/lobby";
 import { rematch } from "@/lib/crowdSourced/rematch";
+import type { TeamNames } from "@/lib/crowdSourced/teamName";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import { haptic } from "@/lib/haptics";
 import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
@@ -29,6 +30,8 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { capturePresenceFailure } = useVenuePresence();
+  /** The team names of the game just finished, for the rematch's naming box (D145). */
+  const [last, setLast] = useState<{ gameId: string; names: TeamNames } | null>(null);
   const started = useRef(false);
   const choosing = useRef(false);
   /** The screen as it is now, for answers that arrive late. */
@@ -134,9 +137,10 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
   );
 
   const playAgain = useCallback(
-    async (team: TeamId, names: ReadonlySet<string>): Promise<string | null> => {
+    async (team: TeamId, names: ReadonlySet<string>, teamNames: TeamNames): Promise<string | null> => {
       const result = await rematch(api, team, names);
       if (!result.ok) return explain(result);
+      setLast({ gameId: result.body.gameId, names: teamNames });
       go({ name: "game", game: result.body });
       return null;
     },
@@ -188,6 +192,7 @@ export const CrowdSourcedScreens = ({ api, initialCode, offer }: { api: CrowdSou
           onGone={gameOver}
           onPresenceFailure={capturePresenceFailure}
           onRematch={playAgain}
+          lastNames={last?.gameId === where.game.gameId ? last.names : undefined}
         />
       );
   }

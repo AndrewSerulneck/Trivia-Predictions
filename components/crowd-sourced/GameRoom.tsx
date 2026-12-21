@@ -5,24 +5,29 @@ import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
 import { LobbyQr } from "@/components/crowd-sourced/LobbyQr";
+import { NameTeam } from "@/components/crowd-sourced/NameTeam";
 import { Notice, PrimaryButton, Switch } from "@/components/crowd-sourced/Screen";
 import { useCrowdSourcedGame, type CrowdSourcedGameInput } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import type { LobbyAction } from "@/lib/crowdSourced/client";
 import { lobbyMessage, lobbySides, matchup, startButton } from "@/lib/crowdSourced/lobby";
+import { teamLabel, type TeamNames } from "@/lib/crowdSourced/teamName";
 import type { TeamId } from "@/lib/crowdSourced/types";
+import { playMessage, teamNameOf } from "@/lib/crowdSourced/words";
 import { haptic } from "@/lib/haptics";
 import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
 
 interface GameRoomProps extends CrowdSourcedGameInput {
   notice: string | null;
   /** Plays again with the same people. Says why when it can't. Null on a game night, which says who plays next. */
-  onRematch: ((team: TeamId, names: ReadonlySet<string>) => Promise<string | null>) | null;
+  onRematch: ((team: TeamId, names: ReadonlySet<string>, teamNames: TeamNames) => Promise<string | null>) | null;
+  /** What the teams were called in the game this one is a rematch of: the naming box starts with it. */
+  lastNames?: TeamNames;
   /** The game has been played to its end. */
   onOver?: () => void;
 }
 
 /** A game this player sits in: its lobby, then the game. */
-export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps) => {
+export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: GameRoomProps) => {
   const { game, award, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState(notice);
@@ -40,6 +45,18 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
     },
     [act],
   );
+
+  const [renaming, setRenaming] = useState(false);
+  const saveName = async (name: string): Promise<string | null> => {
+    const failure = await act({ type: "name_team", name });
+    if (!failure) {
+      setRenaming(false);
+      return null;
+    }
+    haptic("warning");
+    // Being away from the bar has its own overlay.
+    return extractVenuePresenceFailure(failure.payload) ? null : playMessage(failure.code) ?? lobbyMessage(failure.code);
+  };
 
   const askToLeave = useCallback(() => {
     setMessage(null);
@@ -77,7 +94,7 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
           onBack={over ? toLobby : askToLeave}
           onSubmit={submit}
           onSuggest={suggest}
-          onRematch={onRematch ? () => onRematch(team, new Set(Object.values(game.people).map((p) => p.name))) : null}
+          onRematch={onRematch ? () => onRematch(team, new Set(Object.values(game.people).map((p) => p.name)), game.view.teamNames) : null}
           onLobby={toLobby}
         />
         {over ? null : sheet}
@@ -88,6 +105,11 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
   const sides = lobbySides(game, game.me?.seatId ?? null);
   const start = startButton(game, sides);
   const confirming = start.kind === "ready" && start.uneven && armed === start.label;
+
+  // The first player on a side names it (D144, D145).
+  const myTeam = game.me?.team;
+  const namer = myTeam !== undefined && game.view.teamNamers[myTeam] === game.me?.seatId;
+  const unnamed = namer && game.view.teamNames[myTeam] === null;
 
   const onStart = () => {
     if (start.kind !== "ready") return;
@@ -109,7 +131,22 @@ export const GameRoom = ({ notice, onRematch, onOver, ...input }: GameRoomProps)
           setArmed(null);
           void send({ type: "switch_team", team });
         }}
-        header={<LobbyQr code={game.code} />}
+        onRename={namer && !unnamed && !renaming ? () => setRenaming(true) : undefined}
+        header={
+          <>
+            {myTeam && namer && (unnamed || renaming) ? (
+              <NameTeam
+                key={myTeam}
+                initial={unnamed ? teamLabel(lastNames, myTeam) : teamNameOf(game.view, myTeam)}
+                // Only a tap on the name opens the keyboard by itself.
+                focus={!unnamed}
+                busy={busy}
+                onSave={saveName}
+              />
+            ) : null}
+            <LobbyQr code={game.code} />
+          </>
+        }
         footer={
           <>
             {game.me?.isHost ? (

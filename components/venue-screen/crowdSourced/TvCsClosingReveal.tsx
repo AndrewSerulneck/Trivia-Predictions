@@ -25,7 +25,7 @@ export const TvCsClosingReveal = ({ tv }: { tv: CrowdSourcedTvGame }) => {
     <div className="relative min-h-0 flex-1" data-testid="tv-cs-closing-reveal">
       <TvDesignFrame>
         <div key={pending ? "pending" : "ready"} className="contents">
-          <TvCsClosingFrame closing={view.closing} scores={shot.scores}>
+          <TvCsClosingFrame closing={view.closing} names={view.teamNames} scores={shot.scores}>
             <div className="absolute grid grid-cols-2" style={{ left: 120, right: 120, top: ROWS_AT, columnGap: 120 }}>
               {TEAM_IDS.map((team) => (
                 <ul key={team} className="flex flex-col" style={{ gap: GAP }} data-team={team}>

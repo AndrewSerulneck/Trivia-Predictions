@@ -49,7 +49,7 @@ export const TvCsClosingAsk = ({ tv, updatedAt, nowMs }: { tv: CrowdSourcedTvGam
     <div className="relative min-h-0 flex-1" data-testid="tv-cs-closing">
       <TvDesignFrame>
         <div key={pending ? "pending" : "ready"} className="contents">
-          <TvCsClosingFrame closing={view.closing} scores={view.scores} hideQuestion={!shot.question}>
+          <TvCsClosingFrame closing={view.closing} names={view.teamNames} scores={view.scores} hideQuestion={!shot.question}>
             <p className="absolute inset-x-0 text-center font-extrabold" style={{ top: 390, fontSize: 40, color: C.muted }}>
               Everybody answers
             </p>

@@ -5,11 +5,11 @@ import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { DUGOUT, RAIL_SHOWS } from "@/components/venue-screen/crowdSourced/geometry";
 import { TvCsOdometer } from "@/components/venue-screen/crowdSourced/TvCsOdometer";
 import type { People } from "@/lib/crowdSourced/live";
-import { CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
 import type { TvRow } from "@/lib/venueScreenCrowdSourcedRound";
+import { teamNameOf } from "@/lib/crowdSourced/words";
 
 const PLAYER_ROW = 46;
 
@@ -102,9 +102,9 @@ export const TvCsDugout = ({
           style={{ boxShadow: `0 0 90px 12px ${color}` }}
         />
       ) : null}
-      <p className="flex items-center gap-[14px] font-black" style={{ fontSize: 40, color }}>
-        <TeamMark team={team} className="h-[34px] w-[34px]" />
-        {CROWD_SOURCED_TEAMS[team].name}
+      <p className="flex items-center gap-[14px] font-black" style={{ fontSize: teamNameOf(view, team).length > 12 ? 31 : 40, color }}>
+        <TeamMark team={team} className="h-[34px] w-[34px] shrink-0" />
+        <span className="truncate">{teamNameOf(view, team)}</span>
       </p>
       <div className="mt-[6px]">
         <TvCsOdometer value={score} size={88} color="#fff" />

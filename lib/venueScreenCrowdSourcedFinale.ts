@@ -2,13 +2,13 @@
 // plays (docs/crowd-sourced-tv-display-plan.md Phase 5). Pure, and worked out from the newest view alone, like the
 // round's (`venueScreenCrowdSourcedRound.ts`): a `...Shot` is the screen as the game stands, a `...Play` how it gets there.
 
-import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TV as TV } from "@/lib/crowdSourced/rules";
 import { otherSide } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, TvView } from "@/lib/crowdSourced/view";
 import type { TvPlay, TvStep } from "@/lib/venueScreenCrowdSourcedRound";
+import { teamNameOf } from "@/lib/crowdSourced/words";
 
-const teamName = (team: TeamId): string => CROWD_SOURCED_TEAMS[team].name;
 
 /** Who is still in the game for a side, in the order they joined. */
 export const tvRoster = (view: PublicView, team: TeamId): string[] =>
@@ -192,9 +192,9 @@ export const endShot = (view: TvView): TvEndShot | null => {
   const roll = winner ? tvRoster(view, winner) : TEAM_IDS.flatMap((t) => tvRoster(view, t));
   const [first, second] = winner ? [winner, otherSide(winner)] : TEAM_IDS;
   return {
-    title: winner ? `${teamName(winner)} win` : "Both teams win",
+    title: winner ? `Winner: ${teamNameOf(view, winner)}` : "Both teams win",
     winner,
-    gone: forfeit ? `The ${teamName(otherSide(winner))} left` : null,
+    gone: forfeit ? `${teamNameOf(view, otherSide(winner))} left` : null,
     score: `${view.scores[first]} – ${view.scores[second]}`,
     roll,
     mvp: forfeit ? null : view.mvp,

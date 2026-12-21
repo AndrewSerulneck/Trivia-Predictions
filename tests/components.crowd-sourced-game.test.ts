@@ -337,10 +337,10 @@ describe("the long haul", () => {
     expect(text(s.w2)).toContain("You: —");
     expect(text(s.w1)).not.toContain("UNSAFE");
     await runTo("complete");
-    expect(text(s.r1)).toContain("Regulars win");
+    expect(text(s.r1)).toContain("Your team wins");
     expect(text(s.r1)).toContain("You’ve got the crowd");
     expect(text(s.w1)).toContain("The crowd went with them");
-    expect(spoken(s.w1)).toContain("Regulars win");
+    expect(spoken(s.w1)).toContain("The other team wins");
     // What each player earned is asked once. After that nothing is, and nobody is still listening.
     await wait(1_000);
     const before = t.phones.map((p) => p.calls.length);
@@ -348,7 +348,7 @@ describe("the long haul", () => {
     expect(t.phones.map((p) => p.calls.length)).toEqual(before);
     expect(hub.listeners).toEqual([]);
     fireEvent.click(button(s.r1, "Rematch"));
-    expect(s.r1.onRematch).toHaveBeenCalledWith("regulars", new Set(["R1", "R2", "W1", "W2"]));
+    expect(s.r1.onRematch).toHaveBeenCalledWith("regulars", new Set(["R1", "R2", "W1", "W2"]), { regulars: null, walk_ins: null });
     // Back doesn't ask: there's no seat to give up.
     fireEvent.click(button(s.w1, "Back"));
     expect(s.w1.onGone).toHaveBeenCalledWith(null);
@@ -485,7 +485,7 @@ describe("the long haul", () => {
     await until("tip_off");
     s.w1.phone.online = false;
     await runTo("complete");
-    expect(text(s.r1)).toContain("Regulars win");
+    expect(text(s.r1)).toContain("Your team wins");
     expect(text(s.r1)).toContain("The other team left");
     s.w1.phone.online = true;
     await wait(15_000);

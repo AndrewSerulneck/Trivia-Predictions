@@ -7,19 +7,20 @@ import { TvCsJoinQr } from "@/components/venue-screen/crowdSourced/TvCsJoinQr";
 import { useFxTier } from "@/components/venue-screen/fx/useFx";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
 import { lobbyJoinUrl } from "@/lib/crowdSourced/lobby";
-import { CROWD_SOURCED_RULES as RULES, CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_TV_COLORS as C, SCREEN_EASE, withAlpha } from "@/lib/venueScreenBrand";
+import { teamNameOf } from "@/lib/crowdSourced/words";
 
 const Team = ({ tv, team, animate }: { tv: CrowdSourcedTvGame; team: TeamId; animate: boolean }) => {
   const color = C.team[team];
   const seats = tv.view.seats.filter((s) => s.team === team && !s.left);
   return (
-    <div>
-      <h3 className="mb-[14px] flex items-center gap-[14px] font-black" style={{ fontSize: 52, color }}>
-        <TeamMark team={team} className="h-[42px] w-[42px]" />
-        {CROWD_SOURCED_TEAMS[team].name}
+    <div className="min-w-0">
+      <h3 className="mb-[14px] flex items-center gap-[14px] font-black" style={{ fontSize: teamNameOf(tv.view, team).length > 12 ? 42 : 52, color }}>
+        <TeamMark team={team} className="h-[42px] w-[42px] shrink-0" />
+        <span className="truncate">{teamNameOf(tv.view, team)}</span>
       </h3>
       <ul className="flex flex-col gap-3" data-team={team}>
         <AnimatePresence initial={false} mode="popLayout">

@@ -4,9 +4,8 @@ import { useLayoutEffect, useRef } from "react";
 import { TeamMark } from "@/components/crowd-sourced/TeamMark";
 import { rateFor, TAKEOVER } from "@/components/crowd-sourced/fx/plays";
 import { reducedMotion } from "@/components/crowd-sourced/fx/stage";
-import { CROWD_SOURCED_TEAMS } from "@/lib/crowdSourced/rules";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
-import { nameOf, type GameNow } from "@/lib/crowdSourced/words";
+import { nameOf, teamNameOf, type GameNow } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -54,7 +53,7 @@ export const Takeover = ({ game, offsetMs, onDone }: { game: GameNow; offsetMs: 
       {TEAM_IDS.map((team) => (
         <div key={team} className={`flex min-w-0 flex-col items-center justify-center gap-1 px-2 text-center ${THEME.takeover[team]}`}>
           <TeamMark team={team} className="mb-2 h-12 w-12" />
-          <p className="text-[26px] font-black leading-[30px] min-[380px]:text-[32px] min-[380px]:leading-[36px]">{CROWD_SOURCED_TEAMS[team].name}</p>
+          <p className="line-clamp-2 w-full break-words text-[26px] font-black leading-[30px] min-[380px]:text-[32px] min-[380px]:leading-[36px]">{teamNameOf(game.view, team)}</p>
           {/* Room for a full team, so both sides line up. */}
           <div className="min-h-[130px] w-full text-[17px] font-extrabold leading-[26px]">
             {game.view.seats.filter((seat) => seat.team === team).map((seat) => (
