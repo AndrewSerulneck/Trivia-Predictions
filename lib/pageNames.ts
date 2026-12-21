@@ -1,4 +1,4 @@
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 
 export const APP_PAGE_NAMES = {
   join: "Join",
@@ -12,7 +12,7 @@ export const APP_PAGE_NAMES = {
   pendingChallenges: "Pending Challenges",
   redeemPrizes: "Redeem Prizes",
   faqs: "FAQs",
-  catchphrase: CATCHPHRASE_NAME,
+  snatchphrase: SNATCHPHRASE_NAME,
 } as const;
 
 export const APP_PAGE_ROUTES = {
@@ -28,5 +28,5 @@ export const APP_PAGE_ROUTES = {
   pendingChallenges: "/pending-challenges",
   redeemPrizes: "/redeem-prizes",
   faqs: "/faqs",
-  catchphrase: "/catchphrase",
+  snatchphrase: "/snatchphrase",
 } as const;

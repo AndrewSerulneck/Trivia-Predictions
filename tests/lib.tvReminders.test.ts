@@ -18,7 +18,7 @@ const before = (minutes: number) => START - minutes * MIN;
 const game = (gameId = "g1", startMs = START) => ({ gameId, startsAt: new Date(startMs).toISOString(), title: "Trivia" });
 
 type Screen = {
-  mode?: "idle" | "waiting" | "live-trivia" | "live-trivia-pregame" | "category-blitz" | "catchphrase";
+  mode?: "idle" | "waiting" | "live-trivia" | "live-trivia-pregame" | "category-blitz" | "snatchphrase";
   upcoming?: Partial<VenueScreenUpcoming>;
   updatedAt?: number;
   pregameId?: string;
@@ -29,7 +29,7 @@ const screen = ({ mode = "idle", upcoming, updatedAt = before(90), pregameId = "
     mode,
     updatedAt,
     pregame: mode === "live-trivia-pregame" ? { gameId: pregameId, startsAt: new Date(START).toISOString() } : undefined,
-    upcoming: { liveTrivia: game(), categoryBlitzLive: false, catchphraseLive: false, ...upcoming },
+    upcoming: { liveTrivia: game(), categoryBlitzLive: false, snatchphraseLive: false, ...upcoming },
   }) as unknown as VenueScreenState;
 
 /** A TV: keeps the memory between ticks, like the hook does. */
@@ -106,7 +106,7 @@ describe("Live Trivia reminders", () => {
     expect(t.chip()).toBeNull();
   });
 
-  it.each<TvView>(["pickem", "leaderboard", "prizes", "category-blitz", "catchphrase"])("a TV on %s does", (view) => {
+  it.each<TvView>(["pickem", "leaderboard", "prizes", "category-blitz", "snatchphrase"])("a TV on %s does", (view) => {
     expect(tv(view).at(before(60), {}).popup).toMatchObject({ kind: "live-trivia" });
   });
 
@@ -166,7 +166,7 @@ describe("Show now on a Live Trivia reminder", () => {
   });
 });
 
-describe("Category Blitz and Catchphrase pop-ups", () => {
+describe("Category Blitz and Snatchphrase pop-ups", () => {
   const blitz: Screen = { upcoming: { liveTrivia: null, categoryBlitzLive: true } };
   const quiet: Screen = { upcoming: { liveTrivia: null } };
   const t0 = before(300);
@@ -207,7 +207,7 @@ describe("Category Blitz and Catchphrase pop-ups", () => {
     expect(tv("category-blitz").at(t0, blitz).popup).toBeNull();
     expect(tv("prizes").at(t0, { mode: "category-blitz", ...blitz }).popup).toBeNull();
     expect(tv("live-trivia").at(t0, blitz).popup).not.toBeNull();
-    expect(tv("catchphrase").at(t0, blitz).popup).not.toBeNull();
+    expect(tv("snatchphrase").at(t0, blitz).popup).not.toBeNull();
   });
 
   it("a TV that was showing the game doesn't pop it up after another screen is picked", () => {
@@ -228,12 +228,12 @@ describe("Category Blitz and Catchphrase pop-ups", () => {
 
   it("one at a time, the Live Trivia reminder first", () => {
     const t = tv();
-    const both: Screen = { upcoming: { categoryBlitzLive: true, catchphraseLive: true } };
+    const both: Screen = { upcoming: { categoryBlitzLive: true, snatchphraseLive: true } };
     expect(t.at(before(60), both).popup).toMatchObject({ kind: "live-trivia" });
     expect(t.at(before(60) + TV_POPUP_MS).popup).toBeNull();
     expect(t.at(before(60) + TV_POPUP_MS + 1_000).popup).toMatchObject({ game: "category-blitz" });
     t.act("dismiss");
-    expect(t.at(before(60) + TV_POPUP_MS + 2_000).popup).toMatchObject({ game: "catchphrase" });
+    expect(t.at(before(60) + TV_POPUP_MS + 2_000).popup).toMatchObject({ game: "snatchphrase" });
   });
 });
 

@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   // Keep it off locally; CI/production builds use strict mode via next build.
   reactStrictMode: !isDev,
   outputFileTracingRoot: path.join(__dirname),
+  // Old Catchphrase addresses (renamed Snatchphrase, 2026-12; docs/snatchphrase-rename-plan.md D5). The API is a rewrite,
+  // not a redirect, so a phone still on the old page keeps its POST body. Remove both ~2027-01-22 (Phase R).
+  async redirects() {
+    return [{ source: "/catchphrase", destination: "/snatchphrase", permanent: true }];
+  },
+  async rewrites() {
+    return [{ source: "/api/catchphrase/:path*", destination: "/api/snatchphrase/:path*" }];
+  },
   async headers() {
     return [
       {

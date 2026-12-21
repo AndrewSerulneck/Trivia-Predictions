@@ -103,11 +103,11 @@ describe("seasonal card windows (decision 12)", () => {
   it("always shows the year-round games", () => {
     vi.stubEnv("NEXT_PUBLIC_SQUARES_ENABLED", "");
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
-    vi.stubEnv("NEXT_PUBLIC_CATCHPHRASE_ENABLED", "");
+    vi.stubEnv("NEXT_PUBLIC_SNATCHPHRASE_ENABLED", "");
     const now = eastern("2026-11-01");
     for (const key of VENUE_HOME_GAME_KEYS) {
-      // Crowd Sourced and Catchphrase have their own flags: their wiring contract tests.
-      expect(venueHomeCardState(key, now), key).toBe(["squares", "bracket", "crowd-sourced", "catchphrase"].includes(key) ? "hidden" : "open");
+      // Crowd Sourced and Snatchphrase have their own flags: their wiring contract tests.
+      expect(venueHomeCardState(key, now), key).toBe(["squares", "bracket", "crowd-sourced", "snatchphrase"].includes(key) ? "hidden" : "open");
     }
   });
 });

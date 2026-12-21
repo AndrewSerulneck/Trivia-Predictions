@@ -96,8 +96,8 @@ type VenueGamesPanelProps = {
   visibleBadgeByGame: Map<VenueGameKey, string>;
   badgeError: string;
   categoryBlitzSessionActive?: boolean;
-  /** A Catchphrase match was on when Venue Home loaded. */
-  catchphraseLive?: boolean;
+  /** A Snatchphrase match was on when Venue Home loaded. */
+  snatchphraseLive?: boolean;
   onGoTo: (dest: VenueGameKey, sourceElement: HTMLElement | null) => void;
   onRetryBadges: () => void;
   /** The player has points here (has played a game): the app may ask about push now (Phase 5.1). */
@@ -124,7 +124,7 @@ function VenueGamesPanelInner({
   visibleBadgeByGame,
   badgeError,
   categoryBlitzSessionActive = false,
-  catchphraseLive = false,
+  snatchphraseLive = false,
   onGoTo,
   onRetryBadges,
   pushAskEligible = false,
@@ -254,9 +254,9 @@ function VenueGamesPanelInner({
               const badge = visibleBadgeByGame.get(card.key);
               const isLiveTriviaCard = card.key === "live_trivia";
               const isCategoryBlitzLive = card.key === "category-blitz" && categoryBlitzSessionActive;
-              const isCatchphraseLive = card.key === "catchphrase" && catchphraseLive;
+              const isSnatchphraseLive = card.key === "snatchphrase" && snatchphraseLive;
               const statusLabel =
-                (isLiveTriviaCard && liveTriviaStatus.live) || isCategoryBlitzLive || isCatchphraseLive ? "LIVE" : null;
+                (isLiveTriviaCard && liveTriviaStatus.live) || isCategoryBlitzLive || isSnatchphraseLive ? "LIVE" : null;
               const subtitle = (teaserGames.has(card.key) && VENUE_HUB_TILE_TEASER_BY_KEY[card.key]) || VENUE_HUB_TILE_SUBTITLE_BY_KEY[card.key];
               // The game's theme (components/game-themes/gameTileThemes.tsx, docs/game-themes-plan.md).
               const theme = GAME_TILE_THEMES[card.key];

@@ -12,12 +12,12 @@ import { LIVE_TRIVIA_PREGAME_LEAD_MS, LIVE_TRIVIA_PREGAME_PRIORITY_MS } from "@/
 export const TV_POPUP_MS = 20_000;
 /** The two Live Trivia reminders: 60 and 30 minutes before the start (D4). */
 export const TV_REMINDER_LEADS_MS = [30 * 60_000, LIVE_TRIVIA_PREGAME_LEAD_MS] as const;
-/** D19: a Category Blitz or Catchphrase sitting ends after this long with nobody playing. */
+/** D19: a Category Blitz or Snatchphrase sitting ends after this long with nobody playing. */
 export const TV_SITTING_QUIET_MS = 15 * 60_000;
 /** After a shown game's scheduled start, this long for the server to call it live before "Show now" is given up. */
 export const TV_START_GRACE_MS = 60_000;
 
-const GAMES: readonly TvWaitingGame[] = ["category-blitz", "catchphrase"];
+const GAMES: readonly TvWaitingGame[] = ["category-blitz", "snatchphrase"];
 
 export type TvPopup =
   | { kind: "live-trivia"; key: string; gameId: string; startsAt: string; untilMs: number }
@@ -50,7 +50,7 @@ export const INITIAL_TV_REMINDERS: TvReminderMemory = {
   override: null,
   switchCard: null,
   liveShown: [],
-  sittings: { "category-blitz": freshSitting, catchphrase: freshSitting },
+  sittings: { "category-blitz": freshSitting, snatchphrase: freshSitting },
   lastMode: null,
 };
 
@@ -70,7 +70,7 @@ const isLiveTriviaScreen = (mode: VenueScreenState["mode"]): boolean =>
 const remindsLiveTrivia = (view: TvView): boolean => view !== "auto" && view !== "live-trivia";
 
 const gameIsLive = (state: VenueScreenState, game: TvWaitingGame): boolean =>
-  Boolean(game === "category-blitz" ? state.upcoming?.categoryBlitzLive : state.upcoming?.catchphraseLive);
+  Boolean(game === "category-blitz" ? state.upcoming?.categoryBlitzLive : state.upcoming?.snatchphraseLive);
 
 const stepSitting = (
   sitting: Sitting,
@@ -161,11 +161,11 @@ const tick = (
   { nowMs, view, state, canShow }: Extract<TvReminderAction, { type: "tick" }>,
 ): TvReminderMemory => {
   const blitz = stepSitting(memory.sittings["category-blitz"], state, "category-blitz", nowMs, canShow);
-  const catchphrase = stepSitting(memory.sittings.catchphrase, state, "catchphrase", nowMs, canShow);
+  const snatchphrase = stepSitting(memory.sittings.snatchphrase, state, "snatchphrase", nowMs, canShow);
   let sittings =
-    blitz === memory.sittings["category-blitz"] && catchphrase === memory.sittings.catchphrase
+    blitz === memory.sittings["category-blitz"] && snatchphrase === memory.sittings.snatchphrase
       ? memory.sittings
-      : { "category-blitz": blitz, catchphrase };
+      : { "category-blitz": blitz, snatchphrase };
 
   const override =
     memory.override && overrideHolds(memory.override, state, sittings, nowMs) ? memory.override : null;

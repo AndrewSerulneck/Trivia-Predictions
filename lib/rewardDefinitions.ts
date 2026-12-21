@@ -20,8 +20,8 @@ import type {
   RewardPrizeKind,
 } from "@/types";
 import { BRACKET_PRIZE_DEFINITION_ID, isBracketPrizeOffered } from "@/lib/bracketPrizes";
-import { CATCHPHRASE_PRIZE_DEFINITION_ID } from "@/lib/catchphrasePrizes";
-import { CATCHPHRASE_NAME, isCatchphraseEnabled } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_PRIZE_DEFINITION_ID } from "@/lib/snatchphrasePrizes";
+import { SNATCHPHRASE_NAME, isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
 import { PICKEM_PRIZE_DEFINITION_ID, isPickEmPrizeOffered } from "@/lib/pickemPrizes";
@@ -35,7 +35,7 @@ export type RewardDefinitionId =
   | typeof BRACKET_PRIZE_DEFINITION_ID
   | typeof PICKEM_PRIZE_DEFINITION_ID
   | typeof CROWD_SOURCED_PRIZE_DEFINITION_ID
-  | typeof CATCHPHRASE_PRIZE_DEFINITION_ID;
+  | typeof SNATCHPHRASE_PRIZE_DEFINITION_ID;
 
 /**
  * The Live Trivia Challenge's definition id. Its two sweeps (game winner, weekly places) pay ONLY
@@ -154,7 +154,7 @@ export type RewardDescriptionTemplates =
       won: string;
     }
   | {
-      /** A points target in a game that runs whenever someone plays it (Catchphrase). Never names a schedule. */
+      /** A points target in a game that runs whenever someone plays it (Snatchphrase). Never names a schedule. */
       calendar: "any_time";
       /** Points target that resets every {period}. */
       pointsRecurring: string;
@@ -402,15 +402,15 @@ export const REWARD_DEFINITIONS: readonly RewardDefinition[] = [
     },
   },
   {
-    // Catchphrase (docs/catchphrase-plan.md D14). A points target only: no schedule, no game winner, no places. Counted
+    // Snatchphrase (docs/snatchphrase-plan.md D14). A points target only: no schedule, no game winner, no places. Counted
     // from solves by applyChallengeCampaignPoints. Offered only while the game is on.
-    id: CATCHPHRASE_PRIZE_DEFINITION_ID,
-    name: `${CATCHPHRASE_NAME} Challenge`,
-    gameName: CATCHPHRASE_NAME,
-    gameType: "catchphrase",
+    id: SNATCHPHRASE_PRIZE_DEFINITION_ID,
+    name: `${SNATCHPHRASE_NAME} Challenge`,
+    gameName: SNATCHPHRASE_NAME,
+    gameType: "snatchphrase",
     challengeMode: "progress",
     requiresScheduledGame: null,
-    requirementTemplate: `Earn {threshold} points in ${CATCHPHRASE_NAME}`,
+    requirementTemplate: `Earn {threshold} points in ${SNATCHPHRASE_NAME}`,
     supportsGameWinner: false,
     gameWinnerRequirement: "",
     supportsRankedPlaces: false,
@@ -418,13 +418,13 @@ export const REWARD_DEFINITIONS: readonly RewardDefinition[] = [
     thresholdOptions: [100, 250, 500, 1000],
     defaultThreshold: 250,
     thresholdStep: 10,
-    accent: "catchphrase",
+    accent: "snatchphrase",
     glyph: "💬",
     description: {
       calendar: "any_time",
-      pointsRecurring: `Earn {threshold} points in ${CATCHPHRASE_NAME} {period} and win {prize}.`,
-      pointsUndated: `Earn {threshold} points in ${CATCHPHRASE_NAME} and win {prize}.`,
-      wonPoints: `You earned {threshold} points in ${CATCHPHRASE_NAME} {when}`,
+      pointsRecurring: `Earn {threshold} points in ${SNATCHPHRASE_NAME} {period} and win {prize}.`,
+      pointsUndated: `Earn {threshold} points in ${SNATCHPHRASE_NAME} and win {prize}.`,
+      wonPoints: `You earned {threshold} points in ${SNATCHPHRASE_NAME} {when}`,
     },
   },
 ] as const;
@@ -448,7 +448,7 @@ export const PICKEM_PRIZE_PARTNER_COPY = {
  * The definitions the Create Prize wizard offers today. Every definition is always readable
  * (getRewardDefinition — old prizes must still describe themselves); this only hides a seasonal
  * one out of season: Squares or March Madness while its flag is off or after its card window, Crowd Sourced while game
- * nights are off, Catchphrase while its switch is off.
+ * nights are off, Snatchphrase while its switch is off.
  */
 export function offeredRewardDefinitions(now: Date = new Date()): RewardDefinition[] {
   return REWARD_DEFINITIONS.filter((definition) =>
@@ -460,8 +460,8 @@ export function offeredRewardDefinitions(now: Date = new Date()): RewardDefiniti
           ? isPickEmPrizeOffered()
           : definition.id === CROWD_SOURCED_PRIZE_DEFINITION_ID
             ? canScheduleCrowdSourced()
-            : definition.id === CATCHPHRASE_PRIZE_DEFINITION_ID
-              ? isCatchphraseEnabled()
+            : definition.id === SNATCHPHRASE_PRIZE_DEFINITION_ID
+              ? isSnatchphraseEnabled()
               : true,
   );
 }

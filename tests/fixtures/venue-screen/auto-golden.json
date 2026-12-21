@@ -417,9 +417,9 @@
     },
     "updatedAt": 1783036200000
   },
-  "pre-game 30 min + Catchphrase": {
+  "pre-game 30 min + Snatchphrase": {
     "ok": true,
-    "mode": "catchphrase",
+    "mode": "snatchphrase",
     "venue": {
       "id": "venue-1",
       "name": "Hightop Pub",
@@ -431,7 +431,7 @@
     "liveTrivia": null,
     "categoryBlitz": null,
     "idle": null,
-    "catchphrase": {
+    "snatchphrase": {
       "phase": "open",
       "phaseEndsAtMs": 1783035006000,
       "live": true,
@@ -573,7 +573,7 @@
         }
       ],
       "viewer": null,
-      "realtimeChannel": "catchphrase:oiy1eg",
+      "realtimeChannel": "snatchphrase:oiy1eg",
       "serverNowMs": 1783035000000,
       "snapshotAtMs": 1783035000000
     },
@@ -1061,9 +1061,9 @@
     },
     "updatedAt": 1783026000000
   },
-  "Catchphrase, game in 3 h": {
+  "Snatchphrase, game in 3 h": {
     "ok": true,
-    "mode": "catchphrase",
+    "mode": "snatchphrase",
     "venue": {
       "id": "venue-1",
       "name": "Hightop Pub",
@@ -1075,7 +1075,7 @@
     "liveTrivia": null,
     "categoryBlitz": null,
     "idle": null,
-    "catchphrase": {
+    "snatchphrase": {
       "phase": "open",
       "phaseEndsAtMs": 1783026006000,
       "live": true,
@@ -1217,13 +1217,13 @@
         }
       ],
       "viewer": null,
-      "realtimeChannel": "catchphrase:oiy1eg",
+      "realtimeChannel": "snatchphrase:oiy1eg",
       "serverNowMs": 1783026000000,
       "snapshotAtMs": 1783026000000
     },
     "updatedAt": 1783026000000
   },
-  "Category Blitz + Catchphrase": {
+  "Category Blitz + Snatchphrase": {
     "ok": true,
     "mode": "category-blitz",
     "venue": {

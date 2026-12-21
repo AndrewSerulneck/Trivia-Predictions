@@ -3,11 +3,11 @@
 import { LightStreak } from "@/components/venue-screen/fx/MomentOverlays";
 import { useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TvJoinSteps } from "@/components/venue-screen/TvLiveTriviaPregame";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { SCREEN_COLORS } from "@/lib/venueScreenBrand";
 
-// A TV set to Category Blitz or Catchphrase while nobody is playing (docs/tv-remote-control-plan.md D18, mockup frames
+// A TV set to Category Blitz or Snatchphrase while nobody is playing (docs/tv-remote-control-plan.md D18, mockup frames
 // 7A / 7B): the game's name, then the pre-game's three steps (get the app, sign in, tap the game). The step-1 QR is the
 // screen's only QR. The engine picks this screen (`selectVenueScreenState`); it only draws what it is handed.
 
@@ -18,8 +18,8 @@ const LOOK = {
     name: "Category Blitz",
     gradient: `linear-gradient(100deg, #ffffff 0%, ${SCREEN_COLORS.fuchsia300} 46%, ${SCREEN_COLORS.lime400} 100%)`,
   },
-  catchphrase: {
-    name: CATCHPHRASE_NAME,
+  snatchphrase: {
+    name: SNATCHPHRASE_NAME,
     gradient: `linear-gradient(100deg, #ffffff 0%, ${SCREEN_COLORS.amber300} 50%, ${SCREEN_COLORS.violet400} 100%)`,
   },
 } as const;

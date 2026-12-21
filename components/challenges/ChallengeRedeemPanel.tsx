@@ -1,6 +1,6 @@
 "use client";
 
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { haptic } from "@/lib/haptics";
 
 import { ButtonSpinner } from "@/components/ui/ButtonSpinner";
@@ -167,7 +167,7 @@ function gameTypeLabel(gameTypes: string[]): string {
       if (g === "speed-trivia" || g === "trivia") return "Speed Trivia";
       if (g === "live-trivia" || g === "live_trivia") return "Live Trivia";
       if (g === "bingo") return "Bingo";
-      if (g === "catchphrase") return CATCHPHRASE_NAME;
+      if (g === "snatchphrase") return SNATCHPHRASE_NAME;
       return g;
     })
     .join(", ");

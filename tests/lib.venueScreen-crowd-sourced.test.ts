@@ -19,11 +19,11 @@ import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { getVenueScreenState, selectVenueScreenState, type VenueScreenSelectionInput } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenPollIntervalMs, LIVE_TRIVIA_PREGAME_PRIORITY_MS } from "@/lib/venueScreenTiming";
-import type { CatchphrasePublicState, CategoryBlitzRound, CategoryBlitzSession } from "@/types";
+import type { SnatchphrasePublicState, CategoryBlitzRound, CategoryBlitzSession } from "@/types";
 
-// Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15, D121; placed beside Category Blitz and Catchphrase by
+// Crowd Sourced on the bar's TV (docs/crowd-sourced-plan.md Phase 15, D121; placed beside Category Blitz and Snatchphrase by
 // docs/crowd-sourced-tv-display-plan.md Phase 0): a game night in play (D140) > Live Trivia > its last 15 minutes of
-// pre-game > Crowd Sourced > Category Blitz > Catchphrase > the pre-game's earlier 45 minutes > the rest.
+// pre-game > Crowd Sourced > Category Blitz > Snatchphrase > the pre-game's earlier 45 minutes > the rest.
 
 const START_ISO = "2026-07-03T00:00:00.000Z";
 const startMs = Date.parse(START_ISO);
@@ -55,8 +55,8 @@ const blitz = (nowMs: number): VenueScreenSelectionInput["categoryBlitz"] => ({
   nextRoundStartsAt: null,
 });
 
-// Only `live` matters to the order; the screen itself is Catchphrase's own test.
-const catchphrase = { live: true } as CatchphrasePublicState;
+// Only `live` matters to the order; the screen itself is Snatchphrase's own test.
+const snatchphrase = { live: true } as SnatchphrasePublicState;
 
 const select = (nowMs: number, more: Partial<VenueScreenSelectionInput> = {}) =>
   selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, crowdSourced: crowd, updatedAt: nowMs, ...more }).mode;
@@ -110,29 +110,29 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: night, view: "leaderboard" })).toBe("crowd-sourced");
     expect(select(startMs - 60_000, { crowdSourced: night, view: "live-trivia" })).toBe("crowd-sourced");
     expect(select(startMs - 60_000, { crowdSourced: gameOf(), view: "live-trivia" })).toBe("live-trivia-pregame");
-    expect(select(startMs - 3 * 60 * 60_000, { crowdSourced: night, view: "catchphrase", catchphraseEnabled: true })).toBe("waiting");
+    expect(select(startMs - 3 * 60 * 60_000, { crowdSourced: night, view: "snatchphrase", snatchphraseEnabled: true })).toBe("waiting");
   });
 
-  it("beats Category Blitz, Catchphrase and the idle screen", () => {
+  it("beats Category Blitz, Snatchphrase and the idle screen", () => {
     const now = startMs - 3 * 60 * 60_000;
     expect(select(now, { categoryBlitz: blitz(now), categoryBlitzEnabled: true })).toBe("crowd-sourced");
-    expect(select(now, { catchphrase })).toBe("crowd-sourced");
-    expect(select(now, { categoryBlitz: blitz(now), categoryBlitzEnabled: true, catchphrase })).toBe("crowd-sourced");
+    expect(select(now, { snatchphrase })).toBe("crowd-sourced");
+    expect(select(now, { categoryBlitz: blitz(now), categoryBlitzEnabled: true, snatchphrase })).toBe("crowd-sourced");
     expect(select(now, { liveTrivia: inactiveLive(false) })).toBe("crowd-sourced");
     expect(select(now, { crowdSourced: null })).toBe("idle");
   });
 
-  it("without it, Category Blitz still beats Catchphrase, and both keep the screen from the pre-game hour", () => {
+  it("without it, Category Blitz still beats Snatchphrase, and both keep the screen from the pre-game hour", () => {
     const now = startMs - 3 * 60 * 60_000;
     const hour = startMs - 30 * 60_000;
-    expect(select(now, { crowdSourced: null, categoryBlitz: blitz(now), categoryBlitzEnabled: true, catchphrase })).toBe(
+    expect(select(now, { crowdSourced: null, categoryBlitz: blitz(now), categoryBlitzEnabled: true, snatchphrase })).toBe(
       "category-blitz",
     );
-    expect(select(now, { crowdSourced: null, catchphrase })).toBe("catchphrase");
+    expect(select(now, { crowdSourced: null, snatchphrase })).toBe("snatchphrase");
     expect(select(hour, { crowdSourced: null, categoryBlitz: blitz(hour), categoryBlitzEnabled: true })).toBe("category-blitz");
-    expect(select(hour, { crowdSourced: null, catchphrase })).toBe("catchphrase");
+    expect(select(hour, { crowdSourced: null, snatchphrase })).toBe("snatchphrase");
     expect(select(hour, { crowdSourced: null })).toBe("live-trivia-pregame");
-    expect(select(startMs - 60_000, { crowdSourced: null, categoryBlitz: blitz(startMs), categoryBlitzEnabled: true, catchphrase })).toBe(
+    expect(select(startMs - 60_000, { crowdSourced: null, categoryBlitz: blitz(startMs), categoryBlitzEnabled: true, snatchphrase })).toBe(
       "live-trivia-pregame",
     );
   });
@@ -143,7 +143,7 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     const lobby = lobbyOf();
     expect(select(now, { crowdSourced: lobby })).toBe("crowd-sourced");
     expect(select(now, { crowdSourced: lobby, categoryBlitz: blitz(now), categoryBlitzEnabled: true })).toBe("category-blitz");
-    expect(select(now, { crowdSourced: lobby, catchphrase })).toBe("catchphrase");
+    expect(select(now, { crowdSourced: lobby, snatchphrase })).toBe("snatchphrase");
     expect(select(hour, { crowdSourced: lobby })).toBe("crowd-sourced");
     expect(select(startMs - 60_000, { crowdSourced: lobby })).toBe("live-trivia-pregame");
     expect(select(startMs + 60_000, { crowdSourced: lobby, liveTrivia: activeLive() })).toBe("live-trivia");
@@ -165,9 +165,9 @@ describe("display precedence with Crowd Sourced (D121)", () => {
       "if (liveTrivia.isGameActive) {",
       "LIVE_TRIVIA_PREGAME_PRIORITY_MS) {",
       "if (crowdGame) return crowdSourcedState(crowdGame);",
-      "if (pregame && !categoryBlitz.session && !catchphrase && !crowdLobby) {",
+      "if (pregame && !categoryBlitz.session && !snatchphrase && !crowdLobby) {",
       "if (categoryBlitz.session) return",
-      "if (catchphrase) return",
+      "if (snatchphrase) return",
       "if (crowdLobby) return crowdSourcedState(crowdLobby);",
       "if (pregame) return pregameScreen(venue, pregame, updatedAt);",
       "if (reservedGamesEnabled && input.squares) {",
@@ -179,7 +179,7 @@ describe("display precedence with Crowd Sourced (D121)", () => {
   it("leaves a screen picked on the TV's menu alone; Auto TVs show the game", () => {
     const now = startMs - 3 * 60 * 60_000;
     expect(select(now, { crowdSourced: crowd, view: "auto" })).toBe("crowd-sourced");
-    expect(select(now, { crowdSourced: crowd, view: "catchphrase", catchphraseEnabled: true })).toBe("waiting");
+    expect(select(now, { crowdSourced: crowd, view: "snatchphrase", snatchphraseEnabled: true })).toBe("waiting");
     expect(select(now, { crowdSourced: crowd, view: "category-blitz", categoryBlitzEnabled: true })).toBe("waiting");
   });
 });

@@ -143,7 +143,7 @@ import {
   type PickEmTermsDraft,
   type PickEmWindowDraft,
 } from "@/lib/pickemPrizeWizard";
-import { CATCHPHRASE_PRIZE_DEFINITION_ID, CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE } from "@/lib/catchphrasePrizes";
+import { SNATCHPHRASE_PRIZE_DEFINITION_ID, SNATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE } from "@/lib/snatchphrasePrizes";
 import {
   BRACKET_PRIZE_DEFINITION_ID,
   BRACKET_PRIZE_KEYS,
@@ -835,7 +835,7 @@ export function CreateRewardWizard({
     const isBracketPick = picked.id === BRACKET_PRIZE_DEFINITION_ID;
     const isPickEmPick = picked.id === PICKEM_PRIZE_DEFINITION_ID;
     const isNightPick = picked.id === CROWD_SOURCED_PRIZE_DEFINITION_ID;
-    const isCatchphrasePick = picked.id === CATCHPHRASE_PRIZE_DEFINITION_ID;
+    const isSnatchphrasePick = picked.id === SNATCHPHRASE_PRIZE_DEFINITION_ID;
     // The Pick 'Em Prize asks which games first; every other prize starts with its terms.
     const firstStep: RewardWizardStep = isPickEmPick ? "games" : "terms";
     // requiresScheduledGame is null for the NFL and Squares definitions (they gate on a
@@ -849,8 +849,8 @@ export function CreateRewardWizard({
           ? BRACKET_PRIZE_UNAVAILABLE_MESSAGE
           : isNightPick
             ? NIGHT_PRIZE_UNAVAILABLE_MESSAGE
-            : isCatchphrasePick
-              ? CATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE
+            : isSnatchphrasePick
+              ? SNATCHPHRASE_PRIZE_UNAVAILABLE_MESSAGE
               : REWARD_TERMS_NOT_SCHEDULED_MESSAGE;
 
     setDefinition(picked);
@@ -870,7 +870,7 @@ export function CreateRewardWizard({
     setPickemTermsDraft(DEFAULT_PICKEM_TERMS_DRAFT);
     setContextError(null);
     setNotScheduledError(null);
-    setNotScheduledHasNoLink(isNFLPick || isSquaresPick || isBracketPick || isCatchphrasePick);
+    setNotScheduledHasNoLink(isNFLPick || isSquaresPick || isBracketPick || isSnatchphrasePick);
 
     const cached = definitionContexts[picked.id];
     if (cached) {

@@ -10,10 +10,10 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel-empty`: idle with nothing to show but "Get the app"
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
  * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
- * - `catchphrase-solved` / `catchphrase-standings`: Catchphrase's answer card and match standings (`catchphrase` is a
+ * - `snatchphrase-solved` / `snatchphrase-standings`: Snatchphrase's answer card and match standings (`snatchphrase` is a
  *   puzzle in play)
  * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
- * - `category-blitz-waiting` / `catchphrase-waiting`: a TV set to that game with nobody playing
+ * - `category-blitz-waiting` / `snatchphrase-waiting`: a TV set to that game with nobody playing
  *   (docs/tv-remote-control-plan.md D18)
  */
 /** The screens of a pick-up game's lobby and round, for `?mode=crowd-sourced-<scene>`. */
@@ -42,10 +42,10 @@ export type VenueScreenDebugMode =
   | Exclude<VenueScreenState["mode"], "waiting">
   | `crowd-sourced-${CrowdSourcedDebugScene}`
   | "category-blitz-waiting"
-  | "catchphrase-waiting"
+  | "snatchphrase-waiting"
   | "category-blitz-results"
-  | "catchphrase-solved"
-  | "catchphrase-standings"
+  | "snatchphrase-solved"
+  | "snatchphrase-standings"
   | "crowd-sourced-night"
   | "pregame-hour"
   | "carousel"
@@ -69,14 +69,14 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "live-trivia-pregame",
   "category-blitz",
   "category-blitz-results",
-  "catchphrase",
-  "catchphrase-solved",
-  "catchphrase-standings",
+  "snatchphrase",
+  "snatchphrase-solved",
+  "snatchphrase-standings",
   "crowd-sourced",
   "crowd-sourced-night",
   ...CROWD_SOURCED_DEBUG_SCENES.map((scene) => `crowd-sourced-${scene}` as const),
   "category-blitz-waiting",
-  "catchphrase-waiting",
+  "snatchphrase-waiting",
   "idle",
   "pregame-hour",
   "carousel",
@@ -114,11 +114,11 @@ export const PREGAME_FINAL_STRETCH_MS = 60_000;
 export const PREGAME_FINAL_STRETCH_POLL_MS = 2_000;
 const IDLE_POLL_MS = 20_000;
 /**
- * Catchphrase on the TV (docs/catchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while
+ * Snatchphrase on the TV (docs/snatchphrase-plan.md D16): broadcasts move the board, so a poll is only a safety net while
  * the TV's Realtime channel is up, and the board itself while it isn't (≈ 360 vs 1,800 requests per TV-hour).
  */
-export const CATCHPHRASE_TV_POLL_MS = 10_000;
-export const CATCHPHRASE_TV_FALLBACK_POLL_MS = 2_000;
+export const SNATCHPHRASE_TV_POLL_MS = 10_000;
+export const SNATCHPHRASE_TV_FALLBACK_POLL_MS = 2_000;
 
 /**
  * The go-live takeover fires only when a poll sees the display move from a waiting screen
@@ -129,9 +129,9 @@ export function isGoLiveTransition(
   previous: VenueScreenState["mode"],
   next: VenueScreenState["mode"],
 ): boolean {
-  // `waiting`: a TV set to Category Blitz or Catchphrase with nothing in play (docs/tv-remote-control-plan.md D18).
+  // `waiting`: a TV set to Category Blitz or Snatchphrase with nothing in play (docs/tv-remote-control-plan.md D18).
   const wasWaiting = previous === "idle" || previous === "live-trivia-pregame" || previous === "waiting";
-  return wasWaiting && (next === "live-trivia" || next === "category-blitz" || next === "catchphrase");
+  return wasWaiting && (next === "live-trivia" || next === "category-blitz" || next === "snatchphrase");
 }
 
 export function parseVenueScreenDebugMode(value: unknown): VenueScreenDebugMode | null {
@@ -157,8 +157,8 @@ export function getVenueScreenPollIntervalMs(
   // The clock counts down on the TV from the game's deadline, so a poll only has to catch the next phase; while the
   // game's channel is up it brings every change, and a poll is a safety net (docs/crowd-sourced-tv-display-plan.md D3).
   if (state.mode === "crowd-sourced") return tvPollMs(state.crowdSourced, options.realtimeConnected === true);
-  if (state.mode === "catchphrase") {
-    return options.realtimeConnected ? CATCHPHRASE_TV_POLL_MS : CATCHPHRASE_TV_FALLBACK_POLL_MS;
+  if (state.mode === "snatchphrase") {
+    return options.realtimeConnected ? SNATCHPHRASE_TV_POLL_MS : SNATCHPHRASE_TV_FALLBACK_POLL_MS;
   }
   // Squares re-reads the board server-side at most every 15 s, so polling faster only repeats it.
   if (state.mode === "squares") return 15_000;

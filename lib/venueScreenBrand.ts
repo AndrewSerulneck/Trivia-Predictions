@@ -16,7 +16,7 @@
 export type VenueScreenMode =
   | "live-trivia"
   | "category-blitz"
-  | "catchphrase"
+  | "snatchphrase"
   | "crowd-sourced"
   | "squares"
   | "bracket"
@@ -160,8 +160,8 @@ const BRACKET_THEME: VenueScreenTheme = {
   accentBorder: "rgba(253,186,116,0.30)",
 };
 
-// Catchphrase: night indigo with warm amber tiles, as on the phone (GAME_THEME.catchphrase; our own look, plan D11).
-const CATCHPHRASE_THEME: VenueScreenTheme = {
+// Snatchphrase: night indigo with warm amber tiles, as on the phone (GAME_THEME.snatchphrase; our own look, plan D11).
+const SNATCHPHRASE_THEME: VenueScreenTheme = {
   stageGradient:
     "radial-gradient(120% 90% at 8% 0%, rgba(99,102,241,0.28), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(252,211,77,0.14), transparent 44%), linear-gradient(135deg, #020617 0%, #0f0f2e 48%, #050b1c 100%)",
   ambientA: "rgba(99,102,241,0.28)",
@@ -176,7 +176,7 @@ const CATCHPHRASE_THEME: VenueScreenTheme = {
 const THEMES: Record<VenueScreenMode, VenueScreenTheme> = {
   "live-trivia": LIVE_TRIVIA_THEME,
   "category-blitz": CATEGORY_BLITZ_THEME,
-  catchphrase: CATCHPHRASE_THEME,
+  snatchphrase: SNATCHPHRASE_THEME,
   "crowd-sourced": CROWD_SOURCED_THEME,
   squares: SQUARES_THEME,
   bracket: BRACKET_THEME,

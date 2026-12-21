@@ -217,7 +217,7 @@ const config: Config = {
           "0%": { transform: "translateY(0) scale(1)", opacity: "1" },
           "100%": { transform: "translateY(-42px) scale(0.2)", opacity: "0" },
         },
-        "catchphrase-flip": {
+        "snatchphrase-flip": {
           "0%": { transform: "rotateX(90deg)" },
           "100%": { transform: "rotateX(0deg)" },
         },
@@ -246,7 +246,7 @@ const config: Config = {
         "coupon-spark": "coupon-spark 0.6s ease-out forwards",
         "coupon-flash": "coupon-flash 0.5s ease-out forwards",
         "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 6s forwards",
-        "catchphrase-flip": "catchphrase-flip 0.28s ease-out both",
+        "snatchphrase-flip": "snatchphrase-flip 0.28s ease-out both",
         "ask-dot": "ask-dot 0.32s ease-out both",
         "ask-in": "ask-in 0.26s ease-out both",
         "ask-fade": "ask-fade 0.2s ease-out both",

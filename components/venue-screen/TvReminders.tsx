@@ -6,7 +6,7 @@ import { useFxMoment } from "@/components/venue-screen/fx/useFx";
 import { TV_MENU_TILES } from "@/components/venue-screen/TvMenu";
 import { TvRemoteRing } from "@/components/venue-screen/TvRemoteRing";
 import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
-import { CATCHPHRASE_NAME } from "@/lib/catchphraseShared";
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { TvPopup, TvSwitchCard as SwitchCard } from "@/lib/tvReminders";
 import type { TvWaitingGame } from "@/lib/tvView";
 import { SCREEN_COLORS, SCREEN_EASE, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
@@ -42,12 +42,12 @@ const Wordmark = ({ size }: { size: number }) => (
 const POPUP_LOOKS = {
   "live-trivia": { border: SCREEN_COLORS.cyan300, from: "#0b1f3d", to: "#1a1147", glow: "rgba(34,211,238,0.55)" },
   "category-blitz": { border: SCREEN_COLORS.fuchsia300, from: "#2a0f3d", to: "#1b0b2e", glow: "rgba(232,121,249,0.55)" },
-  catchphrase: { border: SCREEN_COLORS.amber300, from: "#1e1b4b", to: "#0f0f2e", glow: "rgba(251,191,36,0.45)" },
+  snatchphrase: { border: SCREEN_COLORS.amber300, from: "#1e1b4b", to: "#0f0f2e", glow: "rgba(251,191,36,0.45)" },
 } as const;
 
 const GAME_NAMES: Record<TvWaitingGame, string> = {
   "category-blitz": "Category Blitz",
-  catchphrase: CATCHPHRASE_NAME,
+  snatchphrase: SNATCHPHRASE_NAME,
 };
 
 /** D16: the button in plain words, beside the remote's ring with its middle button lit. */

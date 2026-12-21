@@ -136,17 +136,17 @@ describe("leaderboard filtering", () => {
     vi.unstubAllEnvs();
   });
 
-  it("counts Catchphrase wins in the time-limited boards, and reads nothing while the game is off", async () => {
-    mocks.setResponse("catchphrase_puzzles", [{ winner_user_id: "u-beta", points_awarded: 12 }]);
+  it("counts Snatchphrase wins in the time-limited boards, and reads nothing while the game is off", async () => {
+    mocks.setResponse("snatchphrase_puzzles", [{ winner_user_id: "u-beta", points_awarded: 12 }]);
     const today = async (game: "all" | "speed-trivia") =>
       (await getLeaderboardSnapshotForVenue({ venueId: "venue-1", timeframe: "today", game })).entries.map((e) => [e.username, e.points]);
     expect(await today("all")).toEqual([]);
-    expect(mocks.fromCalls).not.toContain("catchphrase_puzzles");
-    vi.stubEnv("NEXT_PUBLIC_CATCHPHRASE_ENABLED", "true");
+    expect(mocks.fromCalls).not.toContain("snatchphrase_puzzles");
+    vi.stubEnv("NEXT_PUBLIC_SNATCHPHRASE_ENABLED", "true");
     expect(await today("all")).toEqual([["Beta", 12]]);
     mocks.fromCalls.length = 0;
     expect(await today("speed-trivia")).toEqual([]);
-    expect(mocks.fromCalls).not.toContain("catchphrase_puzzles");
+    expect(mocks.fromCalls).not.toContain("snatchphrase_puzzles");
     vi.unstubAllEnvs();
   });
 

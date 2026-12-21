@@ -10,7 +10,7 @@ export const TV_VIEWS = [
   "leaderboard",
   "prizes",
   "category-blitz",
-  "catchphrase",
+  "snatchphrase",
 ] as const;
 
 export type TvView = (typeof TV_VIEWS)[number];
@@ -28,4 +28,4 @@ export const parseTvView = (value: unknown): TvView => {
 };
 
 /** The two games whose screen, with no round in play, is a waiting screen instead of Auto (D18). */
-export type TvWaitingGame = "category-blitz" | "catchphrase";
+export type TvWaitingGame = "category-blitz" | "snatchphrase";

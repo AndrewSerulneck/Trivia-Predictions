@@ -5,7 +5,7 @@ import type { VenueScreenSelectionInput } from "@/lib/venueScreen";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { selectVenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel } from "@/lib/venueScreenCarouselShared";
-import type { CatchphrasePublicState, CategoryBlitzRound, CategoryBlitzSession } from "@/types";
+import type { SnatchphrasePublicState, CategoryBlitzRound, CategoryBlitzSession } from "@/types";
 
 export const START_ISO = "2026-07-03T00:00:00.000Z";
 export const startMs = Date.parse(START_ISO);
@@ -118,12 +118,12 @@ export const blitzResults = (nowMs: number): VenueScreenSelectionInput["category
   nextRoundStartsAt: new Date(nowMs + 25_000).toISOString(),
 });
 
-/** A Catchphrase room in play, from the `?mode=catchphrase` fixture (made-up phrase). */
-export const catchphraseRoom = (nowMs: number): CatchphrasePublicState => {
+/** A Snatchphrase room in play, from the `?mode=snatchphrase` fixture (made-up phrase). */
+export const snatchphraseRoom = (nowMs: number): SnatchphrasePublicState => {
   const idle = selectVenueScreenState({ venue, liveTrivia: inactiveLive(null), categoryBlitz: noBlitz, updatedAt: nowMs });
-  const state = applyVenueScreenDebugMode(idle, "catchphrase", nowMs);
-  if (state.mode !== "catchphrase") throw new Error("fixture");
-  return state.catchphrase;
+  const state = applyVenueScreenDebugMode(idle, "snatchphrase", nowMs);
+  if (state.mode !== "snatchphrase") throw new Error("fixture");
+  return state.snatchphrase;
 };
 
 export const fullCarousel = (nowMs: number) => debugCarousel("sunday", nowMs);
@@ -146,7 +146,7 @@ export const venueScreenCases = (): Case[] => {
     liveTrivia: inactiveLive(),
     categoryBlitz: noBlitz,
     idle: { sponsorSlots: sponsors, carousel: fullCarousel(nowMs) },
-    catchphrase: null,
+    snatchphrase: null,
     categoryBlitzEnabled: true,
     reservedGamesEnabled: false,
     updatedAt: nowMs,
@@ -161,7 +161,7 @@ export const venueScreenCases = (): Case[] => {
     ["pre-game 10 min", base(last)],
     ["pre-game 30 min + Category Blitz round", base(mid, { categoryBlitz: blitzRound(mid) })],
     ["pre-game 10 min + Category Blitz round", base(last, { categoryBlitz: blitzRound(last) })],
-    ["pre-game 30 min + Catchphrase", base(mid, { catchphrase: catchphraseRoom(mid) })],
+    ["pre-game 30 min + Snatchphrase", base(mid, { snatchphrase: snatchphraseRoom(mid) })],
     ["Live Trivia question", base(live, { liveTrivia: activeLive() })],
     ["Live Trivia reveal", base(live, { liveTrivia: activeLive({ activePhase: "rest_warning" }) })],
     ["Live Trivia round break", base(live, { liveTrivia: activeLive({ activePhase: "mid_game_break" }) })],
@@ -169,8 +169,8 @@ export const venueScreenCases = (): Case[] => {
     ["Category Blitz round, no game", base(far, { liveTrivia: inactiveLive(null), categoryBlitz: blitzRound(far) })],
     ["Category Blitz results", base(far, { categoryBlitz: blitzResults(far) })],
     ["Category Blitz switched off", base(far, { categoryBlitz: blitzRound(far), categoryBlitzEnabled: false })],
-    ["Catchphrase, game in 3 h", base(far, { catchphrase: catchphraseRoom(far) })],
-    ["Category Blitz + Catchphrase", base(far, { categoryBlitz: blitzRound(far), catchphrase: catchphraseRoom(far) })],
+    ["Snatchphrase, game in 3 h", base(far, { snatchphrase: snatchphraseRoom(far) })],
+    ["Category Blitz + Snatchphrase", base(far, { categoryBlitz: blitzRound(far), snatchphrase: snatchphraseRoom(far) })],
     [
       "Squares (reserved on)",
       base(far, {

@@ -26,7 +26,7 @@ const idle = (upcoming: Partial<VenueScreenUpcoming>): VenueScreenState => ({
   categoryBlitz: null,
   idle: { nextLiveTrivia: null, sponsorSlots: [], pickEm: null, allTimeLeaderboard: null, prizes: null },
   updatedAt: Date.now(),
-  upcoming: { liveTrivia: null, categoryBlitzLive: false, catchphraseLive: false, ...upcoming },
+  upcoming: { liveTrivia: null, categoryBlitzLive: false, snatchphraseLive: false, ...upcoming },
 });
 
 const trivia = (minutes: number) => ({
@@ -160,8 +160,8 @@ describe("a game starting", () => {
   });
 
   it("a poll tick doesn't bring it back", async () => {
-    await mount({ catchphraseLive: true });
-    expect(popup()?.textContent).toContain("Catchphrase is on");
+    await mount({ snatchphraseLive: true });
+    expect(popup()?.textContent).toContain("Snatchphrase is on");
     await advance(TV_POPUP_MS + 60_000);
     expect(popup()).toBeNull();
   });
