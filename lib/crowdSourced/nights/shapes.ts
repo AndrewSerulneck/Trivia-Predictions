@@ -5,8 +5,12 @@ export type NightPhase = "waiting" | "playing" | "break" | "over";
 
 export interface NightTeam {
   id: string;
-  /** Index into NIGHT_TEAM_NAMES. */
+  /** Index into the list in names.ts: its name until it chooses one. */
   name: number;
+  /** The name its first member chose (D144). Absent in a night stored before names: read as null. */
+  chosen?: string | null;
+  /** The member who may name it, until its first game starts. Null once the night is over: who typed it isn't kept. */
+  namer?: string | null;
   /** Games this team is to play: three, or fewer for one that came late. */
   target: number;
   /** Rounds it was here for and sat out. */

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NightPayload } from "@/lib/crowdSourced/nights/live";
+import { NIGHT_TEAM_NAMES, nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import type { NightState } from "@/lib/crowdSourced/nights/shapes";
+import type { GameState } from "@/lib/crowdSourced/types";
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { advanceClock, api, closeWorld, openWorld, query, serverNow, uid, world } from "./helpers/crowdSourcedServer";
 
@@ -306,6 +308,62 @@ describe("sitting down", () => {
     expect(await sit(1)).toMatchObject({ status: 409, body: { code: "in_another_game", other: { gameId: game.body.gameId } } });
     await advanceClock(RULES.staleLobbyAfterMs + 1000);
     expect((await sit(1)).status).toBe(200);
+  });
+});
+
+describe("naming a team (D144)", () => {
+  const name = async (n: number, text: string): Promise<Reply> => post(n, { type: "name", nightId: (await nightRow()).id, name: text });
+
+  it("its first member names it, by the word lists; nobody else; once played, nobody; the night's games use it", async () => {
+    await schedule(5 * MIN);
+    const one = await sit(1);
+    await sit(2);
+    await sit(3, teamOf(one));
+    const other = (await nightRow()).state.teams.find((t) => t.id !== teamOf(one));
+    const otherName = NIGHT_TEAM_NAMES[other?.name ?? 0];
+    expect(await name(3, "Back Row")).toMatchObject({ status: 403, body: { code: "not_namer" } });
+    expect(await name(1, "Fuck Off")).toMatchObject({ status: 409, body: { code: "blocked" } });
+    expect(await name(1, "   ")).toMatchObject({ status: 400, body: { code: "empty" } });
+    expect(await name(1, "x".repeat(RULES.teamNameMaxChars + 1))).toMatchObject({ status: 400, body: { code: "bad_event" } });
+    expect(await name(1, otherName.toUpperCase())).toMatchObject({ status: 409, body: { code: "taken" } });
+    expect((await post(1, { type: "name", nightId: "nope", name: "Back Row" })).status).toBe(400);
+    world.sent = [];
+    const named = await name(1, "  Back   Row\u2019s ");
+    expect(named.status).toBe(200);
+    expect(named.body.night?.teams.find((t) => t.id === teamOf(one))).toMatchObject({ name: "Back Row's", named: true, namer: named.body.me?.memberId });
+    expect(JSON.stringify(world.sent), "the room is told").toContain("Back Row's");
+    expect((await look(3)).body.night?.teams.find((t) => t.id === teamOf(one))?.name).toBe("Back Row's");
+
+    await pass(5 * MIN);
+    expect((await tick(1)).body.night?.phase).toBe("playing");
+    const [game] = await query<{ state: GameState; regulars_team: string }>(
+      `select g.state, n.regulars_team from crowd_sourced_games g join crowd_sourced_night_games n on n.game_id = g.id`);
+    const mineSide = game.regulars_team === teamOf(one) ? "regulars" : "walk_ins";
+    expect(game.state.teamNames[mineSide]).toBe("Back Row's");
+    expect(game.state.teamNames[mineSide === "regulars" ? "walk_ins" : "regulars"]).toBe(otherName);
+    expect(game.state.teamNamers, "nobody in the game names a side").toEqual({ regulars: null, walk_ins: null });
+    expect(await name(1, "Too Late")).toMatchObject({ status: 409, body: { code: "started" } });
+  });
+
+  it("the end keeps the name for the partner's Results and forgets who typed it", async () => {
+    await schedule(5 * MIN);
+    const one = await sit(1);
+    await sit(2);
+    expect((await post(1, { type: "name", nightId: (await nightRow()).id, name: "Back Row" })).status).toBe(200);
+    await pass(5 * MIN);
+    await tick(1);
+    for (let round = 1; round <= 3; round += 1) {
+      const row = await nightRow();
+      await endGames((id) => (row.state.games.find((g) => g.id === id)?.teams.indexOf(teamOf(one)) === 1 ? [10, 300] : [300, 10]));
+      await nextRound(1);
+    }
+    const row = await nightRow();
+    expect(row).toMatchObject({ phase: "over", result: { reason: "played", winners: [teamOf(one)] } });
+    expect(row.state.teams.find((t) => t.id === teamOf(one))).toMatchObject({ chosen: "Back Row", namer: null });
+    expect(row.state.teams.every((t) => t.namer === null)).toBe(true);
+    // What the Results page reads (lib/crowdSourced/server/nightResults.ts: `teams:state->teams`).
+    const [{ teams }] = await query<{ teams: NightState["teams"] }>(`select state -> 'teams' as teams from crowd_sourced_nights`);
+    expect(teams.filter((t) => row.result?.winners.includes(t.id)).map(nightTeamLabel)).toEqual(["Back Row"]);
   });
 });
 

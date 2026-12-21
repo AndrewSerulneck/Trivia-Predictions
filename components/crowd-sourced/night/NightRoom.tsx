@@ -45,6 +45,7 @@ export const NightRoom = ({ api, nights, initial, onExit }: { api: CrowdSourcedA
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const [left, setLeft] = useState<string | null>(null);
   const [versus, setVersus] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
 
   const explain = useCallback(
     (failure: ApiFailure) => {
@@ -107,6 +108,25 @@ export const NightRoom = ({ api, nights, initial, onExit }: { api: CrowdSourcedA
     const failure = take(await nights.sit(team));
     if (failure) haptic("warning");
     setBusy(false);
+  };
+
+  const saveName = async (name: string): Promise<string | null> => {
+    if (!night) return null;
+    setBusy(true);
+    const result = await nights.name(night.id, name);
+    setBusy(false);
+    if (result.ok) {
+      take(result);
+      setRenaming(false);
+      return null;
+    }
+    haptic("warning");
+    // Away from the bar, or out of the night: said where it always is.
+    if (extractVenuePresenceFailure(result.payload) || ["no_night", "not_available", "not_in_night"].includes(result.code)) {
+      explain(result);
+      return null;
+    }
+    return nightMessage(result.code);
   };
 
   const leave = async () => {
@@ -179,6 +199,9 @@ export const NightRoom = ({ api, nights, initial, onExit }: { api: CrowdSourcedA
         onSit={(team) => void sit(team)}
         onReturn={left && left === gameId ? () => void back() : null}
         onDone={() => onExit(null)}
+        renaming={renaming}
+        onRename={() => setRenaming(true)}
+        onName={saveName}
       />
       <LeaveSheet title="Leave game night?" open={leaving} busy={busy} message={null} onLeave={() => void leave()} onStay={() => setLeaving(false)} />
     </>

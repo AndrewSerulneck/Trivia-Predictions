@@ -1,4 +1,4 @@
-/** Phase 7b (docs/crowd-sourced-pace-and-clarity-plan.md D143-D145): every screen reads a team's name in one place. */
+/** Phases 7b and 8 (docs/crowd-sourced-pace-and-clarity-plan.md D143-D145): every screen reads a team's name in one place. */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,5 +28,12 @@ describe("team names on screen", () => {
       /CROWD_SOURCED_TEAMS\b[^;\n]*\.name\b/.test(readFileSync(path, "utf8")),
     );
     expect(readers).toEqual([join("lib", "crowdSourced", "teamName.ts")]);
+  });
+
+  it("a game night's teams too: only nightTeamLabel reads the list, and only the rules choose from it (Phase 8)", () => {
+    const readers = [...files("components"), ...files("lib"), ...files("app")].filter((path) =>
+      /NIGHT_TEAM_NAMES\b/.test(readFileSync(path, "utf8")),
+    );
+    expect(readers.sort()).toEqual([join("lib", "crowdSourced", "nights", "names.ts"), join("lib", "crowdSourced", "nights", "night.ts")]);
   });
 });

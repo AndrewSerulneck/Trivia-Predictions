@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
-**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b done locally; Phase 4's browser check done (two TV clock
-faults fixed). Next: 8 (team names in nights, D144), CR1, Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_7b_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+**Status (2026-12-20): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 done locally; Phase 4's browser check done (two TV clock
+faults fixed). Next: CR1 (whole-plan code review), then Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_8_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -511,6 +511,16 @@ Steps:
 5. Phone night screens (`components/crowd-sourced/night/*`): the same box as 7b for the team's first member.
 6. Migration only if a SQL function reads night team names (check `crowd_sourced_night_*` functions first); else none.
 7. Tests, lint, typecheck; browser check of the night screen at 289 px. Commit. Handoff.
+
+**As built (2026-12-20, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_8_HANDOFF.md)):** as the steps above, with
+these differences. (1) The event is `{ type: "name" }` on the night route (`POST /api/crowd-sourced/night`, `type: "name"`),
+checked by `nameNightTeam` (`server/nights.ts`) with 7a's `cleanTeamName` and the player-at-the-bar check, then by
+`reduceNight`; it commits with no member change. (2) As in pick-up games, an unnamed team's namer passes to its next member
+if theirs leaves or moves; a named team keeps its namer. (3) **Privacy:** nights are never erased (they are the Results
+page), so `finish` nulls every `namer`: the name stays, who typed it doesn't (privacy page: "the record of who typed what"
+goes within two days). (4) A new team never gets a list name another team chose, and a team that chose its own name frees
+its list name. (5) The view sends `namer` only while the team can be named, and `named`; the TV gets names only.
+(6) No migration: no SQL reads night team names. Production still had 0 nights (checked 2026-12-20).
 
 ## Open questions
 

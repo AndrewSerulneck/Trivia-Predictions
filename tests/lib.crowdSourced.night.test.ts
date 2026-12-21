@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NIGHT_TEAM_NAMES } from "@/lib/crowdSourced/nights/names";
+import { NIGHT_TEAM_NAMES, nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { openNight, reduceNight, seatedIn, type NightEvent, type NightFacts } from "@/lib/crowdSourced/nights/night";
 import type { NightGame, NightGameResult, NightState } from "@/lib/crowdSourced/nights/shapes";
+import { nightView } from "@/lib/crowdSourced/nights/show";
 import { owedGames, standings } from "@/lib/crowdSourced/nights/standings";
 import { seededRandom } from "@/lib/crowdSourced/random";
 import { CROWD_SOURCED_NIGHT as NIGHT, CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
@@ -47,6 +48,9 @@ const evening = (seed = 5) => {
     tick: (ms = 0) => { w.now += ms; return w.send({ type: "tick" }); },
     sit: (id: string, team: string | null = null) => { w.open.add(id); return w.send({ type: "sit", memberId: id, team }); },
     leave: (id: string) => { w.open.delete(id); return w.send({ type: "leave", memberId: id }); },
+    name: (id: string, name: string) => w.send({ type: "name", memberId: id, name }),
+    /** What a team is called, by one of its members. */
+    label: (id: string) => nightTeamLabel(w.state.teams.find((t) => t.id === w.team(id)) ?? { name: -1 }),
     team: (id: string) => w.state.members.find((m) => m.id === id)?.team ?? "",
     end: (game: NightGame, a: number, b: number, more: Partial<NightGameResult> = {}) => {
       w.ended[game.id] = { reason: "played", scores: [a, b], closing: [0, 0], stayed: null, ...more };
@@ -111,6 +115,103 @@ describe("sitting down", () => {
     expect(w.leave("p1")).toBeUndefined();
     expect(w.sit("p1", w.team("p2"))).toBe("already_played");
     expect(w.sit("p1", w.team("p1"))).toBeUndefined();
+  });
+});
+
+describe("naming a team (D144)", () => {
+  const teamRow = (w: ReturnType<typeof evening>, id: string) => w.state.teams.find((t) => t.id === w.team(id));
+
+  it("its first member names it; until then, and for anyone else, it has its name from the list", () => {
+    const w = seated(2);
+    const listed = w.label("p1");
+    expect(NIGHT_TEAM_NAMES).toContain(listed);
+    w.sit("p3", w.team("p1"));
+    expect(w.name("p3", "Quiz Wizards")).toBe("not_namer");
+    expect(w.name("p2", "Quiz Wizards"), "not their team").toBeUndefined();
+    expect(w.name("p1", "Quiz Wizards"), "taken by the other team, in any case or spelling").toBe("taken");
+    expect(w.name("p1", "quiz-wizards")).toBe("taken");
+    expect(w.name("p1", w.label("p2"))).toBe("taken");
+    expect(w.name("p1", "Trivia Newton John")).toBe("bad_event");
+    expect(w.name("p1", "")).toBe("bad_event");
+    expect(w.name("p1", "<b>Bold</b>"), "the server cleans it first; the rules only check").toBe("bad_event");
+    expect(w.label("p1")).toBe(listed);
+    expect(w.name("p1", "Back Row")).toBeUndefined();
+    expect(w.label("p1")).toBe("Back Row");
+    expect(w.label("p3")).toBe("Back Row");
+    expect(w.name("p1", "Back Row")).toBe("no_change");
+    expect(w.name("p1", "Front Row"), "the namer can change it").toBeUndefined();
+    expect(teamRow(w, "p1")?.name, "the list name stays, for an old reader").toBe(NIGHT_TEAM_NAMES.indexOf(listed as (typeof NIGHT_TEAM_NAMES)[number]));
+    expect(w.name("nobody", "Ghosts")).toBe("not_in_night");
+  });
+
+  it("not once the team's first game has started; a team that sat out a round still can", () => {
+    const w = seated(3);
+    w.toStart();
+    const out = w.state.teams.find((t) => !w.state.games.some((g) => g.teams.includes(t.id)));
+    const playingMember = w.state.members.find((m) => m.team !== out?.id)?.id ?? "";
+    const outMember = w.state.members.find((m) => m.team === out?.id)?.id ?? "";
+    expect(w.name(playingMember, "Late Idea")).toBe("started");
+    expect(w.name(outMember, "Sat Out")).toBeUndefined();
+    w.endRound();
+    w.next();
+    expect(w.name(outMember, "Sat Out Again")).toBe("started");
+  });
+
+  it("a namer who leaves an unnamed team passes it on; one who named it keeps it, and nobody else can change it", () => {
+    const w = seated(1);
+    w.sit("p2", w.team("p1"));
+    w.sit("p3", w.team("p1"));
+    w.leave("p1");
+    expect(w.name("p3", "Third")).toBe("not_namer");
+    expect(w.name("p2", "Second")).toBeUndefined();
+    w.leave("p2");
+    expect(w.name("p3", "Third")).toBe("not_namer");
+    expect(w.label("p3")).toBe("Second");
+    w.sit("p2", w.team("p3"));
+    expect(w.name("p2", "Second Again"), "back on it").toBeUndefined();
+  });
+
+  it("a new team never gets a list name another team chose", () => {
+    for (const name of NIGHT_TEAM_NAMES) {
+      const w = seated(1, 11);
+      if (w.label("p1") !== name) expect(w.name("p1", name)).toBeUndefined();
+      for (let i = 2; i <= NIGHT.teamsMax; i += 1) expect(w.sit(`p${i}`)).toBeUndefined();
+      const labels = w.state.teams.map((t) => nightTeamLabel(t).toLowerCase());
+      expect(new Set(labels).size).toBe(NIGHT.teamsMax);
+    }
+  });
+
+  it("phones see the name, whom they play, and who may name it only while it can be named", () => {
+    const w = seated(2);
+    w.name("p1", "Back Row");
+    const before = nightView("n", w.state, [], w.now);
+    const mine = before.teams.find((t) => t.id === w.team("p1"));
+    const theirs = before.teams.find((t) => t.id === w.team("p2"));
+    expect(mine).toMatchObject({ name: "Back Row", named: true, namer: "p1" });
+    expect(theirs).toMatchObject({ name: w.label("p2"), named: false, namer: "p2" });
+    w.toStart();
+    const during = nightView("n", w.state, [], w.now);
+    expect(during.teams.find((t) => t.id === w.team("p2"))).toMatchObject({ against: "Back Row", namer: null });
+  });
+
+  it("the night's end keeps the name and forgets who typed it", () => {
+    const w = seated(2);
+    w.name("p1", "Back Row");
+    w.window = null;
+    w.tick();
+    expect(w.state.phase).toBe("over");
+    expect(teamRow(w, "p1")).toMatchObject({ chosen: "Back Row", namer: null });
+    expect(w.state.teams.every((t) => (t.namer ?? null) === null)).toBe(true);
+  });
+
+  it("a night stored before names reads as it did", () => {
+    expect(nightTeamLabel({ name: 0 })).toBe(NIGHT_TEAM_NAMES[0]);
+    expect(nightTeamLabel({ name: 99 })).toBe("Team");
+    const w = seated(2);
+    const old: NightState = { ...w.state, teams: w.state.teams.map(({ id, name, target, byes, outRound }) => ({ id, name, target, byes, outRound })) };
+    w.state = old;
+    expect(nightView("n", old, [], w.now).teams.map((t) => t.name)).toEqual(old.teams.map((t) => NIGHT_TEAM_NAMES[t.name]));
+    expect(w.name("p1", "Back Row"), "its first member on it may name it").toBeUndefined();
   });
 });
 

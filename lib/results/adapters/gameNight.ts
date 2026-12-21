@@ -1,14 +1,14 @@
 import "server-only";
 
 import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
-import { nightTeamName } from "@/lib/crowdSourced/nights/names";
+import { nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { firstNightDate, getPlayedNight, listPlayedNights, type PlayedNight } from "@/lib/crowdSourced/server/nightResults";
 import { ResultsNotFoundError } from "@/lib/results/errors";
 import { loadUsernames } from "@/lib/results/playerNames";
 import type { ResultsAdapter, ResultsGameRow } from "@/lib/results/types";
 
 // Crowd Sourced game nights on the Results page (docs/crowd-sourced-plan.md Phase 14). gameKey = the night's id. A night
-// is listed once it is over; its card names the winning team (from a fixed list), and its standings list each player with
+// is listed once it is over; its card names the winning team (the name it chose, D144, else its list name), and its standings list each player with
 // their team's place and total. No breakdown: what anyone answered is never shown to a partner.
 //
 // INERT while game nights are off: nothing is read, and a game's address is a 404.
@@ -30,7 +30,7 @@ const gameRow = (night: PlayedNight): ResultsGameRow => ({
   title: night.title,
   playerCount: players(night).length,
   inProgress: false,
-  winners: night.result.winners.map((team) => nightTeamName(night.teamNames.find(({ id }) => id === team)?.name ?? -1)),
+  winners: night.result.winners.map((team) => nightTeamLabel(night.teamNames.find(({ id }) => id === team) ?? { name: -1 })),
   topScore: standingOf(night, night.result.winners[0] ?? "")?.total ?? 0,
 });
 

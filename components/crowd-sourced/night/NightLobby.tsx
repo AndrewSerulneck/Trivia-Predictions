@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { NameTeam } from "@/components/crowd-sourced/NameTeam";
 import { NightTeams } from "@/components/crowd-sourced/night/NightTeams";
 import { Notice, PrimaryButton, Screen } from "@/components/crowd-sourced/Screen";
 import type { NightView } from "@/lib/crowdSourced/nights/live";
@@ -21,6 +22,9 @@ export const NightLobby = ({
   onSit,
   onReturn,
   onDone,
+  renaming,
+  onRename,
+  onName,
 }: {
   night: NightView;
   team: string | null;
@@ -33,6 +37,11 @@ export const NightLobby = ({
   /** Back into the game they left. */
   onReturn: (() => void) | null;
   onDone: () => void;
+  /** The namer tapped their team's name to change it. */
+  renaming: boolean;
+  onRename: () => void;
+  /** Says why when the name wasn't taken. */
+  onName: (name: string) => Promise<string | null>;
 }) => {
   const [now, setNow] = useState(() => Date.now());
   const counting = night.deadlineAt !== null;
@@ -45,6 +54,8 @@ export const NightLobby = ({
   const mine = teamIn(night, team);
   const leftMs = night.deadlineAt === null ? null : night.deadlineAt - (now + offsetMs);
   const { title, sub } = nightHeadline(night, mine, leftMs);
+  // The team's first member names it, until its first game starts (D144).
+  const namer = mine !== null && myId !== null && mine.namer === myId;
   return (
     <Screen onBack={onBack}>
       <div className="flex shrink-0 flex-col gap-0.5">
@@ -55,7 +66,11 @@ export const NightLobby = ({
         </h1>
         {sub ? <p className={`text-[16px] font-bold ${THEME.sub}`}>{sub}</p> : null}
       </div>
-      <NightTeams night={night} mine={mine} myId={myId} busy={busy} onJoin={onSit} />
+      {mine && namer && (!mine.named || renaming) ? (
+        // Only a tap on the name opens the keyboard by itself.
+        <NameTeam key={mine.id} initial={mine.name} focus={mine.named} busy={busy} onSave={onName} />
+      ) : null}
+      <NightTeams night={night} mine={mine} myId={myId} busy={busy} onJoin={onSit} onRename={namer && mine?.named && !renaming ? onRename : undefined} />
       <Notice>{notice}</Notice>
       {onReturn ? <PrimaryButton disabled={busy} onClick={onReturn}>Back to your game</PrimaryButton> : null}
       {canMakeTeam(night, mine) ? (

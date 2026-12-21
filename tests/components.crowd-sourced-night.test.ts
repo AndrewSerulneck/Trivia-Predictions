@@ -31,7 +31,7 @@ vi.mock("@/components/crowd-sourced/CrowdSourcedScreens", async () => {
   const { createElement: h } = await import("react");
   return { CrowdSourcedScreens: ({ offer }: { offer: never }) => h("div", null, "START", offer) };
 });
-const api = vi.hoisted(() => ({ look: vi.fn(), sit: vi.fn(), leave: vi.fn(), tick: vi.fn() }));
+const api = vi.hoisted(() => ({ look: vi.fn(), sit: vi.fn(), leave: vi.fn(), tick: vi.fn(), name: vi.fn() }));
 vi.mock("@/lib/crowdSourced/nights/client", () => ({ createNightApi: () => api }));
 const { NightScreens } = await import("@/components/crowd-sourced/night/NightScreens");
 const { VERSUS_MS } = await import("@/components/crowd-sourced/night/NightRoom");
@@ -39,7 +39,7 @@ const { NIGHT_STAGGER_MS } = await import("@/components/crowd-sourced/night/useN
 
 const NOW = Date.parse("2026-12-11T01:00:00Z");
 const team = (id: string, name: string, members: [string, string][] = [], more: Partial<NightTeamView> = {}): NightTeamView => ({
-  id, name, members: members.map(([m, n]) => ({ id: m, name: n, here: true })), place: 1, total: 0, games: 0, owed: 3, gameId: null, against: null, extra: false, ...more,
+  id, name, members: members.map(([m, n]) => ({ id: m, name: n, here: true })), named: false, namer: null, place: 1, total: 0, games: 0, owed: 3, gameId: null, against: null, extra: false, ...more,
 });
 const view = (more: Partial<NightView> = {}): NightView => ({
   id: "n1", version: 5, phase: "waiting", startsAt: NOW + 300_000, deadlineAt: NOW + 300_000, round: 0,
@@ -218,6 +218,54 @@ describe("the room", () => {
     expect(screen.queryByRole("button", { name: /Join|New team/ })).toBeNull();
     expect(text()).toContain("1. Jukebox");
     expect(text()).toContain("210");
+  });
+});
+
+describe("naming the team (D144)", () => {
+  const mineNamed = (name: string, more: Partial<NightTeamView> = {}) =>
+    view({ version: 7, teams: [team("t1", name, [["m1", "Casey"], ["m2", "bigmike"]], { namer: "m1", named: true, ...more }), team("t2", "Dartboard", [["m3", "lala"]])] });
+  const box = () => screen.queryByRole("textbox", { name: "Name your team" }) as HTMLInputElement | null;
+  const save = async (name: string) => {
+    await act(async () => {
+      fireEvent.change(box() as HTMLInputElement, { target: { value: name } });
+      fireEvent.click(button(/^Save$/));
+      await vi.advanceTimersByTimeAsync(1);
+    });
+  };
+
+  it("its first member gets the box, filled with the list name; saving shows the name, and a tap on it changes it", async () => {
+    await seated(view({ teams: [team("t1", "Jukebox", [["m1", "Casey"]], { namer: "m1" }), team("t2", "Dartboard", [["m3", "lala"]])] }));
+    expect(box()?.value).toBe("Jukebox");
+    expect(document.activeElement, "the keyboard doesn't open by itself").not.toBe(box());
+    api.name.mockResolvedValue(ok(payload(mineNamed("Back Row"), ME)));
+    world.now = payload(mineNamed("Back Row"), ME);
+    await save("Back Row");
+    expect(api.name).toHaveBeenCalledWith("n1", "Back Row");
+    expect(box()).toBeNull();
+    await tap(/Rename Back Row/);
+    expect(box()?.value).toBe("Back Row");
+  });
+
+  it("says why a name wasn't taken, in the box", async () => {
+    await seated(view({ teams: [team("t1", "Jukebox", [["m1", "Casey"]], { namer: "m1" }), team("t2", "Dartboard", [["m3", "lala"]])] }));
+    api.name.mockResolvedValue(refuse("blocked"));
+    await save("Rude");
+    expect(text()).toContain("Keep it clean.");
+    api.name.mockResolvedValue(refuse("taken"));
+    await save("dartboard");
+    expect(text()).toContain("Another team has that name.");
+    expect(box()).not.toBeNull();
+  });
+
+  it("nobody else, and nobody once the team's first game has started", async () => {
+    await seated(view({ teams: [team("t1", "Jukebox", [["m1", "Casey"], ["m2", "bigmike"]], { namer: "m2" }), team("t2", "Dartboard", [["m3", "lala"]])] }));
+    expect(box()).toBeNull();
+    expect(screen.queryByRole("button", { name: /Rename/ })).toBeNull();
+    cleanup();
+    await seated(mineNamed("Back Row", { namer: null }));
+    expect(box()).toBeNull();
+    expect(screen.queryByRole("button", { name: /Rename/ })).toBeNull();
+    expect(text()).toContain("Back Row");
   });
 });
 

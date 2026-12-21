@@ -7,6 +7,7 @@ import { areNightsOpenAt } from "@/lib/crowdSourced/flags";
 import { gameChannel } from "@/lib/crowdSourced/live";
 import { eveningOn, eveningsAt } from "@/lib/crowdSourced/nights/calendar";
 import { NIGHT_EVENT, type NightBroadcast, type NightPayload } from "@/lib/crowdSourced/nights/live";
+import { nightTeamLabel } from "@/lib/crowdSourced/nights/names";
 import { openNight, reduceNight, seatedIn, type NightEvent, type NightFacts, type NightReject } from "@/lib/crowdSourced/nights/night";
 import type { NightGame, NightGameResult, NightState } from "@/lib/crowdSourced/nights/shapes";
 import { nightView } from "@/lib/crowdSourced/nights/show";
@@ -20,6 +21,8 @@ import {
   boardsShown, closeIfDeserted, newCode, newKey, newSeatId, requirePresence, type FailCode,
 } from "@/lib/crowdSourced/server/service";
 import { readLobbies } from "@/lib/crowdSourced/server/store";
+import { cleanTeamName } from "@/lib/crowdSourced/server/teamName";
+import type { TeamNames } from "@/lib/crowdSourced/teamName";
 import type { TeamId } from "@/lib/crowdSourced/types";
 
 /**
@@ -105,8 +108,11 @@ const payloadOf = (loaded: LoadedNight, memberId: string | null): NightPayload =
 // ---------------------------------------------------------------------------------------------------------------------
 // A round's games
 
-const gameFor = (game: NightGame, seats: { id: string; team: TeamId }[], picked: NonNullable<ReturnType<typeof selectBoards>>, seed: number, nowMs: number): NewNightGame | null => {
-  let state = createGame({ seed, nowMs });
+const gameFor = (
+  game: NightGame, names: TeamNames, seats: { id: string; team: TeamId }[], picked: NonNullable<ReturnType<typeof selectBoards>>, seed: number, nowMs: number,
+): NewNightGame | null => {
+  // The sides are the night's teams, by their names (D144). Named already, so nobody in the game is asked to name one.
+  let state = { ...createGame({ seed, nowMs }), teamNames: names };
   for (const seat of seats) state = reduce(state, { type: "join", seatId: seat.id, team: seat.team }, nowMs).state;
   const started = reduce(state, { type: "start", seatId: state.hostSeatId ?? "", ...picked }, nowMs);
   return started.reason
@@ -129,7 +135,9 @@ const makeGames = async (nightId: string, state: NightState, started: NightGame[
   for (const [i, game] of started.entries()) {
     const seed = randomInt(2 ** 32);
     const picked = selectBoards(boards, { ...lastSeen[i], ...heard }, seed, facts.nowMs);
-    const made = picked && gameFor(game, seats[i], picked, seed, facts.nowMs);
+    const label = (id: string): string => nightTeamLabel(state.teams.find((t) => t.id === id) ?? { name: -1 });
+    const names: TeamNames = { regulars: label(game.teams[0]), walk_ins: label(game.teams[1]) };
+    const made = picked && gameFor(game, names, seats[i], picked, seed, facts.nowMs);
     if (!picked || !made) return null;
     for (const board of [...picked.boards, ...picked.closingBoards]) heard[board.id] = facts.nowMs;
     games.push(made);
@@ -143,7 +151,7 @@ const makeGames = async (nightId: string, state: NightState, started: NightGame[
 /** `memberId`: the caller's place, if they ever sat down. */
 type Applied = { ok: true; loaded: LoadedNight; memberId: string | null } | NightFailure;
 
-const REJECT_STATUS: Partial<Record<NightReject, number>> = { no_team: 404, not_in_night: 403 };
+const REJECT_STATUS: Partial<Record<NightReject, number>> = { bad_event: 400, no_team: 404, not_in_night: 403, not_namer: 403 };
 
 const apply = async (input: {
   nightId: string;
@@ -151,6 +159,8 @@ const apply = async (input: {
   userId: string | null;
   /** `memberId`: theirs if they ever sat down. A failure stops, changing nothing. */
   event: (memberId: string | null) => NightEvent | NightFailure;
+  /** The player must be at the bar, as for anything they choose in a game. Asked once, of the night's bar. */
+  present?: boolean;
 }): Promise<Applied> => {
   let memberId: string | null = null;
   for (let attempt = 0; attempt < CAS_TRIES; attempt += 1) {
@@ -160,6 +170,7 @@ const apply = async (input: {
     if (!loaded) return fail(404, "no_night");
     if (input.userId && !areNightsOpenAt(loaded)) return fail(404, "not_available");
     if (attempt === 0) memberId = loaded.night.memberId;
+    if (attempt === 0 && input.present && input.userId) await requirePresence(input.userId, loaded.night.venueId);
 
     const event = input.event(memberId);
     if ("ok" in event) return event;
@@ -176,7 +187,7 @@ const apply = async (input: {
     if (!games) return fail(409, "no_boards");
     const outcome = await commitNight({
       nightId: input.nightId, expectedVersion: loaded.night.state.version, state, result: state.result, games,
-      member: event.type === "tick" || !input.userId ? null : { op: event.type, member_id: event.memberId, user_id: input.userId },
+      member: event.type === "tick" || event.type === "name" || !input.userId ? null : { op: event.type, member_id: event.memberId, user_id: input.userId },
     });
     switch (outcome) {
       case "committed": {
@@ -306,6 +317,20 @@ export const sitDown = async (userId: string, team: string | null): Promise<Nigh
 export const leaveNight = async (userId: string, nightId: string): Promise<NightAnswer> => {
   const applied = await apply({ nightId, userId, event: (id) => (id ? { type: "leave", memberId: id } : fail(403, "not_in_night")) });
   return applied.ok ? { ok: true, body: payloadOf(applied.loaded, null) } : applied;
+};
+
+/**
+ * Names the player's team (D144): its first member, until its first game starts. The word lists here, the rest the rules'.
+ * One write a team, through the night's own commit; no AI call.
+ */
+export const nameNightTeam = async (userId: string, nightId: string, text: string): Promise<NightAnswer> => {
+  const cleaned = cleanTeamName(text);
+  if (!cleaned.ok) return cleaned.reason === "blocked" ? fail(409, "blocked") : fail(400, cleaned.reason === "empty" ? "empty" : "bad_event");
+  const applied = await apply({
+    nightId, userId, present: true,
+    event: (id) => (id ? { type: "name", memberId: id, name: cleaned.name } : fail(403, "not_in_night")),
+  });
+  return applied.ok ? { ok: true, body: payloadOf(applied.loaded, applied.memberId) } : applied;
 };
 
 /** A heartbeat, and the only thing that moves a night on: whatever is due happens on somebody's request. */

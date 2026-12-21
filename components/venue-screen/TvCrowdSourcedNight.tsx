@@ -52,7 +52,7 @@ export function TvCrowdSourcedNight({
       <div className="flex shrink-0 items-end justify-between gap-12">
         <div className="flex flex-col gap-3">
           {titleOf(night) === "Game night" ? null : <p className={`text-[36px] font-extrabold ${THEME.accent}`}>Game night</p>}
-          <h2 className="text-[96px] font-black leading-none text-white">{titleOf(night)}</h2>
+          <h2 className="text-balance break-words text-[96px] font-black leading-none text-white">{titleOf(night)}</h2>
         </div>
         {next !== null && next > 0 ? (
           <div className="flex shrink-0 flex-col items-end gap-2">

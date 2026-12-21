@@ -5,7 +5,12 @@ export const NIGHT_EVENT = "night";
 
 export interface NightTeamView {
   id: string;
+  /** Its chosen name, else its name from the list (D144). */
   name: string;
+  /** It has chosen one. */
+  named: boolean;
+  /** The member who may name it, while it can be: until its first game starts. */
+  namer: string | null;
   members: { id: string; name: string; here: boolean }[];
   /** 1 is first. */
   place: number;

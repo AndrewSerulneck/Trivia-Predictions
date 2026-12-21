@@ -1,5 +1,5 @@
 import { badRequest, handle, limitPlayer, readBody, shortText, UUID } from "@/lib/crowdSourced/server/http";
-import { leaveNight, sitDown, tick, viewNights } from "@/lib/crowdSourced/server/nights";
+import { leaveNight, nameNightTeam, sitDown, tick, viewNights } from "@/lib/crowdSourced/server/nights";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const GET = async (request: Request): Promise<Response> =>
   handle(request, new URL(request.url).searchParams.get("userId"), viewNights);
 
-/** POST { userId, type, … }: sit { team: id or null for a new one }, leave { nightId }, tick { nightId }. */
+/** POST { userId, type, … }: sit { team: id or null for a new one }, leave { nightId }, tick { nightId }, name { nightId, name }. */
 export const POST = async (request: Request): Promise<Response> => {
   const body = await readBody(request);
   return handle(request, body.userId, async (userId) => {
@@ -23,6 +23,9 @@ export const POST = async (request: Request): Promise<Response> => {
         return UUID.test(nightId) ? leaveNight(userId, nightId) : badRequest();
       case "tick":
         return UUID.test(nightId) ? tick(userId, nightId) : badRequest();
+      case "name":
+        // The service cleans it; this only refuses an absurd one.
+        return UUID.test(nightId) && typeof body.name === "string" && body.name.length <= 100 ? nameNightTeam(userId, nightId, body.name) : badRequest();
       default:
         return badRequest();
     }

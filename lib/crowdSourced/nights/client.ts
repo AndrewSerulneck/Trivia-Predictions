@@ -12,5 +12,6 @@ export const createNightApi = (userId: string, send?: typeof fetch) => {
     sit: (team: string | null) => request<NightPayload>("night", { type: "sit", team }),
     leave: (nightId: string) => request<NightPayload>("night", { type: "leave", nightId }),
     tick: (nightId: string) => request<NightPayload>("night", { type: "tick", nightId }),
+    name: (nightId: string, name: string) => request<NightPayload>("night", { type: "name", nightId, name }),
   };
 };

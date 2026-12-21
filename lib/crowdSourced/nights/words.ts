@@ -57,6 +57,10 @@ const MESSAGES: Record<string, string> = {
   no_team: "That team is gone.",
   already_played: "You’re on your team for the night.",
   not_in_night: "Pick a team.",
+  blocked: "Keep it clean.",
+  taken: "Another team has that name.",
+  not_namer: "Only your team’s first player can name it.",
+  started: "Too late to rename.",
 };
 
 export const nightMessage = (code: string): string => MESSAGES[code] ?? lobbyMessage(code);

@@ -199,7 +199,7 @@ with real people (Phase 12).
 | D71 | Rounds go together: nobody starts the next until every table is done, then 45 s of standings. ~~A night lasts at most 90 minutes: no round starts after that, and one being played is finished~~ **90-minute limit replaced by D138 (2026-12-20):** a night plays until it's done | Phase 13; Andrew can change it |
 | D72 | A team whose opponents walk out gets its average from its other games, if that is more than it had. A team that walks out keeps what it had. A game both left counts as it stood. A replay would hold up the whole room | Phase 13; Andrew can change it |
 | D73 | Late: a new team may be made until round 3 starts and is owed one game fewer for each round it missed. A player may join a team at any time and plays from its next game. After a first game nobody changes teams. A player unseen for 3 minutes, or in another game, gets no seat that round | Phase 13 |
-| D74 | ~~Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server.~~ (replaced by D144: that name is only the default until the team names itself) In a game the sides are still Regulars and Walk-Ins; "You play Dartboard" shows for 1.5 s first | Phase 13 |
+| D74 | ~~Team names come from a fixed list of twelve (Corner Booth, Dartboard, …), given by the server.~~ (replaced by D144: that name is only the default until the team names itself) In a game the sides ~~are still Regulars and Walk-Ins~~ carry the night teams' names (D144, pace plan Phase 8); "You play Dartboard" shows for 1.5 s first | Phase 13 |
 | D75 | Tables in the same round, and the same room in a later one, get different questions as far as the pool allows, because people can hear each other. A round of n games uses 8n or 9n | Phase 13 |
 | D76 | Built off: with either switch off the game type doesn't exist for partners, no request is made and no table read. Partners never see it on rehearsal alone. If the prize switch goes off during a night, players can't go on with it and the server can still end it | Phase 13 |
 | D77 | No Venue Home tile for it, no "Remind me", no admin panel: Phase 14 or later, if wanted. "Crowd Sourced starts soon" goes to the `games` phones 30 minutes before, once an evening | Phase 13 |
@@ -1300,8 +1300,9 @@ strangers, presence, display and cost.
 - **The database** is reached only from `lib/crowdSourced/server/` (`lib/leaderboard.ts` reads the ledger by the name exported there); its clock is the only clock. Channels are private and
   listen-only for phones.
 - **Game nights:** a night changes only in `reduceNight`, committed only by `crowd_sourced_night_commit`; a round starts only on
-  a request. `nights/` and `server/night*` may use the game's code, never the other way round. Team names come from the
-  fixed list. A night pays nobody. `isCrowdSourcedPrizesEnabled` is the one reader of the prize switch. Between rounds, only
+  a request. `nights/` and `server/night*` may use the game's code, never the other way round. A team is called what its
+  first member named it, else its list name, read only through `nightTeamLabel` (D144); a finished night keeps the name
+  for Results but not who typed it (`namer` is nulled by `finish`). A night pays nobody. `isCrowdSourcedPrizesEnabled` is the one reader of the prize switch. Between rounds, only
   watched time counts toward giving up on a missing team, and a due round holds at most once, at most `holdMs` (D84, D85, CR2.3).
   No clock ends a night that has started (D138): only its games, a missing team, or `quietEndMs` of silence from everyone in
   it, which is what ends a night everybody left (the sweep marks nobody, so `missingSince` never counts then). A night not
