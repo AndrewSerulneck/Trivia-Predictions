@@ -19,7 +19,7 @@ repo (including docs, tests and handoffs).
 
 - Private repo: clone at `/Users/andrewserulneck/Documents/hightop-question-writer`, `main`, commit `4613ac3`, **pushed**.
   Its nightly "Write questions" workflow is schedule/manual only and doesn't read `snatchphrase/`.
-- This repo: only this note and the plan's status line (branch `feat/snatchphrase`, not pushed).
+- This repo: only this note and the plan's status line (branch the original game branch (PR #82), not pushed).
 - Database: untouched.
 
 ### 3. Files (private repo, `snatchphrase/`)

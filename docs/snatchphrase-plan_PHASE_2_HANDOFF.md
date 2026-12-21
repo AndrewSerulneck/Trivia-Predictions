@@ -9,7 +9,7 @@ The game now runs on the server. It starts a match when a player opens the game 
 through 5 puzzles to the standings. Then it goes to sleep until someone opens the page again. There's no screen yet
 (Phase 3 builds the phone game). **Nothing is live:** the code is behind the Snatchphrase switch, which is off, and the
 two database changes are written but **not applied** (they go out together in Phase 7). It's committed on the
-`feat/snatchphrase` branch on this computer only. Nothing needs you now.
+the original game branch (PR #82) branch on this computer only. Nothing needs you now.
 
 One small question for later (Phase 5, not now): should your existing "every game" Prizes also count Snatchphrase
 points? For now, only a Prize that picks Snatchphrase by name counts them, so no existing Prize changes.
@@ -27,7 +27,7 @@ repo, can run in parallel). Don't change the engine's contract without updating 
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase` (cut from `origin/main` at `cf781eea`). Commits: Phase 1 (`9cee9e56`) + Phase 2 (this one). **Not
+  the original game branch (PR #82) (cut from `origin/main` at `cf781eea`). Commits: Phase 1 (`9cee9e56`) + Phase 2 (this one). **Not
   pushed**, no PR (CLAUDE.md §Batch pushes: push once in Phase 7).
 - Database: **nothing applied.** `supabase migration list --project-ref pkmxupsayzshvpirkaav` shows `20261207144209`
   and `20261207150621` as local-only. It also shows **`20261205130000` remote-only** (someone else's, not on main). That
@@ -75,7 +75,7 @@ repo, can run in parallel). Don't change the engine's contract without updating 
 
 | File | What |
 |---|---|
-| `supabase/migrations/20261207150621_snatchphrase_engine.sql` | bank `layout` + CHECK; `snatchphrase_layout_letters`, `snatchphrase_epoch_ms`, `snatchphrase_pick_bank`, `snatchphrase_snapshot_at` (holds secrets; server only), `snatchphrase_peek` (definer, read only), `snatchphrase_drive` (definer). All revoked from public/anon/authenticated, granted to service_role. Header documents events and lifecycle. |
+| `supabase/migrations/20261207150621_…_engine.sql` | bank `layout` + CHECK; `snatchphrase_layout_letters`, `snatchphrase_epoch_ms`, `snatchphrase_pick_bank`, `snatchphrase_snapshot_at` (holds secrets; server only), `snatchphrase_peek` (definer, read only), `snatchphrase_drive` (definer). All revoked from public/anon/authenticated, granted to service_role. Header documents events and lifecycle. |
 | `lib/snatchphraseClock.ts` | Pure: `revealedCount`, `hiddenAt`, `endsAt`, `nextBoundaryMs`, `effectiveStatus`, `closedAtMs`, `derivePhase` → `{phase: idle\|open\|hold\|standings, phaseEndsAtMs}`. |
 | `lib/snatchphrasePublic.ts` | **The only payload builder** (server-only). `parseSnatchphraseSnapshot` (throws if secrets don't line up), `toPublicPuzzle`, `matchStandings`, `toPublicState`, and the `*Payload` builders, each returning null when the clock doesn't allow it. |
 | `lib/snatchphrase.ts` | server-only. `driveSnatchphrase(roomId, viewerUserId)`, `peekSnatchphrase`, `randomShuffle`, `serverNowMs(read)`, `isUuid`. Broadcasts exactly the events the drive won; repairs credits. |

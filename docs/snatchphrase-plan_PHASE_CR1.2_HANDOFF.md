@@ -15,7 +15,7 @@ pushed. Nothing needed from you except an OK for CR1.3.
   leaderboard load, only with the switch on. No new requests, crons or polls.
 - **Verified:** `npm run test`, `npm run lint`, `npx tsc --noEmit` from the worktree. Not run against a real database
   (migrations still unapplied; Phase 7). Out of scope: a "Snatchphrase" game-filter entry (ask Andrew if wanted).
-- **State:** worktree `.claude/worktrees/snatchphrase`, branch `feat/snatchphrase`, committed locally, not pushed (one
+- **State:** worktree `.claude/worktrees/snatchphrase`, branch the original game branch (PR #82), committed locally, not pushed (one
   PR in Phase 7).
 - **Next:** CR1.3 (Sonnet 5.5 / medium), after Andrew's OK. First step: the failing case in
   `tests/lib.snatchphrase-live.test.ts` (`docs/snatchphrase-plan.md` §"CR1.3").

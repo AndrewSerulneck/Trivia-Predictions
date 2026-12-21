@@ -26,7 +26,7 @@ CR1.4 (Haiku 5.5 / low). **Out of scope:** applying migrations, pushing, Phase 7
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`. CR1.1 is one local commit on top of `b3f1d820` (CR1). **Not pushed**, no PR (push once, Phase 7).
+  the original game branch (PR #82). CR1.1 is one local commit on top of `b3f1d820` (CR1). **Not pushed**, no PR (push once, Phase 7).
 - Database: nothing applied or written. `supabase migration list` (run from the root checkout, which is the linked one;
   the worktree isn't linked) on 2026-12-07 showed neither `20261207144209` nor `20261207150621` on production, so both
   were edited in place. Production also has remote-only migrations not in this branch (20261130132017 …
@@ -45,10 +45,10 @@ CR1.4 (Haiku 5.5 / low). **Out of scope:** applying migrations, pushing, Phase 7
 
 ### 4. Files changed
 
-- `supabase/migrations/20261207144209_snatchphrase.sql` — `snatchphrase_submit_guess`: the `v_now >= ends_at` branch
+- `supabase/migrations/20261207144209_….sql` — `snatchphrase_submit_guess`: the `v_now >= ends_at` branch
   only returns `closed` (no update); outcome comment updated. New partial index `snatchphrase_puzzles_venue_solved_idx`
   on `(venue_id, solved_at) where status = 'solved'` (indexes need no grant).
-- `supabase/migrations/20261207150621_snatchphrase_engine.sql` — `snatchphrase_drive`: venue-player check returning the
+- `supabase/migrations/20261207150621_…_engine.sql` — `snatchphrase_drive`: venue-player check returning the
   snapshot; header comment for §5 says so.
 - `scripts/test-snatchphrase-sql.cjs` — F1: late guess leaves `open`; outsider (other-venue player, null) drives equal a
   peek and leave `broadcast_step` at 0; the next drive by a local player returns `puzzle_ended` for that puzzle. F3:

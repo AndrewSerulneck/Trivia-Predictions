@@ -23,7 +23,7 @@ real TV**. Nothing needs you for this phase.
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`, on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
+  the original game branch (PR #82), on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
   Phase 3 `7803188d`, Phase 4.1 `25f537d5`, Phase 4.2 (the commit "Snatchphrase Phase 4.2: …"). **Not pushed**, no PR.
 - Database: nothing applied or written. No env var added.
 - The root checkout has other people's uncommitted edits. Don't touch it.

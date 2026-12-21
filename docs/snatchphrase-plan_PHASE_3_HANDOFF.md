@@ -27,7 +27,7 @@ part of Phase 7.
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`. Commits on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1
+  the original game branch (PR #82). Commits on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1
   `b05a9c92` (committed by a parallel session during Phase 3), Phase 3 (this one). **Not pushed**, no PR (push once, in
   Phase 7).
 - Database: **nothing applied or written** (see the Phase 1 handoff §2 for the `20261205130000` remote-only trap).

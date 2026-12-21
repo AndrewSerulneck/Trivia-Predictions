@@ -5,7 +5,7 @@
 (code rename, redirects, flag fallback, name tripwire; commit 0a8dfd8b; `docs/snatchphrase-rename-plan_PHASE_2_HANDOFF.md`).
 Phase 3 done (docs, memory, writer repo, tripwire; `docs/snatchphrase-rename-plan_PHASE_3_HANDOFF.md`). **CR1 done**
 (no live hole; two findings → CR1.1, CR1.2, **awaiting Andrew's OK**; `docs/snatchphrase-rename-plan_PHASE_CR1_HANDOFF.md`).
-Next: CR1.1 and CR1.2 once Andrew OKs, then Ship. Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
+Next: Ship. CR1.1 and CR1.2 done locally (handoffs `_PHASE_CR1.1_HANDOFF.md`, `_PHASE_CR1.2_HANDOFF.md`). Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
 off `main` at `2f7b3e58`), committed locally; no code pushed or deployed.
 Handoffs: `docs/snatchphrase-rename-plan_PHASE_<N>_HANDOFF.md`.
 

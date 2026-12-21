@@ -8,7 +8,7 @@ The database side of Snatchphrase is built and tested: the tables that hold puzz
 database functions that decide who solved a puzzle first and pay the points once; and the scripts that check a puzzle
 file and load it into the database. **Nothing is live.** The database change is written but deliberately **not
 applied** to production yet. Per the plan it goes out in Phase 7, together with any fixes from the code review. The
-work is committed on the branch `feat/snatchphrase` on this computer only (not pushed). There's nothing you need to do.
+work is committed on the branch the original game branch (PR #82) on this computer only (not pushed). There's nothing you need to do.
 Open question O1 (a quick trademark check on the name "Snatchphrase") still stands and still doesn't block anything.
 
 ---
@@ -26,9 +26,9 @@ real content (C1, which runs in the private writer repo and can go in parallel).
 
 - **Worktree:** `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase` (the repo's usual
   `.claude/worktrees/<name>` home; the plan suggested `../Trivia-Predictions-snatchphrase` instead, but this is the
-  same thing). Branch `feat/snatchphrase`, cut from **`origin/main` at `cf781eea`** (PR #81). Local `main` was stale
+  same thing). Branch the original game branch (PR #82), cut from **`origin/main` at `cf781eea`** (PR #81). Local `main` was stale
   (#71), so don't diff against it. `npm ci` and `npx next typegen` have been run there.
-- **Commit:** the one Phase 1 commit on `feat/snatchphrase` ("Snatchphrase Phase 1: …"). Not pushed; no PR (per
+- **Commit:** the one Phase 1 commit on the original game branch (PR #82) ("Snatchphrase Phase 1: …"). Not pushed; no PR (per
   CLAUDE.md §Batch pushes, push once in Phase 7).
 - **Database:** nothing applied. `supabase migration list --project-ref pkmxupsayzshvpirkaav` (run from the worktree,
   which isn't `supabase link`ed, hence the flag) shows `20261207144209` as **local only**. **Trap for Phase 7:** it also
@@ -75,7 +75,7 @@ real content (C1, which runs in the private writer repo and can go in parallel).
 
 | File | What |
 |---|---|
-| `supabase/migrations/20261207144209_snatchphrase.sql` | 5 tables (`snatchphrase_bank`, `_matches`, `_puzzles`, `_puzzle_secrets`, `_attempts`), RLS on + forced, no policies, `service_role` grants only; `snatchphrase_is_reveal_order(int[], int)` (CHECK helper); `snatchphrase_submit_guess(uuid, uuid, text, text)` and `snatchphrase_credit_points(uuid, integer)`, both SECURITY DEFINER with execute revoked from public/anon/authenticated and granted to service_role; `game_sessions_type_valid` and `challenge_campaigns_game_types_valid` rebuilt with `'snatchphrase'`. |
+| `supabase/migrations/20261207144209_….sql` | 5 tables (`snatchphrase_bank`, `_matches`, `_puzzles`, `_puzzle_secrets`, `_attempts`), RLS on + forced, no policies, `service_role` grants only; `snatchphrase_is_reveal_order(int[], int)` (CHECK helper); `snatchphrase_submit_guess(uuid, uuid, text, text)` and `snatchphrase_credit_points(uuid, integer)`, both SECURITY DEFINER with execute revoked from public/anon/authenticated and granted to service_role; `game_sessions_type_valid` and `challenge_campaigns_game_types_valid` rebuilt with `'snatchphrase'`. |
 | `lib/snatchphraseShared.ts` | `SNATCHPHRASE_NAME`, `SNATCHPHRASE_GAME_ID`, `isSnatchphraseEnabled()` (`NEXT_PUBLIC_SNATCHPHRASE_ENABLED`), timing (`REVEAL_INTERVAL_MS`, `SOLVED_HOLD_MS`, `MATCH_STANDINGS_MS`, `PUZZLES_PER_MATCH`, `STALE_MATCH_MS`, `NO_REPEAT_DAYS`), content limits, `SNATCHPHRASE_CATEGORIES`, `snatchphraseChannelName(roomId)` (FNV hash, like Category Blitz). |
 | `lib/snatchphraseNormalize.ts` | `normalizeGuess`, `buildLayout(phrase)` → `[{word:[{kind:'letter',i}\|{kind:'punct',ch}]}]`, `layoutLetterCount`. Letter `i` shows `normalizeGuess(phrase)[i]`. |
 | `lib/snatchphraseScoring.ts` | `BASE_POINTS`, `POINTS_PER_HIDDEN`, `basePointsFor(hidden)`. |

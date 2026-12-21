@@ -21,7 +21,7 @@ and not pushed. CR1.4 (small tidy-ups) still needs your OK.
   per venue-hour). `npm run test:snatchphrase-keyboard` passed. In a browser with mocked replies, a late-leaving read
   arriving before the guess reply: "Out this round." shows with the fix, not without it.
 - **Not verified:** a real database or Realtime (migrations still unapplied; Phase 7). No cost change.
-- **State:** worktree `.claude/worktrees/snatchphrase`, branch `feat/snatchphrase`, committed locally, not pushed (one PR
+- **State:** worktree `.claude/worktrees/snatchphrase`, branch the original game branch (PR #82), committed locally, not pushed (one PR
   in Phase 7). The main checkout's untracked `docs/snatchphrase-plan.md` is an old copy; use the worktree's.
 - **Next:** Phase 7 (Sonnet 5.5 / medium), `docs/snatchphrase-plan.md` §"Phase 7". First step: `supabase migration list`
   and `supabase db push --dry-run`. CR1.4 (Haiku 5.5 / low) awaits Andrew's OK.

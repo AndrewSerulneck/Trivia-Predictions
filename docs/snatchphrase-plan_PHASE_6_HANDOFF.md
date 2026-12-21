@@ -26,14 +26,14 @@ bring it to about 2,100. I didn't change it.
 
 ### 1. Next phase, scope
 
-**CR1: code review of Phases 1–6** (Opus 5.5 / high). `/code-review high` over `origin/main...feat/snatchphrase`;
+**CR1: code review of Phases 1–6** (Opus 5.5 / high). `/code-review high` over `origin/main...the original game branch`;
 verified findings become CR1.1, CR1.2, … in `docs/snatchphrase-plan.md` (CLAUDE.md §Code review findings), each awaiting
 Andrew's OK. **Out of scope:** shipping (7), applying migrations.
 
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`, on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
+  the original game branch (PR #82), on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
   Phase 3 `7803188d`, 4.1 `25f537d5`, 4.2 `275e1498`, 5 `51700d25`, Phase 6 (the commit "Snatchphrase Phase 6: …").
   **Not pushed**, no PR (push once, in Phase 7).
 - Database: nothing applied or written. No env var added. No migration changed. No new package.

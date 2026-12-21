@@ -176,8 +176,8 @@ Eliminations are private (never broadcast). The player's own state comes from th
 | **7** | Ship: apply migration, preview device check, PR/CI/merge, sync puzzles, flag on, real-TV + phone check, usage counter baseline | Sonnet 5.5 | medium | Runbook steps; migration is additive and already reviewed |
 | **8** | Usage/cost compare ~7 days after launch | Haiku 5.5 | low | Read counters, compare to the estimate, report |
 
-**Branch and batching:** one branch `feat/snatchphrase` off `main`. Use a separate worktree so the root checkout's
-unrelated uncommitted work stays put: `git worktree add ../Trivia-Predictions-snatchphrase -b feat/snatchphrase main`,
+**Branch and batching:** one branch the original game branch (PR #82) off `main`. Use a separate worktree so the root checkout's
+unrelated uncommitted work stays put: a separate worktree on a new branch off `main`,
 then `npm ci` there. Commit locally after every phase; **push once, in Phase 7** (one PR for 1–6 + CR1 fixes). Phase
 C1's content commits go to the private writer repo.
 
@@ -270,8 +270,10 @@ Verify: unit tests for clock/public builder (property test: for every fixture pu
 `[t0−5s, endsAt+5s]`, the public payload never contains a letter whose position isn't due), route tests with mocked
 `supabaseAdmin` (pattern: existing `tests/api.*` files), plus lint and typecheck.
 
+Since 2026-12-21 the live function bodies are in `supabase/migrations/20261221200551_snatchphrase_rename.sql`.
+
 **As built (Phase 2):** the lifecycle runs in SQL, not TypeScript: `snatchphrase_drive(venue, user, shuffle)` (migration
-`20261207150621_snatchphrase_engine.sql`) does one step per call on the database's clock under a per-venue advisory lock,
+`20261207150621_…_engine.sql`) does one step per call on the database's clock under a per-venue advisory lock,
 picks the bank puzzle (`snatchphrase_pick_bank`: 30-day no-repeat, else least recently shown), writes the puzzle and its
 secrets in one transaction, bumps `broadcast_step`, and returns a snapshot plus the events this call won and overdue
 credits. `snatchphrase_peek` is the read-only snapshot. So `pickBankPuzzle`/`createPuzzle` live in SQL; TypeScript only
@@ -457,7 +459,7 @@ check found one bug, fixed: sideways with the keyboard up, the board was hidden 
 `/code-review high` over the branch diff. Findings become remedial phases CR1.1, CR1.2, … in this plan (CLAUDE.md
 §Code review findings), each awaiting Andrew's OK, except a live security hole (none possible pre-launch).
 
-**Done 2026-12-07** (Opus 5.5 / high) over `origin/main...feat/snatchphrase` at `6846e568` (123 files). Every finding
+**Done 2026-12-07** (Opus 5.5 / high) over `origin/main...the original game branch` at `6846e568` (123 files). Every finding
 below was checked against the code by hand. All were introduced on this branch. **Nothing is live** (switch off,
 migrations unapplied), so none is a live hole. Handoff: `docs/snatchphrase-plan_PHASE_CR1_HANDOFF.md`.
 **CR1.1 and CR1.2 done 2026-12-07** (handoffs `docs/snatchphrase-plan_PHASE_CR1.1_HANDOFF.md`, `…CR1.2…`).
@@ -467,7 +469,7 @@ migrations unapplied), so none is a live hole. Handoff: `docs/snatchphrase-plan_
 
 | # | Finding | file:line | Introduced / pre-existing / nit | Severity | Failure scenario | Fix | Phase |
 |---|---|---|---|---|---|---|---|
-| F1 | A guess at or after `ends_at` marks the puzzle `unsolved`, so the driver never sends `puzzle_ended` (it requires `status = 'open'`) | `supabase/migrations/20261207144209_snatchphrase.sql:296-298`; `…150621_snatchphrase_engine.sql:312` | Introduced | Medium | Someone guesses half a second after the last letter's moment, before any kick. The guess returns `closed` and marks the row unsolved. The next drive skips `puzzle_ended`, so nothing is broadcast; the TV waits for its 10 s poll and can miss most or all of the 8 s "No one got it" card. Phones catch up only through kicks. | In `snatchphrase_submit_guess`, return `closed` **without** the `update … set status = 'unsolved'`. The driver already marks it unsolved when the card ends (engine line 318), which is what the plan's "As built (Phase 2)" says. | CR1.1 |
+| F1 | A guess at or after `ends_at` marks the puzzle `unsolved`, so the driver never sends `puzzle_ended` (it requires `status = 'open'`) | `supabase/migrations/20261207144209_….sql:296-298`; `…150621_snatchphrase_engine.sql:312` | Introduced | Medium | Someone guesses half a second after the last letter's moment, before any kick. The guess returns `closed` and marks the row unsolved. The next drive skips `puzzle_ended`, so nothing is broadcast; the TV waits for its 10 s poll and can miss most or all of the 8 s "No one got it" card. Phones catch up only through kicks. | In `snatchphrase_submit_guess`, return `closed` **without** the `update … set status = 'unsolved'`. The driver already marks it unsolved when the card ends (engine line 318), which is what the plan's "As built (Phase 2)" says. | CR1.1 |
 | F2 | Snatchphrase points count on the all-time board only, not on today / week / month / year | `lib/leaderboard.ts:157-385` (`getSourceLeaderboardForVenue`) | Introduced | Medium | A player wins 3 puzzles tonight for 60 points. Their all-time rank rises, but "Today" and "This week" show no Snatchphrase points and may leave them off. The plan says points count toward the venue leaderboard. Prize progress is separate and unaffected. | Add a Snatchphrase source, "all" only like Crowd Sourced, read only while the switch is on: `snatchphrase_puzzles` `winner_user_id, points_awarded` for the venue, `status = 'solved'`, credited, time-filtered on `solved_at`. Partial index in CR1.1. | CR1.1 (index), CR1.2 |
 | F3 | Any signed-in player can drive any venue's room, not just their own | `lib/snatchphraseRoute.ts:47-51`; `…150621_snatchphrase_engine.sql:253-262` (`snatchphrase_drive`) | Introduced | Medium-high | With `VENUE_PRESENCE_ENFORCEMENT` off (the code default), a player of venue A calls `GET /api/snatchphrase/state?venueId=B` every 20 s. Venue B's room runs matches no one there plays; B's TV gets the go-live takeover, holds the screen ahead of the 60→15-minute Live Trivia pre-game, and never sleeps (against D1). The variable is set on Vercel for all three environments; its value was not read, so whether this is reachable in production is unknown. The fix is cheap either way. | In `snatchphrase_drive`, before the advisory lock: if `p_user_id` is null or `users.venue_id` is not `p_venue_id`, return the read-only snapshot without driving (the same check the solve RPC makes). No extra round trip. | CR1.1 |
 | F4 | The puzzle sync can stop halfway: it upserts in 200-row chunks with no transaction, and the planner never checks answers against the partial unique index `snatchphrase_bank_active_answer_key` | `scripts/sync-snatchphrase-puzzles.cjs:94-98`; `lib/snatchphrasePuzzleRules.ts:187-221` | Nit | Low | The bank has active `old-x` (HAPPYHOUR), no longer in the file; the file adds active `happy-hour` with the same answer. Validation passes, chunk 1 commits, chunk 2 fails on the unique index; the bank is half-synced. Swapping answers between two slugs in one file fails the same way. | In `planSnatchphraseSync`, refuse (before any write) when a file row's active answer equals the active answer of a **different** slug in the bank. Message: retire the old slug in one sync, add the new one in the next. | CR1.4 |
@@ -477,7 +479,7 @@ migrations unapplied), so none is a live hole. Handoff: `docs/snatchphrase-plan_
 
 ### CR1 remedial phase details
 
-All on branch `feat/snatchphrase`, worktree `.claude/worktrees/snatchphrase`. Commit locally after each; **don't push**
+All on branch the original game branch (PR #82), worktree `.claude/worktrees/snatchphrase`. Commit locally after each; **don't push**
 (one PR in Phase 7). The two migrations are **not applied**, so CR1.1 edits them in place, as Phase 1 planned ("CR1
 fixes can fold into the same file"). Before editing, run `supabase migration list` from the worktree and confirm
 `20261207144209` and `20261207150621` are still local-only; if either shows as applied on production, stop and write a
@@ -499,20 +501,20 @@ the venue. Simulation unchanged (8 phones: 2.59 kicks per boundary, 2,820 reques
 1. **F1.** `scripts/test-snatchphrase-sql.cjs:270-271` currently pins the bug (`"and a late guess closes it"`). Change
    that test first so it **fails**: after a late guess returns `{ outcome: "closed" }`, the row's status is still
    `open`, and the next `snatchphrase_drive` for that venue returns a `puzzle_ended` event for that puzzle. Run
-   `npm run test:snatchphrase-sql` and see it fail. Then in `20261207144209_snatchphrase.sql`, in
+   `npm run test:snatchphrase-sql` and see it fail. Then in `20261207144209_….sql`, in
    `snatchphrase_submit_guess`, delete the `update snatchphrase_puzzles set status = 'unsolved' …` line in the
    `v_now >= v_puzzle.ends_at` branch (keep the `return … 'closed'`). Fix the comment above the function if it
    mentions marking unsolved. Check the engine's other `status <> 'open'` / `status = 'open'` checks still make sense.
 2. **F3.** Add an SQL test: a user whose `users.venue_id` is `v2` calls `snatchphrase_drive('v1', user, shuffle)` → no
    `snatchphrase_matches` row is created for `v1`, and the reply is a snapshot like `snatchphrase_peek`'s. Also: a null
-   user drives nothing. See both fail. Then in `20261207150621_snatchphrase_engine.sql`, in `snatchphrase_drive`, after
+   user drives nothing. See both fail. Then in `20261207150621_…_engine.sql`, in `snatchphrase_drive`, after
    the venue/shuffle checks and **before** `pg_advisory_xact_lock`, add: if `p_user_id is null or not exists (select 1
    from users u where u.id = p_user_id and u.venue_id = p_venue_id)` then `return
    public.snatchphrase_snapshot_at(p_venue_id, p_user_id, now())` (check that `lib/snatchphrase.ts` `driveSnatchphrase`
    parses a reply with no `events` as zero events; `parseEvents(raw.events)`). Update `mayDrive`'s comment in
    `lib/snatchphraseRoute.ts` to say the database also checks the player's venue. Add a route test in
    `tests/api.snatchphrase.test.ts` if the mock makes it cheap; the SQL test is the one that matters.
-3. **F2 index.** In `20261207144209_snatchphrase.sql`, add
+3. **F2 index.** In `20261207144209_….sql`, add
    `create index snatchphrase_puzzles_venue_solved_idx on public.snatchphrase_puzzles (venue_id, solved_at) where
    status = 'solved';` (an index needs no grant).
 4. Run `npm run test:snatchphrase-sql`, `npm run test`, lint, typecheck. Run `npm run snatchphrase:simulate` once and
@@ -611,6 +613,7 @@ events per match.
 
 ## Standing rules (Snatchphrase)
 
+- Since 2026-12-21 the live function bodies are in `supabase/migrations/20261221200551_snatchphrase_rename.sql`.
 - Hidden letters, the phrase and `reveal_order` reach a client only via `lib/snatchphrasePublic.ts`, only once due by
   the server clock (phrase: only after the puzzle closes). Secrets live in `snatchphrase_puzzle_secrets` /
   `snatchphrase_bank`, service-role only. (`tests/snatchphrase-contract.test.ts`)

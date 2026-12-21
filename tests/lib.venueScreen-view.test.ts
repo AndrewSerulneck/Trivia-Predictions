@@ -306,6 +306,8 @@ describe("the view parameter", () => {
     [" PickEm ", "pickem"],
     [["leaderboard", "prizes"], "leaderboard"],
     ["category-blitz", "category-blitz"],
+    ["catchphrase", "snatchphrase"], // a TV's saved pick from before the 2026-12 rename (CR1.1; removed in Phase R)
+    [" CatchPhrase ", "snatchphrase"],
   ])("%j → %s", (raw, expected) => {
     expect(parseTvView(raw)).toBe(expected);
   });

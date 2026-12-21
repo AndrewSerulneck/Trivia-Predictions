@@ -17,10 +17,10 @@ Finish Phase 7 (`docs/snatchphrase-plan.md` §"Phase 7 — Ship"): steps 3 (devi
 (awaiting Andrew's OK), Phase 8 (~7 days after launch).
 
 ### 2. Starting state
-- Worktree `.claude/worktrees/snatchphrase`, branch `feat/snatchphrase`, **pushed**; PR open (see the PR list for
-  `feat/snatchphrase`). The commit carrying this note has `[preview]` in its message, so Vercel builds a preview.
-- **Database (production `pkmxupsayzshvpirkaav`):** `20261207144209_snatchphrase.sql` and
-  `20261207150621_snatchphrase_engine.sql` **applied 2026-12-07**. Additive only: five new `snatchphrase_*` tables, the
+- Worktree `.claude/worktrees/snatchphrase`, branch the original game branch (PR #82), **pushed**; PR open (see the PR list for
+  the original game branch (PR #82)). The commit carrying this note has `[preview]` in its message, so Vercel builds a preview.
+- **Database (production `pkmxupsayzshvpirkaav`):** `20261207144209_….sql` and
+  `20261207150621_…_engine.sql` **applied 2026-12-07**. Additive only: five new `snatchphrase_*` tables, the
   `snatchphrase_*` functions, and two rebuilt game-type checks (`game_sessions_type_valid`,
   `challenge_campaigns_game_types_valid`) that keep every value their latest applied versions allowed, plus
   `'snatchphrase'`. **Undo** (only if Andrew asks): drop the five tables and the functions, and rebuild the two checks
@@ -30,7 +30,7 @@ Finish Phase 7 (`docs/snatchphrase-plan.md` §"Phase 7 — Ship"): steps 3 (devi
   `42501 permission denied` on every table and on `snatchphrase_submit_guess` / `snatchphrase_credit_points`.
 - **Puzzles:** `snatchphrase_bank` = **400 active**, synced from the writer repo's committed `snatchphrase/puzzles.json`
   (writer commit `4613ac3`) with `scripts/sync-snatchphrase-puzzles.cjs` (dry run first: added 400, changed 0).
-- **Vercel:** `NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true` for **Preview, branch `feat/snatchphrase` only**. Production is
+- **Vercel:** `NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true` for **Preview, branch the original game branch (PR #82) only**. Production is
   **not** set (the game is off and the API returns 404 there).
 
 ### 3. Decisions already made
@@ -79,6 +79,6 @@ Finish Phase 7 (`docs/snatchphrase-plan.md` §"Phase 7 — Ship"): steps 3 (devi
 
 Also waiting: OK for CR1.4; review of the new 3–5 word puzzles (writer repo `snatchphrase/REVIEW.md`), then a second sync.
 
-This note and the plan status are committed locally on `feat/snatchphrase` after the merge, **not pushed**: carry them
+This note and the plan status are committed locally on the original game branch (PR #82) after the merge, **not pushed**: carry them
 in the next Snatchphrase PR. The main checkout holds an old untracked `docs/snatchphrase-plan.md` ("Nothing built"); the
 merged one on `origin/main` is the real plan.

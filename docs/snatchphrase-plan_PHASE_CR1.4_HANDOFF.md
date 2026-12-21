@@ -16,7 +16,7 @@ play check was skipped and nobody has played yet, so the usage numbers move to P
 **Verified:** `npx tsc --noEmit` OK; eslint on touched files OK; `npx vitest run snatchphrase venue-screen venueScreen`
 43 files / 470 tests passed. Full suite left to CI.
 
-**Branch:** `feat/snatchphrase`, pushed with the Phase 7 post-merge docs in one PR.
+**Branch:** the original game branch (PR #82), pushed with the Phase 7 post-merge docs in one PR.
 
 **Next:** Phase 8 (Haiku 5.5 / low, ~2026-12-14): usage + Realtime compare, plus Phase 7's waived first-evening usage.
 Waiting on Andrew separately: review of the new 3–5 word puzzles (writer repo `snatchphrase/REVIEW.md`), then a second

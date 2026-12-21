@@ -34,6 +34,9 @@ const LINE_ALLOWED: { file: string; line: RegExp }[] = [
   // D6: the old flag name, until C1.
   { file: "lib/snatchphraseShared.ts", line: /NEXT_PUBLIC_CATCHPHRASE_ENABLED|old name|before the 2026-12 rename/ },
   { file: "tests/lib.snatchphrase-shared.test.ts", line: /NEXT_PUBLIC_CATCHPHRASE_ENABLED|20261207144209_catchphrase/ },
+  // CR1.1: a TV's saved pick from before the rename, until Phase R.
+  { file: "lib/tvView.ts", line: /catchphrase|before the 2026-12 rename/i },
+  { file: "tests/lib.venueScreen-view.test.ts", line: /catchphrase/i },
   // The game's plan records the rename and the trademark reason (docs/snatchphrase-rename-plan.md). Split literal: this is
   // an allowance, not a read, so build-skip-contract must not see it as a doc the tests read.
   { file: `docs/${"snatchphrase-plan.md"}`, line: /Renamed from Catchphrase|renamed from Catchphrase|"Catch Phrase" is a Hasbro/ },

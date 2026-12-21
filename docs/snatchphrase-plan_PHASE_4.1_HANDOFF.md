@@ -28,7 +28,7 @@ here); venue tile and Prizes (Phase 5).
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`, on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
+  the original game branch (PR #82), on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
   Phase 3 `7803188d`, Phase 4.1 (this commit, "Snatchphrase Phase 4.1: …"). **Not pushed**, no PR (push once, in Phase 7).
 - Database: nothing applied or written. No env var added.
 - The root checkout has other people's uncommitted edits. Don't touch it.

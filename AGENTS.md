@@ -50,7 +50,7 @@ Full phase-complexity guidance: `CLAUDE.md` §Model and effort per phase.
 
 ## Snatchphrase — in progress
 
-Plan: `docs/snatchphrase-plan.md` (branch `feat/snatchphrase`). Standing rule: hidden letters leave the server only via
+Plan: `docs/snatchphrase-plan.md`. Standing rule: hidden letters leave the server only via
 `lib/snatchphrasePublic.ts`; solves only via `snatchphrase_submit_guess`; points only via `snatchphrase_credit_points`;
 real puzzles live only in the private writer repo (this repo is public). Full rules: the plan's §Standing rules.
 

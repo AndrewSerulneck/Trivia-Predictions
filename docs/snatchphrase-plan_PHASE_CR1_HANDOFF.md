@@ -33,10 +33,10 @@ including the test that must fail first, are in `docs/snatchphrase-plan.md` §"C
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`. Reviewed at `6846e568` (Phase 6) over `origin/main` `cf781eea`. This review adds one docs-only
+  the original game branch (PR #82). Reviewed at `6846e568` (Phase 6) over `origin/main` `cf781eea`. This review adds one docs-only
   commit (plan + this note). **Not pushed**, no PR (push once, in Phase 7).
-- Database: nothing applied or written. Migrations `20261207144209_snatchphrase.sql` and
-  `20261207150621_snatchphrase_engine.sql` are still local-only, so CR1.1 edits them in place (Phase 1 planned this).
+- Database: nothing applied or written. Migrations `20261207144209_….sql` and
+  `20261207150621_…_engine.sql` are still local-only, so CR1.1 edits them in place (Phase 1 planned this).
   Re-check with `supabase migration list` first.
 - The root checkout has other people's uncommitted edits. Don't touch it.
 

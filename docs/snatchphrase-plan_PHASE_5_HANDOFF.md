@@ -30,7 +30,7 @@ real phone. Per your "default answers": the name stays Snatchphrase, and your "e
 ### 2. Starting state
 
 - Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
-  `feat/snatchphrase`, on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
+  the original game branch (PR #82), on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1 `b05a9c92`,
   Phase 3 `7803188d`, 4.1 `25f537d5`, 4.2 `275e1498`, Phase 5 (the commit "Snatchphrase Phase 5: …"). **Not pushed**,
   no PR (push once, in Phase 7).
 - Database: nothing applied or written. No env var added. No migration in this phase.
