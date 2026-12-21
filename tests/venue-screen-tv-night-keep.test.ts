@@ -161,6 +161,14 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     expect(keeps()).toEqual([false]);
   });
 
+  it("a TV switched on with a night on its first paint (CR1.4) asks to keep it and remembers it, with no marker yet", async () => {
+    reply = (url) => (url.searchParams.get("keep") === "night" ? night : liveTrivia);
+    await mount(night);
+    await advance(getVenueScreenPollIntervalMs(night));
+    expect(keeps()).toEqual([true]);
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? "null")).toEqual({ nightId: "debug-night", atMs: expect.any(Number) });
+  });
+
   it("a menu pick while keeping a night asks to keep it, never shows the preload made without it", async () => {
     mark();
     reply = (url) => (url.searchParams.get("keep") === "night" ? night : liveTrivia);

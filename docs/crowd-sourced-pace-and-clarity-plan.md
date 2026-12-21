@@ -1,8 +1,8 @@
 # Crowd Sourced — pace, big clock, switched-off questions, and "Steal"
 
 **Status (2026-12-21): Phases 1, 2, 2b, 3, 4, 5a, 5b, 6, 7a, 7b, 8 and CR1 done locally; Phase 4's browser check done.
-CR1.1, CR1.2 and CR1.3 done. Next: Ship.**
-[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.3_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
+CR1.1, CR1.2, CR1.3 and CR1.4 done. Next: Ship.**
+[Handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.4_HANDOFF.md). Migrations `20261220223430`, `20261220224803` and
 `20261221031020` are applied to production. Committed on `feat/crowd-sourced-pace-clarity`, not pushed.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** (§ "Standing rules") and §4
@@ -89,12 +89,13 @@ Numbered in the owner plan's series; Phase 1 copies these rows into its decision
 | CR1.1 | Team names: only letters the word lists can read (finding 1) | Sonnet 5.5 / medium | Two small pure functions and their tests, fully specified |
 | CR1.2 | Switched-off questions stay published (finding 2) | Sonnet 5.5 / medium | One script filter and its test; no data change |
 | CR1.3 | The TV remembers a game night on screen (finding 3) | Opus 5.5 / high | The TV state loop every screen shares, and D140's precedence |
+| CR1.4 | A TV switched on late checks once for a game night (CR1.3 step 5) | Opus 5.5 / high | Same session as CR1.3, same read gate; one line, but on the TV page every screen loads |
 | Ship | One PR, CI, merge; rehearsal game on a phone and a TV | Sonnet 5.5 / medium | Mechanical, with one real-device check |
 
 Order: 1 → 2 → 2b; 3 (done) → 4; 5a can run any time after 1 (wait for Andrew) → 5b; 6 can run any time after 1.
 Team names: cherry-pick Phase 6 first (7a redefines the same `crowd_sourced_lobbies`) → 7a → 7b → 8. 5b's TV lines read
 team names through 7a's one helper, so do 7a before the rest of 5b, or have 5b use `teamName` and let 7b switch it.
-CR1 reviews everything through Phase 8; its fixes CR1.1–CR1.3 come before Ship.
+CR1 reviews everything through Phase 8; its fixes CR1.1–CR1.4 come before Ship.
 All on one branch, one PR at
 Ship (CLAUDE.md "Batch pushes"). Phase 1's migration is applied to production in Phase 1 (CLAUDE.md "Database changes");
 it works with the live code because function signatures don't change.
@@ -420,7 +421,7 @@ script's own rule: Andrew's call).
 **Done 2026-12-21** (Opus 5.5 / high, [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.3_HANDOFF.md); Andrew:
 "Execute CR1.3"). As below, with one change to step 3: while the TV keeps a night, a menu pick doesn't use the preload
 (made without `keep=night`) but asks at once with it, so a pick never flashes Live Trivia for a poll. A debug fixture
-(`?mode=`) never reads or writes the marker. Step 5's gap (a TV first switched on after Live Trivia starts) is still open.
+(`?mode=`) never reads or writes the marker. Step 5's gap (a TV first switched on after Live Trivia starts) is closed by CR1.4.
 
 1. **Failing test first**, in a new `tests/lib.tvNightKeep.test.ts`, against a new pure helper `lib/tvNightKeep.ts` with
    storage passed in (a `Map`-backed fake): `remember(venueId, nightId, nowMs)` then `shouldKeep(venueId, nowMs)` is true;
@@ -441,6 +442,19 @@ script's own rule: Andrew's call).
 6. A component test in `tests/` for the reload case (render with an empty memory and a stored marker; the first request
    URL has `keep=night`). Tests, lint, typecheck. Browser check from a scratchpad clone with mocked routes (reload during a
    night under Live Trivia keeps the night). Commit. Handoff.
+
+#### CR1.4 — A TV switched on late checks once for a game night (CR1.3 step 5)
+
+**Model / effort:** Opus 5.5 / high (done in the CR1.3 session; one line, but on the page every TV loads).
+
+**Done 2026-12-21** (Andrew, 2026-12-21: "Yes, add the check-once-on-load fix before Ship", choosing it over reading
+on every Live Trivia poll). `app/venue/[venueId]/screen/page.tsx` asks `getVenueScreenState(venueId, undefined,
+DEFAULT_TV_VIEW, true)` (time defaults to now): the server render reads Crowd Sourced once per page load, also under Live Trivia, so a TV
+switched on while a night runs late paints the night; its polls then send `keep=night` from the screen it shows and
+remember it (CR1.3). Cost: one indexed read per TV page load, and only under Live Trivia or its last 15 minutes (else the
+read happens anyway). Polls are unchanged. Tests: `tests/venue-screen-page-night-on-load.test.ts` (failed before the
+fix) and a new case in `tests/venue-screen-tv-night-keep.test.ts` (a first paint with a night and no marker asks with
+`keep=night` and writes the marker).
 
 ### Ship
 

@@ -47,8 +47,8 @@ built it. Say if you want it.
   - (C) When the night ends, one keep request comes back as Live Trivia, the marker is cleared, and later polls are plain.
 - **Unverified:** a real Fire TV stick (Silk and Vega WebViews keep `localStorage` across an app restart: assumed, and
   `lib/tvApp.ts` already relies on it for the venue id).
-- **Open (plan step 5), for Andrew:** a TV first switched on after Live Trivia starts, while a night runs late. It needs
-  the server to read "a night in play here" on every Live Trivia poll from every TV. Ask before building.
+- **Plan step 5 (a TV first switched on after Live Trivia starts):** closed by CR1.4, a single check on page load
+  ([CR1.4 handoff](crowd-sourced-pace-and-clarity-plan_PHASE_CR1.4_HANDOFF.md)).
 - **State:** committed on `feat/crowd-sourced-pace-clarity`, not pushed. No migration, data, env or native change.
   `data/crowd-sourced/boards.json` stays untracked.
 - **Next: Ship** (Sonnet 5.5 / medium): plan § Ship. Push once, open one PR, run `gh pr checks <n> --watch`, merge when
