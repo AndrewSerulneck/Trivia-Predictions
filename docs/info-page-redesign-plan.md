@@ -1,7 +1,7 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-Next: Phase 6 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_4_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–4 and 6 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+Next: Phase 7 (Phase 5 waits for the Snatchphrase rename on `main`). Handoff: `docs/info-page-redesign-plan_PHASE_6_HANDOFF.md`.
 Nothing waiting on Andrew.
 
 ## Summary for Andrew
@@ -41,6 +41,7 @@ phone-side JavaScript.
 | D13 | **Three typos fixed** on the page and in the wording lock: "designate", "winners", "the day's matchups". Nothing else changes (D1). | Andrew, 2026-12-21 |
 | D14 | **Prizes picture: the partner creating a prize** (`prizes-setup.webp`), O4's default. | Andrew ("your defaults are fine"), 2026-12-21 |
 | D15 | **Games catalog details (Phase 4):** the section's heading is the existing word "Games" (eyebrow style); the switch is the big element, so no new heading. Prev/next stay inside the open list and wrap around, and show the neighbor's name. The picture switcher's dots are named by each picture's existing alt text. The only new words are screen-reader-only: "Close" on the detail's close button. | Plan (follows D1, D4); Andrew OK'd defaults 2026-12-21 |
+| D16 | **Phase 6 details:** the FAQ has no visible heading (a heading would be new wording); its section is named "Questions" for screen readers only. The footer Games list is built from the catalog (`footerGames()`), so Crowd Sourced shows only while live and Snatchphrase joins with Phase 5. The Prizes picture is cropped to its top in the 4:5 frame; `prizes-player.webp` is deleted. For players and Contact are unchanged. | Plan (follows D1, D14) |
 
 ## The new page, top to bottom
 

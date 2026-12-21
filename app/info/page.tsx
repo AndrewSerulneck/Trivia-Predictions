@@ -3,7 +3,7 @@
 // (tests/info-wording-contract.test.ts); the words and data live in components/info/infoContent.ts.
 
 import Image from "next/image";
-import Link from "next/link";
+import { Beer, CalendarClock, ChevronDown, MapPin, Megaphone, Smartphone, Trophy, type LucideIcon } from "lucide-react";
 import { ContactForm } from "@/components/info/ContactForm";
 import { GameCatalog } from "@/components/info/GameCatalog";
 import { HeroVideo } from "@/components/info/HeroVideo";
@@ -13,13 +13,15 @@ import { GradientText, SectionHeading } from "@/components/info/SectionHeading";
 import {
   FAQ,
   FEATURES,
-  FOOTER_GAMES,
   FOOTER_PLATFORM,
   HOW_IT_WORKS,
+  PARTNER_TOOLS_COPY,
   PRICING_POINTS,
   SIGNUP_HREF,
   SPORTS_SHOWCASES,
   barGames,
+  footerGames,
+  type FeatureIcon,
 } from "@/components/info/infoContent";
 import { AppStoreDownloadSection } from "@/components/native/AppStorePromotion";
 import { LEGAL_LINKS } from "@/lib/legalInfo";
@@ -31,6 +33,19 @@ const PRIMARY_BUTTON =
 const OUTLINE_BUTTON =
   "inline-flex w-full items-center justify-center rounded-full border border-white/30 px-8 py-4 text-lg font-black text-white transition-colors hover:border-white/60 hover:bg-white/10 sm:w-auto";
 const CARD = "rounded-2xl border border-white/[0.08] bg-white/[0.03]";
+const FEATURE_ICONS: Record<FeatureIcon, LucideIcon> = {
+  "map-pin": MapPin,
+  trophy: Trophy,
+  beer: Beer,
+  smartphone: Smartphone,
+  "calendar-clock": CalendarClock,
+  megaphone: Megaphone,
+};
+// One picture per partner tool, in the same 4:5 frame. The Prizes shot is a phone screen, so its top is shown.
+const TOOL_PICTURES = [
+  { src: "/info/prizes-setup.webp", alt: "A partner creating a prize", width: 750, height: 1484, crop: true },
+  { src: "/info/share-to-social.webp", alt: "A Live Trivia night as a ready-to-post picture", width: 1080, height: 1350, crop: false },
+] as const;
 const SECTION = "scroll-mt-16 px-5 py-20 sm:py-24";
 
 export default function InfoPage() {
@@ -173,9 +188,39 @@ export default function InfoPage() {
           </div>
         </section>
 
-        {/* 7 ── PARTNER TOOLS (#tools): Phase 6 renders PARTNER_TOOLS_COPY here. */}
+        {/* 7 ── PARTNER TOOLS (D12) */}
+        <section id="tools" className={SECTION}>
+          <div className="mx-auto max-w-6xl">
+            <Reveal>
+              <SectionHeading eyebrow={PARTNER_TOOLS_COPY.eyebrow} title={PARTNER_TOOLS_COPY.heading} />
+            </Reveal>
+            <ul className="grid gap-5 md:grid-cols-2">
+              {PARTNER_TOOLS_COPY.tools.map((tool, i) => {
+                const picture = TOOL_PICTURES[i];
+                return (
+                  <li key={tool.name} className="h-full">
+                    <Reveal className={`${CARD} flex h-full flex-col overflow-hidden`}>
+                      <Image
+                        src={picture.src}
+                        alt={picture.alt}
+                        width={picture.width}
+                        height={picture.height}
+                        sizes="(min-width: 768px) 560px, 100vw"
+                        className={`aspect-[4/5] w-full ${picture.crop ? "object-cover object-top" : "object-cover"}`}
+                      />
+                      <div className="p-7">
+                        <h3 className="mb-2 text-xl font-black text-white">{tool.name}</h3>
+                        <p className="text-base leading-relaxed text-slate-400">{tool.description}</p>
+                      </div>
+                    </Reveal>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
 
-        {/* 8 ── WHY BARS LOVE IT. Phase 6 swaps the emoji for line icons. */}
+        {/* 8 ── WHY BARS LOVE IT */}
         <section id="features" className={`${SECTION} bg-slate-900/40`}>
           <div className="mx-auto max-w-6xl">
             <Reveal>
@@ -189,15 +234,18 @@ export default function InfoPage() {
               />
             </Reveal>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((f) => (
+              {FEATURES.map((f) => {
+                const Icon = FEATURE_ICONS[f.icon];
+                return (
                 <Reveal key={f.title} className={`${CARD} flex h-full flex-col gap-3 p-7`}>
-                  <span aria-hidden className="text-3xl">
-                    {f.icon}
+                  <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-cyan-400">
+                    <Icon className="h-6 w-6" strokeWidth={2} />
                   </span>
                   <h3 className="text-xl font-black text-white">{f.title}</h3>
                   <p className="text-base leading-relaxed text-slate-400">{f.body}</p>
                 </Reveal>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -244,14 +292,17 @@ export default function InfoPage() {
           </div>
         </section>
 
-        {/* 10 ── FAQ. Phase 6 makes this an accordion (first one open). */}
-        <section id="faq" className={`${SECTION} bg-slate-900/40`}>
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-2">
-            {FAQ.map((item) => (
-              <Reveal key={item.question} className={`${CARD} h-full p-7`}>
-                <h3 className="mb-3 text-2xl font-black text-white">{item.question}</h3>
-                <p className="text-lg leading-relaxed text-slate-400">{item.answer}</p>
-              </Reveal>
+        {/* 10 ── FAQ: an accordion, the first question open. No heading: that would be new wording. */}
+        <section id="faq" aria-label="Questions" className={`${SECTION} bg-slate-900/40`}>
+          <div className="mx-auto flex max-w-3xl flex-col gap-3">
+            {FAQ.map((item, i) => (
+              <details key={item.question} open={i === 0} className={`${CARD} group`}>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 p-5 text-lg font-black text-white marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 sm:p-6 sm:text-xl [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <ChevronDown aria-hidden className="h-5 w-5 flex-shrink-0 text-cyan-400 motion-safe:transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="px-5 pb-6 text-base leading-relaxed text-slate-400 sm:px-6 sm:text-lg">{item.answer}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -311,7 +362,7 @@ export default function InfoPage() {
                 </a>
               </div>
             </div>
-            <FooterList title="Games" links={FOOTER_GAMES} />
+            <FooterList title="Games" links={footerGames()} />
             <FooterList title="Platform" links={FOOTER_PLATFORM} />
             <div>
               <h2 className="mb-4 text-caption font-black uppercase tracking-widest text-slate-400">Contact</h2>

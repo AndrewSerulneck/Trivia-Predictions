@@ -214,13 +214,15 @@ export const SPORTS_SHOWCASES: readonly GameShowcase[] = [
   },
 ];
 
-export const FEATURES = [
-  { icon: "📍", title: "Geofenced to your address", body: "Games only work in your bar! Players compete with the people around them." },
-  { icon: "🎯", title: "Use prizes to boost sales", body: "Offer up discounts to guests who score the most trivia points or make the best sports bracket to encourage repeat visits." },
-  { icon: "🍺", title: "Longer stays, higher tabs", body: "Games keep guests engaged longer, encouraging additional food and beverage purchases with every round." },
-  { icon: "📱", title: "No hardware required", body: "Players use their own phones. No devices to buy or downloads required." },
-  { icon: "📅", title: "Schedule around your business", body: "Schedule group games (like pub trivia) whenever you need a boost. Target slow periods and turn them into your busiest nights." },
-  { icon: "💰", title: "Advertise with us!", body: "Subscribe and broadcast your ads to our growing network of partner venues." },
+export type FeatureIcon = "map-pin" | "trophy" | "beer" | "smartphone" | "calendar-clock" | "megaphone";
+
+export const FEATURES: readonly { icon: FeatureIcon; title: string; body: string }[] = [
+  { icon: "map-pin", title: "Geofenced to your address", body: "Games only work in your bar! Players compete with the people around them." },
+  { icon: "trophy", title: "Use prizes to boost sales", body: "Offer up discounts to guests who score the most trivia points or make the best sports bracket to encourage repeat visits." },
+  { icon: "beer", title: "Longer stays, higher tabs", body: "Games keep guests engaged longer, encouraging additional food and beverage purchases with every round." },
+  { icon: "smartphone", title: "No hardware required", body: "Players use their own phones. No devices to buy or downloads required." },
+  { icon: "calendar-clock", title: "Schedule around your business", body: "Schedule group games (like pub trivia) whenever you need a boost. Target slow periods and turn them into your busiest nights." },
+  { icon: "megaphone", title: "Advertise with us!", body: "Subscribe and broadcast your ads to our growing network of partner venues." },
 ];
 
 export const HOW_IT_WORKS = [
@@ -239,15 +241,9 @@ export const PRICING_POINTS = [
   "Custom promotions and sponsor opportunities available",
 ] as const;
 
-/** Footer Games list. Snatchphrase and Crowd Sourced join it in Phases 5–6. */
-export const FOOTER_GAMES = [
-  ["Live Trivia", "#live-trivia"],
-  ["Speed Trivia", "#speed-trivia"],
-  ["Category Blitz", "#category-blitz"],
-  ["Prop Bingo", "#prop-bingo"],
-  ["Pick'Em", "#pick-em"],
-  ["Fantasy Sports", "#fantasy-sports"],
-] as const;
+/** Footer Games list: the catalog's own games, so it follows the same switches. Snatchphrase joins it in Phase 5. */
+export const footerGames = (): (readonly [string, string])[] =>
+  [...barGames(), ...SPORTS_SHOWCASES].map((game) => [game.name, `#${gameSlug(game.name)}`] as const);
 
 export const FOOTER_PLATFORM = [
   ["Features", "#features"],
@@ -256,7 +252,7 @@ export const FOOTER_PLATFORM = [
   ["Player Game", "/"],
 ] as const;
 
-/** Today's four Overview questions; Phase 6 turns them into the FAQ accordion. */
+/** Today's four Overview questions; the FAQ accordion shows them. */
 export const FAQ = [
   {
     question: "Why should I sign up?",
