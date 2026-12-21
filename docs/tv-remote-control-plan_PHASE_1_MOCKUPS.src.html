@@ -276,11 +276,11 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
 </section>
 
 <section id="s6">
-  <h2>6 · Category Blitz or Catchphrase starts</h2>
+  <h2>6 · Category Blitz or Snatchphrase starts</h2>
   <p class="lede">A pop-up only; the TV never switches by itself. Same drop-in as the reminder, 20 seconds, no chip. TVs on Auto switch as they do today.</p>
   <div class="row two">
     <figure><div class="frame" data-screen="onBlitz"></div><figcaption><b>6A · Category Blitz</b></figcaption></figure>
-    <figure><div class="frame" data-screen="onCatch"></div><figcaption><b>6B · Catchphrase</b></figcaption></figure>
+    <figure><div class="frame" data-screen="onCatch"></div><figcaption><b>6B · Snatchphrase</b></figcaption></figure>
   </div>
   <div class="decide" data-sec="6" data-name="Game-on pop-up"></div>
 </section>
@@ -290,7 +290,7 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font-size: 14px; }
   <p class="lede">Two ways. <b>I recommend the waiting screen:</b> the partner sees their choice took, and the room learns how to start a round. With Auto fallback the menu looks like it did nothing. Live Trivia, Pick 'Em, Leaderboard and Prizes still fall back to Auto when they have nothing to show.</p>
   <div class="row three">
     <figure><div class="frame" data-screen="waitBlitz"></div><figcaption><b>7A · Waiting screen</b><span>recommended</span></figcaption></figure>
-    <figure><div class="frame" data-screen="waitCatch"></div><figcaption><b>7B · Waiting screen</b><span>Catchphrase</span></figcaption></figure>
+    <figure><div class="frame" data-screen="waitCatch"></div><figcaption><b>7B · Waiting screen</b><span>Snatchphrase</span></figcaption></figure>
     <figure><div class="frame" data-screen="fallback"></div><figcaption><b>7C · Auto fallback</b><span>the other way</span></figcaption></figure>
   </div>
   <div class="decide" data-sec="7" data-name="Waiting screens"></div>
@@ -385,7 +385,7 @@ var ICONS = {
   "Leaderboard": '<path d="M3 20V13h6v7"/><path d="M9 20V5h6v15"/><path d="M15 20v-9h6v9"/><path d="M2 20h20"/>',
   "Prizes": '<path d="M4 10h16v10H4z"/><path d="M3 7h18v3H3z"/><path d="M12 7v13"/><path d="M12 7C9 7 7 6 7 4.500S10 3 12 7c2-4 5-4 5-2.500S15 7 12 7"/>',
   "Category Blitz": '<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',
-  "Catchphrase": '<path d="M3 4h18v12h-8l-5 4v-4H3z"/><path d="M6.500 10h2.500"/><path d="M10.800 10h2.500"/><path d="M15 10h2.500"/>'
+  "Snatchphrase": '<path d="M3 4h18v12h-8l-5 4v-4H3z"/><path d="M6.500 10h2.500"/><path d="M10.800 10h2.500"/><path d="M15 10h2.500"/>'
 };
 function menu(current, focus) {
   var tiles = Object.keys(ICONS).map(function (n) {
@@ -451,9 +451,9 @@ var SCREENS = {
   swB: ["live", titleCard],
   swC: ["live", function () { return pregame("14:58"); }],
   onBlitz: ["pick", function () { return pickBoard(true) + popOn("blitz", "Category Blitz", ICONS["Category Blitz"]); }],
-  onCatch: ["pick", function () { return pickBoard(true) + popOn("catch", "Catchphrase", ICONS["Catchphrase"]); }],
+  onCatch: ["pick", function () { return pickBoard(true) + popOn("catch", "Snatchphrase", ICONS["Snatchphrase"]); }],
   waitBlitz: ["blitz", function () { return waiting("blitz", "blitz", "CATEGORY BLITZ", "cb", "Category Blitz", "Our twist on a classic word game."); }],
-  waitCatch: ["catch", function () { return waiting("catch", "catch", "CATCHPHRASE", "cp", "Catchphrase", "Fill in the phrase before anyone else."); }],
+  waitCatch: ["catch", function () { return waiting("catch", "catch", "SNATCHPHRASE", "cp", "Snatchphrase", "Fill in the phrase before anyone else."); }],
   fallback: ["idle", nextSlide]
 };
 

@@ -28,7 +28,7 @@ F7). Plan §6 "CR-B.2". Then CR-B.3 (Sonnet 5.5 / medium), CR-B.4 (Opus 5.5 / hi
   (`a8153212`), CR-B (`7cde5ced`), CR-B.1 (this commit). **Nothing pushed.** Ship-B pushes the batch.
 - No migrations, no data changes, no env vars. Production was only read (two scratch scripts, below).
 - The working tree has many untracked `… 2.tsx` / `… 2.ts` / `… 2.md` files (macOS duplicate copies, not from this
-  work). They make 9 local contract tests fail (`catchphrase-contract`, `crowd-sourced-*-contract`,
+  work). They make 9 local contract tests fail (`snatchphrase-contract`, `crowd-sourced-*-contract`,
   `crowd-survey-contract`, `prize-sweep-ownership-contract`); CI doesn't see them. Don't commit them, don't delete them
   without Andrew.
 

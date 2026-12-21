@@ -3,7 +3,7 @@
 ## For Andrew
 
 The bar's TV can now show a Crowd Sourced **lobby** while people are joining, with its join code for the QR, but only when
-nothing else is being played there: a game in play (Crowd Sourced, Category Blitz, Catchphrase) always keeps the TV (D8).
+nothing else is being played there: a game in play (Crowd Sourced, Category Blitz, Snatchphrase) always keeps the TV (D8).
 Every move in a game on TV is also sent straight to that TV, so it no longer waits for its next check. While that link is up
 the TV checks only every 10 seconds (was every 2). That cuts its requests by about 5×.
 

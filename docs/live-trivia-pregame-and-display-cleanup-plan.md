@@ -268,15 +268,15 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
   (`isVenueDisplayPath`); a future Live Trivia display ad is its own feature, not the player ad runtime.
 - Display precedence is D8 and lives only in `selectVenueScreenState`. Since 2026-12-13
   (`docs/crowd-sourced-tv-display-plan.md` Phase 0, merging `docs/crowd-sourced-plan.md` Phase 15 D121,
-  `docs/catchphrase-plan.md` D9/D17 and `docs/fire-tv-app-plan.md` D44): Live Trivia > pre-game's last 15 min >
-  Crowd Sourced > Category Blitz > Catchphrase > pre-game 60→15 min > Squares > Bracket > idle. Since 2026-12-20
+  `docs/snatchphrase-plan.md` D9/D17 and `docs/fire-tv-app-plan.md` D44): Live Trivia > pre-game's last 15 min >
+  Crowd Sourced > Category Blitz > Snatchphrase > pre-game 60→15 min > Squares > Bracket > idle. Since 2026-12-20
   (`docs/crowd-sourced-plan.md` D140) a Crowd Sourced **game night in play** (`nightInPlay`) sits above Live Trivia, on
   Auto and picked screens: it keeps the TV from a game scheduled after it. It is read under Live Trivia only for a TV
   already showing it (the poll's `keep=night`, remembered across a reload by `lib/tvNightKeep.ts`), or once on the TV page's first
   render (pace plan CR1.4), so no other TV poll pays for that read. Squares and Bracket are
   switched off on every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until reserved phase R2b; Category Blitz is
-  on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44); Catchphrase and Crowd Sourced follow their
-  own switches (`lib/catchphraseShared.ts`, `lib/crowdSourced/flags.ts`), and Crowd Sourced shows only the public view
+  on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44); Snatchphrase and Crowd Sourced follow their
+  own switches (`lib/snatchphraseShared.ts`, `lib/crowdSourced/flags.ts`), and Crowd Sourced shows only the public view
   (`docs/crowd-sourced-plan.md` Standing rules).
 - The display never offers Category Blitz as "Next up"; it shows Category Blitz only while a session is in play.
 - The pre-game window is `LIVE_TRIVIA_PREGAME_LEAD_MS` (60 minutes since 2026-11-22, `docs/fire-tv-app-plan.md` D13); the
@@ -287,8 +287,8 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
 - Idle is the carousel (`docs/fire-tv-app-plan.md` D20, Phase 11): Next Live Trivia, Pick 'Em board, All-Time Leaderboard,
   Prizes, Get the app; 15 s each; slides with nothing to show skip themselves. The ticker (D15) shows only on the carousel,
   never on a Live Trivia or Category Blitz screen. The corner "Get the app" QR (D16, `TvAppDock`) shows on carousel slides
-  1–4, the pre-game (its step 1), the Live Trivia round break and final standings, and every Catchphrase screen
-  (`docs/catchphrase-plan.md` Phase 4.2); never on a Live Trivia question or reveal, a
+  1–4, the pre-game (its step 1), the Live Trivia round break and final standings, and every Snatchphrase screen
+  (`docs/snatchphrase-plan.md` Phase 4.2); never on a Live Trivia question or reveal, a
   Category Blitz round or the Connect screen. It never moves, is never covered, and the stage twinkles stay off every screen
   that carries it. Every display screen says "Hightop Challenge" in full, never "Hightop" alone. Rules in `lib/tvCarousel.ts`.
   A slide keeps its 15 s when the slide set changes (`nextCarouselSlide`); the corner QR waits for the "Get the app" slide to finish

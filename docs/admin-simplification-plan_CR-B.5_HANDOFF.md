@@ -4,7 +4,7 @@
 
 **Changed:** `lib/admin.ts` (`listDistinctTriviaCategories` adds `status = active` and a stable `id` order; comment on `listAllLiveTriviaCategories`); `tests/admin.trivia-deletion.test.ts` (new test; fails without the fix). Plan status updated.
 
-**Verified:** new test passes; lint clean; `tsc` clean outside generated `.next/types`. `npm run test`: 9 failures, all file-walking contract tests (catchphrase, crowd-sourced, prize-sweep) tripping on Finder "name 2.ext" copies still on disk. Not from this change. I unstaged 288 such copies from the git index (files untouched); delete them from disk to turn those tests green.
+**Verified:** new test passes; lint clean; `tsc` clean outside generated `.next/types`. `npm run test`: 9 failures, all file-walking contract tests (snatchphrase, crowd-sourced, prize-sweep) tripping on Finder "name 2.ext" copies still on disk. Not from this change. I unstaged 288 such copies from the git index (files untouched); delete them from disk to turn those tests green.
 
 **Branch:** `feat/live-trivia-supply`, unpushed; includes CR-B.1-CR-B.4 commits.
 

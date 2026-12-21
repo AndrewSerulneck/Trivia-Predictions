@@ -24,7 +24,7 @@ scope: Batches C–D.
   (`a8153212`), CR-B (`7cde5ced`), CR-B.1 (`6e1f71de`), CR-B.2 (`af0f1ca9`). **Nothing pushed**; Ship-B pushes the batch.
 - No migrations, no data changes, no env vars. Production was only read (one scratch script, below).
 - The working tree has many untracked `… 2.ts` / `… 2.tsx` / `… 2.md` files (macOS duplicate copies, not from this
-  work). They make 9 tests in 5 contract files fail (`catchphrase-contract`, `crowd-sourced-nights-contract`,
+  work). They make 9 tests in 5 contract files fail (`snatchphrase-contract`, `crowd-sourced-nights-contract`,
   `crowd-sourced-server-contract`, `crowd-survey-contract`, `prize-sweep-ownership-contract`), because those tests
   find two copies of a file. Don't commit or delete them; that's Andrew's call. CI on a clean checkout doesn't see them.
 

@@ -1,4 +1,4 @@
-# Catchphrase — Phase 3 handoff (phone game and keyboard)
+# Snatchphrase — Phase 3 handoff (phone game and keyboard)
 
 Written 2026-12-07 by Claude Sonnet 5.5 (high), the model the plan names for Phase 3.
 
@@ -6,14 +6,14 @@ Written 2026-12-07 by Claude Sonnet 5.5 (high), the model the plan names for Pha
 
 The phone game is built: tutorial cards, the tile board you type into with the phone's keyboard, the countdown to the
 next letter, "Out this round.", who got it, and the standings after 5 puzzles. **Nothing is live:** it's behind the
-Catchphrase switch (off), saved on this computer only, and the database changes are still unapplied (Phase 7). There's
-no Catchphrase button on Venue Home yet (Phase 5). No app store release is needed.
+Snatchphrase switch (off), saved on this computer only, and the database changes are still unapplied (Phase 7). There's
+no Snatchphrase button on Venue Home yet (Phase 5). No app store release is needed.
 
 It was tested in iPhone and Android-style browsers on this computer, **not on a real phone**. The real keyboard check is
 part of Phase 7.
 
 **Waiting on you (from C1, not this phase):** review the 400 puzzles in
-`~/Documents/hightop-question-writer/catchphrase/REVIEW.md`.
+`~/Documents/hightop-question-writer/snatchphrase/REVIEW.md`.
 
 ---
 
@@ -21,13 +21,13 @@ part of Phase 7.
 
 ### 1. Next phase, scope
 
-**Phase 4.1: TV mode, precedence, Realtime on the TV** (Opus 5.5 / medium). Plan: `docs/catchphrase-plan.md`
+**Phase 4.1: TV mode, precedence, Realtime on the TV** (Opus 5.5 / medium). Plan: `docs/snatchphrase-plan.md`
 §Phase 4.1. **Out of scope:** TV visuals (4.2), venue tile and ads (5), tests-only edge cases (6).
 
 ### 2. Starting state
 
-- Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/catchphrase`, branch
-  `feat/catchphrase`. Commits on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1
+- Worktree `/Users/andrewserulneck/Documents/Trivia-Predictions/.claude/worktrees/snatchphrase`, branch
+  `feat/snatchphrase`. Commits on top of `origin/main` `cf781eea`: Phase 1 `9cee9e56`, Phase 2 `40be7007`, C1
   `b05a9c92` (committed by a parallel session during Phase 3), Phase 3 (this one). **Not pushed**, no PR (push once, in
   Phase 7).
 - Database: **nothing applied or written** (see the Phase 1 handoff §2 for the `20261205130000` remote-only trap).
@@ -46,39 +46,39 @@ part of Phase 7.
 - Submit's label is "Submit" ("Solve" is a Wheel of Fortune phrasing, D11). Enter / Go submits.
 - Kicks: at `phaseEndsAtMs` plus 0–1.5 s, only if nothing changed the room first; two retries (1 s, 3 s), then the
   safety poll. A hidden page neither polls nor kicks.
-- Dark only. Colours are `GAME_THEME.catchphrase` in `lib/themeTokens.ts`.
+- Dark only. Colours are `GAME_THEME.snatchphrase` in `lib/themeTokens.ts`.
 - Tile theme in `gameTileThemes.tsx` is a **placeholder** for Phase 5.
 
 ### 4. Files
 
 | File | What |
 |---|---|
-| `app/catchphrase/page.tsx` | 404 when the switch is off. `?demo=1` (only under `npm run dev`) runs a made-up room. |
-| `components/catchphrase/Catchphrase.tsx` | Page wrapper: player from storage, `GameLandingExperience`, tutorial art. |
-| `components/catchphrase/CatchphraseGame.tsx` | The playing screen; takes a `CatchphraseTransport`. |
-| `components/catchphrase/{CatchphraseBoard,TileKeyboardInput,NextLetterRing,EliminatedBanner,SolvedCard,MatchStandings,TutorialArt}.tsx`, `useSecondsUntil.ts` | The parts. `tileSizeFor` picks one tile size from the longest word. |
-| `components/catchphrase/{DevCatchphrase.tsx,devTransport.ts}` | Development-only fake room (4 s reveals). |
-| `lib/catchphraseBoard.ts` | Pure typing rules: `applyReveal`, `typeText`, `eraseOne`, `setCursor`, `isComplete`, `toGuess`, `applyInput`, `diffInput`, `INPUT_SENTINEL`. |
-| `lib/catchphraseLive.ts` | Pure: `mergeCatchphraseState` (replies), `applyCatchphraseEvent` (broadcasts), `CATCHPHRASE_EVENTS`, timing constants. |
-| `lib/catchphraseRealtime.ts` | `useCatchphraseGame(transport)`: load, subscribe, clock offset, kicks, polls, submit. |
-| `lib/catchphraseTransport.ts` | The three requests and the channel subscription. Never throws. |
-| `lib/catchphraseHowToPlay.ts` | Tutorial cards, rules list, tagline. |
-| Shared registries | `lib/venueGameCards.ts` (key `catchphrase`, **not** in `VENUE_HOME_GAME_KEYS`), `GameIdentityPanel.tsx`, `venueHubShared.tsx`, `gameTileThemes.tsx`, `venueGameTransition.ts`, `lib/analytics.ts`, `GameLandingExperience.tsx`, `AppShell.tsx`, `AuthNavigationGuard.tsx`, `MobileAdhesionAd.tsx`, `tailwind.config.ts` (`catchphrase-flip`). |
-| Tests | `tests/lib.catchphrase-board.test.ts`, `tests/lib.catchphrase-live.test.ts`, `tests/components.catchphrase-game.test.ts`, `tests/catchphrase-phone-contract.test.ts`, `tests/catchphrase-phone-server.test.ts`, `tests/helpers/catchphrasePhone.ts`. |
+| `app/snatchphrase/page.tsx` | 404 when the switch is off. `?demo=1` (only under `npm run dev`) runs a made-up room. |
+| `components/snatchphrase/Snatchphrase.tsx` | Page wrapper: player from storage, `GameLandingExperience`, tutorial art. |
+| `components/snatchphrase/SnatchphraseGame.tsx` | The playing screen; takes a `SnatchphraseTransport`. |
+| `components/snatchphrase/{SnatchphraseBoard,TileKeyboardInput,NextLetterRing,EliminatedBanner,SolvedCard,MatchStandings,TutorialArt}.tsx`, `useSecondsUntil.ts` | The parts. `tileSizeFor` picks one tile size from the longest word. |
+| `components/snatchphrase/{DevSnatchphrase.tsx,devTransport.ts}` | Development-only fake room (4 s reveals). |
+| `lib/snatchphraseBoard.ts` | Pure typing rules: `applyReveal`, `typeText`, `eraseOne`, `setCursor`, `isComplete`, `toGuess`, `applyInput`, `diffInput`, `INPUT_SENTINEL`. |
+| `lib/snatchphraseLive.ts` | Pure: `mergeSnatchphraseState` (replies), `applySnatchphraseEvent` (broadcasts), `SNATCHPHRASE_EVENTS`, timing constants. |
+| `lib/snatchphraseRealtime.ts` | `useSnatchphraseGame(transport)`: load, subscribe, clock offset, kicks, polls, submit. |
+| `lib/snatchphraseTransport.ts` | The three requests and the channel subscription. Never throws. |
+| `lib/snatchphraseHowToPlay.ts` | Tutorial cards, rules list, tagline. |
+| Shared registries | `lib/venueGameCards.ts` (key `snatchphrase`, **not** in `VENUE_HOME_GAME_KEYS`), `GameIdentityPanel.tsx`, `venueHubShared.tsx`, `gameTileThemes.tsx`, `venueGameTransition.ts`, `lib/analytics.ts`, `GameLandingExperience.tsx`, `AppShell.tsx`, `AuthNavigationGuard.tsx`, `MobileAdhesionAd.tsx`, `tailwind.config.ts` (`snatchphrase-flip`). |
+| Tests | `tests/lib.snatchphrase-board.test.ts`, `tests/lib.snatchphrase-live.test.ts`, `tests/components.snatchphrase-game.test.ts`, `tests/snatchphrase-phone-contract.test.ts`, `tests/snatchphrase-phone-server.test.ts`, `tests/helpers/snatchphrasePhone.ts`. |
 
 ### 5. Facts and traps
 
-- **For 4.1:** reuse `applyCatchphraseEvent` / `mergeCatchphraseState` on the TV (`viewer` is null there). Do **not**
-  use `createCatchphraseTransport().load` or `.kick` on the TV: both drive the room, and the TV only peeks. A reply is
+- **For 4.1:** reuse `applySnatchphraseEvent` / `mergeSnatchphraseState` on the TV (`viewer` is null there). Do **not**
+  use `createSnatchphraseTransport().load` or `.kick` on the TV: both drive the room, and the TV only peeks. A reply is
   dropped if its `serverNowMs` is older than what is shown, so the TV's payload must carry a real one.
-- **For 5:** popup ads already can't open on `/catchphrase` (`resolvePageKey` in `PopupAds.tsx` returns null for it);
+- **For 5:** popup ads already can't open on `/snatchphrase` (`resolvePageKey` in `PopupAds.tsx` returns null for it);
   pin that rather than adding a rule. The bottom banner is excluded already. `lib/pageNames.ts` has no entry yet.
 - **For 6:** several edge cases in the plan's table are already covered (missed / out-of-order broadcast, background and
-  reconnect, typing over revealed tiles, incomplete board). `tests/catchphrase-phone-server.test.ts` runs the phone's
+  reconnect, typing over revealed tiles, incomplete board). `tests/snatchphrase-phone-server.test.ts` runs the phone's
   code against the real routes and SQL, and is a base for more.
 - **Cost (estimate, unmeasured):** with 8 phones and a 0–1.5 s jitter, a step probably draws 2–3 kicks before the
   broadcast lands, not the plan's 1.3: about +500 requests per venue-hour on the plan's 1,900 (a few dollars a month at
-  50 venues). `catchphrase:simulate` (Phase 6) should measure it; widen `KICK_JITTER_MS` if it matters.
+  50 venues). `snatchphrase:simulate` (Phase 6) should measure it; widen `KICK_JITTER_MS` if it matters.
 - Global CSS restyles bare `<button>`s (padding and height with `!important` on small phones), so tiles are `<span>`s.
 
 ### 6. Verification (2026-12-07, in the worktree)
@@ -92,7 +92,7 @@ part of Phase 7.
   checked at 350 and 289 px.
 - Mutation-checked: sending an incomplete board, showing a struck player's letters, kicking while hidden, not reloading
   after a drop, and accepting a lower step each fail a test.
-- `/verify`: its database seeding was **skipped** on purpose (it writes to production, and Catchphrase's tables aren't
+- `/verify`: its database seeding was **skipped** on purpose (it writes to production, and Snatchphrase's tables aren't
   there). The in-memory phone-and-server test stands in.
 - **Not verified:** a real iPhone or Android keyboard (shrinking the browser window doesn't reproduce iOS drawing the
   keyboard over the page, or Gboard composition), both native apps, real Realtime delivery, and the `?demo=1` page in a
@@ -102,7 +102,7 @@ part of Phase 7.
 
 - O1 (name trademark check), from the plan.
 - C1's puzzle review.
-- For Phase 5: should "every game" Prizes count Catchphrase points? Default now: no.
+- For Phase 5: should "every game" Prizes count Snatchphrase points? Default now: no.
 
 ### 8. Recommended first steps for Phase 4.1
 

@@ -6,7 +6,7 @@
 
 - **What changed:** a TV set to another screen now gets your mockup frames 4–6. A Live Trivia pop-up drops in 60 and
   30 minutes before a game, then leaves a countdown in the bottom-left corner. At 15 minutes a short title card plays
-  and the pre-game screen takes over. When someone starts Category Blitz or Catchphrase, a pop-up says so.
+  and the pre-game screen takes over. When someone starts Category Blitz or Snatchphrase, a pop-up says so.
 - **One choice I made:** pressing the middle button on a pop-up shows that game **for now only**. The TV goes back to
   its own screen after Live Trivia's final standings, or once nobody has played the other game for 15 minutes. Picking
   from the menu is still what changes a TV for good. Say if you'd rather the button change it for good.
@@ -65,8 +65,8 @@ phone's nearby list (8), anything in the shells, the pop-ups.
 - `useFx` / `useFxMoment` work only inside `<FxProvider>`, which `VenueScreenClient` itself renders: a hook in that
   component's body gets the no-op. Keep moments in child components.
 - framer's `AnimatePresence` never finishes an exit in jsdom; the display test mocks it to pass children through.
-- `catchphraseLive` is false during a Live Trivia game and the last 15 minutes (the room isn't read then), so a long
-  game can end a Catchphrase sitting. Harmless.
+- `snatchphraseLive` is false during a Live Trivia game and the last 15 minutes (the room isn't read then), so a long
+  game can end a Snatchphrase sitting. Harmless.
 - A TV showing a live game after "Show now" polls at the game's pace (1 s in a round), as an Auto TV does.
 - Scratch browser check: copy without `.env*`, symlink `node_modules`, `next dev --webpack` on a free port (3417 was
   taken), stub the screen page and `/api/venue-screen/state` in the copy from `applyVenueScreenDebugMode`, block other

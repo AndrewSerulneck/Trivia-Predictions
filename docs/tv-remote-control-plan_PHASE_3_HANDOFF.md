@@ -4,7 +4,7 @@
 
 ## For Andrew
 
-- **Your mockup approval is recorded** as D18–D21: waiting screen for Category Blitz / Catchphrase, pop-up once per
+- **Your mockup approval is recorded** as D18–D21: waiting screen for Category Blitz / Snatchphrase, pop-up once per
   sitting, keep "Rotates" under Auto, middle button shows the game while a pop-up is up.
 - **Both TV apps are with Amazon for review:** Fire OS **1.1.0** (version code 5) and Vega OS **1.1.0** (build 2),
   submitted 2026-12-13. Amazon estimates Vega live by Dec 22. Nothing changes on screen yet: the new apps give the
@@ -19,7 +19,7 @@
 ### 1. Next phase
 
 **Phase 4 — Engine** (Opus 5.5 / high): `view` input to `selectVenueScreenState`, the 15-minute Live Trivia override,
-the `upcoming` field, the state API `view` param, and a waiting mode for Category Blitz / Catchphrase (D18). Read the
+the `upcoming` field, the state API `view` param, and a waiting mode for Category Blitz / Snatchphrase (D18). Read the
 plan's Phase 4 section (updated for D18). Out of scope: any UI (Phase 5+), the shells.
 
 ### 2. Starting state

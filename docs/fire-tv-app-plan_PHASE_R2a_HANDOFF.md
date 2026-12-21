@@ -50,7 +50,7 @@ release, Squares, Bracket, Bingo, `/info`.
   so the last row ends 32 px above the QR; `boardBottom` / `dockTop` exported for the test.
 - `lib/tvAppDemo.ts`: steps `blitz-round` (letter B, real pool categories) and `blitz-results`.
 - Tests: `tests/lib.venueScreen-pregame.test.ts` (CB on today, D14 windows, switched-off case),
-  `tests/lib.venueScreen-catchphrase.test.ts` (mocks the CB peek; asserts the TV never drives CB),
+  `tests/lib.venueScreen-snatchphrase.test.ts` (mocks the CB peek; asserts the TV never drives CB),
   `tests/tv-app-contract.test.ts` (demo modes), `tests/venue-screen-carousel.test.ts` (QR on CB breaks, not on
   Squares/Bracket), `tests/venue-screen-category-blitz-results-contract.test.ts` (top 4, rows clear the QR).
 - Docs: `docs/fire-tv-app-plan.md` (status, D44, R2 → R2a done + R2b reserved, standing rules),
@@ -68,7 +68,7 @@ release, Squares, Bracket, Bingo, `/info`.
   `/native-tv` (anchor the excludes with `/`, or `components/native` is dropped too), symlink `node_modules`, run
   `npx next dev --webpack -p 3123` (Turbopack refuses a symlinked `node_modules`), open `/tv-app/demo`, press
   ArrowLeft once for the results step, twice for the round. No database needed.
-- `npm run test` on this machine under load times out in unrelated suites (Crowd Sourced, Catchphrase API, Speed
+- `npm run test` on this machine under load times out in unrelated suites (Crowd Sourced, Snatchphrase API, Speed
   Trivia scripts, bingo calibration); they pass when run alone. CI is the referee.
 
 ### 6. Verified

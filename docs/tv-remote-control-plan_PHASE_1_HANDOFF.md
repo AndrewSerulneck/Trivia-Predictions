@@ -13,7 +13,7 @@ so the phone does that part.
 
 The four choices:
 
-1. A TV set to Category Blitz or Catchphrase while nobody plays: a waiting screen (recommended) or Auto.
+1. A TV set to Category Blitz or Snatchphrase while nobody plays: a waiting screen (recommended) or Auto.
 2. Category Blitz pop-up: once per sitting (recommended) or every round (a round starts about every 5 minutes).
 3. Keep the small word "Rotates" under Auto, or drop it.
 4. While a pop-up is up, the middle button shows the game (as drawn) or opens the menu as usual.
