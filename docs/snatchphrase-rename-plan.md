@@ -3,7 +3,9 @@
 **Status (2026-12-21):** Phase 1 done (migration `20261221200551_snatchphrase_rename.sql` **applied to production**
 ~15:35 EST; old names still work as shims; `docs/snatchphrase-rename-plan_PHASE_1_HANDOFF.md`). **Phase 2 done**
 (code rename, redirects, flag fallback, name tripwire; commit 0a8dfd8b; `docs/snatchphrase-rename-plan_PHASE_2_HANDOFF.md`).
-Phase 3 done (docs, memory, writer repo, tripwire; `docs/snatchphrase-rename-plan_PHASE_3_HANDOFF.md`). Next: CR1 review. Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
+Phase 3 done (docs, memory, writer repo, tripwire; `docs/snatchphrase-rename-plan_PHASE_3_HANDOFF.md`). **CR1 done**
+(no live hole; two findings → CR1.1, CR1.2, **awaiting Andrew's OK**; `docs/snatchphrase-rename-plan_PHASE_CR1_HANDOFF.md`).
+Next: CR1.1 and CR1.2 once Andrew OKs, then Ship. Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
 off `main` at `2f7b3e58`), committed locally; no code pushed or deployed.
 Handoffs: `docs/snatchphrase-rename-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -85,6 +87,8 @@ What needs you: OK to start; the trademark check on "Snatchphrase" (O1); removin
 | **2** | Code rename: files, identifiers, routes + redirects, flag, on-screen name, tests, name tripwire test | Sonnet 5.5 | high | ~150 files, well specified but wide; registries pinned by contract tests; layout checks at 350/289 px |
 | **3** | Docs, CLAUDE.md / AGENTS.md / SYSTEM_CONTEXT.md, memory, private writer repo | Haiku 5.5 | low | Mechanical renames and prose edits; no code paths |
 | **CR1** | Code review of 1–3 → remedial phases | Opus 5.5 | high | Reviews a production migration, redirects and the flag fallback |
+| **CR1.1** | A TV's saved "catchphrase" screen pick maps to `snatchphrase` (F1) | Sonnet 5.5 | low | One pure function, one test, one allowlist line |
+| **CR1.2** | Docs: restore the real 2026-12-07 migration file names and branch, point at where the live SQL is now (F2) | Haiku 5.5 | low | Docs only |
 | **Ship** | O1 cleared; Vercel var; PR, CI, merge; production checks | Sonnet 5.5 | medium | Runbook steps; the risky part (migration) is already applied and reviewed |
 | **C1** | Cleanup ≥ 2 days after Ship: drop DB shims and old CHECK value; drop flag fallback | Opus 5.5 | medium | Small but destructive production migration; must confirm nothing calls the old names |
 | **R** | ~30 days after Ship (~2027-01-22): remove the `/catchphrase` redirect and API rewrite | Haiku 5.5 | low | Two config entries and one test |
@@ -183,6 +187,74 @@ before Phase 1 or read both old and new usage-counter names afterwards.
 RLS, SECURITY DEFINER `search_path`), anything still calling an old name, the rewrite keeping POST, flag fallback,
 the tripwire allowlist. Findings become remedial phases CR1.1… in this plan (CLAUDE.md rule).
 
+### CR1 findings (2026-12-21, Opus 5.5 / high)
+
+Reviewed `2f7b3e58..b10c86f6` (181 files). Every code file except five is the old file with
+catchphrase→snatchphrase substituted, byte for byte (checked by script); the five non-mechanical changes are the flag
+fallback, the redirect/rewrite, the tile title size, the npm scripts and the SQL/race test harnesses. The migration
+(already live) checks out: 5 tables + every constraint/index renamed by name with a leftover check; 9 functions
+recreated with identical bodies, `search_path = public`, SECURITY DEFINER only on the 4 entry points, execute for
+`service_role` only; the 4 wrappers are exact (same signatures and parameter names, INVOKER, same volatility) and the
+old and new code share one advisory-lock key, because the wrappers call the new `snatchphrase_drive`; the 2 views are
+`security_invoker`, `service_role` only; both CHECKs keep every value from their latest definition (12-07, nothing
+later touched them). No other SQL object names a game id with `catchphrase`. The rewrite keeps POST (`next.config.ts`
+`rewrites()`, `proxy.ts` passes `/api/*`); the flag fallback is right (`??`, so an empty new value means off, pinned in
+`tests/snatchphrase-name-contract.test.ts`). Proof run in CR1: `npm run test` 730 files / 10,379 tests pass, `npm run
+lint` 0, `npx tsc --noEmit` 0, `npm run test:snatchphrase-sql` passes.
+
+| # | Finding | File:line | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | A TV's saved screen pick `catchphrase` is no longer a known view, so it falls back to Auto | `lib/tvView.ts:6-29` (`TV_VIEWS`, `parseTvView`); `lib/tvApp.ts:186-191` (`readTvView` reads `tp_tv_view`) | Introduced | Low | A bar picked the game's screen in the TV menu before Ship (`tp_tv_view = "catchphrase"` in the TV's localStorage). After Ship the TV reloads, `parseTvView("catchphrase")` returns `"auto"`, and the TV rotates instead of showing the game until someone re-picks it. An old TV page still polling `/api/venue-screen/state?view=catchphrase` gets Auto the same way. | `parseTvView` maps the raw value `catchphrase` to `snatchphrase` before the `isTvView` check; Phase R removes the mapping | CR1.1 |
+| F2 | The mechanical doc rename turned real history into names that don't exist: the 2026-12-07 migrations are cited as `20261207144209_snatchphrase.sql` / `20261207150621_snatchphrase_engine.sql`, and the game's old branch as `feat/snatchphrase` | `docs/snatchphrase-plan.md:179-180, 273-274, 460, 470-472, 480, 502, 508, 515`; `AGENTS.md:53`; the moved handoffs `docs/snatchphrase-plan_PHASE_*_HANDOFF.md` | Introduced | Nit | An agent following the game plan's "As built" line to find `snatchphrase_drive` opens a file that doesn't exist, and doesn't learn that the live bodies are now in `20261221200551_snatchphrase_rename.sql`. | Cite the files without the old word: "the 2026-12-07 game migrations (`20261207144209_…`, `20261207150621_…_engine`)", add the rename migration as the live home, and call the old branch "the original game branch (PR #82)" | CR1.2 |
+
+Checked and accepted (no phase):
+- **TV pages open across the deploy** keep the old page's code until they reload. If a match is in play at that bar,
+  the new state API answers `mode: "snatchphrase"`, which the old page doesn't know: it shows an empty stage (no crash;
+  `getVenueScreenTheme` falls back to the idle theme) until the TV reloads (menu → Reload, or the app restarts). 0
+  matches have ever been played, so the chance is tiny. Ship's production check reloads the test TV anyway.
+- Realtime channel names, usage-counter log names and the tutorial-seen key change with the name (Phase 2 handoff §5):
+  open pages fall back to polling, a player may see the tutorial once more, usage compares read both names.
+- `story_share_events_game_type_valid` never listed the game under either name: pre-existing, and its writer drops
+  unknown games silently. Not this plan's.
+- Still unverified (unchanged since Phase 1): the real 25-connection race (`npm run test:snatchphrase-race`, needs a
+  local Postgres), and a live match through the wrappers.
+
+### CR1.1 — Saved TV pick carries over (Sonnet 5.5 / low)
+
+Branch `feat/snatchphrase-rename`, worktree `.claude/worktrees/snatchphrase`. Awaiting Andrew's OK.
+
+1. **Test first** (must fail before the fix): in the TV view tests (`tests/lib.venueScreen-view.test.ts`, or a new
+   `tests/lib.tvView.test.ts`), `expect(parseTvView("catchphrase")).toBe("snatchphrase")` and
+   `expect(parseTvView(" CatchPhrase ")).toBe("snatchphrase")`. Run it; it fails (returns `"auto"`).
+2. In `lib/tvView.ts`, inside `parseTvView`, after `raw` is trimmed and lower-cased: map `catchphrase` to `snatchphrase`
+   (e.g. `const LEGACY_TV_VIEWS: Readonly<Record<string, TvView>> = { catchphrase: "snatchphrase" };` and
+   `const view = LEGACY_TV_VIEWS[raw] ?? raw;`). Comment: old name before the 2026-12 rename,
+   `docs/snatchphrase-rename-plan.md` F1, removed in Phase R. `readTvView` and the state route both go through
+   `parseTvView`, so nothing else changes.
+3. Tripwire: add `{ file: "lib/tvView.ts", line: /catchphrase|before the 2026-12 rename/i }` and the same for the test
+   file to `LINE_ALLOWED` in `tests/snatchphrase-name-contract.test.ts`, marked "until Phase R".
+4. Add "the `lib/tvView.ts` legacy mapping, its test lines and their allowlist entries" to Phase R's list below.
+5. Proof: `npx vitest run tests/lib.tvView tests/snatchphrase-name-contract.test.ts`, then `npm run test`,
+   `npm run lint`, `npx tsc --noEmit`. Commit locally; short handoff `docs/snatchphrase-rename-plan_PHASE_CR1.1_HANDOFF.md`.
+
+### CR1.2 — Docs point at real files (Haiku 5.5 / low)
+
+Same branch. Awaiting Andrew's OK. Docs only; no test change unless the tripwire flags a line.
+
+1. `git grep -n -E "2026120714420\w*_snatchphrase|20261207150621_snatchphrase|feat/snatchphrase([^-]|$)" -- docs AGENTS.md`
+   lists every line (about 30, in `docs/snatchphrase-plan.md`, its handoffs and `AGENTS.md:53`). Leave
+   `docs/snatchphrase-rename-plan*` alone.
+2. Replace each migration name with the file's timestamp prefix and no game word, e.g. `20261207144209_…sql` and
+   `20261207150621_…_engine.sql` (the real files are `supabase/migrations/20261207144209_*.sql` and
+   `20261207150621_*.sql`; never write the old word, the tripwire forbids it). Replace `feat/snatchphrase` (the old
+   branch) with "the original game branch (PR #82)".
+3. In `docs/snatchphrase-plan.md` "As built (Phase 2)" (~L273) and in its Standing rules, add one line: "Since
+   2026-12-21 the live function bodies are in `supabase/migrations/20261221200551_snatchphrase_rename.sql`."
+4. `AGENTS.md:53`: drop "(branch …)"; the game is live.
+5. Proof: `npx vitest run tests/snatchphrase-name-contract.test.ts tests/build-skip-contract.test.ts` and the grep in
+   step 1 returns nothing outside the rename plan. Commit locally; one-paragraph handoff
+   `docs/snatchphrase-rename-plan_PHASE_CR1.2_HANDOFF.md`.
+
 ## Ship (Sonnet 5.5 / medium)
 
 1. O1 cleared by Andrew.
@@ -205,7 +277,7 @@ small PR.
 ## R — Remove old addresses (Haiku 5.5 / low), ~2027-01-22
 
 Delete the `/catchphrase` redirect and `/api/catchphrase` rewrite from `next.config.ts`, their test, and their
-allowlist entries. Can ride in any PR that touches `next.config.ts` by then.
+allowlist entries; and the saved-TV-pick mapping in `lib/tvView.ts` (CR1.1), its test lines and allowlist entries. Can ride in any PR that touches `next.config.ts` by then.
 
 ## Cost
 
