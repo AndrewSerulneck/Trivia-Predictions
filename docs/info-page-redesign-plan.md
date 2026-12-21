@@ -1,8 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4, 6, 7 and CR1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
-CR1 found one fix worth making: CR1.1 (old `/info#sports-games` links), **awaiting Andrew's OK**. Then Phase 8 (ship, after
-Andrew's OK). Phase 5 waits for the Snatchphrase rename on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_CR1_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–4, 6, 7, CR1 and CR1.1 done (local, not pushed) on `feat/info-fire-tv-mention`; nothing on the site changed.
+CR1.1 (old `/info#sports-games` links) fixed. Next: Phase 8 (ship, after
+Andrew's OK). Phase 5 waits for the Snatchphrase rename on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_CR1.1_HANDOFF.md`.
 
 ## Summary for Andrew
 
@@ -110,7 +110,7 @@ Written to be clear to someone with no context (D11).
 | 6 | Partner tools, features icons, pricing, FAQ, For players, contact, footer | Sonnet 5.5 / medium | Well-specified layout work on existing pieces |
 | 7 | Look-and-feel pass: every width, keyboard, reduced motion, Lighthouse, text floor; screenshots for Andrew | Sonnet 5.5 / medium | Checking and small fixes |
 | CR1 | Code review of Phases 3–7 (done 2026-12-21; findings below) | Opus 5.5 / high | Review of a whole-page rewrite |
-| CR1.1 | Old `/info#sports-games` links open the sports list again (F1). **Awaiting Andrew's OK** | Sonnet 5.5 / medium | One small function and one test in a component Phase 4 already tests |
+| CR1.1 | Old `/info#sports-games` links open the sports list again (F1). **Done locally 2026-12-21** | Sonnet 5.5 / medium | One small function and one test in a component Phase 4 already tests |
 | 8 | Ship after Andrew's OK: one PR, CI, merge, live check | Sonnet 5.5 / low | Mechanical |
 
 Phase 5 can run any time after Phase 4 once the rename's Phase 2 (`/snatchphrase` route and flag) is on `main`. If the

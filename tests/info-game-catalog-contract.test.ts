@@ -123,6 +123,26 @@ describe("deep links", () => {
   });
 });
 
+describe("old group links", () => {
+  it("/info#sports-games opens the sports list", async () => {
+    window.history.replaceState(null, "", "/info#sports-games");
+    show();
+    await nextFrame();
+    expect(screen.getAllByRole("tab")[1].getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("#bar-games switches back from sports", async () => {
+    window.history.replaceState(null, "", "/info#sports-games");
+    show();
+    await nextFrame();
+    act(() => {
+      window.history.replaceState(null, "", "/info#bar-games");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getAllByRole("tab")[0].getAttribute("aria-selected")).toBe("true");
+  });
+});
+
 describe("files", () => {
   const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 

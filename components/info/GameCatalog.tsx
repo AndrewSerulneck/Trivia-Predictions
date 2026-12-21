@@ -84,10 +84,22 @@ export const GameCatalog = ({ groups }: { groups: readonly GameGroup[] }) => {
     return map;
   }, [groups]);
 
+  const groupById = useMemo(() => new Map(groups.map((group, i) => [group.id, i] as const)), [groups]);
+
   /** A game's #hash: show its list, then scroll to its card (a hidden card can't be scrolled to). */
   const reveal = useCallback(
     (hash: string) => {
       const slug = decodeURIComponent(hash.replace(/^#/, ""));
+      const listIndex = groupById.get(slug);
+      if (listIndex !== undefined) {
+        // An old list link (#sports-games): show that list, then go to the Games section.
+        flushSync(() => {
+          setOpenIndex(null);
+          setTab(listIndex);
+        });
+        document.getElementById("games")?.scrollIntoView({ block: "start" });
+        return;
+      }
       const group = groupOf.get(slug);
       if (group === undefined) return;
       flushSync(() => {
@@ -96,7 +108,7 @@ export const GameCatalog = ({ groups }: { groups: readonly GameGroup[] }) => {
       });
       document.getElementById(slug)?.scrollIntoView({ block: "start" });
     },
-    [groupOf],
+    [groupOf, groupById],
   );
 
   useEffect(() => {
