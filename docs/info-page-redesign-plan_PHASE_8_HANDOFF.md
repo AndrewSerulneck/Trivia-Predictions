@@ -1,18 +1,23 @@
 # /info redesign Phase 8 handoff (ship)
 
-**For Andrew:** the new `/info` page (Phases 1–4, 6, 7, CR1.1, plus the Fire TV band) ships in one PR from
-`feat/info-fire-tv-mention`. Snatchphrase isn't on it yet: its rename isn't on `main`, so it follows as a small PR
-(Phase 5). Nothing needs you.
+**For Andrew:** the new `/info` page is live (PR #109, merged by you 2026-12-21 21:55 UTC, squash commit `74f482f0`).
+Checked on `hightopchallenge.com/info` at desktop and phone (390 px) width: new hero, Fire TV band, games switch and
+cards, no sideways scroll, no console errors; old `/info#sports-games` links open the sports list. Snatchphrase isn't
+on it yet (its rename isn't on `main`); it follows as a small PR (Phase 5). Nothing needs you.
 
-**Shipped:** the 10 commits from `f4398365` (Fire TV band) through `e677f20a` (CR1.1), plus this docs commit. Branch was
-level with `origin/main` (`2f7b3e58`, PR #108), so no merge from `main` was needed.
-**Verified before push:** `npm run lint` clean; `npx tsc --noEmit` clean; `npm run test` passed on its own (an earlier
-run had timing failures in `tests/components.crowd-sourced-game.test.ts` while lint ran alongside; that file passes alone
-and this branch doesn't touch Crowd Sourced). CI on the PR is the gate; the merge and the live check
-(`hightopchallenge.com/info` at phone and desktop width) are reported in the session and recorded in the next PR that
-touches this plan.
-**No** migration, env var, data change or native release.
+**Shipped:** the 10 commits `f4398365` (Fire TV band) through `e677f20a` (CR1.1), squashed into `74f482f0` on `main`.
+CI on the PR passed (build, lint, 3 test shards, validate); the Vercel production deploy of `74f482f0` succeeded.
+No migration, env var, data change or native release.
+
+**Trap:** `main`'s copy of this handoff (inside `74f482f0`) is the pre-merge draft. This corrected version is commit-only on
+branch `docs/info-redesign-phase-8` (pushed, no PR, per CLAUDE.md "no docs-only follow-up PR"). Phase 5 starts its branch
+from `docs/info-redesign-phase-8` (or cherry-picks its one commit) so the correction ships with Phase 5.
+Also: `gh pr merge` on an already-merged PR checks out `main` and deletes the local branch; check `git branch
+--show-current` after it.
+
+**Local checks before push:** `npm run lint` and `npx tsc --noEmit` clean; `npm run test` passed on a clean run (an
+earlier run, with lint alongside, had timing failures in `tests/components.crowd-sourced-game.test.ts`, which passes
+alone; this branch doesn't touch Crowd Sourced).
 
 **Next agent:** Phase 5 (Snatchphrase card + picture), Sonnet 5.5 / medium, once `docs/snatchphrase-rename-plan.md`
-Phase 2 (`NEXT_PUBLIC_SNATCHPHRASE_ENABLED`, `/snatchphrase`) is merged to `main`. Branch fresh from `main`; follow the
-plan's Phase 5 section; record Phase 8's PR number and live-check result in the plan's status line in that PR.
+Phase 2 (`NEXT_PUBLIC_SNATCHPHRASE_ENABLED`, `/snatchphrase`) is merged to `main`. New branch from `docs/info-redesign-phase-8` (rebased on `main`); follow the plan's Phase 5 section.

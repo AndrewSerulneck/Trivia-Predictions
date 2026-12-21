@@ -1,8 +1,8 @@
 # /info page redesign: sleek, simple, every product in its place (plan)
 
-**Status (2026-12-21):** Phases 1–4, 6, 7, CR1, CR1.1 and 8 done: the redesign ships in one PR from
-`feat/info-fire-tv-mention` (Andrew's go-ahead: "Execute Phase 8", 2026-12-21), without Snatchphrase. Next: Phase 5
-(Snatchphrase card) as its own small PR once the rename is on `main`. Handoff: `docs/info-page-redesign-plan_PHASE_8_HANDOFF.md`.
+**Status (2026-12-21):** Phases 1–4, 6, 7, CR1, CR1.1 and 8 done. **LIVE** (PR #109, squash `74f482f0`), without
+Snatchphrase. Next: Phase 5 (Snatchphrase card) as its own small PR once the rename is on `main`. Handoff:
+`docs/info-page-redesign-plan_PHASE_8_HANDOFF.md`.
 
 ## Summary for Andrew
 
