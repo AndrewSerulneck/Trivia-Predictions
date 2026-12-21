@@ -1,5 +1,11 @@
 # /info page: lead with Fire TV — plan
 
+**REVERTED 2026-12-21 (Andrew: "it makes less sense now than it did before").** `/info` is back to the page from before
+PR #80 (only the later Category Blitz "six categories, one minute" wording kept). Removed: `components/info/TvShowcase.tsx`,
+`tests/info-fire-tv-contract.test.ts`, this plan's CLAUDE.md row. Kept, unused: `public/info/tv/*.webp`,
+`public/brand/stores/amazon-appstore.png`, `scripts/build-info-tv-images.cjs`, `FIRE_TV_APP_NAME` in `lib/tvApp.ts`.
+Phase 6 (sign-up compare) is cancelled. The rest of this doc is history.
+
 **Status:** Plan written 2026-12-06. Andrew answered the four setup questions (D1–D4) and OK'd the draft copy
 (2026-12-06). **Phase 1 done** (`..._PHASE_1_HANDOFF.md`). **Phase 2 done 2026-12-06** — new hero, `TvShowcase`, contract test
 (`..._PHASE_2_HANDOFF.md`); both **Phase 3 done 2026-12-06** — consistency pass; header link row now from 1280 px (`..._PHASE_3_HANDOFF.md`). **Phase 4 done 2026-12-06** — metadata and JSON-LD (`..._PHASE_4_HANDOFF.md`). All committed locally on `feat/info-fire-tv`, not pushed. **Phase 5 done 2026-12-06** — verified, shipped (`..._PHASE_5_HANDOFF.md`). **Next: Phase 6** (~2027-01-03). Handoff notes go
