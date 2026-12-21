@@ -5,28 +5,31 @@
 
 ## Summary for Andrew
 
-The database half of the rename is written and tested on this computer, but it is **not on the live database yet**.
-The Supabase tool can't connect to the database from this Mac today. It gets "Connection terminated unexpectedly"
-every time, though Supabase's status page shows no problem. Everything else is done: the migration file, its tests and
-a read-only before/after check script. Nothing is pushed or deployed, and the live site is unchanged.
+The database half of the rename is **live**, applied to production on 2026-12-21 at about 15:35 EST. The database now
+uses the new Snatchphrase names. The old Catchphrase names still work as stand-ins, so the live site and apps run
+unchanged. Players see no difference yet. Checks on production after it went in all came out as expected (§6).
+No code is pushed or deployed. The code rename (Phase 2) is next. Nothing needs you for it.
 
-**What needs you:** the network this Mac is on blocks database traffic to Supabase (narrowed down on 2026-12-21; see
-the first trap in §5). Upgrading the Supabase tool to 3.7.0 didn't help. Run `supabase migration list --remote` from
-another network, such as your phone's hotspot. If it connects, the next agent (or I) can finish Phase 1 there in a few
-minutes. Otherwise, look in your router or security software for a setting that blocks or inspects database (Postgres)
-traffic.
+Earlier today the Supabase tool couldn't reach the database from your home network, which blocks database (Postgres)
+traffic. It worked from the new network. If you want to run database tools from home later, look in your router or
+security software for a setting that blocks or inspects Postgres traffic (§5).
 
 ## For the next agent
 
 ### 1. Goal and scope
 
-Finish Phase 1: apply `supabase/migrations/20261221200551_snatchphrase_rename.sql` to production and check it. Then
-Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, flag or doc rename.
+Phase 1 is finished. Next is Phase 2 (code rename) per the plan: switch code to the new DB names and rename every
+code, route, flag and doc name. Out of scope for Phase 2: dropping the old-name DB shims (Cleanup C1) and anything
+in `data/**` or `trivia_questions` where "catchphrase" is the plain English word.
 
 ### 2. Starting state
 
-- Branch `feat/snatchphrase-rename`, off `main` 2f7b3e58. Phase 1 commit: see `git log -1` (local only, not pushed).
-- **Production: nothing applied.** The migration is NOT in the remote history.
+- Branch `feat/snatchphrase-rename`, off `main` 2f7b3e58. Phase 1 commits a6601d0d (migration + tests), eddc1d18
+  (network notes) and the commit that adds this update (`git log`). All local, none pushed.
+- **Production: migration applied 2026-12-21 ~15:35 EST** with `supabase db push --remote --yes`. `supabase migration
+  list --remote` shows no unapplied migrations. Undo: the migration header's undo section (rename back, drop the
+  wrappers and views, restore the CHECKs). No data was deleted. 2 `game_sessions` rows changed `game_type`
+  catchphrase → snatchphrase. No campaign rows matched.
 - `npm ci` done in the worktree. `supabase/.temp/{project-ref,pooler-url,postgres-version,linked-project.json}` were
   copied from the main checkout so the CLI is linked from the worktree (gitignored).
 - Production state before the migration (read 2026-12-21 via `npm run snatchphrase:rename-check`, REST, read-only):
@@ -52,8 +55,11 @@ Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, f
   rebuilds their last 90 days from `game_sessions` on every run.
 - `set local lock_timeout = '5s'`: if a lock can't be had quickly the push fails instead of stalling the site; retry.
 - Function bodies were generated from the two 2026-12-07 migrations (the only files defining them) by a script that
-  renames every catchphrase/Catchphrase/CATCHPHRASE. **Not yet diffed against production** (`pg_get_functiondef`):
-  the pooler was down. Do that first (step 8).
+  renames every catchphrase/Catchphrase/CATCHPHRASE. **Diffed against production before the push (2026-12-21):** all
+  9 live `pg_get_functiondef` bodies equal the 2026-12-07 files after whitespace is normalized. Every new
+  `snatchphrase_*` body equals its live `catchphrase_*` original once `snatchphrase` reads `catchphrase`. The 38
+  live constraint names (non-NOT NULL) and 16 index names equal the repo's. Production had no policies, triggers,
+  dependent views or other functions that use these objects. Table and function access was service_role only.
 
 ### 4. Files
 
@@ -76,7 +82,11 @@ Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, f
   the TCP connection, but the server never answers the SSLRequest. The direct host `db.pkmxupsayzshvpirkaav.supabase.co`
   only has an IPv6 address, and this network has no IPv6. The Mac has no proxy, VPN service or network-filter
   extension. So the local network (router or ISP) is cutting Postgres traffic. Fix: use another network. In CLI 3.x,
-  `migration list` and `db query` default to the local stack: pass `--remote` (`--linked` is deprecated).
+  `migration list`, `db query` and `db push` default to the local stack: pass `--remote` (`--linked` is
+  deprecated). **On another network (2026-12-21 afternoon) it connected at once.**
+- **CLI 3.7.0 in agent mode:** `db query` against production needs `--read-only` (or it refuses). `db push --remote`
+  refuses without `--yes` ("HostedMutationConsentRequiredError … ask the user"). Pass `--yes` only when the user has
+  approved that push.
 - **The auto-mode check blocks** reading `.env.local` names (`cut -d= -f1`) and running downloaded Postgres binaries
   (`@embedded-postgres/darwin-arm64` in the scratchpad). Don't work around either.
 - PGlite 0.5.8 is Postgres 18 (named NOT NULL constraints); production is 17.6. The rename loop handles both.
@@ -98,28 +108,34 @@ Phase 2 (code rename) per the plan. Out of scope for Phase 1: any code, route, f
   race (`npm run test:catchphrase-race`) has still never run** (no local Postgres; see §5).
 - `npm run test` 729 files / 10,374 tests passed (1 file, 13 tests skipped as before). `npm run lint` 0.
   `npx tsc --noEmit` 0.
-- Unverified: the migration against production (not applied); live function bodies identical to the 12-07 files.
+- **Production, before push (read-only):** function bodies, constraint and index names, ACLs: all as above (§3).
+  `supabase db push --remote --dry-run` listed only `20261221200551_snatchphrase_rename.sql`.
+- **Production, after push (read-only, 2026-12-21 ~15:37 EST)**, `node --env-file=../../../.env.local
+  scripts/snatchphrase-rename-check.cjs`: `snatchphrase_bank` 690 (690 active); `snatchphrase_matches`, `_puzzles`,
+  `_puzzle_secrets`, `_attempts` 0; views `catchphrase_bank` 690 (690 active), `catchphrase_puzzles` 0; old
+  `catchphrase_matches`, `_puzzle_secrets`, `_attempts` missing; `game_sessions` 0 `catchphrase` / 2 `snatchphrase`;
+  campaigns 0/0 under both names; rollup history 0/0; `catchphrase_peek` and `snatchphrase_peek` ok (0 puzzles).
+- **Production catalog after push (read-only `db query`):** the 5 `snatchphrase_*` tables have RLS on and forced,
+  service_role `arwd` only. The 2 old-name views have `security_invoker=true`, service_role only. The 4 new entry
+  points (`peek`, `drive`, `submit_guess`, `credit_points`) are SECURITY DEFINER. The 4 old-name wrappers are
+  INVOKER. All 13 functions have `search_path=public` and execute for service_role only. Both CHECKs accept both
+  ids. 0 constraints and 0 indexes left named `catchphrase%`.
+- Still unverified: the real 25-connection race (`npm run test:catchphrase-race`), which needs a local Postgres. A
+  live game through the wrappers hasn't run yet (0 matches so far). The first real match after this will be one.
 
 ### 7. Open questions for Andrew
 
-- This Mac's network blocks Postgres traffic (see Summary). Blocks finishing Phase 1 until it runs from another
-  network.
 - O1 (trademark check) still blocks Ship, not Phase 2.
 
-### 8. Next steps (Phase 1 remainder: Opus 5.5 / high)
+### 8. Next steps (Phase 2: Sonnet 5.5 / high)
 
-From the worktree (`cd .claude/worktrees/snatchphrase`):
+From the worktree (`cd .claude/worktrees/snatchphrase`), follow the plan's Phase 2. Specific to what Phase 1 left:
 
-1. `supabase migration list --remote` must connect (on a network that lets Postgres traffic through). Read the live
-   definitions and compare with the migration:
-   `supabase db query --remote -o json "select p.proname, pg_get_functiondef(p.oid) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'catchphrase%'"`
-   and `"select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint where conname in ('game_sessions_type_valid','challenge_campaigns_game_types_valid') or conname like 'catchphrase%'"`.
-   Bodies must match the 2026-12-07 files; the two CHECK lists must match section 5's old values. If they differ,
-   change the migration and rerun the tests first.
-2. `supabase migration list` and `supabase db push --dry-run` must show only `20261221200551_snatchphrase_rename`.
-3. `supabase db push`.
-4. `node --env-file=../../../.env.local scripts/snatchphrase-rename-check.cjs` (or `npm run snatchphrase:rename-check`
-   from the main checkout after merge). Expect `snatchphrase_bank` 690 (690 active), other new tables 0,
-   `catchphrase_bank`/`catchphrase_puzzles` (views) 690/0, the other old names missing, `game_sessions` 0 old / 2
-   new, both peeks `ok`. Record the output here, plus the time applied.
-5. Commit the handoff update. Then Phase 2 (Sonnet 5.5 / high).
+1. Point `tests/lib.catchphrase-engine.test.ts` and `tests/lib.catchphrase-shared.test.ts` at `RENAME_MIGRATION`
+   (they pin TS constants to the 2026-12-07 migration text; the live bodies are now in the rename migration).
+2. Switch every `.rpc("catchphrase_*")` and `.from("catchphrase_*")` to the `snatchphrase_*` names. The old names
+   still work in production, so code can deploy in any order. Write new `game_type` / `game_types` /
+   `reward_definition_id` values as `snatchphrase` / `snatchphrase_challenge`. Both CHECKs accept both.
+3. Add `scripts/snatchphrase-rename-check.cjs`, `runRename()` in `scripts/test-catchphrase-sql.cjs` and the
+   C1-pending wrappers and views to the tripwire allowlist (§5).
+4. No database change in Phase 2. C1 (drop the shims, re-run the stored-id updates) comes after Ship.
