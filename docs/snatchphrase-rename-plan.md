@@ -1,9 +1,10 @@
 # Rename Catchphrase → Snatchphrase (plan)
 
-**Status (2026-12-21):** Phase 1 done: migration `20261221200551_snatchphrase_rename.sql` **applied to production**
-2026-12-21 ~15:35 EST and checked read-only (old names still work as shims). See
-`docs/snatchphrase-rename-plan_PHASE_1_HANDOFF.md`. Next: Phase 2 (code rename). Branch `feat/snatchphrase-rename`
-(worktree `.claude/worktrees/snatchphrase`, off `main` at `2f7b3e58`), committed locally; no code pushed or deployed.
+**Status (2026-12-21):** Phase 1 done (migration `20261221200551_snatchphrase_rename.sql` **applied to production**
+~15:35 EST; old names still work as shims; `docs/snatchphrase-rename-plan_PHASE_1_HANDOFF.md`). **Phase 2 done**
+(code rename, redirects, flag fallback, name tripwire; commit 0a8dfd8b; `docs/snatchphrase-rename-plan_PHASE_2_HANDOFF.md`).
+Next: Phase 3 (docs, memory, writer repo). Branch `feat/snatchphrase-rename` (worktree `.claude/worktrees/snatchphrase`,
+off `main` at `2f7b3e58`), committed locally; no code pushed or deployed.
 Handoffs: `docs/snatchphrase-rename-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
