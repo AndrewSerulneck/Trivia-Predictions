@@ -4699,6 +4699,334 @@
       "category": "Art, Literature and Comics",
       "difficulty": "medium",
       "subcategory": "fairy-tales-fables-and-nursery-rhymes"
+    },
+    {
+      "slug": "what-bird-repeatedly-says-nevermore-in-an-edgar-allan-poe-poem",
+      "question": "What bird repeatedly says 'Nevermore' in an Edgar Allan Poe poem?",
+      "answer": "Raven",
+      "acceptableAnswers": [
+        "A raven",
+        "The raven"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "poetry-and-poets"
+    },
+    {
+      "slug": "what-layered-pasta-dish-is-garfields-favorite-food",
+      "question": "What layered pasta dish is Garfield's favorite food?",
+      "answer": "Lasagna",
+      "acceptableAnswers": [
+        "Lasagne"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "newspaper-comic-strips"
+    },
+    {
+      "slug": "in-the-lion-the-witch-and-the-wardrobe-what-magical-land-lies-beyond-the-wardrobe",
+      "question": "In The Lion, the Witch and the Wardrobe, what magical land lies beyond the wardrobe?",
+      "answer": "Narnia",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "young-adult-and-fantasy-series"
+    },
+    {
+      "slug": "what-does-wonder-womans-magic-lasso-force-people-caught-in-it-to-tell",
+      "question": "What does Wonder Woman's magic lasso force people caught in it to tell?",
+      "answer": "Truth",
+      "acceptableAnswers": [
+        "The truth"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "dc-heroes-and-villains"
+    },
+    {
+      "slug": "what-snake-haired-figure-from-greek-mythology-could-turn-people-to-stone-with-her-gaze",
+      "question": "What snake-haired figure from Greek mythology could turn people to stone with her gaze?",
+      "answer": "Medusa",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "greek-and-roman-mythology"
+    },
+    {
+      "slug": "what-comic-strip-sailor-gets-a-burst-of-strength-from-eating-spinach",
+      "question": "What comic-strip sailor gets a burst of strength from eating spinach?",
+      "answer": "Popeye",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "comics-graphic-novels"
+    },
+    {
+      "slug": "which-author-wrote-about-a-deadly-prom-in-carrie-and-a-haunted-hotel-in-the-shining",
+      "question": "Which author wrote about a deadly prom in Carrie and a haunted hotel in The Shining?",
+      "answer": "Stephen King",
+      "acceptableAnswers": [
+        "King"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "authors-and-pen-names"
+    },
+    {
+      "slug": "in-hey-diddle-diddle-what-ran-away-with-the-spoon-while-the-cow-jumped-over-the-moon",
+      "question": "In 'Hey Diddle Diddle,' what ran away with the spoon while the cow jumped over the moon?",
+      "answer": "Dish",
+      "acceptableAnswers": [
+        "The dish"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "fairy-tales-fables-and-nursery-rhymes"
+    },
+    {
+      "slug": "what-pen-name-did-theodor-geisel-use-for-books-such-as-the-cat-in-the-hat",
+      "question": "What pen name did Theodor Geisel use for books such as 'The Cat in the Hat'?",
+      "answer": "Dr. Seuss",
+      "acceptableAnswers": [
+        "Seuss"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "authors-and-pen-names"
+    },
+    {
+      "slug": "what-miser-in-a-christmas-carol-dismisses-holiday-cheer-with-bah-humbug",
+      "question": "What miser in 'A Christmas Carol' dismisses holiday cheer with 'Bah, humbug'?",
+      "answer": "Ebenezer Scrooge",
+      "acceptableAnswers": [
+        "Scrooge"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "famous-book-characters"
+    },
+    {
+      "slug": "what-food-is-a-favorite-of-the-teenage-mutant-ninja-turtles-especially-michelangelo",
+      "question": "What food is a favorite of the Teenage Mutant Ninja Turtles, especially Michelangelo?",
+      "answer": "Pizza",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "comics-graphic-novels"
+    },
+    {
+      "slug": "who-wrote-the-da-vinci-code-sending-robert-langdon-into-a-mystery-involving-leonardos-art",
+      "question": "Who wrote The Da Vinci Code, sending Robert Langdon into a mystery involving Leonardo's art?",
+      "answer": "Dan Brown",
+      "acceptableAnswers": [
+        "Brown"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "modern-bestsellers"
+    },
+    {
+      "slug": "what-musical-adapts-victor-hugos-story-of-jean-valjean-and-includes-i-dreamed-a-dream",
+      "question": "What musical adapts Victor Hugo's story of Jean Valjean and includes 'I Dreamed a Dream'?",
+      "answer": "Les Misérables",
+      "acceptableAnswers": [
+        "Les Mis",
+        "Les Miz"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "adaptations-theater"
+    },
+    {
+      "slug": "who-wrote-alices-adventures-in-wonderland-and-its-sequel-through-the-looking-glass",
+      "question": "Who wrote Alice's Adventures in Wonderland and its sequel, Through the Looking-Glass?",
+      "answer": "Lewis Carroll",
+      "acceptableAnswers": [
+        "Carroll",
+        "Charles Dodgson",
+        "Charles Lutwidge Dodgson",
+        "Dodgson"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "authors-and-pen-names"
+    },
+    {
+      "slug": "who-wrote-dracula-the-novel-that-introduced-the-vampire-count-from-transylvania",
+      "question": "Who wrote Dracula, the novel that introduced the vampire count from Transylvania?",
+      "answer": "Bram Stoker",
+      "acceptableAnswers": [
+        "Stoker",
+        "Abraham Stoker"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "mystery-and-horror"
+    },
+    {
+      "slug": "in-jack-and-the-beanstalk-jack-trades-the-family-cow-for-what-enchanted-items",
+      "question": "In Jack and the Beanstalk, Jack trades the family cow for what enchanted items?",
+      "answer": "Magic beans",
+      "acceptableAnswers": [
+        "Beans",
+        "Magical beans"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "fairy-tales-fables-and-nursery-rhymes"
+    },
+    {
+      "slug": "which-american-artist-became-known-for-dripping-and-splattering-paint-onto-canvases-laid",
+      "question": "Which American artist became known for dripping and splattering paint onto canvases laid on the floor?",
+      "answer": "Jackson Pollock",
+      "acceptableAnswers": [
+        "Pollock"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "modern-and-pop-art"
+    },
+    {
+      "slug": "what-three-pronged-weapon-is-the-signature-symbol-of-poseidon-the-greek-god-of-the-sea",
+      "question": "What three-pronged weapon is the signature symbol of Poseidon, the Greek god of the sea?",
+      "answer": "Trident",
+      "acceptableAnswers": [
+        "A trident"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "greek-and-roman-mythology"
+    },
+    {
+      "slug": "who-created-peanuts-the-comic-strip-starring-charlie-brown-and-snoopy",
+      "question": "Who created Peanuts, the comic strip starring Charlie Brown and Snoopy?",
+      "answer": "Charles Schulz",
+      "acceptableAnswers": [
+        "Schulz",
+        "Charles M. Schulz",
+        "Charles Schultz",
+        "Schultz"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "comics-graphic-novels"
+    },
+    {
+      "slug": "after-hearing-the-witches-prophecy-macbeth-murders-duncan-to-become-king-of-what-country",
+      "question": "After hearing the witches' prophecy, Macbeth murders Duncan to become king of what country?",
+      "answer": "Scotland",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "shakespeare"
+    },
+    {
+      "slug": "sherlock-holmes-receives-visitors-at-number-221b-on-what-london-street",
+      "question": "Sherlock Holmes receives visitors at number 221B on what London street?",
+      "answer": "Baker Street",
+      "acceptableAnswers": [
+        "Baker",
+        "Baker St."
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "famous-book-characters"
+    },
+    {
+      "slug": "in-wicked-what-is-the-name-of-the-green-skinned-witch-who-sings-defying-gravity",
+      "question": "In Wicked, what is the name of the green-skinned witch who sings 'Defying Gravity'?",
+      "answer": "Elphaba",
+      "acceptableAnswers": [
+        "Elphaba Thropp"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "hard",
+      "subcategory": "broadway-musicals"
+    },
+    {
+      "slug": "what-objects-seem-to-melt-in-salvador-dals-painting-the-persistence-of-memory",
+      "question": "What objects seem to melt in Salvador Dalí's painting The Persistence of Memory?",
+      "answer": "Watches",
+      "acceptableAnswers": [
+        "Clocks",
+        "Watch",
+        "Clock"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "famous-paintings"
+    },
+    {
+      "slug": "in-hansel-and-gretel-what-does-hansel-scatter-to-mark-the-way-home-only-for-birds-to-eat",
+      "question": "In Hansel and Gretel, what does Hansel scatter to mark the way home, only for birds to eat the trail?",
+      "answer": "Breadcrumbs",
+      "acceptableAnswers": [
+        "Bread crumbs",
+        "Crumbs"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "fairy-tales-fables-and-nursery-rhymes"
+    },
+    {
+      "slug": "what-animal-is-said-to-be-in-the-room-when-everyone-avoids-discussing-an-obvious-problem",
+      "question": "What animal is said to be 'in the room' when everyone avoids discussing an obvious problem?",
+      "answer": "Elephant",
+      "acceptableAnswers": [
+        "An elephant"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "idioms-and-word-origins"
+    },
+    {
+      "slug": "in-moby-dick-what-captain-is-obsessed-with-hunting-the-white-whale",
+      "question": "In 'Moby-Dick,' what captain is obsessed with hunting the white whale?",
+      "answer": "Captain Ahab",
+      "acceptableAnswers": [
+        "Ahab"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "classic-literature"
+    },
+    {
+      "slug": "what-kind-of-animal-is-paddington-the-childrens-book-character-who-loves-marmalade",
+      "question": "What kind of animal is Paddington, the children's book character who loves marmalade sandwiches?",
+      "answer": "Bear",
+      "acceptableAnswers": [
+        "A bear"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "childrens-books"
     }
   ]
 }

@@ -5022,6 +5022,364 @@
       "category": "Movies",
       "difficulty": "hard",
       "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "who-played-wisecracking-detroit-cop-axel-foley-in-1984s-beverly-hills-cop",
+      "question": "Who played wisecracking Detroit cop Axel Foley in 1984's Beverly Hills Cop?",
+      "answer": "Eddie Murphy",
+      "acceptableAnswers": [
+        "Murphy"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-plays-disco-dancer-tony-manero-in-saturday-night-fever",
+      "question": "Who plays disco dancer Tony Manero in Saturday Night Fever?",
+      "answer": "John Travolta",
+      "acceptableAnswers": [
+        "Travolta"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-frozen-what-is-the-name-of-the-snowman-who-dreams-of-experiencing-summer",
+      "question": "In Frozen, what is the name of the snowman who dreams of experiencing summer?",
+      "answer": "Olaf",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "what-grinning-character-in-disneys-1951-alice-in-wonderland-can-disappear-leaving-only",
+      "question": "What grinning character in Disney's 1951 Alice in Wonderland can disappear, leaving only his smile?",
+      "answer": "Cheshire Cat",
+      "acceptableAnswers": [
+        "The Cheshire Cat"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-played-the-poncho-wearing-man-with-no-name-in-the-good-the-bad-and-the-ugly",
+      "question": "Who played the poncho-wearing Man with No Name in The Good, the Bad and the Ugly?",
+      "answer": "Clint Eastwood",
+      "acceptableAnswers": [
+        "Eastwood"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-willy-wonka-the-chocolate-factory-what-must-charlie-find-in-a-candy-bar-to-tour-the",
+      "question": "In Willy Wonka & the Chocolate Factory, what must Charlie find in a candy bar to tour the factory?",
+      "answer": "Golden ticket",
+      "acceptableAnswers": [
+        "Gold ticket",
+        "A golden ticket"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "what-kind-of-orange-and-white-fish-is-nemo-in-finding-nemo",
+      "question": "What kind of orange-and-white fish is Nemo in Finding Nemo?",
+      "answer": "Clownfish",
+      "acceptableAnswers": [
+        "Clown fish",
+        "Anemonefish"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "in-disneys-1961-one-hundred-and-one-dalmatians-what-garment-does-cruella-want-to-make",
+      "question": "In Disney's 1961 One Hundred and One Dalmatians, what garment does Cruella want to make from the puppies' fur?",
+      "answer": "Coat",
+      "acceptableAnswers": [
+        "Coats"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-played-the-whip-cracking-archaeologist-indiana-jones-in-raiders-of-the-lost-ark",
+      "question": "Who played the whip-cracking archaeologist Indiana Jones in 'Raiders of the Lost Ark'?",
+      "answer": "Harrison Ford",
+      "acceptableAnswers": [
+        "Ford"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "which-actress-played-katniss-everdeen-in-the-hunger-games-films-released-from-2012-to-2015",
+      "question": "Which actress played Katniss Everdeen in the Hunger Games films released from 2012 to 2015?",
+      "answer": "Jennifer Lawrence",
+      "acceptableAnswers": [
+        "Lawrence",
+        "J. Lawrence",
+        "JLaw",
+        "J-Law"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-the-original-star-wars-what-is-the-name-of-han-solos-spaceship",
+      "question": "In the original Star Wars, what is the name of Han Solo's spaceship?",
+      "answer": "Millennium Falcon",
+      "acceptableAnswers": [
+        "The Millennium Falcon",
+        "Millenium Falcon",
+        "Falcon"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "in-1979s-alien-what-is-the-surname-of-sigourney-weavers-character",
+      "question": "In 1979's Alien, what is the surname of Sigourney Weaver's character?",
+      "answer": "Ripley",
+      "acceptableAnswers": [
+        "Ellen Ripley"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-won-a-best-actress-oscar-for-her-film-debut-as-fanny-brice-in-funny-girl",
+      "question": "Who won a Best Actress Oscar for her film debut as Fanny Brice in Funny Girl?",
+      "answer": "Barbra Streisand",
+      "acceptableAnswers": [
+        "Streisand",
+        "Barbara Streisand"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "what-actor-dances-through-a-downpour-in-the-title-number-of-singin-in-the-rain",
+      "question": "What actor dances through a downpour in the title number of Singin' in the Rain?",
+      "answer": "Gene Kelly",
+      "acceptableAnswers": [
+        "Kelly"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-played-holly-golightly-the-little-black-dress-wearing-heroine-of-breakfast-at-tiffanys",
+      "question": "Who played Holly Golightly, the little-black-dress-wearing heroine of Breakfast at Tiffany's?",
+      "answer": "Audrey Hepburn",
+      "acceptableAnswers": [
+        "Hepburn"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "who-won-the-best-supporting-actor-oscar-for-playing-volatile-mobster-tommy-devito-in",
+      "question": "Who won the Best Supporting Actor Oscar for playing volatile mobster Tommy DeVito in Goodfellas?",
+      "answer": "Joe Pesci",
+      "acceptableAnswers": [
+        "Pesci"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "in-2001-a-space-odyssey-what-computer-says-im-sorry-dave-im-afraid-i-cant-do-that",
+      "question": "In 2001: A Space Odyssey, what computer says, 'I'm sorry, Dave, I'm afraid I can't do that'?",
+      "answer": "HAL 9000",
+      "acceptableAnswers": [
+        "HAL",
+        "HAL9000"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "who-won-his-first-acting-oscar-for-playing-a-frontiersman-in-2015s-the-revenant",
+      "question": "Who won his first acting Oscar for playing a frontiersman in 2015's The Revenant?",
+      "answer": "Leonardo DiCaprio",
+      "acceptableAnswers": [
+        "DiCaprio",
+        "Leo DiCaprio"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "in-goldfinger-what-accessory-does-oddjob-throw-as-a-deadly-weapon",
+      "question": "In Goldfinger, what accessory does Oddjob throw as a deadly weapon?",
+      "answer": "Hat",
+      "acceptableAnswers": [
+        "Bowler",
+        "Bowler hat",
+        "Derby",
+        "Derby hat"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "in-the-1993-film-rudy-the-title-character-dreams-of-playing-football-for-what-university",
+      "question": "In the 1993 film 'Rudy,' the title character dreams of playing football for what university?",
+      "answer": "Notre Dame",
+      "acceptableAnswers": [
+        "ND"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "which-actor-won-best-actor-for-playing-a-gruff-us-marshal-in-the-1969-film-true-grit",
+      "question": "Which actor won Best Actor for playing a gruff U.S. marshal in the 1969 film 'True Grit'?",
+      "answer": "John Wayne",
+      "acceptableAnswers": [
+        "Wayne"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "which-actor-won-an-oscar-for-playing-corporate-raider-gordon-gekko-in-wall-street",
+      "question": "Which actor won an Oscar for playing corporate raider Gordon Gekko in 'Wall Street'?",
+      "answer": "Michael Douglas",
+      "acceptableAnswers": [
+        "Douglas"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "what-british-spy-has-a-license-to-kill-and-the-code-number-007-in-dr-no",
+      "question": "What British spy has a license to kill and the code number 007 in 'Dr. No'?",
+      "answer": "James Bond",
+      "acceptableAnswers": [
+        "Bond",
+        "007"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "in-mary-poppins-what-household-item-does-the-title-nanny-use-to-fly",
+      "question": "In 'Mary Poppins,' what household item does the title nanny use to fly?",
+      "answer": "Umbrella",
+      "acceptableAnswers": [
+        "An umbrella"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "which-actor-shouts-stella-as-stanley-kowalski-in-the-1951-film-a-streetcar-named-desire",
+      "question": "Which actor shouts 'Stella!' as Stanley Kowalski in the 1951 film 'A Streetcar Named Desire'?",
+      "answer": "Marlon Brando",
+      "acceptableAnswers": [
+        "Brando"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "in-1964s-the-unsinkable-molly-brown-the-title-heroine-survives-the-sinking-of-what-ocean",
+      "question": "In 1964's The Unsinkable Molly Brown, the title heroine survives the sinking of what ocean liner?",
+      "answer": "Titanic",
+      "acceptableAnswers": [
+        "The Titanic"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "what-jewish-teenagers-diary-inspired-a-1959-film-about-her-familys-hiding-place-in",
+      "question": "What Jewish teenager's diary inspired a 1959 film about her family's hiding place in Amsterdam?",
+      "answer": "Anne Frank",
+      "acceptableAnswers": [
+        "Frank"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "biographical-films"
+    },
+    {
+      "slug": "what-1993-best-picture-winner-follows-a-factory-owner-who-saves-jewish-workers-during-the",
+      "question": "What 1993 Best Picture winner follows a factory owner who saves Jewish workers during the Holocaust?",
+      "answer": "Schindler's List",
+      "acceptableAnswers": [
+        "Schindlers List"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "in-2018s-a-star-is-born-lady-gaga-and-bradley-cooper-sing-what-oscar-winning-duet",
+      "question": "In 2018's A Star Is Born, Lady Gaga and Bradley Cooper sing what Oscar-winning duet?",
+      "answer": "Shallow",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "plot-quotes-trivia"
     }
   ]
 }

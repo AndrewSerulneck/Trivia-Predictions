@@ -4034,6 +4034,167 @@
       "category": "Science & Tech",
       "difficulty": "medium",
       "subcategory": "famous-scientists-and-discoveries"
+    },
+    {
+      "slug": "what-egg-laying-mammal-has-a-ducklike-bill-and-webbed-feet",
+      "question": "What egg-laying mammal has a ducklike bill and webbed feet?",
+      "answer": "Platypus",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "animals-and-wildlife"
+    },
+    {
+      "slug": "what-dinosaur-whose-name-means-tyrant-lizard-king-is-known-for-huge-jaws-and-tiny-arms",
+      "question": "What dinosaur, whose name means 'tyrant lizard king,' is known for huge jaws and tiny arms?",
+      "answer": "Tyrannosaurus rex",
+      "acceptableAnswers": [
+        "T. rex"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "dinosaurs-and-fossils"
+    },
+    {
+      "slug": "what-ocean-mammal-is-the-largest-animal-known-to-have-lived-on-earth",
+      "question": "What ocean mammal is the largest animal known to have lived on Earth?",
+      "answer": "Blue whale",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "oceans-and-marine-life"
+    },
+    {
+      "slug": "what-german-automaker-made-both-the-beetle-and-the-camper-van-associated-with-1960s",
+      "question": "What German automaker made both the Beetle and the camper van associated with 1960s hippies?",
+      "answer": "Volkswagen",
+      "acceptableAnswers": [
+        "VW"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "cars-trains-and-aviation"
+    },
+    {
+      "slug": "rounded-to-two-decimal-places-what-is-pi-the-number-celebrated-every-march-14",
+      "question": "Rounded to two decimal places, what is pi, the number celebrated every March 14?",
+      "answer": "3.14",
+      "acceptableAnswers": [
+        "Three point one four"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "units-measurements-and-famous-numbers"
+    },
+    {
+      "slug": "who-co-founded-microsoft-with-paul-allen",
+      "question": "Who co-founded Microsoft with Paul Allen?",
+      "answer": "Bill Gates",
+      "acceptableAnswers": [
+        "Gates",
+        "William Gates",
+        "William Henry Gates III"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "tech-companies-and-founders"
+    },
+    {
+      "slug": "what-free-online-encyclopedia-is-known-for-letting-volunteers-write-and-edit-its-articles",
+      "question": "What free online encyclopedia is known for letting volunteers write and edit its articles?",
+      "answer": "Wikipedia",
+      "acceptableAnswers": [
+        "Wikipedia.org"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "computers-and-the-internet"
+    },
+    {
+      "slug": "what-code-turns-letters-into-dots-and-dashes-that-can-be-sent-over-a-telegraph",
+      "question": "What code turns letters into dots and dashes that can be sent over a telegraph?",
+      "answer": "Morse code",
+      "acceptableAnswers": [
+        "Morse"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "inventions-and-inventors"
+    },
+    {
+      "slug": "which-planet-second-from-the-sun-shares-its-name-with-the-roman-goddess-of-love",
+      "question": "Which planet, second from the Sun, shares its name with the Roman goddess of love?",
+      "answer": "Venus",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "planets-and-the-solar-system"
+    },
+    {
+      "slug": "what-three-letter-file-format-did-adobe-create-to-preserve-a-documents-layout-across",
+      "question": "What three-letter file format did Adobe create to preserve a document's layout across computers?",
+      "answer": "PDF",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "computers-and-the-internet"
+    },
+    {
+      "slug": "what-company-grew-from-jeff-bezoss-online-bookstore-into-a-retail-and-cloud-computing",
+      "question": "What company grew from Jeff Bezos's online bookstore into a retail and cloud-computing giant?",
+      "answer": "Amazon",
+      "acceptableAnswers": [
+        "Amazon.com"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "tech-companies-and-founders"
+    },
+    {
+      "slug": "what-mozilla-web-browser-features-a-fox-wrapped-around-a-globe-in-its-classic-logo",
+      "question": "What Mozilla web browser features a fox wrapped around a globe in its classic logo?",
+      "answer": "Firefox",
+      "acceptableAnswers": [
+        "Fire Fox"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "computers-and-the-internet"
+    },
+    {
+      "slug": "how-many-feet-would-you-walk-to-cover-exactly-one-mile",
+      "question": "How many feet would you walk to cover exactly one mile?",
+      "answer": "5,280",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "hard",
+      "subcategory": "units-measurements-and-famous-numbers"
+    },
+    {
+      "slug": "what-metal-formed-the-silvery-liquid-column-in-traditional-glass-thermometers",
+      "question": "What metal formed the silvery liquid column in traditional glass thermometers?",
+      "answer": "Mercury",
+      "acceptableAnswers": [
+        "Hg",
+        "Quicksilver"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "easy",
+      "subcategory": "chemistry-periodic-table"
     }
   ]
 }

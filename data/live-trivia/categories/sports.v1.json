@@ -5404,6 +5404,201 @@
       "category": "Sports",
       "difficulty": "hard",
       "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "which-1960s-golf-star-shares-his-name-with-a-drink-mixing-iced-tea-and-lemonade",
+      "question": "Which 1960s golf star shares his name with a drink mixing iced tea and lemonade?",
+      "answer": "Arnold Palmer",
+      "acceptableAnswers": [
+        "Palmer"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-quarterback-earned-his-seventh-super-bowl-ring-with-tampa-bay-in-2021",
+      "question": "Which quarterback earned his seventh Super Bowl ring with Tampa Bay in 2021?",
+      "answer": "Tom Brady",
+      "acceptableAnswers": [
+        "Brady"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "records-statistics"
+    },
+    {
+      "slug": "which-british-soccer-star-joined-the-la-galaxy-in-2007-and-is-married-to-former-spice",
+      "question": "Which British soccer star joined the LA Galaxy in 2007 and is married to former Spice Girl Victoria?",
+      "answer": "David Beckham",
+      "acceptableAnswers": [
+        "Beckham"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-nfl-team-won-back-to-back-super-bowls-in-february-2023-and-february-2024",
+      "question": "Which NFL team won back-to-back Super Bowls in February 2023 and February 2024?",
+      "answer": "Chiefs",
+      "acceptableAnswers": [
+        "Kansas City Chiefs",
+        "Kansas City",
+        "KC Chiefs"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "teams-franchises"
+    },
+    {
+      "slug": "what-australian-city-welcomed-the-world-for-the-2000-summer-olympics",
+      "question": "What Australian city welcomed the world for the 2000 Summer Olympics?",
+      "answer": "Sydney",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "what-two-word-term-names-the-video-review-system-the-nfl-first-adopted-in-1986",
+      "question": "What two-word term names the video-review system the NFL first adopted in 1986?",
+      "answer": "Instant replay",
+      "acceptableAnswers": [
+        "Replay"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "what-timer-introduced-by-the-nba-in-1954-gives-a-team-24-seconds-to-attempt-a-basket",
+      "question": "What timer, introduced by the NBA in 1954, gives a team 24 seconds to attempt a basket?",
+      "answer": "Shot clock",
+      "acceptableAnswers": [
+        "24-second clock"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "which-yankees-slugger-hit-61-home-runs-in-1961-breaking-babe-ruths-single-season-record",
+      "question": "Which Yankees slugger hit 61 home runs in 1961, breaking Babe Ruth's single-season record?",
+      "answer": "Roger Maris",
+      "acceptableAnswers": [
+        "Maris"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "records-statistics"
+    },
+    {
+      "slug": "what-two-word-name-replaced-aflnfl-world-championship-game-for-footballs-title-showdown",
+      "question": "What two-word name replaced 'AFL–NFL World Championship Game' for football's title showdown in the 1960s?",
+      "answer": "Super Bowl",
+      "acceptableAnswers": [
+        "Superbowl"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "rules-terminology"
+    },
+    {
+      "slug": "which-tennis-player-won-her-23rd-grand-slam-singles-title-at-the-2017-australian-open",
+      "question": "Which tennis player won her 23rd Grand Slam singles title at the 2017 Australian Open while pregnant?",
+      "answer": "Serena Williams",
+      "acceptableAnswers": [
+        "Williams",
+        "Serena"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "records-statistics"
+    },
+    {
+      "slug": "which-nascar-driver-known-as-the-intimidator-died-in-a-crash-at-the-2001-daytona-500",
+      "question": "Which NASCAR driver, known as 'The Intimidator,' died in a crash at the 2001 Daytona 500?",
+      "answer": "Dale Earnhardt",
+      "acceptableAnswers": [
+        "Earnhardt",
+        "Dale Earnhardt Sr.",
+        "Dale Earnhardt Senior",
+        "Earnhardt Sr."
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "what-nfl-team-was-powered-by-the-steel-curtain-defense-during-its-1970s-dynasty",
+      "question": "What NFL team was powered by the 'Steel Curtain' defense during its 1970s dynasty?",
+      "answer": "Steelers",
+      "acceptableAnswers": [
+        "Pittsburgh Steelers",
+        "Pittsburgh"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "teams-franchises"
+    },
+    {
+      "slug": "what-city-welcomed-the-summer-olympics-back-in-2004-more-than-a-century-after-hosting-the",
+      "question": "What city welcomed the Summer Olympics back in 2004, more than a century after hosting the first modern Games?",
+      "answer": "Athens",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "what-natural-disaster-interrupted-the-1989-world-series-between-oakland-and-san-francisco",
+      "question": "What natural disaster interrupted the 1989 World Series between Oakland and San Francisco?",
+      "answer": "Earthquake",
+      "acceptableAnswers": [
+        "Quake"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-gymnast-scored-the-first-perfect-10-in-olympic-gymnastics-history-at-the-1976",
+      "question": "Which gymnast scored the first perfect 10 in Olympic gymnastics history at the 1976 Montreal Games?",
+      "answer": "Nadia Comaneci",
+      "acceptableAnswers": [
+        "Comaneci"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
+    },
+    {
+      "slug": "which-swiss-tennis-star-won-a-record-breaking-15th-mens-grand-slam-singles-title-at",
+      "question": "Which Swiss tennis star won a record-breaking 15th men's Grand Slam singles title at Wimbledon in 2009?",
+      "answer": "Roger Federer",
+      "acceptableAnswers": [
+        "Federer"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "records-statistics"
     }
   ]
 }
