@@ -20,7 +20,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { SCHEMA, MIGRATION, ENGINE_MIGRATION, oneWordLayout } = require("./test-catchphrase-sql.cjs");
+const { SCHEMA, MIGRATION, ENGINE_MIGRATION, RENAME_MIGRATION, oneWordLayout } = require("./test-catchphrase-sql.cjs");
 
 const PLAYERS = 25;
 const ROUNDS = 20;
@@ -35,13 +35,17 @@ const tally = (replies) => replies.reduce((counts, r) => ({ ...counts, [r.outcom
  * Every race. `connect()` gives a client with query() and end(). `gate: false` skips lining callers up, for a database
  * with a single connection (used to check this script's own SQL; it proves nothing about racing).
  * `migrate` may rewrite the migrations' text, to check that a broken one is caught.
+ * `name`: "catchphrase" races the 2026-12-07 migrations; "snatchphrase" adds the rename
+ * (docs/snatchphrase-rename-plan.md Phase 1) and races the new names, every catchphrase in this script's SQL read as
+ * snatchphrase (the driver's advisory key included).
  */
-async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = console.log }) {
+async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = console.log, name = "catchphrase" }) {
+  const t = (text) => text.replaceAll("catchphrase", name);
   const admin = await connect();
   const clients = [];
-  const q = async (sql, params = []) => (await admin.query(sql, params)).rows;
+  const q = async (sql, params = []) => (await admin.query(t(sql), params)).rows;
   const call = async (client, fn, args) =>
-    (await client.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(", ")}) as r`, args)).rows[0].r;
+    (await client.query(`select public.${t(fn)}(${args.map((_, i) => `$${i + 1}`).join(", ")}) as r`, args)).rows[0].r;
 
   /** Runs `calls` together, all queued behind `lockSql` (taken by another connection) before any may proceed. */
   const together = async (lockSql, params, calls) => {
@@ -49,7 +53,7 @@ async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = co
     const holder = await connect();
     try {
       await holder.query("begin");
-      await holder.query(lockSql, params);
+      await holder.query(t(lockSql), params);
       const running = calls.map((run) => run());
       const settled = Promise.allSettled(running);
       for (let waited = 0; ; waited += 20) {
@@ -92,7 +96,8 @@ async function runRaces({ connect, gate = true, migrate = (sql) => sql, log = co
 
   try {
     await admin.query(SCHEMA);
-    for (const file of [MIGRATION, ENGINE_MIGRATION]) await admin.query(migrate(read(file)));
+    const files = name === "catchphrase" ? [MIGRATION, ENGINE_MIGRATION] : [MIGRATION, ENGINE_MIGRATION, RENAME_MIGRATION];
+    for (const file of files) await admin.query(migrate(read(file)));
     await q(`insert into venues values ('v1'), ('v-drive')`);
     const players = Array.from({ length: PLAYERS }, (_, i) => id(i + 1));
     for (const [i, player] of players.entries()) await q(`insert into users (id, venue_id, username) values ($1, 'v1', $2)`, [player, `player${i}`]);
@@ -234,6 +239,11 @@ async function main() {
     notRun("No local PostgreSQL programs (set CATCHPHRASE_PG_BIN).");
   }
 
+  for (const name of ["catchphrase", "snatchphrase"]) await raceOnFreshServer(tool, Client, name);
+}
+
+/** One throwaway cluster per pass: the schema creates cluster-wide roles. */
+async function raceOnFreshServer(tool, Client, name) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "catchphrase-race-"));
   const data = path.join(dir, "data");
   let started = false;
@@ -248,8 +258,8 @@ async function main() {
       await client.connect();
       return client;
     };
-    await runRaces({ connect });
-    console.log("catchphrase race: all checks passed");
+    await runRaces({ connect, name });
+    console.log(`${name} race: all checks passed`);
   } finally {
     if (started) execFileSync(tool("pg_ctl"), ["-D", data, "-m", "immediate", "stop"], { stdio: "ignore" });
     fs.rmSync(dir, { recursive: true, force: true });

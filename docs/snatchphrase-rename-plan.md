@@ -1,7 +1,9 @@
 # Rename Catchphrase → Snatchphrase (plan)
 
-**Status (2026-12-21):** Plan written; awaiting Andrew's OK to start Phase 1. Branch `feat/snatchphrase-rename`
-(worktree `.claude/worktrees/snatchphrase`, off `main` at `2f7b3e58`). Nothing applied, pushed or deployed.
+**Status (2026-12-21):** Phase 1 part-done: migration `20261221200551_snatchphrase_rename.sql` written and proven
+locally, **not yet applied to production** (the Supabase CLI can't connect from this Mac). See
+`docs/snatchphrase-rename-plan_PHASE_1_HANDOFF.md` §8 for the remaining steps. Branch `feat/snatchphrase-rename`
+(worktree `.claude/worktrees/snatchphrase`, off `main` at `2f7b3e58`), committed locally; nothing pushed or deployed.
 Handoffs: `docs/snatchphrase-rename-plan_PHASE_<N>_HANDOFF.md`.
 
 ## Summary for Andrew
@@ -147,13 +149,17 @@ before Phase 1 or read both old and new usage-counter names afterwards.
    (`test:snatchphrase-sql`, `snatchphrase:sync`, …).
 4. **Flag (D6):** one reader (`isSnatchphraseEnabled` in `lib/snatchphraseShared.ts`) with the old-name fallback.
 5. **Old addresses (D5):** `redirects()` and `rewrites()` in `next.config.ts`; a test that pins both.
-6. **Tripwire:** `tests/snatchphrase-name-contract.test.ts` fails if `/catch.?phrase/i` appears in any tracked file
+6. **Tests that read migration text:** `tests/lib.catchphrase-engine.test.ts` and `tests/lib.catchphrase-shared.test.ts`
+   pin constants against the 12-07 migrations; point them at the rename migration (the live bodies). Collapse the SQL
+   and race scripts' two `name` passes into the new name (keep `runRename()` until C1).
+7. **Tripwire:** `tests/snatchphrase-name-contract.test.ts` fails if `/catch.?phrase/i` appears in any tracked file
    outside an allowlist: the two old migrations, Phase 1's migration, `data/**`, `.tmp-recovery-live-trivia-backup/**`,
-   this plan + its handoffs, the redirect/rewrite and flag-fallback lines (C1 and R shrink the allowlist).
-7. **Look:** the tile title (one long word, `components/game-themes/gameTileThemes.tsx` ~L460, now 12 letters, was
+   this plan + its handoffs, the redirect/rewrite and flag-fallback lines, `scripts/snatchphrase-rename-check.cjs` and
+   `runRename()` in the SQL test (C1 and R shrink the allowlist).
+8. **Look:** the tile title (one long word, `components/game-themes/gameTileThemes.tsx` ~L460, now 12 letters, was
    11) and tutorial cards at 350 px and 289 px (`tests/tutorial-statement-layout-contract.test.ts`); the TV board
    header; the Share to social design. Browser checks from a scratchpad clone with mocked routes (CLAUDE.md).
-8. `npm run test`, `npm run lint`, `npx tsc --noEmit` (not at the same time as a build), `npm run
+9. `npm run test`, `npm run lint`, `npx tsc --noEmit` (not at the same time as a build), `npm run
    test:snatchphrase-keyboard`. Commit.
 
 ## Phase 3 — Docs, memory, writer repo (Haiku 5.5 / low)
@@ -189,8 +195,9 @@ the tripwire allowlist. Findings become remedial phases CR1.1… in this plan (C
 
 ## C1 — Cleanup (Opus 5.5 / medium), ≥ 2 days after Ship
 
-New migration: drop the 4 wrapper functions and 2 views; CHECKs allow only `'snatchphrase'` (after confirming 0 old
-rows). Safe once the new code has been live ≥ 2 days: only pages still open from before the deploy call the old
+New migration: drop the 4 wrapper functions and 2 views; re-run Phase 1's stored-id updates (`game_sessions`,
+`challenge_campaigns.game_types` / `reward_definition_id`: the old code writes old ids until Ship); then CHECKs allow
+only `'snatchphrase'`. Rollup history heals on its next refresh (it rebuilds 90 days from `game_sessions`). Safe once the new code has been live ≥ 2 days: only pages still open from before the deploy call the old
 names. Remove the flag fallback; shrink the tripwire allowlist. Same §Database changes checks. Local commit,
 small PR.
 

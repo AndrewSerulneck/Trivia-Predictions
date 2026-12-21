@@ -72,6 +72,7 @@
     "catchphrase:simulate": "node --conditions=react-server --import tsx scripts/simulate-catchphrase.cjs",
     "catchphrase:validate": "node --import tsx scripts/validate-catchphrase-puzzles.cjs",
     "catchphrase:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-catchphrase-puzzles.cjs",
+    "snatchphrase:rename-check": "node --env-file-if-exists=.env.local scripts/snatchphrase-rename-check.cjs",
     "category-blitz:build": "node --env-file=.env.local scripts/build-category-blitz-letter-index.cjs",
     "category-blitz:build:dry-run": "node --env-file=.env.local scripts/build-category-blitz-letter-index.cjs --dry-run",
     "category-blitz:simulate": "node --env-file=.env.local --conditions react-server --import tsx scripts/simulate-category-blitz.cjs",
