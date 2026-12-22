@@ -59,7 +59,7 @@ const CROWD_SOURCED_SHOWCASE: GameShowcase = {
     "We ask a crowd of people a question. Two teams at your bar guess what most of them said. Guests start a game themselves, any time, with no host and no schedule.",
   shots: [
     {
-      src: "/info/crowd-sourced-v2.webp",
+      src: "/info/crowd-sourced-v3.webp",
       alt: "A Crowd Sourced practice question, with the crowd that gave the right answer on the stage",
       width: 750,
       height: 1484,
