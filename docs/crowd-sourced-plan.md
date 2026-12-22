@@ -1,5 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-21): asking players inside the game for 10 survey answers is planned in [player-survey-invite-plan.md](player-survey-invite-plan.md)
+(replaces D91's "no survey question inside the game" for that pop up only). Nothing built.**
+
 **Status (2026-12-21, S8): `/ask` no longer stops after 10 questions.** It runs to 100 in a row, then offers sharing or more
 (D151). Page only, no migration. [Handoff](crowd-sourced-plan_PHASE_S8_HANDOFF.md). Next: Phase 12's rehearsal.
 
