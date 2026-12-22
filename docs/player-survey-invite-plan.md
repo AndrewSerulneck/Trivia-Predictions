@@ -267,7 +267,8 @@ week; tranche 1 at 896 of 5,500.
 
 ## Open for Andrew
 From Phase 4 (2026-12-22); details in its handoff §7.
-1. Apple's App Privacy page says "User Content" isn't linked to the player. Game answers and picks are. OK to correct it?
+1. Apple's App Privacy page says "Precise Location" isn't linked to the player, but each player's distance from the venue is kept.
+   OK to correct it? ("User Content" was corrected 2026-12-22.)
 
 ## Standing rules (moved from CLAUDE.md, 2026-11-03)
 Added 2026-12-22, when the pop up shipped.

@@ -33,7 +33,10 @@ andrew@hightopchallenge.com as contact, and correcting Data safety.
 **Apple** (`ageRatingDeclarations/36aba618-ae90-4b2e-8715-545f5fdd8e87`): `matureOrSuggestiveThemes` FREQUENT_OR_INTENSE;
 `alcoholTobaccoOrDrugUseOrReferences` and `profanityOrCrudeHumor` INFREQUENT_OR_MILD; `datingAndRelationships` and
 `sharedLocation` false; the rest unchanged. The API's old scale now says `SEVENTEEN_PLUS` (live version: `TWELVE_PLUS`, shown to
-the public as 13+). Expect 16+ on the listing; not seen yet.
+the public as 13+). App Store Connect shows **16+** in 173 countries or regions (seen 2026-12-22);
+the public listing changes when 2.0.2 goes live.
+
+**Apple App Privacy** (published 2026-12-22 with his OK): "Other User Content" is now linked to the player, not used for tracking.
 
 **Google rating** (category Game):
 
@@ -76,7 +79,7 @@ Version 2.0.2: `native/package.json`, `native/capacitor.config.json`, `native/io
 - **Crowd Sourced going public changes both ratings:** players then see each other's typed text
   (`docs/crowd-sourced-device-checklist.md` "Store ratings").
 - In the app the `/api/ask` bot check may fail silently: the pop up closes at once after "Yes" (plan, Phase 4 step 4).
-- App Store Connect in Andrew's Chrome is signed out; the API key works. Play Console is signed in.
+- App Privacy was changed in App Store Connect in Andrew's Chrome, where he signs in himself; it publishes at once, no review.
 
 ### 6. Checks
 `npm run test`: 741 files, 10,506 passed, 13 skipped. Lint passes. `npx tsc --noEmit` reports 8 errors, all in generated `.next/`
@@ -85,9 +88,9 @@ push, associated domains. **Unverified:** the 2.0.2 build on a real phone, the p
 `player-web` row (none about 20 minutes after launch; not checked again).
 
 ### 7. Open question for Andrew
-Apple's App Privacy page says "User Content" isn't linked to the player. That is true for survey answers, but game answers and
-picks are kept by player, so it should say linked (`docs/native-app-store-submission-pack.md` §4). OK to correct it? It needs him
-signed in to App Store Connect in Chrome.
+Apple's App Privacy also says "Precise Location" isn't linked to the player. Coordinates are discarded, but
+`venue_presence_sessions` keeps each player's last distance from the venue, and `docs/native-app-store-submission-pack.md` §4
+meant it as linked. OK to change it? Same page, same steps.
 
 ### 8. First steps
 1. `node native/scripts/store-release.cjs asc-status` (want 2.0.2 `READY_FOR_SALE`), then look at both public listings. If Apple or
