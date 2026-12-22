@@ -1,11 +1,12 @@
-# Player Survey Invite: Phase 4 handoff (the apps; both stores reviewing, 2026-12-22)
+# Player Survey Invite: Phase 4 handoff (on in the apps, 2026-12-22; phone check and store reviews left)
 
 ## For Andrew
-**Submitted, not finished.** The pop up is still on the website only. It goes into the apps once both stores approve.
-- **Apple:** iPhone app 2.0.2 is waiting for review. Same app, new age rating.
-- **Google:** the new rating (Teen in the US) and the corrected Data safety page are in review. Google says up to 7 days, maybe longer.
+**The pop up is on in both apps and on the website.** You turned it on before the stores finished reviewing.
+- **Apple:** iPhone app 2.0.2 (16+) is waiting for review. Until it's live, the listing still shows 13+.
+- **Google:** the Teen rating and the corrected Data safety page are in review. Until then the listing shows Everyone.
 
-**Needs you:** your phone check of the website pop up.
+**Needs you:** open the app on a real iPhone and a real Android at a bar, tap "Yes", and see that questions appear. If the pop up
+closes at once, tell the agent.
 
 **Other store deadlines, not part of this plan:** Google's location permission declaration by 2027-01-28; Google's trader status by
 2027-02-01. Apple's two new rating questions (2027-01-12) are answered in 2.0.2.
@@ -13,13 +14,14 @@
 ## For the next agent (rest of Phase 4)
 
 ### 1. Goal and scope
-Finish "Phase 4: the apps" in `docs/player-survey-invite-plan.md`: when both listings show the new rating, set
-`PLAYER_SURVEY_INVITE=all`, redeploy, check real phones. Out of scope: points (R1), F7, F8, trader status, location declaration.
+Finish "Phase 4: the apps" in `docs/player-survey-invite-plan.md`: the real-phone check (step 4) and both store reviews. Out of
+scope: points (R1), F7, F8, trader status, location declaration.
 
 ### 2. Starting state
 - Branch `feat/player-survey-invite`. PR #113 is merged; later commits (docs, and the 2.0.2 version number) are local, not pushed.
   They go in the next PR that touches this plan.
-- `PLAYER_SURVEY_INVITE=web` in Vercel production. No data, env or deploy change in this phase.
+- `PLAYER_SURVEY_INVITE=all` in Vercel production (was `web`), set 2026-12-22 with `vercel env update`, then `vercel redeploy` of the
+  same commit (`7fde098b`). **Undo:** the same two commands with `web`. No data change.
 - **Apple:** version 2.0.2, build 4, `WAITING_FOR_REVIEW`, submission `878aac61-ac66-4d2d-beb3-a60dab1dddb4`, releases itself on
   approval. Archive and IPA in `~/Library/Caches/hightop-native/releases/` (`Hightop-Challenge-2.0.2-4.xcarchive`,
   `ios-app-store-2.0.2-4/App.ipa`, SHA-256 `591bd1e875e928e3c1bee8ff395a7f6d10ee376402a7467378728a7aee9766b0`).
@@ -27,8 +29,9 @@ Finish "Phase 4: the apps" in `docs/player-survey-invite-plan.md`: when both lis
   Android is still 2.0.1 (code 3).
 
 ### 3. Decisions and the answers given
-P1 to P12 and D19 (up to 18+ is fine) stand. Andrew said yes on 2026-12-22 to the 2.0.2 release, the IARC terms with
-andrew@hightopchallenge.com as contact, and correcting Data safety.
+Andrew, 2026-12-22: "Just turn the pop ups on now", which overrides P8 (ratings first). The rest of P1 to P12, and D19 (up to
+18+ is fine), stand. The same day he said yes to the 2.0.2 release, the IARC terms with andrew@hightopchallenge.com as contact,
+and correcting Data safety.
 
 **Apple** (`ageRatingDeclarations/36aba618-ae90-4b2e-8715-545f5fdd8e87`): `matureOrSuggestiveThemes` FREQUENT_OR_INTENSE;
 `alcoholTobaccoOrDrugUseOrReferences` and `profanityOrCrudeHumor` INFREQUENT_OR_MILD; `datingAndRelationships` and
@@ -85,17 +88,19 @@ Version 2.0.2: `native/package.json`, `native/capacitor.config.json`, `native/io
 ### 6. Checks
 `npm run test`: 741 files, 10,506 passed, 13 skipped. Lint passes. `npx tsc --noEmit` reports 8 errors, all in generated `.next/`
 files that still list the old Catchphrase pages; none in source. IPA checked: signature, 2.0.2 / 4, iPhone and iPad, production
-push, associated domains. **Unverified:** the 2.0.2 build on a real phone, the public ratings, the bot check in the apps, and any
-`player-web` row (none about 20 minutes after launch; not checked again).
+push, associated domains. The live venue page
+(deployment `dpl_7ZkwQfS9MwqnAbiEHYiYiQoTe9a2`) carries `surveyInvite: "all"`, also when asked with the app's user agent.
+**Unverified:** the pop up on a real phone, the bot check in the apps, the 2.0.2 build on a real phone, and the public ratings. No
+`player-web` or `player-app` row existed at about 09:55 ET on 2026-12-22.
 
 ### 7. Open questions for Andrew
-None. His phone check of the website pop up is still to do.
+None. The phone checks above are his.
 
 ### 8. First steps
-1. `node native/scripts/store-release.cjs asc-status` (want 2.0.2 `READY_FOR_SALE`), then look at both public listings. If Apple or
-   Google rejected something, fix that first.
-2. When both show the new rating, change the Vercel production value to `all`. `vercel env rm` is denied here, so if `vercel env`
-   can't replace the value, ask Andrew to change it. Redeploy, then a real iPhone and a real Android.
-3. Look for `player-web`, then `player-app`, in `crowd_survey_respondents.source`.
+1. Look for `player-web` and `player-app` in `crowd_survey_respondents.source`. A `player-app` row proves the apps pass the bot check.
+2. If the pop up closes at once after "Yes" in an app: set the switch back to `web`, redeploy, and add the phase the plan describes in
+   Phase 4 step 4.
+3. `node native/scripts/store-release.cjs asc-status` (want 2.0.2 `READY_FOR_SALE`), then look at both public listings. Fix any
+   rejection.
 
 **Model / effort:** Sonnet 5.6 / medium, as the plan says. (This part ran on Opus 5.6.)

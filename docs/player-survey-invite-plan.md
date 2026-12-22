@@ -1,7 +1,7 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): live on the website** (`PLAYER_SURVEY_INVITE=web`); Andrew's phone check is left. **Phase 4: both stores
-are reviewing (submitted 2026-12-22);** the switch stays `web` until both listings show the new rating. Read
+**Status (2026-12-22): on everywhere** (`PLAYER_SURVEY_INVITE=all`, website and both apps). Andrew turned the apps on before the
+store reviews finished. **Left in Phase 4:** a check on a real iPhone and a real Android, and both reviews. Read
 [player-survey-invite-plan_PHASE_4_HANDOFF.md](player-survey-invite-plan_PHASE_4_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
@@ -66,7 +66,7 @@ no count of other people's answers (D116).
 | CR1 (done 2026-12-22) | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | CR1.1 (done 2026-12-22) | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | Done on Sonnet 5.6, as named |
 | 3 (done 2026-12-22) | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
-| 4 (submitted 2026-12-22, waiting on store review) | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
+| 4 (on in the apps 2026-12-22; real-phone check and store reviews left) | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
 | 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
 | R1 | **Reserved:** a reward, if few say yes. Points need their own design and migration | Opus 5.6 / high | Points path | Phase 5; Andrew's go |
 
@@ -236,9 +236,10 @@ and one that ends at the bar; a 503 on "Yes". Commit locally; don't push.
    refusing the app: set back to `web`, and add a phase that skips the check for a valid signed player session, reading the
    session only to verify it, never to store it.
 
-**Done 2026-12-22 (steps 1 and 2, with Andrew's OK); steps 3 and 4 wait on the reviews:**
+**Done 2026-12-22 (steps 1 to 3, with Andrew's OK); step 4 is left:**
 - **Apple:** the rating is locked without a new version, so iOS 2.0.2 (build 4, same app) was submitted with the new answers.
 - **Google:** new rating questionnaire (US result: **Teen**) and a corrected Data safety form, both in review, no new build.
+- **Switch:** set to `all` the same day on Andrew's word ("Just turn the pop ups on now"), before either new rating was public.
 - Every answer given is in the Phase 4 handoff §3.
 
 ### Phase 5: two-week check
@@ -272,7 +273,8 @@ None. (Phase 4's store questions were all answered 2026-12-22.)
 Added 2026-12-22, when the pop up shipped.
 
 - **One switch:** `PLAYER_SURVEY_INVITE` = `off` | `web` | `all`, read only by `playerSurveyInvite()` in
-  `lib/crowdSourced/flags.ts`. The survey being off turns it off too. Don't set `all` before both store ratings are updated (P8).
+  `lib/crowdSourced/flags.ts`. The survey being off turns it off too. P8 wanted both store ratings updated
+  before `all`; Andrew chose `all` on 2026-12-22 while both were in review.
 - **The survey stays anonymous (P12):** no `/api/ask` request carries a player, account or venue id. Only the tag
   `player-web` or `player-app`.
 - **The ad comes first and is never changed (P7):** `PopupAds` only reports to `lib/venueHomeAdGate.ts`. No ad opens over
