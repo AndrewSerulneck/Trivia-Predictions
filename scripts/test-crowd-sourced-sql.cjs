@@ -28,6 +28,7 @@ const SKIP_OFF = "supabase/migrations/20261220223430_crowd_sourced_rounds_skip_o
 const LOBBY_NAMES = "supabase/migrations/20261220224803_crowd_sourced_lobbies_names.sql";
 const TEAM_NAMES = "supabase/migrations/20261221031020_crowd_sourced_lobbies_team_names.sql";
 const ROUND_RULES = "supabase/migrations/20261222162355_crowd_sourced_round_rules.sql";
+const REPORT_BLOCK = "supabase/migrations/20261222164952_crowd_sourced_report_block.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -85,6 +86,7 @@ const setup = async (db) => {
   await db.exec(read(LOBBY_NAMES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(TEAM_NAMES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(ROUND_RULES).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(REPORT_BLOCK).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -1005,7 +1007,7 @@ async function run() {
     }
 
     // ── Grants and RLS ───────────────────────────────────────────────────────────────────────────────────────────
-    const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger", "schedules", "nights", "night_members", "night_games", "round_rules"].map((name) => `crowd_sourced_${name}`);
+    const tables = ["boards", "games", "seats", "verdicts", "ai_days", "points_ledger", "schedules", "nights", "night_members", "night_games", "round_rules", "reports", "blocks"].map((name) => `crowd_sourced_${name}`);
     for (const table of tables) {
       const rls = await one(`select relrowsecurity, relforcerowsecurity from pg_class where relname = $1`, [table]);
       assert.deepEqual(rls, { relrowsecurity: true, relforcerowsecurity: true }, `${table} RLS`);
@@ -1018,8 +1020,9 @@ async function run() {
     }
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
     // 32 since Phase 15: crowd_sourced_set_tv and crowd_sourced_tv (replaced in place by the TV plan's Phase 3). 35 since D152:
-    // crowd_sourced_rules_read, crowd_sourced_rules_save, crowd_sourced_found_save.
-    assert.equal(functions.length, 35);
+    // crowd_sourced_rules_read, crowd_sourced_rules_save, crowd_sourced_found_save. 39 since Phase 12.1: crowd_sourced_hidden_from, crowd_sourced_block,
+    // crowd_sourced_report, crowd_sourced_reports_expire.
+    assert.equal(functions.length, 39);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

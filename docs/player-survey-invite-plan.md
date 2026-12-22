@@ -1,5 +1,8 @@
 # Player Survey Invite Plan
 
+**Status (2026-12-22, later):** on Andrew's word the pop up now asks for "a few" questions, never a number, and closing it after the
+questions returns the player to the top of Venue Home, where the games are (it used to leave them far down the page).
+
 **Status (2026-12-22): on everywhere** (`PLAYER_SURVEY_INVITE=all`, website and both apps). Andrew turned the apps on before the
 store reviews finished. **Left in Phase 4:** a check on a real iPhone and a real Android, and both reviews. Read
 [player-survey-invite-plan_PHASE_4_HANDOFF.md](player-survey-invite-plan_PHASE_4_HANDOFF.md) first.
@@ -8,7 +11,7 @@ Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing ru
 
 ## Summary for Andrew
 
-When a player reaches Venue Home, a pop up asks for 10 quick answers to help build the next game. "Yes" turns the same pop up
+When a player reaches Venue Home, a pop up asks for a few answers (it is ten; the pop up doesn't say so) to help build the next game. "Yes" turns the same pop up
 into the questions. After 10 it says thank you and closes. `hightopchallenge.com/ask` doesn't change.
 
 **Bars with an ad on Venue Home (today only Carrabba's):** the ad shows first, as now. When the player closes it, the survey
@@ -46,8 +49,8 @@ won't fill the set alone.
 
 | Where | Text |
 |---|---|
-| Title | Would you answer 10 quick questions? |
-| Line | Help us build the next game on Hightop Challenge. |
+| Title | Would you answer a few questions? (Andrew, 2026-12-22: never say how many) |
+| Line | Help us build our next game on Hightop Challenge. |
 | Yes | Yes, I'm 18 or older |
 | No | Not now |
 | Small link | Privacy |

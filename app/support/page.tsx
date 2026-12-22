@@ -42,8 +42,12 @@ export default function SupportPage() {
             ...(isCrowdSourcedEnabled()
               ? [
                   <>
-                    <strong>A Crowd Sourced answer was judged wrong, or someone typed something offensive.</strong> Email
-                    us the venue, the time and what was typed.
+                    <strong>Someone typed something offensive in Crowd Sourced.</strong> Tap the flag in the game, then
+                    the player. Report tells us. Block hides what they type from you.
+                  </>,
+                  <>
+                    <strong>A Crowd Sourced answer was judged wrong.</strong> Email us the venue, the time and what was
+                    typed.
                   </>,
                 ]
               : []),

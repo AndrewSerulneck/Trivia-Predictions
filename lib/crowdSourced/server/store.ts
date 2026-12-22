@@ -3,6 +3,7 @@ import "server-only";
 import { isMissingFunction, type RpcErrorLike } from "@/lib/supabaseRpcErrors";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import type { JudgeMemory } from "@/lib/crowdSourced/judge";
+import type { Blocked } from "@/lib/crowdSourced/live";
 import type { SuggestionLog } from "@/lib/crowdSourced/suggestions";
 import type { TeamNames } from "@/lib/crowdSourced/teamName";
 import type { Board, GameState, Phase, TeamId, Verdict } from "@/lib/crowdSourced/types";
@@ -44,6 +45,8 @@ export interface LoadedGame {
   seats: { seatId: string; name: string; live: boolean; lastSeenMs: number }[];
   /** The bar's TV may show it (Phase 15). */
   showOnTv: boolean;
+  /** Whom this player hid (Phase 12.1). Null when the server reads for itself. */
+  blocked: Blocked | null;
 }
 
 export type Load = { found: false } | { found: true; member: false; hidden: boolean } | { found: true; member: true; game: LoadedGame };
@@ -58,6 +61,8 @@ interface LoadRow {
   seats: { seat_id: string; name: string; live: boolean; last_seen_ms: number }[];
   /** Missing before 20261205130000_crowd_sourced_tv.sql: read as on, its default. */
   show_on_tv?: boolean;
+  /** Missing before 20261222164952_crowd_sourced_report_block.sql. */
+  blocked?: Blocked | null;
 }
 
 /** The boards never change after Start, so they're stored once, apart from what every commit rewrites. */
@@ -92,6 +97,7 @@ export const loadGame = async (gameId: string, userId: string | null): Promise<L
       suggestionsRev: row.suggestions_rev,
       seats: row.seats.map((s) => ({ seatId: s.seat_id, name: s.name, live: s.live, lastSeenMs: s.last_seen_ms })),
       showOnTv: row.show_on_tv ?? true,
+      blocked: row.blocked ?? null,
     },
   };
 };

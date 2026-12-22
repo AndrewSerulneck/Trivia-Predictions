@@ -32,7 +32,7 @@ export default function PrivacyPage() {
               leaderboard standing, answers, picks, bingo cards, fantasy lineups, prize progress and prizes won. Your
               username and points are visible to other players at the same venue on leaderboards.
               {isCrowdSourcedEnabled()
-                ? " What you type in Crowd Sourced is shown to other players in that game. We delete the record of who typed what within two days."
+                ? " What you type in Crowd Sourced is shown to other players in that game. We delete the record of who typed what within two days, unless another player reports it: a report, with what was typed, is kept for 90 days."
                 : null}
             </>,
             <>

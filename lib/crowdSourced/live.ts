@@ -48,6 +48,12 @@ export interface SuggestionBroadcast {
   suggestion: { id: string; seatId: string; text: string };
 }
 
+/** Whom a player hid (Phase 12.1): their seats in this game, and whether there is anybody at all. */
+export interface Blocked {
+  any: boolean;
+  seats: string[];
+}
+
 /** Every successful answer about one game. */
 export interface GamePayload extends GameBroadcast {
   ok: true;
@@ -58,6 +64,8 @@ export interface GamePayload extends GameBroadcast {
   channels: { game: string; team: string | null };
   /** The bar's TV may show this game (Phase 15). Only the host changes it, in the lobby. */
   showOnTv: boolean;
+  /** Missing when this answer doesn't know: keep the last one. */
+  blocked?: Blocked;
   /** False when the request changed nothing; `reason` says why. */
   changed: boolean;
   reason?: RejectReason | "blocked";

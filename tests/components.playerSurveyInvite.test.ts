@@ -107,4 +107,35 @@ describe("the survey pop up", () => {
     expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  // An iPhone's keyboard scrolls the page behind the pop up, and Venue Home stayed there (Andrew, 2026-12-22).
+  it("puts Venue Home back at the top after the questions, and where it was after \"Not now\"", async () => {
+    let y = 0;
+    vi.stubGlobal("scrollTo", (_x: number, to: number) => void (y = to));
+    Object.defineProperty(window, "scrollY", { configurable: true, get: () => y });
+    const button = document.body.appendChild(document.createElement("button"));
+    const focus = vi.spyOn(button, "focus");
+    button.focus();
+
+    y = 40;
+    const asked = open();
+    await tap("Yes, I'm 18 or older");
+    y = 900;
+    asked.unmount();
+    expect(y).toBe(0);
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+
+    y = 40;
+    const refused = open();
+    y = 900;
+    refused.unmount();
+    expect(y).toBe(40);
+    button.remove();
+  });
+
+  it("never says how many questions", () => {
+    open();
+    expect(screen.getByRole("dialog").textContent).toContain("Would you answer a few questions?");
+    expect(screen.getByRole("dialog").textContent).not.toMatch(/\b10\b|ten/i);
+  });
 });

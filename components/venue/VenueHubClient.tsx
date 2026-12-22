@@ -1751,7 +1751,7 @@ function VenueHubClientInner({
 
       <PushWelcomeScreen ready={contentReady} />
 
-      {/* "Would you answer 10 quick questions?" (docs/player-survey-invite-plan.md). */}
+      {/* "Would you answer a few questions?" (docs/player-survey-invite-plan.md). */}
       {surveyInvite === "off" ? null : (
         <Suspense fallback={null}>
           <PlayerSurveyInviteGate

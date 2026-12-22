@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAward } from "@/components/crowd-sourced/useAward";
 import { useDeadline } from "@/components/crowd-sourced/useDeadline";
+import { useBlocked, useSafety } from "@/components/crowd-sourced/useSafety";
 import { usePrivateChannel } from "@/components/crowd-sourced/usePrivateChannel";
-import { newId, type ApiFailure, type ApiResult, type CrowdSourcedApi, type LobbyAction } from "@/lib/crowdSourced/client";
+import { newId, type ApiFailure, type ApiResult, type CrowdSourcedApi, type LobbyAction, type SafetyAction } from "@/lib/crowdSourced/client";
 import { clockFromMessage, clockFromRequest, serverNow, type ClockGuess } from "@/lib/crowdSourced/clock";
 import {
   GAME_EVENT, HEARTBEAT_MS, TEAM_EVENT, type GameBroadcast, type GamePayload, type SuggestionBroadcast, type TickPayload,
@@ -67,6 +68,7 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
   const [heard, setHeard] = useState<HeardIdea[]>(() => ideasIn(initial));
   const [sent, setSent] = useState<SentAnswer | null>(() => answerIn(initial));
   const [moments, setMoments] = useState(() => openMoments(initial.view));
+  const { blocked, hidesAny, learn } = useBlocked(initial);
 
   const current = useRef(initial);
   const clock = useRef<ClockGuess | null>(null);
@@ -109,9 +111,10 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
       const result = await request();
       const body: GamePayload | TickPayload | undefined = result.ok ? result.body : result.game;
       if (body) setClock(clockFromRequest(clock.current, { serverNowMs: body.serverNowMs, sentAtMs, receivedAtMs: Date.now() }));
+      learn(body);
       return result;
     },
-    [setClock],
+    [learn, setClock],
   );
 
   /**
@@ -258,9 +261,11 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
       if (message.view.version <= before.view.version) return;
       setClock(clockFromMessage(clock.current, message.serverNowMs, Date.now()));
       const seated = message.view.seats.some((s) => s.id === seatId);
+      // Only the server knows whether somebody new is a player this one hid.
+      const stranger = hidesAny.current && message.view.seats.some((s) => !before.view.seats.some((b) => b.id === s.id));
       show({ ...before, ...message, me: seated ? before.me : null });
       // A message says nothing about channels, and a seat that vanished needs the server's word.
-      if (!seated || (before.view.phase === "lobby" && message.view.phase !== "lobby")) void resync();
+      if (!seated || stranger || (before.view.phase === "lobby" && message.view.phase !== "lobby")) void resync();
       else if (takenForGone.current()) beatNow.current();
     },
     (isLive) => {
@@ -377,7 +382,10 @@ export const useCrowdSourcedGame = ({ api, initial, onGone, onPresenceFailure }:
   );
 
   const me = useMemo(() => (seatId ? seatNow(game.view, seatId, heard, sent) : null), [game.view, heard, seatId, sent]);
-  const shown = useMemo(() => ({ ...game, me }), [game, me]);
+  const everything = useMemo(() => ({ ...game, me }), [game, me]);
+  const sendSafety = useCallback((action: SafetyAction) => timed(() => api.act(gameId, action)), [api, gameId, timed]);
+  const { shown, protect } = useSafety(everything, blocked, sendSafety);
 
-  return { game: shown, award, offline, busy, offsetMs, moments: moments.now, act, submit, suggest };
+  /** `people`: everybody's name, hidden players' too. */
+  return { game: shown, people: game.people, blocked, protect, award, offline, busy, offsetMs, moments: moments.now, act, submit, suggest };
 };

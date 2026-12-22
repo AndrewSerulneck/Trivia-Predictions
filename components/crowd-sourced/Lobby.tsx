@@ -17,6 +17,7 @@ export const Lobby = ({
   header,
   footer,
   onRename,
+  onReport,
 }: {
   title: string;
   sides: LobbySide[];
@@ -28,8 +29,10 @@ export const Lobby = ({
   footer?: ReactNode;
   /** Set when this player can change their side's name. */
   onRename?: () => void;
+  /** Set when there is somebody to report. */
+  onReport?: () => void;
 }) => (
-  <Screen onBack={onBack}>
+  <Screen onBack={onBack} onReport={onReport}>
     {header}
     <h1 aria-live="polite" className="shrink-0 text-[22px] font-black leading-tight min-[380px]:text-[28px]">
       {title}

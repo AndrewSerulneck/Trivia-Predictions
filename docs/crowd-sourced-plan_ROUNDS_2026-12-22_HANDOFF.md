@@ -60,7 +60,7 @@ It costs well under a cent a day at today's pace.
   native/scripts/store-release.cjs asc-status` to see whether iOS 2.0.2 is still in review.
 - **The switch:** `NEXT_PUBLIC_CROWD_SOURCED_ENABLED=true` in Vercel production, built in by PR #115's merge. **Rollback:** agents can't
   remove it; `vercel env update` it to `false`, then redeploy. Game nights and Prizes stay off (`NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED`).
-- **Review:** four waiting answers read, one filler and one non-answer rejected, plus "Creepy Uncle" taken out of cs-786.
+- **Review:** four waiting answers read, one filler and one non-answer rejected, plus "Creepy Uncle" taken out of cs-786. **Later that day Andrew put it back** ("we like funny answers"): it plays.
 - **`/info` picture retaken** (`crowd-sourced-v3.webp`): the old one showed wording that is no longer in the game.
 - **Gate not met, by his choice:** 35 rounds of 40, no rehearsal games, nothing tried on real phones. Watch Vercel's log for
   `[CrowdSourced] cas-exhausted` and `ai-judge-failed`. Cost and usage check about 2027-01-05 (plan §8).

@@ -76,6 +76,9 @@ export interface Table {
   commits: number;
   /** What a read of the finished game answers; undefined while it can't be paid. */
   award: Award | null | undefined;
+  /** Seats each player hid, and what was reported (Phase 12.1). */
+  hidden: Record<string, string[]>;
+  reports: { by: string; seatId: string; texts: readonly string[] }[];
   /** The server looks at who is still there. */
   close: () => void;
 }
@@ -141,6 +144,7 @@ export const openTable = ({ sizes, skewMs = 0, latencyMs = 30, judgeMs = 400, pe
     me: seatView(state, seatId, log),
     channels: { game: t.gameChannel, team: state.phase === "lobby" ? null : t.teamChannel(seatId) },
     changed: true,
+    blocked: { any: (t.hidden[seatId] ?? []).length > 0, seats: t.hidden[seatId] ?? [] },
   })) as GamePayload;
 
   const tick = (): TickPayload => ({ ok: true, changed: false, version: state.version, phaseKey: phaseKey(state), serverNowMs: now() });
@@ -174,16 +178,21 @@ export const openTable = ({ sizes, skewMs = 0, latencyMs = 30, judgeMs = 400, pe
         create: NOT_USED,
         join: NOT_USED,
         view: () => call("view", () => ({ ok: true, body: { ...payload(seatId), ...(state.phase === "complete" && t.award !== undefined ? { award: t.award } : {}) } })),
-        act: (_id, action: LobbyAction) =>
-          call(action.type, () =>
-            settled(
+        act: (_id, action) =>
+          call(action.type, () => {
+            if (action.type === "report") t.reports.push({ by: seatId, seatId: action.seatId, texts: action.texts });
+            if (action.type === "block") {
+              t.hidden[seatId] = [...(t.hidden[seatId] ?? []).filter((s) => s !== action.seatId), ...(action.block ? [action.seatId] : [])];
+            }
+            if (action.type === "report" || action.type === "block") return settled(undefined);
+            return settled(
               action.type === "return"
                 ? send({ type: "join", seatId, team: state.seats.find((s) => s.id === seatId)?.team as TeamId })
                 : action.type === "leave"
                   ? send({ type: "leave", seatId })
                   : NOT_USED(),
-            ),
-          ),
+            );
+          }),
         submit: (_id, { phaseKey: key, submissionId, text }) =>
           call(`submit ${text}`, () => settled(send({ type: "submit", seatId, phaseKey: key, submissionId, text }))),
         suggest: (_id, idea) =>
@@ -223,7 +232,7 @@ export const openTable = ({ sizes, skewMs = 0, latencyMs = 30, judgeMs = 400, pe
       const b = state.closing ? state.closingBoards[state.closing.index] : state.board && state.boards[state.board.index];
       return b ? b.answers.filter((a) => !state.board?.revealed.some((r) => r.answerId === a.id)).map((a) => a.label) : [];
     },
-    commits: 0, award: { points: 20, reason: "win" },
+    commits: 0, award: { points: 20, reason: "win" }, hidden: {}, reports: [],
     close: () => void send({ type: "presence" }),
   };
   table = t;

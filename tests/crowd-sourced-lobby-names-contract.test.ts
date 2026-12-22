@@ -36,7 +36,7 @@ describe("names on each side before picking a team (D133)", () => {
   });
 
   it("sends each seat's name, team and presence in the order they sat down, and keeps the counts", () => {
-    expect(flat).toMatch(/'seats', \(select coalesce\(jsonb_agg\(jsonb_build_object\( 'name', u\.username, 'team', s\.team, 'away', s\.last_seen_at < v_now - make_interval\(secs => p_away_ms \/ 1000\.0\) \) order by s\.joined_at, s\.seat_id\)/);
+    expect(flat).toMatch(/'seats', \(select coalesce\(jsonb_agg\(jsonb_build_object\( 'name', case when s\.user_id = any \(v_hidden_users\) then 'Player' else u\.username end, 'team', s\.team, 'away', s\.last_seen_at < v_now - make_interval\(secs => p_away_ms \/ 1000\.0\) \) order by s\.joined_at, s\.seat_id\)/);
     expect(flat).toMatch(/'regulars', \(select count\(\*\)/);
     expect(flat).toMatch(/'walk_ins', \(select count\(\*\)/);
   });
@@ -47,7 +47,8 @@ describe("names on each side before picking a team (D133)", () => {
   });
 
   it("sends what each side calls itself (D144)", () => {
-    expect(flat).toMatch(/g\.state -> 'teamNames' as team_names/);
+    // As the engine saved it, but for a side named by somebody this player hid (Phase 12.1).
+    expect(flat).toMatch(/then 'null'::jsonb else n\.value end\) from jsonb_each\(g\.state -> 'teamNames'\) n \) end as team_names/);
     expect(flat).toMatch(/'names', o\.team_names,/);
   });
 

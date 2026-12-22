@@ -175,7 +175,8 @@ describe("what players typed", () => {
     // What was typed must go even with the game turned off.
     expect(read("lib/crowdSourced/server/cleanup.ts")).not.toMatch(/crowdSourced\/flags|isCrowdSourced/);
     turn(true);
-    expect(await privacyPage()).toContain("We delete the record of who typed what within two days.");
+    expect(await privacyPage()).toContain("We delete the record of who typed what within two days, unless another player reports it: a report, with what was typed, is kept for 90 days.");
+    expect(read("supabase/migrations/20261222164952_crowd_sourced_report_block.sql")).toContain("interval '90 days'");
     expect(read("supabase/migrations/20261201140000_crowd_sourced_new_faces.sql")).toContain("interval '1 day'");
   });
 });

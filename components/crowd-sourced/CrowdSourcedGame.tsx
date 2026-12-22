@@ -50,6 +50,7 @@ export const CrowdSourcedGame = ({
   onSuggest,
   onRematch,
   onLobby,
+  onReport,
 }: {
   game: GameNow;
   /** What this player earned, once it's known. */
@@ -64,6 +65,7 @@ export const CrowdSourcedGame = ({
   onSuggest: (text: string) => Promise<Sent>;
   onRematch: (() => Promise<string | null>) | null;
   onLobby: () => void;
+  onReport?: () => void;
 }) => {
   const compact = useGameFrame();
   const { root, stage, takeover, skip } = useStageFx(game, moments, offsetMs);
@@ -76,7 +78,7 @@ export const CrowdSourcedGame = ({
       <p aria-live="polite" className="sr-only">
         {announcement(game)}
       </p>
-      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack}>
+      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack} onReport={onReport}>
         {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}

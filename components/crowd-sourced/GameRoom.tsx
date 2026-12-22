@@ -6,6 +6,7 @@ import { LeaveSheet } from "@/components/crowd-sourced/LeaveSheet";
 import { Lobby } from "@/components/crowd-sourced/Lobby";
 import { LobbyQr } from "@/components/crowd-sourced/LobbyQr";
 import { NameTeam } from "@/components/crowd-sourced/NameTeam";
+import { useReport } from "@/components/crowd-sourced/ReportSheet";
 import { Notice, PrimaryButton, Switch } from "@/components/crowd-sourced/Screen";
 import { useCrowdSourcedGame, type CrowdSourcedGameInput } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import type { LobbyAction } from "@/lib/crowdSourced/client";
@@ -28,7 +29,7 @@ interface GameRoomProps extends CrowdSourcedGameInput {
 
 /** A game this player sits in: its lobby, then the game. */
 export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: GameRoomProps) => {
-  const { game, award, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
+  const { game, people, blocked, protect, award, offline, busy, offsetMs, moments, act, submit, suggest } = useCrowdSourcedGame(input);
   const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState(notice);
   /** The uneven matchup the host has tapped Start on once. */
@@ -74,6 +75,14 @@ export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: Gam
   }, [ended]);
   const stay = useCallback(() => setLeaving(false), []);
 
+  const report = useReport({
+    others: game.view.seats
+      .filter((seat) => seat.id !== game.me?.seatId)
+      .map((seat) => ({ seatId: seat.id, team: seat.team, name: people[seat.id]?.name ?? "Player", blocked: blocked.includes(seat.id) })),
+    asked: game.me?.canSubmit ? game.view.phaseKey : null,
+    send: protect,
+  });
+
   const status = offline ? "Reconnecting…" : message;
   const sheet = (
     <LeaveSheet open={leaving} busy={busy} message={status} onLeave={() => void send({ type: "leave" })} onStay={stay} />
@@ -94,10 +103,12 @@ export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: Gam
           onBack={over ? toLobby : askToLeave}
           onSubmit={submit}
           onSuggest={suggest}
-          onRematch={onRematch ? () => onRematch(team, new Set(Object.values(game.people).map((p) => p.name)), game.view.teamNames) : null}
+          onRematch={onRematch ? () => onRematch(team, new Set(Object.values(people).map((p) => p.name)), game.view.teamNames) : null}
           onLobby={toLobby}
+          onReport={report.show}
         />
         {over ? null : sheet}
+        {report.sheet}
       </>
     );
   }
@@ -126,6 +137,7 @@ export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: Gam
         sides={sides}
         busy={busy}
         onBack={askToLeave}
+        onReport={report.show}
         onTapSide={(team) => {
           haptic("selection");
           setArmed(null);
@@ -160,6 +172,7 @@ export const GameRoom = ({ notice, onRematch, onOver, lastNames, ...input }: Gam
         }
       />
       {sheet}
+      {report.sheet}
     </>
   );
 };
