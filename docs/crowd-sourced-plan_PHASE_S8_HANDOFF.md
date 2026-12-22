@@ -14,6 +14,6 @@ as it's given, so anyone can leave at any point. The share button now appears on
 - **Baseline before release** (production, 2026-12-21): 63 people, 1,452 answers and skips; 31 people stopped at exactly 10,
   8 at 20; 4 did 100 or more. 15 of the 63 came through someone's share link. **Compare both about 2027-01-04:** if
   answers per person rise but share arrivals fall away, propose a share button during the questions.
-- **Checked:** `npm run test`, `npm run lint`, typecheck (only errors: old generated `.next` files for Catchphrase); a mocked
+- **Checked:** `npm run test`, `npm run lint`, typecheck (only errors: old generated `.next` files for deleted pages); a mocked
   run to 100 in Chromium at 289x568 and 390x844 (Reduce Motion), WebKit at 390x844 and 390x420. Not checked: a real phone's keyboard.
 - **Branch:** `feat/crowd-rounds-merged-answers`, shipped in the same PR as the rounds and S6 commits.
