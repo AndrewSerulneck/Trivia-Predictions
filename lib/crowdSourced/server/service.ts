@@ -37,7 +37,7 @@ export type FailCode =
 export type Failure = { ok: false; status: number; code: FailCode; game?: GamePayload; other?: { gameId: string; code: string } };
 export type Result<T> = { ok: true; body: T } | Failure;
 
-const fail = (status: number, code: FailCode, extra: Partial<Failure> = {}): Failure => ({ ok: false, status, code, ...extra });
+export const fail = (status: number, code: FailCode, extra: Partial<Failure> = {}): Failure => ({ ok: false, status, code, ...extra });
 
 /**
  * Ten phones can answer in the same instant (Closing Time), and each commit beats the other nine. Waiting a short random
@@ -98,7 +98,7 @@ const tellEveryone = async (gameId: string, game: LoadedGame, state: GameState):
   return phones;
 };
 
-const payloadOf = (
+export const payloadOf = (
   gameId: string,
   game: LoadedGame,
   state: GameState,
@@ -118,6 +118,8 @@ const payloadOf = (
       team: me && state.phase !== "lobby" ? teamChannel(game.teamChannelKeys[me.team]) : null,
     },
     showOnTv: game.showOnTv,
+    // Only a read made as the player knows whom they hid. Without it, their phone keeps what it knew.
+    ...(game.blocked ? { blocked: game.blocked } : {}),
     ...extra,
   };
 };
@@ -204,7 +206,7 @@ const openAgain = async (gameId: string, first: LoadedGame | null, attempt: numb
   return read.ok && first ? { ...read, game: { ...read.game, seatId: first.seatId, seatVenueId: first.seatVenueId } } : read;
 };
 
-const openAs = async (gameId: string, userId: string | null, enforceLimit = true): Promise<Opened> =>
+export const openAs = async (gameId: string, userId: string | null, enforceLimit = true): Promise<Opened> =>
   opened(await loadGame(gameId, userId), enforceLimit);
 
 const apply = async (input: ApplyInput): Promise<Applied> => {

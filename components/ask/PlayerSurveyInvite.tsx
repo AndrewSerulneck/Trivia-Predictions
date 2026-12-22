@@ -1,6 +1,6 @@
 "use client";
 
-// The 10-question pop up on Venue Home (docs/player-survey-invite-plan.md Phase 2): an invite over a dimmed page that grows
+// The survey pop up on Venue Home (docs/player-survey-invite-plan.md Phase 2): an invite over a dimmed page that grows
 // to fill the screen on "Yes". PlayerSurveyInviteGate decides when it opens; this is loaded only then.
 import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -44,6 +44,11 @@ export const PlayerSurveyInvite = ({ source, onClose }: { source: "player-web" |
   const asking = !thanks && state.screen === "question";
   const invited = !thanks && state.screen === "welcome";
   const full = !invited;
+  /** They got as far as the questions, so an iPhone's keyboard may have scrolled Venue Home behind them. */
+  const asked = useRef(false);
+  useEffect(() => {
+    if (full) asked.current = true;
+  }, [full]);
 
   /** "Not now" before the questions; closing part-way keeps the answers given and counts as finishing (P10). */
   const dismiss = useCallback(() => {
@@ -64,11 +69,14 @@ export const PlayerSurveyInvite = ({ source, onClose }: { source: "player-web" |
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     setSurveyInviteOpen(true);
-    setScrollLock(SCROLL_LOCK, true);
+    // "popup" pins the page and puts it back; "modal" doesn't stop an iPhone's keyboard from scrolling it.
+    setScrollLock(SCROLL_LOCK, true, "popup");
     return () => {
       setSurveyInviteOpen(false);
       setScrollLock(SCROLL_LOCK, false);
-      from?.focus?.();
+      // Back to the games, wherever the page was.
+      if (asked.current) window.scrollTo(0, 0);
+      from?.focus?.({ preventScroll: true });
     };
   }, []);
 

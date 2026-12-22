@@ -1,4 +1,4 @@
-// Who is asked for 10 survey answers on Venue Home, and when (docs/player-survey-invite-plan.md "When it shows"). Safe in
+// Who is asked for survey answers on Venue Home, and when (docs/player-survey-invite-plan.md "When it shows"). Safe in
 // the browser. The player's id only names a record on this phone: it is never sent anywhere (P12).
 import type { PlayerSurveyInvite } from "@/lib/crowdSourced/flags";
 import { CROWD_SOURCED_RETURN_PARAM } from "@/lib/crowdSourced/joinReturn";
@@ -169,8 +169,8 @@ export const waitForVenueHomeAd = (path: string, onReady: (sawAd: boolean) => vo
 
 /** The pop up's own words (the plan's "Words"). The question screen uses SURVEY_COPY. */
 export const SURVEY_INVITE_COPY = {
-  title: "Would you answer 10 quick questions?",
-  line: "Help us build the next game on Hightop Challenge.",
+  title: "Would you answer a few questions?",
+  line: "Help us build our next game on Hightop Challenge.",
   yes: "Yes, I'm 18 or older",
   no: "Not now",
   thanks: "Thank you!",

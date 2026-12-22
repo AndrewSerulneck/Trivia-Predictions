@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ReportButton } from "@/components/crowd-sourced/ReportSheet";
 import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { GAME_THEME } from "@/lib/themeTokens";
@@ -11,7 +12,7 @@ const THEME = GAME_THEME.crowdSourced;
  * Every Crowd Sourced screen before the game: Back, the name, "How to play", then the screen. Back goes to the venue
  * unless told otherwise.
  */
-export const Screen = ({ onBack, children }: { onBack?: () => void; children: ReactNode }) => {
+export const Screen = ({ onBack, onReport, children }: { onBack?: () => void; onReport?: () => void; children: ReactNode }) => {
   const rules = useHowToPlay();
   return (
     <div
@@ -20,7 +21,14 @@ export const Screen = ({ onBack, children }: { onBack?: () => void; children: Re
       <header className="flex min-h-[44px] shrink-0 items-center gap-1.5 min-[340px]:gap-3">
         <ExitBackButton onExit={onBack} venueHomeFallback />
         <span className="min-w-0 flex-1 truncate text-[14px] font-black min-[340px]:text-[18px]">Crowd Sourced</span>
-        <HowToPlayButton onClick={rules.show} />
+        {onReport ? (
+          <div className="-mr-2 flex shrink-0">
+            <ReportButton onClick={onReport} />
+            <HowToPlayButton icon onClick={rules.show} />
+          </div>
+        ) : (
+          <HowToPlayButton onClick={rules.show} />
+        )}
       </header>
       {children}
       {rules.sheet}

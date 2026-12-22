@@ -4,6 +4,17 @@ import { payGame } from "@/lib/crowdSourced/server/points";
 import { isMissingFunction, type RpcErrorLike } from "@/lib/supabaseRpcErrors";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
+/** Reports are kept 90 days (Phase 12.1), as /privacy says. */
+const expireReports = async (): Promise<void> => {
+  const name = "crowd_sourced_reports_expire";
+  try {
+    const { error } = (await supabaseAdmin?.rpc(name)) ?? { error: null };
+    if (error) console.error("[CrowdSourced] cleanup-failed", { name, message: error.message });
+  } catch (error) {
+    console.error("[CrowdSourced] cleanup-failed", { name, message: error instanceof Error ? error.message : String(error) });
+  }
+};
+
 interface Cleaned { closed: number; erased: number; unpaid?: string[] }
 
 /** `paid` and `unpaid`: finished games that had not been paid, and were now or still aren't. */
@@ -19,6 +30,7 @@ export const cleanUpGames = async (): Promise<CleanUp | null> => {
   const name = "crowd_sourced_cleanup";
   try {
     if (!supabaseAdmin) return null;
+    await expireReports();
     const { data, error } = (await supabaseAdmin.rpc(name)) as { data: Cleaned | null; error: RpcErrorLike | null };
     if (!error) return data && { closed: data.closed, erased: data.erased, ...(await payUnpaid(data.unpaid ?? [])) };
     console.error(`[CrowdSourced] ${isMissingFunction(error, name) ? "migration-missing" : "cleanup-failed"}`, {

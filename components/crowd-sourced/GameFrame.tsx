@@ -6,6 +6,7 @@ import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { SoundToggle } from "@/components/crowd-sourced/fx/SoundToggle";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
 import type { CrowdStageEngine } from "@/components/crowd-sourced/fx/stage";
+import { ReportButton } from "@/components/crowd-sourced/ReportSheet";
 import { ScoreBar } from "@/components/crowd-sourced/ScoreBar";
 import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
@@ -28,6 +29,7 @@ export const GameFrame = ({
   compact,
   offline,
   onBack,
+  onReport,
   children,
 }: {
   game: GameNow;
@@ -37,6 +39,8 @@ export const GameFrame = ({
   compact: boolean;
   offline: boolean;
   onBack: () => void;
+  /** Set when there is somebody to report. */
+  onReport?: () => void;
   children: ReactNode;
 }) => {
   const { view } = game;
@@ -58,6 +62,7 @@ export const GameFrame = ({
             <ScoreBar game={game} />
           ) : (
             <div className="-mr-2 ml-auto flex">
+              {onReport ? <ReportButton onClick={onReport} /> : null}
               <HowToPlayButton icon onClick={rules.show} />
               <SoundToggle />
             </div>
@@ -67,8 +72,9 @@ export const GameFrame = ({
           <div data-fx="question" className="relative flex shrink-0 flex-col gap-0.5">
             {compact ? null : (
               <>
-                <p className={`pr-[84px] text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
+                <p className={`${onReport ? "pr-[128px]" : "pr-[84px]"} text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
                 <div className="absolute -right-2 -top-[13px] flex">
+                  {onReport ? <ReportButton onClick={onReport} /> : null}
                   <HowToPlayButton icon onClick={rules.show} />
                   <SoundToggle />
                 </div>

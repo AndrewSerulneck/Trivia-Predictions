@@ -47,7 +47,7 @@ describe("the database", () => {
     expect(containing(/["'`]crowd_sourced_(?!(?:judge|challenge)["'`])\w+["'`]/)).toEqual([
       "lib/crowdSourced/server/admin.ts", "lib/crowdSourced/server/boards.ts", "lib/crowdSourced/server/cleanup.ts",
       "lib/crowdSourced/server/nightPrizes.ts", "lib/crowdSourced/server/nightResults.ts", "lib/crowdSourced/server/nightStore.ts",
-      "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/schedules.ts",
+      "lib/crowdSourced/server/points.ts", "lib/crowdSourced/server/safety.ts", "lib/crowdSourced/server/schedules.ts",
       "lib/crowdSourced/server/store.ts",
     ]);
   });

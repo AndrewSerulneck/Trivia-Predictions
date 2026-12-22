@@ -28,6 +28,9 @@ export type LobbyAction =
   /** The host, in the lobby: the bar's TV may show this game (Phase 15). */
   | { type: "tv"; show: boolean };
 
+/** Not a move in the game: tell support about a player, or hide what they type (Phase 12.1). */
+export type SafetyAction = { type: "report"; seatId: string; texts: readonly string[] } | { type: "block"; seatId: string; block: boolean };
+
 export type CrowdSourcedApi = ReturnType<typeof createCrowdSourcedApi>;
 
 /** Names one answer or idea, so sending it twice counts once. `randomUUID` is missing outside https. */
@@ -80,7 +83,7 @@ export const createCrowdSourcedApi = (userId: string, send?: typeof fetch) => {
     create: (team: TeamId) => request<GamePayload>("lobbies", { team }),
     join: (code: string, team: TeamId) => request<GamePayload>(`lobbies/${encodeURIComponent(code)}/join`, { team }),
     view: (gameId: string) => request<GamePayload>(game(gameId)),
-    act: (gameId: string, action: LobbyAction) => request<GamePayload>(`${game(gameId)}/action`, { ...action }),
+    act: (gameId: string, action: LobbyAction | SafetyAction) => request<GamePayload>(`${game(gameId)}/action`, { ...action }),
     submit: (gameId: string, answer: { phaseKey: string; submissionId: string; text: string }) =>
       request<GamePayload>(`${game(gameId)}/action`, { type: "submit", ...answer }),
     suggest: (gameId: string, idea: { id: string; turnKey: string; text: string }) =>
