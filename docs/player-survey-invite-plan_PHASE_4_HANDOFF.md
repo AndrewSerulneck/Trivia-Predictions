@@ -5,7 +5,7 @@
 - **Apple:** iPhone app 2.0.2 is waiting for review. Same app, new age rating.
 - **Google:** the new rating (Teen in the US) and the corrected Data safety page are in review. Google says up to 7 days, maybe longer.
 
-**Needs you:** the question in §7, and your phone check of the website pop up.
+**Needs you:** your phone check of the website pop up.
 
 **Other store deadlines, not part of this plan:** Google's location permission declaration by 2027-01-28; Google's trader status by
 2027-02-01. Apple's two new rating questions (2027-01-12) are answered in 2.0.2.
@@ -36,7 +36,8 @@ andrew@hightopchallenge.com as contact, and correcting Data safety.
 the public as 13+). App Store Connect shows **16+** in 173 countries or regions (seen 2026-12-22);
 the public listing changes when 2.0.2 goes live.
 
-**Apple App Privacy** (published 2026-12-22 with his OK): "Other User Content" is now linked to the player, not used for tracking.
+**Apple App Privacy** (published 2026-12-22 with his OK): "Other User Content" and "Precise Location" are now linked to the
+player (each player's last distance from the venue is kept in `venue_presence_sessions`); neither is used for tracking.
 
 **Google rating** (category Game):
 
@@ -87,10 +88,8 @@ files that still list the old Catchphrase pages; none in source. IPA checked: si
 push, associated domains. **Unverified:** the 2.0.2 build on a real phone, the public ratings, the bot check in the apps, and any
 `player-web` row (none about 20 minutes after launch; not checked again).
 
-### 7. Open question for Andrew
-Apple's App Privacy also says "Precise Location" isn't linked to the player. Coordinates are discarded, but
-`venue_presence_sessions` keeps each player's last distance from the venue, and `docs/native-app-store-submission-pack.md` §4
-meant it as linked. OK to change it? Same page, same steps.
+### 7. Open questions for Andrew
+None. His phone check of the website pop up is still to do.
 
 ### 8. First steps
 1. `node native/scripts/store-release.cjs asc-status` (want 2.0.2 `READY_FOR_SALE`), then look at both public listings. If Apple or
