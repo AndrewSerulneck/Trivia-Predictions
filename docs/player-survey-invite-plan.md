@@ -1,8 +1,8 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): Phase 1 (rules) done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
-`673bf236`), local, not pushed. Next: Phase 2, the pop up. Read
-[player-survey-invite-plan_PHASE_1_HANDOFF.md](player-survey-invite-plan_PHASE_1_HANDOFF.md) first.
+**Status (2026-12-22): Phases 1 and 2 done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
+`673bf236`), local, not pushed. Next: CR1, the code review. Read
+[player-survey-invite-plan_PHASE_2_HANDOFF.md](player-survey-invite-plan_PHASE_2_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -62,7 +62,7 @@ no count of other people's answers (D116).
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | 1 (done 2026-12-22) | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
-| 2 | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
+| 2 (done 2026-12-22) | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
 | CR1 | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
 | 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |

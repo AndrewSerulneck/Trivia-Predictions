@@ -53,7 +53,7 @@ and on unmount. The 600 ms and 8 s waits are inside `waitForVenueHomeAd`; don't 
   quietly and do **not** record `none-left`, or a wrongly refused player loses 30 days. Record `none-left` only when `answered` is above 0.
 - `onFinished("end", …)` also fires when more questions couldn't be fetched part-way. Treat it as finished (P10).
 - `lib/crowdSourced/flags.ts` reads a server-only variable. Import only its **type** in browser code.
-- `npx tsc --noEmit` reports 8 errors, all in `.next/types` and `.next/dev/types` (old `catchphrase` routes, renamed on 2026-12-21).
+- `npx tsc --noEmit` reports 8 errors, all in `.next/types` and `.next/dev/types` (routes renamed on 2026-12-21).
   They are stale generated files, not source; don't delete `.next` while Andrew's dev server is using it.
 
 ### 6. Checks

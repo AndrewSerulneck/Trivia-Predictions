@@ -161,3 +161,16 @@ export const waitForVenueHomeAd = (path: string, onReady: () => void): (() => vo
   look();
   return stop;
 };
+
+/** The pop up's own words (the plan's "Words"). The question screen uses SURVEY_COPY. */
+export const SURVEY_INVITE_COPY = {
+  title: "Would you answer 10 quick questions?",
+  line: "Help us build the next game on Hightop Challenge.",
+  yes: "Yes, I'm 18 or older",
+  no: "Not now",
+  thanks: "Thank you!",
+  close: "Close",
+} as const;
+
+/** "Thank you!" closes by itself after this. */
+export const INVITE_THANKS_MS = 1_500;

@@ -14,6 +14,7 @@ import { CrowdSourcedReturnFromUrl } from "@/components/venue/CrowdSourcedReturn
 import { VenuePanelFromUrl } from "@/components/venue/VenuePanelFromUrl";
 import { signInListPath } from "@/lib/pushLanding";
 import { PushWelcomeScreen } from "@/components/push/PushWelcomeScreen";
+import { PlayerSurveyInviteGate, type PlayerSurveyInviteGateProps } from "@/components/venue/PlayerSurveyInviteGate";
 import { AccountMenuList } from "@/components/navigation/AccountMenuList";
 import { getAccountId, getUserId, getUsername, getVenueId, saveUserId, saveVenueId, clearVenueSession } from "@/lib/storage";
 import { clearLoginInProgress } from "@/lib/authFastPath";
@@ -308,7 +309,16 @@ function venueDebugLog(message: string, details?: Record<string, unknown>) {
   console.log(`[tp-debug][venue-home] ${message}`, details ?? {});
 }
 
-function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; initialEntries?: LeaderboardEntry[] }) {
+function VenueHubClientInner({
+  venue,
+  initialEntries = [],
+  surveyInvite = "off",
+}: {
+  venue: Venue;
+  initialEntries?: LeaderboardEntry[];
+  /** Who is asked for survey answers here (server flag). */
+  surveyInvite?: PlayerSurveyInviteGateProps["invite"];
+}) {
   const handlePasskeySetupPendingRef = useRef(false);
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -354,6 +364,9 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
   });
   const [categoryBlitzSessionActive, setCategoryBlitzSessionActive] = useState(false);
   const [snatchphraseLive, setSnatchphraseLive] = useState(false);
+  // Whether those two looks answered. Null until they have: "not live" is also what a failed look leaves behind.
+  const [categoryBlitzKnown, setCategoryBlitzKnown] = useState<boolean | null>(null);
+  const [snatchphraseKnown, setSnatchphraseKnown] = useState<boolean | null>(isSnatchphraseEnabled() ? null : true);
   const [liveCountdownNowMs, setLiveCountdownNowMs] = useState(() => Date.now());
   const [leaderboardBootstrapEntries, setLeaderboardBootstrapEntries] = useState<LeaderboardEntry[]>([]);
   const [activeScreen, setActiveScreen] = useState<HomeScreenIndex>(0);
@@ -1086,6 +1099,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
       );
       if (signal.aborted) return;
       setCategoryBlitzSessionActive(payload?.live === true);
+      setCategoryBlitzKnown(payload?.ok === true);
     } catch {
       // Non-fatal — category-blitz card simply won't appear.
     } finally {
@@ -1104,6 +1118,7 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
         signal
       );
       if (signal.aborted) return;
+      setSnatchphraseKnown(payload?.ok === true);
       const phase = payload?.state?.phase;
       setSnatchphraseLive(Boolean(phase) && phase !== "idle");
     } catch {
@@ -1726,6 +1741,24 @@ function VenueHubClientInner({ venue, initialEntries = [] }: { venue: Venue; ini
       </div>
 
       <PushWelcomeScreen ready={contentReady} />
+
+      {/* "Would you answer 10 quick questions?" (docs/player-survey-invite-plan.md). */}
+      {surveyInvite === "off" ? null : (
+        <Suspense fallback={null}>
+          <PlayerSurveyInviteGate
+            invite={surveyInvite}
+            ready={contentReady}
+            isAway={isAway}
+            checkingAccess={venuePresence.isCheckingAccess}
+            liveTrivia={liveTriviaStatus}
+            roundsKnown={
+              categoryBlitzKnown === null || snatchphraseKnown === null ? null : categoryBlitzKnown && snatchphraseKnown
+            }
+            roundInPlay={categoryBlitzSessionActive || snatchphraseLive}
+            busy={isMenuOpen || selectedChallengeId !== null || categoryBlitzOnboardingOpen || pendingDestination !== null}
+          />
+        </Suspense>
+      )}
 
       {/* A partner's message opened from its push (?message=, native app plan Phase 5.5). */}
       <Suspense fallback={null}>

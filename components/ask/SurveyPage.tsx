@@ -4,115 +4,18 @@
 // One question on screen; the frame follows the visible part of the screen, so the keyboard never covers the question or
 // the box.
 import { Share } from "lucide-react";
-import { useSyncExternalStore, type FormEvent } from "react";
 import { BurstOverlay } from "@/components/ask/BurstOverlay";
 import { CrowdPanel } from "@/components/ask/CrowdPanel";
-import { QuestionSparks } from "@/components/ask/QuestionSparks";
-import { type Survey, type SurveyState, useSurvey } from "@/components/ask/useSurvey";
+import { BUTTON, Dots, GAP, Question, useReducedMotion } from "@/components/ask/SurveyQuestion";
+import { type Survey, useSurvey } from "@/components/ask/useSurvey";
 import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
-import { SURVEY_COPY as COPY, hasWords } from "@/lib/crowdSourced/survey/page";
-import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
+import { SURVEY_COPY as COPY } from "@/lib/crowdSourced/survey/page";
 import { SURVEY_THEME as THEME } from "@/lib/themeTokens";
 
-const REDUCE = "(prefers-reduced-motion: reduce)";
-
-const useReducedMotion = (): boolean =>
-  useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia?.(REDUCE);
-      query?.addEventListener("change", onChange);
-      return () => query?.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia?.(REDUCE).matches ?? false,
-    () => false,
-  );
-
-const GAP = "gap-[clamp(10px,3.6vw,14px)]";
-const BUTTON = "h-[clamp(46px,13.8vw,54px)] shrink-0 !rounded-[14px] px-4 text-[17px]";
 const TITLE = "text-[clamp(30px,9.7vw,38px)] font-black leading-[1.08] tracking-tight";
 const BODY = `text-[clamp(15px,4.4vw,17px)] font-semibold leading-snug ${THEME.muted}`;
 /** The screens that aren't a question: the words sit at the bottom, under a tall crowd. */
 const BOTTOM = `flex grow flex-col justify-end ${GAP}`;
-
-const couldNotSave = ({ failed }: SurveyState): boolean => failed === "answer" || failed === "skip";
-
-/** The dots are this ten; the number runs on through the run (D151). */
-const Dots = ({ marks, index, before }: Pick<SurveyState, "marks" | "index" | "before">) => (
-  <div className="flex h-6 shrink-0 items-center justify-between gap-3">
-    <div className="flex items-center gap-1.5" aria-hidden="true">
-      {marks.map((mark, i) => (
-        <span
-          key={`${i}-${mark}`}
-          className={`block h-2 w-2 rounded-full min-[380px]:h-[9px] min-[380px]:w-[9px] ${mark === "a" ? THEME.dot.answered : mark === "s" ? THEME.dot.skipped : THEME.dot.off} ${mark && i === index - 1 ? "motion-safe:animate-ask-dot motion-reduce:animate-ask-fade" : ""}`}
-        />
-      ))}
-    </div>
-    <span className={`text-footnote font-bold tabular-nums ${THEME.muted}`}>
-      Question {before + index + 1}
-    </span>
-  </div>
-);
-
-const Question = ({ survey, compact, reduce }: { survey: Survey; compact: boolean; reduce: boolean }) => {
-  const { state } = survey;
-  const question = state.questions[state.index];
-  const failed = couldNotSave(state);
-  const ready = failed || hasWords(state.draft);
-  // The first question of a sitting slides in; each one after an answer or a skip pops, with sparks after an answer.
-  const entrance = state.last ? "motion-safe:animate-ask-q-pop" : "motion-safe:animate-ask-in";
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    survey.submit();
-  };
-  return (
-    <form onSubmit={submit} className={`flex shrink-0 flex-col ${GAP} ${compact ? "" : "grow"}`}>
-      <div className="relative shrink-0">
-        <h1
-          key={question.id}
-          className={`text-pretty text-[clamp(21px,6.7vw,26px)] font-black leading-tight tracking-tight ${entrance} motion-reduce:animate-ask-fade`}
-        >
-          {question.question}
-        </h1>
-        {state.last?.kind === "answer" && !reduce ? <QuestionSparks key={state.last.id} /> : null}
-      </div>
-      <input
-        aria-label={COPY.placeholder}
-        placeholder={COPY.placeholder}
-        value={state.draft}
-        maxLength={RULES.answerMax}
-        onChange={(event) => survey.type(event.target.value)}
-        autoComplete="off"
-        enterKeyHint="send"
-        className={`h-[clamp(46px,13.8vw,54px)] w-full shrink-0 px-4 !text-[18px] !font-bold ${THEME.field}`}
-      />
-      {failed ? (
-        <p role="alert" className={`text-[14px] font-bold ${THEME.error}`}>
-          {COPY.failed}
-        </p>
-      ) : null}
-      <div className="flex shrink-0 items-center gap-2.5">
-        <button
-          type="submit"
-          aria-disabled={!ready}
-          aria-busy={state.busy}
-          // Taps the button without closing the keyboard.
-          onPointerDown={(event) => event.preventDefault()}
-          className={`grow ${BUTTON} ${THEME.primary} ${ready && !state.busy ? "" : "opacity-55"}`}
-        >
-          {failed ? COPY.retry : COPY.submit}
-        </button>
-        <button
-          type="button"
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={survey.skip}
-          className={`${BUTTON} !px-[18px] !text-[16px] ${THEME.quiet}`}
-        >
-          {COPY.skip}
-        </button>
-      </div>
-    </form>
-  );
-};
 
 const ShareButton = ({ survey }: { survey: Survey }) => (
   <>
