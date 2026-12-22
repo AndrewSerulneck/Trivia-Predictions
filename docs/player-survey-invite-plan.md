@@ -1,8 +1,8 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): Phases 1 and 2 done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
-`673bf236`), local, not pushed. Next: CR1, the code review. Read
-[player-survey-invite-plan_PHASE_2_HANDOFF.md](player-survey-invite-plan_PHASE_2_HANDOFF.md) first.
+**Status (2026-12-22): Phases 1, 2 and CR1 done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
+`673bf236`), local, not pushed. CR1 found six things to fix before launch: **CR1.1, awaiting Andrew's OK**. Then Phase 3. Read
+[player-survey-invite-plan_PHASE_CR1_HANDOFF.md](player-survey-invite-plan_PHASE_CR1_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -63,13 +63,14 @@ no count of other people's answers (D116).
 |---|---|---|---|---|
 | 1 (done 2026-12-22) | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
 | 2 (done 2026-12-22) | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
-| CR1 | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
+| CR1 (done 2026-12-22) | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
+| CR1.1 | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | **Awaiting Andrew's OK** |
 | 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
 | 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
 | 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
 | R1 | **Reserved:** a reward, if few say yes. Points need their own design and migration | Opus 5.6 / high | Points path | Phase 5; Andrew's go |
 
-Phases 1, 2, CR1 and 3 are one batch: one branch, one PR, pushed once in Phase 3. No migration in any phase. No app release: the
+Phases 1, 2, CR1, CR1.1 and 3 are one batch: one branch, one PR, pushed once in Phase 3. No migration in any phase. No app release: the
 apps load the live site.
 
 ## How it works
@@ -165,6 +166,58 @@ the same with the invite off, due and not due; no ad opens over the invite; a st
 stuck scroll lock when one pop up follows the other, any player id reaching `/api/ask`, and any change to `/ask`.
 Fixes become CR1.x rows here.
 
+**Done 2026-12-22** over `673bf236..2746e8a8`. All findings were introduced by Phases 1 and 2, checked by reading the code, not by
+running them. Nothing is live, so none is urgent.
+
+| # | Finding | Where | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|
+| F1 | A player who isn't at the bar can be asked (breaks P11). The gate waits on `isCheckingAccess`, which is true only during the heartbeat request, not while the phone is finding its location; `isAway` starts false | `components/venue/PlayerSurveyInviteGate.tsx:76`, `components/venue/VenuePresenceBoundary.tsx` (`runPresenceCheck`) | important | At home, bar with no ad, no check in 15 minutes: the location takes 2 to 10 s, the survey opens after 0.6 s, then the page turns view-only behind it | Wait until this landing's location is known | CR1.1 |
+| F2 | "Yes" makes the pop up vanish when the server fails for a moment. `join()` turns any 5xx into `off`, and `off` closes it | `components/ask/useSurvey.ts:132`, `components/ask/PlayerSurveyInvite.tsx:33` | important | `/api/ask/start` answers 503; no message, no "Try again", and not asked again for 18 h | In the pop up a 5xx is a failed start | CR1.1 |
+| F3 | It can open over a Snatchphrase round that began behind the ad (breaks P2). Venue Home looks at Snatchphrase once per visit | `components/venue/VenueHubClient.tsx:1384` | important | Ad left up 3 minutes, a round starts, ad closed, survey opens on a value 3 minutes old | One fresh look after an ad | CR1.1 |
+| F4 | It can open with a bar's message. `landingSearch` is frozen on the first render, but a push tapped on Venue Home changes the URL without a remount | `components/venue/PlayerSurveyInviteGate.tsx:44` | important (apps only) | Message still loading when the ad closes: survey opens, then the message lands on top | Remember any holding parameter seen since landing | CR1.1 |
+| F5 | It can use up a scroll ad. After the ad gate says `clear`, the gate awaits a download and never looks again | `components/venue/PlayerSurveyInviteGate.tsx:68` | minor (no bar has a scroll ad today) | Player scrolls during the download: the ad request goes out and is counted, the survey opens, the ad is dropped (`PopupAds.tsx:334`) | Look at the ad gate again after the download | CR1.1 |
+| F6 | It can open while a tapped prize is opening. `busy` leaves out `pendingChallengeRedeemId` | `components/venue/VenueHubClient.tsx:1758` | minor | The page changes under the survey, and the player isn't asked for 18 h | Add it to `busy` | CR1.1 |
+| F7 | Tab isn't kept inside the pop up | `components/ask/PlayerSurveyInvite.tsx` | nit | Only with a hardware keyboard | None | – |
+| F8 | "Privacy" leaves Venue Home (on `play.` it goes to the main site), and "shown" is already kept | `components/ask/PlayerSurveyInvite.tsx:128` | nit | A player who reads it isn't asked again for 18 h | None: same link as `/ask` | – |
+
+**Checked and sound:** when and how often ads show (the only change is while the survey is up, and F5); the ad gate's reset between
+landings; scroll locks released by both pop ups; no player, account or venue id in any `/api/ask` request; the tags pass
+`cleanSource`; `/ask` unchanged (the moved pieces match the originals, and `useSurvey()` with no options behaves as before); the bot
+check's browser half loads on every page (`instrumentation-client.ts`), so Venue Home isn't refused for lacking it.
+
+### CR1.1: fixes F1 to F6
+**Awaiting Andrew's OK.** Write the tests first: the gate has none. New file `tests/components.playerSurveyInviteGate.test.ts` (jsdom,
+`createElement`, fake timers), rendering `PlayerSurveyInviteGate` with `next/navigation`, `@/lib/nativePush` and
+`@/components/ask/PlayerSurveyInvite` mocked, and the real `lib/venueHomeAdGate.ts` and `popupBlocking.ts`. First prove it opens when
+everything is clear; each test below must then fail before its fix.
+
+1. **F1.** `VenuePresenceBoundary`: add `isPresenceKnown` to the context. True when: not `enabled`, God Mode, the last check is under
+   15 minutes old (`msUntilNextCheck > 0`), or this landing's first `runPresenceCheck` has finished, whatever its result. False again
+   when the user or venue changes. Default context: `true`. Change nothing about when it checks or what it shows. Gate: new
+   prop `presenceKnown`, required in `known`; and don't ask when `lastFailure` isn't null (pass it as `isAway || lastFailure !== null`).
+   *Tests:* not known, no survey after 600 ms; then away, never; then at the bar, it opens. In the boundary's own tests: false while
+   the location is pending, true after success, after failure and with a recent check.
+2. **F2.** `useSurvey` gets `retryStart?: boolean`; the pop up passes `true`. With it, `join()` treats 5xx like any other failure
+   (`failed`), and only 404 is `off`. `/ask` passes nothing and still shows `off` on 5xx. *Tests:* pop up with 503 shows
+   "Try again" and stays open; 404 closes it; `/ask` with 503 as now.
+3. **F3.** `waitForVenueHomeAd` calls `onReady(sawAd)`. After an ad only, the gate calls a new prop `recheckRounds(): Promise<boolean>`
+   alongside the download; anything but true means don't open. Venue Home supplies it: the same `peek=1` read as
+   `loadSnatchphraseStatus`, true only if it answered and no round is on; true with no request if `isSnatchphraseEnabled()` is
+   false. No poll. Cost: one request per invited player at a bar with an ad. *Tests:* a round found after the ad, no survey; a failed
+   look, no survey; no ad, not called.
+4. **F4.** Export a helper from `invite.ts` that says whether a query string holds the invite (`HOLDING_PARAMS`, also used by
+   `mayInvite`). In the gate, an effect on `searchParams` sets a ref once any holding parameter is seen, and the last check refuses if it
+   is set. Reading `window.location.search` at the end isn't enough: Venue Home removes `panel` at once. *Tests:* `?message=` arriving
+   while the ad is up; `?panel=` arriving and then removed.
+5. **F5.** In `openNow`, after the await and **before** `decided.current = true`: if `venueHomeAdPhase(path)` isn't `clear`, start
+   `waitForVenueHomeAd` again (keep its stop function for cleanup). *Test:* an ad becomes pending during the download: no survey until
+   it has come and gone, then it opens.
+6. **F6.** Add `pendingChallengeRedeemId !== null` to `busy` in `VenueHubClient`. **Don't** use `isVenueTransitionGateActive()`: coming
+   back from a game keeps that on for 2.6 s, so it would block good landings. *Test:* `busy` turning true before opening, no survey.
+
+Then `npm run test`, `npm run lint`, `npx tsc --noEmit`, and in a scratchpad clone with mocked routes: a slow location that ends away,
+and one that ends at the bar; a 503 on "Yes". Commit locally; don't push.
+
 ### Phase 3: ship to the website
 1. `npm run test`, `npm run lint`, `npx tsc --noEmit`. Push, one PR, CI, merge.
 2. Add `PLAYER_SURVEY_INVITE=web` to Vercel production (`vercel env add`) **before** the merge, so one build picks it up.
@@ -194,6 +247,7 @@ week; tranche 1 at 896 of 5,500.
 
 ## Cost
 - Not asked, or "Not now": 0 requests. The rules use status Venue Home already loads.
+- Invited after an ad (CR1.1): 1 look at Snatchphrase.
 - A full run: 1 start and 10 answers, 11 small function calls.
 - Today (2 players a day, all saying yes): about 700 calls a month. At 500 players a day with 40% saying yes: about 66,000 a month,
   about 60,000 answer rows. No cron, no polling, no paid service.
