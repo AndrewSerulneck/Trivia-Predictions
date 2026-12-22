@@ -1,21 +1,34 @@
-# Crowd Sourced — Phase 12.1 handoff (report and block; store answers left)
+# Crowd Sourced — Phase 12.1 handoff (report and block; both store answers submitted)
 
 **For Andrew (2026-12-22):** In Crowd Sourced, players now have a flag button in the waiting room and during the game. They tap it,
 pick a player, and either report them or block them. A report is emailed to support@hightopchallenge.com with what the player
 typed. A block hides that player's name and words from the person who blocked them, now and in later games. The survey pop up now
 says "a few questions" and leaves people at the top of Venue Home. "Creepy Uncle" is back in the game.
-**Needs you:** answer report emails within about a day (Apple expects it), your OK or sign-in for the two store answers, and one
-game on real phones.
+Both stores now have the corrected answer, that players see what others type, and are reviewing it.
+**Needs you:** answer report emails within about a day (Apple expects it), and play one game on real phones.
 
 ## For the next agent
 
-### 1. Next: step 3 of Phase 12.1, the store answers (Opus 5.6 / high)
-- **Google Play:** retake the content rating: "natively allow users to interact or exchange content" becomes **Yes**, then the block,
-  report and moderation questions. Needs Andrew's Play Console sign-in and his OK.
-- **Apple:** `userGeneratedContent` true. A rating can't change without a new version, and 2.0.2 (build 4) was still waiting for
-  review on 2026-12-22. Either pull it, change it and resubmit, or put it in the next version. Andrew's choice.
-- Earlier answers, ids and API facts: `player-survey-invite-plan_PHASE_4_HANDOFF.md` §3 and §5.
-- **Out of scope:** an admin page for reports, a suspend button, or game nights and Prizes, until Andrew asks.
+### 1. Next: watch both reviews, then Phase 12's real-phone game (Sonnet 5.6 / medium)
+**Apple (2026-12-22):** submission `878aac61-…` canceled through the API, `ageRatingDeclarations/36aba618-ae90-4b2e-8715-545f5fdd8e87`
+patched to `userGeneratedContent: true` (nothing else changed; `messagingAndChat` stays false), same version 2.0.2 and build 4
+resubmitted 17:34 UTC as `e356aeb5-27cb-4d52-8507-413e608eba7f`. Releases itself on approval. The review notes were not changed: they
+don't mention Crowd Sourced or its flag button. If Apple asks how players report or block, point to that button.
+
+**Google (2026-12-22):** the morning's rating and Data safety changes were already published. A new questionnaire was sent for review with
+the same answers (`player-survey-invite-plan_PHASE_4_HANDOFF.md` §3) except Miscellaneous:
+
+| Question | Answer | Why |
+|---|---|---|
+| Users interact or exchange content | Yes | Players see each other's answers, suggestions and team names |
+| Block / report users or content | Yes / Yes | D154 |
+| Chat moderation | Yes | The word filter (`content/contentLine.ts`) checks answers, suggestions and team names; reports go to support |
+| Limited to invited friends only | No | Open games are listed for anyone |
+| Shares precise location with other users | No | |
+
+Results: US Teen, now with "Users Interact". Google says up to 7 days. Andrew agreed to the IARC terms for this questionnaire.
+
+**Out of scope:** an admin page for reports, a suspend button, or game nights and Prizes, until Andrew asks.
 
 ### 2. Starting state
 - Branch `feat/crowd-sourced-report-block`, from `main` at `d1447584`; the PR carrying this file ships it.
@@ -54,4 +67,4 @@ game on real phones.
 One extra row and one email for each report; no polling. A player with no blocks costs no extra reads.
 
 ### 8. First step
-`node native/scripts/store-release.cjs asc-status`, to see whether iOS 2.0.2 is still in review; then ask Andrew which way to go on Apple.
+`node native/scripts/store-release.cjs asc-status` (want 2.0.2 `READY_FOR_SALE`), and Play Console → Publishing overview. Fix any rejection.

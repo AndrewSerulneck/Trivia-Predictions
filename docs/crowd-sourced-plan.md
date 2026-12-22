@@ -1,5 +1,10 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-22, latest): both stores have the corrected answers (Phase 12.1 step 3); 12.1 is done but for the store reviews.**
+Apple: iOS 2.0.2 (build 4) pulled, `userGeneratedContent` set to true, resubmitted. Google: new content rating sent for review (US
+still Teen, now with "Users Interact"). The GitHub repo stays public (D155). Next: Phase 12's real-phone game.
+[Handoff](crowd-sourced-plan_PHASE_12.1_HANDOFF.md).
+
 **Status (2026-12-22, latest): players can report and block each other (Phase 12.1 step 1–2, D154).** Left in 12.1: the two store
 answers. [Handoff](crowd-sourced-plan_PHASE_12.1_HANDOFF.md). Phase 12's real-phone checks and the two-week cost check (about
 2027-01-05) are also left.
@@ -314,6 +319,7 @@ with real people (Phase 12).
 | D152 | **New survey answers update the rounds once a day, by themselves.** The hourly `signup-sweep` cron does it at 10:00 UTC (no cron of its own). A new wording counts for a listed answer when the game's own AI judge accepts it as that answer, and is judged once ever. One it can't place is only counted in the total and waits for a person: a new answer is never shown unread. A held round joins when it meets D147. A round never leaves by itself; to keep one out for good, switch its question off (D131). A reworded question waits for a by-hand import | Andrew, 2026-12-22 ("make the survey answers update the game automatically"); the rules are the agent's |
 | D153 | **Launched everywhere, website and apps, on 2026-12-22**, ahead of the Phase 12 gate (35 rounds, not 40; no rehearsal games) and before the store rating answers are corrected. He was told that both stores have "players see each other's text" as No, that Apple expects report and block tools the game lacks, and that iOS 2.0.2 is in review | Andrew, 2026-12-22 ("let's go live with the game", then "Everywhere now" over website first) |
 | D154 | **Report and block.** A flag in the lobby and game headers: pick a player, then Report or Block. A block hides that player's name, team name and everything they type, from the blocker only, in this and later games at any bar; the other isn't told. A report is saved once per game and pair (20 a day), emailed to support, kept 90 days, and deleted with either player's account. **No admin page** (he adds those when he asks). Same day: "Creepy Uncle" stays in cs-786, because funny answers are wanted: reject only non-answers and truly offensive ones | Andrew, 2026-12-22 ("add the report and block feature for the app store"; "we like funny answers"); details are the agent's |
+| D155 | **The GitHub repo stays public.** Private would bill Actions, now free: about 3,700 minutes a month, on runners half the size (2 CPU, 8 GB), so an estimated $10 to $35 a month ($4 to $16 without the repeat CI run on `main`), and with no payment card the nightly question jobs would stop once the allowance is used. So D148 still holds: never commit the rounds files | Andrew, 2026-12-22 ("Keep it public") |
 
 ## 3. Phases
 
@@ -341,7 +347,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10). **Done 2026-12-01** | Agent | Sonnet 5.5 / medium | Small, well specified | CR1 |
 | CR1.5 | A team loses by absence only when it was seen missing twice (F13). **Done 2026-12-02** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | Andrew's OK (given 2026-12-02) |
 | 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2, CR1.3, CR1.5, 40 boards (survey tranche 1 full and added, D100) |
-| 12.1 | **Report and block, then both store answers corrected (D153).** A player can report what another typed and stop seeing that player's text; then answer both ratings again. **Built 2026-12-22 (D154); store answers left** | Agent, then Andrew (store sign-ins) | Opus 5.6 / high | New table and write path, moderation rules, and declarations to both stores | Phase 12's launch |
+| 12.1 | **Report and block, then both store answers corrected (D153).** A player can report what another typed and stop seeing that player's text; then answer both ratings again. **Built and both answers submitted 2026-12-22 (D154); store reviews pending** | Agent, then Andrew (store sign-ins) | Opus 5.6 / high | New table and write path, moderation rules, and declarations to both stores | Phase 12's launch |
 | 13 | Scheduled game nights, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -1121,7 +1127,7 @@ Sonnet 5.5 / medium. No migration.
 5. Two weeks later: compare usage and cost with the baseline.
 
 ### Phase 12.1 — Report and block, and the store answers (D153)
-**Steps 1 and 2 done 2026-12-22 (D154). Step 3 is left.** As built: the 12.1 handoff.
+**All three steps done 2026-12-22 (D154); both store reviews pending.** As built, and the answers given: the 12.1 handoff.
 
 1. In a game, a player can report a typed answer or a team name, and hide a player's text for themselves. Reports are kept for the
    admin with the text, the game and the time, and go with the account when it is deleted. Keep it to one tap and one confirm.
