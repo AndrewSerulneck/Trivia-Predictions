@@ -195,6 +195,7 @@ describe("R1 — the audited popups are wired", () => {
     ["components/bingo/SportsBingoHome.tsx", 'useNativeBackHandler("overlay", expandedFinalCard &&'],
     ["components/ui/DateCalendarPopover.tsx", 'useNativeBackHandler("overlay", isOpen ? closeSheet : null)'],
     ["components/ui/PopupAds.tsx", 'useNativeBackHandler("overlay", popup?.open ? beginClose : null)'],
+    ["components/ask/PlayerSurveyInvite.tsx", 'useNativeBackHandler("overlay", dismiss)'],
     ["components/ui/Dropdown.tsx", 'useNativeBackHandler("overlay", isOpen ?'],
     ["components/leaderboard/LeaderboardTable.tsx", 'useNativeBackHandler("overlay", isTimeframeMenuOpen'],
     ["app/trivia/live/page.tsx", 'useNativeBackHandler("overlay", popupAd ?'],

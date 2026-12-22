@@ -27,6 +27,7 @@ vi.mock("@/components/push/PushPermissionCard", () => ({ PushPermissionCard: () 
 vi.mock("@/components/social-share/InviteFriendButton", () => ({ InviteFriendButton: () => null }));
 
 import { VenuePresenceBoundary, useVenuePresence } from "@/components/venue/VenuePresenceBoundary";
+import { getCurrentLocation } from "@/lib/geolocation";
 import { VenueGamesPanel } from "@/components/venue/VenueGamesPanel";
 import { VENUE_GAME_CARD_BY_KEY, VENUE_HOME_GAME_KEYS } from "@/lib/venueGameCards";
 import { AWAY_PLAY_LABEL } from "@/lib/venueAwayMode";
@@ -79,6 +80,52 @@ describe("VenuePresenceBoundary awayMode", () => {
     render(boundary({ venueId: "bar-1", awayMode: true }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(screen.getByTestId("probe").textContent).toBe("here");
+  });
+});
+
+// The survey pop up waits for this before it asks (player-survey-invite-plan CR1.1, F1).
+describe("VenuePresenceBoundary isPresenceKnown", () => {
+  const Known = () => {
+    const presence = useVenuePresence();
+    return createElement("p", { "data-testid": "known" }, `${presence.isPresenceKnown}`);
+  };
+  const mount = () =>
+    render(
+      createElement(
+        VenuePresenceBoundary as (p: { venueId: string; awayMode: boolean }) => ReturnType<typeof VenuePresenceBoundary>,
+        { venueId: "bar-1", awayMode: true },
+        createElement(Known)
+      )
+    );
+  const known = () => screen.getByTestId("known").textContent;
+
+  it.each([
+    ["at the bar", { ok: true, presence: { status: "active" } }],
+    ["away", { ok: false, code: "VENUE_OUT_OF_RANGE" }],
+  ])("unknown while the phone is finding its location, then known: %s", async (_, heartbeat) => {
+    let locate = () => {};
+    vi.mocked(getCurrentLocation).mockImplementationOnce(
+      () => new Promise((resolve) => { locate = () => resolve({ latitude: 41, longitude: -74 }); })
+    );
+    state.heartbeat = heartbeat;
+    mount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(known()).toBe("false");
+    locate();
+    await waitFor(() => expect(known()).toBe("true"));
+  });
+
+  it("known after a location that couldn't be found", async () => {
+    vi.mocked(getCurrentLocation).mockImplementationOnce(async () => Promise.reject(new Error("no fix")));
+    mount();
+    await waitFor(() => expect(known()).toBe("true"));
+  });
+
+  it("known at once after a recent check", async () => {
+    sessionStorage.setItem("ht:venue-presence:last-check:user-1:bar-1", String(Date.now()));
+    mount();
+    await waitFor(() => expect(known()).toBe("true"));
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

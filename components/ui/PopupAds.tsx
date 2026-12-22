@@ -14,6 +14,7 @@ import { trackAdClick, trackAdView } from "@/lib/analytics";
 import { lookupSlotId } from "@/lib/adSlotRegistry";
 import { pushWelcomeHoldsPopupAds } from "@/lib/nativePush";
 import { partnerMessageIdFromSearch } from "@/lib/partnerMessageRules";
+import { isSurveyInviteOpen, resetVenueHomeAd, settleVenueHomeAd } from "@/lib/venueHomeAdGate";
 import type { Advertisement, AdPageKey } from "@/types";
 
 type PopupTrigger = "popup-on-entry" | "popup-on-scroll" | "popup-round-end";
@@ -289,6 +290,10 @@ export function PopupAds() {
       if (popupOpenRef.current || popupOpeningRef.current) {
         return false;
       }
+      // Before the ad request, which counts toward how often an ad shows.
+      if (isSurveyInviteOpen()) {
+        return false;
+      }
       if (isVenueTransitionGateActive()) {
         return false;
       }
@@ -325,7 +330,8 @@ export function PopupAds() {
           return false;
         }
 
-        if (popupOpenRef.current) {
+        // The survey may have opened while a slow request was out.
+        if (popupOpenRef.current || isSurveyInviteOpen()) {
           return false;
         }
 
@@ -471,6 +477,9 @@ export function PopupAds() {
         }
       } catch {
         setLandingPopupGate(false);
+      } finally {
+        // Every way out counts, except the player having left. An ad that did open is seen through popupBlocking.
+        if (!cancelled && pageKey === "venue") settleVenueHomeAd(pathname);
       }
     })();
 
@@ -479,6 +488,7 @@ export function PopupAds() {
       pageReadyRef.current = false;
       window.clearTimeout(resetTimer);
       setLandingPopupGate(false);
+      resetVenueHomeAd();
     };
   }, [clearExitTimer, pathname, popupOwnerId, showPopup, syncPopupPending]);
 
@@ -497,7 +507,8 @@ export function PopupAds() {
       if (!pageReadyRef.current) {
         return;
       }
-      if (popupOpenRef.current) {
+      // Not spent behind the survey: the next scroll after it closes still counts.
+      if (popupOpenRef.current || isSurveyInviteOpen()) {
         return;
       }
       if (isVenueTransitionGateActive()) {

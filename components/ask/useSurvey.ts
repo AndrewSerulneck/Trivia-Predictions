@@ -53,7 +53,27 @@ const INITIAL: SurveyState = {
   link: null,
 };
 
-export const useSurvey = () => {
+/** The screens with no question left to ask: the run is done, nothing is left at all, or the survey is switched off. */
+export type FinishedScreen = Extract<Screen, "end" | "done" | "off">;
+
+export interface SurveyOptions {
+  /** Questions in a row before it stops, skips included. */
+  run?: number;
+  /** The tag for where this person came from. Without it, the page's link says (`s`, and whose share link it was, `r`). */
+  source?: string;
+  /** A start the server fails (5xx) offers another try. Without it the page says the survey is off. */
+  retryStart?: boolean;
+  /**
+   * `answered`: the person's answers ever, as far as the server has said. "done" with 0 is not somebody who has answered
+   * everything: it is what a suspected bot is told.
+   */
+  onFinished?: (screen: FinishedScreen, answered: number) => void;
+}
+
+const isFinished = (screen: Screen): screen is FinishedScreen => screen === "end" || screen === "done" || screen === "off";
+
+/** With no options it is the /ask page. */
+export const useSurvey = ({ run = RULES.run, source, retryStart = false, onFinished }: SurveyOptions = {}) => {
   const [state, setState] = useState<SurveyState>(INITIAL);
   // What the next tap acts on, always current: a reply can arrive between a render and a tap.
   const now = useRef<SurveyState>(INITIAL);
@@ -65,9 +85,17 @@ export const useSurvey = () => {
   /** The hidden field only a form-filling bot would touch. */
   const trap = useRef("");
 
+  const finished = useRef(onFinished);
+  useEffect(() => {
+    finished.current = onFinished;
+  }, [onFinished]);
+
   const patch = useCallback((change: Partial<SurveyState>) => {
+    const from = now.current.screen;
     now.current = { ...now.current, ...change };
     setState(now.current);
+    const { screen } = now.current;
+    if (screen !== from && isFinished(screen)) finished.current?.(screen, person.current.answered);
   }, []);
 
   useEffect(() => () => {
@@ -96,14 +124,14 @@ export const useSurvey = () => {
 
   /** Finds or makes the person. Only ever after "I'm 18 or older" has been tapped. */
   const join = async (): Promise<void> => {
-    const params = new URLSearchParams(window.location.search);
+    const link = new URLSearchParams(source === undefined ? window.location.search : "");
     const reply = await startRequest({
-      adult: true, s: params.get("s") ?? undefined, r: params.get("r") ?? undefined, website: trap.current,
+      adult: true, s: source ?? link.get("s") ?? undefined, r: link.get("r") ?? undefined, website: trap.current,
     });
     if (reply.status === 200 && reply.body.ok) {
       person.current.code = reply.body.code ?? "";
       open(reply);
-    } else if (reply.status === 404 || reply.status >= 500) {
+    } else if (reply.status === 404 || (reply.status >= 500 && !retryStart)) {
       patch({ screen: "off", moment: moment("none", 0, 0), burst: null });
     } else {
       patch({ failed: now.current.screen === "welcome" ? "start" : now.current.screen === "end" ? "more" : "answer" });
@@ -111,12 +139,12 @@ export const useSurvey = () => {
   };
 
   /** One request at a time: a second tap while one is out does nothing. */
-  const guard = async (run: () => Promise<void>): Promise<void> => {
+  const guard = async (task: () => Promise<void>): Promise<void> => {
     if (sending.current) return;
     sending.current = true;
     patch({ busy: true, failed: null });
     try {
-      await run();
+      await task();
     } finally {
       sending.current = false;
       patch({ busy: false });
@@ -152,7 +180,7 @@ export const useSurvey = () => {
 
     const passed = now.current.before + index + 1;
     const last = index + 1 >= questions.length;
-    if (last && passed < RULES.run) {
+    if (last && passed < run) {
       patch({ marks });
       const next = await nextRequest();
       if (next.status === 200 && next.body.ok) {
@@ -165,7 +193,7 @@ export const useSurvey = () => {
         return;
       }
     }
-    if (last || passed >= RULES.run) {
+    if (last || passed >= run) {
       haptic("success");
       const everyone = moment("all", 0, PAGE.endCrowdMs);
       patch({ screen: "end", marks, draft: "", last: null, reached, moment: everyone, burst: { kind: "ten", id: everyone.id } });

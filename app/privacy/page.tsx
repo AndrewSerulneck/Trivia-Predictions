@@ -72,8 +72,9 @@ export default function PrivacyPage() {
       {isCrowdSurveyEnabled() ? (
         <LegalSection heading="Survey page">
           <p>
-            Our survey page at hightopchallenge.com/ask collects answers for a bar game. It is for people 18 or older and
-            needs no sign-up. We keep your answers without your name or account. A cookie stops the same browser
+            Our survey page at hightopchallenge.com/ask, and the same questions inside the game, collect answers for a bar
+            game. They are for people 18 or older and need no sign-up. We keep your answers without your name or account.
+            For answers given inside the game we note whether they came from the website or the app, never who you are. A cookie stops the same browser
             answering a question twice; we store only a coded form of it. To stop abuse, a coded form of your IP address
             is kept for one day, never with your answers. Other visitors never see what you typed. Answers many people
             give may appear in our game, never with who gave them.

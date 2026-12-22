@@ -49,6 +49,8 @@ type VenuePresenceContextValue = {
   isAway: boolean;
   isInteractionBlocked: boolean;
   isCheckingAccess: boolean;
+  /** False until a recent check, or this landing's first one, says where the player is. `isAway` means nothing before. */
+  isPresenceKnown: boolean;
   lastFailure: VenuePresenceClientFailure | null;
   recheckLocation: () => Promise<boolean>;
 };
@@ -59,6 +61,7 @@ const DEFAULT_CONTEXT: VenuePresenceContextValue = {
   isAway: false,
   isInteractionBlocked: false,
   isCheckingAccess: false,
+  isPresenceKnown: true,
   lastFailure: null,
   recheckLocation: async () => false,
 };
@@ -135,10 +138,13 @@ export function VenuePresenceBoundary({
   const [isAway, setIsAway] = useState(false);
   const [lastFailure, setLastFailure] = useState<VenuePresenceClientFailure | null>(null);
   const [isCheckingAccess, setIsCheckingAccess] = useState(false);
+  /** The player and venue (`presenceKey`) whose location this landing knows. */
+  const [knownFor, setKnownFor] = useState<string | null>(null);
   const lastHeartbeatAtRef = useRef(0);
   const heartbeatInFlightRef = useRef<Promise<boolean> | null>(null);
   const locationErrorRef = useRef<unknown>(null);
   const activeVenueId = String(routeVenueId ?? storedVenueId ?? "").trim();
+  const presenceKey = `${userId}:${activeVenueId}`;
   const venueHomeHref = activeVenueId ? `/venue/${encodeURIComponent(activeVenueId)}` : "/";
   const showSecondaryAction = pathname !== venueHomeHref;
 
@@ -297,6 +303,7 @@ export function VenuePresenceBoundary({
         await sendHeartbeat(null);
       } finally {
         if (!cancelled) {
+          setKnownFor(`${userId}:${activeVenueId}`);
           scheduleNextCheck(PRESENCE_CHECK_INTERVAL_MS);
         }
       }
@@ -306,6 +313,7 @@ export function VenuePresenceBoundary({
     lastHeartbeatAtRef.current = lastCheckAt;
     const msUntilNextCheck = Math.max(0, PRESENCE_CHECK_INTERVAL_MS - (Date.now() - lastCheckAt));
     scheduleNextCheck(msUntilNextCheck);
+    setKnownFor(msUntilNextCheck > 0 ? `${userId}:${activeVenueId}` : null);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") {
@@ -338,10 +346,11 @@ export function VenuePresenceBoundary({
       isAway: !isGodMode && isAway,
       isInteractionBlocked: !isGodMode && Boolean(overlay),
       isCheckingAccess,
+      isPresenceKnown: isGodMode || knownFor === presenceKey,
       lastFailure,
       recheckLocation,
     }),
-    [capturePresenceFailure, isAway, isCheckingAccess, isGodMode, lastFailure, overlay, recheckLocation]
+    [capturePresenceFailure, isAway, isCheckingAccess, isGodMode, knownFor, lastFailure, overlay, presenceKey, recheckLocation]
   );
 
   if (!enabled) {

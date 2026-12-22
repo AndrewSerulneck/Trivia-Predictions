@@ -8,6 +8,8 @@ export const SURVEY_RULES = {
   sitting: 10,
   /** Questions in a row, skips included, before the page stops to offer sharing or more (D151). */
   run: 100,
+  /** The same, in the pop up on Venue Home (docs/player-survey-invite-plan.md P6): then it says thank you and closes. */
+  inviteRun: 10,
   /** A question stops being asked once this many people have answered it (D96, D97). */
   peopleTarget: 100,
   /** The next tranche opens to everyone once the open one has this share of its answers (D100). */

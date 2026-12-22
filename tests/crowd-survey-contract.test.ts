@@ -114,8 +114,11 @@ describe("the routes", () => {
   it("read their switch in one place", () => {
     expect(containing(/CROWD_SURVEY_ENABLED/)).toEqual(["lib/crowdSourced/flags.ts"]);
     expect(containing(/isCrowdSurveyEnabled\(\)/)).toEqual([
-      "app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/server/surveyAdmin.ts", "lib/crowdSourced/server/surveyHttp.ts",
+      "app/ask/layout.tsx", "app/privacy/page.tsx", "lib/crowdSourced/flags.ts", "lib/crowdSourced/server/surveyAdmin.ts",
+      "lib/crowdSourced/server/surveyHttp.ts",
     ]);
+    // The pop up on Venue Home (docs/player-survey-invite-plan.md) has its own switch, off whenever the survey is.
+    expect(containing(/PLAYER_SURVEY_INVITE/)).toEqual(["lib/crowdSourced/flags.ts"]);
   });
 
   it("never name the unreleased game (D96)", () => {
