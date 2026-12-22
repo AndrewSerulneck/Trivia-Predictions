@@ -95,7 +95,7 @@ export interface TvAnswerRow {
   seatId: string;
   /** Null draws a dash (an unsafe or unchecked answer). */
   text: string | null;
-  /** Its share of the crowd; 0 is a miss. */
+  /** 0 is a miss. */
   points: number;
   /** This team's answer that counts. */
   best: boolean;

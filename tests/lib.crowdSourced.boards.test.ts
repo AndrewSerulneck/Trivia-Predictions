@@ -8,11 +8,11 @@ import { makeBoard } from "@/tests/helpers/crowdSourcedSim";
 const points = (people: number[], asked: number): number[] => Object.values(boardPoints(makeBoard("b", people, { people: asked })));
 
 describe("points", () => {
-  it("are each answer's rounded share of the crowd", () => {
+  it("match the expected values", () => {
     expect(points([18, 12, 9, 4], 63)).toEqual([29, 19, 14, 6]);
     expect(points([1, 1, 1, 1], 4)).toEqual([25, 25, 25, 25]);
   });
-  it("never total more than 100, never drop below 1, and stay equal for equal counts", () => {
+  it("stay in range, and equal for equal counts", () => {
     expect(points([81, 119], 200)).toEqual([59, 40]);
     const random = seededRandom(3);
     for (let i = 0; i < 20_000; i += 1) {

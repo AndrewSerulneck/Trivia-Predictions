@@ -105,7 +105,7 @@ export interface ViewGuess {
   text: string | null;
   /** The board's wording, only for an answer already on the stage. */
   label: string | null;
-  /** Its share of the crowd, for a hit only. */
+  /** For a hit only. */
   points: number;
 }
 

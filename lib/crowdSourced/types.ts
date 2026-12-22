@@ -175,7 +175,7 @@ export interface GameResult {
   winners: TeamId[];
 }
 
-/** Found by somebody, in a round or in Closing Time. `points` is its share of the crowd, never multiplied. */
+/** Found by somebody, in a round or in Closing Time. `points` is never multiplied. */
 export interface BestAnswer {
   boardId: string;
   answerId: string;

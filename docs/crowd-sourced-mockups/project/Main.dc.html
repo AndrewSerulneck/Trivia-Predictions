@@ -57,7 +57,7 @@ class Component extends DCLogic {
       const n = this.answers[i][1], found = [...s.found, i], pot = s.pot + n;
       if (s.swing) { this.setState({ found, pot: 0, b: s.b + pot, mode: 'cheer', msg: 'Walk-Ins take ' + pot, tone: '#FB923C', text: '', over: true }); this.reveal(); return; }
       if (found.length === 5) { this.setState({ found, pot: 0, a: s.a + pot, mode: 'cheer', msg: 'Cleared it! +' + pot, tone: '#BEF264', text: '', over: true }); return; }
-      this.setState({ found, pot, mode: 'cheer', msg: n + ' in 100 agree', tone: '#BEF264', text: '', left: 30 });
+      this.setState({ found, pot, mode: 'cheer', msg: n + ' points', tone: '#BEF264', text: '', left: 30 });
       this.later(1600, () => { if (!this.state.over) this.setState({ mode: 'idle', msg: 'Your turn', tone: '#F8FAFC' }); });
       return;
     }

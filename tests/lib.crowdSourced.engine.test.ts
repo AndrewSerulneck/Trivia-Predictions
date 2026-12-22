@@ -241,7 +241,7 @@ describe("Tip-Off", () => {
     expect(g.board.pot).toBe(25);
   });
 
-  it("goes by people, not rounded points", () => {
+  it("goes by popularity", () => {
     const close = makeBoard("b1", [404, 403, 100, 50], { people: 1000 });
     const g = new Game().start([close, ...BOARDS.slice(1)]).toTipOff();
     g.submit("r1").submit("w1").judge(2, 1);

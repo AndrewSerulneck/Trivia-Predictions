@@ -62,7 +62,7 @@ approved). Out of scope for S2: any app code, routes, migration, the real QR cod
   figures plus you. Rare: same, plus a spotlight and the rest dimmed. First: only you, a burst.
 - **Number wording:** "You and 31 in 100 said that" / "You and only 2 in 100 said that" / "You're the first to say that"
   / "Skipped.". **Open for S3:** how to show it while a question has fewer than 100 answers (the API returns
-  `{ same, total }`). Proposal: scale to 100 once `total ≥ 20` (Phase 0 found "in 100" must mean a share, not people);
+  `{ same, total }`). Proposal: scale to 100 once `total ≥ 20`;
   below 20, "You and 3 others so far". Ask Andrew along with the copy.
 - **Rare** = 1–3 in 100 in the mockup; **common** otherwise; the real cut-off is S3's (suggest ≤ 3).
 - **Every 10:** ~1.4 s burst of 70 little people (longer than 0.7 s because it leads into the end screen, and tap skips).

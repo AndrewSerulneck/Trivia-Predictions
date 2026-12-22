@@ -59,7 +59,7 @@ describe("where the crowd stands", () => {
     }
   });
 
-  it("an answer's group is its share of the crowd, over its own name", () => {
+  it("an answer's group stands over its own name", () => {
     const spots = spotsFor(scene({ groups: [A, B] }), SIZE, ORDER);
     expect(spots.filter((s) => s.group === 0)).toHaveLength(29);
     expect(spots.filter((s) => s.group === 1)).toHaveLength(17);

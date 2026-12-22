@@ -11,6 +11,10 @@ closes at once, tell the agent.
 **Other store deadlines, not part of this plan:** Google's location permission declaration by 2027-01-28; Google's trader status by
 2027-02-01. Apple's two new rating questions (2027-01-12) are answered in 2.0.2.
 
+**Update, later on 2026-12-22:** Google published the changes above. Because Crowd Sourced is now public, iOS 2.0.2 was pulled,
+corrected and resubmitted (submission `e356aeb5-27cb-4d52-8507-413e608eba7f`), and Google has a new rating in review. Details:
+`docs/crowd-sourced-plan_PHASE_12.1_HANDOFF.md` §1. The review states below are the morning's.
+
 ## For the next agent (rest of Phase 4)
 
 ### 1. Goal and scope

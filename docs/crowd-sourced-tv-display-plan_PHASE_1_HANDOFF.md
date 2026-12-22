@@ -39,16 +39,16 @@ Sizes are TV px at 1920×1080; the page's CSS (`.tv` section) is the source. Col
 `#FB923C` (diamond), lime `#BEF264`, cream `#FFF1C9`, crowd `#8C4A70 / #7A3B5E / #9A5A7E`, miss stroke rose-300 `#FDA4AF`,
 stage = `CROWD_SOURCED_THEME.stageGradient`. No TV text under 28 px.
 
-- **Round layout:** question band across the top (eyebrow "Round 3 of 5 · ×2" 34 px, question 64 px, "We asked 100 people"
+- **Round layout:** question band across the top (eyebrow "Round 3 of 5 · ×2" 34 px, question 64 px, "We asked a crowd"
   32 px). Dugouts 420 px wide at left 40 / right 40, top 250 to bottom 40: name 40 px, score odometer 88 px, players 32 px on
   46 px rows with a lime **beam** pill behind the active one (slides 0.6 s), then the **guess rail** (30 px, 46 px rows):
-  hits tinted in the team colour with the crowd share in lime; misses muted with one rose stroke drawn left to right
+  hits tinted in the team colour with the points in lime; misses muted with one rose stroke drawn left to right
   (380 ms); a crude/unchecked answer shows "—" with no stroke; a timeout shows "Out of time" in italics. Stage 940×610 at
   (490, 250); bottom strip (490, 880, 940×160): pot odometer, three spotlight-shaped miss lights, 150 px clock ring.
 - **Crowd:** 100 people from `lib/crowdFigure.ts` in four rows at the bottom of the stage; each hidden answer is a dim cone
   (one per answer, evenly spaced). A hit takes that many people (nearest first, 16 ms stagger, 650–930 ms hop) into a
   7-wide group under the cone, tinted in the finding team's colour with darker back rows; the label card (answer, team mark,
-  crowd share) pops above. Revealed-at-the-end answers group in cream. A miss: the crowd shrugs 0.9 s.
+  points) pops above. Revealed-at-the-end answers group in cream. A miss: the crowd shrugs 0.9 s.
 - **Moments:** guess card at the stage centre (player name + words, 64 px) for 0.7 s, then it flies into the label (hit) or
   drops onto the rail (miss); "+points ×2" chip flies to the pot; pot pays out as 16 lime dots into the score, then the
   odometer rolls and the dugout flashes. Already said: the card wobbles with an "Already said" tag and fades. Swing: stage
@@ -64,7 +64,7 @@ stage = `CROWD_SOURCED_THEME.stageGradient`. No TV text under 28 px.
   "2 rounds to go, then Closing Time".
 - **Closing Time:** neon sign (cream with pink glow, text-shadow only, opacity flicker), then question + "Everybody
   answers" + a lamp per player that lights in the team colour as they lock in; reveal: two columns of rows (name, answer,
-  share or "Miss"), others dim, each team's best lifts with a "×2" badge and its points fly to the score in the corner.
+  points or "Miss"), others dim, each team's best lifts with a "×2" badge and its points fly to the score in the corner.
 - **Winner:** colour wipe (clip-path), "Regulars win" 170 px, final score, roll call, MVP card and Best answer card,
   confetti in team colours (port of `drawConfetti`). Tie: split sky/orange, "Both teams win", shared MVP. Forfeit:
   "Walk-Ins left" then "Regulars win", no cards.
