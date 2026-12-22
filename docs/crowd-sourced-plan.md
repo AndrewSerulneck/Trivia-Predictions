@@ -1,5 +1,9 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-22): rounds refreshed on production from the 1,694 real survey answers so far; 34 play (26 standard, 8 spicy),
+cs-1075 off hold.** The public switch is still off. ChatGPT's simulated answers were dropped for good (D150). Next: Phase 12:
+Andrew's go to switch the game on, with or without the rehearsal. [Handoff](crowd-sourced-plan_ROUNDS_2026-12-22_HANDOFF.md).
+
 **Status (2026-12-21): asking players inside the game for 10 survey answers is planned in [player-survey-invite-plan.md](player-survey-invite-plan.md)
 (replaces D91's "no survey question inside the game" for that pop up only). Nothing built.**
 
@@ -298,7 +302,7 @@ with real people (Phase 12).
 | D147 | **Thin rounds are held back:** a round where fewer than 3 answers were each given by 2 or more people stays out of the game. Mark it `"hold": true` in `groupings.json`; remove the mark when more people agree. Held 2026-12-21: cs-110, cs-126, cs-132, cs-142, cs-163, cs-1075, cs-1076 | Andrew, 2026-12-21 ("publish the rounds", on the recommendation of 33 of 40) |
 | D148 | **`boards.json` and `groupings.json` are never committed** while this repository is public: they hold the hidden answers. Both are in `.gitignore`; the database has the live rounds | Agent, 2026-12-21; Andrew can change it |
 | D149 | **15 questions moved to tranche 1:** cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851. All are on hold (D147) until enough people answer. cs-110, 126, 132, 142 and 163 stay asked. No paid test yet | Andrew, 2026-12-21 (the 15 were picked by the agent) |
-| D150 | **`~/Downloads/question-responses` (741 files, 100 answers each) isn't used:** it was downloaded from chatgpt.com and doesn't look like survey answers. Players are told "We asked N people", so D9 and §6 rule it out unless Andrew shows it came from real people or changes what the game says. Andrew (2026-12-21): real people answered, multiple choice plus a write-in. The files don't fit that: no answer was given by only one person, and the counts vary less than chance allows ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). Needs the survey tool's own export | Agent, 2026-12-21; **waiting on the original export** |
+| D150 | **`~/Downloads/question-responses` (741 files, 100 answers each) isn't used:** it was downloaded from chatgpt.com and doesn't look like survey answers. Players are told "We asked N people", so D9 and §6 rule it out unless Andrew shows it came from real people or changes what the game says. Andrew (2026-12-21): real people answered, multiple choice plus a write-in. The files don't fit that: no answer was given by only one person, and the counts vary less than chance allows ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). **Closed 2026-12-22:** a second copy, `question-responses-street-survey`, matches row for row a ChatGPT download whose `data_origin` column says "simulated" on all 74,100 rows. Never import any of these folders | Andrew, 2026-12-22 ("go live with the real answers and forget this recent batch") |
 | D151 | **100 questions in a row before the share screen** (was 10). The server still picks 10 at a time, so D96, D100 and D104 hold; the page fetches the next 10 by itself. The dots show the current ten and the label reads "Question 12", never "of 100". Skips count toward the 100. The burst still plays every 10. Button: "Answer more questions!" | Andrew, 2026-12-21 (100, then share or continue); the rest is the agent's default |
 
 ## 3. Phases
