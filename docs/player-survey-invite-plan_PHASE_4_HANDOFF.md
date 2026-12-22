@@ -87,7 +87,7 @@ Version 2.0.2: `native/package.json`, `native/capacitor.config.json`, `native/io
 
 ### 6. Checks
 `npm run test`: 741 files, 10,506 passed, 13 skipped. Lint passes. `npx tsc --noEmit` reports 8 errors, all in generated `.next/`
-files that still list the old Catchphrase pages; none in source. IPA checked: signature, 2.0.2 / 4, iPhone and iPad, production
+files that still list Snatchphrase’s old pages; none in source. IPA checked: signature, 2.0.2 / 4, iPhone and iPad, production
 push, associated domains. The live venue page
 (deployment `dpl_7ZkwQfS9MwqnAbiEHYiYiQoTe9a2`) carries `surveyInvite: "all"`, also when asked with the app's user agent.
 **Unverified:** the pop up on a real phone, the bot check in the apps, the 2.0.2 build on a real phone, and the public ratings. No

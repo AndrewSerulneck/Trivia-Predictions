@@ -124,7 +124,7 @@ describe("each card shows its rule happening", () => {
     expect(stage().getAttribute("aria-label")).toContain("nobody yet");
 
     fireEvent.click(screen.getByRole("button", { name: "Pepperoni" }));
-    expect(screen.getByText("46 in 100 said it: +46")).toBeTruthy();
+    expect(screen.getByText("+46 points")).toBeTruthy();
     expect(stage().getAttribute("aria-label")).toContain("Pepperoni, 46");
 
     fireEvent.click(screen.getByRole("button", { name: "Candy" }));
@@ -133,7 +133,7 @@ describe("each card shows its rule happening", () => {
     expect(stage().getAttribute("aria-label")).toContain("nobody yet");
 
     fireEvent.click(screen.getByRole("button", { name: "Olives" }));
-    expect(screen.getByText("6 in 100 said it: +6")).toBeTruthy();
+    expect(screen.getByText("+6 points")).toBeTruthy();
     expect(stage().dataset.lights).toBe("3");
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -439,11 +439,11 @@ describe("during a game", () => {
       onLobby: vi.fn(),
     });
   const board = {
-    number: 1, of: 5, multiplier: 1, question: "A question?", people: 40, answers: [], pot: 0, misses: 0, holder: null,
+    number: 1, of: 5, multiplier: 1, question: "A question?", answers: [], pot: 0, misses: 0, holder: null,
     pair: 1, openers: { regulars: "r1", walk_ins: "w1" }, answered: [], tipOffResult: null, activeSeatId: null, retry: null,
     turnResult: null, swingResult: null, paid: null,
   };
-  const closing = { number: 1, of: 3, tiebreaker: false, question: "Another?", people: 40, answers: [], answered: [], result: null };
+  const closing = { number: 1, of: 3, tiebreaker: false, question: "Another?", answers: [], answered: [], result: null };
   const tipOff = () => devGame({ phase: "tip_off", board });
   const turn = (up: string) => devGame({ phase: "turn", board: { ...board, holder: "regulars", activeSeatId: up } });
   const hints = () => [...document.querySelectorAll("[data-hint]")].map((el) => el.getAttribute("data-hint"));

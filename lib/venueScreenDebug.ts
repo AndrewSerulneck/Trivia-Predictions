@@ -40,7 +40,7 @@ const debugCrowdSourcedGame = (nowMs: number): CrowdSourcedTv => {
       scores: { regulars: 41, walk_ins: 53 },
       boardsFinished: 1,
       board: {
-        number: 2, of: 5, multiplier: 1, question: "What does everybody think they’re good at after three drinks?", people: 63,
+        number: 2, of: 5, multiplier: 1, question: "What does everybody think they’re good at after three drinks?",
         answers: labels.map((label, i) => {
           const order = shown.indexOf(i + 1);
           return { rank: i + 1, shown: order < 0 ? null : { label, points: points[i], by: "regulars", order } };
@@ -84,7 +84,6 @@ const debugCrowdSourcedFinale = (scene: CrowdSourcedFinaleScene, nowMs: number):
     of: 3,
     tiebreaker: false,
     question: "Name a road trip snack.",
-    people: 63,
     answers: board.answers.map((a) => ({ rank: a.rank, shown: null })),
     answered: ["r1", "w2"],
     result: null,

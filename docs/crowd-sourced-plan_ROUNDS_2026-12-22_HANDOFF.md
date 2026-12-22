@@ -14,4 +14,13 @@ switched off for the public until you say go.
 - **34 is the most D147 allows today.** Every held tranche 1 round was checked again, and no question in tranches 2 to 4 has 8
   answers with two shared. cs-635 and cs-414 have three shared answers but need a fourth answer.
 - **Never import** `~/Downloads/question-responses*`: simulated by ChatGPT (D150).
-- **Checked:** the content tests pass. No code changed. **Branch:** `feat/player-survey-invite`, docs only, not pushed.
+- **Checked:** the content tests pass. No code changed for the rounds.
+
+## Same day: simpler game screens (D12)
+
+**For Andrew:** the phone and the TV now show the question on its own, and a found answer shows its points.
+
+**For the next agent:** `lib/crowdSourced/words.ts`, `view.ts`, `TvCsRound.tsx`, `TvCsHowTo.tsx` ("Guess what most people said") and
+the tutorial's practice card. The player's own line in Closing Time now shows the doubled points, like the card beside it. Full tests, lint and typecheck pass; every
+phone moment (`/crowd-sourced?moments`) and six TV scenes checked in a browser. Branch `feat/crowd-sourced-screen-words`.
+Next: Phase 12, first step as above.

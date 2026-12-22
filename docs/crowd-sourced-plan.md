@@ -164,7 +164,7 @@ with real people (Phase 12).
 | D9 | Andrew collects all survey answers ~~and sends them in. No questionnaire page or in-game survey is built~~ (**replaced by D91**: a public survey page collects them). Agents never write survey answers | Andrew, 2026-11-29 |
 | D10 | Show-derived datasets aren't used (§6). YouGov data isn't used without its written permission | Planning, from the licenses; Andrew chose to collect instead |
 | D11 | Grading: our own text matching first, then `gpt-6-luna` through `lib/openai/responses.cjs` | Planning (Andrew asked for a cheap LLM; ChatGPT-first and no-Gemini rules) |
-| D12 | The screen always shows the true number of people asked ("63 people asked"). The stage shows shares of 100, so copy says "29 in 100", never "29 people" | Planning |
+| D12 | A found answer shows its points ("29 points"). The question stands alone on the phone and the TV | Andrew, 2026-12-22 |
 | D13 | Originality rules in §4 | Andrew asked not to infringe |
 | D14 | A game lasts roughly 15 minutes: five rounds plus three Closing Time questions (§5) | Andrew, 2026-11-29; the split is planning's |
 | D15 | Players pick their own teams. No shuffle, and the server never assigns teams | Andrew, 2026-11-29 |
@@ -398,7 +398,7 @@ fixed name and may choose its own (D144); a chosen name is checked by the word l
 full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round"; code and this plan say "board".
 
 **A board**
-1. **Intro (4 s).** The question, "We asked N people", and the number of hidden answers (4–7).
+1. **Intro (4 s).** The question and the number of hidden answers (4–7).
 2. **Tip-Off (60 s).** One opener per team (rotates each board) types an answer in secret. Both are revealed together.
    The more popular answer wins; a tie goes to whichever reached the server first. If both miss, the next pair goes;
    after two pairs with no hit, the trailing team gets the board (tied: the team that did not open the last board).
@@ -885,7 +885,7 @@ As built: D50–D54 and the Phase 9 handoff. Step 4's new-player test is still t
 
    | # | Heading | Body | What it shows |
    |---|---|---|---|
-   | 1 | We asked a crowd of people | Guess their top answers. The more popular the answer, the more it's worth. | A question and three answers to tap. A right one runs people onto the stage: "29 in 100 said it: +29". The wrong one: "Nobody said that" |
+   | 1 | We asked a crowd of people | Guess their top answers. The more popular the answer, the more it's worth. | A question and three answers to tap. A right one runs people onto the stage: "+29 points". The wrong one: "Nobody said that" |
    | 2 | Who plays the round? | One player from each team answers. The player who gives the more popular answer plays first. | The two answers side by side, then "Your team plays" |
    | 3 | Take turns | Only the player who's up can lock in an answer. Everyone else sends ideas. | Two teammates' ideas; tapping one fills the player's box |
    | 4 | Three misses, you're done | A wrong answer is a miss. So is running out of time. | Three misses, one of them a timeout, and all three lights out |

@@ -1,5 +1,5 @@
 // What the game screens say, worked out from what the server sent (docs/crowd-sourced-plan.md Phase 7). Every screen
-// answers three things: whose turn, how long (the clock), what's at stake. Shares are "29 in 100", never people (D12).
+// answers three things: whose turn, how long (the clock), what's at stake. An answer is worth "29 points" (D12).
 import type { People } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { teamLabel } from "@/lib/crowdSourced/teamName";
@@ -56,10 +56,6 @@ const joined = (...parts: string[]): string => parts.filter(Boolean).join(" · "
 
 export const nameOf = (game: GameNow, seatId: string | null): string =>
   seatId !== null && seatId === game.me?.seatId ? "You" : (seatId && game.people[seatId]?.name) || "Player";
-
-const inHundred = (points: number): string => `${points} in ${RULES.crowdSize}`;
-
-const asked = (n: number): string => `${n} ${n === 1 ? "person" : "people"} asked`;
 
 const pot = (board: BoardView): number => board.pot * board.multiplier;
 
@@ -173,7 +169,7 @@ const turnResultSaid = (game: GameNow, board: BoardView): Said => {
   if (!r) return say("");
   if (r.outcome === "hit") {
     const taken = r.cleared && board.paid ? `Every answer found · ${sideOf(game, board.paid.team)} gets ${board.paid.points} points` : `${quote(r.label)} joins the stage`;
-    return say(`${inHundred(r.points)} agree`, taken, "accent");
+    return say(plural(r.points, "point"), taken, "accent");
   }
   const mine = game.me?.team === board.holder;
   // The third miss is the hand-over, said big.
@@ -218,7 +214,7 @@ const closingSaid = (game: GameNow, closing: ClosingView): Said => {
 const closingRevealSaid = (game: GameNow, closing: ClosingView): Said => {
   const mine = closing.result?.judged.find((j) => j.seatId === game.me?.seatId);
   if (!mine) return say("");
-  return say(`You: ${mine.label ?? quote(mine.text)}`, mine.label ? inHundred(mine.points) : "Not on this one", mine.label ? "accent" : "plain");
+  return say(`You: ${mine.label ?? quote(mine.text)}`, mine.label ? plural(mine.points * RULES.closingMultiplier, "point") : "Not on this one", mine.label ? "accent" : "plain");
 };
 
 export interface Finish {
@@ -255,12 +251,11 @@ const boardWords = (game: GameNow, board: BoardView): Words => {
   const round = joined(`Round ${board.number} of ${board.of}`, timesWords(board.multiplier));
   const base = { question: board.question, left: leftWords(board.answers), eyebrow: round };
   const potWords = `Pot ${board.pot}${board.multiplier > 1 ? ` ×${board.multiplier}` : ""}`;
-  const people = asked(board.people);
   switch (phase) {
     case "board_intro":
-      return { ...base, stake: people, ...introSaid(game, board) };
+      return { ...base, stake: "", ...introSaid(game, board) };
     case "tip_off":
-      return { ...base, eyebrow: `Tip-Off · ${pair(game, board)}`, stake: people, ...tipOffSaid(game, board) };
+      return { ...base, eyebrow: `Tip-Off · ${pair(game, board)}`, stake: "", ...tipOffSaid(game, board) };
     case "tip_off_reveal":
       return { ...base, eyebrow: "Tip-Off", stake: potWords, ...tipOffRevealSaid(game, board) };
     case "turn":
@@ -272,11 +267,11 @@ const boardWords = (game: GameNow, board: BoardView): Words => {
     case "swing_result":
       return { ...base, eyebrow: joined("Steal", timesWords(board.multiplier)), stake: potWords, ...swingResultSaid(game, board) };
     case "board_reveal":
-      return { ...base, stake: people, ...revealSaid(game, board) };
+      return { ...base, stake: "", ...revealSaid(game, board) };
     case "judging": {
       const ask = askedBy(game.view);
       const eyebrow = ask === "tip_off" ? "Tip-Off" : ask === "swing" ? joined("Steal", timesWords(board.multiplier)) : round;
-      return { ...base, eyebrow, stake: ask === "tip_off" ? people : potWords, ...judgingSaid(game) };
+      return { ...base, eyebrow, stake: ask === "tip_off" ? "" : potWords, ...judgingSaid(game) };
     }
     default:
       return { ...base, stake: "", ...say("") };
@@ -289,7 +284,7 @@ const closingWords = (game: GameNow, closing: ClosingView): Words => {
     eyebrow: joined("Closing Time", which, timesWords(RULES.closingMultiplier)),
     question: closing.question,
     left: leftWords(closing.answers),
-    stake: asked(closing.people),
+    stake: "",
   };
   switch (game.view.phase) {
     case "closing_intro":
@@ -344,7 +339,7 @@ export const stageGroups = (view: PublicView): StageGroup[] => {
 };
 
 export const stageLabel = (groups: StageGroup[]): string =>
-  `A crowd of ${RULES.crowdSize}. On stage: ${groups.map((g) => `${g.label}, ${g.points}`).join("; ") || "nobody yet"}`;
+  `On stage: ${groups.map((g) => `${g.label}, ${g.points}`).join("; ") || "nobody yet"}`;
 
 /** Spotlights still on. Closing Time has no misses. */
 export const lightsOn = (view: PublicView): number => (view.board ? missesLeft(view.board) : RULES.missesPerBoard);
@@ -354,7 +349,7 @@ const tipOffCard = (game: GameNow, board: BoardView, team: TeamId, judged: ViewJ
   team,
   who: nameOf(game, judged?.seatId ?? board.openers[team]),
   answer: judged ? judged.label ?? judged.text ?? "—" : "No answer",
-  result: judged?.label ? inHundred(judged.points) : "Miss",
+  result: judged?.label ? plural(judged.points, "point") : "Miss",
   hit: Boolean(judged?.label),
   won: board.tipOffResult?.winner === team,
 });

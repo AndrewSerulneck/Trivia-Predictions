@@ -39,13 +39,13 @@ const result = (seatId: string, rank: number | null, cleared = false): ViewTurnR
 });
 
 const BOARD: Board = {
-  number: 2, of: 5, multiplier: 1, question: QUESTION, people: 63, answers: answers([]), pot: 0, misses: 0, holder: null, pair: 1,
+  number: 2, of: 5, multiplier: 1, question: QUESTION, answers: answers([]), pot: 0, misses: 0, holder: null, pair: 1,
   openers: { regulars: "r1", walk_ins: "w1" }, answered: [], tipOffResult: null, activeSeatId: null, retry: null,
   turnResult: null, swingResult: null, paid: null,
 };
 
 const CLOSING: Closing = {
-  number: 1, of: 3, tiebreaker: false, question: "Your date goes to the bathroom. What do you do first?", people: 71,
+  number: 1, of: 3, tiebreaker: false, question: "Your date goes to the bathroom. What do you do first?",
   answers: answers([]), answered: [], result: null,
 };
 
