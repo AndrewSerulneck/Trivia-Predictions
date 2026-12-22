@@ -1,5 +1,20 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-21, S8): `/ask` no longer stops after 10 questions.** It runs to 100 in a row, then offers sharing or more
+(D151). Page only, no migration. [Handoff](crowd-sourced-plan_PHASE_S8_HANDOFF.md). Next: Phase 12's rehearsal.
+
+**Status (2026-12-21, latest): 15 questions moved from tranche 2 to tranche 1 (now 55), on production.** The five weak ones stay on
+(Andrew likes them) and the paid test (S6.1) is declined for now. Five rounds refreshed with new real answers; still 33 in play.
+A folder of 74,100 answers from ChatGPT was **not** used (D150); Andrew to decide. [Handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md).
+Next: Phase 12's rehearsal.
+
+**Status (2026-12-21, later): S6 done.** Tranche 1 is 20% full and at 86 answers a day fills about 2027-01-27, past D94's 4 weeks.
+Proposed, awaiting Andrew: about 15 more questions in tranche 1, a paid test capped at $175, five questions off.
+[Handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md). Next: S6.1 on his yes; Phase 12's rehearsal can start now.
+
+**Status (2026-12-21): tranche 1's rounds rebuilt early from 821 answers, matching answers merged, and published: 33 rounds
+play, 7 thin ones held back (D147), 9 switched-off ones kept.** [Handoff](crowd-sourced-plan_ROUNDS_2026-12-21_HANDOFF.md). Next: S6.
+
 **Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135). Phase 1 done: a switched-off survey question is never a game round (D131; migration `20261220223430` applied to production, 36 of 44 rounds now play); [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md). Next: Phase 2.**
 
 **Status (2026-12-20, earlier): typed join codes removed (D127).** The start screen is "Start a game" and the open games here; a lobby
@@ -226,7 +241,7 @@ with real people (Phase 12).
 | D93 | After answering a question, a person sees only how many gave **their** answer so far ("You and 18 in 100 said that"). Never the list of answers, so the game isn't given away, and nothing about others before they answer | Andrew, 2026-12-05 |
 | D94 | Free sharing first. 14 days after the link goes out, if at the pace so far tranche 1 wouldn't be full within 4 weeks of launch (a default Andrew can change; was "fewer than 40 rounds", then "every question within 3 months" (D97), now tranche 1 (D100)), an agent proposes a paid panel (e.g. Prolific) with a dollar cap and waits for Andrew's yes (S6) | Andrew, 2026-12-05 |
 | D95 | The spreadsheet stays the one list of questions, for the survey and the game. A new `ask` column (blank = ask it, `no` = don't). Andrew edits; an agent publishes it. No admin editor | Andrew, 2026-12-05 |
-| D96 | Defaults Andrew can change: the page is `/ask` on `hightopchallenge.com`, open signed out; 10 questions a sitting, then "10 more?"; at most 3 spicy in 10 and never the first; each answer saved as it's given; a question stops being asked at 100 people; ~~questions nearest 50 people go first, then sheet order~~ (replaced by D97); no account, name, email or raw IP kept; its own switch `CROWD_SURVEY_ENABLED`, separate from the game's. The page says it's for a bar game by Hightop Challenge but doesn't name the unreleased game | Planning, 2026-12-05 |
+| D96 | Defaults Andrew can change: the page is `/ask` on `hightopchallenge.com`, open signed out; 10 questions a sitting, ~~then "10 more?"~~ (D151: the next 10 follow by themselves, up to 100); at most 3 spicy in 10 and never the first; each answer saved as it's given; a question stops being asked at 100 people; ~~questions nearest 50 people go first, then sheet order~~ (replaced by D97); no account, name, email or raw IP kept; its own switch `CROWD_SURVEY_ENABLED`, separate from the game's. The page says it's for a bar game by Hightop Challenge but doesn't name the unreleased game | Planning, 2026-12-05 |
 | D97 | Every question in the sheet (except `ask = no`) is asked until 100 people have answered it ("I'd like to get answers to every question"). Each person gets the questions in a **random order** ("I don't want everyone to get the questions in the same order"), tilted toward questions with fewer answers. ~~All of them fill at about the same pace~~: since D100, the random order is within the open tranche. Cost: about 97,000 answers in all (972 × 100); S6 reports the pace | Andrew, 2026-12-05 |
 | D98 | Every answer gets a fun pop moment as a reward, so people keep going: the answer pops, little figures jump up for everyone who said the same thing, the number counts up, progress dots pop, and every 10 answers ends in a bigger celebration. Short (never slows the next question), tap to skip, light vibration where the phone supports it, Reduce Motion gets fades | Andrew, 2026-12-05 |
 | D99 | Andrew sees and edits every question before the link goes out (S0); S5 waits for his "questions are final". Until then rows can be deleted freely, since nothing has answers; after launch, mark `no` instead (D95) | Andrew, 2026-12-05 |
@@ -277,6 +292,11 @@ with real people (Phase 12).
 | D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces the fixed list of team names (§5 Setup, D74). Internal ids stay | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D145 | **Team naming rules:** the box opens filled with today's name; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list and the username blocklist (no AI call); not the other team's name; only the player who named it can change it, until the start; it stays if they leave; a Rematch box opens filled with the last name; erased with the game's other typed text a day after it ends (D30). A team never named passes the box to its next player if its first one goes | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D146 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button; the QR shows only when tapped, with "Hide QR" (`LobbyQr.tsx`). The old QR that opened by itself for a player alone in a new lobby, under "Scan to join", read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 (numbered D136 on `main` and D126 on the pace branch; renumbered at the Ship merge, 2026-12-21): "a user would never scan their own phone to join a game they are already playing" |
+| D147 | **Thin rounds are held back:** a round where fewer than 3 answers were each given by 2 or more people stays out of the game. Mark it `"hold": true` in `groupings.json`; remove the mark when more people agree. Held 2026-12-21: cs-110, cs-126, cs-132, cs-142, cs-163, cs-1075, cs-1076 | Andrew, 2026-12-21 ("publish the rounds", on the recommendation of 33 of 40) |
+| D148 | **`boards.json` and `groupings.json` are never committed** while this repository is public: they hold the hidden answers. Both are in `.gitignore`; the database has the live rounds | Agent, 2026-12-21; Andrew can change it |
+| D149 | **15 questions moved to tranche 1:** cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851. All are on hold (D147) until enough people answer. cs-110, 126, 132, 142 and 163 stay asked. No paid test yet | Andrew, 2026-12-21 (the 15 were picked by the agent) |
+| D150 | **`~/Downloads/question-responses` (741 files, 100 answers each) isn't used:** it was downloaded from chatgpt.com and doesn't look like survey answers. Players are told "We asked N people", so D9 and §6 rule it out unless Andrew shows it came from real people or changes what the game says. Andrew (2026-12-21): real people answered, multiple choice plus a write-in. The files don't fit that: no answer was given by only one person, and the counts vary less than chance allows ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). Needs the survey tool's own export | Agent, 2026-12-21; **waiting on the original export** |
+| D151 | **100 questions in a row before the share screen** (was 10). The server still picks 10 at a time, so D96, D100 and D104 hold; the page fetches the next 10 by itself. The dots show the current ten and the label reads "Question 12", never "of 100". Skips count toward the 100. The burst still plays every 10. Button: "Answer more questions!" | Andrew, 2026-12-21 (100, then share or continue); the rest is the agent's default |
 
 ## 3. Phases
 
@@ -325,10 +345,12 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR3.3 | A tranche in the game stays in the build (F30). **Done 2026-12-05** | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
 | CR3.4 | Privacy words; survey key (F31, F32). **Done 2026-12-05** | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
-| **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
+| **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100). **Done 2026-12-21** | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
+| **S6.1** | Paid test: `/ask` shows a completion code after a set number of questions, for panel links only; then Andrew funds a 40-person run, capped at $175 ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). The extra questions are already in tranche 1 (D149) | Agent, then Andrew | Sonnet 5.5 / high | Small page change; high because it's the public write path and money follows it | **Not now** (Andrew, 2026-12-21) |
 | **S7.1** | **Done 2026-12-13.** Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
 | **S7.2** | **Done 2026-12-13** (migration `20261213200512`, not applied). `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
 | **S7.3** | Ship: one PR for S7.1–S7.2, CI, merge, apply S7.2's migration after the deploy, check `/ask` live; Andrew tries it on his phone | Agent, then Andrew | Sonnet 5.5 / low | The usual batch steps plus one `supabase db push` already written and tested | S7.1, S7.2 |
+| **S8** | **Done 2026-12-21.** `/ask` runs to 100 questions before it stops (D151) | Agent | Opus 5.6 / low | Small page change in one hook; no server, data or money change | Nothing |
 
 **Batches** (one PR each): **A** = 0–11 (with 5.1), CR1 and its fixes, behind the flag. **B** = 13, 14, CR2 and fixes,
 behind the prize flag. **C** = the 972 questions (D89, D90), S1–S4, CR3 and its fixes, and S5's docs; shipped at the end
@@ -456,7 +478,7 @@ Answers from the survey page are counted separately (S4) and are **never typed i
    marked `proposed` to `groupings.json`. A person changes each to `approved` or `rejected`. For raw files, do this
    before step 1.
 3. `npm run crowd-sourced:build`: read every board. List any answer to leave off under `rejected` in `groupings.json`.
-4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
+4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit the sheet, never `boards.json` (D148).
 
 A question deleted in the admin keeps its round in the game, unchanged ("kept (question deleted)"), until Andrew removes
 the board himself (D112).
@@ -470,7 +492,7 @@ changes). Then, from the main checkout
 2. Optional: `npm run crowd-sourced:suggest -- --survey=$S --write` (paid, cents); change each `proposed` merge in
    `groupings.json` to `approved` or `rejected`.
 3. `npm run crowd-sourced:build -- --survey=$S`: read every board; put any answer to leave off under `rejected`.
-4. `npm run crowd-sourced:build -- --survey=$S --write`, and commit `boards.json` (with `groupings.json`). A tranche
+4. `npm run crowd-sourced:build -- --survey=$S --write`; never commit `boards.json` or `groupings.json` (D148). A tranche
    already in the game stays in even if a drop took a question below 100 ("tranche 1 kept: … (cs-xxx at 98)"). `--write`
    refuses to take a survey round out of the game; add `--allow-removed` only when Andrew wants it out (F30).
 5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.

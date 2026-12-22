@@ -36,7 +36,8 @@ const BOTTOM = `flex grow flex-col justify-end ${GAP}`;
 
 const couldNotSave = ({ failed }: SurveyState): boolean => failed === "answer" || failed === "skip";
 
-const Dots = ({ marks, index }: Pick<SurveyState, "marks" | "index">) => (
+/** The dots are this ten; the number runs on through the run (D151). */
+const Dots = ({ marks, index, before }: Pick<SurveyState, "marks" | "index" | "before">) => (
   <div className="flex h-6 shrink-0 items-center justify-between gap-3">
     <div className="flex items-center gap-1.5" aria-hidden="true">
       {marks.map((mark, i) => (
@@ -47,7 +48,7 @@ const Dots = ({ marks, index }: Pick<SurveyState, "marks" | "index">) => (
       ))}
     </div>
     <span className={`text-footnote font-bold tabular-nums ${THEME.muted}`}>
-      {index + 1} of {marks.length}
+      Question {before + index + 1}
     </span>
   </div>
 );
@@ -144,7 +145,7 @@ export const SurveyPage = () => {
         <div
           className={`mx-auto flex w-full max-w-md flex-col px-[clamp(14px,5.1vw,20px)] ${asking ? "h-full" : "min-h-full"} ${compact ? "gap-1.5 py-1" : `pb-[max(env(safe-area-inset-bottom),20px)] pt-[max(env(safe-area-inset-top),20px)] ${GAP}`}`}
         >
-          {asking ? <Dots marks={state.marks} index={state.index} /> : null}
+          {asking ? <Dots marks={state.marks} index={state.index} before={state.before} /> : null}
           <CrowdPanel moment={state.moment} reduce={reduce} label="A crowd of 100 people" className={height} onTap={survey.skipMoment} />
 
           {asking ? (
@@ -173,7 +174,7 @@ export const SurveyPage = () => {
           {state.screen === "end" ? (
             <div className={BOTTOM}>
               <h1 className={`${TITLE} motion-safe:animate-ask-in motion-reduce:animate-ask-fade`}>
-                {state.reached ? `${state.reached} answers.` : `${state.questions.length} done.`}
+                {state.reached ? `${state.reached} answers.` : `${state.before + state.index + 1} done.`}
               </h1>
               <p className={BODY}>{COPY.friends}</p>
               <ShareButton survey={survey} />

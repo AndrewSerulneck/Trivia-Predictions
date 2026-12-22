@@ -4,8 +4,10 @@ export const SURVEY_RULES = {
   /** Characters in a question and in a topic, after trimming (the admin, the sheet and the database all hold to them). */
   questionMax: 120,
   topicMax: 40,
-  /** Questions in one sitting; then "10 more?" (D96). */
+  /** Questions the server picks at a time (D96). The page asks for the next ones by itself, up to `run`. */
   sitting: 10,
+  /** Questions in a row, skips included, before the page stops to offer sharing or more (D151). */
+  run: 100,
   /** A question stops being asked once this many people have answered it (D96, D97). */
   peopleTarget: 100,
   /** The next tranche opens to everyone once the open one has this share of its answers (D100). */

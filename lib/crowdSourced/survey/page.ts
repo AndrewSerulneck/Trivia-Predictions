@@ -17,7 +17,7 @@ export const SURVEY_COPY = {
   skipped: "Skipped.",
   friends: "Send it to 3 friends. See if they agree.",
   share: "Send it to friends",
-  more: "Answer 10 more questions!",
+  more: "Answer more questions!",
   allDone: "You've answered them all.",
   off: "Back soon.",
   copied: "Copied.",

@@ -98,7 +98,7 @@ describe("welcome", () => {
     await open();
     expect(calls).toEqual([{ route: "start", at: calls[0].at, body: { adult: true, s: "reddit-samplesize", r: "XYZ789", website: "" } }]);
     expect(heading()).toBe("Question 101?");
-    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(screen.getByText("Question 1")).toBeTruthy();
     expect(said()).not.toMatch(/said that|so far/);
   });
 
@@ -126,7 +126,7 @@ describe("an answer", () => {
     expect(answers()[0].body).toEqual({ sitting: "s101", questionId: "cs-101", answer: "My charger", website: "" });
     expect(heading()).toBe("Question 102?");
     expect(box().value).toBe("");
-    expect(screen.getByText("2 of 10")).toBeTruthy();
+    expect(screen.getByText("Question 2")).toBeTruthy();
     expect(page()).not.toMatch(NO_COUNTS);
     expect(page()).not.toContain("My charger");
     expect(said()).toBe("Saved.");
@@ -308,42 +308,96 @@ describe("skip", () => {
   });
 });
 
-describe("every ten", () => {
-  const tenSkips = async () => {
-    replies.answer = Array.from({ length: 10 }, () => ({ status: 200, body: { ok: true, skipped: true } }));
-    for (let i = 0; i < 10; i += 1) await skip();
+describe("a run of 100 (D151)", () => {
+  const skipped: Reply = { status: 200, body: { ok: true, skipped: true } };
+  const skips = async (n: number) => {
+    replies.answer = Array.from({ length: n }, () => skipped);
+    for (let i = 0; i < n; i += 1) {
+      const over = burst();
+      if (over) fireEvent.click(over);
+      await skip();
+    }
   };
+  const nexts = () => calls.filter((c) => c.route === "next");
 
-  it("bursts into the end screen, then asks ten more", async () => {
+  it("goes from ten to the next ten without stopping, with the burst", async () => {
     await open();
-    await tenSkips();
-    expect(heading()).toBe("10 done.");
-    expect(screen.getByText("Send it to 3 friends. See if they agree.")).toBeTruthy();
-    expect(burst()?.dataset.burst).toBe("ten");
-    expect(haptics.mock.calls).toEqual([["success"]]);
-    fireEvent.click(burst() as HTMLElement);
-    expect(burst()).toBeNull();
+    await skips(9);
     serve("next", sitting(201));
-    fireEvent.click(button("Answer 10 more questions!"));
-    await pass(0);
+    await answer();
     expect(heading()).toBe("Question 201?");
-    expect(screen.getByText("1 of 10")).toBeTruthy();
+    expect(screen.getByText("Question 11")).toBeTruthy();
+    expect(box().value).toBe("");
+    expect([panel().dataset.moment, burst()?.dataset.burst, said()]).toEqual(["cheer", "ten", "Saved."]);
+    expect(screen.queryByRole("button", { name: "Send it to friends" })).toBeNull();
+    await pass(1_500);
+    expect(burst()).toBeNull();
+    // Answered against the new ten, not the old.
+    await answer("Tacos");
+    expect(answers().at(-1)?.body).toMatchObject({ sitting: "s201", questionId: "cs-201", answer: "Tacos" });
+    expect(screen.getByText("Question 12")).toBeTruthy();
   });
 
-  it("ends the burst by itself, and says when there is nothing left", async () => {
+  it("stops at 100 to offer sharing or more, then starts another run", async () => {
+    await open();
+    serve("next", ...Array.from({ length: 9 }, (_, i) => sitting(201 + i * 10)));
+    await skips(99);
+    expect(screen.getByText("Question 100")).toBeTruthy();
+    expect(nexts()).toHaveLength(9);
+    await skips(1);
+    expect(nexts()).toHaveLength(9);
+    expect(heading()).toBe("100 done.");
+    expect(screen.getByText("Send it to 3 friends. See if they agree.")).toBeTruthy();
+    expect(burst()?.dataset.burst).toBe("ten");
+    fireEvent.click(burst() as HTMLElement);
+    serve("next", sitting(301));
+    fireEvent.click(button("Answer more questions!"));
+    await pass(0);
+    expect(heading()).toBe("Question 301?");
+    expect(screen.getByText("Question 1")).toBeTruthy();
+  });
+
+  it("still stops at 100 when fresh questions came in mid-ten", async () => {
+    await open();
+    await skips(4);
+    serve("answer", { status: 400, body: { ok: false, code: "stale" } });
+    await skip();
+    expect(screen.getByText("Question 5")).toBeTruthy();
+    await skips(96);
+    expect(heading()).toBe("100 done.");
+  });
+
+  it("keeps the question and the box on screen while the next ten load, so the keyboard stays up", async () => {
+    await open(sitting(101, 0, 1));
+    const input = box();
+    serve("next", sitting(201));
+    fireEvent.change(input, { target: { value: "Pizza" } });
+    fireEvent.click(button("Submit"));
+    await pass(1_700);
+    expect(heading()).toBe("Question 201?");
+    expect(box()).toBe(input);
+  });
+
+  it("shows the end screen, with everything saved, when the next ten can't be fetched", async () => {
     await open(sitting(101, 0, 2));
-    replies.answer = [saved, saved];
-    await answer();
-    await answer();
+    serve("next", { status: 429, body: { ok: false, code: "limited" } }, "lost", sitting(201));
+    await skips(2);
     expect(heading()).toBe("2 done.");
     await pass(1_500);
     expect(burst()).toBeNull();
-    serve("next", "lost", sitting(201, 2, 0));
-    fireEvent.click(button("Answer 10 more questions!"));
+    fireEvent.click(button("Answer more questions!"));
     await pass(0);
     fireEvent.click(button("Try again"));
     await pass(0);
+    expect(heading()).toBe("Question 201?");
+  });
+
+  it("says when there is nothing left", async () => {
+    await open(sitting(101, 0, 2));
+    serve("next", sitting(201, 2, 0));
+    await skips(2);
     expect(heading()).toBe("You've answered them all.");
+    expect(button("Send it to friends")).toBeTruthy();
   });
 });
 
@@ -371,9 +425,18 @@ describe("25, 50 and 100 answers", () => {
 
   it("on the last question becomes the end screen's title", async () => {
     await open(sitting(101, 49, 1));
+    serve("next", { status: 503 });
     await answer();
     expect(heading()).toBe("50 answers.");
     expect(burst()?.dataset.burst).toBe("ten");
+  });
+
+  it("on the last of a ten shows the number, not the ten's burst, and goes on", async () => {
+    await open(sitting(101, 49, 1));
+    serve("next", sitting(201, 50));
+    await answer();
+    expect(burst()?.textContent).toBe("50answers");
+    expect(heading()).toBe("Question 201?");
   });
 });
 
@@ -384,6 +447,7 @@ describe("Reduce Motion", () => {
     await answer();
     expect(burst()?.dataset.burst).toBe("milestone");
     await pass(1_000);
+    serve("next", { status: 503 });
     await answer();
     await pass(0);
     expect(burst()).toBeNull();
@@ -394,6 +458,7 @@ describe("Reduce Motion", () => {
 describe("sharing", () => {
   const toEnd = async () => {
     await open(sitting(101, 0, 1));
+    serve("next", { status: 503 });
     await answer();
     fireEvent.click(burst() as HTMLElement);
   };

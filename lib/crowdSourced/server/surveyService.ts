@@ -72,7 +72,7 @@ export const startSurvey = async (request: Request, { body, key, now }: SurveyRe
   return respond(200, { ok: true, code: person.code, answered: person.answered, ...served }, cookie);
 };
 
-/** POST /api/ask/next: 10 more. */
+/** POST /api/ask/next: 10 more. The page calls it after every 10, by itself until SURVEY_RULES.run (D151). */
 export const nextSurvey = async (request: Request, { key, now }: SurveyRequest): Promise<Response> => {
   const value = cookieValue(request);
   if (!value) return respond(401, { ok: false, code: "start" });

@@ -104,7 +104,7 @@ export const readSheet = (text: string): Sheet => {
 /** One line of data/crowd-sourced/boards.json. */
 export type PublishedBoard = Board & { sources: string };
 
-export type RowState = "playable" | "short" | "waiting";
+export type RowState = "playable" | "held" | "short" | "waiting";
 
 export interface RowReport {
   id: string;
@@ -151,13 +151,13 @@ export const buildBoards = (rows: readonly SheetRow[], groupings: Groupings = {}
       sources: row.sources,
     };
     const playable = board !== null && checkContent(row.question) !== "blocked" && isPlayableBoard(board);
-    if (playable) boards.push(board);
+    if (playable && !own.hold) boards.push(board);
     reports.push({
       id: row.id,
       question: row.question,
       style: row.style,
       topic: row.topic,
-      state: playable ? "playable" : row.answers.length ? "short" : "waiting",
+      state: playable ? (own.hold ? "held" : "playable") : row.answers.length ? "short" : "waiting",
       answers: grouped.map((a) => ({ ...a, onBoard: kept.includes(a), check: checkContent(a.label) === "review" })),
       pending: (own.groups ?? []).filter((g) => g.status === "proposed").length,
     });
@@ -193,8 +193,10 @@ export const statusText = ({ reports }: Build): string => {
     }),
   ];
   const short = of("short");
+  const held = of("held");
   return [
     `Playable boards: ${playable}`,
+    ...(held.length ? [`Held back: ${held.length} (${held.map((r) => r.id).join(", ")})`] : []),
     `Short of answers: ${short.length}${short.length ? ` (${short.map((r) => r.id).join(", ")})` : ""}`,
     `Waiting for answers: ${of("waiting").length}`,
     `Launch (${LAUNCH_BOARDS}): ${to(LAUNCH_BOARDS)}`,

@@ -16,6 +16,8 @@ export interface QuestionGroupings {
   groups?: Grouping[];
   /** Answers a person leaves off the board. Their people stay in the total. */
   rejected?: string[];
+  /** Too few people agree yet: the round stays out of the game until this is removed (D147). */
+  hold?: boolean;
 }
 
 export type Groupings = Record<string, QuestionGroupings>;
@@ -49,9 +51,10 @@ export const parseGroupings = (text: string): Groupings => {
       throw new Error(`groupings.json ${id}: ${why}.`);
     };
     if (!isRecord(entry)) bad("must be an object");
-    const { groups = [], rejected = [], ...rest } = entry as Record<string, unknown>;
+    const { groups = [], rejected = [], hold = false, ...rest } = entry as Record<string, unknown>;
     if (Object.keys(rest).length) bad(`unknown field "${Object.keys(rest)[0]}"`);
     if (!isStrings(rejected)) bad(`"rejected" must be a list of answers`);
+    if (typeof hold !== "boolean") bad(`"hold" must be true or false`);
     if (!Array.isArray(groups)) bad(`"groups" must be a list`);
     for (const group of groups as unknown[]) {
       if (!isRecord(group) || typeof group.label !== "string" || !isStrings(group.aliases)) bad("a group needs a label and aliases");
