@@ -1,5 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-21): tranche 1's rounds rebuilt early from 821 answers, matching answers merged, and published: 33 rounds
+play, 7 thin ones held back (D147), 9 switched-off ones kept.** [Handoff](crowd-sourced-plan_ROUNDS_2026-12-21_HANDOFF.md). Next: S6.
+
 **Status (2026-12-20): pace, big clock, "Steal", lobby names and switched-off questions planned in [crowd-sourced-pace-and-clarity-plan.md](crowd-sourced-pace-and-clarity-plan.md) (D128–D135). Phase 1 done: a switched-off survey question is never a game round (D131; migration `20261220223430` applied to production, 36 of 44 rounds now play); [handoff](crowd-sourced-pace-and-clarity-plan_PHASE_1_HANDOFF.md). Next: Phase 2.**
 
 **Status (2026-12-20, earlier): typed join codes removed (D127).** The start screen is "Start a game" and the open games here; a lobby
@@ -277,6 +280,8 @@ with real people (Phase 12).
 | D144 | **The first player to join a team is asked to name it**, and every screen (phone, TV, Results) then shows that name. Pick-up games and game nights. Replaces the fixed list of team names (§5 Setup, D74). Internal ids stay | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D145 | **Team naming rules:** the box opens filled with today's name; 1–16 characters; letters, numbers, spaces and `' & - !`; checked by the game's word list and the username blocklist (no AI call); not the other team's name; only the player who named it can change it, until the start; it stays if they leave; a Rematch box opens filled with the last name; erased with the game's other typed text a day after it ends (D30). A team never named passes the box to its next player if its first one goes | Andrew, 2026-12-20 ([pace plan](crowd-sourced-pace-and-clarity-plan.md) Phase 7a) |
 | D146 | The phone lobby never shows the join QR unasked. It opens on a "QR for friends" button; the QR shows only when tapped, with "Hide QR" (`LobbyQr.tsx`). The old QR that opened by itself for a player alone in a new lobby, under "Scan to join", read as a QR for them to scan. The TV lobby's QR is unchanged | Andrew, 2026-12-20 (numbered D136 on `main` and D126 on the pace branch; renumbered at the Ship merge, 2026-12-21): "a user would never scan their own phone to join a game they are already playing" |
+| D147 | **Thin rounds are held back:** a round where fewer than 3 answers were each given by 2 or more people stays out of the game. Mark it `"hold": true` in `groupings.json`; remove the mark when more people agree. Held 2026-12-21: cs-110, cs-126, cs-132, cs-142, cs-163, cs-1075, cs-1076 | Andrew, 2026-12-21 ("publish the rounds", on the recommendation of 33 of 40) |
+| D148 | **`boards.json` and `groupings.json` are never committed** while this repository is public: they hold the hidden answers. Both are in `.gitignore`; the database has the live rounds | Agent, 2026-12-21; Andrew can change it |
 
 ## 3. Phases
 
@@ -456,7 +461,7 @@ Answers from the survey page are counted separately (S4) and are **never typed i
    marked `proposed` to `groupings.json`. A person changes each to `approved` or `rejected`. For raw files, do this
    before step 1.
 3. `npm run crowd-sourced:build`: read every board. List any answer to leave off under `rejected` in `groupings.json`.
-4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit it with the sheet.
+4. `npm run crowd-sourced:build -- --write` publishes `data/crowd-sourced/boards.json`. Commit the sheet, never `boards.json` (D148).
 
 A question deleted in the admin keeps its round in the game, unchanged ("kept (question deleted)"), until Andrew removes
 the board himself (D112).
@@ -470,7 +475,7 @@ changes). Then, from the main checkout
 2. Optional: `npm run crowd-sourced:suggest -- --survey=$S --write` (paid, cents); change each `proposed` merge in
    `groupings.json` to `approved` or `rejected`.
 3. `npm run crowd-sourced:build -- --survey=$S`: read every board; put any answer to leave off under `rejected`.
-4. `npm run crowd-sourced:build -- --survey=$S --write`, and commit `boards.json` (with `groupings.json`). A tranche
+4. `npm run crowd-sourced:build -- --survey=$S --write`; never commit `boards.json` or `groupings.json` (D148). A tranche
    already in the game stays in even if a drop took a question below 100 ("tranche 1 kept: … (cs-xxx at 98)"). `--write`
    refuses to take a survey round out of the game; add `--allow-removed` only when Andrew wants it out (F30).
 5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.

@@ -74,14 +74,17 @@ const idNumber = (id: string): number => Number(id.slice(id.indexOf("-") + 1));
 /**
  * A survey round already in the game whose question is gone from the sheet altogether (deleted in the admin, so its
  * answers went with it) stays as it is, until Andrew removes the board himself (D112, CR1.3). A round whose row is still
- * in the sheet is left to the build's usual rules (--allow-removed).
+ * in the sheet is left to the build's usual rules (--allow-removed), unless its question is switched off: that round is
+ * kept too, so switching the question back on restores it (D131).
  */
-export const keepDeletedRounds = (
+export const keepRounds = (
   published: readonly PublishedBoard[],
   built: readonly PublishedBoard[],
   sheetIds: readonly string[],
+  offIds: readonly string[] = [],
 ): { boards: PublishedBoard[]; kept: string[] } => {
-  const inSheet = new Set(sheetIds);
+  const off = new Set(offIds);
+  const inSheet = new Set(sheetIds.filter((id) => !off.has(id)));
   const made = new Set(built.map((b) => b.id));
   const carried = published.filter((b) => fromSurvey(b) && !inSheet.has(b.id) && !made.has(b.id));
   return {

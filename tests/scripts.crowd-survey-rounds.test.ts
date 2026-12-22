@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { type PublishedBoard, SHEET_COLUMNS, buildBoards, readSheet } from "@/lib/crowdSourced/content/boards";
 import { formatCsv } from "@/lib/crowdSourced/content/csv";
-import { addSurvey, keepDeletedRounds, rawFromGroups, surveyCsv } from "@/lib/crowdSourced/content/survey";
+import { addSurvey, keepRounds, rawFromGroups, surveyCsv } from "@/lib/crowdSourced/content/survey";
 import { answersPerDay } from "@/lib/crowdSourced/survey/progress";
 
 // Survey answers → rounds (docs/crowd-sourced-plan.md §13, S4 steps 3 and 5). All content here is made up (D9).
@@ -157,15 +157,36 @@ describe("the script with --survey", () => {
     expect(published(dir).map((b) => b.id)).toEqual(["cs-901", "cs-902"]);
     expect(published(dir).find((b) => b.id === "cs-902")).toEqual(round);
   }, 60_000);
+
+  it("keeps a round whose question was switched off in the admin, unchanged (D131)", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100) });
+    run(dir, survey(dir), "--write");
+    const round = published(dir).find((b) => b.id === "cs-902");
+    writeFileSync(path.join(dir, "starter-questions.csv"), SHEET.replace(/^(cs-902,.*)$/m, (line) => `${line}no`));
+    const out = run(dir, survey(dir), "--write");
+    expect(out).toContain("kept (question off): cs-902");
+    expect(out).not.toContain("removed: cs-902");
+    expect(published(dir).find((b) => b.id === "cs-902")).toEqual(round);
+  }, 60_000);
+
+  it("holds a round back, and takes one out of the game only with --allow-removed (D147)", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100) });
+    run(dir, survey(dir), "--write");
+    writeFileSync(path.join(dir, "groupings.json"), JSON.stringify({ "cs-902": { hold: true } }));
+    expect(run(dir, survey(dir), "--status")).toContain("Held back: 1 (cs-902)");
+    expect(fail(dir, survey(dir), "--write").stderr).toContain("1 survey round(s) would leave the game: cs-902");
+    run(dir, survey(dir), "--write", "--allow-removed");
+    expect(published(dir).map((b) => b.id)).toEqual(["cs-901"]);
+  }, 60_000);
 });
 
-describe("keepDeletedRounds", () => {
+describe("keepRounds", () => {
   const board = (id: string, sources: string): PublishedBoard => ({ ...buildBoards(addSurvey(readSheet(SHEET).rows, rawFromGroups({ "cs-901": grouped(20) }))).boards[0], id, sources });
 
   it("carries over survey rounds whose id is gone from the sheet, in id order, and nothing else", () => {
     const published = [board("cs-12", "survey page"), board("cs-901", "survey page"), board("cs-950", "asked at a bar"), board("cs-1000", "asked at a bar; survey page")];
     const built = [board("cs-901", "survey page")];
-    const { boards, kept } = keepDeletedRounds(published, built, ["cs-901", "cs-902"]);
+    const { boards, kept } = keepRounds(published, built, ["cs-901", "cs-902"]);
     // cs-950 isn't a survey round: the build's usual rules decide it.
     expect(kept).toEqual(["cs-12", "cs-1000"]);
     expect(boards.map((b) => b.id)).toEqual(["cs-12", "cs-901", "cs-1000"]);
@@ -174,6 +195,6 @@ describe("keepDeletedRounds", () => {
 
   it("doesn't keep a round whose row is still in the sheet", () => {
     const published = [board("cs-902", "survey page")];
-    expect(keepDeletedRounds(published, [], ["cs-902"])).toEqual({ boards: [], kept: [] });
+    expect(keepRounds(published, [], ["cs-902"])).toEqual({ boards: [], kept: [] });
   });
 });

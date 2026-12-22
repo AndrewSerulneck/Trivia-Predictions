@@ -45,3 +45,6 @@ next-env.d.ts
 # Crowd Sourced: raw survey answers (form exports can hold personal data) and proposed sheets (scripts/crowd-sourced-build-boards.cjs)
 data/crowd-sourced/raw/
 data/crowd-sourced/*.proposed.csv
+# The hidden answers. This repository is public, so they stay on Andrew's Mac and in the database (D148).
+data/crowd-sourced/boards.json
+data/crowd-sourced/groupings.json

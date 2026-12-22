@@ -1,79 +1,70 @@
 # Crowd Sourced: survey questions
 
-943 questions (872 standard, 71 spicy) asked; 29 switched off (listed last). This page is for reading and is
+741 questions (681 standard, 60 spicy) asked; 235 switched off (listed last). This page is for reading and is
 rewritten by `npm run crowd-sourced:survey-pull`. **Edit questions in `/admin` → Crowd Survey → Questions**, not here or in
 [starter-questions.csv](../data/crowd-sourced/starter-questions.csv), which is the game builder's copy (plan D110).
 
 The survey page asks the questions in tranches (plan D100): tranche 1 first, enough for the game to go live, then the
 next. Inside a tranche each person gets a random order. To move a question, change its tranche in the admin.
 
-## Tranche 1: 45 questions (31 standard, 14 spicy)
+## Tranche 1: 40 questions (30 standard, 10 spicy)
 
 **Bar life**
 
 - cs-104: What's the worst thing a bartender can do to you?
-- cs-105: What song makes a whole bar stop talking and sing?
-- cs-137: The bar closes in ten minutes. What do you order?
+- cs-105: Name a song that makes the whole bar stop talking and sing.
 
 **Food**
 
-- cs-106: You get home at 2 a.m. starving. What are you eating?
-- cs-108: What topping would make you send a pizza back?
+- cs-106: After a long night of drinking, what snack or food do you crave most?
+- cs-108: What's the worst pizza topping?
 - cs-142: What tastes even better cold the next morning?
-- cs-732: What do you put on nachos?
+- cs-732: What is your favorite dip for chips?
 
 **Work**
 
-- cs-109: You're calling in sick, but you're not sick. What do you say you have?
+- cs-109: You're calling in sick, but you're not sick. What symptom do you say you have?
 - cs-110: What does a coworker microwave that makes everybody hate them?
 - cs-111: What are people really doing on a work call with the camera off?
-
-**Home**
-
-- cs-112: Company is coming in ten minutes. What is the first thing you're hiding before they show up?
-- cs-150: What item does everyone have in their junk drawer?
-- cs-450: What always gets tangled?
 
 **Travel**
 
 - cs-116: You're halfway to the airport. What did you forget?
-- cs-117: What are you most likely to take from your hotel room?
+- cs-117: Name the item you are most likely to swipe from your hotel room.
 - cs-157: What does the person next to you on the plane do that makes you want to scream?
 
 **Modern life**
 
-- cs-118: What's your excuse for not texting back?
+- cs-118: What's your first excuse for not texting someone back?
 - cs-163: What subscription are you paying for and never using?
-- cs-164: Your phone is at 1%. What do you use it for?
 - cs-448: You walk into a public restroom. Why do you walk right back out?
 
 **First dates**
 
-- cs-120: Your date leaves the table and goes to the bathroom. What do you do first? *(spicy)*
 - cs-121: What's the first lie out of everybody's mouth on a first date? *(spicy)*
 - cs-168: What's a fake emergency that you can use to get out of a bad date? *(spicy)*
-- cs-169: What's the worst thing to notice right before the first kiss? *(spicy)*
-
-**Dating apps**
-
-- cs-123: What is every guy holding in his profile picture? *(spicy)*
-- cs-171: What is every woman doing in her profile picture? *(spicy)*
+- cs-169: What's the worst thing to notice right before a first kiss? *(spicy)*
 
 **Bedroom**
 
 - cs-125: What kills a romantic vibe faster than anything? *(spicy)*
 - cs-126: Things are heating up. What's the worst song to come on shuffle? *(spicy)*
 
-**Hookups**
-
-- cs-129: It's 2 a.m. and your phone lights up. What does the text say? *(spicy)*
-- cs-184: How can everybody tell you didn't sleep at home? *(spicy)*
-
 **Couples**
 
 - cs-132: What dumb thing turns into a two-hour fight with your significant other? *(spicy)*
 - cs-133: What chore, done without asking, counts as foreplay? *(spicy)*
 - cs-315: How do you win over the in-laws?
+
+**Home**
+
+- cs-150: What item does everyone have in their junk drawer?
+- cs-450: Name something that always gets tangled.
+- cs-1073: What's something you borrow from your neighbor that you're least likely to return?
+
+**Dating apps**
+
+- cs-171: What is every woman doing in her profile picture? *(spicy)*
 
 **Exes**
 
@@ -82,11 +73,13 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Bad decisions**
 
 - cs-196: What do you shop for online after too many drinks? *(spicy)*
+- cs-1076: What's the worst part about bachelorette parties?
 
 **Outdoors**
 
 - cs-264: Name something people like to do around a campfire.
 - cs-1063: What's the worst thing to forget on a camping trip?
+- cs-1074: What's an item you always take to the beach?
 
 **Family**
 
@@ -95,46 +88,26 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Animals**
 
-- cs-296: What do cats love?
+- cs-296: What do cats love most in this world?
 - cs-863: Name something a dog hates having done to it.
 
 **Holidays**
 
 - cs-393: What movie do people watch at Halloween?
-- cs-737: Name a relative you'd rather not see during the holidays.
 
 **Health**
 
 - cs-578: Name something people do before bed that makes it hard to sleep.
 
-**Shopping**
+**Money**
 
-- cs-938: Your card gets declined at the register. What do you do?
+- cs-1075: What's a reason that you would quit your job?
 
-## Tranche 2: 88 questions (82 standard, 6 spicy)
+## Tranche 2: 80 questions (75 standard, 5 spicy)
 
 **Bar life**
 
 - cs-101: What does everybody think they're good at after three drinks?
-
-**Home**
-
-- cs-113: You hear a noise at 3 a.m. What do you tell yourself it is?
-- cs-147: Which chore starts the most fights between roommates?
-- cs-148: The power goes out. What do you worry about first?
-- cs-149: What does your dad refuse to pay somebody else to do?
-- cs-151: What does your mom always send you home with?
-- cs-233: What takes forever to dry after it gets wet?
-- cs-257: What's too hot to touch?
-- cs-258: Name the one thing you just don't want to do first thing in the morning.
-- cs-267: Name something you have to go back for if you leave home without it.
-- cs-395: What in the house is flammable?
-- cs-428: What do you do right before bed?
-- cs-487: Name something that never works just when you need it the most.
-- cs-500: What's the first thing you do when you get home from work?
-- cs-585: What do you cut with scissors?
-- cs-739: Name something people usually do at 11 p.m.
-- cs-904: Name something you hate getting in your mailbox.
 
 **Sports**
 
@@ -144,17 +117,15 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Modern life**
 
 - cs-119: What are kids into today that makes you feel old?
-- cs-165: What is your uncle's password, probably?
-- cs-166: What do you look up on your phone at 2 a.m.?
 - cs-207: If someone turned you upside down, name something that would fall out of your pockets.
-- cs-241: What do people brag about?
-- cs-250: When should you never crack a joke?
-- cs-269: What do people skip whenever they can?
+- cs-241: What do people brag about most often?
+- cs-250: What's the worst place or occasion to crack a joke?
+- cs-269: What's an appointment people skip whenever they can?
 - cs-273: Name something people do for luck.
 - cs-302: Name something people check as soon as they wake up.
 - cs-331: What question do you hate being asked?
 - cs-366: Name something people try to avoid doing in an elevator.
-- cs-373: What scares people?
+- cs-373: What scares people most about traveling?
 - cs-383: When does your face turn red?
 - cs-398: Why would you stay up all night?
 - cs-438: How do you blow off steam when you're upset?
@@ -165,10 +136,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **First dates**
 
 - cs-122: Your date is gorgeous. What could they do to ruin it in ten seconds? *(spicy)*
-
-**Bedroom**
-
-- cs-127: What's the most common thing people refuse to take off in bed? *(spicy)*
 
 **Hookups**
 
@@ -181,28 +148,44 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Bad decisions**
 
-- cs-134: Who's the worst person to get your sexy text by mistake? *(spicy)*
+- cs-134: Who's the worst person to send a sexy text by mistake? *(spicy)*
 
 **Food**
 
-- cs-140: What should nobody order on a first date?
+- cs-139: Which food would you slap a hand away for?
+- cs-140: What food should nobody order on a first date?
 - cs-253: What comes in a can?
 - cs-308: What's your go-to soda?
-- cs-374: What do you eat for breakfast?
+- cs-374: What do you order for breakfast at a diner?
 - cs-453: What food takes both hands to eat?
 - cs-506: What do you eat at the movies?
 - cs-576: What snack shows up at every party?
-- cs-709: What cookie do people love dunking in milk?
+- cs-709: What cookie is the best to dunk in a glass of milk?
 - cs-826: Name a salty food that's hard to stop eating once you start.
 - cs-851: Name something people put on their French fries.
 
 **Work**
 
 - cs-143: You won the lottery last night. What's the first thing you do at work today?
-- cs-144: What are you most likely to take from the office?
+- cs-144: What are you most likely to swipe from the office to use at home?
 - cs-146: What job looks fun until you have to do it?
 - cs-431: What do you skip when you're running late for work?
 - cs-509: Why might you not get hired after an interview?
+
+**Home**
+
+- cs-147: Which chore starts the most fights between roommates?
+- cs-148: The power goes out. What do you worry about first?
+- cs-149: What does your dad refuse to pay somebody else to do?
+- cs-151: What does your mom always send you home with?
+- cs-233: What takes forever to dry after it gets wet?
+- cs-258: Name the one thing you just don't want to do first thing in the morning.
+- cs-267: Name something you have to go back for if you leave home without it.
+- cs-428: What do you do right before bed?
+- cs-487: Name something that never works just when you need it the most.
+- cs-500: What's the first thing you do when you get home from work?
+- cs-739: Name something people usually do at 11 p.m.
+- cs-904: Name something you hate getting in your mailbox.
 
 **Travel**
 
@@ -220,17 +203,11 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-376: Name something babies throw out of the crib.
 - cs-683: When Dad has control of the TV remote, what's always on?
 
-**Couples**
-
-- cs-227: What does a groom promise at the altar and never say again?
-- cs-471: Name something you should never wear as a guest at someone's wedding.
-
 **Holidays**
 
 - cs-260: Name something many houses smell like around the holidays.
-- cs-268: Name something people do more of at Christmastime.
+- cs-268: Name something people do more of at Christmas time.
 - cs-652: Name something you hate about winter.
-- cs-805: What do people eat on Christmas?
 
 **School days**
 
@@ -243,7 +220,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-456: Name something people do while they're waiting for the doctor.
 - cs-533: What body measurement do people know by heart?
 - cs-630: What part of the body gets sunburned the most?
-- cs-719: Name something doctors are always telling people to stop doing.
+- cs-719: What is something doctors are always telling people to stop doing?
 
 **Animals**
 
@@ -255,16 +232,20 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-447: What cheap dinner do people eat when money's tight?
 
+**Couples**
+
+- cs-471: Name something you should never wear as a guest at someone's wedding.
+
 **Shopping**
 
-- cs-635: Name something women wear that hurts.
+- cs-635: Name something women wear that is uncomfortable.
 
 **Pop culture**
 
 - cs-858: Name something you'd be asked to stop doing in a movie theater.
-- cs-962: What cartoon movie stars animals?
+- cs-962: Name a cartoon movie that stars animals.
 
-## Tranche 3: 95 questions (92 standard, 3 spicy)
+## Tranche 3: 88 questions (85 standard, 3 spicy)
 
 **Dating apps**
 
@@ -279,8 +260,8 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-191: What does your partner wear that you wish would go away forever? *(spicy)*
 - cs-208: If a woman nicknamed her boyfriend "Teddy Bear," what might you guess about him?
 - cs-287: Name something a woman might ask her husband to get rid of once they have kids.
-- cs-316: Tell me something a husband is afraid to admit to his wife.
-- cs-323: Your husband may not have a girlfriend, but I bet he has a love affair with something. What is it?
+- cs-316: Say something a husband is afraid to admit to his wife.
+- cs-323: What's something men are in love with besides their partners?
 - cs-324: Name something specific women think they know more about than men.
 
 **Pop culture**
@@ -288,79 +269,65 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-202: Besides the actors, whose name rolls by in the movie credits?
 - cs-234: Name something specific a superhero would be useless without.
 - cs-281: Name an unusual pet you'd expect a Hollywood star to own.
-- cs-291: What cartoon did you watch as a kid?
+- cs-291: What cartoon did you watch most as a kid?
 
 **Home**
 
 - cs-203: Besides food, name something with an expiration date on the package.
 - cs-214: How can you tell your neighbors are home?
-- cs-216: What's ruined by one little scratch?
 - cs-223: What in your house needs changing every so often?
 - cs-231: Name something in their home that an extremely organized person might alphabetize.
 - cs-261: What do you take off before bed?
 - cs-271: Why might you not leave the house all day?
-- cs-280: Name something in your kitchen you'd hate to have break before your dinner party.
-- cs-292: What do people keep spares of?
+- cs-292: What's something that people keep spares of?
 
 **Animals**
 
 - cs-205: If animals had a singing competition, which one would win?
-- cs-229: Which animal has the roughest skin?
+- cs-229: Name an animal with rough skin.
 - cs-242: Name an animal you could recognize just by its nose.
 - cs-254: How do people spoil their dogs?
 
 **Travel**
 
 - cs-206: How do you get around in deep snow besides walking?
-- cs-211: What do tourists have to see in Italy?
-- cs-225: Name something you might buy at the airport while waiting for your flight.
+- cs-211: The reason everyone wants to go to Italy is to _____________ .
+- cs-225: Name something you might buy at the airport.
 - cs-235: What do newlyweds do on a honeymoon in Hawaii?
 - cs-240: What's the most stressful job on a cruise ship?
 - cs-249: Name something that might spoil a ski trip.
 - cs-259: Name a moving violation you might get a ticket for.
 - cs-276: Name something people do to avoid traffic.
 
-**Work**
-
-- cs-209: If a businesswoman were retiring, name something she'd be thrilled to never have to wear again.
-- cs-224: Name a job, often shown on TV, that you've dreamed of having yourself.
-- cs-238: Name something you might borrow from a coworker's desk that you're least likely to return.
-- cs-252: Name a job so dangerous, you wouldn't want it.
-- cs-266: Name an occupation whose members think their time is more important than yours.
-- cs-278: Name a place a cheap boss throws the office Christmas party.
-- cs-294: Name something a person wishes they could fit into their cubicle at work.
-- cs-304: Name an occupation where you hear a lot of people's problems.
-
 **Modern life**
 
-- cs-212: What piece of clothing do only men wear?
-- cs-222: Name something in your daily routine you could still do in a straitjacket.
-- cs-243: What do you have to replace on your car now and then?
+- cs-212: What is something that only men wear?
+- cs-222: Name something in your daily routine you could still do blind folded.
+- cs-243: What's something you have to replace on your car?
 - cs-256: Name something you look forward to as you get older.
 - cs-272: Name something someone does to keep from laughing.
 - cs-284: Name something people compete with each other for.
 - cs-286: Who could give you either good news or bad news?
-- cs-295: What do you have to be old enough to do legally?
-- cs-297: Who do people tell their secrets to?
+- cs-295: Name something you have to be old enough to do legally.
+- cs-297: Who do people tell the most secrets to?
 - cs-298: Name something people have second thoughts about after they decide to do it.
 
 **Shopping**
 
-- cs-213: What's the one accessory people insist has to be designer?
+- cs-213: What's the one accessory people insist has to be a designer brand?
 - cs-217: Name an article of clothing you'd only try on in front of someone you're very comfortable with.
 - cs-218: Name something you're better off spending a little more on so it lasts longer.
 
 **Family**
 
 - cs-219: Name something naughty that kids do at the store.
-- cs-226: What's a good gift for a high school graduate?
-- cs-246: What do you give someone turning 18?
+- cs-226: What's a gift you would give someone for their high school graduation?
 - cs-279: Name something a child can do to earn money.
 - cs-283: Name something a mother of eight kids needs a lot of.
 - cs-288: Name something some parents have that makes other parents jealous.
 - cs-290: Name a place a college student would be most surprised to see their grandparent.
 - cs-305: Name something in your house that children aren't allowed to touch.
-- cs-348: Why would you take your kid out of a movie?
+- cs-348: What's a reason you would leave the movie you are seeing with your child?
 - cs-356: Name something kids might try to get away with at a sleepover.
 - cs-359: Name a gift a new mom is bound to get duplicates of at a baby shower.
 
@@ -368,11 +335,20 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-220: Name an unhealthy ingredient you often see in kids' cereal.
 - cs-228: Name something that lives in the ocean that most people wouldn't eat.
-- cs-230: What do people put on cottage cheese?
-- cs-232: Name a less-than-tasty food you'd only eat if you were camping.
+- cs-232: What's a food you only eat when you're camping?
 - cs-245: Name a food or drink that makes a sound the first time its container is opened.
-- cs-301: What food stains your teeth?
+- cs-301: What is something that stains your teeth?
 - cs-333: If you were stranded on a tropical island, name something you might have to eat.
+
+**Work**
+
+- cs-224: Name a job people have on TV that you've dreamed of having yourself.
+- cs-238: Name something you might borrow from a coworker's desk that you're least likely to return.
+- cs-252: Name a job so dangerous, you wouldn't want it.
+- cs-266: Name an occupation whose members think their time is more important than yours.
+- cs-278: Name a place a cheap boss throws the office Christmas party.
+- cs-294: Name something a person wishes they could fit into their cubicle at work.
+- cs-304: Name an occupation where you hear a lot of people's problems.
 
 **Games**
 
@@ -386,7 +362,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Health**
 
 - cs-247: Name something people get removed from their body.
-- cs-265: Name a part of his body a skinny guy might want to build up.
+- cs-265: Name a body part a skinny guy might want to bulk up at the gym.
 - cs-332: Instead of magazines, name something you wish your dentist's waiting room had.
 
 **School days**
@@ -400,22 +376,20 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **First dates**
 
-- cs-275: Name something that might ruin a good date.
+- cs-275: Name something that might ruin a first date.
 - cs-353: Name something distracting you shouldn't take with you on a date.
-
-**Holidays**
-
-- cs-299: What do kids aim snowballs at?
-- cs-309: How do kids get their wish list to Santa?
-- cs-330: For what specific reason might you avoid the mistletoe?
-- cs-349: Name a Halloween costume that completely misrepresents the job it portrays.
 
 **Outdoors**
 
-- cs-306: What do people climb?
+- cs-306: What's something that people climb?
 - cs-334: In summer, name something people like to do under a shady tree.
-- cs-357: What happens under a big tent?
 - cs-394: Name something that might wash up on a beach.
+
+**Holidays**
+
+- cs-309: How do kids get their wish list to Santa?
+- cs-330: For what specific reason might you avoid the mistletoe?
+- cs-349: Name a Halloween costume that completely misrepresents the job it portrays.
 
 **Bad decisions**
 
@@ -430,7 +404,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-532: Name something that's described as "precious."
 
-## Tranche 4: 98 questions (92 standard, 6 spicy)
+## Tranche 4: 90 questions (83 standard, 7 spicy)
 
 **First dates**
 
@@ -452,6 +426,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-193: What do couples lie to each other about most often? *(spicy)*
 - cs-326: What might a man tell his girlfriend he's waiting for before proposing?
 - cs-340: Name something every newlywed hopes their mother-in-law will be like.
+- cs-347: Name something you can say to your dog, but not your romantic partner. *(spicy)*
 - cs-352: Name something that can be romantic to ride on with a partner.
 - cs-355: Name something it might be okay to lie to a partner about to spare their feelings.
 
@@ -462,8 +437,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Animals**
 
-- cs-282: Where's the cat hiding?
-- cs-347: Name something people do with their dogs that they don't do with a pet goldfish.
+- cs-282: Where does a cat go to hide?
 - cs-369: Name a reason a stuffed animal might be better than a real pet.
 - cs-372: Name something cats have that people don't.
 - cs-391: Which bird makes the most noise?
@@ -481,7 +455,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Games**
 
-- cs-303: What game do people play in the living room?
+- cs-303: What's a game that people play in their living room?
 
 **Home**
 
@@ -490,9 +464,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-381: Name something some people can sleep through while others wake up immediately.
 - cs-384: Name something people enjoy watching grow.
 - cs-417: Name something you might see on a house's roof.
-- cs-435: What do people use to cut their own hair?
-- cs-458: Name something people today probably wash more than they need to.
-- cs-491: What has wax in it or on it?
 
 **Pop culture**
 
@@ -502,7 +473,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Shopping**
 
-- cs-317: What day do you hate going to the mall?
+- cs-317: What's the worst day to go to the mall?
 - cs-445: Besides books, name something you find at a bookstore.
 - cs-525: Name something specific that people are tempted to shoplift.
 
@@ -511,12 +482,12 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-319: What comes on the radio that makes you change the station?
 - cs-325: How do you say thanks without saying a word?
 - cs-354: Where would you get dirty looks for falling asleep?
-- cs-363: Name something you do more of when someone's taking a home video of you.
+- cs-363: Name something you do more of when someone's taking a video of you.
 - cs-367: Name something you'd hate to get in your hair.
 - cs-401: Name something men and bears have in common.
 - cs-413: Name something many people say a little prayer before doing.
 - cs-421: Name something people usually have less of as they get older.
-- cs-457: When do people start clapping?
+- cs-457: When is a bad time for people to start clapping?
 
 **Work**
 
@@ -524,11 +495,9 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-329: Besides a raise, what do people ask the boss for?
 - cs-361: Name something a firefighter needs a lot of.
 - cs-451: Name something you might find on top of a tall office building.
-- cs-473: Name something a kindergarten teacher wears to work that a banker never would.
-- cs-478: Name something a businesswoman must always wear to work.
 - cs-485: Why wouldn't most people want to be a farmer?
 - cs-488: Name an animal that best describes your boss.
-- cs-489: Who charges you for advice?
+- cs-489: What is a profession that charges you for advice?
 
 **Food**
 
@@ -559,9 +528,8 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-405: Name an occasion when you're forced to pose for a family photo.
 - cs-407: Name something parents ask the babysitter when they call to check in.
 - cs-408: Name something the oldest child gets more of than the other kids in the family.
-- cs-412: Name something in the house that kids monopolize from their parents.
+- cs-412: Name something in the house that kids seize from their parents.
 - cs-426: Tell me something in a teenager's room they wouldn't want touched.
-- cs-443: Besides the baby, name something you need to give a baby a bath.
 - cs-465: Name a reason you'd go to Grandma's house for dinner instead of a restaurant.
 - cs-480: Name something a teen might need a parent's permission to do before they're 18.
 - cs-501: What do babies love to throw?
@@ -570,15 +538,13 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-400: Name something you'd wear to dress up like a rapper for Halloween.
 - cs-479: What Christmas story do parents read to their kids?
-- cs-482: Name something your house is full of after Christmas.
-- cs-579: Name a food that could most easily be turned into a heart shape for Valentine's Day.
+- cs-482: What do you get every year for Christmas, even though you don't want it?
 - cs-584: Name something kids look forward to most in winter.
 
 **Outdoors**
 
 - cs-406: What tells you bad weather is coming?
 - cs-420: What do people ride on snow?
-- cs-449: Name something you wouldn't want to do on a rope bridge.
 - cs-460: Name something that shines at night.
 - cs-520: Name something that attracts big crowds in the summer.
 
@@ -596,7 +562,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-735: Name something rich people try to save money on.
 - cs-760: Name something people do with pennies.
 
-## Tranche 5: 98 questions (93 standard, 5 spicy)
+## Tranche 5: 76 questions (72 standard, 4 spicy)
 
 **Couples**
 
@@ -613,7 +579,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-422: Where do people hope to go someday?
 - cs-437: What's the biggest complaint about public transportation?
 - cs-464: Name something a small town may lack.
-- cs-467: Name something you're told to turn off before an airplane takes off.
 - cs-508: Where do people love to take a road trip?
 - cs-516: Name something people often put on their bucket list.
 - cs-565: Although some consider it paradise, name a downside to living in Hawaii.
@@ -623,21 +588,20 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-461: Name something you'd have to get used to if you were a zoo animal.
 - cs-490: Name something people do to cows that the cows might object to.
-- cs-537: What animal only eats plants?
-- cs-580: What's annoying about pigeons?
+- cs-537: What's an animal that only eats plants?
 
 **Modern life**
 
 - cs-462: Where do you see the word "Caution"?
 - cs-472: Name something embarrassing you might do while listening to headphones.
-- cs-474: What do people dye a different color?
+- cs-474: What is something that people might want to make a different color?
 - cs-477: Name something that makes a startling sound.
 - cs-483: Name something people lose when they're not paying attention.
 - cs-511: Name something in your life you wish you had more control over.
 - cs-514: Name something you hold your breath for.
 - cs-519: Where do people keep checking the time?
-- cs-557: What would a beauty-obsessed person take longer to do?
-- cs-558: When you're stuck in a rut, name an activity that can pull you out.
+- cs-557: What does a beauty-obsessed person take longer to do before going out?
+- cs-558: When you're in a lousy mood, what is one thing that instantly cheers you up?
 
 **First dates**
 
@@ -651,66 +615,55 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-498: What job might need you to speak more than one language?
 - cs-518: Name something a boss has to do for herself when her assistant is out for the day.
 - cs-529: What job is underappreciated?
-- cs-551: Tell me an occupation a guy nicknamed "Butterfingers" should never take up.
-- cs-553: Tell me something of your boss's that you'd like to have.
-- cs-573: What's the first thing you'd need to start your own business?
-- cs-577: What job means you might save someone's life?
-- cs-687: Besides acting, name a profession where the men are good-looking. *(spicy)*
+- cs-551: What is an occupation that a guy nicknamed "Butterfingers" should never take up?
+- cs-553: What is one thing your boss has that you're jealous of?
+- cs-577: What is a job that might require you to save someone's life?
+- cs-687: What is a profession that a man can have that makes him more attractive? *(spicy)*
 
 **Home**
 
 - cs-503: Name something people convert their basements into.
 - cs-504: What do people do in the backyard?
 - cs-523: Name something of yours that you'd like to be nicer than your neighbor's.
-- cs-587: Name something that has springs in it.
 - cs-610: Name something you'd need a ladder to do around the house.
-- cs-660: What pest gets into the house?
 - cs-665: What do you take off at the door?
 - cs-670: To feel safer at night, name something you'd go to sleep with.
 - cs-672: What do you do to get ready for a party?
 
-**Pop culture**
-
-- cs-512: Name something a spy hides behind while on a stakeout.
-- cs-534: Name something only a vampire would love an endless supply of.
-- cs-545: Name something superheroes aren't afraid of.
-- cs-556: What could an actor do that would make you stop watching their movies?
-
-**Sports**
-
-- cs-513: What's a tradition at baseball games?
-- cs-542: What do people race?
-
 **Family**
 
-- cs-515: Name something even identical twins don't have in common.
+- cs-515: Name something even identical twins might not have in common.
 - cs-526: Where does a teenage girl hide her diary?
 - cs-528: Name something parents do to try to make a baby laugh.
 - cs-535: Name something a parent tells their kid, "I never did that at your age."
 - cs-539: Name something your kids might never do if they weren't forced to.
 - cs-541: Name something a girl with lots of brothers might know more about.
-- cs-543: Why don't her parents approve of the boyfriend?
-- cs-575: Who always has advice for you?
-- cs-599: Where might a kid get separated from their parents?
+- cs-543: Why might a girl's parents not approve of her boyfriend?
 - cs-613: Name something kids must be forced to do that adults love doing.
 - cs-617: Name something new parents have to get used to.
 
 **Outdoors**
 
 - cs-521: Name something you don't want to be caught in the rain without.
-- cs-570: How would you get into a swimming pool if you wanted to get noticed?
-- cs-619: Name something you'd find at most amusement parks, besides rides.
-- cs-720: Name something you might see in a hunting lodge.
+- cs-619: Name something you'd find at an amusement park.
 
 **Health**
 
 - cs-527: What sound do people make without meaning to?
 - cs-548: What do you stay away from when you're sick?
-- cs-586: Name something a person trying to quit smoking might put in their mouth.
+
+**Pop culture**
+
+- cs-534: Name something only a vampire would love an endless supply of.
+- cs-545: Name something superheroes aren't afraid of.
+
+**Sports**
+
+- cs-542: What do people race?
 
 **Games**
 
-- cs-552: What game do people play at the park?
+- cs-552: What is a game that you would play at the park?
 
 **Food**
 
@@ -719,47 +672,32 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-592: What food or drink is good hot or cold?
 - cs-596: Why would a restaurant refuse to serve someone?
 - cs-602: Name something that might be orange-flavored.
-- cs-608: What flavor shot would you never want in your coffee?
-- cs-612: What tastes great with mayo?
+- cs-612: Name something that tastes better with mayo.
 
 **School days**
 
 - cs-574: Name something you'd find in a school's lost-and-found box.
 - cs-581: Name something young children memorize.
 
-**Shopping**
-
-- cs-583: What do you wear that covers your ears?
-- cs-675: What did people wear in the '80s that's out of style now?
-- cs-759: Name something people smell before they buy it.
-
 **Holidays**
 
-- cs-590: What's a family tradition for the winter holidays?
 - cs-606: Name something someone might have a picture of on their winter sweater.
-- cs-614: What holiday do most people get off work?
-- cs-663: Name something Santa might say to a kid sitting on his lap.
-
-**Bar life**
-
-- cs-591: Where might you have a friendly chat with a total stranger?
-- cs-744: Name someplace a man goes where he sucks in his gut to look better. *(spicy)*
+- cs-614: What's the worst holiday to get stuck working?
 
 **Bad decisions**
 
 - cs-607: Name something a person might cheat on that could get them into trouble.
-- cs-702: Name a crime that some people probably commit every day.
 
-**Wordplay**
+**Shopping**
 
-- cs-689: What saying has the word "out" in it?
+- cs-675: What did people wear in the '80s that's out of style now?
+- cs-759: Name something people smell before they buy it.
 
 **Money**
 
-- cs-811: After the bills are paid, name something families do with the money left over.
 - cs-819: If a person didn't trust the banks, where might they put their money?
 
-## Tranche 6: 99 questions (92 standard, 7 spicy)
+## Tranche 6: 72 questions (64 standard, 8 spicy)
 
 **Dating apps**
 
@@ -773,13 +711,17 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-189: You meet your ex's new partner. What do you check out first? *(spicy)*
 
+**Bad decisions**
+
+- cs-199: What do people do in Vegas that they'd never tell their mom? *(spicy)*
+- cs-849: Name something risky that most people do at least once in their lifetime.
+
 **Couples**
 
 - cs-322: What subject would be taboo for the best man to bring up in his wedding toast? *(spicy)*
 - cs-476: Name something a young man wouldn't want to talk to his girlfriend's father about.
-- cs-560: If you wanted to drive your husband crazy, name something of his you might hide.
+- cs-560: If a wife wanted to drive her husband crazy, name something of his she might hide.
 - cs-561: What's something that could ruin a wedding if it got there late?
-- cs-568: For what occasion did your partner last look stunning?
 - cs-605: Where should a couple never fight?
 
 **Bedroom**
@@ -790,10 +732,8 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-433: What should a man dress as if he wants to get a lot of dates on Halloween? *(spicy)*
 - cs-668: Besides family and friends, who gets a gift or tip at the holidays?
-- cs-705: What toy do parents have to put together?
-- cs-710: Name something parents should do to make sure their kids have a safe Halloween.
+- cs-705: What is something that parents have to assemble or put together for their child?
 - cs-723: Name something you see in someone's yard as a holiday decoration.
-- cs-728: What day of the year does everybody call home?
 
 **First dates**
 
@@ -808,50 +748,37 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-595: Name something women do to their hair.
 - cs-597: Name something left-handed people need a special version of.
-- cs-600: How do you track down an old friend?
-- cs-620: Name a situation where you're with a group of people but not allowed to talk to each other.
-- cs-621: Name something many people do only two or three times in a lifetime.
+- cs-620: What is a place that people go where they are not allowed to speak?
+- cs-621: What is something people only want to do once?
 - cs-629: Name something some men wear and some men don't.
 - cs-645: Name something people try to squeeze themselves into.
-- cs-650: Name something that means nothing when you get it, but makes you angry when you don't.
 - cs-653: Name something you swear you're better at when no one's watching.
 
 **Work**
 
 - cs-601: Name something most people bring with them when they go to work.
-- cs-604: Name something a woman might wear to look more professional.
 - cs-631: Name something people do to get on their boss's good side.
-- cs-638: Name a job where it doesn't matter if you're ugly.
-- cs-639: Name an occupation whose people have big egos.
-- cs-643: Who wears a suit to work?
+- cs-639: In what occupation do people have the biggest egos?
+- cs-643: Name an occupation that requires you to wear a suit to work.
 - cs-654: Name an occupation whose members you hope are smarter than you.
 - cs-686: Besides eating, name something a person might do on their lunch hour.
 - cs-696: Name a profession where you might be fired if you lost your voice.
 
 **Travel**
 
-- cs-603: Name something people might be seen doing in their cars at a rest area along the freeway.
-- cs-616: Why don't people want to live in California?
-- cs-648: Name a place where you try to fall asleep, but somebody usually talks your ear off.
-- cs-658: Why would you suddenly roll up your car window?
-- cs-671: What's plugged into the outlets in a hotel room?
-- cs-676: What do they ask to see when you cross a border?
-- cs-691: If you were staying overnight at a friend's and forgot your toothbrush, name something you might do.
-- cs-718: What city is famous for its nightlife?
+- cs-603: What's something people do in their cars that they shouldn't?
+- cs-616: Why might someone not want to live in a major city?
+- cs-718: Name a city that is famous for its nightlife.
 
 **Health**
 
-- cs-628: Name something a woman never wants to see on her face when she looks in the mirror.
-- cs-692: Why might your body ache?
-- cs-700: What swells up when a woman is pregnant?
+- cs-628: Name something you never want to see on your face when you look in the mirror.
+- cs-692: Name a reason your body might ache.
 - cs-792: Other than taking aspirin, name something people do for a headache.
 
 **Food**
 
-- cs-632: What do people cook in the microwave?
-- cs-655: Name something at breakfast that you might have two of.
-- cs-685: Besides lettuce, name something a restaurant might put in a dinner salad.
-- cs-697: What food doesn't need the fridge?
+- cs-632: What do people cook or reheat most often in a microwave?
 - cs-706: Name something you'd put in a breakfast burrito.
 - cs-712: Name a topping you'd put on both a pizza and a taco.
 
@@ -859,80 +786,61 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-633: What do kids need a grown-up's help to use?
 - cs-641: Name something sisters almost always fight over.
-- cs-642: What do they serve to drink at a kid's birthday party?
-- cs-644: Name something a father teaches his son about.
-- cs-651: Name something parents point out to their toddlers on a walk.
-- cs-674: Tell me the type of music a teenager might play to annoy a senior citizen.
+- cs-644: Name something a father must teach his son about.
+- cs-674: Name a type of music a teenager might play to annoy an older person.
 - cs-677: What does a kid do more of once they're a teenager?
-- cs-716: Name something a kid might bury in the backyard.
 - cs-730: Name something a baby spends a lot of time doing.
-- cs-731: Name a type of poster a 13-year-old boy might have on his wall.
+- cs-731: Name a type of poster a 13-year-old girl or boy might have on their wall.
 - cs-748: Name something you get too much of when you're a teenager.
 - cs-778: Name something a parent might grill their daughter's date about.
 
 **Animals**
 
-- cs-647: Name something you'd do if you were imitating a cat.
-- cs-661: What creature has no legs?
+- cs-647: Name something you'd do if you were imitating a dog.
 - cs-695: Name something a puppy likes to chew on.
-- cs-761: What animal lives in the desert?
+- cs-761: Name an animal that lives in the desert.
 - cs-765: What holiday present do people buy their dog?
 
 **Pop culture**
 
 - cs-666: Name something commonly found in a fairy tale.
-- cs-698: Name something people try to recite lines from.
 - cs-707: Name something a celebrity might discuss on a talk show.
-
-**Sports**
-
-- cs-682: What part of your body gets tired when you swim?
-- cs-714: Name something you'd see a person do while jogging for exercise, but never if they were being chased.
-- cs-724: Name a sport that should be part of the Olympics, but isn't.
-
-**Bar life**
-
-- cs-701: Name the best place to pick up a new joke.
-- cs-901: Name something you see at a party that tells you you'll have a great time.
 
 **Home**
 
 - cs-715: Name something in the house you might not use when people are trying to sleep.
 - cs-750: Name something you'd hate to see a spider crawling out of.
-- cs-754: What place gets really dusty?
-- cs-779: Name something you squeeze to get more out of it.
 - cs-791: Other than sleep, name something you do while lying down.
-- cs-803: What do you do before bed so nothing wakes you up?
+- cs-803: Name something you can do before bed that guarantees you sleep through the night.
 - cs-806: When you move to a new city, name something you have to find a new one of.
 - cs-812: Besides photos, name something someone would put in their scrapbook.
 
+**Sports**
+
+- cs-724: Name a sport that should be part of the Olympics, but isn't.
+
 **Outdoors**
 
-- cs-725: Name something you need in order to go sledding.
+- cs-725: Name something you need in order to go sledding on a snow day.
 - cs-745: Name something you'd hate about living on a farm.
 - cs-753: What do people wear on a hike?
 - cs-755: Name something a Boy Scout might learn.
 
-**School days**
-
-- cs-741: Name something a school on a really tight budget might not have money for.
-
 **Shopping**
 
-- cs-764: What do you wear a pair of?
+- cs-764: Name something you wear a pair of.
 - cs-823: What doesn't a pregnant woman want to wear?
 - cs-870: Name something you buy and only use in the summer.
 
-**Bad decisions**
+**Bar life**
 
-- cs-849: Name something risky that most people do at least once in their lifetime.
+- cs-901: Name something you see at a party that tells you that you're about to have a great time.
 
 **Money**
 
-- cs-859: Who do you leave a tip for?
 - cs-934: What was the last thing you spent $500 or more on?
 
-## Tranche 7: 99 questions (92 standard, 7 spicy)
+## Tranche 7: 79 questions (72 standard, 7 spicy)
 
 **Dating apps**
 
@@ -945,9 +853,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Couples**
 
 - cs-327: Name something a man puts on to feel sexy. *(spicy)*
-- cs-419: Name someplace a man goes where he wouldn't want his wife to go with him. *(spicy)*
-- cs-681: What's the first thing she does when she finds out she's pregnant?
-- cs-808: If you could hypnotize your husband, name something you'd make him do for you.
+- cs-419: Name someplace a woman goes where she wouldn't want her husband to go with her. *(spicy)*
 - cs-818: If a husband found out his wife had a bad day at work, name something he might do to make her feel better.
 - cs-820: If you were dating someone 10 years older, what might you have different tastes in?
 
@@ -959,31 +865,17 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **First dates**
 
 - cs-510: Where should you never flirt with someone? *(spicy)*
-- cs-763: Name a sign that your date isn't really into you.
-- cs-780: How do you get ready for a date?
-
-**Modern life**
-
-- cs-656: Name something a friend has that they brag is better than yours.
-- cs-684: Where would you hate to sit next to someone with an annoying laugh?
-- cs-713: What mistake do people make when taking pictures?
-- cs-734: What do you see on a street corner?
-- cs-742: Why would people make fun of someone's car?
-- cs-766: Where do you hear bells ringing?
-- cs-767: Name something people have a personal code for.
-- cs-769: Where does talking get you a dirty look?
-- cs-777: Name a place most people remember going to for the first time.
-- cs-793: Real or fictional, name something you'd want with you in an emergency.
+- cs-763: What is a sign that your date isn't really into you?
+- cs-780: What's the most important thing to do before date night?
 
 **Games**
 
-- cs-673: What game do kids beat their parents at?
+- cs-673: Name a game or activity that kids can beat their parents at.
 
 **Pop culture**
 
 - cs-708: Name something a movie star's kid might get as a birthday present.
 - cs-771: Name something you want to know about a movie before you go see it.
-- cs-776: Name something you'd hate to sit on in a dark theater.
 - cs-787: Name a song that has a dance to go with it.
 
 **Work**
@@ -992,37 +884,41 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-727: What job lets you wear shorts to work?
 - cs-749: Name an occupation whose members must worry about being bitten.
 - cs-752: Name an occupation where people might confess something to you.
-- cs-762: Name an occupation in which a man wears an apron.
-- cs-773: Name an occupation in which there's no room for mistakes.
+- cs-762: Name an occupation in which someone might wear an apron.
+- cs-773: Name an occupation in which there's no room for error.
 - cs-783: Name something you don't have to do when you're out of work.
-- cs-802: What does a model need to make it?
+
+**Modern life**
+
+- cs-713: What mistake do people make when taking pictures?
+- cs-742: Why would people make fun of someone's car?
+- cs-766: Where do you hear bells ringing?
+- cs-767: Name something people have a personal code or combination lock for.
+- cs-769: Where does talking get you a dirty look?
+- cs-777: Name a place most people remember going to for the first time.
 
 **Travel**
 
 - cs-721: Where do people go for peace and quiet?
-- cs-747: Name something you might find in a taxi.
-- cs-772: Name a big problem with owning a big car.
+- cs-772: Name a problem you might have if you buy a big car.
 - cs-796: What do you see on a trip to New York City?
 - cs-798: What do you think of when you think of Ireland?
-- cs-801: What might somebody do while driving that would make you think they're arrogant?
-- cs-809: When you look over at the driver in the next car, what are they doing?
+- cs-801: What might a person do on the road that tells you they are a bad driver?
 
 **Food**
 
-- cs-726: Why wouldn't you have cake on your birthday?
-- cs-770: What tea do you drink when you have a cold?
+- cs-726: What is a reason that you might not have cake on your birthday?
+- cs-770: What do you drink when you have a cold?
 - cs-813: Besides salt and pepper, what seasoning is in every kitchen?
 - cs-829: Name something that's made with bananas.
-- cs-839: Name something you'll find on the breakfast menu at any kind of restaurant.
+- cs-839: Name something you'll find on a breakfast menu.
 - cs-867: Name something people chew on but don't swallow.
 - cs-869: Name a food you hope scientists will someday discover is good for you.
 
 **Holidays**
 
-- cs-729: Name an article of clothing your husband often gets for the holidays but rarely wants.
-- cs-733: Name something embarrassing your parents might do during the holidays.
+- cs-729: Name an article of clothing a man often gets for the holidays but rarely wants.
 - cs-768: Name something kids are afraid of on Halloween.
-- cs-804: What might parents be caught doing that causes their kid to bust them for doing Santa's job?
 
 **Wordplay**
 
@@ -1032,43 +928,29 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-782: What gift do teenagers actually like?
 - cs-784: Who do kids want to be like when they grow up?
-- cs-794: Tell me a type of work vehicle that's often made into a children's toy.
-- cs-799: What does Mom hear that tells her the kids are up to no good?
-- cs-816: Instead of their first name, what might a parent shout when calling for their child?
 - cs-822: Name something a good neighborhood kid might do for his elderly neighbor.
 - cs-833: Name something parents say is too short.
-- cs-840: Name a specific person you'd ask to help you move if you were in a jam.
-- cs-868: Who would you want your daughter to grow up to be like?
+- cs-840: What professional athletes would you hire to help you move?
 - cs-883: Name something teenagers do on purpose to tick off their parents.
 - cs-885: Name something that's hard for a little kid to sit through.
 - cs-887: Name something kids ask for that moms have a hard time saying no to.
 
 **Animals**
 
-- cs-785: Name the toughest part about owning an elephant as a pet.
+- cs-785: What would be the hardest part about owning an elephant as a pet?
 - cs-847: What's the first animal you picture on a farm?
 - cs-896: Name an animal you hope never sits on you.
 - cs-977: What's the gentlest farm animal?
 
-**Outdoors**
-
-- cs-789: Name something a person might slide down a snowy hill on.
-- cs-845: What animal's head do you see on a hunter's wall?
-- cs-889: Why wouldn't you let your kids swim in the ocean?
-- cs-900: Name something you've accidentally run over with your lawn mower.
-- cs-913: Name something you keep in a garden shed.
-
 **Health**
 
 - cs-824: Name something a doctor might ask a patient to do during a checkup.
-- cs-855: Name something you do to wake up your leg after it falls asleep.
 - cs-973: Name something the doctor starts checking as you get older.
 
 **Home**
 
 - cs-828: Name something a slob might never clean.
 - cs-831: Name a household chore you do your best thinking while doing.
-- cs-832: What do people complain about with their TV or internet company?
 - cs-834: Besides food, name something you'd love to wake up to the smell of.
 - cs-842: Name something you'd let the house sitter use while they're at your place.
 - cs-848: Name something you hope the people you're house-sitting for have in their home.
@@ -1080,6 +962,13 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-837: Name something every professional boxer needs.
 - cs-899: Name something people get autographed.
+
+**Outdoors**
+
+- cs-845: Name a type of animal's head you might see on a hunter's wall.
+- cs-889: What's one reason that you wouldn't let your kids swim in the ocean?
+- cs-900: Name something you might accidentally run over with your lawn mower.
+- cs-913: Name something you keep in a garden shed.
 
 **Shopping**
 
@@ -1102,15 +991,9 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Money**
 
-- cs-942: Besides family, who might a rich person leave money to?
 - cs-970: Name a specific expense you'd save on if you didn't have any kids.
 
-## Tranche 8: 100 questions (93 standard, 7 spicy)
-
-**Bad decisions**
-
-- cs-409: Name something people get together a "foursome" to do. *(spicy)*
-- cs-935: Why might a person only be allowed a limited number of phone calls?
+## Tranche 8: 74 questions (69 standard, 5 spicy)
 
 **Dating apps**
 
@@ -1120,36 +1003,30 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-588: Name something that usually stops after a couple gets married. *(spicy)*
 - cs-880: Why might someone send you flowers?
-- cs-890: Name the gift women love men to give them.
-- cs-932: What pet name do people call their partner?
-- cs-947: If a groom were extremely nervous about getting married, what might he do at the altar?
-- cs-966: Name something a demanding bride might ask her maid of honor to do that could end their friendship.
-
-**Bedroom**
-
-- cs-669: On a hot day, name something a person might do in the nude. *(spicy)*
+- cs-890: Name the number one gift women love for men to give them.
+- cs-932: Give a pet name that people might call their partner.
+- cs-966: Name something a demanding bride might ask her maid of honor to do.
 
 **First dates**
 
 - cs-688: Finish this: "I could never date someone who ___ too much." *(spicy)*
-- cs-814: Early in dating someone, name something you shouldn't do repeatedly unless the feelings are mutual.
+- cs-814: What's something you should avoid doing too soon after you start dating?
 - cs-925: Name something you might bring on a date.
-
-**Wordplay**
-
-- cs-775: What would you like to catch?
 
 **Games**
 
 - cs-781: Name something in life that brings out your competitive streak.
-- cs-861: Name something a competitive guy hates to lose.
+- cs-861: Name something a competitive person hates to lose.
+
+**Bar life**
+
+- cs-825: Name something you might flirt with someone in order to get. *(spicy)*
 
 **Modern life**
 
-- cs-795: What would you never borrow from a close friend?
 - cs-827: Name something people carry on their shoulders.
 - cs-879: Name something people think is bad luck.
-- cs-888: Where do you have to wait in line?
+- cs-888: Name a place that you have to wait in line.
 - cs-905: Name something men often carry in their pockets.
 - cs-909: Name a device you seriously think you could not live without.
 - cs-914: Name something people are born with a talent for.
@@ -1157,27 +1034,19 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-920: Name something people pat their pockets to find.
 - cs-943: Besides driving it, name something you do to your car.
 
-**Bar life**
-
-- cs-825: Name something a beautiful woman might flirt with someone in order to get. *(spicy)*
-- cs-959: Name something you might find an olive in.
-
 **Travel**
 
-- cs-830: What vehicle is louder than a regular car?
-- cs-836: Why don't you sleep well at someone else's house?
+- cs-836: What is a reason you might not be able to sleep well at a friends house?
 - cs-853: Name something you might drive over that would make for a bumpy ride.
 - cs-854: Name something you might pay extra for when renting a car.
-- cs-856: Where in the car do people hide their valuables?
 - cs-875: What do people complain about on city streets?
 - cs-908: Name something that would ruin a cruise.
-- cs-939: When in Las Vegas, name something a wife might do while her husband gambles.
 - cs-941: Before visiting a new city, name something you might get a recommendation for.
 
 **Work**
 
 - cs-846: Name an item a company might put its logo on and give out for free.
-- cs-860: What job means driving all day?
+- cs-860: Name a job that requires driving all day.
 - cs-892: Name something people might do when they retire.
 - cs-906: Name a bad job for someone who hates kids.
 - cs-912: Name something you might do on a day you know your boss isn't coming in.
@@ -1190,8 +1059,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-850: Name something people do in December to get in the holiday spirit.
 - cs-852: Name an expensive item that's often marked way down at a pre-Christmas sale.
 - cs-895: Name something Santa probably does the other 364 days a year.
-- cs-926: Name something a person has for Thanksgiving if they're all alone.
-- cs-980: Where do people have holiday dinner?
 
 **Exes**
 
@@ -1199,50 +1066,35 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Food**
 
-- cs-876: What food do people buy by the bag?
-- cs-907: Name something people pour milk into at breakfast.
-- cs-919: What do you put sugar in?
-- cs-969: What takeout does a family get for dinner?
-- cs-995: What's in trail mix?
+- cs-876: Name a food people buy in bags.
+- cs-919: Name something you put sugar in.
+- cs-969: What kind of takeout would a family get for dinner?
 - cs-1025: What do you find at a small-town diner?
-
-**Home**
-
-- cs-884: Name something in your house that you wouldn't see on a pirate ship.
-- cs-893: Name something you use for company when you're home alone.
-- cs-951: If a bad magician yanked a tablecloth from a fully set table, name something that might hit the ground.
-- cs-952: Name something in the kitchen that makes a huge mess if it's spilled.
-- cs-955: What's the least private room in the house?
-- cs-984: Name something you spend money on to make your house cozier.
-- cs-1000: What creaks?
-- cs-1001: Name something people do on their hands and knees.
 
 **Pop culture**
 
 - cs-886: Name something a vampire hates.
 - cs-956: Name something a rock musician might do during a concert that would look funny for a classical musician to do.
-- cs-976: Name something from home that you wish movie theaters had.
 
 **Family**
 
 - cs-903: Name something a baby won't remember about their first birthday party.
 - cs-917: Why can't a kid go outside to play?
 - cs-924: Name a public place where wimpy parents let their children act up.
-- cs-928: Tell me something you overdid as a teenager that you can laugh about today.
-- cs-948: What packaging does a toddler play with instead of the toy?
+- cs-928: Name something you overdid as a teenager that you can laugh about today.
 - cs-960: Name a place a mom might go when she says, "I need peace and quiet."
 - cs-965: Where would it be weird to go if you don't have kids?
 - cs-968: Name something you hope doesn't happen when you're holding someone's baby.
 - cs-971: Name something from her childhood that a woman might keep forever.
 - cs-975: Name something parents think their teenage son spends too much time doing.
-- cs-988: Name something kids play on in a city park.
+- cs-988: Name something kids play on at the park.
 - cs-1003: Where do kids always complain about going?
 
 **Outdoors**
 
 - cs-915: Name something you're not supposed to do around the pool.
 - cs-931: What do people do in the woods?
-- cs-953: What wouldn't you want to do in the rain?
+- cs-953: What's the last thing you'd want to do in the rain?
 - cs-996: Name something people like to do at night at the beach.
 
 **Sports**
@@ -1250,16 +1102,11 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-923: Name something golfers might lose during a round of golf.
 - cs-967: Name something you might buy for a golfer.
 
-**Money**
+**Home**
 
-- cs-972: Name something people spend their tax refunds on.
-- cs-1007: Name something that could happen when you don't pay the IRS.
-
-**Health**
-
-- cs-983: How do people try to stop a bloody nose?
-- cs-986: Name a place on your body that might be sore after a day of shoveling.
-- cs-1016: What habit is hard to break?
+- cs-955: What's the least private room in the house?
+- cs-984: Name something you spend money on to make your house cozier.
+- cs-1000: Name something that creaks.
 
 **Animals**
 
@@ -1272,35 +1119,32 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Shopping**
 
 - cs-997: Name something people replace even if the old one still works.
-- cs-1004: Name something that could ruin a shopping trip to the mall.
 - cs-1047: What hairstyle used to be popular but isn't anymore?
+
+**Health**
+
+- cs-1016: What's a habit that is hard to break?
 
 **School days**
 
 - cs-1053: Name something kids do when they skip school.
 
-## Tranche 9: 99 questions (92 standard, 7 spicy)
+## Tranche 9: 71 questions (65 standard, 6 spicy)
 
 **Wordplay**
 
 - cs-204: What's a woman's name with just three letters?
-- cs-285: Finish this: "first and ___."
 - cs-300: Name something people fall out of.
 - cs-307: What can have a knot in it?
-- cs-314: What saying has the word "sweat" in it?
 - cs-382: What animal has a four-letter name?
 - cs-436: What's a magician's magic word?
-- cs-495: What do you squeeze?
-- cs-507: What's blue?
-- cs-536: Name a way eggs are cooked that could also describe a person.
+- cs-495: What is something that you squeeze?
+- cs-507: What's something that is blue?
 
 **Pop culture**
 
-- cs-210: In old movies, name something that's done to get a performer to leave the stage.
-- cs-221: Who's a character from The Lord of the Rings?
+- cs-221: Name a character from The Lord of the Rings.
 - cs-318: What creature is usually the villain in fairy tales?
-- cs-387: Name something that happened to Snow White.
-- cs-402: Name something about Peter Pan that's different from the average boy.
 - cs-415: Name a villain Batman and Robin are always fighting.
 - cs-423: Other than the stars' salaries, name the most expensive thing that goes into making a movie.
 - cs-979: Name a reason a celeb might refuse to sign an autograph.
@@ -1308,7 +1152,7 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Work**
 
-- cs-237: What's a job title you'd find at a big company?
+- cs-237: What's the worst department to work at in a big company?
 - cs-320: Which circus or sideshow performer had better have a good insurance policy?
 - cs-404: What job could you get at a grocery store?
 - cs-1015: Name an occupation where you'd see a lot of bare-chested men. *(spicy)*
@@ -1317,18 +1161,13 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-1045: Name an occupation whose members have to be especially careful with their fingers.
 - cs-1064: What might a mail carrier keep on hand to deal with unfriendly dogs?
 
-**Modern life**
+**Holidays**
 
-- cs-244: Who knows your business because it's their job?
-- cs-277: Who's an authority figure?
-- cs-945: How can you tell right away that an email is spam?
-- cs-950: If you were a 7-foot-tall man, what's a question you'd get tired of hearing?
-- cs-1018: Name a possession of yours they'd never try to bury with you.
-- cs-1029: Name something you have only one of, but sometimes wish you had more of.
+- cs-312: What's something about Santa Claus that would give you the creeps if you'd never heard of him?
+- cs-994: Where should you stay away from during the holidays?
 
 **Travel**
 
-- cs-251: What's the most tropical thing you can think of?
 - cs-346: What state do people visit in the winter?
 - cs-368: What can you ride standing up?
 - cs-397: Where are there lots of volcanoes?
@@ -1336,32 +1175,15 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-439: What's the most famous hotel chain in America?
 - cs-466: Who do you tip at a hotel?
 - cs-985: Name a public place you can almost never park right in front of.
-- cs-1042: What do you expect to see in Paris?
+- cs-1042: Name something that you would expect to see in Paris.
 - cs-1058: What can't you drive your car without?
 
 **Food**
 
-- cs-274: What dessert can come in red, white and blue?
-- cs-351: What fruit goes on pancakes?
-- cs-444: Besides maple, what flavor of syrup is there?
-- cs-1041: What seafood counts as a delicacy?
+- cs-351: What's a fruit that goes on pancakes?
+- cs-1041: What's a seafood that counts as a delicacy?
 - cs-1054: Name a specific reason kids give for not wanting to eat a vegetable.
 - cs-1068: What might a restaurant have inside it that would get it closed down?
-
-**Shopping**
-
-- cs-293: What's a brand of deodorant?
-- cs-392: What section do you find in a bookstore?
-- cs-403: What do we get from Japan?
-- cs-546: Besides cotton, what are clothes made of?
-- cs-1060: What kind of salesperson is known for being pushy?
-
-**Holidays**
-
-- cs-312: Tell me something about Santa Claus that would give you the creeps if you'd never heard of him.
-- cs-425: At what age do kids start buying their parents Christmas gifts?
-- cs-994: Where should you stay away from during the holidays?
-- cs-1033: Name something someone might do to embarrass their family at Thanksgiving.
 
 **Bar life**
 
@@ -1375,91 +1197,86 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-1031: What animal would you hate to find sitting on your car?
 - cs-1044: Name something a pet owner might wish their cat did less of.
 
+**Shopping**
+
+- cs-392: In what section of the book store do you find the most useful books?
+- cs-403: What do we get from Japan?
+- cs-1060: What kind of salesperson is known for being pushy?
+
 **Bad decisions**
 
-- cs-416: Name a prop a stripper uses. *(spicy)*
+- cs-416: Name a prop a stripper might use. *(spicy)*
 - cs-981: Why would someone get a tattoo removed?
-
-**Family**
-
-- cs-432: How late does a kid sleep in on summer vacation?
-- cs-1008: Name something that might keep new parents awake at night.
-- cs-1013: Name something you wouldn't want to see your babysitter do on the job.
-- cs-1027: Name something parents tell their kids not to do so loudly.
-- cs-1071: What do new parents spend most of their time doing?
-- cs-1072: What might a new parent wish their baby would learn to do quickly to make life easier?
 
 **Sports**
 
 - cs-494: What country is known for being great at soccer?
-- cs-499: What do you find on a bicycle?
-- cs-1006: What do you see at a soccer game?
 
 **Home**
 
-- cs-505: What tool do you find in a garage?
-- cs-517: What kind of lawn ornament do people put out?
-- cs-1019: Name something people keep on a fireplace mantel.
-- cs-1038: What stains your clothes?
+- cs-505: What tool are you sure to find in a garage?
+- cs-1038: What substance always stains your clothes?
 - cs-1046: Name something people often trip over.
 - cs-1062: Tell me something you'd better remember to put on in the morning or you won't feel right all day.
 
 **Couples**
 
-- cs-566: Being unhappily married is like being trapped in what?
 - cs-649: Name something you're afraid to ask your partner to do. *(spicy)*
-- cs-881: Name something you think your partner should pay you for. *(spicy)*
+- cs-881: Name something you think your partner should have to pay you for. *(spicy)*
 - cs-1032: Name something a woman does more gracefully than her husband.
 - cs-1036: Name something couples in love always have a favorite one of.
 
-**Money**
+**First dates**
 
-- cs-634: What monthly bill is usually under a hundred dollars?
-- cs-1037: Where might you find loose coins?
+- cs-843: Name something a man might try to keep covered up on a first date. *(spicy)*
 
 **Bedroom**
 
-- cs-743: Name something you like better when it's bigger. *(spicy)*
 - cs-864: Name something you have that you wish was bigger. *(spicy)*
 
-**Outdoors**
+**Modern life**
 
-- cs-774: What does a gardener do?
-- cs-1020: What do you find in a wheelbarrow?
-- cs-1055: On a bright, sunny day, why would you leave the beach?
+- cs-950: If you were a 7-foot-tall man, what's a question you'd get tired of hearing?
+- cs-1018: Name a possession of yours that you want buried with you.
+- cs-1029: Name something you have only one of, but sometimes wish you had more of.
 
-**First dates**
+**Family**
 
-- cs-843: Name something a man might try to keep covered during a first date. *(spicy)*
-- cs-944: For what reason might you suspect the person you're dating is in the mob?
+- cs-1008: Name something that might keep new parents awake at night.
+- cs-1013: Name something you wouldn't want to see your babysitter do on the job.
+- cs-1027: Name something parents tell their kids not to do very loudly.
+- cs-1071: What do new parents spend most of their time doing?
+- cs-1072: What might a new parent wish their baby would learn to do quickly to make life easier?
 
-**Games**
+**Money**
 
-- cs-878: What's a piece in a chess set?
+- cs-1037: Where might you find loose coins?
 
 **Health**
 
 - cs-1049: Name something people do right after they sneeze.
 - cs-1057: Tell me the worst thing to have break if you're stuck in bed on doctor's orders.
 
+**Outdoors**
+
+- cs-1055: On a bright, sunny day, why would you leave the beach?
+
 **School days**
 
 - cs-1067: What part of the school day might a kindergartner look forward to?
 
-## Tranche 10: 100 questions (93 standard, 7 spicy)
+## Tranche 10: 53 questions (49 standard, 4 spicy)
 
 **Animals**
 
 - cs-262: Name something you might see a squirrel doing with his nuts. *(spicy)*
-- cs-704: Name a circus animal that looks better in costume than it does naturally.
 - cs-817: If you were forming a relay race team, which animals would you choose for teammates?
 - cs-1010: What animal's name do little kids mispronounce?
-- cs-1035: What animal digs?
+- cs-1035: What's an animal that digs?
 
 **Modern life**
 
-- cs-311: Tell me an invention that probably led to people having much less spare time.
-- cs-469: What club or group is for women only?
+- cs-311: What's an invention that probably led to people having much less spare time?
 - cs-949: If you had to be locked inside a building for a year, which place would you want it to be?
 - cs-957: Name something people do with both hands.
 
@@ -1472,38 +1289,21 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-446: Real or made-up, who's a famous pirate?
 - cs-455: Name a talent you rarely see women do outside a beauty pageant.
 - cs-493: What circus act needs a net?
-- cs-524: What's a movie studio?
-- cs-555: What would a cowboy do to cheer up when he's had a bad day?
-- cs-571: In movies, what job is almost always played by a man?
-- cs-593: Name a job Aquaman could do if he couldn't be a superhero anymore.
-- cs-615: Name a way for a pirate to get his name out there.
-- cs-625: What's a style of music?
-- cs-680: What body part is most important for a star to maintain?
-- cs-717: What's a movie with a horse in it?
-
-**Work**
-
-- cs-486: What kind of worker walks off the job to demand more pay?
-- cs-609: What job uses scissors?
-- cs-790: What job needs a yearly physical?
-- cs-936: Which occupation would you expect a guy named Poindexter to have?
+- cs-625: What genre of music is most likely to frighten your parents?
+- cs-680: What body part is most important for a celebrity to maintain?
+- cs-717: Name your favorite movie with a horse in it.
 
 **Bar life**
 
 - cs-531: Where do the guys usually outnumber the women?
-- cs-662: What drink do people gulp?
+- cs-662: Name a beverage that people chug.
 
 **Travel**
 
-- cs-538: What Florida city gets a lot of tourists?
-- cs-544: What do you know about Spain?
-- cs-549: How fast do most people go on the highway?
-- cs-569: What's a nickname for an American city?
-- cs-622: What country needs a jacket all year?
-- cs-627: What's a famous museum in the U.S.?
-- cs-736: What country speaks French?
-- cs-788: What country do you visit to see ancient ruins?
-- cs-866: What country produces a lot of oil?
+- cs-538: Name a U.S. city that gets a lot of tourists.
+- cs-569: What's a nickname for a major American city?
+- cs-627: Name a famous museum.
+- cs-788: The best country to visit if you want to see ancient ruins is _______________ .
 - cs-873: Name something every village has at least one of.
 - cs-902: What country would an art student want to visit?
 - cs-954: Name a city where you'd expect to find beautiful people.
@@ -1512,116 +1312,78 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Home**
 
-- cs-547: Other than your hair, name something you shampoo.
-- cs-835: Name a chore people had to do in colonial times that we don't do anymore.
-
-**Shopping**
-
-- cs-550: What time of day is the grocery store busiest?
-- cs-623: Name something Germans are famous for making.
-- cs-637: Name something hippies used to wear that may someday come back in style.
-- cs-678: What might an adult wear that has his name on it?
-- cs-758: What do people wear that's adjustable?
-- cs-810: Women can never have too many purses. What can men never have enough of?
-- cs-910: What company is famous for making tires?
-
-**Wordplay**
-
-- cs-554: What traffic sign describes your lifestyle?
-- cs-624: What government agency goes by its initials?
-- cs-626: What Spanish word does everybody know?
-- cs-636: What word describes a mobster?
-- cs-664: What's slimy?
-- cs-667: What do you flip?
-- cs-679: What word do kids use for something they like?
-- cs-694: If a woman eats like a bird, what animal does a man eat like?
-- cs-751: What holiday ends in the word "Day"?
-- cs-797: What can people be "under"?
-- cs-815: What's a word for something that isn't true?
-- cs-841: What word ends in "phobia"?
-- cs-872: What can be hard to focus?
-- cs-877: What can flop?
-- cs-911: What's padded?
-- cs-930: What name works for a man or a woman?
-- cs-982: What gets fueled?
-- cs-991: What do you call royalty when you talk to them?
+- cs-547: Name something you shampoo.
 
 **Couples**
 
-- cs-564: According to guys, what can no woman resist? *(spicy)*
+- cs-564: According to guys, what is the one thing that no woman resist? *(spicy)*
 - cs-807: Name something women can do better than most men.
-- cs-963: Name something a woman might stop maintaining once she's in a serious relationship. *(spicy)*
-- cs-1011: Name an old-fashioned dance where you actually touch your partner.
-
-**Sports**
-
-- cs-567: Besides the Rose Bowl, what's a college bowl game?
-- cs-821: What do you need for a game of water polo?
-- cs-865: What sport can you play indoors or outdoors?
+- cs-1011: Name a dance you do with a partner.
 
 **Food**
 
-- cs-589: What fruit do you find in a pastry?
-- cs-598: What comes in a carton?
-- cs-646: What color do Skittles come in?
-- cs-699: Name something specific that can smell like cinnamon.
-- cs-703: What fruit almost never gets made into juice?
-- cs-838: What drink isn't sweet?
+- cs-589: What is a fruit that you would expect to find in a pastry?
+- cs-598: What might you buy that comes in a carton?
 
 **School days**
 
 - cs-594: Why do parents want their kid at one particular college?
 
+**Shopping**
+
+- cs-623: What is a luxury item you would want imported from Europe?
+- cs-637: Name something hippies used to wear that may someday come back in style.
+- cs-758: Name something people wear that's adjustable.
+- cs-810: What is something men can never have enough of?
+
+**Wordplay**
+
+- cs-626: What Spanish word does everybody know?
+- cs-797: What can people be "under"?
+- cs-815: Give a word or phrase that describes when something isn't true.
+- cs-841: Name a word that ends in "phobia."
+- cs-877: Name something that can flop.
+- cs-930: What name works for a man or a woman?
+
 **Money**
 
-- cs-657: What do people rent?
-- cs-690: How many credit cards does the average person have?
+- cs-657: Name something people rent.
 
 **Holidays**
 
-- cs-693: If Frankenstein threw a party, who might be on his guest list?
 - cs-740: Name an American state where Frosty the Snowman would not go on vacation.
 - cs-800: What song do you think Santa Claus has as his cell phone ringtone?
-- cs-946: If you went out with Santa Claus, what might you do on your first date?
 
-**Family**
+**Work**
 
-- cs-746: Name a character who gets hired to perform at a kid's birthday party.
-- cs-929: They call themselves stay-at-home moms, but where are they?
-
-**First dates**
-
-- cs-844: Name a way a man's voice might change when he's talking to his love interest. *(spicy)*
-- cs-922: Name an animal some people look like when they pucker up for a kiss.
+- cs-790: What job needs a yearly physical?
 
 **Outdoors**
 
-- cs-862: What happens in the fall?
-- cs-1014: Where do you find flowers?
+- cs-862: Name something that only happens in the fall.
 - cs-1059: Where would you see a bunch of cardinals?
+
+**Sports**
+
+- cs-865: What sport can you play indoors or outdoors?
+
+**First dates**
+
+- cs-922: Name an animal some people look like when they pucker up for a kiss.
 
 **Dating apps**
 
 - cs-933: What might someone leave out of a dating profile that would make you think they were hiding something? *(spicy)*
 
-**Bedroom**
-
-- cs-937: Name something some women do way too fast. *(spicy)*
-
 **Games**
 
-- cs-992: What space can you land on in Monopoly?
 - cs-993: What board game would you like as a gift?
 
 **Exes**
 
 - cs-1066: What might an obsessed lover do that makes their partner break up with them? *(spicy)*
 
-## Tranche 11: 22 questions (20 standard, 2 spicy)
-
-**Exes**
-
-- cs-659: Name something not so nice that almost every woman has done to a guy at least once. *(spicy)*
+## Tranche 11: 18 questions (17 standard, 1 spicy)
 
 **First dates**
 
@@ -1629,27 +1391,21 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Pop culture**
 
-- cs-927: Real or made-up, who has a lot of muscles?
 - cs-974: Name something action movie stars always jump off of.
 - cs-1051: What's a style of ballroom dance?
 
-**Food**
-
-- cs-940: What might be served if the U.S. were still a British colony?
-
 **Shopping**
 
-- cs-958: Name something on their bodies that people color black.
-- cs-987: What do people get fitted for?
+- cs-987: Name something people get fitted for.
 
 **Work**
 
-- cs-1012: What does a firefighter have?
+- cs-1012: Name a piece of equipment that a firefighter has.
 
 **Travel**
 
-- cs-1021: What country is an island?
-- cs-1026: What vehicle doesn't have an engine?
+- cs-1021: Name an island country.
+- cs-1026: What's a vehicle that doesn't have an engine?
 - cs-1061: What do you eat in Mexico?
 
 **Sports**
@@ -1658,12 +1414,12 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Modern life**
 
-- cs-1034: Where would you find a bell?
+- cs-1034: Name a place where would you find a bell.
 
 **Wordplay**
 
-- cs-1039: What gets buried?
-- cs-1043: What has a siren?
+- cs-1039: What's something that gets buried?
+- cs-1043: Name something that has a siren.
 - cs-1052: What sways back and forth?
 - cs-1056: How do you say hi in another language?
 
@@ -1683,20 +1439,64 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-1070: Which animal's temperament is closest to your own?
 
-## Switched off: 29 questions (15 standard, 14 spicy)
+## Switched off: 235 questions (209 standard, 26 spicy)
 
 **Bar life**
 
 - cs-102: Somebody walks into the bar dressed way too nice. Where did they just come from?
 - cs-103: What's the drunk friend doing while everybody waits for the ride home?
 - cs-136: What's the first thing to go missing on a night out?
+- cs-137: The bar closes in ten minutes. What do you order?
 - cs-138: Your friends beat you to the bar. What's already on the table?
+- cs-591: Where might you have a friendly chat with a total stranger?
+- cs-701: Name the best place to pick up a new joke.
+- cs-744: Name someplace a man goes where he sucks in his gut to look better. *(spicy)*
+- cs-959: Name something you might find an olive in.
 
 **Food**
 
 - cs-107: You get one dip for the rest of your life. Which one?
-- cs-139: Which food would you slap a hand away for?
 - cs-141: What's always the first thing gone at a potluck?
+- cs-230: What do people put on cottage cheese?
+- cs-274: What dessert can come in red, white and blue?
+- cs-444: Besides maple, what flavor of syrup is there?
+- cs-608: What flavor shot would you never want in your coffee?
+- cs-646: What color do Skittles come in?
+- cs-655: Name something at breakfast that you might have two of.
+- cs-685: Besides lettuce, name something a restaurant might put in a dinner salad.
+- cs-697: What food doesn't need the fridge?
+- cs-699: Name something specific that can smell like cinnamon.
+- cs-703: What fruit almost never gets made into juice?
+- cs-838: What drink isn't sweet?
+- cs-907: Name something people pour milk into at breakfast.
+- cs-940: What might be served if the U.S. were still a British colony?
+- cs-995: What's in trail mix?
+
+**Home**
+
+- cs-112: Company is coming in ten minutes. What is the first thing you're hiding before they show up?
+- cs-113: You hear a noise at 3 a.m. What do you tell yourself it is?
+- cs-216: What's ruined by one little scratch?
+- cs-257: What's too hot to touch?
+- cs-280: Name something in your kitchen you'd hate to have break before your dinner party.
+- cs-395: What in the house is flammable?
+- cs-435: What do people use to cut their own hair?
+- cs-458: Name something people today probably wash more than they need to.
+- cs-491: What has wax in it or on it?
+- cs-517: What kind of lawn ornament do people put out?
+- cs-585: What do you cut with scissors?
+- cs-587: Name something that has springs in it.
+- cs-660: What pest gets into the house?
+- cs-754: What place gets really dusty?
+- cs-779: Name something you squeeze to get more out of it.
+- cs-832: What do people complain about with their TV or internet company?
+- cs-835: Name a chore people had to do in colonial times that we don't do anymore.
+- cs-884: Name something in your house that you wouldn't see on a pirate ship.
+- cs-893: Name something you use for company when you're home alone.
+- cs-951: If a bad magician yanked a tablecloth from a fully set table, name something that might hit the ground.
+- cs-952: Name something in the kitchen that makes a huge mess if it's spilled.
+- cs-1001: Name something people do on their hands and knees.
+- cs-1019: Name something people keep on a fireplace mantel.
 
 **Sports**
 
@@ -1705,47 +1505,248 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-154: What game-day superstition won't people admit they have?
 - cs-155: Who's the worst person to watch the big game next to?
 - cs-156: What could you totally do better than the pros?
-
-**Dating apps**
-
-- cs-124: What does "looking for something casual" really mean? *(spicy)*
-
-**Exes**
-
-- cs-130: You spot your ex in the grocery store. What's the move? *(spicy)*
-
-**Bad decisions**
-
-- cs-135: What gets somebody kicked out of a wedding? *(spicy)*
-- cs-197: What happened at the office party that everyone's still talking about? *(spicy)*
-- cs-199: What do people do in Vegas that they'd never tell their mom? *(spicy)*
-- cs-200: You don't remember last night. What's in the group photos? *(spicy)*
-
-**Work**
-
-- cs-145: What does the boss say right before ruining your day?
-
-**Modern life**
-
-- cs-162: What are people doing at a red light when they think nobody's looking?
+- cs-499: What do you find on a bicycle?
+- cs-513: What's a tradition at baseball games?
+- cs-567: Besides the Rose Bowl, what's a college bowl game?
+- cs-682: What part of your body gets tired when you swim?
+- cs-714: Name something you'd see a person do while jogging for exercise, but never if they were being chased.
+- cs-821: What do you need for a game of water polo?
+- cs-1006: What do you see at a soccer game?
 
 **First dates**
 
+- cs-120: Your date leaves the table and goes to the bathroom. What do you do first? *(spicy)*
 - cs-167: What does your date invite you upstairs to "see"? *(spicy)*
+- cs-844: Name a way a man's voice might change when he's talking to his love interest. *(spicy)*
+- cs-944: For what reason might you suspect the person you're dating is in the mob?
+
+**Dating apps**
+
+- cs-123: What is every guy holding in his profile picture? *(spicy)*
+- cs-124: What does "looking for something casual" really mean? *(spicy)*
 
 **Bedroom**
 
+- cs-127: What's the most common thing people refuse to take off in bed? *(spicy)*
 - cs-176: What's the dog doing while you two are getting busy? *(spicy)*
 - cs-177: It's taking forever. What are you really thinking about? *(spicy)*
 - cs-178: What's the very first thing people do when the fun is over? *(spicy)*
 - cs-179: What do people say when they're not in the mood? *(spicy)*
 - cs-180: Besides the bed, where do couples always end up? *(spicy)*
+- cs-669: On a hot day, name something a person might do in the nude. *(spicy)*
+- cs-743: Name something you like better when it's bigger. *(spicy)*
+- cs-937: Name something some women do way too fast. *(spicy)*
 
 **Hookups**
 
+- cs-129: It's 2 a.m. and your phone lights up. What does the text say? *(spicy)*
 - cs-181: Who's off limits, no matter how hot they are? *(spicy)*
+- cs-184: How can everybody tell you didn't sleep at home? *(spicy)*
 - cs-185: A date is coming over. What do you put within reach of the bed? *(spicy)*
+
+**Exes**
+
+- cs-130: You spot your ex in the grocery store. What's the move? *(spicy)*
+- cs-659: Name something not so nice that almost every woman has done to a guy at least once. *(spicy)*
+
+**Bad decisions**
+
+- cs-135: What gets somebody kicked out of a wedding? *(spicy)*
+- cs-197: What happened at the office party that everyone's still talking about? *(spicy)*
+- cs-200: You don't remember last night. What's in the group photos? *(spicy)*
+- cs-409: Name something people get together a "foursome" to do. *(spicy)*
+- cs-702: Name a crime that some people probably commit every day.
+- cs-935: Why might a person only be allowed a limited number of phone calls?
+
+**Work**
+
+- cs-145: What does the boss say right before ruining your day?
+- cs-209: If a businesswoman were retiring, name something she'd be thrilled to never have to wear again.
+- cs-473: Name something a kindergarten teacher wears to work that a banker never would.
+- cs-478: Name something a businesswoman must always wear to work.
+- cs-486: What kind of worker walks off the job to demand more pay?
+- cs-573: What's the first thing you'd need to start your own business?
+- cs-604: Name something a woman might wear to look more professional.
+- cs-609: What job uses scissors?
+- cs-638: Name a job where it doesn't matter if you're ugly.
+- cs-802: What does a model need to make it?
+- cs-936: Which occupation would you expect a guy named Poindexter to have?
+
+**Modern life**
+
+- cs-162: What are people doing at a red light when they think nobody's looking?
+- cs-164: Your phone is at 1%. What do you use it for?
+- cs-165: What is your uncle's password, probably?
+- cs-166: What do you look up on your phone at 2 a.m.?
+- cs-244: Who knows your business because it's their job?
+- cs-277: Who's an authority figure?
+- cs-469: What club or group is for women only?
+- cs-600: How do you track down an old friend?
+- cs-650: Name something that means nothing when you get it, but makes you angry when you don't.
+- cs-656: Name something a friend has that they brag is better than yours.
+- cs-684: Where would you hate to sit next to someone with an annoying laugh?
+- cs-734: What do you see on a street corner?
+- cs-793: Real or fictional, name something you'd want with you in an emergency.
+- cs-795: What would you never borrow from a close friend?
+- cs-945: How can you tell right away that an email is spam?
 
 **Family**
 
 - cs-201: At what age should a kid be allowed to walk home from school alone?
+- cs-246: What do you give someone turning 18?
+- cs-432: How late does a kid sleep in on summer vacation?
+- cs-443: Besides the baby, name something you need to give a baby a bath.
+- cs-575: Who always has advice for you?
+- cs-599: Where might a kid get separated from their parents?
+- cs-642: What do they serve to drink at a kid's birthday party?
+- cs-651: Name something parents point out to their toddlers on a walk.
+- cs-716: Name something a kid might bury in the backyard.
+- cs-746: Name a character who gets hired to perform at a kid's birthday party.
+- cs-794: Tell me a type of work vehicle that's often made into a children's toy.
+- cs-799: What does Mom hear that tells her the kids are up to no good?
+- cs-816: Instead of their first name, what might a parent shout when calling for their child?
+- cs-868: Who would you want your daughter to grow up to be like?
+- cs-929: They call themselves stay-at-home moms, but where are they?
+- cs-948: What packaging does a toddler play with instead of the toy?
+
+**Pop culture**
+
+- cs-210: In old movies, name something that's done to get a performer to leave the stage.
+- cs-387: Name something that happened to Snow White.
+- cs-402: Name something about Peter Pan that's different from the average boy.
+- cs-512: Name something a spy hides behind while on a stakeout.
+- cs-524: What's a movie studio?
+- cs-555: What would a cowboy do to cheer up when he's had a bad day?
+- cs-556: What could an actor do that would make you stop watching their movies?
+- cs-571: In movies, what job is almost always played by a man?
+- cs-593: Name a job Aquaman could do if he couldn't be a superhero anymore.
+- cs-615: Name a way for a pirate to get his name out there.
+- cs-698: Name something people try to recite lines from.
+- cs-776: Name something you'd hate to sit on in a dark theater.
+- cs-927: Real or made-up, who has a lot of muscles?
+- cs-976: Name something from home that you wish movie theaters had.
+
+**Couples**
+
+- cs-227: What is something a groom promises at the altar, only to forget the very next day?
+- cs-566: Being unhappily married is like being trapped in what?
+- cs-568: For what occasion did your partner last look stunning?
+- cs-681: What's the first thing she does when she finds out she's pregnant?
+- cs-808: If you could hypnotize your husband, name something you'd make him do for you.
+- cs-947: If a groom were extremely nervous about getting married, what might he do at the altar?
+- cs-963: Name something a woman might stop maintaining once she's in a serious relationship. *(spicy)*
+
+**Travel**
+
+- cs-251: What's the most tropical thing you can think of?
+- cs-467: Name something you're told to turn off before an airplane takes off.
+- cs-544: What do you know about Spain?
+- cs-549: How fast do most people go on the highway?
+- cs-622: Name a country where you need a jacket year-round.
+- cs-648: Name a place where you try to fall asleep, but somebody usually talks your ear off.
+- cs-658: Why would you suddenly roll up your car window?
+- cs-671: What's plugged into the outlets in a hotel room?
+- cs-676: What do they ask to see when you cross a border?
+- cs-691: If you were staying overnight at a friend's and forgot your toothbrush, name something you might do.
+- cs-736: What country speaks French?
+- cs-747: Name something you might find in a taxi.
+- cs-809: When you look over at the driver in the next car, what are they doing?
+- cs-830: What vehicle is louder than a regular car?
+- cs-856: Where in the car do people hide their valuables?
+- cs-866: What country produces a lot of oil?
+- cs-939: When in Las Vegas, name something a wife might do while her husband gambles.
+
+**Wordplay**
+
+- cs-285: Finish this: "first and ___."
+- cs-314: What saying has the word "sweat" in it?
+- cs-536: Name a way eggs are cooked that could also describe a person.
+- cs-554: What traffic sign describes your lifestyle?
+- cs-624: What government agency goes by its initials?
+- cs-636: What word describes a mobster?
+- cs-664: What's slimy?
+- cs-667: Name something you flip.
+- cs-679: What word do kids use for something they like?
+- cs-689: What saying has the word "out" in it?
+- cs-694: If a woman eats like a bird, what animal does a man eat like?
+- cs-751: What holiday ends in the word "Day"?
+- cs-775: What would you like to catch?
+- cs-872: What can be hard to focus?
+- cs-911: What's padded?
+- cs-982: What gets fueled?
+- cs-991: What do you call royalty when you talk to them?
+
+**Shopping**
+
+- cs-293: What's a brand of deodorant?
+- cs-546: Besides cotton, what are clothes made of?
+- cs-550: What time of day is the grocery store busiest?
+- cs-583: What do you wear that covers your ears?
+- cs-678: What might an adult wear that has his name on it?
+- cs-910: What company is famous for making tires?
+- cs-938: Your card gets declined at the register. What do you do?
+- cs-958: Name something on their bodies that people color black.
+- cs-1004: Name something that could ruin a shopping trip to the mall.
+
+**Holidays**
+
+- cs-299: What do kids aim snowballs at?
+- cs-425: At what age do kids start buying their parents Christmas gifts?
+- cs-579: Name a food that could most easily be turned into a heart shape for Valentine's Day.
+- cs-590: What's a family tradition for the winter holidays?
+- cs-663: Name something Santa might say to a kid sitting on his lap.
+- cs-693: If Frankenstein threw a party, who might be on his guest list?
+- cs-710: Name something parents should do to make sure their kids have a safe Halloween.
+- cs-728: On what holiday are you most likely to call home?
+- cs-733: Name something embarrassing your parents might do during the holidays.
+- cs-737: Name a relative you'd rather not see during the holidays.
+- cs-804: What might parents be caught doing that causes their kid to bust them for doing Santa's job?
+- cs-805: What do people eat on Christmas?
+- cs-926: Name something a person has for Thanksgiving if they're all alone.
+- cs-946: If you went out with Santa Claus, what might you do on your first date?
+- cs-980: Where do people have holiday dinner?
+- cs-1033: Name something someone might do to embarrass their family at Thanksgiving.
+
+**Outdoors**
+
+- cs-357: What happens under a big tent?
+- cs-449: Name something you wouldn't want to do on a rope bridge.
+- cs-570: How would you get into a swimming pool if you wanted to get noticed?
+- cs-720: Name something you might see in a hunting lodge.
+- cs-774: What does a gardener do?
+- cs-789: Name something a person might slide down a snowy hill on.
+- cs-1014: Where do you find flowers?
+- cs-1020: What do you find in a wheelbarrow?
+
+**Animals**
+
+- cs-580: What's annoying about pigeons?
+- cs-661: What creature has no legs?
+- cs-704: Name a circus animal that looks better in costume than it does naturally.
+
+**Health**
+
+- cs-586: Name something a person trying to quit smoking might put in their mouth.
+- cs-700: What swells up when a woman is pregnant?
+- cs-855: Name something you do to wake up your leg after it falls asleep.
+- cs-983: How do people try to stop a bloody nose?
+- cs-986: Name a place on your body that might be sore after a day of shoveling.
+
+**Money**
+
+- cs-634: What monthly bill is usually under a hundred dollars?
+- cs-690: How many credit cards does the average person have?
+- cs-811: After the bills are paid, name something families do with the money left over.
+- cs-859: Who do you leave a tip for?
+- cs-942: Besides family, who might a rich person leave money to?
+- cs-972: Name something people spend their tax refunds on.
+- cs-1007: Name something that could happen when you don't pay the IRS.
+
+**School days**
+
+- cs-741: Name something a school on a really tight budget might not have money for.
+
+**Games**
+
+- cs-878: What's a piece in a chess set?
+- cs-992: What space can you land on in Monopoly?
