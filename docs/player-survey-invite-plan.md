@@ -1,8 +1,7 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): Phases 1, 2, CR1 and CR1.1 done; players see nothing yet.** Branch `feat/player-survey-invite` (from
-`main` at `673bf236`), local, not pushed. Next: Phase 3, ship to the website. Read
-[player-survey-invite-plan_PHASE_CR1.1_HANDOFF.md](player-survey-invite-plan_PHASE_CR1.1_HANDOFF.md) first.
+**Status (2026-12-22): Phase 3 shipped to the website** (`PLAYER_SURVEY_INVITE=web`); Andrew's phone check is left. Next:
+Phase 4, the apps. Read [player-survey-invite-plan_PHASE_3_HANDOFF.md](player-survey-invite-plan_PHASE_3_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -65,7 +64,7 @@ no count of other people's answers (D116).
 | 2 (done 2026-12-22) | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
 | CR1 (done 2026-12-22) | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | CR1.1 (done 2026-12-22) | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | Done on Sonnet 5.6, as named |
-| 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
+| 3 (done 2026-12-22) | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
 | 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
 | 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
 | R1 | **Reserved:** a reward, if few say yes. Points need their own design and migration | Opus 5.6 / high | Points path | Phase 5; Andrew's go |
@@ -262,3 +261,21 @@ week; tranche 1 at 896 of 5,500.
 
 ## Open for Andrew
 Nothing.
+
+## Standing rules (moved from CLAUDE.md, 2026-11-03)
+Added 2026-12-22, when the pop up shipped.
+
+- **One switch:** `PLAYER_SURVEY_INVITE` = `off` | `web` | `all`, read only by `playerSurveyInvite()` in
+  `lib/crowdSourced/flags.ts`. The survey being off turns it off too. Don't set `all` before both store ratings are updated (P8).
+- **The survey stays anonymous (P12):** no `/api/ask` request carries a player, account or venue id. Only the tag
+  `player-web` or `player-app`.
+- **The ad comes first and is never changed (P7):** `PopupAds` only reports to `lib/venueHomeAdGate.ts`. No ad opens over
+  the invite.
+- **Never over a game, a message, a prize or a player who is away** (P2, P11). Anything new that opens on Venue Home must be
+  added to `busy` in `VenueHubClient`, or to `HOLDING_PARAMS` in `lib/crowdSourced/survey/invite.ts`.
+- **When in doubt, don't ask.** Unknown location, unknown game status or unreadable storage means no pop up on that landing.
+- **The `/api/ask` bot check answers a suspected bot with an empty list.** The pop up closes quietly, never "You've answered
+  them all".
+- **`/ask` behaves as before.** The pop up's differences are `useSurvey` options (`run`, `source`, `onFinished`,
+  `retryStart`), and the question screen is shared, never copied.
+- **No polling.** A player who isn't asked, or says no, makes no extra request.
