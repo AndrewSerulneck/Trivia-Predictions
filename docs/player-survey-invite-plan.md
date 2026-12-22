@@ -1,7 +1,7 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-21): planned, nothing built.** Branch `feat/player-survey-invite` (from `main` at `673bf236`), local, not pushed.
-Next: Phase 1, on Andrew's go.
+**Status (2026-12-22): planned, nothing built.** Branch `feat/player-survey-invite` (from `main` at `673bf236`), local, not pushed.
+Andrew settled P7 (survey right after the ad closes) and P8 (website first) on 2026-12-22. Next: Phase 1, on his go.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -10,9 +10,9 @@ Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing ru
 When a player reaches Venue Home, a pop up asks for 10 quick answers to help build the next game. "Yes" turns the same pop up
 into the questions. After 10 it says thank you and closes. `hightopchallenge.com/ask` doesn't change.
 
-**Carrabba's:** nobody gets two pop ups in a row. The ad keeps the first arrival. The next time that player comes back to Venue
-Home (usually after a game), the survey takes that turn and the ad skips it. Each player skips the ad at most once a day.
-Bars with no ad show the survey on arrival.
+**Bars with an ad on Venue Home (today only Carrabba's):** the ad shows first, as now. When the player closes it, the survey
+appears right after. The ad still shows every time it does today; the survey follows it only when that player is due to be asked
+(once a day, or 7 days after "Not now"). Bars with no ad show the survey on arrival.
 
 **Website first, then the apps.** The apps are rated 12+ (Apple) and Everyone (Google), and 13 of the 55 questions being asked
 now are risqué. You already accepted a rating up to 18+ (D19). Once both store ratings are updated, the pop up goes on in the
@@ -34,8 +34,8 @@ won't fill the set alone.
 | P4 | Yes button says 18 or older; same questions as `/ask`, risqué ones included | Andrew, 2026-12-21 |
 | P5 | A thank-you only. No points, no Prize | Andrew, 2026-12-21 |
 | P6 | Players stop at 10. `/ask` still runs to 100 (D151) | Andrew, 2026-12-21 |
-| P7 | **Ad and survey take turns** (see "Taking turns with an ad") | Agent's answer to Andrew's Carrabba's question; he can change it |
-| P8 | Website first; apps once both store ratings are updated | Agent, from P4 and D19; Andrew can change it |
+| P7 | **The survey appears as soon as the Venue Home pop-up ad is closed.** The ad is never skipped or delayed. Replaces the first draft's "ad and survey take turns" | Andrew, 2026-12-22 |
+| P8 | Website first; apps once both store ratings are updated | Andrew, 2026-12-22 |
 | P9 | A skipped question counts toward the 10, as on `/ask` | Planning default |
 | P10 | Closing part-way keeps the answers given and counts as finishing (asked again next day) | Planning default |
 | P11 | Not shown to a player away from the bar: they can't play, and P2 is about people about to play | Planning default |
@@ -60,12 +60,12 @@ no count of other people's answers (D116).
 
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
-| 1 | Rules: who is asked and when, turns with ads, a 10-question run, the switch. No screen yet | Opus 5.6 / high | Changes the pop-up ad code and the survey code that `/ask` runs on; timing bugs here cost ad views or answers | Andrew's go |
+| 1 | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
 | 2 | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
-| CR1 | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Small diff, but shared code on every player's landing page | 2 |
+| CR1 | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
 | 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
-| 5 | Two-week check: yes rate, answers, ad views; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
+| 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
 | R1 | **Reserved:** a reward, if few say yes. Points need their own design and migration | Opus 5.6 / high | Points path | Phase 5; Andrew's go |
 
 Phases 1, 2, CR1 and 3 are one batch: one branch, one PR, pushed once in Phase 3. No migration in any phase. No app release: the
@@ -82,30 +82,32 @@ All of these must be true on a landing on `/venue/[venueId]`:
    in play (`categoryBlitzSessionActive`, `snatchphraseLive`). Status unknown or failed: don't show on this landing.
 5. The URL has no `message`, `panel` or `cs` parameter, and the push welcome isn't due or shown this visit
    (`pushWelcomeHoldsPopupAds()` false).
-6. It's the survey's turn (below), and no other dialog or menu is open.
+6. The ad has finished on this landing (below), and no other dialog or menu is open.
 
-Then wait about 600 ms and open. If the player taps a game first, don't open.
+Open at once after an ad has slid away. With no ad, wait about 600 ms after Venue Home settles. Check 1 to 6 again at the moment of
+opening: an ad can stay up for minutes, and a game may have started behind it. If the player taps a game first, don't open.
 
 ### Remembering the answer
 localStorage, one record per player per phone, key `tp_survey_invite:<accountId or userId>` (same idea as
-`lib/crowdSourced/learned.ts`): `{ nextAt, heldAt }`. Shown: now + 18 h. Finished or closed part-way: now + 18 h. "Not now": now + 7
+`lib/crowdSourced/learned.ts`): `{ nextAt }`. Shown: now + 18 h. Finished or closed part-way: now + 18 h. "Not now": now + 7
 days. Server says no questions are left: now + 30 days. If storage can't be read, don't ask. 18 hours means "next day" even after
 a night that ends past midnight.
 
-### Taking turns with an ad
+### Right after an ad
 Checked 2026-12-21: Carrabba's East Brunswick has the only active `popup-on-entry` ad (interval 1, 30 s cooldown), so it opens on
-nearly every landing, including the return from a game. "Never in the same visit" would therefore mean Carrabba's players (14 of
-30 people who played in 45 days) were never asked.
+nearly every landing, including the return from a game. The survey follows it only when the player is due.
 
-- `components/ui/PopupAds.tsx` reports each Venue Home landing's result, `ad` or `none`, through a small new module
-  `lib/venueHomeTurn.ts`. The invite waits for it. No report within 8 s: no survey on that landing.
-- `none`: the survey may show.
-- `ad`: no survey on that landing. Set a sessionStorage flag.
-- Next Venue Home landing with the flag set **and** the player due: `PopupAds` skips before fetching (no request, no view
-  counted), reports `none`, and clears the flag, whether or not the survey then shows.
-- At most one skip per player per 18 h, even if the survey then couldn't show (`heldAt` in the record above).
+- `components/ui/PopupAds.tsx` reports each Venue Home landing through a small new module `lib/venueHomeAdGate.ts`:
+  `waiting`, then `open` if an ad opens, then `clear`. It reports only: when, whether and how often an ad shows doesn't change.
+- `clear` means no ad opened, or the ad was closed **and** its slide-down has finished (the timer in `beginClose` that unmounts
+  it), so the two are never on screen together.
+- Still `waiting` after 8 s: no survey on that landing. There is no limit while an ad is `open`.
+- Tapping the ad opens a new tab and leaves the ad up; the survey waits until it is closed.
 - While the invite is open, no ad opens for any trigger (entry or scroll).
-- The report is reset when the path changes, so a landing never reads the last one's result.
+- `PopupAds` resets to `waiting` when it leaves a path (effect cleanup), not when it arrives, so an invite that subscribed first
+  can't be wiped and a landing never reads the last one's result.
+- The app's push welcome is different: it asks for a phone permission on a first visit, and the survey still skips that visit
+  (rule 5).
 
 ### The questions
 Reuses the `/api/ask/*` routes unchanged. `useSurvey` takes options: `run` (default `SURVEY_RULES.run`), `source` (default: the
@@ -119,15 +121,17 @@ URL's `s`) and `onFinished`. The pop up passes `run: 10` and `player-web` or `pl
   else, unset, or the survey itself off = `off`. The only reader.
 - `lib/crowdSourced/survey/invite.ts` (new, browser-safe): numbers, `isInviteDue`, `recordInvite`, and a pure `mayInvite(input)`
   covering "When it shows" 1 to 5.
-- `lib/venueHomeTurn.ts` (new): report, wait, reset, the flag, and `surveyInviteHoldsPopupAds()`.
-- `components/ui/PopupAds.tsx`: the hold sits beside `pushWelcomeHoldsPopupAds`, before `loadSlotAd` (which bumps the ad counter).
-  Every early return in the entry effect must report `none`.
+- `lib/venueHomeAdGate.ts` (new): `waiting` / `open` / `clear`, subscribe, reset, and the flag that the invite is open.
+- `components/ui/PopupAds.tsx`: report to the gate. Every early return and the `catch` in the entry effect must report `clear`,
+  except a cancelled run (the player left). `showPopup` returns false while the invite is open, before `loadSlotAd` (which bumps
+  the ad counter).
 - `components/ask/useSurvey.ts`: the options above. `/ask` passes none and behaves exactly as now.
 - `SURVEY_RULES` gets `inviteRun: 10`.
 
-**Tests first:** due / not due at each boundary; each `mayInvite` rule alone; ad then return gives the survey one turn, then the ad
-is back; a second skip within 18 h never happens; not due means ads are untouched; a hold makes no `/api/ads/slot` request; a stale report is never read; `useSurvey` with
-`run: 10` ends at 10 without calling `/next`, and `/ask` still reaches 100. Existing: `tests/components.ask.test.ts`,
+**Tests first:** due / not due at each boundary; each `mayInvite` rule alone; no ad gives `clear`; an open ad holds the survey for as
+long as it is up; `clear` comes only after the slide-down; a failed ad request gives `clear`; ad requests, counters and views are
+the same with the invite off, due and not due; no ad opens over the invite; a stale state is never read on the next landing;
+`useSurvey` with `run: 10` ends at 10 without calling `/next`, and `/ask` still reaches 100. Existing: `tests/components.ask.test.ts`,
 `tests/ui.popup-blocking.test.ts`, `tests/lib.push.test.ts`, `tests/crowd-survey-contract.test.ts`.
 
 **Trap:** the contract test pins who calls `isCrowdSurveyEnabled()`. Update that list on purpose, don't loosen it.
@@ -149,12 +153,14 @@ is back; a second skip within 18 h never happens; not due means ads are untouche
 - `app/privacy/page.tsx`, "Survey page": also covers the survey inside the game; say we note whether an answer came from the
   website or the app, never the player. Bump `LEGAL_LAST_UPDATED` (`lib/legalInfo.ts`).
 - **Check** in a scratchpad clone with mocked routes (never `:3000`, dev shares the live database): 390x844, 350x667, 289x568,
-  and 390x420 for the keyboard; Chromium and WebKit; light and dark Venue Home; with and without an ad; the ten-question run;
+  and 390x420 for the keyboard; Chromium and WebKit; light and dark Venue Home; no ad; ad closed, then the survey; ad
+  closed when the player isn't due (nothing follows); a game starting while the ad is up; the ten-question run;
   close at question 4; "Not now"; Live Trivia 9 minutes away.
 
 ### CR1: review
-`/code-review` at medium. Look hardest at: an ad lost when no survey follows, a survey over an ad or over a game that's opening, a
-stuck scroll lock, any player id reaching `/api/ask`, and any change to `/ask`. Fixes become CR1.x rows here.
+`/code-review` at medium. Look hardest at: any change to when or how often ads show, a survey over an ad or over a game that's opening, a
+stuck scroll lock when one pop up follows the other, any player id reaching `/api/ask`, and any change to `/ask`.
+Fixes become CR1.x rows here.
 
 ### Phase 3: ship to the website
 1. `npm run test`, `npm run lint`, `npx tsc --noEmit`. Push, one PR, CI, merge.
@@ -176,7 +182,8 @@ stuck scroll lock, any player id reaching `/api/ask`, and any change to `/ask`. 
 ### Phase 5: two-week check
 Read production only (`node --env-file=.env.local`, read-only). Report: players per day (`user_sessions`), people and answers by
 `player-web` / `player-app` (`crowd_survey_respondents` joined to `crowd_survey_answers`), share finishing 10, skip rate against
-`/ask`, Carrabba's ad views before and after. Yes rate is an estimate (people who started ÷ players): nothing records "Not now",
+`/ask`. At Carrabba's, before and after: people who arrived and people who started a game, to see whether two pop ups in a row put
+players off (small numbers, so a hint only). Yes rate is an estimate (people who started ÷ players): nothing records "Not now",
 on purpose. Recommend one thing: leave it, change when it asks, or R1.
 
 **Baseline, 2026-12-21, last 45 days:** 34 people, 96 person-days (2.1 a day). Survey: 63 people; 138 answers a day over the last
@@ -197,5 +204,3 @@ week; tranche 1 at 896 of 5,500.
 
 ## Open for Andrew
 1. Go for Phase 1?
-2. P7: happy for the survey to take one ad turn per player per day at Carrabba's? Yes is assumed.
-3. P8: website first, apps after the ratings change? Yes is assumed.
