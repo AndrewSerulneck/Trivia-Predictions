@@ -1,7 +1,8 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): Phase 3 shipped to the website** (`PLAYER_SURVEY_INVITE=web`); Andrew's phone check is left. Next:
-Phase 4, the apps. Read [player-survey-invite-plan_PHASE_3_HANDOFF.md](player-survey-invite-plan_PHASE_3_HANDOFF.md) first.
+**Status (2026-12-22): live on the website** (`PLAYER_SURVEY_INVITE=web`); Andrew's phone check is left. **Phase 4 started, waiting
+on Andrew:** neither store rating has changed and the switch is still `web`. Read
+[player-survey-invite-plan_PHASE_4_HANDOFF.md](player-survey-invite-plan_PHASE_4_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -65,7 +66,7 @@ no count of other people's answers (D116).
 | CR1 (done 2026-12-22) | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | CR1.1 (done 2026-12-22) | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | Done on Sonnet 5.6, as named |
 | 3 (done 2026-12-22) | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
-| 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
+| 4 (started 2026-12-22, waiting on Andrew) | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
 | 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
 | R1 | **Reserved:** a reward, if few say yes. Points need their own design and migration | Opus 5.6 / high | Points path | Phase 5; Andrew's go |
 
@@ -235,6 +236,13 @@ and one that ends at the bar; a 503 on "Yes". Commit locally; don't push.
    refusing the app: set back to `web`, and add a phase that skips the check for a valid signed player session, reading the
    session only to verify it, never to store it.
 
+**Found 2026-12-22 (steps 1 and 2; nothing changed in either store):**
+- **Apple locks the rating without a new version.** Saving it to live 2.0.1 returned 409, "This age rating declaration is not
+  editable". So the switch waits, as step 1 says. The listing shows 13+; the answers to send give 16+.
+- **Google** shows Everyone. Its new questionnaire starts with accepting the IARC Terms of Use, which is Andrew's to OK.
+- **Apple's App Privacy covers typed answers** ("User Content", not linked). **Google's Data safety doesn't**: it lists only
+  approximate location, and says data isn't encrypted and is sent over an insecure connection.
+
 ### Phase 5: two-week check
 Read production only (`node --env-file=.env.local`, read-only). Report: players per day (`user_sessions`), people and answers by
 `player-web` / `player-app` (`crowd_survey_respondents` joined to `crowd_survey_answers`), share finishing 10, skip rate against
@@ -260,7 +268,10 @@ week; tranche 1 at 896 of 5,500.
 - Two players sharing a phone share one survey person.
 
 ## Open for Andrew
-Nothing.
+From Phase 4 (2026-12-22); details in its handoff §7.
+1. Apple: OK a 2.0.2 release, which its rating change needs?
+2. Google: OK to agree to the IARC Terms of Use and submit the new rating?
+3. Google: OK to correct the Data safety form? It says data isn't encrypted and lists only approximate location.
 
 ## Standing rules (moved from CLAUDE.md, 2026-11-03)
 Added 2026-12-22, when the pop up shipped.

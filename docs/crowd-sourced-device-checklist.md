@@ -54,11 +54,10 @@ Gate to launch: 30 rehearsal games with none stuck and no answer sent in time bu
 |---|---|---|---|---|---|
 | 1 | | | | | |
 
-## Store ratings (checked 2026-12-03; nothing changed)
+## Store ratings (checked 2026-12-22; nothing changed)
 Only the iOS and Google Play apps load the game. The TV apps don't show it, so Amazon needs nothing.
-- **Apple** (App Store Connect → App Information → Age Rating): expect 16+, or 18+ if alcohol counts as frequent. Sources
-  disagree on whether it can be saved without creating a new version. If it's greyed out, create the version; a new build
-  may then be needed. [Apple forum](https://developer.apple.com/forums/thread/796744)
+- **Apple** (App Store Connect → App Information → Age Rating): **needs a new version** (tried 2026-12-22: 2.0.1 is locked,
+  409). Listing shows 13+; expect 16+. Answers: `docs/player-survey-invite-plan_PHASE_4_HANDOFF.md` §3.
 - **Google Play** (Policy → App content → Content rating → Start new questionnaire): expect Teen or Mature. Google
   requires a new questionnaire when content changes; no source says a new build is needed.
   [Google help](https://support.google.com/googleplay/android-developer/answer/9859655)
