@@ -5,7 +5,8 @@
  *
  * Reads  data/crowd-sourced/starter-questions.csv   (never written)
  *        data/crowd-sourced/groupings.json          (approved merges, left-off answers, rounds on "hold": true)
- * Writes data/crowd-sourced/boards.json             (canonical for play)
+ * Writes data/crowd-sourced/boards.json             (what a person approved; the daily update adds new answers after)
+ *        data/crowd-sourced/refresh.json            (with --survey: what the daily update may do, D152; --import saves it)
  *
  * Nothing is written without --write.
  *
@@ -47,6 +48,7 @@ const { groupAnswers, parseGroupings } = require("@/lib/crowdSourced/content/gro
 const { normalizeAnswer } = require("@/lib/crowdSourced/content/normalize");
 const { mergeRaw, proposeSheet, readRawList, readRawTable } = require("@/lib/crowdSourced/content/raw");
 const { SUGGEST_MODEL, runSuggestions, suggestPlan } = require("@/lib/crowdSourced/content/suggest");
+const { canJoin, roundRule } = require("@/lib/crowdSourced/content/refresh");
 const { addSurvey, fromSurvey, keepRounds } = require("@/lib/crowdSourced/content/survey");
 const { trancheStates } = require("@/lib/crowdSourced/survey/pick");
 const { SURVEY_RULES: RULES } = require("@/lib/crowdSourced/survey/rules");
@@ -141,6 +143,14 @@ const withSurvey = (args, sheet, sheetText, published) => {
   return addSurvey(sheet.rows, included);
 };
 
+/** With the survey, a held round with enough agreement plays (D147), by the daily update's own rule (D152). */
+const releaseHeld = (rows, groupings) => {
+  const open = Object.fromEntries(Object.entries(groupings).map(([id, own]) => [id, { ...own, hold: false }]));
+  const ready = new Set(buildBoards(rows.filter((r) => groupings[r.id]?.hold), open).boards.filter(canJoin).map((b) => b.id));
+  if (ready.size) console.log(`no longer held (enough people agree): ${[...ready].join(", ")}`);
+  return Object.fromEntries(Object.entries(groupings).map(([id, own]) => [id, ready.has(id) ? open[id] : own]));
+};
+
 const suggest = async (args, sheet, groupings, raw, file) => {
   const items = sheet.rows
     .filter((row) => !args.question || row.id === args.question)
@@ -171,13 +181,17 @@ const importToDatabase = async (args) => {
   const boards = JSON.parse(readIf(file, "[]"));
   // No file yet must never read as "every board was dropped".
   if (!Array.isArray(boards) || !boards.length) return console.log(`No boards in ${file}. Nothing to do.`);
-  const { boardProblems, importBoards, importDiff } = require("@/lib/crowdSourced/server/boards");
+  const { boardProblems, importBoards, importDiff, saveRoundRules } = require("@/lib/crowdSourced/server/boards");
+  const rules = JSON.parse(readIf(path.join(args.dir, "refresh.json"), "{}"));
   const problems = boardProblems(boards);
   if (problems.length) throw new Error(`Nothing was imported.\n  ${problems.join("\n  ")}`);
   const changes = await importDiff(boards);
   for (const [name, ids] of Object.entries(changes)) console.log(`${name === "removed" ? "switched off" : name}: ${ids.length ? ids.join(", ") : "none"}`);
+  const updated = Object.keys(rules).length;
+  console.log(updated ? `updated daily from now on: ${updated} question(s)` : "No refresh.json: the daily update keeps the rules it has.");
   if (!args.write) return console.log("Dry run. Add --write to change the database.");
   const done = await importBoards(boards);
+  if (updated) await saveRoundRules(rules);
   console.log(`Saved ${done.saved} board(s), switched off ${done.switched_off}.`);
 };
 
@@ -190,7 +204,7 @@ const main = async () => {
   const proposedPath = path.join(args.dir, "starter-questions.proposed.csv");
 
   const sheet = readSheet(fs.readFileSync(sheetPath, "utf8"));
-  const groupings = parseGroupings(readIf(groupingsPath, ""));
+  let groupings = parseGroupings(readIf(groupingsPath, ""));
   if (sheet.problems.length) {
     console.log(`Fix these rows in the sheet. Nothing was written.\n  ${sheet.problems.join("\n  ")}`);
     process.exitCode = 1;
@@ -200,6 +214,7 @@ const main = async () => {
 
   // The sheet itself is only read: with --survey, its rows plus the survey's people exist in memory alone.
   const published = JSON.parse(readIf(boardsPath, "[]"));
+  const counted = new Set(sheet.rows.filter((r) => r.total !== null).map((r) => r.id));
   if (args.survey) sheet.rows = withSurvey(args, sheet, fs.readFileSync(sheetPath, "utf8"), published);
   const raw = args.raw.length ? readRaw(args, sheet) : null;
   if (raw?.ignored.length) console.log(`Columns ignored: ${raw.ignored.join(", ")}`);
@@ -219,6 +234,7 @@ const main = async () => {
     return;
   }
 
+  if (args.survey) groupings = releaseHeld(sheet.rows, groupings);
   const build = buildBoards(sheet.rows, groupings);
   if (args.status) {
     console.log(statusText(build));
@@ -252,6 +268,13 @@ const main = async () => {
       throw new Error(`Nothing was written: ${removed.length} survey round(s) would leave the game: ${removed.map((b) => b.id).join(", ")}. Add --allow-removed if they should.`);
     }
     fs.writeFileSync(boardsPath, serializeBoards(boards));
+    if (args.survey) {
+      // Rounds in the game and those held back. One with counts typed in the sheet isn't: the server can't see the sheet.
+      const inGame = new Set(boards.map((b) => b.id));
+      const rows = sheet.rows.filter((r) => r.answers.length && !counted.has(r.id) && !off.has(r.id) && (inGame.has(r.id) || groupings[r.id]?.hold));
+      const rules = Object.fromEntries(rows.map((r) => [r.id, roundRule(r, groupings[r.id])]));
+      fs.writeFileSync(path.join(args.dir, "refresh.json"), `${JSON.stringify(rules, null, 2)}\n`);
+    }
     console.log(`Saved ${boards.length} board(s) to ${boardsPath}.`);
   }
 };

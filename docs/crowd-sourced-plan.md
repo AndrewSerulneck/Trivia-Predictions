@@ -1,5 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-22, later): new survey answers now update the rounds by themselves, once a day (D152).** 35 rounds play.
+[Handoff](crowd-sourced-plan_ROUNDS_2026-12-22_HANDOFF.md). Next: Phase 12, as below.
+
 **Status (2026-12-22): rounds refreshed on production from the 1,694 real survey answers so far; 34 play (26 standard, 8 spicy),
 cs-1075 off hold.** The public switch is still off. ChatGPT's simulated answers were dropped for good (D150). Next: Phase 12:
 Andrew's go to switch the game on, with or without the rehearsal. [Handoff](crowd-sourced-plan_ROUNDS_2026-12-22_HANDOFF.md).
@@ -304,6 +307,7 @@ with real people (Phase 12).
 | D149 | **15 questions moved to tranche 1:** cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851. All are on hold (D147) until enough people answer. cs-110, 126, 132, 142 and 163 stay asked. No paid test yet | Andrew, 2026-12-21 (the 15 were picked by the agent) |
 | D150 | **`~/Downloads/question-responses` (741 files, 100 answers each) isn't used:** it was downloaded from chatgpt.com and doesn't look like survey answers. Players are told "We asked N people", so D9 and §6 rule it out unless Andrew shows it came from real people or changes what the game says. Andrew (2026-12-21): real people answered, multiple choice plus a write-in. The files don't fit that: no answer was given by only one person, and the counts vary less than chance allows ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). **Closed 2026-12-22:** a second copy, `question-responses-street-survey`, matches row for row a ChatGPT download whose `data_origin` column says "simulated" on all 74,100 rows. Never import any of these folders | Andrew, 2026-12-22 ("go live with the real answers and forget this recent batch") |
 | D151 | **100 questions in a row before the share screen** (was 10). The server still picks 10 at a time, so D96, D100 and D104 hold; the page fetches the next 10 by itself. The dots show the current ten and the label reads "Question 12", never "of 100". Skips count toward the 100. The burst still plays every 10. Button: "Answer more questions!" | Andrew, 2026-12-21 (100, then share or continue); the rest is the agent's default |
+| D152 | **New survey answers update the rounds once a day, by themselves.** The hourly `signup-sweep` cron does it at 10:00 UTC (no cron of its own). A new wording counts for a listed answer when the game's own AI judge accepts it as that answer, and is judged once ever. One it can't place is only counted in the total and waits for a person: a new answer is never shown unread. A held round joins when it meets D147. A round never leaves by itself; to keep one out for good, switch its question off (D131). A reworded question waits for a by-hand import | Andrew, 2026-12-22 ("make the survey answers update the game automatically"); the rules are the agent's |
 
 ## 3. Phases
 
@@ -503,6 +507,11 @@ changes). Then, from the main checkout
    already in the game stays in even if a drop took a question below 100 ("tranche 1 kept: … (cs-xxx at 98)"). `--write`
    refuses to take a survey round out of the game; add `--allow-removed` only when Andrew wants it out (F30).
 5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.
+
+**Between those, the site updates the rounds itself every day (D152).** To review what is waiting: `npm run crowd-sourced:refresh`
+(reads only; lists new answers nobody has read), then steps 1 to 5 above. Step 1 also adds the update's own merges to
+`groupings.json` for checking; step 4 writes `refresh.json` (never committed) and step 5 saves it as what the update may do. A new
+tranche joins the daily update after its first by-hand import.
 
 The survey's counts are added to the sheet's in memory (`total_people` = sheet + survey; `sources` gains "survey page"); the
 sheet is never written, and building twice gives the same file. Answers that failed the word list count in the total and
@@ -1367,6 +1376,10 @@ strangers, presence, display and cost.
   person's `status`, only through `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
   whole table. Flagged text reaches only the admin's per-question list, never the export or a round. The export holds no
   link between one person's answers (columns are packed). Only full tranches go into rounds unless named (D108).
+- **Daily update (D152):** only `lib/crowdSourced/server/refresh.ts`, called last by the `signup-sweep` cron; its rules are pure, in
+  `lib/crowdSourced/content/refresh.ts`. Always give the import every round in the game: it switches off what it isn't given.
+  It logs counts only, never an answer. `crowd_sourced_round_rules` holds hidden answers: server only
+  (`tests/crowd-sourced-refresh.test.ts`).
 
 ## 12. Planning notes for the next agent
 
