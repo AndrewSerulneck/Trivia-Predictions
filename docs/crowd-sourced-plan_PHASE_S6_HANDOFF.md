@@ -3,7 +3,7 @@
 ## Update, later on 2026-12-21 (replaces "Waiting on you" 1 to 3 below)
 
 **For Andrew:** your 15 questions are in the first set, live. The five weak ones stay on. No paid test. Your ChatGPT folder isn't
-in the game: it doesn't look like answers from real people. **Waiting on you:** where that folder came from, and the date you first shared the link.
+in the game: it doesn't look like answers from real people. **Waiting on you:** the original export from the survey tool behind that folder. You first shared the link around December 7.
 
 **For the next agent**
 - **Production data changed:** tranche 2 to 1 for cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851
@@ -16,6 +16,10 @@ in the game: it doesn't look like answers from real people. **Waiting on you:** 
 - **The folder `~/Downloads/question-responses`** (D150). Source recorded by macOS: chatgpt.com. 741 files, one per live question, exactly 100
   answers each; no blanks, no "don't know", every answer capitalised; 735 of 741 have 9 or 10 different answers; the counts
   repeat the same shape (about 46, 19, 11, 7, 5). Real answers: 9% start in lower case, and only 377 of 1,208 match anything in it.
+  Andrew says real people answered, multiple choice plus a write-in. Checked against that: 0 of the 74,100 answers was given by only
+  one person (write-ins always leave some), and the second most popular answer averages 18.3 with a spread of 1.5 across all 741
+  questions, when chance alone in a sample of 100 gives about 3.8. ChatGPT may have made up the numbers while converting a real file, so
+  ask for the survey tool's own export. If it's real, record the method (multiple choice) and build from that file, not this folder.
   Never add it to the sheet, the survey tables or `groupings.json` without Andrew's decision.
 - **Next:** Phase 12's rehearsal on the 33 rounds (Sonnet 5.5 / medium). Launch still needs 40.
 
@@ -55,7 +59,7 @@ writing survey answers, posting for him.
 | Usage | About 1,440 answer rows: far under plan section 8's 1,000-person row. Bills not read |
 | 429 and 5xx on `/api/ask` | None in the Vercel logs still kept. Logs from 2 or more days ago came back empty, so earlier days are unchecked |
 
-**Launch date:** unrecorded. First visitor after go-live was 2026-12-06, steady traffic from 2026-12-13. Either way tranche 1
+**Launch date:** about 2026-12-07 (Andrew, "I believe", told later on 2026-12-21), so 4 weeks is 2027-01-04. Before he said so: First visitor after go-live was 2026-12-06, steady traffic from 2026-12-13. Either way tranche 1
 misses 4 weeks (Jan 3 or Jan 10), so D94's paid proposal applies.
 
 **Tags:** the code reads `s` (`components/ask/useSurvey.ts`, `cleanSource` in `lib/crowdSourced/server/surveyHttp.ts`), and the
