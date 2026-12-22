@@ -13,7 +13,8 @@
  * Snatchphrase (`--only snatchphrase`) uses the game's demo room (made-up phrases, no server; components/snatchphrase/
  * devTransport.ts), which exists only under `next dev`. For it, run the copy with
  *   NEXT_PUBLIC_SNATCHPHRASE_ENABLED=true npx next dev -p 3103
- * instead of build + start (still a scratchpad copy with no .env*, never :3000).
+ * instead of build + start. Crowd Sourced (`--only crowd-sourced`) needs `next dev` too, for its dev panel
+ * (components/crowd-sourced/fx/DevMoments.tsx), with NEXT_PUBLIC_CROWD_SOURCED_ENABLED=true (still a scratchpad copy with no .env*, never :3000).
  *
  * Every /api/* call is answered with the made-up bar and data below, and every other origin is blocked.
  * Writes <dir>/<name>.webp. Copy the ones /info uses into public/info/ under a NEW name (served pictures are cached).
@@ -105,12 +106,13 @@ const ownerFixture = (pathname) => {
 
 const settle = (page, ms = 1500) => page.waitForTimeout(ms);
 
-/** Tutorial card 1, after a tap on the first practice answer (Crowd Sourced D66: practice, never a real result). */
+/** A turn in a real round, on the tutorial's made-up practice question (Crowd Sourced D66: never a real survey result). */
 const crowdSourced = async (page, out) => {
   // next dev draws its own badge in the corner; it isn't part of the game.
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  await page.getByRole("button", { name: "Pepperoni" }).click();
-  await settle(page, 2500);
+  await page.getByRole("button", { name: "Your turn, practice question" }).click();
+  await page.getByPlaceholder("Type your answer").waitFor({ timeout: 20000 });
+  await settle(page, 6000);
   await page.screenshot({ path: out });
 };
 
@@ -169,7 +171,7 @@ const sharePost = async (page, out) => {
 };
 
 const SHOTS = [
-  { name: "crowd-sourced", path: "/crowd-sourced", run: crowdSourced },
+  { name: "crowd-sourced", path: "/crowd-sourced?moments", run: crowdSourced },
   { name: "snatchphrase", path: "/snatchphrase?demo=1", run: snatchphrase },
   { name: "prize-list", path: `/venue/${VENUE_ID}`, run: prizeList },
   { name: "prize-wizard", path: "/owner/dashboard?sheet=prizes&step=definition", run: prizeWizard, owner: true },

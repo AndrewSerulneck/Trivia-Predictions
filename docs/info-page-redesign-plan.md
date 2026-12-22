@@ -2,7 +2,7 @@
 
 **Status (2026-12-21):** **All phases done.** Phases 1–4, 6, 7, CR1, CR1.1 and 8 LIVE (PR #109, squash `74f482f0`);
 Phase 5 (Snatchphrase card + picture) ships in its own PR after the rename went live (#110). Handoff:
-`docs/info-page-redesign-plan_PHASE_5_HANDOFF.md`. No phases remain.
+`docs/info-page-redesign-plan_PHASE_5_HANDOFF.md`. No phases remain. Since then: the Crowd Sourced picture shows gameplay (D17, 2026-12-22).
 
 ## Summary for Andrew
 
@@ -42,6 +42,7 @@ phone-side JavaScript.
 | D14 | **Prizes picture: the partner creating a prize** (`prizes-setup.webp`), O4's default. | Andrew ("your defaults are fine"), 2026-12-21 |
 | D15 | **Games catalog details (Phase 4):** the section's heading is the existing word "Games" (eyebrow style); the switch is the big element, so no new heading. Prev/next stay inside the open list and wrap around, and show the neighbor's name. The picture switcher's dots are named by each picture's existing alt text. The only new words are screen-reader-only: "Close" on the detail's close button. | Plan (follows D1, D4); Andrew OK'd defaults 2026-12-21 |
 | D16 | **Phase 6 details:** the FAQ has no visible heading (a heading would be new wording); its section is named "Questions" for screen readers only. The footer Games list is built from the catalog (`footerGames()`), so Crowd Sourced shows only while live and Snatchphrase joins with Phase 5. The Prizes picture is cropped to its top in the 4:5 frame; `prizes-player.webp` is deleted. For players and Contact are unchanged. | Plan (follows D1, D14) |
+| D17 | **The Crowd Sourced picture is a real turn, not the tutorial card** (`crowd-sourced-v4.webp`; replaces the picture half of D2). The question stays the tutorial's made-up practice one, because a real round's answers must not be published. Callout words unchanged; "Cards teach the rules" points at the "?" button, which opens those cards. Redo it with `scripts/capture-info-shots.cjs --only crowd-sourced`. | Andrew, 2026-12-22 |
 
 ## The new page, top to bottom
 
@@ -135,7 +136,7 @@ rename isn't merged by the time Phase 7 is done, ship without Snatchphrase and d
 - Capture from a **scratchpad clone with no `.env.local` and mocked API routes** (CLAUDE.md "Manual Testing"; dev and
   live share one database, so never drive the real game). iPhone-size viewport 375×742 at 2× (matches today's
   750×1484 shots).
-- **Crowd Sourced:** tutorial card 1 with its practice question, marked Practice (Crowd Sourced D66), as the game looks
+- **Crowd Sourced:** (now a turn in a round: D17) tutorial card 1 with its practice question, marked Practice (Crowd Sourced D66), as the game looks
   today. Re-measure the three callout `x`/`y` positions. If a callout's text is no longer true of the game, propose new
   wording to Andrew instead of editing it (D1).
 - **Prizes:** the partner prize wizard's summary step or a player's prize progress card (pick whichever reads clearer;

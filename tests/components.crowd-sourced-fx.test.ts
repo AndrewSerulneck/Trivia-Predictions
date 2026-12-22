@@ -496,7 +496,7 @@ describe("the dev panel", () => {
       fireEvent.click(within(el).getByRole("button", { name }));
       await wait(700);
       expect(pictures, name).toBeGreaterThan(100);
-      if (name !== "Your turn") expect(animations.length, name).toBeGreaterThan(0);
+      if (!name.startsWith("Your turn")) expect(animations.length, name).toBeGreaterThan(0);
       await wait(2_000);
       unmount();
     }

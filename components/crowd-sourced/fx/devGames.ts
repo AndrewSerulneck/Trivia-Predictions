@@ -1,5 +1,6 @@
 // Made-up games for the dev-only panel (DevMoments.tsx): for each moment, what was on screen and what comes next. Hand-made
 // because a phone never loads the engine. Not in a production build.
+import { PRACTICE } from "@/lib/crowdSourced/howToPlay";
 import { seatNow } from "@/lib/crowdSourced/seat";
 import type { TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView, ViewAnswer, ViewJudged, ViewTurnResult } from "@/lib/crowdSourced/view";
@@ -75,6 +76,16 @@ const held = (over: Partial<Board>): Board => board({ holder: "regulars", active
 const swinging = (over: Partial<Board>): Board => held({ activeSeatId: "w2", misses: 3, ...over });
 const closing = (over: Partial<Closing>): Closing => ({ ...CLOSING, ...over });
 const game = devGame;
+
+/** The tutorial's practice question as a real turn: the /info picture (scripts/capture-info-shots.cjs), so no survey result is made up for an ad. */
+const practice = (over: Partial<Board>): Board => {
+  const joined = [2, 0];
+  return held({
+    number: 3, multiplier: 2, question: PRACTICE.question, misses: 1, pot: joined.reduce((sum, i) => sum + PRACTICE.answers[i].points, 0),
+    answers: PRACTICE.answers.map(({ label, points }, i) => ({ rank: i + 1, shown: joined.includes(i) ? { label, points, by: "regulars", order: joined.indexOf(i) } : null })),
+    ...over,
+  });
+};
 const ALL = [3, 1, 5, 4, 2];
 
 export const devMoments = (): DevMoment[] => [
@@ -83,6 +94,7 @@ export const devMoments = (): DevMoment[] => [
   { name: "Tip-Off", before: game({ phase: "judging", board: board({}) }), after: game({ phase: "tip_off_reveal", board: board({ answers: answers([3, 1]), pot: 46, tipOffResult: { judged: [judged("r1", 3), judged("w1", 1)], winner: "walk_ins" } }) }) },
   { name: "Tip-Off, no match", before: game({ phase: "judging", board: board({}) }), after: game({ phase: "tip_off_reveal", board: board({ tipOffResult: { judged: [judged("r1", null), judged("w1", null)], winner: null } }) }) },
   { name: "Your turn", before: game({ phase: "turn_result", board: held({ turnResult: result("r1", 1) }) }), after: game({ phase: "turn", board: held({}) }) },
+  { name: "Your turn, practice question", before: game({ phase: "turn_result", board: practice({ activeSeatId: "r1", turnResult: { ...result("r1", 1), text: PRACTICE.answers[0].label, label: PRACTICE.answers[0].label, points: PRACTICE.answers[0].points } }) }), after: game({ phase: "turn", board: practice({}) }) },
   { name: "Joins", before: game({ phase: "judging", board: held({}) }), after: game({ phase: "turn_result", board: held({ answers: answers([3, 1, 2]), pot: 70, turnResult: result("r2", 2) }) }) },
   { name: "Round cleared", before: game({ phase: "judging", board: held({ answers: answers([3, 1, 5, 4]), pot: 64 }) }), after: game({ phase: "turn_result", scores: { regulars: 129, walk_ins: 53 }, board: held({ answers: answers(ALL), pot: 88, turnResult: result("r2", 2, true), paid: { team: "regulars", points: 88 } }) }) },
   { name: "Miss", before: game({ phase: "judging", board: held({}) }), after: game({ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }) },
