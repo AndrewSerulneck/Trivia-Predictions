@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Reply, type ServedQuestion, answerRequest, nextRequest, startRequest, wait } from "@/components/ask/api";
 import type { Moment, MomentKind } from "@/components/ask/scene";
 import { SURVEY_COPY, SURVEY_PAGE as PAGE, hasWords, shareLink } from "@/lib/crowdSourced/survey/page";
+import { SURVEY_RULES as RULES } from "@/lib/crowdSourced/survey/rules";
 import { haptic } from "@/lib/haptics";
 import { sharePayload } from "@/lib/nativeShare";
 
@@ -18,11 +19,13 @@ export interface SurveyState {
   screen: Screen;
   questions: ServedQuestion[];
   index: number;
+  /** Questions of this run that came before `questions` (D151). */
+  before: number;
   marks: Mark[];
   draft: string;
   /** How the last question ended, while the next one is asked: it pops in, with sparks after an answer. `plain` is a quiet refusal. */
   last: { id: number; kind: "answer" | "skip" | "plain" } | null;
-  /** On the end screen: the milestone reached on the sitting's last answer. */
+  /** On the end screen: the milestone reached on the run's last answer. */
   reached: number | null;
   busy: boolean;
   failed: Failure | null;
@@ -37,6 +40,7 @@ const INITIAL: SurveyState = {
   screen: "welcome",
   questions: [],
   index: 0,
+  before: 0,
   marks: [],
   draft: "",
   last: null,
@@ -75,15 +79,18 @@ export const useSurvey = () => {
     return { id: momentId.current, kind, count, ms, done: false };
   };
 
-  /** A sitting from the server; none left means every question is answered. */
-  const open = (reply: Reply): void => {
+  /** Questions of this run already behind the person: none, unless one is on screen. */
+  const behind = (): number => (now.current.screen === "question" ? now.current.before + now.current.index : 0);
+
+  /** A sitting from the server; none left means every question is answered. `played`: how the last question ended, mid-run. */
+  const open = (reply: Reply, before = behind(), played: Partial<SurveyState> = {}): void => {
     const questions = reply.body.questions ?? [];
     person.current.sitting = reply.body.sitting ?? "";
     person.current.answered = reply.body.answered ?? 0;
     clock.current.served = Date.now();
-    const fresh = { index: 0, marks: questions.map((): Mark => ""), draft: "", last: null, reached: null, failed: null, burst: null };
+    const fresh = { index: 0, before, marks: questions.map((): Mark => ""), draft: "", last: null, reached: null, failed: null, burst: null };
     patch(questions.length
-      ? { ...fresh, screen: "question", questions, moment: moment("none", 0, 0) }
+      ? { ...fresh, screen: "question", questions, moment: moment("none", 0, 0), ...played }
       : { ...fresh, screen: "done", questions, moment: moment("all", 0, 0) });
   };
 
@@ -124,8 +131,11 @@ export const useSurvey = () => {
     else patch({ failed: now.current.screen === "end" ? "more" : "answer" });
   };
 
-  /** The question is saved: its moment, then the next question or the end of the sitting. */
-  const advance = (reply: Reply, skip: boolean): void => {
+  /**
+   * The question is saved: its moment, then the next question. After a sitting's last one, the next sitting comes by
+   * itself (D151); the end screen shows once the run is done, or if no more questions could be fetched.
+   */
+  const advance = async (reply: Reply, skip: boolean): Promise<void> => {
     const skipped = skip || reply.body.skipped === true;
     const counted = !skipped && reply.body.saved === true;
     if (counted) person.current.answered += 1;
@@ -135,15 +145,35 @@ export const useSurvey = () => {
     const marks = [...now.current.marks];
     marks[index] = skipped ? "s" : "a";
 
-    if (index + 1 >= questions.length) {
+    const ending = () => {
+      const played = moment(skipped ? "skip" : counted ? "cheer" : "none");
+      return { played, last: { id: played.id, kind: skipped ? "skip" : counted ? "answer" : "plain" } as const };
+    };
+
+    const passed = now.current.before + index + 1;
+    const last = index + 1 >= questions.length;
+    if (last && passed < RULES.run) {
+      patch({ marks });
+      const next = await nextRequest();
+      if (next.status === 200 && next.body.ok) {
+        haptic("success");
+        const { played, last: ended } = ending();
+        open(next, passed, {
+          last: ended, moment: played,
+          burst: reached ? { kind: "milestone", id: played.id, n: reached } : { kind: "ten", id: played.id },
+        });
+        return;
+      }
+    }
+    if (last || passed >= RULES.run) {
       haptic("success");
       const everyone = moment("all", 0, PAGE.endCrowdMs);
       patch({ screen: "end", marks, draft: "", last: null, reached, moment: everyone, burst: { kind: "ten", id: everyone.id } });
       return;
     }
-    const played = moment(skipped ? "skip" : counted ? "cheer" : "none");
+    const { played, last: ended } = ending();
     patch({
-      index: index + 1, marks, draft: "", last: { id: played.id, kind: skipped ? "skip" : counted ? "answer" : "plain" }, moment: played,
+      index: index + 1, marks, draft: "", last: ended, moment: played,
       burst: reached ? { kind: "milestone", id: played.id, n: reached } : null,
     });
   };
@@ -164,14 +194,14 @@ export const useSurvey = () => {
       const { code } = reply.body;
       if (reply.status === 200 && reply.body.ok) {
         clock.current.sent = Date.now();
-        advance(reply, skip);
+        await advance(reply, skip);
       } else if (reply.status === 401) {
         await join();
-      } else if (code === "unknown_question" && index + 1 < questions.length) {
-        // Switched off or deleted while it was on screen: on to the next one of this sitting, like a skip.
-        advance(reply, true);
-      } else if (code === "stale" || code === "unknown_question") {
-        // The sitting ran out (a day old), or nothing is left of it: fresh questions.
+      } else if (code === "unknown_question") {
+        // Switched off or deleted while it was on screen: on to the next one, like a skip.
+        await advance(reply, true);
+      } else if (code === "stale") {
+        // The sitting ran out (a day old): fresh questions.
         await more();
       } else if (reply.status === 404) {
         patch({ screen: "off", moment: moment("none", 0, 0), burst: null });

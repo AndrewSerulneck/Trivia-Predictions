@@ -34,16 +34,16 @@ message the moderators (note at the end).
 
 Short:
 
-> Quick favor? I'm building a bar game and need real answers. Takes a minute, no sign-up:
+> Quick favor? I'm building a bar game and need real answers. Do as many as you like, no sign-up:
 > https://hightopchallenge.com/ask?s=friends
 > Then send it to 3 people?
 
 Long:
 
 > Hey! I'm building a new game for bars and it runs on what real people actually say. Could you answer a few quick ones?
-> Type the first thing that pops into your head. No sign-up, about a minute, 18+.
+> Type the first thing that pops into your head, stop whenever you like. No sign-up, 18+.
 > https://hightopchallenge.com/ask?s=friends
-> The "Send it to friends" button at the end is the most helpful thing you can do. 3 to 5 people would be amazing.
+> Passing this link on is the most helpful thing you can do. 3 to 5 people would be amazing.
 
 ## 2. r/SampleSize
 
@@ -54,7 +54,7 @@ Title:
 Body:
 
 > I'm building a team game for bars where you guess what most people would say, so I need real people's answers.
-> 10 quick questions at a time, about a minute, no sign-up or email. 18+.
+> Quick questions, stop whenever you like: every answer is saved. No sign-up or email. 18+.
 >
 > https://hightopchallenge.com/ask?s=reddit-samplesize
 
@@ -62,18 +62,18 @@ Body:
 
 Title:
 
-> 10 quick questions: type the first thing that pops into your head (18+)
+> Quick questions: type the first thing that pops into your head (18+)
 
 Body:
 
-> It's for a bar game I'm building. No sign-up, about a minute.
+> It's for a bar game I'm building. No sign-up, stop whenever you like.
 > https://hightopchallenge.com/ask?s=reddit-takemysurvey
 
 ## 4. r/SurveyExchange
 
 Title:
 
-> 10 quick questions, about a minute (18+). Happy to return the favor
+> Quick questions, stop whenever you like (18+). Happy to return the favor
 
 Body:
 
@@ -147,12 +147,12 @@ Message to the host, with the card attached:
 
 Ask an admin first where unsure.
 
-> I'm building a bar game and need real answers. Type the first thing that pops into your head, about a minute, no
+> I'm building a bar game and need real answers. Type the first thing that pops into your head, stop whenever you like, no
 > sign-up (18+): https://hightopchallenge.com/ask?s=groups
 
 ## Asking a moderator
 
-> Hi! May I post a short survey? It's 10 quick questions for a bar game I'm building (a commercial project). No sign-up
+> Hi! May I post a short survey? It's quick questions, as many as people like, for a bar game I'm building (a commercial project). No sign-up
 > or email, 18+. https://hightopchallenge.com/ask?s=mod
 
 ## Not included
