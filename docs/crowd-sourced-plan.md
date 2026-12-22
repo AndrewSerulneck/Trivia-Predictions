@@ -1,5 +1,9 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-21, later): S6 done.** Tranche 1 is 20% full and at 86 answers a day fills about 2027-01-27, past D94's 4 weeks.
+Proposed, awaiting Andrew: about 15 more questions in tranche 1, a paid test capped at $175, five questions off.
+[Handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md). Next: S6.1 on his yes; Phase 12's rehearsal can start now.
+
 **Status (2026-12-21): tranche 1's rounds rebuilt early from 821 answers, matching answers merged, and published: 33 rounds
 play, 7 thin ones held back (D147), 9 switched-off ones kept.** [Handoff](crowd-sourced-plan_ROUNDS_2026-12-21_HANDOFF.md). Next: S6.
 
@@ -330,7 +334,8 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR3.3 | A tranche in the game stays in the build (F30). **Done 2026-12-05** | Agent | Opus 5.5 / medium | Small script change, but it decides which rounds are in the game | Andrew's OK |
 | CR3.4 | Privacy words; survey key (F31, F32). **Done 2026-12-05** | Agent | Haiku 5.5 / low | Copy and a two-line fallback | Andrew's OK |
 | **S5** | Sharing kit and go live: check each community's rules, posts ready to paste, bar QR card, ship batch C | Agent, then Andrew | Sonnet 5.5 / medium | Research, copy and a deploy by the usual steps | CR3.1–CR3.4; S0 done |
-| **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100) | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
+| **S6** | Two-week check: pace toward tranche 1 full (and the rest), which channels work, paid-panel proposal if short (D94, D100). **Done 2026-12-21** | Agent | Sonnet 5.5 / low | Reads numbers, writes one recommendation | 14 days after S5 |
+| **S6.1** | Paid test: `/ask` shows a completion code after a set number of questions, for panel links only; then Andrew funds a 40-person run, capped at $175 ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). First move the extra questions into tranche 1 | Agent, then Andrew | Sonnet 5.5 / high | Small page change; high because it's the public write path and money follows it | **Awaiting Andrew's OK** |
 | **S7.1** | **Done 2026-12-13.** Survey page without counts: crowd cheer, question pop with sparks; `/api/ask/answer` stops sending counts (D116–D118) | Agent | Sonnet 5.5 / high | Well-specified UI and tests; high because it also changes the public answer route's reply and a pinned privacy rule | Nothing |
 | **S7.2** | **Done 2026-12-13** (migration `20261213200512`, not applied). `crowd_survey_answer` stops counting: new migration, same signature, no `same` / `total` | Agent | Opus 5.5 / high | Migration of a SECURITY DEFINER function on the public write path; its grants and limits must come through unchanged | S7.1 committed |
 | **S7.3** | Ship: one PR for S7.1–S7.2, CI, merge, apply S7.2's migration after the deploy, check `/ask` live; Andrew tries it on his phone | Agent, then Andrew | Sonnet 5.5 / low | The usual batch steps plus one `supabase db push` already written and tested | S7.1, S7.2 |
