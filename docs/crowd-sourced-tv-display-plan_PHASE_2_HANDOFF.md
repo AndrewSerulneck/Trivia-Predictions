@@ -37,7 +37,7 @@ here and still to do: any screen that draws the log or the MVP (Phases 4–5), t
   to show it there. Games already in flight have no `found` and so undercount until they end; harmless.
 - **`getCrowdSourcedTv` returns `tvView` now** (plan put the swap in Phase 3). One line; it lets the existing TV tests
   cover the new fields. The TV payload grows by at most ~20 small entries; the TV screen ignores them until Phase 4.
-- `ViewGuess.points` is the answer's crowd share for a hit (0 otherwise), so a rail chip can show "+25" without a lookup.
+- `ViewGuess.points` is the answer's points for a hit (0 otherwise), so a rail chip can show "+25" without a lookup.
 
 ### 4. Files
 - `lib/crowdSourced/types.ts`: `GuessKind`, `GuessOutcome`, `GuessEntry`, `BoardPlay.log?`, `Seat.found?`.

@@ -19,11 +19,7 @@ export const isPlayableBoard = (board: Board): boolean => {
   );
 };
 
-/**
- * Each answer's points: its share of a crowd of 100, rounded. Two guards keep the stage honest: an answer somebody gave
- * is worth at least 1, and the answers together never exceed 100 (40.5 + 59.5 would round to 101). To get under 100 the
- * answers rounded up the furthest go back down, always as a group, so equal counts always get equal points.
- */
+/** Each answer's points. Equal counts always get equal points. */
 export const boardPoints = (board: Board): Record<string, number> => {
   const answers = boardAnswers(board);
   const shares = answers.map((a) => ({ id: a.id, exact: (a.people * RULES.crowdSize) / board.people }));

@@ -499,7 +499,7 @@ const PRE = {
 };
 
 const round = (st) => {
-  tv.innerHTML = `<div class="top"><p class="eb">Round 3 of 5 · ×${MULT}</p><h2 class="q">${Q.text.split(" ").map((w) => `<span class="w">${esc(w)}</span>`).join("")}</h2><p class="asked">We asked 100 people</p></div>
+  tv.innerHTML = `<div class="top"><p class="eb">Round 3 of 5 · ×${MULT}</p><h2 class="q">${Q.text.split(" ").map((w) => `<span class="w">${esc(w)}</span>`).join("")}</h2><p class="asked">We asked a crowd</p></div>
   ${dugHTML("regulars", st)}${dugHTML("walk_ins", st)}
   <div class="sw"><canvas class="cv" width="940" height="610"></canvas><div class="labels">${Q.answers.map((_, i) => ansHTML(i, st.found[i])).join("")}</div><div class="banner"></div><div class="over"></div></div>
   <div class="bot"><div class="pot"><span class="lb">Pot</span>${odo(st.pot)}</div><div class="lights">${[0, 1, 2].map((i) => lightSVG(i < st.misses)).join("")}</div><div class="clock${st.clock == null ? " off" : ""}">${ringHTML(st.clock ?? 30, 30)}</div></div>
@@ -655,7 +655,7 @@ const turnCard = async (el) => {
 
 /* ---------- lobby ---------- */
 const HOW = [
-  { t: "Guess what 100 people said", svg: `<svg viewBox="0 0 300 96" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<use href="#pp" x="${4 + i * 26}" y="56" width="34" height="32" class="bob" style="fill:${FILL.crowd[i % 3]};animation-delay:${i * 60}ms"/>`).join("")}</svg>` },
+  { t: "Guess what most people said", svg: `<svg viewBox="0 0 300 96" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<use href="#pp" x="${4 + i * 26}" y="56" width="34" height="32" class="bob" style="fill:${FILL.crowd[i % 3]};animation-delay:${i * 60}ms"/>`).join("")}</svg>` },
   { t: "Popular answers score more", svg: `<svg viewBox="0 0 300 96" aria-hidden="true"><path d="M70 0h16l44 86H26z" fill="rgba(255,241,201,.18)"/><path d="M222 0h16l30 86H192z" fill="rgba(255,241,201,.18)"/>${Array.from({ length: 7 }, (_, i) => `<use href="#pu" x="${36 + (i % 4) * 20 + (i > 3 ? 10 : 0)}" y="${i > 3 ? 50 : 64}" width="28" height="26" class="pop" style="fill:#BEF264;stroke:#BEF264;animation-delay:${150 + i * 70}ms"/>`).join("")}${[0, 1].map((i) => `<use href="#pu" x="${204 + i * 22}" y="64" width="28" height="26" class="pop" style="fill:#BEF264;stroke:#BEF264;animation-delay:${700 + i * 90}ms"/>`).join("")}</svg>` },
   { t: "Three misses, the other team swings", svg: `<svg viewBox="0 0 300 96" aria-hidden="true">${[0, 1, 2].map((i) => `<path d="M${30 + i * 66} 10h14l22 62h-58z" fill="#FFF1C9" class="dk" style="animation-delay:${300 + i * 450}ms"/>`).join("")}<path d="M252 30L274 52L252 74L230 52z" fill="#FB923C" class="pop" style="animation-delay:1700ms"/></svg>` },
 ];
@@ -740,7 +740,7 @@ const SCREENS = [
   },
   {
     id: "intro", name: "Round intro",
-    about: "The question lands word by word, then \"We asked 100 people\", then the hidden answers' spotlights flick on one by one. No answer, number or count of letters shows.",
+    about: "The question lands word by word, then \"We asked a crowd\", then the hidden answers' spotlights flick on one by one. No answer, number or count of letters shows.",
     setup: () => round(PRE.intro()),
     moments: [{ label: "Play", run: async (c) => {
       c.asked.style.visibility = "hidden";
@@ -782,7 +782,7 @@ const SCREENS = [
   },
   {
     id: "hit", name: "Hit",
-    about: "The answer card bursts up in its spotlight; that share of the crowd runs into the light in the team's colour; its points fly into the pot; the guess lands lit on the team's rail. Finding every answer: all spotlights flare and the pot pays at once.",
+    about: "The answer card bursts up in its spotlight; people run into the light in the team's colour; its points fly into the pot; the guess lands lit on the team's rail. Finding every answer: all spotlights flare and the pot pays at once.",
     setup: () => round(PRE.hit()),
     moments: [
       { label: "Hit", run: (c) => hit(c, "regulars", "Marco", 0) },
@@ -830,7 +830,7 @@ const SCREENS = [
   },
   {
     id: "reveal", name: "Round reveal",
-    about: "The answers nobody found rise, least to most popular, with their share of the crowd in cream. Then the pot pours into the winning team's score and the numbers roll.",
+    about: "The answers nobody found rise, least to most popular, with their points in cream. Then the pot pours into the winning team's score and the numbers roll.",
     setup: () => round(PRE.reveal()),
     moments: [{ label: "Play", run: async (c) => {
       await sleep(500);

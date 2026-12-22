@@ -269,7 +269,7 @@ Goal: one plain line for every moment, so a newcomer knows what's happening. Doc
    answering, a teammate, the other team, the TV. Today's words come from `lib/crowdSourced/words.ts` (`boardWords`,
    `turnSaid`, `swingSaid`, …) and the TV's `lib/venueScreenCrowdSourcedRound.ts` (`swingBanner`, `bannerFor`).
 2. Write today's line beside the proposed one. Rules: fewest words (CLAUDE.md product copy); say who acts and what's at
-   stake; "round", never "board"; "in 100", never "people" for a share (D12). The Steal moment must say it's the chance to
+   stake; "round", never "board"; "points" only (D12). The Steal moment must say it's the chance to
    take the round's points: every Steal line says "points" and which team gets them (D135); a bare number ("all 48") or
    a vague verb ("swipes") is not enough.
 3. Same for tutorial card 5 (`lib/crowdSourced/howToPlay.ts`, e.g. "Then the other team can steal" / "One right answer
@@ -491,7 +491,7 @@ changes with the number right after [Name]** (no "get/gets", "keep/keeps", "play
 | The Steal | Team stealing | One answer steals all 48 points for your team! | Fixed (D135) |
 | The Steal | Team being stolen from | Jess has one answer for all 48 · A miss and your team keeps it. | The other team can steal your 48 points · A miss and your team keeps them. |
 | The Steal | TV | Steal · One answer for all 48 | [Name]: one answer steals all 48 points |
-| Stolen | Team stealing | 24 in 100 agree · “Keys” takes the pot for the Walk-Ins | Stolen! · Your team gets 70 points |
+| Stolen | Team stealing | 24 points · “Keys” takes the pot for the Walk-Ins | Stolen! · Your team gets 70 points |
 | Stolen | Team stolen from | same as above | Stolen! · The other team gets your 70 points |
 | Stolen | TV | Walk-Ins take 70 | Stolen! 70 points to [Name] |
 | Not stolen | Team answering | Miss · “Keys” · Regulars keep the pot | Safe! · Your team keeps 48 points |
@@ -506,7 +506,7 @@ changes with the number right after [Name]** (no "get/gets", "keep/keeps", "play
 | First-time hint | Player | One right answer takes the whole pot. | One right answer steals all the points. |
 | TV how-to | TV | Three misses, the other team steals | Three misses, the other team can steal the points |
 
-**No change:** "Checking…", "Already said · Try another.", a hit ("24 in 100 agree · “Keys” joins the stage"),
+**No change:** "Checking…", "Already said · Try another.", a hit ("24 points · “Keys” joins the stage"),
 halftime, Closing Time, and the "Pot" count under the stage. The venue game card copies the tutorial cards. No store or
 Share to social text names the Steal. The finish ("Regulars win") follows the team-name rule in Phase 7b.
 

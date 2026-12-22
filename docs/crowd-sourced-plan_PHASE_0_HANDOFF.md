@@ -48,7 +48,6 @@ Mine, made to carry those out: five rounds and timings (§5), game-night design 
   use absolute Playwright paths.
 
 ### 5. Findings and traps
-- **Shares, not people:** the stage shows shares of 100 while the true number asked may be 63. Copy says "29 in 100".
   The first mockups said "29 people", which was false.
 - **Resize bug:** the mockup's `Crowd` canvas smeared when its height changed. Phase 8's engine must resize on height too.
 - **Name** (USPTO search site, first 100 hits per query, 2026-11-29; App Store, Google Play, Steam): `CROWDSOURCED`

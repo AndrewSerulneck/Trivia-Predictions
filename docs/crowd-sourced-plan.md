@@ -146,8 +146,8 @@ with no host and no schedule.
 
 - **It's original.** The general idea (two teams guess popular answers) is open to anyone. The name, look, wording,
   sounds, art and survey data here are ours. §4 lists what we never copy.
-- **The look:** the board is a **crowd of 100 little people**. A right answer makes that answer's share of the crowd
-  run onto the stage. No other game of this kind looks like it, and it explains the scoring without words.
+- **The look:** the board is a **crowd of 100 little people**. A right answer brings people
+  running onto the stage. No other game of this kind looks like it.
 - **Length:** about 15 minutes: five rounds, then three Closing Time questions.
 - **Survey data:** a fun public page at `hightopchallenge.com/ask` collects it (§13): you send it to 10 people, they pass
   it on, and it goes up on Reddit and elsewhere. You can still type in answers you collect yourself. The 972 questions
@@ -189,7 +189,7 @@ with real people (Phase 12).
 | D22 | Andrew rejected the first questions. New list `cs-101`–`cs-200` follows the rules in §6 "What makes a good question". `cs-001`–`cs-100` are retired and never reused | Andrew, 2026-11-30; rules are planning's |
 | D23 | Andrew rejected the first tutorial cards (not useful or understandable). Replaced by six cards that each **show** one rule with a worked example; the first is tappable (Phase 9). Players see "round", never "board" | Andrew, 2026-11-30; design is planning's |
 | D24 | Andrew asked to start with old Family Feud survey questions. Not done: the show's questions and answers are its content (§4, §6, D10, D13). Instead: 40 original candidates, plainer and quicker, in `docs/crowd-sourced-question-candidates.md`. Andrew picks; kept ones become `cs-201` and up | Andrew asked 2026-11-30; answer is planning's |
-| D25 | Details §5 left open, settled in Phase 3: suggestions live outside the game state; when the player who is up leaves, a teammate takes over on the same clock with the same retries; an answer already on the stage can be retried in the Swing too; judging time is never charged to the player; the "AI unavailable" retry covers turns and the Swing only (a retry in Tip-Off or Closing Time would show others' answers); an answer somebody gave is worth at least 1 point and a board never totals more than 100; popularity compares people, not rounded points; the first-board coin is seeded; a ninth question is drawn only as the tiebreaker | Phase 3 |
+| D25 | Details §5 left open, settled in Phase 3: suggestions live outside the game state; when the player who is up leaves, a teammate takes over on the same clock with the same retries; an answer already on the stage can be retried in the Swing too; judging time is never charged to the player; the "AI unavailable" retry covers turns and the Swing only (a retry in Tip-Off or Closing Time would show others' answers); the first-board coin is seeded; a ninth question is drawn only as the tiebreaker | Phase 3 |
 | D26 | Questions and their style stay as they are for now; worked on later. Nothing was added from the 40 candidates or dropped | Andrew, 2026-11-30 |
 | D27 | Scoring stays (×1 ×1 ×2 ×2 ×3, Closing Time ×2). Judge it in testing and adjust if the game isn't liked | Andrew, 2026-11-30 |
 | D28 | Pipeline details settled in Phase 2: running the build with `--write` is the review step; board answer ids are `a1`–`a7` by rank, so they give nothing away; the word list leaves off only unmistakable words and marks doubtful ones `CHECK THIS`; raw answers fill only empty rows | Phase 2 |
@@ -223,7 +223,7 @@ with real people (Phase 12).
 | D56 | "The same opponents": a game pays unless you were already paid that day for playing **everyone** on the other side. One new face there is enough, **if they answered at least once** (CR1.2): a game is unpaid when someone opposite was already met and nobody new there answered. Only games that paid you count, also toward the three a day | Phase 10; Andrew can change it |
 | D57 | A player is an account: the limit and the opponents follow it across bars, and the day is the date at the bar where they sat when the game **ended**, so a late payment changes nothing | Phase 10 |
 | D58 | Every seat of a finished game gets a ledger row, paid or not (`left`, `no_round`, `daily_limit`, `same_opponents`). Career stats and leaderboards read only that table. A player who left counts a game, not a win | Phase 10 |
-| D59 | What a player earned is private: not on the channel, read once by each phone at the end (three tries at most). "Best answer" is the most popular answer anyone found, by its share of the crowd, first finder wins | Phase 10 |
+| D59 | What a player earned is private: not on the channel, read once by each phone at the end (three tries at most). "Best answer" is the most popular answer anyone found, first finder wins | Phase 10 |
 | D60 | Added, not in the plan: the Today/Week/Month/Year leaderboards count these points. They add up each game's own table, so the points would have been missing there. Nothing is read while the game is off | Phase 10 |
 | D61 | Activity: one "You won Crowd Sourced. +20 pts." notification per paid player, marked as already pushed (no phone alert: they're looking at the screen). Nothing for an unpaid game | Phase 10 |
 | D62 | Share: winners only, and only when a round was played. The picture shows the team's score, in the game's wine colours, without a themed frame | Phase 10 |
@@ -398,7 +398,7 @@ music or logo shape. No comparison to the show in marketing.
 |---|---|---|
 | The survey | The crowd | 100 small people on a dark stage |
 | Starting duel | **Tip-Off** | Both openers answer in secret; both answers are revealed together |
-| Revealed answer | It **joins the stage** | That share of the crowd runs into a spotlight and forms a group |
+| Revealed answer | It **joins the stage** | People run into a spotlight and form a group |
 | Wrong answer | A **miss** | The crowd shrugs and one of three spotlights goes dark |
 | Last chance for the other team | The **Steal** (D128) | The whole stage tilts toward the other team |
 | Final round | **Closing Time** | Both teams play at once, 60 seconds per question |
@@ -431,7 +431,7 @@ full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round
    holding the board keeps it.
 5. **Reveal (20 s).** Remaining answers appear, least to most popular.
 
-Board values: ×1, ×1, ×2, ×2, ×3. **Halftime** is 20 s, after board 3. An answer's points = its share of the crowd, rounded (N people → 100 points).
+Board values: ×1, ×1, ×2, ×2, ×3. **Halftime** is 20 s, after board 3. More popular answers score more.
 
 **Closing Time.** Three new questions, 60 s each, both teams at once. Each reveal stays up 15 s. Each player sends one secret answer. A team scores
 its **single best** answer per question, ×2. No turns, misses or pot, so a trailing team can come back. A player sees
@@ -546,7 +546,7 @@ minors, consent, assault, or drunk driving; slurs or punching down at a group; s
 religion; real people. Two starter questions ask about men's and women's dating pictures; keep answers affectionate.
 A question passes if a bar owner could read it aloud to a table with their staff listening. **Collected answers are
 reviewed against the same line before a board is published.** An answer that crosses it is left off the board, and its
-people stay in `total_people`, so no percentage is inflated.
+people stay in `total_people`.
 
 ## 7. Architecture
 
@@ -1385,7 +1385,7 @@ strangers, presence, display and cost.
   write survey answers (D9); the practice question is never a real one (D52).
 - **AI judge:** OpenAI only, through the daily cap in the database. A prompt or model change reruns the gate (5.1).
 - **Analytics names:** `GameAnalyticsType` must stay inside the `game_sessions` check: migration first, then the code.
-- **Wording:** "round", never "board"; "in 100", never "people" for a share (D12).
+- **Wording:** "round", never "board"; an answer shows its "points" (D12).
 - **Survey page (§13):** only real people's answers (D9). Nobody sees another person's answer; after answering, a person
   sees no count of any kind (D116). Only the open tranche is asked (D100); order is random for each person, tilted toward questions with fewer
   answers (D97). No account, name, email or raw IP is kept. `CROWD_SURVEY_ENABLED` is read

@@ -1,5 +1,5 @@
 // The crowd of 100 on the TV's stage (docs/crowd-sourced-tv-display-plan.md Phase 4). Pure and a function of time: one
-// spotlight an answer, and a found answer's share of the crowd runs into its light. A frame only says where everyone is;
+// spotlight an answer, and a found answer's group runs into its light. A frame only says where everyone is;
 // drawing is `drawTvCrowd`. Sizes are design pixels of the stage.
 
 import { seededRandom } from "@/lib/crowdSourced/random";

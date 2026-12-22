@@ -19,7 +19,7 @@ import type { PromoTheme, ReelMotionFrame, ThemeStage } from "@/lib/promo/promoT
 
 // Crowd Sourced: the dark wine stage, two spotlights, and the crowd along its edge, some of whom have joined the stage
 // (docs/crowd-sourced-plan.md D20, the Venue Home button's look). All of it is ours: §4 says what is never drawn.
-// Reel: that share of the crowd runs on from both sides, jumps when the prize is shown, and takes its place.
+// Reel: the crowd runs on from both sides, jumps when the prize is shown, and takes its place.
 
 const WINE = "#22081A";
 const LIME = "#BEF264";
