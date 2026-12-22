@@ -7,7 +7,7 @@ rewritten by `npm run crowd-sourced:survey-pull`. **Edit questions in `/admin` â
 The survey page asks the questions in tranches (plan D100): tranche 1 first, enough for the game to go live, then the
 next. Inside a tranche each person gets a random order. To move a question, change its tranche in the admin.
 
-## Tranche 1: 40 questions (30 standard, 10 spicy)
+## Tranche 1: 55 questions (42 standard, 13 spicy)
 
 **Bar life**
 
@@ -19,7 +19,9 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-106: After a long night of drinking, what snack or food do you crave most?
 - cs-108: What's the worst pizza topping?
 - cs-142: What tastes even better cold the next morning?
+- cs-308: What's your go-to soda?
 - cs-732: What is your favorite dip for chips?
+- cs-851: Name something people put on their French fries.
 
 **Work**
 
@@ -32,16 +34,21 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-116: You're halfway to the airport. What did you forget?
 - cs-117: Name the item you are most likely to swipe from your hotel room.
 - cs-157: What does the person next to you on the plane do that makes you want to scream?
+- cs-160: What gives a tourist away immediately?
+- cs-389: Name something people lose that can ruin a vacation.
 
 **Modern life**
 
 - cs-118: What's your first excuse for not texting someone back?
 - cs-163: What subscription are you paying for and never using?
+- cs-273: Name something people do for luck.
+- cs-366: Name something people try to avoid doing in an elevator.
 - cs-448: You walk into a public restroom. Why do you walk right back out?
 
 **First dates**
 
 - cs-121: What's the first lie out of everybody's mouth on a first date? *(spicy)*
+- cs-122: Your date is gorgeous. What could they do to ruin it in ten seconds? *(spicy)*
 - cs-168: What's a fake emergency that you can use to get out of a bad date? *(spicy)*
 - cs-169: What's the worst thing to notice right before a first kiss? *(spicy)*
 
@@ -50,17 +57,33 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-125: What kills a romantic vibe faster than anything? *(spicy)*
 - cs-126: Things are heating up. What's the worst song to come on shuffle? *(spicy)*
 
+**Hookups**
+
+- cs-128: You're sneaking out before a one night stand wakes up. What can't you find? *(spicy)*
+
 **Couples**
 
 - cs-132: What dumb thing turns into a two-hour fight with your significant other? *(spicy)*
 - cs-133: What chore, done without asking, counts as foreplay? *(spicy)*
 - cs-315: How do you win over the in-laws?
 
+**Bad decisions**
+
+- cs-134: Who's the worst person to send a sexy text by mistake? *(spicy)*
+- cs-196: What do you shop for online after too many drinks? *(spicy)*
+- cs-1076: What's the worst part about bachelorette parties?
+
 **Home**
 
+- cs-147: Which chore starts the most fights between roommates?
 - cs-150: What item does everyone have in their junk drawer?
+- cs-267: Name something you have to go back for if you leave home without it.
 - cs-450: Name something that always gets tangled.
 - cs-1073: What's something you borrow from your neighbor that you're least likely to return?
+
+**Sports**
+
+- cs-152: Name a sport that looks easy until you're out there doing it.
 
 **Dating apps**
 
@@ -69,11 +92,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Exes**
 
 - cs-186: You find out your ex got engaged. What do you do that night? *(spicy)*
-
-**Bad decisions**
-
-- cs-196: What do you shop for online after too many drinks? *(spicy)*
-- cs-1076: What's the worst part about bachelorette parties?
 
 **Outdoors**
 
@@ -89,7 +107,12 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Animals**
 
 - cs-296: What do cats love most in this world?
+- cs-414: What animal do you expect to see on safari?
 - cs-863: Name something a dog hates having done to it.
+
+**School days**
+
+- cs-339: What subject did everybody struggle with in high school?
 
 **Holidays**
 
@@ -99,11 +122,15 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-578: Name something people do before bed that makes it hard to sleep.
 
+**Shopping**
+
+- cs-635: Name something women wear that is uncomfortable.
+
 **Money**
 
 - cs-1075: What's a reason that you would quit your job?
 
-## Tranche 2: 80 questions (75 standard, 5 spicy)
+## Tranche 2: 65 questions (63 standard, 2 spicy)
 
 **Bar life**
 
@@ -112,7 +139,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Sports**
 
 - cs-115: What sport would be the most fun to watch if everyone had to play drunk?
-- cs-152: Name a sport that looks easy until you're out there doing it.
 
 **Modern life**
 
@@ -121,10 +147,8 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-241: What do people brag about most often?
 - cs-250: What's the worst place or occasion to crack a joke?
 - cs-269: What's an appointment people skip whenever they can?
-- cs-273: Name something people do for luck.
 - cs-302: Name something people check as soon as they wake up.
 - cs-331: What question do you hate being asked?
-- cs-366: Name something people try to avoid doing in an elevator.
 - cs-373: What scares people most about traveling?
 - cs-383: When does your face turn red?
 - cs-398: Why would you stay up all night?
@@ -133,36 +157,21 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-611: Name something you don't want to do in a hurry.
 - cs-640: Name something you're afraid to do by yourself.
 
-**First dates**
-
-- cs-122: Your date is gorgeous. What could they do to ruin it in ten seconds? *(spicy)*
-
-**Hookups**
-
-- cs-128: You're sneaking out before a one night stand wakes up. What can't you find? *(spicy)*
-- cs-182: What do you see in your date's apartment that makes you want to leave immediately? *(spicy)*
-
 **Exes**
 
 - cs-131: What are you still using that belongs to your ex? *(spicy)*
-
-**Bad decisions**
-
-- cs-134: Who's the worst person to send a sexy text by mistake? *(spicy)*
 
 **Food**
 
 - cs-139: Which food would you slap a hand away for?
 - cs-140: What food should nobody order on a first date?
 - cs-253: What comes in a can?
-- cs-308: What's your go-to soda?
 - cs-374: What do you order for breakfast at a diner?
 - cs-453: What food takes both hands to eat?
 - cs-506: What do you eat at the movies?
 - cs-576: What snack shows up at every party?
 - cs-709: What cookie is the best to dunk in a glass of milk?
 - cs-826: Name a salty food that's hard to stop eating once you start.
-- cs-851: Name something people put on their French fries.
 
 **Work**
 
@@ -174,13 +183,11 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 **Home**
 
-- cs-147: Which chore starts the most fights between roommates?
 - cs-148: The power goes out. What do you worry about first?
 - cs-149: What does your dad refuse to pay somebody else to do?
 - cs-151: What does your mom always send you home with?
 - cs-233: What takes forever to dry after it gets wet?
 - cs-258: Name the one thing you just don't want to do first thing in the morning.
-- cs-267: Name something you have to go back for if you leave home without it.
 - cs-428: What do you do right before bed?
 - cs-487: Name something that never works just when you need it the most.
 - cs-500: What's the first thing you do when you get home from work?
@@ -191,11 +198,13 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 
 - cs-158: What are you most likely to argue about on a road trip?
 - cs-159: Which relative do you not want in the car on a road trip?
-- cs-160: What gives a tourist away immediately?
 - cs-161: What souvenir do people buy and never look at again?
-- cs-389: Name something people lose that can ruin a vacation.
 - cs-440: What do airline passengers do when they're stuck on a runway for hours?
 - cs-442: What do people do in their cars while driving that you think is crazy?
+
+**Hookups**
+
+- cs-182: What do you see in your date's apartment that makes you want to leave immediately? *(spicy)*
 
 **Family**
 
@@ -209,10 +218,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 - cs-268: Name something people do more of at Christmas time.
 - cs-652: Name something you hate about winter.
 
-**School days**
-
-- cs-339: What subject did everybody struggle with in high school?
-
 **Health**
 
 - cs-350: Name something you'd find in a hospital waiting room.
@@ -225,7 +230,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Animals**
 
 - cs-380: What animal has a bushy tail?
-- cs-414: What animal do you expect to see on safari?
 - cs-998: What animal do you expect to see at the zoo?
 
 **Money**
@@ -235,10 +239,6 @@ next. Inside a tranche each person gets a random order. To move a question, chan
 **Couples**
 
 - cs-471: Name something you should never wear as a guest at someone's wedding.
-
-**Shopping**
-
-- cs-635: Name something women wear that is uncomfortable.
 
 **Pop culture**
 

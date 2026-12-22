@@ -1,5 +1,24 @@
 # Crowd Sourced: S6 handoff (two-week survey check, 2026-12-21)
 
+## Update, later on 2026-12-21 (replaces "Waiting on you" 1 to 3 below)
+
+**For Andrew:** your 15 questions are in the first set, live. The five weak ones stay on. No paid test. Your ChatGPT folder isn't
+in the game: it doesn't look like answers from real people. **Waiting on you:** where that folder came from, and the date you first shared the link.
+
+**For the next agent**
+- **Production data changed:** tranche 2 to 1 for cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851
+  (`editSurveyQuestion`, by "claude (Andrew asked)"). Undo: set those ids back to tranche 2. Tranche 1 is 55 live questions, tranche 2 is 65.
+- **Rounds:** rebuilt from the 1,365 real answers and imported. Only cs-109, 117, 150, 315 and 732 changed. Undo copy:
+  `data/crowd-sourced/raw/boards-before-2026-12-21b.json` (this Mac only).
+- **Holds:** the 15 are `"hold": true` in `groupings.json`; without it, five would have gone live with 5 or 6 people. Lift each
+  when it passes D147. Undo copy: `raw/groupings-before-move15.json`.
+- **Pace:** tranche 1 has 896 of 5,500 answers; at 86 a day it fills about mid-February 2027, not January 27. Rounds become playable well before that.
+- **The folder `~/Downloads/question-responses`** (D150). Source recorded by macOS: chatgpt.com. 741 files, one per live question, exactly 100
+  answers each; no blanks, no "don't know", every answer capitalised; 735 of 741 have 9 or 10 different answers; the counts
+  repeat the same shape (about 46, 19, 11, 7, 5). Real answers: 9% start in lower case, and only 377 of 1,208 match anything in it.
+  Never add it to the sheet, the survey tables or `groupings.json` without Andrew's decision.
+- **Next:** Phase 12's rehearsal on the 33 rounds (Sonnet 5.5 / medium). Launch still needs 40.
+
 ## For Andrew
 The survey works and people like it, but free sharing alone is too slow. Tranche 1 (the first 40 questions) is 20% full
 and would fill around **January 27**; the target was 4 weeks. Nothing was changed, bought or posted in this check.
