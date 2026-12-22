@@ -103,13 +103,18 @@ describe("Venue Home", () => {
     expect(panel(false).container.textContent).not.toContain("LIVE");
   });
 
-  it("looks once per visit: a peek, never a poll, and nothing while off", () => {
+  // The one other look is the survey pop up's, after a pop-up ad (player-survey-invite-plan CR1.1, F3).
+  it("looks once per visit, and once more only for the survey after an ad: a peek, never a poll, nothing while off", () => {
     const hub = read("components/venue/VenueHubClient.tsx");
     expect(hub.match(/\/api\/snatchphrase\/[^`"]*/g)).toEqual(["/api/snatchphrase/state?venueId=${encodeURIComponent(venue.id)}&peek=1"]);
     const effect = /useEffect\(\(\) => \{[^}]*isSnatchphraseEnabled\(\)[\s\S]*?\}, \[[^\]]*\]\);/.exec(hub)?.[0] ?? "";
     expect(effect).toContain("loadSnatchphraseStatus(");
     expect(effect).not.toContain("setInterval");
-    expect(hub.match(/loadSnatchphraseStatus\(/g)).toHaveLength(1);
+    expect(hub.match(/loadSnatchphraseStatus\(/g)).toHaveLength(2);
+    expect(hub).toContain("!isSnatchphraseEnabled() || loadSnatchphraseStatus(");
+    // Its definition and the pop up's prop: nothing else runs it.
+    expect(hub.match(/recheckSnatchphrase/g)).toHaveLength(2);
+    expect(hub).toContain("recheckRounds={recheckSnatchphrase}");
   });
 });
 

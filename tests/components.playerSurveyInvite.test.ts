@@ -99,8 +99,8 @@ describe("the survey pop up", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('a failed start offers "Try again" and "Not now"', async () => {
-    start = { status: 429, body: {} };
+  it.each([429, 503])('a failed start (%s) offers "Try again" and "Not now"', async (status) => {
+    start = { status, body: {} };
     open();
     await tap(/Yes/);
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();

@@ -111,6 +111,12 @@ const isLiveTriviaQuiet = ({ live, label, nextStartAtMs, failureReason }: Invite
 
 const HOLDING_PARAMS = [PARTNER_MESSAGE_PARAM, VENUE_PANEL_PARAM, CROWD_SOURCED_RETURN_PARAM];
 
+/** The player is here for something else: a partner's message, a push's screen or a game. */
+export const holdsInvite = (search: string): boolean => {
+  const params = new URLSearchParams(search);
+  return HOLDING_PARAMS.some((name) => params.has(name));
+};
+
 /**
  * "When it shows" 1 to 5. Ask when Venue Home settles, and again at the moment of opening: a game may have started behind
  * the ad. The ad (6) is `waitForVenueHomeAd`; other dialogs and menus are the caller's to check.
@@ -119,17 +125,16 @@ export const mayInvite = (input: InviteInput): boolean => {
   if (input.invite === "off" || (input.invite === "web" && input.isApp)) return false;
   if (!input.ready || input.isAway || !input.due) return false;
   if (input.roundInPlay || !isLiveTriviaQuiet(input.liveTrivia, input.nowMs)) return false;
-  if (input.pushWelcomeHolds) return false;
-  const params = new URLSearchParams(input.landingSearch);
-  return !HOLDING_PARAMS.some((name) => params.has(name));
+  return !input.pushWelcomeHolds && !holdsInvite(input.landingSearch);
 };
 
 /**
  * Calls `onReady` once, when the way is clear on this landing: at once after an ad has slid away, else `settleMs` from now.
+ * `sawAd` says which: an ad can stay up long enough for things behind it to change.
  * Never, if it is still not known after `adWaitMs` whether an ad is coming. No limit while an ad is up. Start it when Venue
  * Home has settled; the returned function stops it.
  */
-export const waitForVenueHomeAd = (path: string, onReady: () => void): (() => void) => {
+export const waitForVenueHomeAd = (path: string, onReady: (sawAd: boolean) => void): (() => void) => {
   let sawAd = false;
   let settled = false;
   let stopped = false;
@@ -147,7 +152,7 @@ export const waitForVenueHomeAd = (path: string, onReady: () => void): (() => vo
     if (phase === "open") sawAd = true;
     if (phase !== "clear" || !(sawAd || settled)) return;
     stop();
-    onReady();
+    onReady(sawAd);
   };
 
   const unsubscribe = subscribeVenueHomeAd(look);

@@ -194,6 +194,19 @@ describe("waiting for the ad", () => {
     expect(SURVEY_INVITE.adWaitMs).toBe(8_000);
   });
 
+  it("says whether an ad was up first", () => {
+    settleVenueHomeAd(HOME);
+    const plain = start();
+    vi.advanceTimersByTime(600);
+    expect(plain.ready.mock.calls).toEqual([[false]]);
+
+    setPopupVisible(true);
+    const behind = vi.fn();
+    waitForVenueHomeAd(HOME, behind);
+    setPopupVisible(false);
+    expect(behind.mock.calls).toEqual([[true]]);
+  });
+
   it("stops when the player leaves", () => {
     const { ready, stop } = start();
     stop();

@@ -1,8 +1,8 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): Phases 1, 2 and CR1 done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
-`673bf236`), local, not pushed. CR1 found six things to fix before launch: **CR1.1, awaiting Andrew's OK**. Then Phase 3. Read
-[player-survey-invite-plan_PHASE_CR1_HANDOFF.md](player-survey-invite-plan_PHASE_CR1_HANDOFF.md) first.
+**Status (2026-12-22): Phases 1, 2, CR1 and CR1.1 done; players see nothing yet.** Branch `feat/player-survey-invite` (from
+`main` at `673bf236`), local, not pushed. Next: Phase 3, ship to the website. Read
+[player-survey-invite-plan_PHASE_CR1.1_HANDOFF.md](player-survey-invite-plan_PHASE_CR1.1_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -64,7 +64,7 @@ no count of other people's answers (D116).
 | 1 (done 2026-12-22) | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
 | 2 (done 2026-12-22) | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
 | CR1 (done 2026-12-22) | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
-| CR1.1 | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | **Awaiting Andrew's OK** |
+| CR1.1 (done 2026-12-22) | Fix F1 to F6: never asks a player who is away, opens over a game, message, ad or prize, or vanishes on a brief failure. First tests for the gate | Sonnet 5.6 / high | Fully specified below; high because it touches the location check every game uses and is all timing | Done on Sonnet 5.6, as named |
 | 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
 | 4 | Store ratings, then switch to `all` and check on real phones | Sonnet 5.6 / medium | Mostly console forms; medium because the app may fail the bot check silently | 3; Andrew in both store consoles |
 | 5 | Two-week check: yes rate, answers, whether two pop ups cost any games; one recommendation | Sonnet 5.6 / low | Reads numbers | 14 days after 3 |
@@ -186,7 +186,8 @@ landings; scroll locks released by both pop ups; no player, account or venue id 
 check's browser half loads on every page (`instrumentation-client.ts`), so Venue Home isn't refused for lacking it.
 
 ### CR1.1: fixes F1 to F6
-**Awaiting Andrew's OK.** Write the tests first: the gate has none. New file `tests/components.playerSurveyInviteGate.test.ts` (jsdom,
+**Done 2026-12-22**, on Andrew's OK. As built: F6's gate test passed before the fix (the gate already refused when busy), so a
+check of what Venue Home passes in is what failed first; the Snatchphrase contract now pins two look sites, not one. Write the tests first: the gate has none. New file `tests/components.playerSurveyInviteGate.test.ts` (jsdom,
 `createElement`, fake timers), rendering `PlayerSurveyInviteGate` with `next/navigation`, `@/lib/nativePush` and
 `@/components/ask/PlayerSurveyInvite` mocked, and the real `lib/venueHomeAdGate.ts` and `popupBlocking.ts`. First prove it opens when
 everything is clear; each test below must then fail before its fix.

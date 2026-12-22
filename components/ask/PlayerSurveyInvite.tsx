@@ -39,7 +39,7 @@ export const PlayerSurveyInvite = ({ source, onClose }: { source: "player-web" |
     },
     [onClose],
   );
-  const survey = useSurvey({ run: RULES.inviteRun, source, onFinished });
+  const survey = useSurvey({ run: RULES.inviteRun, source, retryStart: true, onFinished });
   const { state } = survey;
   const asking = !thanks && state.screen === "question";
   const invited = !thanks && state.screen === "welcome";

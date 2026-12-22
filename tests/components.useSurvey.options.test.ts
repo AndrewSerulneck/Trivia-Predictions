@@ -84,6 +84,25 @@ describe("the pop up's run", () => {
   });
 });
 
+describe("a server that fails for a moment", () => {
+  it.each([500, 503])("in the pop up, a %s is a failed start, not the survey switched off", async (status) => {
+    const onFinished = vi.fn();
+    const survey = await open({ retryStart: true, onFinished }, { status, body: {} });
+    expect([survey.current.state.screen, survey.current.state.failed]).toEqual(["welcome", "start"]);
+    expect(onFinished).not.toHaveBeenCalled();
+  });
+
+  it("in the pop up, a 404 is still off", async () => {
+    const survey = await open({ retryStart: true }, { status: 404, body: {} });
+    expect(survey.current.state.screen).toBe("off");
+  });
+
+  it("on /ask it shows off, as before", async () => {
+    const survey = await open(undefined, { status: 503, body: {} });
+    expect(survey.current.state.screen).toBe("off");
+  });
+});
+
 describe("with no options", () => {
   it("the page's link still says who sent them, and the run goes past 10", async () => {
     const survey = await open(undefined);

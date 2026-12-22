@@ -61,6 +61,8 @@ export interface SurveyOptions {
   run?: number;
   /** The tag for where this person came from. Without it, the page's link says (`s`, and whose share link it was, `r`). */
   source?: string;
+  /** A start the server fails (5xx) offers another try. Without it the page says the survey is off. */
+  retryStart?: boolean;
   /**
    * `answered`: the person's answers ever, as far as the server has said. "done" with 0 is not somebody who has answered
    * everything: it is what a suspected bot is told.
@@ -71,7 +73,7 @@ export interface SurveyOptions {
 const isFinished = (screen: Screen): screen is FinishedScreen => screen === "end" || screen === "done" || screen === "off";
 
 /** With no options it is the /ask page. */
-export const useSurvey = ({ run = RULES.run, source, onFinished }: SurveyOptions = {}) => {
+export const useSurvey = ({ run = RULES.run, source, retryStart = false, onFinished }: SurveyOptions = {}) => {
   const [state, setState] = useState<SurveyState>(INITIAL);
   // What the next tap acts on, always current: a reply can arrive between a render and a tap.
   const now = useRef<SurveyState>(INITIAL);
@@ -129,7 +131,7 @@ export const useSurvey = ({ run = RULES.run, source, onFinished }: SurveyOptions
     if (reply.status === 200 && reply.body.ok) {
       person.current.code = reply.body.code ?? "";
       open(reply);
-    } else if (reply.status === 404 || reply.status >= 500) {
+    } else if (reply.status === 404 || (reply.status >= 500 && !retryStart)) {
       patch({ screen: "off", moment: moment("none", 0, 0), burst: null });
     } else {
       patch({ failed: now.current.screen === "welcome" ? "start" : now.current.screen === "end" ? "more" : "answer" });

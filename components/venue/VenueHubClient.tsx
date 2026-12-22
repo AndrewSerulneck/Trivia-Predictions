@@ -1109,22 +1109,31 @@ function VenueHubClientInner({
     }
   }, [venue.id]);
 
-  // Snatchphrase's LIVE badge: one look per visit, never a poll. `peek=1` never starts a match.
-  const loadSnatchphraseStatus = useCallback(async (signal: AbortSignal) => {
+  // Snatchphrase's LIVE badge: one look per visit, never a poll. `peek=1` never starts a match. True: it answered and no
+  // round is on.
+  const loadSnatchphraseStatus = useCallback(async (signal: AbortSignal): Promise<boolean> => {
     try {
       const payload = await fetchJsonWithTimeout<{ ok: boolean; state?: { phase?: string } }>(
         `/api/snatchphrase/state?venueId=${encodeURIComponent(venue.id)}&peek=1`,
         3600,
         signal
       );
-      if (signal.aborted) return;
+      if (signal.aborted) return false;
       setSnatchphraseKnown(payload?.ok === true);
       const phase = payload?.state?.phase;
-      setSnatchphraseLive(Boolean(phase) && phase !== "idle");
+      const live = Boolean(phase) && phase !== "idle";
+      setSnatchphraseLive(live);
+      return payload?.ok === true && !live;
     } catch {
       // Non-fatal: the button shows without the badge.
+      return false;
     }
   }, [venue.id]);
+  // The survey pop up's second look, only after an ad has been up.
+  const recheckSnatchphrase = useCallback(
+    async () => !isSnatchphraseEnabled() || loadSnatchphraseStatus(new AbortController().signal),
+    [loadSnatchphraseStatus]
+  );
 
   const runWarmup = useCallback(async () => {
     if (warmupPromiseRef.current) return warmupPromiseRef.current;
@@ -1748,14 +1757,22 @@ function VenueHubClientInner({
           <PlayerSurveyInviteGate
             invite={surveyInvite}
             ready={contentReady}
-            isAway={isAway}
+            isAway={isAway || venuePresence.lastFailure !== null}
             checkingAccess={venuePresence.isCheckingAccess}
+            presenceKnown={venuePresence.isPresenceKnown}
             liveTrivia={liveTriviaStatus}
             roundsKnown={
               categoryBlitzKnown === null || snatchphraseKnown === null ? null : categoryBlitzKnown && snatchphraseKnown
             }
             roundInPlay={categoryBlitzSessionActive || snatchphraseLive}
-            busy={isMenuOpen || selectedChallengeId !== null || categoryBlitzOnboardingOpen || pendingDestination !== null}
+            busy={
+              isMenuOpen ||
+              selectedChallengeId !== null ||
+              categoryBlitzOnboardingOpen ||
+              pendingDestination !== null ||
+              pendingChallengeRedeemId !== null
+            }
+            recheckRounds={recheckSnatchphrase}
           />
         </Suspense>
       )}
