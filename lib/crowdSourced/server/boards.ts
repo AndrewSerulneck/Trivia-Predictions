@@ -3,9 +3,11 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { boardChanges, type PublishedBoard } from "@/lib/crowdSourced/content/boards";
 import { checkContent } from "@/lib/crowdSourced/content/contentLine";
+import type { FoundWordings, RoundRule } from "@/lib/crowdSourced/content/refresh";
 import { isPlayableBoard } from "@/lib/crowdSourced/scoring";
+import { rpc } from "@/lib/crowdSourced/server/store";
 
-// boards.json → crowd_sourced_boards, for scripts/crowd-sourced-build-boards.cjs --import. Not used by the app.
+// Rounds → crowd_sourced_boards, for scripts/crowd-sourced-build-boards.cjs --import and the daily update (refresh.ts).
 
 /** Why a board can't be imported. The file is checked again because it can be edited by hand. */
 export const boardProblems = (boards: readonly PublishedBoard[]): string[] => [
@@ -28,17 +30,33 @@ const db = (): NonNullable<typeof supabaseAdmin> => {
   return supabaseAdmin;
 };
 
-export const importDiff = async (boards: readonly PublishedBoard[]): Promise<ReturnType<typeof boardChanges>> => {
+/** The rounds in the game now, switched-off questions' included. */
+export const readBoards = async (): Promise<PublishedBoard[]> => {
   const { data, error } = await db()
     .from("crowd_sourced_boards")
     .select("id, question, style, topic, people, answers, sources")
     .eq("active", true);
   if (error) throw new Error(`Couldn't read the boards: ${error.message}`);
-  return boardChanges((data as PublishedBoard[]).map(plain), boards.map(plain));
+  return (data as PublishedBoard[]).map(plain);
 };
+
+export const importDiff = async (boards: readonly PublishedBoard[]): Promise<ReturnType<typeof boardChanges>> =>
+  boardChanges(await readBoards(), boards.map(plain));
 
 export const importBoards = async (boards: readonly PublishedBoard[]): Promise<{ saved: number; switched_off: number }> => {
   const { data, error } = await db().rpc("crowd_sourced_import_boards", { p_boards: boards.map(plain) });
   if (error) throw new Error(`Nothing was imported: ${error.message}`);
   return data as { saved: number; switched_off: number };
 };
+
+// ── The daily update's rules (D152; 20261222*_crowd_sourced_round_rules.sql) ─────────────────────────────────────────
+
+export const readRoundRules = async (): Promise<Record<string, { rule: RoundRule; found: FoundWordings }>> =>
+  (await rpc<Record<string, { rule: RoundRule; found: FoundWordings }> | null>("crowd_sourced_rules_read", {})) ?? {};
+
+/** The whole approved set: a question left out is no longer updated. */
+export const saveRoundRules = (rules: Readonly<Record<string, RoundRule>>): Promise<number> =>
+  rpc<number>("crowd_sourced_rules_save", { p_rules: rules });
+
+export const saveFound = (found: Readonly<Record<string, FoundWordings>>): Promise<number> =>
+  rpc<number>("crowd_sourced_found_save", { p_found: found });

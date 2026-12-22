@@ -178,6 +178,30 @@ describe("the script with --survey", () => {
     run(dir, survey(dir), "--write", "--allow-removed");
     expect(published(dir).map((b) => b.id)).toEqual(["cs-901"]);
   }, 60_000);
+
+  it("lets a held round play once 3 answers were each given by 2 people, as the daily update does (D152)", () => {
+    const agreed = { flagged: 0, answers: [["Cheese", 60], ["Mayo", 30], ["Egg", 9], ["Salt", 1]] as [string, number][] };
+    const dir = folder({ "cs-901": grouped(100), "cs-902": agreed });
+    writeFileSync(path.join(dir, "groupings.json"), JSON.stringify({ "cs-902": { hold: true } }));
+    expect(run(dir, survey(dir), "--write")).toContain("no longer held (enough people agree): cs-902");
+    expect(published(dir).map((b) => b.id)).toEqual(["cs-901", "cs-902"]);
+  }, 60_000);
+
+  it("writes what the daily update may do: rounds in the game and held ones, not one with counts typed in the sheet (D152)", () => {
+    const dir = folder({ "cs-901": grouped(100), "cs-902": grouped(100), "cs-903": grouped(8) });
+    const groups = [{ label: "Oil", aliases: ["olive oil"], status: "approved" }, { label: "Egg", aliases: ["Salt"], status: "proposed" }];
+    writeFileSync(path.join(dir, "groupings.json"), JSON.stringify({ "cs-902": { hold: true, groups } }));
+    const rules = () => JSON.parse(readFileSync(path.join(dir, "refresh.json"), "utf8")) as unknown;
+    run(dir, survey(dir));
+    expect(existsSync(path.join(dir, "refresh.json"))).toBe(false);
+    run(dir, survey(dir), "--write");
+    expect(rules()).toEqual({
+      "cs-902": {
+        question: "Made-up question cs-902?", style: "standard", topic: "Food",
+        groups: [groups[0]], rejected: [], reviewed: ["cheese", "egg", "mayo", "oil", "salt"],
+      },
+    });
+  }, 60_000);
 });
 
 describe("keepRounds", () => {

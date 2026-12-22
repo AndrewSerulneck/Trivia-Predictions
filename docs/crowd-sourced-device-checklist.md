@@ -58,7 +58,7 @@ Gate to launch: 30 rehearsal games with none stuck and no answer sent in time bu
 Only the iOS and Google Play apps load the game. The TV apps don't show it, so Amazon needs nothing.
 - **Apple:** goes out with iOS 2.0.2 (a rating can't change without a new version). **Google Play:** new questionnaire, US result
   Teen; no new build. All answers: `docs/player-survey-invite-plan_PHASE_4_HANDOFF.md` §3.
-- **Before the public flag goes on, answer both again.** Players will then see what others type, which was answered **No** while the
+- **Launched 2026-12-22 before this was done (plan D153); it is now Phase 12.1.** Answer both again. Players will then see what others type, which was answered **No** while the
   game is rehearsal only. Google: "natively allow users to interact or exchange content" becomes Yes (then block, report and
   moderation questions). Apple: check `userGeneratedContent`.
 

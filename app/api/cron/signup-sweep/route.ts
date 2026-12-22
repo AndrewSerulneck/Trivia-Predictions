@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/cronAuth";
 import { cleanUpGames } from "@/lib/crowdSourced/server/cleanup";
+import { REFRESH_HOUR_UTC, refreshRounds } from "@/lib/crowdSourced/server/refresh";
 import { pruneSignupAttempts } from "@/lib/rateLimit";
 import {
   isOrphanAuthDeleteEnabled,
@@ -53,6 +54,9 @@ import {
  * docs/crowd-sourced-plan.md D68), which also pays finished games whose payment
  * failed (at most 20 more calls, normally none). It runs first and on its own, so neither can
  * stop the other. A dry run leaves it out: it has no report-only mode.
+ *
+ * Once a day it also adds new survey answers to Crowd Sourced's rounds (D152; about four database calls, plus the AI
+ * judge for wordings never seen before). That one runs last, because it can take a minute.
  */
 export async function POST(request: Request) {
   if (!isCronAuthorized(request)) {
@@ -60,6 +64,12 @@ export async function POST(request: Request) {
   }
 
   const forceDryRun = new URL(request.url).searchParams.get("dryRun") === "1";
+  const response = await sweep(forceDryRun);
+  if (!forceDryRun && new Date().getUTCHours() === REFRESH_HOUR_UTC) await refreshRounds();
+  return response;
+}
+
+const sweep = async (forceDryRun: boolean): Promise<NextResponse> => {
 
   const crowdSourced = forceDryRun ? null : await cleanUpGames();
   if (crowdSourced && Object.values(crowdSourced).some((n) => n > 0)) {
@@ -108,7 +118,7 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-}
+};
 
 export async function GET(request: Request) {
   return POST(request);

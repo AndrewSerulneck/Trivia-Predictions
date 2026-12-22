@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Partner Self-Serve Signup — Phase 6. /api/cron/signup-sweep.
@@ -159,6 +159,8 @@ vi.mock("@/lib/rateLimit", () => ({
 
 const cleanUpGames = vi.hoisted(() => vi.fn(async (): Promise<{ closed: number; erased: number; paid: number; unpaid: number } | null> => ({ closed: 0, erased: 0, paid: 0, unpaid: 0 })));
 vi.mock("@/lib/crowdSourced/server/cleanup", () => ({ cleanUpGames }));
+const refreshRounds = vi.hoisted(() => vi.fn(async (): Promise<void> => undefined));
+vi.mock("@/lib/crowdSourced/server/refresh", () => ({ REFRESH_HOUR_UTC: 10, refreshRounds }));
 
 import { GET, POST } from "@/app/api/cron/signup-sweep/route";
 import {
@@ -308,6 +310,35 @@ describe("/api/cron/signup-sweep — Crowd Sourced's cleanup rides along", () =>
     await run("?dryRun=1");
     await POST(new Request("http://localhost/api/cron/signup-sweep", { method: "POST" }));
     expect(cleanUpGames).not.toHaveBeenCalled();
+  });
+});
+
+describe("/api/cron/signup-sweep — Crowd Sourced's daily round update rides along", () => {
+  const at = (hour: number) => vi.setSystemTime(new Date(Date.UTC(2026, 11, 23, hour, 0, 20)));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    refreshRounds.mockClear();
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("runs in one hour of the day only", async () => {
+    for (let hour = 0; hour < 24; hour += 1) {
+      at(hour);
+      await run();
+    }
+    expect(refreshRounds).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs last, even when the sweep fails, and never on a dry run or without the secret", async () => {
+    at(10);
+    const { pruneSignupAttempts } = await import("@/lib/rateLimit");
+    vi.mocked(pruneSignupAttempts).mockClear().mockRejectedValueOnce(new Error("down"));
+    expect((await POST(cronRequest())).status).toBe(500);
+    expect(refreshRounds).toHaveBeenCalledTimes(1);
+    expect(refreshRounds.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(pruneSignupAttempts).mock.invocationCallOrder[0]);
+    await run("?dryRun=1");
+    await POST(new Request("http://localhost/api/cron/signup-sweep", { method: "POST" }));
+    expect(refreshRounds).toHaveBeenCalledTimes(1);
   });
 });
 

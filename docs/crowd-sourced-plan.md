@@ -1,5 +1,9 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-22, latest): LAUNCHED to everyone on Andrew's word (D153), and new survey answers update the rounds once a day
+by themselves (D152).** [Handoff](crowd-sourced-plan_ROUNDS_2026-12-22_HANDOFF.md). Next: Phase 12.1 (report and block, store
+answers), awaiting his OK; Phase 12's real-phone checks and the two-week cost check (about 2027-01-05) are left.
+
 **Status (2026-12-22): rounds refreshed on production from the 1,694 real survey answers so far; 34 play (26 standard, 8 spicy),
 cs-1075 off hold.** The public switch is still off. ChatGPT's simulated answers were dropped for good (D150). Next: Phase 12:
 Andrew's go to switch the game on, with or without the rehearsal. [Handoff](crowd-sourced-plan_ROUNDS_2026-12-22_HANDOFF.md).
@@ -304,6 +308,8 @@ with real people (Phase 12).
 | D149 | **15 questions moved to tranche 1:** cs-122, 128, 134, 147, 152, 160, 267, 273, 308, 339, 366, 389, 414, 635, 851. All are on hold (D147) until enough people answer. cs-110, 126, 132, 142 and 163 stay asked. No paid test yet | Andrew, 2026-12-21 (the 15 were picked by the agent) |
 | D150 | **`~/Downloads/question-responses` (741 files, 100 answers each) isn't used:** it was downloaded from chatgpt.com and doesn't look like survey answers. Players are told "We asked N people", so D9 and §6 rule it out unless Andrew shows it came from real people or changes what the game says. Andrew (2026-12-21): real people answered, multiple choice plus a write-in. The files don't fit that: no answer was given by only one person, and the counts vary less than chance allows ([S6 handoff](crowd-sourced-plan_PHASE_S6_HANDOFF.md)). **Closed 2026-12-22:** a second copy, `question-responses-street-survey`, matches row for row a ChatGPT download whose `data_origin` column says "simulated" on all 74,100 rows. Never import any of these folders | Andrew, 2026-12-22 ("go live with the real answers and forget this recent batch") |
 | D151 | **100 questions in a row before the share screen** (was 10). The server still picks 10 at a time, so D96, D100 and D104 hold; the page fetches the next 10 by itself. The dots show the current ten and the label reads "Question 12", never "of 100". Skips count toward the 100. The burst still plays every 10. Button: "Answer more questions!" | Andrew, 2026-12-21 (100, then share or continue); the rest is the agent's default |
+| D152 | **New survey answers update the rounds once a day, by themselves.** The hourly `signup-sweep` cron does it at 10:00 UTC (no cron of its own). A new wording counts for a listed answer when the game's own AI judge accepts it as that answer, and is judged once ever. One it can't place is only counted in the total and waits for a person: a new answer is never shown unread. A held round joins when it meets D147. A round never leaves by itself; to keep one out for good, switch its question off (D131). A reworded question waits for a by-hand import | Andrew, 2026-12-22 ("make the survey answers update the game automatically"); the rules are the agent's |
+| D153 | **Launched everywhere, website and apps, on 2026-12-22**, ahead of the Phase 12 gate (35 rounds, not 40; no rehearsal games) and before the store rating answers are corrected. He was told that both stores have "players see each other's text" as No, that Apple expects report and block tools the game lacks, and that iOS 2.0.2 is in review | Andrew, 2026-12-22 ("let's go live with the game", then "Everywhere now" over website first) |
 
 ## 3. Phases
 
@@ -331,6 +337,7 @@ Models are Claude's. "Branch" for all phases through 12: `feat/crowd-sourced`, c
 | CR1.4 | Leaving always works; "Reconnecting" clears when it should (F9, F10). **Done 2026-12-01** | Agent | Sonnet 5.5 / medium | Small, well specified | CR1 |
 | CR1.5 | A team loses by absence only when it was seen missing twice (F13). **Done 2026-12-02** | Agent | Opus 5.5 / high | Shared engine; decides who is paid | Andrew's OK (given 2026-12-02) |
 | 12 | Playtest and launch | Andrew + agent | Sonnet 5.5 / medium | Checklist, small fixes, deploy | CR1.2, CR1.3, CR1.5, 40 boards (survey tranche 1 full and added, D100) |
+| 12.1 | **Report and block, then both store answers corrected (D153).** A player can report what another typed and stop seeing that player's text; then answer both ratings again. **Awaiting Andrew's OK** | Agent, then Andrew (store sign-ins) | Opus 5.6 / high | New table and write path, moderation rules, and declarations to both stores | Phase 12's launch |
 | 13 | Scheduled game nights, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Schedule engine, migration | 11. Doesn't wait for launch, and launch doesn't wait for it |
 | 14 | Partner Prize and Share to social, **built off**. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prize path, registry contracts | 13 |
 | CR2 | Code review of Phases 13–14. **Done 2026-12-01** | Agent | Opus 5.5 / high | Prizes | 14 |
@@ -503,6 +510,11 @@ changes). Then, from the main checkout
    already in the game stays in even if a drop took a question below 100 ("tranche 1 kept: … (cs-xxx at 98)"). `--write`
    refuses to take a survey round out of the game; add `--allow-removed` only when Andrew wants it out (F30).
 5. `npm run crowd-sourced:import` shows what would change; ask Andrew, then `-- --write`.
+
+**Between those, the site updates the rounds itself every day (D152).** To review what is waiting: `npm run crowd-sourced:refresh`
+(reads only; lists new answers nobody has read), then steps 1 to 5 above. Step 1 also adds the update's own merges to
+`groupings.json` for checking; step 4 writes `refresh.json` (never committed) and step 5 saves it as what the update may do. A new
+tranche joins the daily update after its first by-hand import.
 
 The survey's counts are added to the sheet's in memory (`total_people` = sheet + survey; `sources` gains "survey page"); the
 sheet is never written, and building twice gives the same file. Answers that failed the word list count in the total and
@@ -1104,6 +1116,14 @@ Sonnet 5.5 / medium. No migration.
    metadata must change, use `docs/native-app-release-runbook.md`). Rollback: flag off.
 5. Two weeks later: compare usage and cost with the baseline.
 
+### Phase 12.1 — Report and block, and the store answers (D153)
+1. In a game, a player can report a typed answer or a team name, and hide a player's text for themselves. Reports are kept for the
+   admin with the text, the game and the time, and go with the account when it is deleted. Keep it to one tap and one confirm.
+2. Update Privacy, Support and Rules to match; bump `LEGAL_LAST_UPDATED`.
+3. Google Play: answer the rating again ("natively allow users to interact or exchange content": Yes, with the moderation
+   questions). Apple: `userGeneratedContent` true; if 2.0.2 is still in review it may have to be pulled and resubmitted, or go
+   with the next version. Both need Andrew's sign-in or OK. Steps and earlier answers: `player-survey-invite-plan_PHASE_4_HANDOFF.md`.
+
 ### Phase 13 — Scheduled game nights (done 2026-12-01; migration applied 2026-12-02)
 As built: §9, D70–D77 and the Phase 13 handoff. Built behind `NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED`, off; turning it on
 needs Andrew's answer to §10 question 1. **Never merge 13 without 14:** `tests/promo-coverage-contract.test.ts` pins the missing
@@ -1367,6 +1387,10 @@ strangers, presence, display and cost.
   person's `status`, only through `crowd_survey_set_status`, which moves `people` by the difference. Reads are aggregated in the database or paged, never a
   whole table. Flagged text reaches only the admin's per-question list, never the export or a round. The export holds no
   link between one person's answers (columns are packed). Only full tranches go into rounds unless named (D108).
+- **Daily update (D152):** only `lib/crowdSourced/server/refresh.ts`, called last by the `signup-sweep` cron; its rules are pure, in
+  `lib/crowdSourced/content/refresh.ts`. Always give the import every round in the game: it switches off what it isn't given.
+  It logs counts only, never an answer. `crowd_sourced_round_rules` holds hidden answers: server only
+  (`tests/crowd-sourced-refresh.test.ts`).
 
 ## 12. Planning notes for the next agent
 

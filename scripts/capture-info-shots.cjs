@@ -107,6 +107,8 @@ const settle = (page, ms = 1500) => page.waitForTimeout(ms);
 
 /** Tutorial card 1, after a tap on the first practice answer (Crowd Sourced D66: practice, never a real result). */
 const crowdSourced = async (page, out) => {
+  // next dev draws its own badge in the corner; it isn't part of the game.
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.getByRole("button", { name: "Pepperoni" }).click();
   await settle(page, 2500);
   await page.screenshot({ path: out });
