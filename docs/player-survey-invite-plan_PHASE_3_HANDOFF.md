@@ -12,7 +12,8 @@ then the survey). Your answers are real and count. To turn it off, ask an agent 
 
 ### 2. Starting state
 Branch `feat/player-survey-invite`, one PR to `main` holding Phases 1 to 3. `PLAYER_SURVEY_INVITE=web` added to Vercel
-production before the merge. No migration, no data change, no app release. **Undo:** set the variable to `off` and redeploy.
+production before the merge. No migration, no data change, no app release. **Merged:** PR #113, merge commit `7fde098b`; production build succeeded and
+`play.`, `/ask` and `/privacy` (new words) answered 200. This note's later lines are a local commit for the next PR. **Undo:** set the variable to `off` and redeploy.
 
 ### 3. Decisions
 P1 to P12 stand. The apps wait until both store ratings are updated (P8).

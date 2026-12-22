@@ -121,14 +121,14 @@ describe("the round's picture", () => {
 });
 
 describe("plays", () => {
-  it("counts in the first round, then the question, the crowd asked and the spotlights", () => {
+  it("counts in the first round, then the question and the spotlights", () => {
     const view = started().view;
     const play = tvPlay(view)!;
     inOrder(play);
     const all = playOf(view);
-    expect(all[0]).toMatchObject({ countdown: 3, question: "hidden", asked: false, lit: 0 });
+    expect(all[0]).toMatchObject({ countdown: 3, question: "hidden", lit: 0 });
     expect(all.map((s) => s.countdown).slice(0, 3)).toEqual([3, 2, 1]);
-    expect(all.at(-1)).toMatchObject({ countdown: null, question: "slam", asked: true, lit: 4 });
+    expect(all.at(-1)).toMatchObject({ countdown: null, question: "slam", lit: 4 });
   });
 
   it("skips the count after the first round", () => {
@@ -320,7 +320,7 @@ describe("the screens", () => {
   it("the lobby: both teams, the join QR (never its code, D127) and how to play", () => {
     const tv = fixture("crowd-sourced-lobby");
     const html = renderToStaticMarkup(React.createElement(TvCsLobby, { tv, venueId: "v" }));
-    for (const words of ["Crowd Sourced", "Regulars", "Walk-Ins", "Casey", "Ready", "Scan to join", "Guess what 100 people said"]) {
+    for (const words of ["Crowd Sourced", "Regulars", "Walk-Ins", "Casey", "Ready", "Scan to join", "Guess what most people said"]) {
       expect(text(html)).toContain(words);
     }
     expect(tv.joinCode).toBe("KTRV");
@@ -336,7 +336,7 @@ describe("the screens", () => {
       expect(tvShot(tv.view), scene).not.toBeNull();
       const html = renderToStaticMarkup(React.createElement(TvCsRound, { tv, updatedAt: 1_000_000, nowMs: 1_000_000 }));
       expect(text(html), scene).toContain("Round 2 of 5");
-      expect(text(html), scene).toContain("We asked 63 people");
+      expect(text(html), scene).not.toMatch(/\d+ (people|person)|We asked/);
       expect(html, scene).not.toContain("tv-cs-join-qr");
     }
   });

@@ -62,7 +62,6 @@ export interface PublicView {
     of: number;
     multiplier: number;
     question: string;
-    people: number;
     answers: ViewAnswer[];
     pot: number;
     misses: number;
@@ -83,7 +82,6 @@ export interface PublicView {
     of: number;
     tiebreaker: boolean;
     question: string;
-    people: number;
     answers: ViewAnswer[];
     answered: string[];
     result: { judged: ViewJudged[]; best: Record<TeamId, { seatId: string; label: string; points: number } | null> } | null;
@@ -190,7 +188,6 @@ const boardView = (state: GameState): PublicView["board"] => {
     of: RULES.boardsPerGame,
     multiplier: b.multiplier,
     question: content.question,
-    people: content.people,
     answers: answersView(content, shown),
     pot: b.pot,
     misses: b.misses,
@@ -225,7 +222,6 @@ const closingView = (state: GameState): PublicView["closing"] => {
     of: Math.max(RULES.closingQuestions, c.index + 1),
     tiebreaker: c.index >= RULES.closingQuestions,
     question: content.question,
-    people: content.people,
     answers: answersView(content, shown),
     answered: c.submissions.map((x) => x.seatId),
     result: c.result

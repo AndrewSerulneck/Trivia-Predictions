@@ -101,12 +101,12 @@ afterEach(() => {
 });
 
 describe("each phase, for each player", () => {
-  it("intro: the question, how many were asked, how many answers, and who opens", async () => {
+  it("intro: the question, how many answers, and who opens", async () => {
     const s = await play();
-    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?", "100 people asked", "4 answers"]) expect(text(s[id])).toContain(words);
+    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?", "4 answers"]) expect(text(s[id])).toContain(words);
     expect(text(s.r1)).toContain("You’re up first");
     expect(text(s.r2)).toContain("R1 vs. W1");
-    expect(text(s.r1)).not.toContain("HIDDEN");
+    expect(text(s.r1)).not.toMatch(/HIDDEN|people|asked/);
   });
 
   it("Tip-Off: only the two openers type, in secret, and each is told theirs is in", async () => {
@@ -126,12 +126,12 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).toContain("The other team plays this round");
     expect(text(s.w2)).toContain("Your team plays this round");
     for (const id of ["r1", "w2"]) {
-      expect(text(s[id])).toContain("40 in 100");
-      expect(text(s[id])).toContain("25 in 100");
+      expect(text(s[id])).toContain("40 points");
+      expect(text(s[id])).toContain("25 points");
     }
     // A player's own side comes first.
-    expect(text(s.r1).indexOf("25 in 100")).toBeLessThan(text(s.r1).indexOf("40 in 100"));
-    expect(text(s.w1).indexOf("40 in 100")).toBeLessThan(text(s.w1).indexOf("25 in 100"));
+    expect(text(s.r1).indexOf("25 points")).toBeLessThan(text(s.r1).indexOf("40 points"));
+    expect(text(s.w1).indexOf("40 points")).toBeLessThan(text(s.w1).indexOf("25 points"));
   });
 
   it("Tip-Off with no match and no answer: says so, and what comes next", async () => {
@@ -206,9 +206,9 @@ describe("each phase, for each player", () => {
     expect(text(s.w1)).not.toContain("HIDDEN b1 1");
     await until("turn_result");
     for (const x of Object.values(s)) {
-      expect(text(x)).toContain("40 in 100 agree");
+      expect(text(x)).toContain("40 points");
       expect(text(x)).toContain("“HIDDEN b1 1” joins the stage");
-      expect(within(x.el).getByRole("img", { name: "A crowd of 100. On stage: HIDDEN b1 3, 15; HIDDEN b1 1, 40" })).toBeTruthy();
+      expect(within(x.el).getByRole("img", { name: "On stage: HIDDEN b1 3, 15; HIDDEN b1 1, 40" })).toBeTruthy();
     }
     expect(text(s.r1)).toContain("Pot 55");
   });
@@ -332,7 +332,7 @@ describe("the long haul", () => {
     expect(text(s.r1)).toContain("+80");
     expect(text(s.r1)).toContain("No match");
     expect(text(s.r2)).toContain("You: HIDDEN b6 2");
-    expect(text(s.r2)).toContain("25 in 100");
+    expect(text(s.r2)).toContain("50 points");
     expect(text(s.w1)).toContain("You: “nope”");
     expect(text(s.w2)).toContain("You: —");
     expect(text(s.w1)).not.toContain("UNSAFE");
@@ -557,7 +557,7 @@ describe("a bad connection", () => {
     s.r2.phone.online = true;
     await wait(1_000);
     await until("turn_result");
-    expect(text(s.r2)).toContain("40 in 100 agree");
+    expect(text(s.r2)).toContain("40 points");
     expect(text(s.r2)).not.toContain("Reconnecting");
     expect(t.state.board?.misses).toBe(0);
   });
@@ -603,7 +603,7 @@ describe("a bad connection", () => {
     s.w2.phone.online = false;
     await answer(s.r2, "HIDDEN b1 1");
     await until("turn_result");
-    expect(text(s.w2)).not.toContain("40 in 100 agree");
+    expect(text(s.w2)).not.toContain("40 points");
     s.w2.phone.online = true;
     await until("turn");
     // Its own deadline, or the next message: not a minute later.
@@ -778,7 +778,7 @@ describe("a bad connection", () => {
     expect(again.el.querySelector("[data-moments]")).toBeNull();
     await answer(again, "HIDDEN b1 1");
     await until("turn_result");
-    expect(text(again)).toContain("40 in 100 agree");
+    expect(text(again)).toContain("40 points");
   });
 
   it("killed after locking in the Tip-Off: still locked in, with the answer", async () => {

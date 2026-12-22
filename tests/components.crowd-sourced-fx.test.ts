@@ -294,7 +294,7 @@ describe("a game", () => {
     await wait(300);
     expect(animations).toEqual([]);
     expect(haptic).not.toHaveBeenCalled();
-    expect(within(el).getByRole("img", { name: "A crowd of 100. On stage: HIDDEN b1 3, 15" })).toBeTruthy();
+    expect(within(el).getByRole("img", { name: "On stage: HIDDEN b1 3, 15" })).toBeTruthy();
   });
 
   it("buzzes the player who is up, and nobody else", async () => {

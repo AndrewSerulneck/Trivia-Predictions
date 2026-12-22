@@ -54,18 +54,16 @@ Gate to launch: 30 rehearsal games with none stuck and no answer sent in time bu
 |---|---|---|---|---|---|
 | 1 | | | | | |
 
-## Store ratings (checked 2026-12-03; nothing changed)
+## Store ratings (submitted 2026-12-22; both in review)
 Only the iOS and Google Play apps load the game. The TV apps don't show it, so Amazon needs nothing.
-- **Apple** (App Store Connect → App Information → Age Rating): expect 16+, or 18+ if alcohol counts as frequent. Sources
-  disagree on whether it can be saved without creating a new version. If it's greyed out, create the version; a new build
-  may then be needed. [Apple forum](https://developer.apple.com/forums/thread/796744)
-- **Google Play** (Policy → App content → Content rating → Start new questionnaire): expect Teen or Mature. Google
-  requires a new questionnaire when content changes; no source says a new build is needed.
-  [Google help](https://support.google.com/googleplay/android-developer/answer/9859655)
-- Answer both **before** the public flag goes on.
+- **Apple:** goes out with iOS 2.0.2 (a rating can't change without a new version). **Google Play:** new questionnaire, US result
+  Teen; no new build. All answers: `docs/player-survey-invite-plan_PHASE_4_HANDOFF.md` §3.
+- **Before the public flag goes on, answer both again.** Players will then see what others type, which was answered **No** while the
+  game is rehearsal only. Google: "natively allow users to interact or exchange content" becomes Yes (then block, report and
+  moderation questions). Apple: check `userGeneratedContent`.
 
 ## Launch (only on Andrew's go)
-1. 40 boards, 30 clean rehearsal games, name cleared, both ratings updated.
+1. 40 boards, 30 clean rehearsal games, name cleared, both ratings answered again (see "Store ratings").
 2. Bump `LEGAL_LAST_UPDATED` (`lib/legalInfo.ts`) in the launch PR.
 3. Decide whether the partner manual and partner emails mention the game.
 4. Set `NEXT_PUBLIC_CROWD_SOURCED_ENABLED`, redeploy, check live. Rollback: flag off, redeploy.

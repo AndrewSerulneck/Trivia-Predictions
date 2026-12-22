@@ -68,7 +68,6 @@ export interface TvShot {
   flare: boolean;
   countdown: number | null;
   question: "hidden" | "in" | "slam";
-  asked: boolean;
 }
 
 export interface TvStep<S = TvShot> {
@@ -226,7 +225,6 @@ export const tvShot = (view: TvView): TvShot | null => {
     flare: false,
     countdown: null,
     question: "in",
-    asked: true,
   };
 };
 
@@ -247,10 +245,9 @@ const introPlay = (view: TvView, shot: TvShot): TvPlay => {
   return {
     lengthMs: spots + shot.slots.length * SPOT_STEP + 300,
     steps: [
-      { at: 0, patch: { countdown: first ? 3 : null, question: "hidden", asked: false, lit: 0 } },
+      { at: 0, patch: { countdown: first ? 3 : null, question: "hidden", lit: 0 } },
       ...count,
       { at, patch: { countdown: null, question: "slam" } },
-      { at: at + 900, patch: { asked: true } },
       ...shot.slots.map((_, i) => ({ at: spots + i * SPOT_STEP, patch: { lit: i + 1 } })),
     ],
   };

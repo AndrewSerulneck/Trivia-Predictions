@@ -49,9 +49,6 @@ const Header = ({ view, shot }: { view: PublicView; shot: TvShot }) => {
           </motion.span>
         ))}
       </h2>
-      <p className="font-bold" style={{ fontSize: 32, color: C.muted, marginTop: 8, visibility: shot.asked ? "visible" : "hidden" }}>
-        {`We asked ${board.people} ${board.people === 1 ? "person" : "people"}`}
-      </p>
     </div>
   );
 };

@@ -490,7 +490,9 @@ describe("boards and halftime", () => {
   it("hides ranks' contents, aliases, ids and the seed, but says how many there are", () => {
     const json = JSON.stringify(started().next().pub);
     expect(json).not.toMatch(/HIDDEN|b1-a1|seed|"b1"/);
-    expect(started().pub.board).toMatchObject({ people: 100, answers: [1, 2, 3, 4].map((rank) => ({ rank, shown: null })) });
+    expect(started().pub.board).toMatchObject({ answers: [1, 2, 3, 4].map((rank) => ({ rank, shown: null })) });
+    expect(json).not.toMatch(/"people"/);
+    expect(JSON.stringify(toClosing(started()).next().pub)).not.toMatch(/"people"/);
   });
 });
 

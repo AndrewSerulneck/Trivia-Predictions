@@ -152,7 +152,7 @@ Phases 0 and 1 run side by side. Phase 7 needs only Phase 0 and can run beside 2
 reduced-motion version and degrades `full → lite → off` (display standing rules). Originality rules (parent plan §4)
 apply everywhere: no red X, no "strike", no flipping numbered tiles, no buzzer, no host.
 
-**Layout during a round (16:9).** Top: the question, with "We asked N people", round `2 of 5` and its multiplier. Centre:
+**Layout during a round (16:9).** Top: the question, round `2 of 5` and its multiplier. Centre:
 the crowd stage, answer slots as dim spotlights (4–7), found answers standing in their spotlight with label and points.
 Left and right: each team's **dugout**: team mark and name, score, players (the active one lit), and under it that team's
 **guess rail** for this round. Bottom centre: the pot, the three miss lights, the clock ring.
@@ -162,7 +162,7 @@ Left and right: each team's **dugout**: team mark and name, score, players (the 
 | Screen / moment | What the room sees |
 |---|---|
 | Lobby | Two dugouts fill as people join: each name drops in with a bounce in team colour; a switch slides the name across. Join QR (D1; its code isn't shown, parent plan D127). Under it the three-step how-to loop (D9). "Ready" lights when both teams have a player. Starting: a 3-2-1 that fills the screen. |
-| Round intro | The question slams in word by word; "We asked 100 people"; the hidden answers' spotlights flick on one by one. |
+| Round intro | The question slams in word by word; the hidden answers' spotlights flick on one by one. |
 | Tip-Off | Split screen, both openers' names facing off, "locked" lights as each answers; both cards flip together; the winning card rises, its team's dugout glows: "Lime holds the round". |
 | Turn | A spotlight sweeps to the active player's name; clock ring counts down; last 5 s edge glow (state cue, not a moment). |
 | Hit | The answer card bursts up from the stage; that share of the crowd runs into the spotlight (Phase 15's crowd engine); points count up and fly into the pot; the guess lands on the team's rail, lit. Clearing the round: all spotlights flare. |

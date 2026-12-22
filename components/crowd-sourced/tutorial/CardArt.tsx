@@ -97,7 +97,7 @@ const Crowd = () => {
       </p>
       <Stage answers={answers} beats={beats} lights={missed ? RULES.missesPerBoard - 1 : RULES.missesPerBoard} />
       <p aria-live="polite" className={`${SAID} ${missed ? THEME.tone.miss : hit ? THEME.accent : ""}`}>
-        {hit ? `${hit.points} in ${RULES.crowdSize} said it: +${hit.points}` : missed ? "Nobody said that" : "Try one"}
+        {hit ? `+${hit.points} points` : missed ? "Nobody said that" : "Try one"}
       </p>
       <div className="flex shrink-0 justify-center gap-1 [@container(min-width:225px)]:gap-1.5">
         {TRIES.map((label) => (

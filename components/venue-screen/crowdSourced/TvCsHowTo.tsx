@@ -60,7 +60,7 @@ const Misses = ({ on }: { on: boolean }) => (
 );
 
 const STEPS = [
-  { words: "Guess what 100 people said", Art: Crowd },
+  { words: "Guess what most people said", Art: Crowd },
   { words: "Popular answers score more", Art: Popular },
   { words: "Three misses, the other team can steal the points", Art: Misses },
 ];
