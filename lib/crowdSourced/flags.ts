@@ -33,3 +33,14 @@ export const areNightsOpenAt = (venue: { hidden: boolean }): boolean => isCrowdS
  * D96). Independent of the game's switches: the page asks questions for the game but never names it.
  */
 export const isCrowdSurveyEnabled = (): boolean => truthy(process.env.CROWD_SURVEY_ENABLED);
+
+export type PlayerSurveyInvite = "off" | "web" | "all";
+
+/**
+ * Server-only. Who sees the survey pop up on Venue Home (docs/player-survey-invite-plan.md P8): `web` is the website only,
+ * `all` adds the apps. Anything else, or the survey itself off, is `off`.
+ */
+export const playerSurveyInvite = (): PlayerSurveyInvite => {
+  const value = (process.env.PLAYER_SURVEY_INVITE ?? "").trim().toLowerCase();
+  return isCrowdSurveyEnabled() && (value === "web" || value === "all") ? value : "off";
+};

@@ -1,7 +1,8 @@
 # Player Survey Invite Plan
 
-**Status (2026-12-22): planned, nothing built.** Branch `feat/player-survey-invite` (from `main` at `673bf236`), local, not pushed.
-Andrew settled P7 (survey right after the ad closes) and P8 (website first) on 2026-12-22. Next: Phase 1, on his go.
+**Status (2026-12-22): Phase 1 (rules) done; players see nothing yet.** Branch `feat/player-survey-invite` (from `main` at
+`673bf236`), local, not pushed. Next: Phase 2, the pop up. Read
+[player-survey-invite-plan_PHASE_1_HANDOFF.md](player-survey-invite-plan_PHASE_1_HANDOFF.md) first.
 
 Parent: [crowd-sourced-plan.md](crowd-sourced-plan.md) §13 and its "Standing rules" (survey page). Read those before any phase.
 
@@ -60,7 +61,7 @@ no count of other people's answers (D116).
 
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
-| 1 | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
+| 1 (done 2026-12-22) | Rules: who is asked and when, waiting for the ad to close, a 10-question run, the switch. No screen yet | Sonnet 5.6 / high | The ad code only reports now, so this is well specified; high because the ad and survey code it touches are shared and timing is the risk. CR1 reviews it on the top model | Andrew's go |
 | 2 | The pop up, wired into Venue Home; privacy words; browser checks | Sonnet 5.6 / medium | Well-specified UI reusing the survey's own pieces | 1 |
 | CR1 | Code review of 1 and 2; fixes become CR1.x | Opus 5.6 / medium | Top model because it touches shared code on every player's landing page; medium because the diff is small | 2 |
 | 3 | Ship to the website: one PR, switch to `web`, live check | Sonnet 5.6 / low | Usual batch steps | CR1 and its fixes |
@@ -137,6 +138,8 @@ the same with the invite off, due and not due; no ad opens over the invite; a st
 **Trap:** the contract test pins who calls `isCrowdSurveyEnabled()`. Update that list on purpose, don't loosen it.
 
 ### Phase 2: the pop up
+- Start with the Phase 1 handoff's "How to use them" and "Traps": the URL is read on the first render, and an empty first list
+  is never recorded as "no questions left".
 - `components/ask/PlayerSurveyInvite.tsx` (new), loaded with `next/dynamic` only once the invite may show, so other landings
   download nothing. Mounted in `components/venue/VenueHubClient.tsx` beside `PushWelcomeScreen`. The switch's value is a prop
   from `app/venue/[venueId]/page.tsx`.
@@ -203,4 +206,4 @@ week; tranche 1 at 896 of 5,500.
 - Two players sharing a phone share one survey person.
 
 ## Open for Andrew
-1. Go for Phase 1?
+Nothing.
