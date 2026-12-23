@@ -7,11 +7,17 @@ import {
   SectionSkeleton,
 } from "@/components/owner/dashboard/DashboardSectionCard";
 import { ScheduleGameRow } from "@/components/owner/schedule/ScheduleGameRow";
+import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
+import { canScheduleCrowdSourced } from "@/lib/crowdSourced/flags";
 import { splitSchedules } from "@/lib/ownerScheduleDisplay";
+import { scheduleActionCopy, scheduleGameOptions } from "@/lib/ownerScheduleForm";
 import type { OwnerSchedule } from "@/types";
 
 /** Home screen shows this many upcoming games, then "See all (N)". */
 export const DASHBOARD_LIST_LIMIT = 3;
+
+// The same games the schedule sheet offers (ScheduleGameFlow).
+const SCHEDULE_COPY = scheduleActionCopy(scheduleGameOptions(isContinuousDefaultEnabled(), canScheduleCrowdSourced()));
 
 export type SectionLoad<T> =
   | { status: "loading" }
@@ -45,15 +51,15 @@ export const LiveGamesSection = ({
       glyph="🎮"
       accentClassName="bg-ht-game-live"
       title="Active Group Games"
-      addLabel={ready && upcoming.length > 0 ? "Schedule a group game" : undefined}
+      addLabel={ready && upcoming.length > 0 ? SCHEDULE_COPY.title : undefined}
       onAdd={onAdd}
     >
       {load.status === "loading" ? <SectionSkeleton label="Loading group games" /> : null}
       {load.status === "error" ? <SectionError message={load.message} onRetry={onRetry} /> : null}
       {ready && upcoming.length === 0 ? (
         <SectionEmpty
-          title="Schedule a group game"
-          hint="Pick a game and a time. Your whole room plays together."
+          title={SCHEDULE_COPY.title}
+          hint={SCHEDULE_COPY.hint}
           onAdd={onAdd}
         />
       ) : null}

@@ -111,6 +111,14 @@ export const scheduleGameOptions = (continuousDefault: boolean, crowdSourced = f
   ...(crowdSourced ? [CROWD_SOURCED_OPTION] : []),
 ];
 
+/** The dashboard's words for scheduling. One game to schedule: name it. More: the partner picks in the sheet. */
+export const scheduleActionCopy = (options: readonly GameTypeOption[]): { title: string; hint: string } => {
+  const games = options.filter((option) => option.supported);
+  return games.length === 1
+    ? { title: `Schedule a ${games[0].label} game`, hint: "Pick a time. Your whole room plays together." }
+    : { title: "Schedule a group game", hint: "Pick a game and a time. Your whole room plays together." };
+};
+
 export const supportsRecurrence = (gameType: OwnerScheduleGameType): boolean =>
   gameType === "live_trivia" || gameType === "crowd_sourced";
 

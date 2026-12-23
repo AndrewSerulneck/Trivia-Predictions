@@ -27,6 +27,7 @@ import {
   repeatError,
   resolveScheduleStep,
   SCHEDULE_SLIDE_ORDER,
+  scheduleActionCopy,
   scheduleFormStateFromSchedule,
   scheduleGameOptions,
   scheduleSteps,
@@ -426,7 +427,7 @@ export const ScheduleGameFlow = ({
     ? "Group Games"
     : isEditing
       ? "Edit game"
-      : "Schedule a group game";
+      : scheduleActionCopy(GAME_OPTIONS).title;
 
   const resetIfFinished = () => {
     if (!finished) return;

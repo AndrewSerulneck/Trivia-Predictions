@@ -24,6 +24,7 @@ import {
   safeRounds,
   scheduleDurationMinutes,
   scheduleFormStateFromSchedule,
+  scheduleActionCopy,
   scheduleGameOptions,
   scheduleSteps,
   SCHEDULE_SLIDE_ORDER,
@@ -38,6 +39,21 @@ import type { CategoryBlitzRecurringType, OwnerSchedule, OwnerScheduleGameType }
 
 const BOTH = scheduleGameOptions(false);
 const LIVE_ONLY = scheduleGameOptions(true);
+
+describe("scheduleActionCopy", () => {
+  it("names the game when it is the only one partners can schedule", () => {
+    expect(scheduleActionCopy(LIVE_ONLY)).toEqual({
+      title: "Schedule a Live Trivia game",
+      hint: "Pick a time. Your whole room plays together.",
+    });
+  });
+
+  it("stays general when there is a choice", () => {
+    for (const options of [BOTH, scheduleGameOptions(true, true)]) {
+      expect(scheduleActionCopy(options).title).toBe("Schedule a group game");
+    }
+  });
+});
 
 describe("scheduleGameOptions", () => {
   it("drops Category Blitz once the continuous default is on", () => {
