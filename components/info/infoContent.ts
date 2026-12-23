@@ -316,7 +316,7 @@ const snatchphraseShowcase = (): GameShowcase => ({
 
 export const PARTNER_TOOLS_COPY = {
   eyebrow: "Partner Tools",
-  heading: "Bring them back.",
+  heading: "Keep guests coming back. Offer a prize.",
   tools: [
     {
       name: "Prizes",

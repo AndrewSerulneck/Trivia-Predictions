@@ -70,8 +70,8 @@ describe("owner dashboard body", () => {
   it("uses the plan's empty-state copy", () => {
     const live = read("components/owner/dashboard/LiveGamesSection.tsx");
     const rewards = read("components/owner/dashboard/RewardsSection.tsx");
-    expect(live).toContain("Schedule a group game");
-    expect(live).toContain("Pick a game and a time. Your whole room plays together.");
+    expect(live).toContain("title={SCHEDULE_COPY.title}");
+    expect(live).toContain("hint={SCHEDULE_COPY.hint}");
     expect(rewards).toContain("Offer your guests a prize");
     expect(rewards).toContain("+ Offer another prize");
   });

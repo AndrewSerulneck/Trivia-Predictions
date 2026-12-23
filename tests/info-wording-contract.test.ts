@@ -192,7 +192,7 @@ const FROZEN: readonly string[] = [
   "One guess per puzzle",
   "Guess wrong and you sit out until the next puzzle.",
   "Partner Tools",
-  "Bring them back.",
+  "Keep guests coming back. Offer a prize.",
   "Prizes",
   "Set a challenge and a prize, like a menu item discount or a gift card. Guests see how close they are every time they play, and we keep track of the winners.",
   "Share to social",
