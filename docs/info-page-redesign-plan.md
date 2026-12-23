@@ -91,7 +91,7 @@ Written to be clear to someone with no context (D11).
 - Facts to check: scoring (10 + 1 per hidden letter), one strike per puzzle (`SNATCHPHRASE_RULES`, `docs/snatchphrase-plan.md`),
   names after the rename.
 
-**Partner tools** (eyebrow "Partner Tools", heading "Bring them back.")
+**Partner tools** (eyebrow "Partner Tools", heading "Keep guests coming back. Offer a prize.")
 - **Prizes**: "Set a challenge and a prize, like a menu item discount or a gift card. Guests see how close they are
   every time they play, and we keep track of the winners."
 - **Share to social**: "Turn any game night or prize into a ready-to-post picture, Story or Reel for Instagram and
