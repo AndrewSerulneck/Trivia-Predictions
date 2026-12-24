@@ -255,9 +255,12 @@ describe("the month", () => {
     expect(summarize({ sources: [source()], actuals: [actual({ month: "2030-11-01" })] }).incomplete).toBe(true);
   });
 
-  it("starts at the first tracked month", () => {
-    expect(earliestMonth([source({ tracked_from: "2030-12-01" }), source()], NOW)).toBe("2030-11");
-    expect(earliestMonth([], NOW)).toBe("2030-12");
+  it("starts at the first tracked month, or the first month entered by hand if that is earlier", () => {
+    const sources = [source({ tracked_from: "2030-12-01" }), source()];
+    expect(earliestMonth(sources, null, NOW)).toBe("2030-11");
+    expect(earliestMonth(sources, "2030-12-01", NOW)).toBe("2030-11");
+    expect(earliestMonth(sources, "2029-09-01", NOW)).toBe("2029-09");
+    expect(earliestMonth([], null, NOW)).toBe("2030-12");
   });
 });
 

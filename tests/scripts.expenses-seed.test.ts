@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 type Row = Record<string, unknown>;
-type Seed = { groups: Row[]; sources: Row[]; fixed_costs: Row[] };
+type Seed = { groups: Row[]; sources: Row[]; fixed_costs: Row[]; actuals?: Row[] };
 type Client = { from: (table: string) => unknown };
 
 const { checkSeed, parseArgs, run } = createRequire(import.meta.url)("../scripts/expenses-seed.cjs") as {
@@ -19,7 +19,14 @@ const seed = (): Seed => ({
   fixed_costs: [{ id: "id-1", series_id: "id-1", name: "Hosting", group_id: "one", amount_cents: 1000, cycle: "monthly", starts_on: "2030-11-01", ends_on: null }],
 });
 
-const KEYS: Record<string, string> = { expense_groups: "id", expense_sources: "provider", expense_fixed_costs: "id" };
+/** Two groups, and two months from before the service was read automatically. */
+const history = (): Seed => ({
+  ...seed(),
+  groups: [{ id: "one", label: "One", sort: 1 }, { id: "two", label: "Two", sort: 2 }],
+  actuals: ["2030-09-01", "2030-10-01"].flatMap((month) =>
+    ["one", "two"].map((group_id) => ({ provider: "acme", month, group_id, amount_cents: 4321, is_final: true })),
+  ),
+});
 
 const fakeDb = () => {
   const tables: Record<string, Map<unknown, Row>> = {};
@@ -41,10 +48,11 @@ const fakeDb = () => {
         };
         return query;
       },
-      upsert: async (rows: Row[]) => {
+      upsert: async (rows: Row[], options: { onConflict: string; ignoreDuplicates?: boolean }) => {
         writes += 1;
         for (const row of rows) {
-          const key = row[KEYS[name] ?? "id"];
+          const key = options.onConflict.split(",").map((column) => row[column]).join(" ");
+          if (options.ignoreDuplicates && table(name).has(key)) continue;
           table(name).set(key, { ...table(name).get(key), ...structuredClone(row) });
         }
         return { error: null };
@@ -146,6 +154,69 @@ describe("expenses seed", () => {
       expect(db.writes()).toBe(0);
       expect(parseArgs(["file", "--reread", "acme", "--apply"])).toMatchObject({ file: "file", apply: true, reread: ["acme"] });
       expect(() => parseArgs(["file", "--reread", "--apply"])).toThrow("--reread needs a service");
+    });
+  });
+
+  describe("history entered by hand", () => {
+    const load = async (db: ReturnType<typeof fakeDb>, file: Seed, args = APPLY) => {
+      const lines: string[] = [];
+      await run(db.client, file, args, (line) => lines.push(line));
+      return lines;
+    };
+    const figures = (db: ReturnType<typeof fakeDb>) => [...db.table("expense_actuals").values()];
+
+    it("adds every figure as final, once", async () => {
+      const db = fakeDb();
+      await load(db, history());
+      expect(figures(db)).toHaveLength(4);
+      expect(figures(db).every((row) => row.is_final === true && !Number.isNaN(Date.parse(String(row.fetched_at))))).toBe(true);
+      const before = structuredClone(figures(db));
+      const writes = db.writes();
+      expect(await load(db, history(), { apply: true, update: true })).toContain("expense_actuals: 4 there, 0 to add, 0 different");
+      expect(db.writes()).toBe(writes);
+      expect(figures(db)).toEqual(before);
+    });
+
+    it("adds only what is missing and never changes a saved figure, even with --update", async () => {
+      const db = fakeDb();
+      const saved = { ...history().actuals![0]!, amount_cents: 98765, fetched_at: "2030-12-01T00:00:00.000Z" };
+      db.table("expense_actuals").set("acme 2030-09-01 one", saved);
+      const lines = await load(db, history(), { apply: true, update: true });
+      expect(figures(db)).toHaveLength(4);
+      expect(db.table("expense_actuals").get("acme 2030-09-01 one")).toEqual(saved);
+      expect(lines).toContain("  acme 2030-09-01 one: amount_cents");
+      expect(lines.join("\n")).not.toMatch(/98765|4321/);
+    });
+
+    it("saves nothing on a dry run", async () => {
+      const db = fakeDb();
+      expect(await load(db, history(), { apply: false, update: false })).toContain("expense_actuals: 0 there, 4 to add, 0 different");
+      expect(db.writes()).toBe(0);
+    });
+
+    it("refuses a month the live service reads itself, before saving anything", async () => {
+      const db = fakeDb();
+      db.table("expense_sources").set("acme", { ...seed().sources[0], tracked_from: "2030-10-01" });
+      await expect(load(db, history())).rejects.toThrow("acme 2030-10-01: read automatically");
+      expect(db.writes()).toBe(0);
+    });
+
+    it.each<[string, (rows: Row[]) => unknown, string]>([
+      ["a month left without one of its groups", (rows) => rows.pop(), "acme 2030-10-01: needs a row for every group"],
+      ["the same figure twice", (rows) => rows.push(rows[0]!), "repeated provider, month, group_id"],
+      ["a month read automatically", (rows) => rows.slice(2).forEach((row) => (row.month = "2030-11-01")), "read automatically"],
+      ["a day that isn't the 1st", (rows) => (rows[0]!.month = "2030-09-02"), "not a month"],
+      ["an open month", (rows) => (rows[0]!.is_final = false), "not final"],
+      ["an unknown price", (rows) => (rows[0]!.amount_cents = null), "not whole cents"],
+      ["dollars", (rows) => (rows[0]!.amount_cents = 43.21), "not whole cents"],
+      ["an unknown service", (rows) => (rows[0]!.provider = "acmee"), "unknown service"],
+      ["an unknown group", (rows) => (rows[0]!.group_id = "three"), "group"],
+      ["a forgotten column", (rows) => delete rows[0]!.is_final, "wrong columns"],
+    ])("refuses %s", (_what, change, message) => {
+      const file = history();
+      expect(() => checkSeed(file)).not.toThrow();
+      change(file.actuals!);
+      expect(() => checkSeed(file)).toThrow(message);
     });
   });
 

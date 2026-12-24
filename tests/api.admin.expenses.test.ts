@@ -4,7 +4,7 @@ import { summarizeMonth, type ExpenseData } from "@/lib/expenses/summary";
 import type { ExpenseFixedCost } from "@/lib/expenses/types";
 
 // Made-up names and prices: this repo is public.
-const state = vi.hoisted(() => ({ signedIn: true, rows: [] as ExpenseFixedCost[] }));
+const state = vi.hoisted(() => ({ signedIn: true, rows: [] as ExpenseFixedCost[], firstActualMonth: null as string | null }));
 
 const data = (): ExpenseData => ({
   groups: [{ id: "one", label: "One", sort: 1 }],
@@ -21,7 +21,7 @@ vi.mock("@/lib/expenses/refresh", () => ({
   refreshExpenses: vi.fn(async () => ({ one: "not_due" })),
 }));
 vi.mock("@/lib/expenses/store", () => ({
-  expenseStore: { loadMonth: async () => structuredClone(data()) },
+  expenseStore: { loadMonth: async () => ({ ...structuredClone(data()), firstActualMonth: state.firstActualMonth }) },
   saveFixedCosts: vi.fn(async (rows: ExpenseFixedCost[]) => {
     for (const row of rows) {
       const at = state.rows.findIndex((existing) => existing.id === row.id);
@@ -63,6 +63,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   state.signedIn = true;
+  state.firstActualMonth = null;
   state.rows = [
     {
       id: "a",
@@ -91,6 +92,11 @@ describe("/api/admin/expenses", () => {
     expect((await GET(new Request(`${URL_BASE}?month=2026-13`))).status).toBe(400);
     expect((await GET(new Request(`${URL_BASE}?month=2026-07`))).status).toBe(400);
     expect((await GET(new Request(`${URL_BASE}?month=2026-06`))).status).toBe(200);
+  });
+
+  it("lets the page go back to the first month entered by hand", async () => {
+    state.firstActualMonth = "2025-09-01";
+    expect(await (await GET(new Request(URL_BASE))).json()).toMatchObject({ earliestMonth: "2025-09" });
   });
 
   it("an unknown price is Unavailable and makes the total Incomplete", async () => {

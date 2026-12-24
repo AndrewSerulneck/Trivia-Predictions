@@ -15,7 +15,8 @@ export type SavedRead = Pick<ExpenseActual, "provider" | "month" | "is_final" | 
 
 export type ExpenseStore = {
   loadRefreshState: () => Promise<{ sources: ExpenseSource[]; groupIds: string[]; saved: SavedRead[] }>;
-  loadMonth: (month: ExpenseMonth) => Promise<ExpenseData>;
+  /** `firstActualMonth`: the first day of the oldest month with a figure, whatever month was asked for. */
+  loadMonth: (month: ExpenseMonth) => Promise<ExpenseData & { firstActualMonth: string | null }>;
   /** True for exactly one caller, and only if nobody has tried since `notSince`. */
   claimRead: (provider: string, now: Date, notSince: Date) => Promise<boolean>;
   saveActuals: (rows: ExpenseActual[]) => Promise<void>;
@@ -56,17 +57,19 @@ export const expenseStore: ExpenseStore = {
 
   loadMonth: async (month) => {
     const db = client();
-    const [groups, fixedCosts, sources, actuals] = await Promise.all([
+    const [groups, fixedCosts, sources, actuals, oldest] = await Promise.all([
       db.from("expense_groups").select("id, label, sort").order("sort"),
       db.from("expense_fixed_costs").select(FIXED_COLUMNS).order("name"),
       db.from("expense_sources").select(SOURCE_COLUMNS).order("provider"),
       db.from("expense_actuals").select(ACTUAL_COLUMNS).eq("month", firstDay(month)),
+      db.from("expense_actuals").select("month").order("month").limit(1),
     ]);
     return {
       groups: rowsOrThrow<ExpenseGroup>(groups),
       fixedCosts: rowsOrThrow<ExpenseFixedCost>(fixedCosts),
       sources: rowsOrThrow<ExpenseSource>(sources),
       actuals: rowsOrThrow<ExpenseActual>(actuals),
+      firstActualMonth: rowsOrThrow<{ month: string }>(oldest)[0]?.month ?? null,
     };
   },
 

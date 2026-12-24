@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       ok: true,
       summary: summarizeMonth(data, month, now),
-      earliestMonth: earliestMonth(data.sources, now),
+      earliestMonth: earliestMonth(data.sources, data.firstActualMonth, now),
     });
   } catch {
     return fail("Couldn't load.", 500);

@@ -10,9 +10,12 @@
  * grouped or taxed with --update does the same by itself. Months before its tracked_from were entered by hand and stay
  * closed. The figures change the next time the Expenses page is opened; close it first.
  *
- * Shape: { groups: [...], fixed_costs: [...], sources: [...] }, rows as in the migrations. Every fixed cost needs its own
- * fixed uuid. Its series_id is that same uuid, or, for another price of the same cost, the first row's. Running it twice
- * changes nothing. It never changes or removes a fixed cost that is already there, so
+ * Shape: { groups: [...], fixed_costs: [...], sources: [...], actuals: [...] }, rows as in the migrations. `actuals` can
+ * be left out: it holds what a service cost in months before its tracked_from, one row for every group, zeros included.
+ * A saved figure is never changed.
+ *
+ * Every fixed cost needs its own fixed uuid. Its series_id is that same uuid, or, for another price of the same cost, the
+ * first row's. Running it twice changes nothing. It never changes or removes a fixed cost that is already there, so
  * prices edited on the page always win. Output is row keys and column names only, no values.
  */
 const fs = require('node:fs');
@@ -34,10 +37,22 @@ const TABLES = [
     columns: ['id', 'series_id', 'name', 'group_id', 'amount_cents', 'cycle', 'starts_on', 'ends_on'],
     canUpdate: false,
   },
+  {
+    file: 'actuals',
+    table: 'expense_actuals',
+    key: 'provider,month,group_id',
+    columns: ['provider', 'month', 'group_id', 'amount_cents', 'is_final'],
+    canUpdate: false,
+    optional: true,
+    stamp: 'fetched_at',
+  },
 ];
 
 /** A change to one of these makes a service's saved figures wrong. */
 const RULE_COLUMNS = ['group_map', 'default_group', 'tax_bps', 'taxed_services'];
+
+/** One key column or several, joined by commas as Supabase takes them. */
+const keyOf = (key, row) => key.split(',').map(column => row[column]).join(' ');
 
 const parseArgs = argv => {
   const args = { file: '', apply: false, update: false, reread: [] };
@@ -57,33 +72,61 @@ const parseArgs = argv => {
   return args;
 };
 
+/** A month from tracked_from on is read automatically, so a figure entered by hand would be replaced. */
+const refuseTracked = (actuals, sources) => {
+  const from = new Map(sources.map(source => [source.provider, source.tracked_from]));
+  const row = actuals.find(({ provider, month }) => from.has(provider) && month >= from.get(provider));
+  if (row) throw new Error(`${row.provider} ${row.month}: read automatically`);
+};
+
+const checkActuals = ({ actuals, sources, groups }) => {
+  const providers = new Set(sources.map(source => source.provider));
+  const seen = new Map();
+  actuals.forEach((row, i) => {
+    if (!providers.has(row.provider)) throw new Error(`actuals[${i}]: unknown service`);
+    if (!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(row.month)) throw new Error(`actuals[${i}]: not a month`);
+    if (!Number.isInteger(row.amount_cents)) throw new Error(`actuals[${i}]: not whole cents`);
+    if (row.is_final !== true) throw new Error(`actuals[${i}]: not final`);
+    const month = `${row.provider} ${row.month}`;
+    seen.set(month, (seen.get(month) ?? 0) + 1);
+  });
+  refuseTracked(actuals, sources);
+  // Rows are unique and use known groups, so the count is enough. The page shows a missing one as Unavailable.
+  for (const [month, count] of seen) if (count !== groups.length) throw new Error(`${month}: needs a row for every group`);
+};
+
 /** Stops on a missing or misspelled column, so a forgotten price can't slip in as unknown. */
 const checkSeed = seed => {
-  for (const { file, key, columns } of TABLES) {
+  for (const { file, key, columns, optional } of TABLES) {
     const rows = seed[file];
+    if (optional && rows === undefined) continue;
     if (!Array.isArray(rows)) throw new Error(`Missing list: ${file}`);
     rows.forEach((row, i) => {
       if (!isDeepStrictEqual(Object.keys(row).sort(), [...columns].sort())) throw new Error(`${file}[${i}]: wrong columns`);
     });
-    if (new Set(rows.map(row => row[key])).size !== rows.length) throw new Error(`${file}: repeated ${key}`);
+    if (new Set(rows.map(row => keyOf(key, row))).size !== rows.length) {
+      throw new Error(`${file}: repeated ${key.replaceAll(',', ', ')}`);
+    }
   }
   const groups = new Set(seed.groups.map(group => group.id));
   const used = [
     ...seed.fixed_costs.map(cost => cost.group_id),
+    ...(seed.actuals ?? []).map(row => row.group_id),
     ...seed.sources.flatMap(source => [source.default_group, ...Object.values(source.group_map)]),
   ];
   const unknown = used.find(id => !groups.has(id));
   if (unknown !== undefined) throw new Error('A row uses a group that is not in the file.');
+  if (seed.actuals) checkActuals(seed);
   return seed;
 };
 
 /** What differs between the file and one table. */
 const planTable = ({ key, columns }, rows, existing) => {
-  const byKey = new Map(existing.map(row => [row[key], row]));
-  const add = rows.filter(row => !byKey.has(row[key]));
+  const byKey = new Map(existing.map(row => [keyOf(key, row), row]));
+  const add = rows.filter(row => !byKey.has(keyOf(key, row)));
   const differ = rows
-    .filter(row => byKey.has(row[key]))
-    .map(row => ({ row, columns: columns.filter(c => !isDeepStrictEqual(row[c], byKey.get(row[key])[c])) }))
+    .filter(row => byKey.has(keyOf(key, row)))
+    .map(row => ({ row, columns: columns.filter(c => !isDeepStrictEqual(row[c], byKey.get(keyOf(key, row))[c])) }))
     .filter(entry => entry.columns.length > 0);
   return { add, differ };
 };
@@ -107,13 +150,20 @@ const reopenMonths = async (client, { provider, tracked_from: from }, apply, log
 const run = async (client, seed, { apply, update, reread = [] }, log = console.log) => {
   const unknown = reread.find(provider => !seed.sources.some(source => source.provider === provider));
   if (unknown !== undefined) throw new Error(`Unknown service: ${unknown}`);
+  if (seed.actuals) {
+    // The live date counts too: the file may be older than it.
+    const { data, error } = await client.from('expense_sources').select('provider, tracked_from');
+    if (error) throw new Error(`expense_sources: ${error.message}`);
+    refuseTracked(seed.actuals, data);
+  }
   const toReopen = new Map();
   for (const spec of TABLES) {
+    if (spec.optional && !seed[spec.file]) continue;
     const { data, error } = await client.from(spec.table).select(spec.columns.join(', '));
     if (error) throw new Error(`${spec.table}: ${error.message}`);
     const { add, differ } = planTable(spec, seed[spec.file], data);
     log(`${spec.table}: ${data.length} there, ${add.length} to add, ${differ.length} different`);
-    for (const { row, columns } of differ) log(`  ${row[spec.key]}: ${columns.join(', ')}`);
+    for (const { row, columns } of differ) log(`  ${keyOf(spec.key, row)}: ${columns.join(', ')}`);
 
     if (spec.file === 'sources') {
       const live = new Map(data.map(row => [row.provider, row]));
@@ -129,7 +179,10 @@ const run = async (client, seed, { apply, update, reread = [] }, log = console.l
 
     const write = [...add, ...(update && spec.canUpdate ? differ.map(entry => entry.row) : [])];
     if (!apply || write.length === 0) continue;
-    const saved = await client.from(spec.table).upsert(write, { onConflict: spec.key });
+    const stamped = spec.stamp ? write.map(row => ({ ...row, [spec.stamp]: new Date().toISOString() })) : write;
+    // Unless told to update, a row that turned up since the read above is left alone.
+    const ignoreDuplicates = !(update && spec.canUpdate);
+    const saved = await client.from(spec.table).upsert(stamped, { onConflict: spec.key, ignoreDuplicates });
     if (saved.error) throw new Error(`${spec.table}: ${saved.error.message}`);
     log(`  saved ${write.length}`);
   }

@@ -1,9 +1,9 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.3 and B1 done; the page is built but not released. The history back to September
-2025 is collected and next is B2, which loads it. B3 is no longer needed. One check still waits on Google's export table
-(Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_B1_HANDOFF.md`. Branch `feat/expenses` (worktree
-`.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done; the page is built but not released. The history back to
+September 2025 is in the live database. Next is Phase 5 (keys and release). It needs Andrew for the keys. The release
+waits until Google's export table, which arrived part-filled, has all of November (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_B2_HANDOFF.md`. Branch `feat/expenses`
+(worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -46,7 +46,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Done 2026-12-24** |
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
-| B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database |
+| B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
@@ -339,6 +339,10 @@ have months with no price found; they are null in `backfill.json`. The app's own
    Andrew's answer.
 6. Dry run, apply, run again: the second run must change nothing. Check on the live database, by reading, that each
    month's total matches `backfill-findings.md` and that November and December fixed totals moved only by step 5.
+
+**Done 2026-12-24.** 34 fixed rows and 168 figures loaded; a second run changed nothing. All 14 months match the findings, by
+group and in total. The slightly wrong live price is corrected, in the database and in `seed.json`; the unpaid one is
+unchanged and waits on Andrew. The script checks each month against the live `tracked_from` as well as the file's.
 
 ### Phase B3: dropped (2026-12-24)
 

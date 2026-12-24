@@ -247,9 +247,15 @@ export const summarizeMonth = (data: ExpenseData, month: ExpenseMonth, now: Date
   };
 };
 
-/** The first month the page has figures for. */
-export const earliestMonth = (sources: readonly ExpenseSource[], now: Date): ExpenseMonth =>
-  sources.map((source) => monthOf(source.tracked_from)).sort()[0] ?? currentExpenseMonth(now);
+/** The first month the page has figures for: read automatically, or entered by hand (`firstActualMonth`) before that. */
+export const earliestMonth = (
+  sources: readonly ExpenseSource[],
+  firstActualMonth: string | null,
+  now: Date,
+): ExpenseMonth =>
+  [...sources.map((source) => source.tracked_from), ...(firstActualMonth === null ? [] : [firstActualMonth])]
+    .map(monthOf)
+    .sort()[0] ?? currentExpenseMonth(now);
 
 // ── What to read again ──────────────────────────────────────────────────────
 

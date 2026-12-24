@@ -25,7 +25,7 @@ const memoryStore = (providers: string[], saved: SavedRead[] = []) => {
   const attempts = new Map<string, Date>();
   const store: ExpenseStore = {
     loadRefreshState: async () => ({ sources: providers.map(source), groupIds: ["one", "shared"], saved: [...saved, ...rows] }),
-    loadMonth: async () => ({ groups: [], fixedCosts: [], sources: [], actuals: [] }),
+    loadMonth: async () => ({ groups: [], fixedCosts: [], sources: [], actuals: [], firstActualMonth: null }),
     claimRead: async (provider, now, notSince) => {
       const last = attempts.get(provider);
       if (last && last >= notSince) return false;
