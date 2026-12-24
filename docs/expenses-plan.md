@@ -1,8 +1,7 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4 done; the page is built but not released. The review found eight problems, all to
-fix before release. Phase 4.1's code is done, but **its migration is not applied to the live database yet**. Phases 4.2
-and 4.3 are **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One check still waits on Google's
+**Status (2026-12-24):** Phases 0 to 4.1 done; the page is built but not released. The review found eight problems, all to
+fix before release: F2 is fixed, and Phases 4.2 and 4.3 are **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One check still waits on Google's
 export table (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_4.1_HANDOFF.md`. Branch
 `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
@@ -43,7 +42,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | **Done 2026-12-24**, except step 0 |
 | 3 | The Expenses page and price editing | Sonnet 5.6 | medium | **Done 2026-12-24** |
 | 4 | Code review | Opus 5.6 | high | **Done 2026-12-24**: eight findings |
-| 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Code done 2026-12-24; migration not applied yet** |
+| 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Done 2026-12-24**, applied to production |
 | 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Awaiting Andrew's OK** |
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Awaiting Andrew's OK** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
