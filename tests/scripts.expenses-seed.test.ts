@@ -7,8 +7,8 @@ type Client = { from: (table: string) => unknown };
 
 const { checkSeed, parseArgs, run } = createRequire(import.meta.url)("../scripts/expenses-seed.cjs") as {
   checkSeed: (seed: Seed) => Seed;
-  parseArgs: (argv: string[]) => { file: string; apply: boolean; update: boolean };
-  run: (client: Client, seed: Seed, args: { apply: boolean; update: boolean }, log: (line: string) => void) => Promise<void>;
+  parseArgs: (argv: string[]) => { file: string; apply: boolean; update: boolean; reread: string[] };
+  run: (client: Client, seed: Seed, args: { apply: boolean; update: boolean; reread?: string[] }, log: (line: string) => void) => Promise<void>;
 };
 
 const seed = (): Seed => ({
@@ -28,9 +28,25 @@ const fakeDb = () => {
   const client: Client = {
     from: (name) => ({
       select: async () => ({ data: [...table(name).values()], error: null }),
+      update: (values: Row) => {
+        const tests: ((row: Row) => boolean)[] = [];
+        const query = {
+          eq: (column: string, value: unknown) => (tests.push((row) => row[column] === value), query),
+          gte: (column: string, value: string) => (tests.push((row) => String(row[column]) >= value), query),
+          then: (done: (result: { error: null }) => unknown) => {
+            writes += 1;
+            for (const row of table(name).values()) if (tests.every((test) => test(row))) Object.assign(row, values);
+            return Promise.resolve({ error: null }).then(done);
+          },
+        };
+        return query;
+      },
       upsert: async (rows: Row[]) => {
         writes += 1;
-        for (const row of rows) table(name).set(row[KEYS[name] ?? "id"], structuredClone(row));
+        for (const row of rows) {
+          const key = row[KEYS[name] ?? "id"];
+          table(name).set(key, { ...table(name).get(key), ...structuredClone(row) });
+        }
         return { error: null };
       },
     }),
@@ -65,6 +81,72 @@ describe("expenses seed", () => {
     await run(db.client, changed, { apply: true, update: true }, () => undefined);
     expect(db.table("expense_sources").get("acme")?.label).toBe("New");
     expect(db.table("expense_fixed_costs").get("id-1")?.amount_cents).toBe(1000);
+  });
+
+  describe("reading closed months again", () => {
+    const UPDATE = { apply: true, update: true };
+    /** October was entered by hand: it is before tracked_from. */
+    const readDb = async () => {
+      const db = fakeDb();
+      await run(db.client, seed(), APPLY, () => undefined);
+      db.table("expense_sources").get("acme")!.last_attempt_at = "2030-12-10";
+      db.table("expense_sources").set("other", { ...seed().sources[0], provider: "other", last_attempt_at: "2030-12-10" });
+      for (const [provider, month] of [["acme", "2030-10-01"], ["acme", "2030-11-01"], ["other", "2030-11-01"]] as const) {
+        db.table("expense_actuals").set(`${provider} ${month}`, { provider, month, group_id: "one", amount_cents: 98765, is_final: true });
+      }
+      return db;
+    };
+    const state = (db: ReturnType<typeof fakeDb>) => ({
+      final: [...db.table("expense_actuals").values()].map((row) => row.is_final),
+      asked: ["acme", "other"].filter((provider) => db.table("expense_sources").get(provider)?.last_attempt_at === null),
+    });
+    const UNTOUCHED = { final: [true, true, true], asked: [] };
+    const REOPENED = { final: [true, false, true], asked: ["acme"] };
+
+    it.each([
+      ["group_map", {}],
+      ["default_group", "two"],
+      ["tax_bps", 20],
+      ["taxed_services", null],
+    ])("opens that service's own months when %s changes, never one entered by hand", async (column, value) => {
+      const db = await readDb();
+      const changed = seed();
+      changed.groups.push({ id: "two", label: "Two", sort: 2 });
+      changed.sources[0]![column] = value;
+      await run(db.client, changed, APPLY, () => undefined);
+      expect(state(db)).toEqual(UNTOUCHED);
+      await run(db.client, changed, UPDATE, () => undefined);
+      expect(state(db)).toEqual(REOPENED);
+    });
+
+    it("leaves them closed when only the label changes", async () => {
+      const db = await readDb();
+      const changed = seed();
+      changed.sources[0]!.label = "New";
+      await run(db.client, changed, UPDATE, () => undefined);
+      expect(state(db)).toEqual(UNTOUCHED);
+    });
+
+    it("opens them when told to, using the live first month, and only with --apply", async () => {
+      const db = await readDb();
+      const file = seed();
+      file.sources[0]!.tracked_from = "2030-10-01";
+      const lines: string[] = [];
+      await run(db.client, file, { apply: false, update: false, reread: ["acme"] }, (line) => lines.push(line));
+      expect(state(db)).toEqual(UNTOUCHED);
+      expect(lines).toContain("acme: 1 closed month to read again");
+      await run(db.client, file, { ...APPLY, reread: ["acme"] }, (line) => lines.push(line));
+      expect(state(db)).toEqual(REOPENED);
+      expect(lines.join("\n")).not.toContain("98765");
+    });
+
+    it("refuses an unknown service before saving anything", async () => {
+      const db = fakeDb();
+      await expect(run(db.client, seed(), { ...APPLY, reread: ["acmee"] }, () => undefined)).rejects.toThrow("Unknown service: acmee");
+      expect(db.writes()).toBe(0);
+      expect(parseArgs(["file", "--reread", "acme", "--apply"])).toMatchObject({ file: "file", apply: true, reread: ["acme"] });
+      expect(() => parseArgs(["file", "--reread", "--apply"])).toThrow("--reread needs a service");
+    });
   });
 
   it("prints no names or prices", async () => {

@@ -84,8 +84,15 @@ describe("months", () => {
   });
 
   it("calls a month final five days after it ends", () => {
-    expect(isMonthFinal("2030-12", new Date("2031-01-06T07:59:59.000Z"))).toBe(false);
-    expect(isMonthFinal("2030-12", new Date("2031-01-06T08:00:00.000Z"))).toBe(true);
+    expect(isMonthFinal("2030-12", "acme", new Date("2031-01-06T07:59:59.000Z"))).toBe(false);
+    expect(isMonthFinal("2030-12", "acme", new Date("2031-01-06T08:00:00.000Z"))).toBe(true);
+  });
+
+  it("waits fifteen days for Google, whose rows can load late", () => {
+    expect(isMonthFinal("2030-12", "google", new Date("2031-01-16T07:59:59.000Z"))).toBe(false);
+    expect(isMonthFinal("2030-12", "google", new Date("2031-01-16T08:00:00.000Z"))).toBe(true);
+    const finalFor = (provider: string) => buildActuals([], source({ provider }), GROUP_IDS, "2030-11", NOW)[0]?.is_final;
+    expect([finalFor("acme"), finalFor("google")]).toEqual([true, false]);
   });
 });
 
@@ -265,9 +272,20 @@ describe("what to read again", () => {
   });
 
   it("reads again after 12 hours", () => {
-    const one = source({ tracked_from: "2030-12-01" });
+    const one = source({ tracked_from: "2030-12-01", last_attempt_at: "2030-12-10T03:00:00.000Z" });
     expect(monthsToRead(one, [actual({ fetched_at: "2030-12-10T03:00:01.000Z" })], NOW)).toEqual([]);
     expect(monthsToRead(one, [actual({ fetched_at: "2030-12-10T03:00:00.000Z" })], NOW)).toEqual(["2030-12"]);
+  });
+
+  it("reads every open month at once when a re-read was asked for, but no final one", () => {
+    const saved = [
+      actual({ month: "2030-10-01", is_final: true, fetched_at: "2030-12-10T14:00:00.000Z" }),
+      actual({ month: "2030-11-01", fetched_at: "2030-12-10T14:00:00.000Z" }),
+      actual({ month: "2030-12-01", fetched_at: "2030-12-10T14:00:00.000Z" }),
+    ];
+    const from = { tracked_from: "2030-10-01" };
+    expect(monthsToRead(source({ ...from, last_attempt_at: null }), saved, NOW)).toEqual(["2030-11", "2030-12"]);
+    expect(monthsToRead(source({ ...from, last_attempt_at: "2030-12-10T14:00:00.000Z" }), saved, NOW)).toEqual([]);
   });
 
   it("ignores another service's figures", () => {

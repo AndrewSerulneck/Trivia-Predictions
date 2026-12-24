@@ -2,8 +2,9 @@ import type { ExpenseMonth } from "@/lib/expenses/types";
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A month's figures can still move for a few days after it ends. */
+/** A month's figures can still move for a few days after it ends. Google can load a month's rows later than the rest. */
 const FINAL_AFTER_DAYS = 5;
+const FINAL_AFTER_DAYS_BY_PROVIDER: Partial<Record<string, number>> = { google: 15 };
 
 // Vercel and Google both bill in Los Angeles days. It is also the last of our providers' clocks to reach a new month,
 // so a month that has started here has started for all of them.
@@ -61,5 +62,7 @@ export const losAngelesMonthStart = (month: ExpenseMonth): Date => {
   throw new Error("No Los Angeles midnight found.");
 };
 
-export const isMonthFinal = (month: ExpenseMonth, now: Date): boolean =>
-  now.getTime() >= losAngelesMonthStart(addMonths(month, 1)).getTime() + FINAL_AFTER_DAYS * DAY_MS;
+export const isMonthFinal = (month: ExpenseMonth, provider: string, now: Date): boolean => {
+  const days = FINAL_AFTER_DAYS_BY_PROVIDER[provider] ?? FINAL_AFTER_DAYS;
+  return now.getTime() >= losAngelesMonthStart(addMonths(month, 1)).getTime() + days * DAY_MS;
+};

@@ -26,7 +26,7 @@ export type ExpenseFixedCost = {
 export type ExpenseSource = {
   provider: string;
   label: string;
-  /** Project or repo name -> group id. */
+  /** Project or repo name -> group id. For OpenAI, the project's id: its costs come with no names. */
   group_map: Record<string, string>;
   default_group: string;
   /** Hundredths of a percent; may be fractional. */
@@ -35,6 +35,7 @@ export type ExpenseSource = {
   taxed_services: string[] | null;
   /** First day of the first month to read. */
   tracked_from: string;
+  /** null = never tried, or a re-read was asked for: every open month is due. */
   last_attempt_at: string | null;
   last_ok_at: string | null;
   last_error: string | null;

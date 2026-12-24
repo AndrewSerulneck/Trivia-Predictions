@@ -255,9 +255,12 @@ export const earliestMonth = (sources: readonly ExpenseSource[], now: Date): Exp
 
 const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
 
-/** Every month since tracking began that isn't final and has no figure from the last 12 hours, oldest first. */
+/**
+ * Every month since tracking began that isn't final and has no figure from the last 12 hours, oldest first.
+ * No `last_attempt_at` means a re-read was asked for (scripts/expenses-seed.cjs): then a fresh figure is read again too.
+ */
 export const monthsToRead = (
-  source: Pick<ExpenseSource, "provider" | "tracked_from">,
+  source: Pick<ExpenseSource, "provider" | "tracked_from" | "last_attempt_at">,
   actuals: readonly Pick<ExpenseActual, "provider" | "month" | "is_final" | "fetched_at">[],
   now: Date,
 ): ExpenseMonth[] => {
@@ -265,7 +268,7 @@ export const monthsToRead = (
   const current = currentExpenseMonth(now);
   for (let month = monthOf(source.tracked_from); month <= current; month = addMonths(month, 1)) {
     const saved = actuals.find((row) => row.provider === source.provider && monthOf(row.month) === month);
-    const isFresh = saved && now.getTime() - Date.parse(saved.fetched_at) < REFRESH_AFTER_MS;
+    const isFresh = saved && source.last_attempt_at !== null && now.getTime() - Date.parse(saved.fetched_at) < REFRESH_AFTER_MS;
     if (!saved?.is_final && !isFresh) months.push(month);
   }
   return months;
@@ -284,6 +287,6 @@ export const buildActuals = (
     month: firstDay(month),
     group_id: groupId,
     amount_cents: amountCents,
-    is_final: isMonthFinal(month, now),
+    is_final: isMonthFinal(month, source.provider, now),
     fetched_at: now.toISOString(),
   }));

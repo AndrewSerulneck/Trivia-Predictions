@@ -25,6 +25,7 @@ export const createOpenAiReader = (): ExpenseReader => {
         end_time: String(utcMonthStart(addMonths(month, 1)).getTime() / 1000),
         bucket_width: "1d",
         limit: "31",
+        group_by: "project_id",
       });
       const charges: ProviderCharge[] = [];
       let days = 0;

@@ -1,9 +1,9 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.2 done; the page is built but not released. Of the review's eight findings,
-F1, F2, F5, F6 and F8 are fixed. Phase 4.3 (F3, F4, F7) is **awaiting Andrew's OK**. History back to September 2025 is
-Phases B1 to B3. One check still waits on Google's export table (Phase 2, step 0). Handoff:
-`docs/expenses-plan_PHASE_4.2_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.3 done; the page is built but not released. All eight review findings are
+fixed. Next is B1: history back to September 2025 is Phases B1 to B3, and B1's private notes are already started. One
+check still waits on Google's export table (Phase 2, step 0). Handoff:
+`docs/expenses-plan_PHASE_4.3_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -44,7 +44,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4 | Code review | Opus 5.6 | high | **Done 2026-12-24**: eight findings |
 | 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Done 2026-12-24**, applied to production |
 | 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Done 2026-12-24** |
-| 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Awaiting Andrew's OK** |
+| 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
@@ -122,8 +122,8 @@ Amounts are whole cents.
 - `components/admin/sections/ExpensesSection.tsx`.
 
 **Refresh rule:** read every month that isn't final. A month becomes final on a good read at least 5 days after it
-ends. If the page isn't opened for a while, the next visit fills the gap. After any try, a service isn't asked again for
-15 minutes.
+ends (Google: 15, as its rows can load late). An empty `last_attempt_at` means every open month is due at once. If the
+page isn't opened for a while, the next visit fills the gap. After any try, a service isn't asked again for 15 minutes.
 
 | Service | Read from | Access | Traps |
 |---|---|---|---|
@@ -280,6 +280,10 @@ Starts after the cost had already ended adds a row and leaves the gap empty.
    both. November is already past 15 days, so Phase 5 must not release before Phase 2 step 0 matches.
 3. **F3:** add `group_by=project_id` to the OpenAI request; assert it in the reader test. OpenAI returns project ids, not
    names, so a `group_map` entry for it must use ids. Say so in `types.ts`.
+
+**Done 2026-12-24.** One addition: a month read in the last 12 hours was still skipped after being reopened, so an empty
+`last_attempt_at` now makes every open month due at once. Usage: `scripts/expenses-seed.cjs <path> --reread <provider>
+--apply`, with the Expenses page closed; then open the page.
 
 ### Phase B1: collect the history
 

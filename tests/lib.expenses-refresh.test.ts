@@ -14,7 +14,7 @@ const source = (provider: string): ExpenseSource => ({
   tax_bps: 0,
   taxed_services: null,
   tracked_from: "2030-11-01",
-  last_attempt_at: null,
+  last_attempt_at: "2030-12-10T10:00:00.000Z",
   last_ok_at: null,
   last_error: null,
 });

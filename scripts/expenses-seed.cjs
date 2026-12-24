@@ -6,6 +6,10 @@
  *   node --env-file=.env.local scripts/expenses-seed.cjs <path> --apply            # adds the missing rows
  *   node --env-file=.env.local scripts/expenses-seed.cjs <path> --apply --update   # also updates groups and sources
  *
+ * Add --reread <provider> to read that service's closed months again, for a corrected figure. Changing how a source is
+ * grouped or taxed with --update does the same by itself. Months before its tracked_from were entered by hand and stay
+ * closed. The figures change the next time the Expenses page is opened; close it first.
+ *
  * Shape: { groups: [...], fixed_costs: [...], sources: [...] }, rows as in the migrations. Every fixed cost needs its own
  * fixed uuid. Its series_id is that same uuid, or, for another price of the same cost, the first row's. Running it twice
  * changes nothing. It never changes or removes a fixed cost that is already there, so
@@ -32,12 +36,21 @@ const TABLES = [
   },
 ];
 
+/** A change to one of these makes a service's saved figures wrong. */
+const RULE_COLUMNS = ['group_map', 'default_group', 'tax_bps', 'taxed_services'];
+
 const parseArgs = argv => {
-  const args = { file: '', apply: false, update: false };
-  for (const arg of argv) {
+  const args = { file: '', apply: false, update: false, reread: [] };
+  const left = [...argv];
+  while (left.length > 0) {
+    const arg = left.shift();
     if (arg === '--apply') args.apply = true;
     else if (arg === '--update') args.update = true;
-    else if (arg.startsWith('--') || args.file) throw new Error(`Unknown argument: ${arg}`);
+    else if (arg === '--reread') {
+      const provider = left.shift();
+      if (!provider || provider.startsWith('--')) throw new Error('--reread needs a service.');
+      args.reread.push(provider);
+    } else if (arg.startsWith('--') || args.file) throw new Error(`Unknown argument: ${arg}`);
     else args.file = arg;
   }
   if (!args.file) throw new Error('Give the path of the private seed file.');
@@ -75,7 +88,26 @@ const planTable = ({ key, columns }, rows, existing) => {
   return { add, differ };
 };
 
-const run = async (client, seed, { apply, update }, log = console.log) => {
+/** Opens a service's closed months and makes them due now (lib/expenses/summary.ts monthsToRead). */
+const reopenMonths = async (client, { provider, tracked_from: from }, apply, log) => {
+  const check = ({ data, error }) => {
+    if (error) throw new Error(`${provider}: ${error.message}. Run again with --reread ${provider}.`);
+    return data;
+  };
+  const rows = check(await client.from('expense_actuals').select('provider, month, is_final'));
+  const closed = rows.filter(row => row.provider === provider && row.is_final && row.month >= from);
+  const count = new Set(closed.map(row => row.month)).size;
+  log(`${provider}: ${count} closed ${count === 1 ? 'month' : 'months'} to read again`);
+  if (!apply) return;
+  check(await client.from('expense_actuals').update({ is_final: false }).eq('provider', provider).gte('month', from));
+  // Last, so a page opened in between can't use up the request before the months are open.
+  check(await client.from('expense_sources').update({ last_attempt_at: null }).eq('provider', provider));
+};
+
+const run = async (client, seed, { apply, update, reread = [] }, log = console.log) => {
+  const unknown = reread.find(provider => !seed.sources.some(source => source.provider === provider));
+  if (unknown !== undefined) throw new Error(`Unknown service: ${unknown}`);
+  const toReopen = new Map();
   for (const spec of TABLES) {
     const { data, error } = await client.from(spec.table).select(spec.columns.join(', '));
     if (error) throw new Error(`${spec.table}: ${error.message}`);
@@ -83,12 +115,25 @@ const run = async (client, seed, { apply, update }, log = console.log) => {
     log(`${spec.table}: ${data.length} there, ${add.length} to add, ${differ.length} different`);
     for (const { row, columns } of differ) log(`  ${row[spec.key]}: ${columns.join(', ')}`);
 
+    if (spec.file === 'sources') {
+      const live = new Map(data.map(row => [row.provider, row]));
+      for (const row of seed.sources) {
+        const change = update ? differ.find(entry => entry.row === row) : undefined;
+        const newRules = change?.columns.some(column => RULE_COLUMNS.includes(column));
+        // Without --update the file's own tracked_from isn't in force.
+        if (newRules || reread.includes(row.provider)) {
+          toReopen.set(row.provider, update ? row : (live.get(row.provider) ?? row));
+        }
+      }
+    }
+
     const write = [...add, ...(update && spec.canUpdate ? differ.map(entry => entry.row) : [])];
     if (!apply || write.length === 0) continue;
     const saved = await client.from(spec.table).upsert(write, { onConflict: spec.key });
     if (saved.error) throw new Error(`${spec.table}: ${saved.error.message}`);
     log(`  saved ${write.length}`);
   }
+  for (const source of toReopen.values()) await reopenMonths(client, source, apply, log);
 };
 
 const main = async () => {

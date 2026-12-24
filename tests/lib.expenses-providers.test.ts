@@ -110,6 +110,7 @@ describe("OpenAI", () => {
     const [first, second] = fetchMock.mock.calls.map(([url]) => new URL(url).searchParams);
     expect([first?.get("start_time"), first?.get("end_time"), first?.get("page")]).toEqual(["1919721600", "1922313600", null]);
     expect(second?.get("page")).toBe("page_2");
+    expect([first?.getAll("group_by"), second?.getAll("group_by")]).toEqual([["project_id"], ["project_id"]]);
   });
 
   it("fails when no days come back, or pages never end", async () => {
