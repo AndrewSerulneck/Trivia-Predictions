@@ -9,7 +9,7 @@ live with the pull request that carries this note. Your 2026 receipts are in a p
 
 ### Next phase: finish Phase 5 (Opus 5.6 / medium)
 
-Lift Google's hold about 2026-12-29: `docs/expenses-plan_PHASE_5_HANDOFF.md`, section 8. Then Phase 6 (about 2027-01-05).
+Phase 6 (about 2027-01-05). Google's hold is gone: `docs/expenses-plan_PHASE_5_HANDOFF.md`, first section.
 The accountant's 2026 file is complete only after both; have Andrew download it again then.
 
 ### State
@@ -46,7 +46,7 @@ The accountant's 2026 file is complete only after both; have Andrew download it 
 ### Traps
 
 - The worktree isn't linked for the Supabase CLI; use `--remote=pkmxupsayzshvpirkaav`, not `--linked`.
-- Google shows Unavailable for November and December until its hold is lifted, so the 2026 file says Incomplete until then.
+- Google shows Unavailable for November and December until its data is whole, so the 2026 file says Incomplete until then.
 - A payments list won't equal the spreadsheet: bills often arrive the month after use.
 
 ### Checked

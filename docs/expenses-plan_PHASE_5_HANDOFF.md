@@ -1,4 +1,21 @@
-# Expenses, Phase 5 handoff: part-way (2026-12-24)
+# Expenses, Phase 5 handoff: done (2026-12-24)
+
+## Update, later on 2026-12-24: Google fills in by itself
+
+**For Andrew:** nothing to do. Google shows "Unavailable" until all its November data has arrived, then fills in the next
+time you open the page. December follows the same way.
+
+**For the next agent** (Phase 6, about 2027-01-05, Sonnet 5.6 / medium; start with its step 0 in `docs/expenses-plan.md`):
+- Branch `feat/expenses-google-auto`. Changed: `lib/expenses/providers/google.ts` (`days_in` in the query),
+  `lib/expenses/months.ts` (`googleDaysNeeded`), `tests/lib.expenses-providers.test.ts`. No migration.
+- A finished month needs all its days and the 5 after it; the current month, every day but the last 3. Otherwise the read
+  fails with "Days missing", nothing is saved, and it is tried again when the page is opened (at most every 15 minutes).
+- After the deploy, Google's `last_attempt_at` (2099, the old hold) is set back to null. The app then manages it.
+- Verified: unit tests, and the real query with `bq`: November had 3 of 35 days, so it is refused. It scans under 1 MB
+  now; an open month costs one free query per try.
+- Not verified until its data arrives: that Google's November equals the bill. A figure that arrives whole is final at
+  once, so Phase 6 step 0 compares it.
+- Everything below is the state before this change. Where it says Google is on hold, or how to lift that, ignore it.
 
 ## For Andrew
 

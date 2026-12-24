@@ -50,6 +50,30 @@ export const currentExpenseMonth = (now: Date): ExpenseMonth => {
   return `${parts.year}-${parts.month}`;
 };
 
+/** "YYYY-MM-DD" in Los Angeles. */
+export const losAngelesDay = (date: Date): string => {
+  const parts = losAngelesParts(date);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
+const addDays = (day: string, count: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, 10);
+
+/** Google's rows for a day normally arrive within a day or two. */
+const GOOGLE_LATE_DAYS = 3;
+/** Tax for a month arrives just after it ends, so the days after it must be in too. */
+const GOOGLE_DAYS_PAST_MONTH = 5;
+
+/**
+ * The days Google's export must already hold for a month's figure to be whole: `count` days in a row, ending on `to`.
+ * Early in a month `count` is 0.
+ */
+export const googleDaysNeeded = (month: ExpenseMonth, now: Date): { to: string; count: number } => {
+  const to = [addDays(lastDay(month), GOOGLE_DAYS_PAST_MONTH), losAngelesDay(new Date(now.getTime() - GOOGLE_LATE_DAYS * DAY_MS))].sort()[0];
+  const count = Math.round((Date.parse(to) - Date.parse(firstDay(month))) / DAY_MS) + 1;
+  return { to, count: Math.max(0, count) };
+};
+
 export const utcMonthStart = (month: ExpenseMonth): Date => new Date(`${firstDay(month)}T00:00:00Z`);
 
 /** Midnight on the 1st in Los Angeles: 7 or 8 hours behind UTC, depending on daylight saving. */

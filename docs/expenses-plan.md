@@ -1,10 +1,10 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done. Phase 5 is part-way: the page is **live** (PR #120), with
-Google on hold because its export table reaches only November 3. The other services match the real bills. Left: lift the
-hold about 2026-12-29 and check Google. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
+**Status (2026-12-24):** Phases 0 to 5, B1 and B2 done; the page is **live** (PR #120). Google fills in by itself: the
+page refuses its figure until every day is in (Google's table reached only November 3 on 2026-12-24). Left: Phase 6, about
+2027-01-05, which also checks Google's November. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
 **For the accountant:** A1 (Download button), A2 (receipts folder) and A3 (release) are done.
-Handoff: `docs/expenses-plan_PHASE_A1_HANDOFF.md`. Branch `feat/expenses-download` (worktree `.claude/worktrees/expenses`).
+Handoff: `docs/expenses-plan_PHASE_A1_HANDOFF.md`. Worktree `.claude/worktrees/expenses`.
 
 ## Summary for Andrew
 
@@ -47,7 +47,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
-| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; the rest checked live |
+| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Done 2026-12-24**: Google fills in by itself once its data is whole; the rest checked live |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
 | A1 | Download a year as a spreadsheet for the accountant | Opus 5.6 | high | A migration, and money figures leaving the page. **Done 2026-12-24** |
 | A2 | Put the year's receipts in a private folder on Andrew's Mac | Opus 5.6 | medium | Many accounts; each amount is matched to its bill. **Done 2026-12-24** |
@@ -133,7 +133,7 @@ page isn't opened for a while, the next visit fills the gap. After any try, a se
 | Service | Read from | Access | Traps |
 |---|---|---|---|
 | Vercel | `GET https://api.vercel.com/v1/billing/charges?teamId&from&to` (JSON lines, one per charge per day) | `VERCEL_BILLING_TOKEN` | Days start at midnight Los Angeles time. Use `BilledCost` (after credits). The seat has no project: Shared. It is also listed for days still to come, so skip any charge that starts after now. **A month is over 4 MB: read it line by line, never `JSON.parse` the whole reply.** A 503 has `Retry-After` |
-| Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` (exact name in `GCP_BILLING_TABLE`) | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`, from below only: rows can be loaded late. Tax comes as its own rows with no project |
+| Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` (exact name in `GCP_BILLING_TABLE`) | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`, from below only: rows can be loaded late. Tax comes as its own rows with no project, just after the month ends. **A part-filled month looks like a cheap one**, so the reader counts the days with any use (`googleDaysNeeded` in `months.ts`): a finished month needs all its days and the 5 after it, the current month every day but the last 3. If not, the read fails with "Days missing". If every Google project ever goes quiet for a day, that day never counts and the line stays Unavailable: relax the rule then |
 | GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; this endpoint does too (confirmed live 2026-12-24), so never add `/ai_credit/usage` |
 | OpenAI | `GET https://api.openai.com/v1/organization/costs` (`bucket_width=1d`, `limit=31`) | `OPENAI_ADMIN_KEY` | UTC days. Follow `next_page`. `amount.value` may be text or a number. This is use, not card top-ups |
 
@@ -282,7 +282,7 @@ Starts after the cost had already ended adds a row and leaves the gap empty.
    `last_attempt_at`. Add `--reread <provider>` to do the same without a rule change. Months before `tracked_from` are
    entered by hand: never touch them (D16). Test both sides.
 2. **F7:** a Google month closes 15 days after it ends; the others stay at 5. Pass the provider to `isMonthFinal`. Test
-   both. November is already past 15 days, so Google must not be read before Phase 2 step 0 matches (it is on hold; see the Phase 5 handoff).
+   both. November is already past 15 days, so Google was put on hold until the missing-days check replaced the hold (2026-12-24).
 3. **F3:** add `group_by=project_id` to the OpenAI request; assert it in the reader test. OpenAI returns project ids, not
    names, so a `group_map` entry for it must use ids. Say so in `types.ts`.
 
@@ -366,8 +366,8 @@ back: a re-read would replace the figures loaded by hand.
 | `OPENAI_ADMIN_KEY` | https://platform.openai.com/settings/organization/admin-keys | Read-only for usage, if offered |
 | `GITHUB_BILLING_TOKEN` | https://github.com/settings/personal-access-tokens | Account permission **Plan: Read-only**, no repositories, 1 year |
 
-   Google is on hold until Phase 2 step 0 is done and matches: its November figure closes on its first read (F7).
-   Andrew chose on 2026-12-24 to release without it. How to lift the hold: Phase 5 handoff, section 8.
+   Google was released on hold. Later on 2026-12-24 Andrew asked for it to fill in by itself: the reader now refuses a
+   month with days missing, so there is no hold to lift.
 2. Confirm the names with `vercel env ls production`. The five settings that aren't secret are already there (Phase 2
    handoff). Push, open one PR, wait for CI once, merge.
 3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1. If a rule
@@ -394,6 +394,10 @@ The migration went first, because the new code reads the new columns; then the d
 
 ### Phase 6: month-end check (about 2027-01-05)
 
+0. Google's November: compare it with the reference in the private findings file (main account plus AI Studio). If it is
+   out by more than $0.50, fix the rule and re-read with `--reread`. If it is still Unavailable, read `last_error` for
+   `google` in `expense_sources`: "Days missing" means Google is still filling its table (look at Google Cloud, Billing,
+   Billing export); anything else is a fault to fix.
 1. Compare December with the real bills. Correct tax or grouping if a line is out by more than 1% or $0.50.
 2. Confirm December becomes final and January starts.
 3. Ask Andrew if anything on his card is missing from the page. Add it. Close the plan.
