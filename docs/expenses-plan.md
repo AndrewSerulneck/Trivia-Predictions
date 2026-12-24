@@ -1,9 +1,9 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.3 done; the page is built but not released. All eight review findings are
-fixed. Next is B1: history back to September 2025 is Phases B1 to B3, and B1's private notes are already started. One
-check still waits on Google's export table (Phase 2, step 0). Handoff:
-`docs/expenses-plan_PHASE_4.3_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.3 and B1 done; the page is built but not released. The history back to September
+2025 is collected and next is B2, which loads it. B3 is no longer needed. One check still waits on Google's export table
+(Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_B1_HANDOFF.md`. Branch `feat/expenses` (worktree
+`.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -45,15 +45,14 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Done 2026-12-24**, applied to production |
 | 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Done 2026-12-24** |
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
-| B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
+| B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
-| B3 | Read the older months from the services that still have them | Opus 5.6 | medium | Live data, but few steps |
+| B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
-Do them in the order listed. B1 changes no code, so it can also be done before 4.1. Phases 1 to 5, with B1 and B2, are
-one batch: commit locally per phase, then one push, PR, CI run and merge in Phase 5. B3 needs Phase 5's keys and no
-deploy. Phase 6 waits until about 2027-01-05, when December's bills are final.
+Do them in the order listed. Phases 1 to 5, with B1 and B2, are one batch: commit locally per phase, then one push, PR,
+CI run and merge in Phase 5. Phase 6 waits until about 2027-01-05, when December's bills are final.
 
 ## Decisions (do not re-ask)
 
@@ -75,6 +74,7 @@ deploy. Phase 6 waits until about 2027-01-05, when December's bills are final.
 | D14 | A fixed cost priced in another currency is stored in US dollars, as charged to the card. | Plan default |
 | D15 | History goes back to September 2025, from Andrew's accounts and emails. | Andrew, 2026-12-24 (he said "September/October 2025"; the earlier one is the plan default) |
 | D16 | Each service has one first automatic month (`tracked_from`). Months before it are entered by hand from bills and never read automatically. | Plan default |
+| D17 | All history to October 2026 is loaded from `backfill.json`. `tracked_from` stays at 2026-11-01 for every service. | Plan default, from B1 |
 
 ## The page
 
@@ -295,8 +295,8 @@ What each source holds (checked 2026-12-24 unless noted):
 |---|---|---|
 | Vercel | The billing data has charges from 2025-11-22 to 2025-12-21 and from 2026-02-23. None for September, October or January. March to October 2026 not checked | Invoices, to confirm the empty months were really free |
 | Google | The export starts at 2026-11-01 and will never go further back | Google Cloud, Billing, Reports, by project and month, plus the AI Studio statements |
-| GitHub | Not stated for our endpoint; GitHub's similar ones say 24 months | Its billing page; B3 reads it with the key |
-| OpenAI | No limit stated; not tested | Its usage page; B3 reads it with the key |
+| GitHub | Not stated for our endpoint; GitHub's similar ones say 24 months | Its receipts. Its usage page shows $0 for older months that were paid |
+| OpenAI | No limit stated; not tested | Its credit history: nothing before November 2026 |
 | Fixed prices | Receipts in Gmail and each service's own invoice page | Ask Andrew only about what is left |
 
 1. Read the private findings file and `seed.json`.
@@ -317,6 +317,10 @@ What each source holds (checked 2026-12-24 unless noted):
 Done when: every service has a figure, a proven zero or "not found" for all 14 months, and Andrew has the short list of
 what wasn't found.
 
+**Done 2026-12-24.** Vercel, Google, GitHub and OpenAI have a figure or a proven zero for all 14 months. Five fixed costs
+have months with no price found; they are null in `backfill.json`. The app's own `summarizeMonth` gives the same totals as
+`backfill-findings.md`. Two live prices need attention: B2 step 5.
+
 ### Phase B2: show and load the history
 
 1. `earliestMonth` uses only `tracked_from`. Make it the earlier of that and the first month in `expense_actuals` (one
@@ -326,20 +330,21 @@ what wasn't found.
 3. **Fixed costs: add rows, don't change the ones already there.** Each history row ends by 2026-10-31, or at the month
    before the existing row starts, and shares that row's `series_id` (Phase 4.1). Undo is then to delete the ids in
    `backfill.json`.
-4. Load by hand what B3 can't read: Google to October 2026, and Vercel to February 2026.
-5. Dry run, apply, run again: the second run must change nothing. Check on the live database, by reading, that each
-   month's total matches `backfill-findings.md` and that November and December fixed totals did not move.
+   A null price whose answer has arrived since B1 is filled in `backfill.json` first.
+4. `actuals` rows have `provider`, `month`, `group_id`, `amount_cents` and `is_final`; the script adds `fetched_at`. The key
+   is provider, month and group together. Every month has a row for all three groups, zeros included: without one the
+   page shows Unavailable. Refuse a file that leaves one out.
+5. Two live prices, both in the private findings under "TELL ANDREW". One is slightly wrong: correct its row and
+   `seed.json`, since the seed script never changes a fixed cost. The other may not be being paid: change it only on
+   Andrew's answer.
+6. Dry run, apply, run again: the second run must change nothing. Check on the live database, by reading, that each
+   month's total matches `backfill-findings.md` and that November and December fixed totals moved only by step 5.
 
-### Phase B3: read the older months (after Phase 5)
+### Phase B3: dropped (2026-12-24)
 
-1. Move `tracked_from` back in `seed.json` and apply with `--update`: GitHub and OpenAI to 2025-09-01, Vercel to
-   2026-03-01. Google stays at 2026-11-01.
-2. Open the page and let it read. It saves as it goes; if it runs out of time (300 seconds), open it again after 15
-   minutes. Each month is read once and then closed. Vercel is the big one: eight months, at most about 40 MB in all.
-3. Compare each month with `backfill-findings.md`: within 1% or $0.50. If a service no longer has a month, move its
-   `tracked_from` forward and load that month by hand, as in B2. An empty GitHub reply is saved as $0, so check those
-   months against its billing page.
-4. Page back to September 2025. Tell Andrew which months still say Incomplete, and why.
+It would have read older months with Phase 5's keys. B1 found them all, and the services would do worse: GitHub now
+reports $0 for older months that were paid, and one Vercel invoice charged no tax on the seat. Don't move `tracked_from`
+back: a re-read would replace the figures loaded by hand.
 
 ### Phase 5: keys, release, live check
 
@@ -358,7 +363,8 @@ what wasn't found.
 3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1. If a rule
    was wrong, fix it and re-read closed months with `--reread` (Phase 4.3).
 4. If a key is refused, that line shows Unavailable and the rest still work. Fix the key, not the check.
-5. Record the key expiry dates in the handoff. Measure requests and page time.
+5. Page back to September 2025. Tell Andrew which months still say Incomplete, and why.
+6. Record the key expiry dates in the handoff. Measure requests and page time.
 
 ### Phase 6: month-end check (about 2027-01-05)
 
