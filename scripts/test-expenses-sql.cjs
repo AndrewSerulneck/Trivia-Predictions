@@ -31,6 +31,9 @@ async function run() {
         ('${id(4)}', 'Gadgets', 'one', 400, 'yearly', '2030-01-01', null);
     `);
     await db.exec(migration("expenses_price_series"));
+    await db.exec(migration("expenses_accountant"));
+    const { rows: defaults } = await db.query("select distinct purpose, is_estimate from expense_fixed_costs");
+    assert.deepEqual(defaults, [{ purpose: "", is_estimate: false }]);
 
     const rows = async () =>
       (await db.query("select id, series_id, starts_on::text, ends_on::text from expense_fixed_costs order by id")).rows;

@@ -48,6 +48,8 @@ const form = {
   cycle: "monthly",
   startsMonth: "2026-01",
   endsMonth: null as string | null,
+  purpose: "",
+  isEstimate: false,
   month: "2026-03",
 };
 const NEW_ID = "3f6d1c2e-8b4a-4f0d-9a57-1d2e3c4b5a69";
@@ -74,6 +76,8 @@ beforeEach(() => {
       cycle: "monthly",
       starts_on: "2026-01-01",
       ends_on: null,
+      purpose: "",
+      is_estimate: false,
     },
   ];
 });
@@ -86,6 +90,13 @@ describe("/api/admin/expenses", () => {
     expect((await send("POST", form)).status).toBe(401);
     expect((await send("PATCH", form)).status).toBe(401);
     expect(state.rows).toHaveLength(1);
+  });
+
+  it("saves what a cost is for and that it is an estimate, without touching the price", async () => {
+    expect((await openForm()({ purpose: " Parts ", isEstimate: true })).status).toBe(200);
+    expect(state.rows).toHaveLength(1);
+    expect(state.rows[0]).toMatchObject({ purpose: "Parts", is_estimate: true, amount_cents: 1000, starts_on: "2026-01-01" });
+    expect((await openForm()({ purpose: "x".repeat(121) })).status).toBe(400);
   });
 
   it("refuses a month that isn't one or hasn't started", async () => {

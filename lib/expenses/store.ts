@@ -17,6 +17,8 @@ export type ExpenseStore = {
   loadRefreshState: () => Promise<{ sources: ExpenseSource[]; groupIds: string[]; saved: SavedRead[] }>;
   /** `firstActualMonth`: the first day of the oldest month with a figure, whatever month was asked for. */
   loadMonth: (month: ExpenseMonth) => Promise<ExpenseData & { firstActualMonth: string | null }>;
+  /** Everything `loadMonth` gives, for all of a year's months in one read. */
+  loadYear: (year: number) => Promise<ExpenseData>;
   /** True for exactly one caller, and only if nobody has tried since `notSince`. */
   claimRead: (provider: string, now: Date, notSince: Date) => Promise<boolean>;
   saveActuals: (rows: ExpenseActual[]) => Promise<void>;
@@ -25,8 +27,8 @@ export type ExpenseStore = {
 };
 
 const SOURCE_COLUMNS =
-  "provider, label, group_map, default_group, tax_bps, taxed_services, tracked_from, last_attempt_at, last_ok_at, last_error";
-const FIXED_COLUMNS = "id, series_id, name, group_id, amount_cents, cycle, starts_on, ends_on";
+  "provider, label, purpose, group_map, default_group, tax_bps, taxed_services, tracked_from, last_attempt_at, last_ok_at, last_error";
+const FIXED_COLUMNS = "id, series_id, name, group_id, amount_cents, cycle, starts_on, ends_on, purpose, is_estimate";
 const ACTUAL_COLUMNS = "provider, month, group_id, amount_cents, is_final, fetched_at";
 
 const client = () => {
@@ -70,6 +72,23 @@ export const expenseStore: ExpenseStore = {
       sources: rowsOrThrow<ExpenseSource>(sources),
       actuals: rowsOrThrow<ExpenseActual>(actuals),
       firstActualMonth: rowsOrThrow<{ month: string }>(oldest)[0]?.month ?? null,
+    };
+  },
+
+  loadYear: async (year) => {
+    const db = client();
+    const [groups, fixedCosts, sources, actuals] = await Promise.all([
+      db.from("expense_groups").select("id, label, sort").order("sort"),
+      db.from("expense_fixed_costs").select(FIXED_COLUMNS).order("name"),
+      db.from("expense_sources").select(SOURCE_COLUMNS).order("provider"),
+      // About 12 small rows a month, far below the reply limit of 1,000.
+      db.from("expense_actuals").select(ACTUAL_COLUMNS).gte("month", `${year}-01-01`).lte("month", `${year}-12-01`),
+    ]);
+    return {
+      groups: rowsOrThrow<ExpenseGroup>(groups),
+      fixedCosts: rowsOrThrow<ExpenseFixedCost>(fixedCosts),
+      sources: rowsOrThrow<ExpenseSource>(sources),
+      actuals: rowsOrThrow<ExpenseActual>(actuals),
     };
   },
 

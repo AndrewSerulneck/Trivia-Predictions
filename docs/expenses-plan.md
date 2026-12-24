@@ -1,9 +1,10 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done; the page is built but not released. Phase 5 is part-way: the
-three keys are in Vercel (not tested yet). The release waits until Google's export table, now filled only to November 2,
-has all of November (Phase 2, step 0). Check again about 2026-12-29. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
-Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done. Phase 5 is part-way: the page is **live** (PR #120), with
+Google on hold because its export table reaches only November 3. The other services match the real bills. Left: lift the
+hold about 2026-12-29 and check Google. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
+**For the accountant:** A1 (Download button), A2 (receipts folder) and A3 (release) are done.
+Handoff: `docs/expenses-plan_PHASE_A1_HANDOFF.md`. Branch `feat/expenses-download` (worktree `.claude/worktrees/expenses`).
 
 ## Summary for Andrew
 
@@ -46,8 +47,11 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
-| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Keys done 2026-12-24**; release waits on Google |
+| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; the rest checked live |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
+| A1 | Download a year as a spreadsheet for the accountant | Opus 5.6 | high | A migration, and money figures leaving the page. **Done 2026-12-24** |
+| A2 | Put the year's receipts in a private folder on Andrew's Mac | Opus 5.6 | medium | Many accounts; each amount is matched to its bill. **Done 2026-12-24** |
+| A3 | Release A1: migration, details, PR, live check | Opus 5.6 | medium | Writes to the live database; the order matters. **Done 2026-12-24** |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
 Do them in the order listed. Phases 1 to 5, with B1 and B2, are one batch: commit locally per phase, then one push, PR,
@@ -74,6 +78,8 @@ CI run and merge in Phase 5. Phase 6 waits until about 2027-01-05, when December
 | D15 | History goes back to September 2025, from Andrew's accounts and emails. | Andrew, 2026-12-24 (he said "September/October 2025"; the earlier one is the plan default) |
 | D16 | Each service has one first automatic month (`tracked_from`). Months before it are entered by hand from bills and never read automatically. | Plan default |
 | D17 | All history to October 2026 is loaded from `backfill.json`. `tracked_from` stays at 2026-11-01 for every service. | Plan default, from B1 |
+| D18 | The accountant's spreadsheet is a CSV made from the Expenses data, one calendar year at a time. Yearly costs are shown once, in full, in the month paid (the page itself keeps D6). Estimates are marked. | Andrew, 2026-12-24 (asked for the export); format is the plan default |
+| D19 | Receipts are kept on Andrew's Mac, never in this repo or the database. | Andrew, 2026-12-24 |
 
 ## The page
 
@@ -128,7 +134,7 @@ page isn't opened for a while, the next visit fills the gap. After any try, a se
 |---|---|---|---|
 | Vercel | `GET https://api.vercel.com/v1/billing/charges?teamId&from&to` (JSON lines, one per charge per day) | `VERCEL_BILLING_TOKEN` | Days start at midnight Los Angeles time. Use `BilledCost` (after credits). The seat has no project: Shared. It is also listed for days still to come, so skip any charge that starts after now. **A month is over 4 MB: read it line by line, never `JSON.parse` the whole reply.** A 503 has `Retry-After` |
 | Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` (exact name in `GCP_BILLING_TABLE`) | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`, from below only: rows can be loaded late. Tax comes as its own rows with no project |
-| GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; confirm this endpoint does too in Phase 5. If not, add `/ai_credit/usage`, never both |
+| GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; this endpoint does too (confirmed live 2026-12-24), so never add `/ai_credit/usage` |
 | OpenAI | `GET https://api.openai.com/v1/organization/costs` (`bucket_width=1d`, `limit=31`) | `OPENAI_ADMIN_KEY` | UTC days. Follow `next_page`. `amount.value` may be text or a number. This is use, not card top-ups |
 
 ### Rules proved in Phase 1
@@ -276,7 +282,7 @@ Starts after the cost had already ended adds a row and leaves the gap empty.
    `last_attempt_at`. Add `--reread <provider>` to do the same without a rule change. Months before `tracked_from` are
    entered by hand: never touch them (D16). Test both sides.
 2. **F7:** a Google month closes 15 days after it ends; the others stay at 5. Pass the provider to `isMonthFinal`. Test
-   both. November is already past 15 days, so Phase 5 must not release before Phase 2 step 0 matches.
+   both. November is already past 15 days, so Google must not be read before Phase 2 step 0 matches (it is on hold; see the Phase 5 handoff).
 3. **F3:** add `group_by=project_id` to the OpenAI request; assert it in the reader test. OpenAI returns project ids, not
    names, so a `group_map` entry for it must use ids. Say so in `types.ts`.
 
@@ -360,7 +366,8 @@ back: a re-read would replace the figures loaded by hand.
 | `OPENAI_ADMIN_KEY` | https://platform.openai.com/settings/organization/admin-keys | Read-only for usage, if offered |
 | `GITHUB_BILLING_TOKEN` | https://github.com/settings/personal-access-tokens | Account permission **Plan: Read-only**, no repositories, 1 year |
 
-   Before releasing, Phase 2 step 0 must be done and match: November's Google figure closes on its first read (F7).
+   Google is on hold until Phase 2 step 0 is done and matches: its November figure closes on its first read (F7).
+   Andrew chose on 2026-12-24 to release without it. How to lift the hold: Phase 5 handoff, section 8.
 2. Confirm the names with `vercel env ls production`. The five settings that aren't secret are already there (Phase 2
    handoff). Push, open one PR, wait for CI once, merge.
 3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1. If a rule
@@ -368,6 +375,22 @@ back: a re-read would replace the figures loaded by hand.
 4. If a key is refused, that line shows Unavailable and the rest still work. Fix the key, not the check.
 5. Page back to September 2025. Tell Andrew which months still say Incomplete, and why.
 6. Record the key expiry dates in the handoff. Measure requests and page time.
+
+### Phase A1: download a year (done 2026-12-24)
+
+"Download 2026" on the Expenses page (the year follows the month on screen) saves `expenses-2026.csv`: a row per cost with
+its business, what it's for, each month, the total and notes. Code: `lib/expenses/yearExport.ts`,
+`app/api/admin/expenses/export/route.ts`. New fields: "What it's for" and "Estimate". It reads the database only, so it
+costs nothing per use.
+
+### Phase A2: receipts folder (done 2026-12-24)
+
+Receipts for 2026 are on Andrew's Mac, by service, with a list of payments and a list of what's missing. The location and
+gaps are in the private `backfill-findings.md`. Next year: repeat with that year's bills.
+
+### Phase A3: release the download (done 2026-12-24)
+
+The migration went first, because the new code reads the new columns; then the details, then the code.
 
 ### Phase 6: month-end check (about 2027-01-05)
 

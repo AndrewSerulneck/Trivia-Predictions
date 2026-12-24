@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { AdminModalSheet } from "@/components/admin/AdminModalSheet";
 import { monthLabel } from "@/components/admin/expenses/format";
 import { adminField, adminLabel } from "@/lib/adminStyles";
-import { parsePrice, readFixedCostInput, type FixedCostInput } from "@/lib/expenses/fixedCostInput";
+import { MAX_PURPOSE, parsePrice, readFixedCostInput, type FixedCostInput } from "@/lib/expenses/fixedCostInput";
 import { addMonths, currentExpenseMonth, monthOf } from "@/lib/expenses/months";
 import { newPriceMonth } from "@/lib/expenses/summary";
 import type { ExpenseCycle, ExpenseFixedCost } from "@/lib/expenses/types";
@@ -51,6 +51,8 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
   const loadedStart = cost ? monthOf(cost.starts_on) : month;
   const loadedEnd = cost?.ends_on ? monthOf(cost.ends_on) : null;
   const [name, setName] = useState(cost?.name ?? "");
+  const [purpose, setPurpose] = useState(cost?.purpose ?? "");
+  const [isEstimate, setIsEstimate] = useState(cost?.is_estimate ?? false);
   const [groupId, setGroupId] = useState(cost?.group_id ?? groups[0]?.value ?? "");
   const [price, setPrice] = useState(cost && cost.amount_cents !== null ? (cost.amount_cents / 100).toFixed(2) : "");
   const [cycle, setCycle] = useState<ExpenseCycle>(cost?.cycle ?? "monthly");
@@ -65,7 +67,7 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
   const input: FixedCostInput | null =
     amountCents === undefined
       ? null
-      : { name, groupId, amountCents, cycle, startsMonth, endsMonth: endsMonth || null };
+      : { name, groupId, amountCents, cycle, startsMonth, endsMonth: endsMonth || null, purpose, isEstimate };
   const currentMonth = currentExpenseMonth(new Date());
   const checked = input ? readFixedCostInput(input, groups.map((group) => group.value), currentMonth) : null;
   const appliesFrom = cost && checked && "values" in checked ? newPriceMonth(cost, checked.values, month) : null;
@@ -101,6 +103,10 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
           <span className={adminLabel}>Name</span>
           <input className={adminField} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </label>
+        <label className="block">
+          <span className={adminLabel}>What it&apos;s for</span>
+          <input className={adminField} value={purpose} maxLength={MAX_PURPOSE} onChange={(e) => setPurpose(e.target.value)} />
+        </label>
         <Select label="Group" value={groupId} options={groups} onChange={setGroupId} />
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
@@ -126,6 +132,10 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
             onChange={setEndsMonth}
           />
         </div>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={isEstimate} onChange={(e) => setIsEstimate(e.target.checked)} />
+          Estimate
+        </label>
         {appliesFrom ? <p className="text-sm text-slate-500">Applies from {monthLabel(appliesFrom)}.</p> : null}
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         <div className="flex justify-end gap-2 pt-1">

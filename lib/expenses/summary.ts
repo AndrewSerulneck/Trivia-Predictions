@@ -146,6 +146,7 @@ export const groupCharges = (
 export type ExpenseLine = {
   key: string;
   name: string;
+  purpose: string;
   /** null = Unavailable. */
   amountCents: number | null;
   /** Set only when the figure is old enough to say so. */
@@ -185,6 +186,7 @@ const fixedLines = (group: ExpenseGroup, data: ExpenseData, month: ExpenseMonth)
     .map((cost) => ({
       key: cost.id,
       name: cost.name,
+      purpose: cost.purpose,
       amountCents: fixedCostCents(cost, month),
       readAt: null,
       fixed: cost,
@@ -201,7 +203,7 @@ const sourceLine = (
   const rows = data.actuals.filter((row) => row.provider === source.provider && monthOf(row.month) === month);
   const row = rows.find((candidate) => candidate.group_id === group.id);
   const canCostThisGroup = source.default_group === group.id || Object.values(source.group_map).includes(group.id);
-  const line = { key: source.provider, name: source.label, readAt: null, fixed: null };
+  const line = { key: source.provider, name: source.label, purpose: source.purpose, readAt: null, fixed: null };
 
   if (!row) return canCostThisGroup ? { ...line, amountCents: null } : null;
   if (row.amount_cents === 0) {

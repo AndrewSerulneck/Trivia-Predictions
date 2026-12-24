@@ -21,11 +21,17 @@ export type ExpenseFixedCost = {
   starts_on: string;
   /** Always the last day of a month; null = still running. */
   ends_on: string | null;
+  /** What it's for, in the accountant's spreadsheet; "" = not said. */
+  purpose: string;
+  /** The amount was not taken from a bill. The spreadsheet says so. */
+  is_estimate: boolean;
 };
 
 export type ExpenseSource = {
   provider: string;
   label: string;
+  /** What it's for, in the accountant's spreadsheet; "" = not said. */
+  purpose: string;
   /** Project or repo name -> group id. For OpenAI, the project's id: its costs come with no names. */
   group_map: Record<string, string>;
   default_group: string;

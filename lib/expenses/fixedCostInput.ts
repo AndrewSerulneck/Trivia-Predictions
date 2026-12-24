@@ -11,9 +11,12 @@ export type FixedCostInput = {
   startsMonth: string;
   /** null = still running. */
   endsMonth: string | null;
+  purpose: string;
+  isEstimate: boolean;
 };
 
 const MAX_NAME = 60;
+export const MAX_PURPOSE = 120;
 /** The database column is a 32-bit integer; this is a million dollars. */
 const MAX_CENTS = 100_000_000;
 
@@ -26,7 +29,7 @@ export const parsePrice = (text: string): number | null | undefined => {
   return cents <= MAX_CENTS ? cents : undefined;
 };
 
-const LOADED_KEYS = ["name", "group_id", "amount_cents", "cycle", "starts_on", "ends_on"] as const;
+const LOADED_KEYS = ["name", "group_id", "amount_cents", "cycle", "starts_on", "ends_on", "purpose", "is_estimate"] as const;
 
 /** Whether two copies of a fixed cost hold the same values. Catches a form opened before someone else's save. */
 export const isSameCost = (copy: unknown, saved: FixedCostValues): boolean => {
@@ -41,7 +44,7 @@ export const readFixedCostInput = (
   currentMonth: string,
 ): { values: FixedCostValues } | { error: string } => {
   const body = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
-  const { name, groupId, amountCents, cycle, startsMonth, endsMonth } = body;
+  const { name, groupId, amountCents, cycle, startsMonth, endsMonth, purpose, isEstimate } = body;
 
   if (typeof name !== "string" || !name.trim() || name.trim().length > MAX_NAME) return { error: "Enter a name." };
   if (typeof groupId !== "string" || !groupIds.includes(groupId)) return { error: "Choose a group." };
@@ -56,6 +59,7 @@ export const readFixedCostInput = (
   if (endsMonth !== null && (typeof endsMonth !== "string" || !isExpenseMonth(endsMonth) || endsMonth < startsMonth)) {
     return { error: "Ends is before Starts." };
   }
+  if (typeof purpose !== "string" || purpose.trim().length > MAX_PURPOSE) return { error: "Shorten what it's for." };
 
   return {
     values: {
@@ -65,6 +69,8 @@ export const readFixedCostInput = (
       cycle,
       starts_on: firstDay(startsMonth),
       ends_on: endsMonth === null ? null : lastDay(endsMonth),
+      purpose: purpose.trim(),
+      is_estimate: isEstimate === true,
     },
   };
 };
