@@ -1,7 +1,8 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 3 done; the page is built but not released. One check still waits on Google's
-export table (Phase 2, step 0). Next: Phase 4, code review. Handoff: `docs/expenses-plan_PHASE_3_HANDOFF.md`. Branch
+**Status (2026-12-24):** Phases 0 to 4 done; the page is built but not released. The review found eight problems, all to
+fix before release: Phases 4.1 to 4.3, **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One
+check still waits on Google's export table (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_4_HANDOFF.md`. Branch
 `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
@@ -12,6 +13,9 @@ Challenge, your second business, and Shared.
 - **Read automatically:** Vercel, Google, GitHub and OpenAI. Their charges change every month.
 - **Fixed prices:** everything else. Entered once; you change one only when a price changes.
 - **Never guesses:** if a service can't be read, its line says "Unavailable" and the total says "Incomplete".
+
+**History:** the page will go back to September 2025, filled in from your bills, accounts and email receipts. A cost with
+no record shows "Unavailable", never a guess.
 
 **Already done:** Google now saves your billing data daily, and that history should include November.
 
@@ -37,12 +41,19 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 1 | Prove the numbers: read each service, match real invoices | Opus 5.6 | high | **Done 2026-12-24** |
 | 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | **Done 2026-12-24**, except step 0 |
 | 3 | The Expenses page and price editing | Sonnet 5.6 | medium | **Done 2026-12-24** |
-| 4 | Code review | Opus 5.6 | high | Money and secrets; findings become remedial phases |
+| 4 | Code review | Opus 5.6 | high | **Done 2026-12-24**: eight findings |
+| 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Awaiting Andrew's OK** |
+| 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Awaiting Andrew's OK** |
+| 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Awaiting Andrew's OK** |
+| B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
+| B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
+| B3 | Read the older months from the services that still have them | Opus 5.6 | medium | Live data, but few steps |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
-Phases 1 to 5 are one batch: commit locally per phase, then one push, PR, CI run and merge in Phase 5. Phase 6 waits
-until about 2027-01-05, when December's bills are final.
+Do them in the order listed. B1 changes no code, so it can also be done before 4.1. Phases 1 to 5, with B1 and B2, are
+one batch: commit locally per phase, then one push, PR, CI run and merge in Phase 5. B3 needs Phase 5's keys and no
+deploy. Phase 6 waits until about 2027-01-05, when December's bills are final.
 
 ## Decisions (do not re-ask)
 
@@ -62,6 +73,8 @@ until about 2027-01-05, when December's bills are final.
 | D12 | Desktop admin only; not added to the mobile menu. | Plan default |
 | D13 | Copilot's automatic code review is off (GitHub, Settings, Copilot, Code review; turned off 2026-12-24). GitHub is still read automatically; expect it near $0 from January. | Andrew, 2026-12-24 |
 | D14 | A fixed cost priced in another currency is stored in US dollars, as charged to the card. | Plan default |
+| D15 | History goes back to September 2025, from Andrew's accounts and emails. | Andrew, 2026-12-24 (he said "September/October 2025"; the earlier one is the plan default) |
+| D16 | Each service has one first automatic month (`tracked_from`). Months before it are entered by hand from bills and never read automatically. | Plan default |
 
 ## The page
 
@@ -204,6 +217,121 @@ Done when: tests, lint and typecheck pass, and the migration and seed are checke
 browser never calls a provider; every route needs an admin; Google access can read only the export. Findings become
 phases 4.1 onward here.
 
+**Done 2026-12-24.** The extra checks all passed. Eight findings, all introduced on this branch, none live. "Reproduced"
+means a throwaway test showed the wrong result.
+
+| # | Finding | Where | Severity | What goes wrong | Phase |
+|---|---|---|---|---|---|
+| F1 | A new price saved with a later Starts month rewrites the only row | `lib/expenses/summary.ts:73` | Important, reproduced | Every earlier month loses the cost, with no warning | 4.2 |
+| F2 | Nothing stops the old and new rows of one cost from overlapping | `app/api/admin/expenses/route.ts:93` | Important, reproduced | After a price change, setting the old row's Ends to Never counts both prices | 4.1 |
+| F3 | The OpenAI request isn't grouped by project | `lib/expenses/providers/openai.ts:23` | Minor, confirmed in OpenAI's docs | No effect today, because all OpenAI goes to one group. A project mapping would be ignored | 4.3 |
+| F4 | A closed month never picks up a corrected tax rate or grouping | `lib/expenses/summary.ts:247` | Important, reproduced | November closes on its first read, before Phase 5 compares it with the bill | 4.3 |
+| F5 | The out-of-date form check looks only at the end month | `app/api/admin/expenses/route.ts:85` | Important, reproduced | A rename from an old tab puts the old price back | 4.2 |
+| F6 | Starts can be a future month | `components/admin/expenses/FixedCostForm.tsx:113` | Important, reproduced | It says "Saved." but the line can't be seen or edited until then, so it gets added twice | 4.2 |
+| F7 | A Google month closes 5 days after it ends, even if only part of it has loaded | `lib/expenses/months.ts:6` | Important. Logic reproduced; whether Google loads that late is unverified | The missing part is never counted and nothing says Incomplete | 4.3 |
+| F8 | Retrying Add after a lost reply adds the cost again | `app/api/admin/expenses/route.ts:62` | Important, reproduced | The cost counts twice, and there is no delete | 4.2 |
+
+### Phase 4.1: one cost can't be counted twice (F2)
+
+1. New migration, from `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`:
+   - `expense_fixed_costs.series_id uuid`: set it to `id` on existing rows, then make it `not null`. All rows of one cost
+     share it.
+   - An exclusion constraint: rows with the same `series_id` can't have overlapping
+     `daterange(starts_on, ends_on, '[]')`. Make it `deferrable initially immediate`, so one upsert of two rows is checked
+     at its end. It needs the `btree_gist` extension; no migration here uses it yet, so create it in the `extensions`
+     schema if it is missing.
+2. Add `series_id` to `ExpenseFixedCost`, `store.ts` and `scripts/expenses-seed.cjs`. A new cost uses its own id; a split
+   in `planFixedCostChange` keeps the old row's. Add it to the private `seed.json` (equal to `id`).
+3. In PATCH, check the planned rows against the other rows in the series and answer 400 "Overlaps another price." The
+   constraint is the backstop.
+4. Tests that must fail first: change a price from December, then set the old row's Ends to Never while viewing November;
+   it must be refused and December must keep only the new price. The same for moving the new row's Starts earlier.
+5. Test the SQL locally with PGlite, as `scripts/test-*-sql.cjs` do. The constraint was tried there on 2026-12-24 and works
+   (load `@electric-sql/pglite/dist/contrib/btree_gist.cjs`). Then follow "Database changes" in `CLAUDE.md`:
+   nothing live uses these tables yet. A second seed run must change nothing.
+
+### Phase 4.2: safe adding and editing (F1, F5, F6, F8)
+
+1. **F1**, in `startsNewPrice` and `planFixedCostEdit`. When the price, cycle or group changed as well as Starts: a later
+   Starts splits the row at that month, and an earlier one is refused with "Change the price or the start, not both." The
+   form's "Applies from" line shows the month really used. Test: a cost running since January, given a new price and
+   Starts December, must leave November unchanged.
+2. **F5:** the form sends back every value it loaded, and PATCH answers 409 if any differs from the saved row. It
+   replaces `loadedEndsMonth`. Test: change a price in the row's first month, then rename from the old form; expect 409
+   and the new price kept.
+3. **F6:** Starts can't be after the current month, in the form's list and in the route. Ends still can. Test: POST and
+   PATCH with a future start answer 400.
+4. **F8:** the form makes the id once, when it opens, and POST sends it. The route checks it is a uuid and inserts it,
+   ignoring one that already exists; it must never overwrite a row. Test: the same POST twice leaves one row, and a POST
+   with an existing cost's id changes nothing.
+
+### Phase 4.3: figures can be corrected after a month closes (F3, F4, F7)
+
+1. **F4:** when `scripts/expenses-seed.cjs --apply --update` changes a source's `group_map`, `default_group`, `tax_bps` or
+   `taxed_services`, it also sets `is_final` to false on that service's months from `tracked_from` on, and clears
+   `last_attempt_at`. Add `--reread <provider>` to do the same without a rule change. Months before `tracked_from` are
+   entered by hand: never touch them (D16). Test both sides.
+2. **F7:** a Google month closes 15 days after it ends; the others stay at 5. Pass the provider to `isMonthFinal`. Test
+   both. November is already past 15 days, so Phase 5 must not release before Phase 2 step 0 matches.
+3. **F3:** add `group_by=project_id` to the OpenAI request; assert it in the reader test. OpenAI returns project ids, not
+   names, so a `group_map` entry for it must use ids. Say so in `types.ts`.
+
+### Phase B1: collect the history
+
+Goal: what each service cost in each month from September 2025 to October 2026, with evidence. No code, no database.
+
+What each source holds (checked 2026-12-24 unless noted):
+
+| Service | How far back | How to get the rest |
+|---|---|---|
+| Vercel | The billing data has charges from 2025-11-22 to 2025-12-21 and from 2026-02-23. None for September, October or January. March to October 2026 not checked | Invoices, to confirm the empty months were really free |
+| Google | The export starts at 2026-11-01 and will never go further back | Google Cloud, Billing, Reports, by project and month, plus the AI Studio statements |
+| GitHub | Not stated for our endpoint; GitHub's similar ones say 24 months | Its billing page; B3 reads it with the key |
+| OpenAI | No limit stated; not tested | Its usage page; B3 reads it with the key |
+| Fixed prices | Receipts in Gmail and each service's own invoice page | Ask Andrew only about what is left |
+
+1. Read the private findings file and `seed.json`.
+2. Search Andrew's Gmail (he has OK'd it) for receipts, invoices, renewals, refunds and failed payments. Then open the
+   billing pages above. **Look only:** never pay, cancel, change a plan or enter a password. If a site is signed out, ask
+   Andrew to sign in.
+3. Look for services that have since been cancelled. They won't be in `seed.json`.
+4. Record each price with its first and last month. For a one-off purchase, both are the same month. For a yearly cost,
+   use the renewal month, and include the one before September 2025 if it was still running.
+5. Follow D5, D6, D7 and D14: the month a cost belongs to, not the day the card was charged; tax included; US dollars.
+   Subtract refunds. A failed payment isn't a cost.
+6. Save to the private folder, never the repo: `backfill-findings.md` (every figure and where it came from) and
+   `backfill.json`, in the seed file's shape plus an `actuals` list. A fixed cost whose price can't be found gets a null
+   price; an automatic service gets no row for that month. Zero needs evidence.
+7. Check that current prices are really being paid. The private file notes a failed payment on a large one with no later
+   receipt.
+
+Done when: every service has a figure, a proven zero or "not found" for all 14 months, and Andrew has the short list of
+what wasn't found.
+
+### Phase B2: show and load the history
+
+1. `earliestMonth` uses only `tracked_from`. Make it the earlier of that and the first month in `expense_actuals` (one
+   small query in `loadMonth`). Test first.
+2. `scripts/expenses-seed.cjs`: accept an optional `actuals` list. Add missing rows only, always final, and refuse any
+   month on or after that service's `tracked_from`, which would be overwritten.
+3. **Fixed costs: add rows, don't change the ones already there.** Each history row ends by 2026-10-31, or at the month
+   before the existing row starts, and shares that row's `series_id` (Phase 4.1). Undo is then to delete the ids in
+   `backfill.json`.
+4. Load by hand what B3 can't read: Google to October 2026, and Vercel to February 2026.
+5. Dry run, apply, run again: the second run must change nothing. Check on the live database, by reading, that each
+   month's total matches `backfill-findings.md` and that November and December fixed totals did not move.
+
+### Phase B3: read the older months (after Phase 5)
+
+1. Move `tracked_from` back in `seed.json` and apply with `--update`: GitHub and OpenAI to 2025-09-01, Vercel to
+   2026-03-01. Google stays at 2026-11-01.
+2. Open the page and let it read. It saves as it goes; if it runs out of time (300 seconds), open it again after 15
+   minutes. Each month is read once and then closed. Vercel is the big one: eight months, at most about 40 MB in all.
+3. Compare each month with `backfill-findings.md`: within 1% or $0.50. If a service no longer has a month, move its
+   `tracked_from` forward and load that month by hand, as in B2. An empty GitHub reply is saved as $0, so check those
+   months against its billing page.
+4. Page back to September 2025. Tell Andrew which months still say Incomplete, and why.
+
 ### Phase 5: keys, release, live check
 
 1. **Andrew creates and pastes three keys.** The agent opens each page and never sees a value. All go in the Hightop
@@ -215,9 +343,11 @@ phases 4.1 onward here.
 | `OPENAI_ADMIN_KEY` | https://platform.openai.com/settings/organization/admin-keys | Read-only for usage, if offered |
 | `GITHUB_BILLING_TOKEN` | https://github.com/settings/personal-access-tokens | Account permission **Plan: Read-only**, no repositories, 1 year |
 
+   Before releasing, Phase 2 step 0 must be done and match: November's Google figure closes on its first read (F7).
 2. Confirm the names with `vercel env ls production`. The five settings that aren't secret are already there (Phase 2
    handoff). Push, open one PR, wait for CI once, merge.
-3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1.
+3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1. If a rule
+   was wrong, fix it and re-read closed months with `--reread` (Phase 4.3).
 4. If a key is refused, that line shows Unavailable and the rest still work. Fix the key, not the check.
 5. Record the key expiry dates in the handoff. Measure requests and page time.
 
