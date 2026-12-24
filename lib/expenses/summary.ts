@@ -61,6 +61,30 @@ export const planFixedCostChange = (
   ];
 };
 
+/** The editable part of a fixed cost. */
+export type FixedCostValues = Omit<ExpenseFixedCost, "id">;
+
+/**
+ * Whether saving these values leaves earlier months on the old row. A new price, cycle or group does; a name or end
+ * date is the same cost, a new start date corrects the row, and an unknown price being filled in was never different.
+ */
+export const startsNewPrice = (cost: ExpenseFixedCost, next: FixedCostValues, fromMonth: ExpenseMonth): boolean =>
+  cost.amount_cents !== null &&
+  next.starts_on === cost.starts_on &&
+  monthOf(cost.starts_on) < fromMonth &&
+  (next.amount_cents !== cost.amount_cents || next.cycle !== cost.cycle || next.group_id !== cost.group_id);
+
+/** The rows to save for an edit made while looking at `viewedMonth`. Save them in one upsert. */
+export const planFixedCostEdit = (
+  cost: ExpenseFixedCost,
+  next: FixedCostValues,
+  viewedMonth: ExpenseMonth,
+  newId: string,
+): ExpenseFixedCost[] =>
+  startsNewPrice(cost, next, viewedMonth)
+    ? planFixedCostChange(cost, { ...next }, viewedMonth, newId)
+    : [{ ...next, id: cost.id }];
+
 // ── Services read automatically ─────────────────────────────────────────────
 
 type SourceRules = Pick<ExpenseSource, "group_map" | "default_group" | "tax_bps" | "taxed_services">;

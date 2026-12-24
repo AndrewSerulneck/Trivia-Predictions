@@ -26,6 +26,7 @@ export type AdminSection =
   | "game-settings"
   | "crowd-survey"
   | "llm-cost"
+  | "expenses"
   | "partner-billing"
   | "squares"
   | "brackets";
@@ -60,6 +61,7 @@ export const ADMIN_SECTION_OPTIONS: AdminSectionOption[] = [
   { id: "squares",               label: "Squares",               slug: "squares" },
   { id: "brackets",              label: "Brackets",              slug: "brackets" },
   { id: "llm-cost",              label: "LLM Cost",              slug: "llm-cost" },
+  { id: "expenses",              label: "Expenses",              slug: "expenses" },
   { id: "partner-billing",       label: "Partner Billing",       slug: "partner-billing" },
 ];
 
@@ -75,7 +77,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   { label: "Advertising", items: itemsOf(["ads", "ad-placement", "ad-debug"]) },
   { label: "Prizes & Events", items: itemsOf(["challenge-campaigns", "live-trivia", "squares", "brackets"]) },
-  { label: "Operations", items: itemsOf(["game-settings", "llm-cost", "partner-billing"]) },
+  { label: "Operations", items: itemsOf(["game-settings", "llm-cost", "expenses", "partner-billing"]) },
 ];
 
 // Seasonal pages: listed in the menu only near their season (isSeasonalAdminMenuOpen in

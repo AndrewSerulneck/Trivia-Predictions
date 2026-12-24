@@ -1,8 +1,8 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 2 done. The tables are live and filled; the page isn't built yet. One check still
-waits on Google's export table (Phase 2, step 0). Next: Phase 3. Handoff: `docs/expenses-plan_PHASE_2_HANDOFF.md`.
-Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 3 done; the page is built but not released. One check still waits on Google's
+export table (Phase 2, step 0). Next: Phase 4, code review. Handoff: `docs/expenses-plan_PHASE_3_HANDOFF.md`. Branch
+`feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -36,7 +36,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 0 | Find what is paid for; turn on Google billing export | Opus 5.6 | high | **Done 2026-12-24** |
 | 1 | Prove the numbers: read each service, match real invoices | Opus 5.6 | high | **Done 2026-12-24** |
 | 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | **Done 2026-12-24**, except step 0 |
-| 3 | The Expenses page and price editing | Sonnet 5.6 | medium | Well-specified screen on finished code |
+| 3 | The Expenses page and price editing | Sonnet 5.6 | medium | **Done 2026-12-24** |
 | 4 | Code review | Opus 5.6 | high | Money and secrets; findings become remedial phases |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
@@ -229,11 +229,10 @@ phases 4.1 onward here.
 
 ## Open questions for Andrew
 
-None blocks Phases 1 to 4. A cost with no answer is seeded with no price and shows Unavailable.
+None open.
 
-| # | Question |
-|---|---|
-| Q1 | Business B: the domain price Andrew gave (private file) is high for a domain. Is it monthly or yearly, and is it really a server? He checks the registrar's account. |
+Q1 (Business B's high domain price), answered 2026-12-24: the amount is right, it is monthly, and it pays for a server.
+It is entered. The private file has the figure and the exchange rate used.
 
 Answered 2026-12-24: one CapCut plan cancelled, one kept; the Hetzner server deleted; the Google Workspace price found;
 Business B is in heavy use, so keep all its services. Prices and end dates are in the private file.

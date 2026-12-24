@@ -93,3 +93,9 @@ export const expenseStore: ExpenseStore = {
     if (error) throw new Error(error.message);
   },
 };
+
+/** One upsert, so a price change can't be half saved. */
+export const saveFixedCosts = async (rows: ExpenseFixedCost[]): Promise<void> => {
+  const { error } = await client().from("expense_fixed_costs").upsert(rows, { onConflict: "id" });
+  if (error) throw new Error(error.message);
+};
