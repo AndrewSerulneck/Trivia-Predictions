@@ -46,9 +46,10 @@ Only this note and the plan changed in Phase 5. No code.
   Vercel is within $0.05. December so far: GitHub and OpenAI equal the services' own totals plus tax; Vercel is in line
   with its usage page (it was read a day later than the reference).
 - GitHub's figure **does** include Copilot AI credits: December's use was all Copilot. Don't add `/ai_credit/usage`.
-- All 16 months, September 2025 to December 2026, load, and the back arrow stops at September 2025. Every month says
-  Incomplete: the Njalla VPS start date is unknown (September 2025 to October 2026); Google Workspace (April, May 2026);
-  CapCut Pro (May 2026); CapCut Team (May, June 2026); Railway (June 2026); Google (November, December 2026, the hold).
+- All 16 months, September 2025 to December 2026, load, and the back arrow stops at September 2025. Still Incomplete:
+  April, May and June 2026 (Google Workspace, CapCut Pro, CapCut Team, Railway) and November, December 2026 (Google hold).
+- **Live data change, 2026-12-24:** Andrew set the price and start month of Business B's server, which had made every month
+  to October 2026 Incomplete. Details and undo: the private `backfill-findings.md`. Don't re-ask.
 - Measured: a month loads in 0.17 to 0.40 s and is under 2 KB. Opening the page makes 3 requests. The first read of the
   three services, two months each, took 6.0 s; saved figures show meanwhile.
 - **Not verified:** Google's keyless access from production, and its line. Not measured: the size of Vercel's reply.
