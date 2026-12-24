@@ -59,6 +59,8 @@ until about 2027-01-05, when December's bills are final.
 | D10 | LLM Cost stays as it is. It is our own estimate; the Expenses page uses OpenAI's real charge. | Plan default |
 | D11 | Stripe fees are left out: they come out of partner payments. | Plan default |
 | D12 | Desktop admin only; not added to the mobile menu. | Plan default |
+| D13 | Copilot's automatic code review is off (GitHub, Settings, Copilot, Code review; turned off 2026-12-24). GitHub is still read automatically; expect it near $0 from January. | Andrew, 2026-12-24 |
+| D14 | A fixed cost priced in another currency is stored in US dollars, as charged to the card. | Plan default |
 
 ## The page
 
@@ -203,10 +205,11 @@ None blocks Phases 1 to 4. A cost with no answer is seeded with no price and sho
 
 | # | Question |
 |---|---|
-| Q1 | What do the two CapCut subscriptions cost, and are both needed? |
-| Q2 | What is the Hetzner server for, and which business? |
-| Q3 | Is Google Workspace (hightopchallenge.com email) paid, and how much? |
-| Q4 | Does Business B pay for its domain or email? |
+| Q1 | CapCut: two plans on one account, confirmed from receipts. Andrew wants one cancelled. Waits on his sign-in, to see both prices and which one he uses. |
+| Q2 | Hetzner: no longer used (Andrew, 2026-12-24). Waits on his OK to delete the server. Seed it with an end date once cancelled. |
+| Q3 | Google Workspace: read the price from the Admin console, Billing, Subscriptions. Waits on his sign-in to the business account. |
+| Q4 | Business B: email is free. Domain price given by Andrew (private file); confirm whether it is monthly or yearly. |
+| Q5 | Is Business B in use? If not, pausing its paid services may save more than anything else here. Change nothing without his OK. |
 
 ## Standing rules
 
