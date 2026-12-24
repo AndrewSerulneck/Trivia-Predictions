@@ -122,18 +122,18 @@ describe("OpenAI", () => {
 });
 
 describe("Google", () => {
-  const FIELDS = ["project_id", "cost_type", "net"];
+  const FIELDS = ["project_id", "cost_type", "net", "days_in"];
   const reply = (rows: Record<string, unknown>[], over: Record<string, unknown> = {}) => ({
     jobComplete: true,
     schema: { fields: FIELDS.map((name) => ({ name, type: "STRING" })) },
-    rows: rows.map((row) => ({ f: FIELDS.map((name) => ({ v: row[name] ?? null })) })),
+    rows: rows.map((row) => ({ f: FIELDS.map((name) => ({ v: { days_in: "35", ...row }[name] ?? null })) })),
     ...over,
   });
   const signIn = () => {
     fetchMock.mockResolvedValueOnce(json({ access_token: "federated" }));
     fetchMock.mockResolvedValueOnce(json({ accessToken: "reader" }));
   };
-  const read = () => createGoogleReader("vercel-identity").read(MONTH, LATER);
+  const read = (now = LATER) => createGoogleReader("vercel-identity").read(MONTH, now);
 
   it("signs in without a key and adds each project's rows", async () => {
     signIn();
@@ -157,6 +157,28 @@ describe("Google", () => {
     signIn();
     fetchMock.mockResolvedValueOnce(json(body));
     await expect(read()).rejects.toThrow(message);
+  });
+
+  // A finished month needs its own 30 days and the 5 after it; the month in progress, every day but the last 3.
+  it.each([
+    ["a finished month", LATER, "2030-12-05", 35],
+    ["a month that has just ended", new Date("2030-12-04T20:00:00Z"), "2030-12-01", 31],
+    ["the month in progress", new Date("2030-11-20T20:00:00Z"), "2030-11-17", 17],
+  ])("refuses %s while a day is missing", async (_name, now, daysTo, needed) => {
+    signIn();
+    fetchMock.mockResolvedValueOnce(json(reply([{ project_id: "a", net: "1", days_in: String(needed - 1) }])));
+    await expect(read(now)).rejects.toThrow("Days missing");
+    expect(String(fetchMock.mock.calls[2]?.[1].body)).toContain(`"value":"${daysTo}"`);
+
+    signIn();
+    fetchMock.mockResolvedValueOnce(json(reply([{ project_id: "a", net: "1", days_in: String(needed) }])));
+    expect(totals(await read(now))).toEqual({ a: 1 });
+  });
+
+  it("needs no days at the very start of a month", async () => {
+    signIn();
+    fetchMock.mockResolvedValueOnce(json(reply([{ project_id: "a", net: "1", days_in: "0" }])));
+    expect(totals(await read(new Date("2030-11-02T20:00:00Z")))).toEqual({ a: 1 });
   });
 
   it("limits the scan and never puts an odd table name in the query", async () => {
