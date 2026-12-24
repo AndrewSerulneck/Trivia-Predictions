@@ -2,7 +2,9 @@
 
 **Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done. Phase 5 is part-way: the page is **live** (PR #120), with
 Google on hold because its export table reaches only November 3. The other services match the real bills. Left: lift the
-hold about 2026-12-29 and check Google. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`).
+hold about 2026-12-29 and check Google. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
+**For the accountant:** A1 (Download button) and A2 (receipts folder) are done, A1 locally only. Next: **A3**, release A1.
+Handoff: `docs/expenses-plan_PHASE_A1_HANDOFF.md`. Branch `feat/expenses-download` (worktree `.claude/worktrees/expenses`).
 
 ## Summary for Andrew
 
@@ -47,6 +49,9 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; the rest checked live |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
+| A1 | Download a year as a spreadsheet for the accountant | Opus 5.6 | high | A migration, and money figures leaving the page. **Done 2026-12-24**, not released |
+| A2 | Put the year's receipts in a private folder on Andrew's Mac | Opus 5.6 | medium | Many accounts; each amount is matched to its bill. **Done 2026-12-24** |
+| A3 | Release A1: migration, details, PR, live check | Opus 5.6 | medium | Writes to the live database; the order matters |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
 Do them in the order listed. Phases 1 to 5, with B1 and B2, are one batch: commit locally per phase, then one push, PR,
@@ -73,6 +78,8 @@ CI run and merge in Phase 5. Phase 6 waits until about 2027-01-05, when December
 | D15 | History goes back to September 2025, from Andrew's accounts and emails. | Andrew, 2026-12-24 (he said "September/October 2025"; the earlier one is the plan default) |
 | D16 | Each service has one first automatic month (`tracked_from`). Months before it are entered by hand from bills and never read automatically. | Plan default |
 | D17 | All history to October 2026 is loaded from `backfill.json`. `tracked_from` stays at 2026-11-01 for every service. | Plan default, from B1 |
+| D18 | The accountant's spreadsheet is a CSV made from the Expenses data, one calendar year at a time. Yearly costs are shown once, in full, in the month paid (the page itself keeps D6). Estimates are marked. | Andrew, 2026-12-24 (asked for the export); format is the plan default |
+| D19 | Receipts are kept on Andrew's Mac, never in this repo or the database. | Andrew, 2026-12-24 |
 
 ## The page
 
@@ -368,6 +375,23 @@ back: a re-read would replace the figures loaded by hand.
 4. If a key is refused, that line shows Unavailable and the rest still work. Fix the key, not the check.
 5. Page back to September 2025. Tell Andrew which months still say Incomplete, and why.
 6. Record the key expiry dates in the handoff. Measure requests and page time.
+
+### Phase A1: download a year (done 2026-12-24, not released)
+
+"Download 2026" on the Expenses page (the year follows the month on screen) saves `expenses-2026.csv`: a row per cost with
+its business, what it's for, each month, the total and notes. Code: `lib/expenses/yearExport.ts`,
+`app/api/admin/expenses/export/route.ts`. New fields: "What it's for" and "Estimate". It reads the database only, so it
+costs nothing per use.
+
+### Phase A2: receipts folder (done 2026-12-24)
+
+Receipts for 2026 are on Andrew's Mac, by service, with a list of payments and a list of what's missing. The location and
+gaps are in the private `backfill-findings.md`. Next year: repeat with that year's bills.
+
+### Phase A3: release the download
+
+Follow "Next phase" in `docs/expenses-plan_PHASE_A1_HANDOFF.md`. **The migration goes first:** the new code reads the new
+columns, so deploying it before the migration breaks the Expenses page.
 
 ### Phase 6: month-end check (about 2027-01-05)
 
