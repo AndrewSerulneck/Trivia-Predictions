@@ -46,8 +46,10 @@ Only this note and the plan changed in Phase 5. No code.
   Vercel is within $0.05. December so far: GitHub and OpenAI equal the services' own totals plus tax; Vercel is in line
   with its usage page (it was read a day later than the reference).
 - GitHub's figure **does** include Copilot AI credits: December's use was all Copilot. Don't add `/ai_credit/usage`.
-- All 16 months, September 2025 to December 2026, load, and the back arrow stops at September 2025. Still Incomplete:
-  April, May and June 2026 (Google Workspace, CapCut Pro, CapCut Team, Railway) and November, December 2026 (Google hold).
+- All 16 months, September 2025 to December 2026, load, and the back arrow stops at September 2025. Only
+  November and December 2026 should still say Incomplete (Google hold).
+- **Live data change, 2026-12-24:** the last missing prices (April to June 2026) are now estimates at the usual price, at
+  Andrew's request. Undo: the private `backfill-findings.md`.
 - **Live data change, 2026-12-24:** Andrew set the price and start month of Business B's server, which had made every month
   to October 2026 Incomplete. Details and undo: the private `backfill-findings.md`. Don't re-ask.
 - Measured: a month loads in 0.17 to 0.40 s and is under 2 KB. Opening the page makes 3 requests. The first read of the
