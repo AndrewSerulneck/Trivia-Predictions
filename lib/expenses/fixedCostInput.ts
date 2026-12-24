@@ -26,10 +26,19 @@ export const parsePrice = (text: string): number | null | undefined => {
   return cents <= MAX_CENTS ? cents : undefined;
 };
 
+const LOADED_KEYS = ["name", "group_id", "amount_cents", "cycle", "starts_on", "ends_on"] as const;
+
+/** Whether two copies of a fixed cost hold the same values. Catches a form opened before someone else's save. */
+export const isSameCost = (copy: unknown, saved: FixedCostValues): boolean => {
+  const values = (copy && typeof copy === "object" ? copy : {}) as Record<string, unknown>;
+  return LOADED_KEYS.every((key) => values[key] === saved[key]);
+};
+
 /** The row values, or what to tell the admin. */
 export const readFixedCostInput = (
   input: unknown,
   groupIds: readonly string[],
+  currentMonth: string,
 ): { values: FixedCostValues } | { error: string } => {
   const body = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const { name, groupId, amountCents, cycle, startsMonth, endsMonth } = body;
@@ -42,6 +51,8 @@ export const readFixedCostInput = (
   }
   if (cycle !== "monthly" && cycle !== "yearly") return { error: "Choose monthly or yearly." };
   if (typeof startsMonth !== "string" || !isExpenseMonth(startsMonth)) return { error: "Choose a start month." };
+  // A cost that hasn't started can't be seen, so it couldn't be edited and would get added twice.
+  if (startsMonth > currentMonth) return { error: "Starts is in the future." };
   if (endsMonth !== null && (typeof endsMonth !== "string" || !isExpenseMonth(endsMonth) || endsMonth < startsMonth)) {
     return { error: "Ends is before Starts." };
   }

@@ -64,15 +64,25 @@ export const planFixedCostChange = (
 /** The editable part of a fixed cost. */
 export type FixedCostValues = Omit<ExpenseFixedCost, "id" | "series_id">;
 
-/**
- * Whether saving these values leaves earlier months on the old row. A new price, cycle or group does; a name or end
- * date is the same cost, a new start date corrects the row, and an unknown price being filled in was never different.
- */
-export const startsNewPrice = (cost: ExpenseFixedCost, next: FixedCostValues, fromMonth: ExpenseMonth): boolean =>
+/** An unknown price being filled in was never different. */
+const changesPrice = (cost: ExpenseFixedCost, next: FixedCostValues): boolean =>
   cost.amount_cents !== null &&
-  next.starts_on === cost.starts_on &&
-  monthOf(cost.starts_on) < fromMonth &&
   (next.amount_cents !== cost.amount_cents || next.cycle !== cost.cycle || next.group_id !== cost.group_id);
+
+/**
+ * The first month of a new price, when months before it must keep the old row; null = change the row itself. A new
+ * price, cycle or group applies from a later start if one was chosen, else from the month on screen. A name or end
+ * date is the same cost, and a new start on its own corrects the row.
+ */
+export const newPriceMonth = (cost: ExpenseFixedCost, next: FixedCostValues, viewedMonth: ExpenseMonth): ExpenseMonth | null => {
+  if (!changesPrice(cost, next)) return null;
+  if (next.starts_on > cost.starts_on) return monthOf(next.starts_on);
+  return next.starts_on === cost.starts_on && monthOf(cost.starts_on) < viewedMonth ? viewedMonth : null;
+};
+
+/** An earlier start with a new price says nothing about which months had which price, so it is refused. */
+export const changesPriceAndStartsEarlier = (cost: ExpenseFixedCost, next: FixedCostValues): boolean =>
+  changesPrice(cost, next) && next.starts_on < cost.starts_on;
 
 /** The rows to save for an edit made while looking at `viewedMonth`. Save them in one upsert. */
 export const planFixedCostEdit = (
@@ -80,10 +90,13 @@ export const planFixedCostEdit = (
   next: FixedCostValues,
   viewedMonth: ExpenseMonth,
   newId: string,
-): ExpenseFixedCost[] =>
-  startsNewPrice(cost, next, viewedMonth)
-    ? planFixedCostChange(cost, { ...next }, viewedMonth, newId)
-    : [{ ...next, id: cost.id, series_id: cost.series_id }];
+): ExpenseFixedCost[] => {
+  const from = newPriceMonth(cost, next, viewedMonth);
+  if (from === null) return [{ ...next, id: cost.id, series_id: cost.series_id }];
+  // Ended before the new price starts: the old row stays as it is, so the gap stays empty.
+  if (cost.ends_on !== null && monthOf(cost.ends_on) < from) return [{ ...next, id: newId, series_id: cost.series_id }];
+  return planFixedCostChange(cost, { ...next }, from, newId);
+};
 
 const sharesMonth = (a: ExpenseFixedCost, b: ExpenseFixedCost): boolean =>
   (b.ends_on === null || a.starts_on <= b.ends_on) && (a.ends_on === null || b.starts_on <= a.ends_on);

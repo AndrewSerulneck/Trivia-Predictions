@@ -5,8 +5,8 @@ import { AdminModalSheet } from "@/components/admin/AdminModalSheet";
 import { monthLabel } from "@/components/admin/expenses/format";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { parsePrice, readFixedCostInput, type FixedCostInput } from "@/lib/expenses/fixedCostInput";
-import { addMonths, monthOf } from "@/lib/expenses/months";
-import { startsNewPrice } from "@/lib/expenses/summary";
+import { addMonths, currentExpenseMonth, monthOf } from "@/lib/expenses/months";
+import { newPriceMonth } from "@/lib/expenses/summary";
 import type { ExpenseCycle, ExpenseFixedCost } from "@/lib/expenses/types";
 
 type Option = { value: string; label: string };
@@ -56,6 +56,8 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
   const [cycle, setCycle] = useState<ExpenseCycle>(cost?.cycle ?? "monthly");
   const [startsMonth, setStartsMonth] = useState(loadedStart);
   const [endsMonth, setEndsMonth] = useState(loadedEnd ?? "");
+  /** A new cost's id, kept for every try at saving it. */
+  const [newId] = useState(() => crypto.randomUUID());
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,8 +66,9 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
     amountCents === undefined
       ? null
       : { name, groupId, amountCents, cycle, startsMonth, endsMonth: endsMonth || null };
-  const checked = input ? readFixedCostInput(input, groups.map((group) => group.value)) : null;
-  const appliesFromHere = cost && checked && "values" in checked && startsNewPrice(cost, checked.values, month);
+  const currentMonth = currentExpenseMonth(new Date());
+  const checked = input ? readFixedCostInput(input, groups.map((group) => group.value), currentMonth) : null;
+  const appliesFrom = cost && checked && "values" in checked ? newPriceMonth(cost, checked.values, month) : null;
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -77,15 +80,15 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
       const response = await fetch("/api/admin/expenses", {
         method: cost ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cost ? { ...input, id: cost.id, month, loadedEndsMonth: loadedEnd } : input),
+        body: JSON.stringify(cost ? { ...input, id: cost.id, month, loaded: cost } : { ...input, id: newId }),
       });
       const reply = (await response.json()) as { ok: boolean; error?: string };
-      if (!reply.ok) throw new Error(reply.error);
-      onSaved();
-    } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : "Couldn't save.");
-      setIsSaving(false);
+      if (reply.ok) return onSaved();
+      setError(reply.error ?? "Couldn't save.");
+    } catch {
+      setError("Couldn't save.");
     }
+    setIsSaving(false);
   };
 
   return (
@@ -110,7 +113,12 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
             options={CYCLES}
             onChange={(value) => setCycle(value === "yearly" ? "yearly" : "monthly")}
           />
-          <Select label="Starts" value={startsMonth} options={monthOptions(month, [loadedStart])} onChange={setStartsMonth} />
+          <Select
+            label="Starts"
+            value={startsMonth}
+            options={monthOptions(month, [loadedStart]).filter((option) => option.value <= currentMonth)}
+            onChange={setStartsMonth}
+          />
           <Select
             label="Ends"
             value={endsMonth}
@@ -118,7 +126,7 @@ export const FixedCostForm = ({ cost, month, groups, onClose, onSaved }: FixedCo
             onChange={setEndsMonth}
           />
         </div>
-        {appliesFromHere ? <p className="text-sm text-slate-500">Applies from {monthLabel(month)}.</p> : null}
+        {appliesFrom ? <p className="text-sm text-slate-500">Applies from {monthLabel(appliesFrom)}.</p> : null}
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" className="rounded-lg px-4 py-2 text-sm font-semibold text-slate-600" onClick={onClose}>

@@ -4,7 +4,7 @@
 //   npm run test:expenses-sql
 //
 // What is proven: existing rows of one cost are joined and the rest stay apart; a price change saves in one upsert,
-// whatever the row order; two prices for one cost can't cover the same month; and only the server can read the table.
+// whatever the row order; adding twice keeps the first; two prices for one cost can't cover the same month; and only the server can read the table.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { PGlite } = require("@electric-sql/pglite");
@@ -70,6 +70,25 @@ async function run() {
     await refused([6, 1, "2030-08-01", null]);
     await refused([8, 1, "2029-12-01", "2029-12-31"]);
     await refused([8, 8, "2030-01-01", null], [9, 8, "2030-03-01", null]);
+
+    // Adding, tried twice: the second insert does nothing, even with other values, and the constraint stays quiet.
+    const add = async (amount) => {
+      await db.exec("set role service_role");
+      try {
+        await db.exec(`
+          insert into public.expense_fixed_costs (id, series_id, name, group_id, amount_cents, cycle, starts_on)
+          values ('${id(10)}', '${id(10)}', 'Extra', 'one', ${amount}, 'monthly', '2030-01-01')
+          on conflict (id) do nothing;
+        `);
+      } finally {
+        await db.exec("reset role");
+      }
+    };
+    await add(700);
+    await add(700);
+    await add(900);
+    const { rows: added } = await db.query("select amount_cents from expense_fixed_costs where id = $1", [id(10)]);
+    assert.deepEqual(added, [{ amount_cents: 700 }]);
 
     await assert.rejects(
       db.exec("insert into expense_fixed_costs (name, group_id, cycle, starts_on) values ('Any', 'one', 'monthly', '2030-01-01')"),

@@ -1,9 +1,9 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.1 done; the page is built but not released. The review found eight problems, all to
-fix before release: F2 is fixed, and Phases 4.2 and 4.3 are **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One check still waits on Google's
-export table (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_4.1_HANDOFF.md`. Branch
-`feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.2 done; the page is built but not released. Of the review's eight findings,
+F1, F2, F5, F6 and F8 are fixed. Phase 4.3 (F3, F4, F7) is **awaiting Andrew's OK**. History back to September 2025 is
+Phases B1 to B3. One check still waits on Google's export table (Phase 2, step 0). Handoff:
+`docs/expenses-plan_PHASE_4.2_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -43,7 +43,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 3 | The Expenses page and price editing | Sonnet 5.6 | medium | **Done 2026-12-24** |
 | 4 | Code review | Opus 5.6 | high | **Done 2026-12-24**: eight findings |
 | 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Done 2026-12-24**, applied to production |
-| 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Awaiting Andrew's OK** |
+| 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Done 2026-12-24** |
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Awaiting Andrew's OK** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database |
@@ -265,6 +265,10 @@ means a throwaway test showed the wrong result.
 4. **F8:** the form makes the id once, when it opens, and POST sends it. The route checks it is a uuid and inserts it,
    ignoring one that already exists; it must never overwrite a row. Test: the same POST twice leaves one row, and a POST
    with an existing cost's id changes nothing.
+
+**Done 2026-12-24.** Two additions: a retried Add whose values were changed in between answers 409 "Already added.
+Reload." instead of "Saved."; and a lost reply now shows "Couldn't save.", not the browser's own error. A new price with
+Starts after the cost had already ended adds a row and leaves the gap empty.
 
 ### Phase 4.3: figures can be corrected after a month closes (F3, F4, F7)
 

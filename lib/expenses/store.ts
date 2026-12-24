@@ -94,6 +94,14 @@ export const expenseStore: ExpenseStore = {
   },
 };
 
+/** Inserts, and does nothing if the id is there already: it never overwrites. */
+export const addFixedCost = async (row: ExpenseFixedCost): Promise<void> => {
+  const { error } = await client()
+    .from("expense_fixed_costs")
+    .upsert(row, { onConflict: "id", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+};
+
 /** One upsert, so a price change can't be half saved. */
 export const saveFixedCosts = async (rows: ExpenseFixedCost[]): Promise<void> => {
   const { error } = await client().from("expense_fixed_costs").upsert(rows, { onConflict: "id" });
