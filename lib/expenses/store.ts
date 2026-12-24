@@ -25,7 +25,7 @@ export type ExpenseStore = {
 
 const SOURCE_COLUMNS =
   "provider, label, group_map, default_group, tax_bps, taxed_services, tracked_from, last_attempt_at, last_ok_at, last_error";
-const FIXED_COLUMNS = "id, name, group_id, amount_cents, cycle, starts_on, ends_on";
+const FIXED_COLUMNS = "id, series_id, name, group_id, amount_cents, cycle, starts_on, ends_on";
 const ACTUAL_COLUMNS = "provider, month, group_id, amount_cents, is_final, fetched_at";
 
 const client = () => {

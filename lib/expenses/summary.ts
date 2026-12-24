@@ -62,7 +62,7 @@ export const planFixedCostChange = (
 };
 
 /** The editable part of a fixed cost. */
-export type FixedCostValues = Omit<ExpenseFixedCost, "id">;
+export type FixedCostValues = Omit<ExpenseFixedCost, "id" | "series_id">;
 
 /**
  * Whether saving these values leaves earlier months on the old row. A new price, cycle or group does; a name or end
@@ -83,7 +83,16 @@ export const planFixedCostEdit = (
 ): ExpenseFixedCost[] =>
   startsNewPrice(cost, next, viewedMonth)
     ? planFixedCostChange(cost, { ...next }, viewedMonth, newId)
-    : [{ ...next, id: cost.id }];
+    : [{ ...next, id: cost.id, series_id: cost.series_id }];
+
+const sharesMonth = (a: ExpenseFixedCost, b: ExpenseFixedCost): boolean =>
+  (b.ends_on === null || a.starts_on <= b.ends_on) && (a.ends_on === null || b.starts_on <= a.ends_on);
+
+/** Whether saving these rows would count one cost twice in some month. The database refuses it too. */
+export const overlapsAnotherPrice = (planned: readonly ExpenseFixedCost[], saved: readonly ExpenseFixedCost[]): boolean => {
+  const kept = saved.filter((row) => !planned.some((change) => change.id === row.id));
+  return planned.some((change) => kept.some((row) => row.series_id === change.series_id && sharesMonth(change, row)));
+};
 
 // ── Services read automatically ─────────────────────────────────────────────
 

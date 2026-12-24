@@ -57,6 +57,7 @@ beforeEach(() => {
   state.rows = [
     {
       id: "a",
+      series_id: "a",
       name: "Widgets",
       group_id: "one",
       amount_cents: 1000,
@@ -103,6 +104,41 @@ describe("/api/admin/expenses", () => {
     state.rows.sort((a, b) => a.starts_on.localeCompare(b.starts_on));
     expect((await send("PATCH", { ...form, name: "Renamed" })).status).toBe(409);
     expect(total("2026-05").totalCents).toBe(1500);
+  });
+
+  describe("after a price change", () => {
+    const newRow = () => state.rows.find((row) => row.id !== "a")!;
+    beforeEach(async () => {
+      await send("PATCH", { ...form, amountCents: 1500 });
+    });
+
+    it("won't reopen the old price over the new one", async () => {
+      const reply = await send("PATCH", { ...form, month: "2026-02", loadedEndsMonth: "2026-02", endsMonth: null });
+      expect(reply.status).toBe(400);
+      expect(await reply.json()).toMatchObject({ error: "Overlaps another price." });
+      expect(total("2026-02").totalCents).toBe(1000);
+      expect(total("2026-03").totalCents).toBe(1500);
+    });
+
+    it("won't start the new price before the old one ends", async () => {
+      const early = { ...form, id: newRow().id, amountCents: 1500, startsMonth: "2026-02" };
+      expect((await send("PATCH", early)).status).toBe(400);
+      expect(total("2026-02").totalCents).toBe(1000);
+    });
+
+    it("still allows a gap, another price change and the same name on another cost", async () => {
+      expect((await send("PATCH", { ...form, id: newRow().id, amountCents: 1500, startsMonth: "2026-04" })).status).toBe(200);
+      expect(total("2026-03").totalCents).toBe(0);
+      const again = { ...form, id: newRow().id, amountCents: 1800, startsMonth: "2026-04", month: "2026-05" };
+      expect((await send("PATCH", again)).status).toBe(200);
+      expect(["2026-02", "2026-04", "2026-05"].map((month) => total(month).totalCents)).toEqual([1000, 1500, 1800]);
+      expect(new Set(state.rows.map((row) => row.series_id))).toEqual(new Set(["a"]));
+
+      expect((await send("POST", form)).status).toBe(200);
+      const added = state.rows.at(-1)!;
+      expect(added.series_id).toBe(added.id);
+      expect(total("2026-05").totalCents).toBe(2800);
+    });
   });
 
   it("filling in an unknown price covers the months already there", async () => {

@@ -10,6 +10,8 @@ export type ExpenseCycle = "monthly" | "yearly";
 
 export type ExpenseFixedCost = {
   id: string;
+  /** Shared by every row of one cost: a price change adds a row. Two of them can never cover the same month. */
+  series_id: string;
   name: string;
   group_id: string;
   /** null = the price isn't known. It shows as Unavailable, never as $0. */

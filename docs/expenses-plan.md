@@ -1,8 +1,9 @@
 # Expenses page: what the business costs each month (plan)
 
 **Status (2026-12-24):** Phases 0 to 4 done; the page is built but not released. The review found eight problems, all to
-fix before release: Phases 4.1 to 4.3, **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One
-check still waits on Google's export table (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_4_HANDOFF.md`. Branch
+fix before release. Phase 4.1's code is done, but **its migration is not applied to the live database yet**. Phases 4.2
+and 4.3 are **awaiting Andrew's OK**. History back to September 2025 is Phases B1 to B3. One check still waits on Google's
+export table (Phase 2, step 0). Handoff: `docs/expenses-plan_PHASE_4.1_HANDOFF.md`. Branch
 `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
@@ -42,7 +43,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | **Done 2026-12-24**, except step 0 |
 | 3 | The Expenses page and price editing | Sonnet 5.6 | medium | **Done 2026-12-24** |
 | 4 | Code review | Opus 5.6 | high | **Done 2026-12-24**: eight findings |
-| 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Awaiting Andrew's OK** |
+| 4.1 | One cost can't be counted twice (F2) | Opus 5.6 | high | A migration on the live database. **Code done 2026-12-24; migration not applied yet** |
 | 4.2 | Safe adding and editing (F1, F5, F6, F8) | Sonnet 5.6 | medium | Exact fixes and tests are given. **Awaiting Andrew's OK** |
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Awaiting Andrew's OK** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment |
@@ -108,7 +109,7 @@ Amounts are whole cents.
 | Table | Holds |
 |---|---|
 | `expense_groups` | `id` (`hightop`, `b`, `shared`), `label`, `sort`. Labels live here because the repo is public |
-| `expense_fixed_costs` | `id`, `name`, `group_id`, `amount_cents` (null = not known), `cycle` (`monthly`, `yearly`), `starts_on` (always a 1st), `ends_on` (always a month's last day). A price change ends one row and starts another, so past months stay right |
+| `expense_fixed_costs` | `id`, `series_id` (shared by every row of one cost; two of them can't cover the same month), `name`, `group_id`, `amount_cents` (null = not known), `cycle` (`monthly`, `yearly`), `starts_on` (always a 1st), `ends_on` (always a month's last day). A price change ends one row and starts another, so past months stay right |
 | `expense_sources` | One row per service read automatically: `provider`, `label`, `group_map` (jsonb: project or repo name to group), `default_group`, `tax_bps`, `taxed_services` (text[]; null = tax everything), `tracked_from` (first month to read), `last_attempt_at`, `last_ok_at`, `last_error` |
 | `expense_actuals` | `provider`, `month`, `group_id`, `amount_cents`, `is_final`, `fetched_at`. Unique on provider, month, group |
 
@@ -234,14 +235,15 @@ means a throwaway test showed the wrong result.
 ### Phase 4.1: one cost can't be counted twice (F2)
 
 1. New migration, from `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`:
-   - `expense_fixed_costs.series_id uuid`: set it to `id` on existing rows, then make it `not null`. All rows of one cost
-     share it.
+   - `expense_fixed_costs.series_id uuid`, `not null`. All rows of one cost share it. Existing rows with the same name in
+     the same group are joined; every other row gets its own `id`. (Changed while building: one service already had two
+     rows, and giving each its own `id` would have left that pair unprotected.)
    - An exclusion constraint: rows with the same `series_id` can't have overlapping
      `daterange(starts_on, ends_on, '[]')`. Make it `deferrable initially immediate`, so one upsert of two rows is checked
      at its end. It needs the `btree_gist` extension; no migration here uses it yet, so create it in the `extensions`
      schema if it is missing.
 2. Add `series_id` to `ExpenseFixedCost`, `store.ts` and `scripts/expenses-seed.cjs`. A new cost uses its own id; a split
-   in `planFixedCostChange` keeps the old row's. Add it to the private `seed.json` (equal to `id`).
+   in `planFixedCostChange` keeps the old row's. Add it to the private `seed.json`, by the same rule.
 3. In PATCH, check the planned rows against the other rows in the series and answer 400 "Overlaps another price." The
    constraint is the backstop.
 4. Tests that must fail first: change a price from December, then set the old row's Ends to Never while viewing November;

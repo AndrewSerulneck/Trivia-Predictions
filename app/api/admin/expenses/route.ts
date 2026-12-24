@@ -5,7 +5,7 @@ import { readFixedCostInput } from "@/lib/expenses/fixedCostInput";
 import { currentExpenseMonth, firstDay, isExpenseMonth, lastDay } from "@/lib/expenses/months";
 import { createReaders, refreshExpenses } from "@/lib/expenses/refresh";
 import { expenseStore, saveFixedCosts } from "@/lib/expenses/store";
-import { earliestMonth, planFixedCostEdit, startsNewPrice, summarizeMonth } from "@/lib/expenses/summary";
+import { earliestMonth, overlapsAnotherPrice, planFixedCostEdit, startsNewPrice, summarizeMonth } from "@/lib/expenses/summary";
 
 const fail = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
 
@@ -59,7 +59,8 @@ export async function POST(request: Request) {
     const { groups } = await expenseStore.loadMonth(currentExpenseMonth(new Date()));
     const input = readFixedCostInput(body, groups.map((group) => group.id));
     if ("error" in input) return fail(input.error, 400);
-    await saveFixedCosts([{ id: randomUUID(), ...input.values }]);
+    const id = randomUUID();
+    await saveFixedCosts([{ id, series_id: id, ...input.values }]);
     return NextResponse.json({ ok: true });
   } catch {
     return fail("Couldn't save.", 500);
@@ -90,7 +91,9 @@ export async function PATCH(request: Request) {
     if (endsOn !== null && endsOn < firstDay(month) && startsNewPrice(cost, input.values, month)) {
       return fail("Ends is before the month you're changing.", 400);
     }
-    await saveFixedCosts(planFixedCostEdit(cost, input.values, month, randomUUID()));
+    const planned = planFixedCostEdit(cost, input.values, month, randomUUID());
+    if (overlapsAnotherPrice(planned, data.fixedCosts)) return fail("Overlaps another price.", 400);
+    await saveFixedCosts(planned);
     return NextResponse.json({ ok: true });
   } catch {
     return fail("Couldn't save.", 500);

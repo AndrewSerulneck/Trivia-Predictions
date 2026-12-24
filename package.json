@@ -67,6 +67,7 @@
     "live-trivia:fold-verdicts": "node --env-file=.env.local --conditions=react-server --import tsx scripts/live-trivia-fold-verdicts.cjs",
     "crowd-sourced:test-channels": "node --env-file=.env.local scripts/test-crowd-sourced-channels.cjs",
     "test:crowd-sourced-sql": "node scripts/test-crowd-sourced-sql.cjs",
+    "test:expenses-sql": "node scripts/test-expenses-sql.cjs",
     "test:snatchphrase-sql": "node scripts/test-snatchphrase-sql.cjs",
     "test:snatchphrase-race": "node scripts/test-snatchphrase-race.cjs",
     "test:snatchphrase-keyboard": "node scripts/test-snatchphrase-keyboard.mjs",

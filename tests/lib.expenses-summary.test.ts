@@ -30,6 +30,7 @@ const GROUP_IDS = GROUPS.map((group) => group.id);
 
 const fixed = (over: Partial<ExpenseFixedCost> = {}): ExpenseFixedCost => ({
   id: "cost-1",
+  series_id: "cost-1",
   name: "Hosting",
   group_id: "one",
   amount_cents: 1000,

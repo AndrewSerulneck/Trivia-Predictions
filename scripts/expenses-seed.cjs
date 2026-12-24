@@ -6,8 +6,9 @@
  *   node --env-file=.env.local scripts/expenses-seed.cjs <path> --apply            # adds the missing rows
  *   node --env-file=.env.local scripts/expenses-seed.cjs <path> --apply --update   # also updates groups and sources
  *
- * Shape: { groups: [...], fixed_costs: [...], sources: [...] }, rows as in the migration. Every fixed cost needs its own
- * fixed uuid. Running it twice changes nothing. It never changes or removes a fixed cost that is already there, so
+ * Shape: { groups: [...], fixed_costs: [...], sources: [...] }, rows as in the migrations. Every fixed cost needs its own
+ * fixed uuid. Its series_id is that same uuid, or, for another price of the same cost, the first row's. Running it twice
+ * changes nothing. It never changes or removes a fixed cost that is already there, so
  * prices edited on the page always win. Output is row keys and column names only, no values.
  */
 const fs = require('node:fs');
@@ -26,7 +27,7 @@ const TABLES = [
     file: 'fixed_costs',
     table: 'expense_fixed_costs',
     key: 'id',
-    columns: ['id', 'name', 'group_id', 'amount_cents', 'cycle', 'starts_on', 'ends_on'],
+    columns: ['id', 'series_id', 'name', 'group_id', 'amount_cents', 'cycle', 'starts_on', 'ends_on'],
     canUpdate: false,
   },
 ];

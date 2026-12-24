@@ -16,7 +16,7 @@ const seed = (): Seed => ({
   sources: [
     { provider: "acme", label: "Acme", group_map: { alpha: "one" }, default_group: "one", tax_bps: 12.5, taxed_services: ["Seat"], tracked_from: "2030-11-01" },
   ],
-  fixed_costs: [{ id: "id-1", name: "Hosting", group_id: "one", amount_cents: 1000, cycle: "monthly", starts_on: "2030-11-01", ends_on: null }],
+  fixed_costs: [{ id: "id-1", series_id: "id-1", name: "Hosting", group_id: "one", amount_cents: 1000, cycle: "monthly", starts_on: "2030-11-01", ends_on: null }],
 });
 
 const KEYS: Record<string, string> = { expense_groups: "id", expense_sources: "provider", expense_fixed_costs: "id" };
