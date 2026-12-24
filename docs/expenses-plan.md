@@ -1,9 +1,8 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done; the page is built but not released. Phase 5 is part-way: the
-three keys are in Vercel (not tested yet). The release waits until Google's export table, now filled only to November 2,
-has all of November (Phase 2, step 0). Check again about 2026-12-29. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`.
-Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done. Phase 5 is part-way: the page is **live** (PR #120), with
+Google on hold because its export table reaches only November 3. Left: the live check, then lift the hold about
+2026-12-29. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`).
 
 ## Summary for Andrew
 
@@ -46,7 +45,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
-| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Keys done 2026-12-24**; release waits on Google |
+| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; live check left |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
@@ -276,7 +275,7 @@ Starts after the cost had already ended adds a row and leaves the gap empty.
    `last_attempt_at`. Add `--reread <provider>` to do the same without a rule change. Months before `tracked_from` are
    entered by hand: never touch them (D16). Test both sides.
 2. **F7:** a Google month closes 15 days after it ends; the others stay at 5. Pass the provider to `isMonthFinal`. Test
-   both. November is already past 15 days, so Phase 5 must not release before Phase 2 step 0 matches.
+   both. November is already past 15 days, so Google must not be read before Phase 2 step 0 matches (it is on hold; see the Phase 5 handoff).
 3. **F3:** add `group_by=project_id` to the OpenAI request; assert it in the reader test. OpenAI returns project ids, not
    names, so a `group_map` entry for it must use ids. Say so in `types.ts`.
 
@@ -360,7 +359,8 @@ back: a re-read would replace the figures loaded by hand.
 | `OPENAI_ADMIN_KEY` | https://platform.openai.com/settings/organization/admin-keys | Read-only for usage, if offered |
 | `GITHUB_BILLING_TOKEN` | https://github.com/settings/personal-access-tokens | Account permission **Plan: Read-only**, no repositories, 1 year |
 
-   Before releasing, Phase 2 step 0 must be done and match: November's Google figure closes on its first read (F7).
+   Google is on hold until Phase 2 step 0 is done and matches: its November figure closes on its first read (F7).
+   Andrew chose on 2026-12-24 to release without it. How to lift the hold: Phase 5 handoff, section 8.
 2. Confirm the names with `vercel env ls production`. The five settings that aren't secret are already there (Phase 2
    handoff). Push, open one PR, wait for CI once, merge.
 3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1. If a rule
