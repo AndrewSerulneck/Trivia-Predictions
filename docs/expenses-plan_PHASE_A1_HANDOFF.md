@@ -1,30 +1,25 @@
-# Expenses, Phases A1 and A2: handoff (2026-12-24)
+# Expenses, Phases A1 to A3: handoff (2026-12-24)
 
 ## Summary for Andrew
 
-The Expenses page has a **Download 2026** button that makes a spreadsheet for your accountant. It is built and tested but
-**not live yet**: the database needs three new fields first. Your 2026 receipts are in a private folder on your Mac.
+The Expenses page has a **Download 2026** button that makes a spreadsheet for your accountant. It goes
+live with the pull request that carries this note. Your 2026 receipts are in a private folder on your Mac.
 
 ## For the next agent
 
-### Next phase: A3, release the download (Opus 5.6 / medium)
+### Next phase: finish Phase 5 (Opus 5.6 / medium)
 
-Out of scope: Google's hold (Phase 5) and the December check (Phase 6). In this order:
+Lift Google's hold about 2026-12-29: `docs/expenses-plan_PHASE_5_HANDOFF.md`, section 8. Then Phase 6 (about 2027-01-05).
+The accountant's 2026 file is complete only after both; have Andrew download it again then.
 
-1. From the worktree: `supabase migration list --remote=pkmxupsayzshvpirkaav`, then `supabase db push --dry-run` with the
-   same option. Only `20261224213000_expenses_accountant.sql` may be listed. Then `supabase db push`.
-2. Run `accountant-details.cjs` from the private folder (command below): `preview`, read it, then `apply`. It fills "What
-   it's for", marks estimates and corrects two CapCut rows. It saves the state before and won't run twice.
-3. Push the branch, open one PR, wait for CI once, merge.
-4. On the live page: open Expenses, check the total for a month is unchanged except the one corrected price, download 2026
-   and compare it with the preview. Update this note, the plan's status and the phase table.
+### State
 
-### Starting state
-
-- Branch `feat/expenses-download`, worktree `.claude/worktrees/expenses`. Not pushed, no PR. It also carries four earlier
-  docs commits from `feat/expenses` that were never pushed.
-- The migration is **not applied**. It only adds columns with defaults, so it is safe with the code that is live now. The
-  reverse is not: this code fails without it.
+- Branch `feat/expenses-download`, worktree `.claude/worktrees/expenses`, released in one PR with four earlier docs commits
+  from `feat/expenses`.
+- Migration `20261224213000_expenses_accountant.sql` was applied to production on 2026-12-24, before the code.
+- `accountant-details.cjs apply` was run once on 2026-12-24: 50 rows and 4 services got "What it's for", estimates were
+  marked, one price was corrected and one row was split into two. **Don't run it again.** The state before is in
+  `live-before-accountant-details.json` beside it.
 - Undo: `alter table public.expense_fixed_costs drop column purpose, drop column is_estimate;`
   `alter table public.expense_sources drop column purpose;` (put the old code back first).
 
@@ -51,20 +46,17 @@ Out of scope: Google's hold (Phase 5) and the December check (Phase 6). In this 
 ### Traps
 
 - The worktree isn't linked for the Supabase CLI; use `--remote=pkmxupsayzshvpirkaav`, not `--linked`.
-- `accountant-details.cjs` runs from the main checkout but needs this branch's code. From the main checkout, with
-  `W` = the worktree's full path:
-  `TSX_TSCONFIG_PATH="$W/tsconfig.json" node --env-file=<env file> --conditions react-server --import tsx "<private folder>/accountant-details.cjs" preview <out.csv> "$W"`
 - Google shows Unavailable for November and December until its hold is lifted, so the 2026 file says Incomplete until then.
 - A payments list won't equal the spreadsheet: bills often arrive the month after use.
 
 ### Checked
 
-- Type check, lint, the 130 expenses tests and `npm run test:expenses-sql` pass. The full suite passed before the last
-  edits, which touched tests only.
+- Type check, lint, the 130 expenses tests and `npm run test:expenses-sql` pass. The full suite also passed
+  (three unrelated files timed out when two runs shared the machine, and passed alone).
 - The page and form were looked at at 1200 and 350 px with made-up data, from a copy with no secrets.
 - The spreadsheet was made from the live figures, read only, and looks right.
-- Not checked: the download on the live site.
+- After the merge, check the live download: signed in as an admin, compare it with a month on the page.
 
 ### Waiting on Andrew
 
-Nothing for A3. A few receipts could not be collected (list beside the receipts).
+Nothing. A few receipts could not be collected (list beside the receipts).
