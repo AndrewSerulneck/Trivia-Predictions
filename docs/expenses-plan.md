@@ -1,8 +1,8 @@
 # Expenses page: what the business costs each month (plan)
 
 **Status (2026-12-24):** Phases 0 to 4.3, B1 and B2 done. Phase 5 is part-way: the page is **live** (PR #120), with
-Google on hold because its export table reaches only November 3. Left: the live check, then lift the hold about
-2026-12-29. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`).
+Google on hold because its export table reaches only November 3. The other services match the real bills. Left: lift the
+hold about 2026-12-29 and check Google. Handoff: `docs/expenses-plan_PHASE_5_HANDOFF.md`. Branch `feat/expenses` (worktree `.claude/worktrees/expenses`).
 
 ## Summary for Andrew
 
@@ -45,7 +45,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 | 4.3 | Figures can be corrected after a month closes (F3, F4, F7) | Opus 5.6 | medium | Decides which money figures are kept for good, but small. **Done 2026-12-24** |
 | B1 | Collect the history, September 2025 to October 2026 | Opus 5.6 | high | Money figures from many accounts; gaps need judgment. **Done 2026-12-24** |
 | B2 | Let the page show older months; load the collected history | Opus 5.6 | high | Writes money data to the live database. **Done 2026-12-24** |
-| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; live check left |
+| 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps. **Released 2026-12-24** with Google on hold; the rest checked live |
 | B3 | Read the older months from the services | - | - | **Dropped 2026-12-24**: B1 found every one of these figures |
 | 6 | After month end: compare December with the real bills, close | Sonnet 5.6 | medium | A checklist comparison; no design work |
 
@@ -127,7 +127,7 @@ page isn't opened for a while, the next visit fills the gap. After any try, a se
 |---|---|---|---|
 | Vercel | `GET https://api.vercel.com/v1/billing/charges?teamId&from&to` (JSON lines, one per charge per day) | `VERCEL_BILLING_TOKEN` | Days start at midnight Los Angeles time. Use `BilledCost` (after credits). The seat has no project: Shared. It is also listed for days still to come, so skip any charge that starts after now. **A month is over 4 MB: read it line by line, never `JSON.parse` the whole reply.** A 503 has `Retry-After` |
 | Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` (exact name in `GCP_BILLING_TABLE`) | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`, from below only: rows can be loaded late. Tax comes as its own rows with no project |
-| GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; confirm this endpoint does too in Phase 5. If not, add `/ai_credit/usage`, never both |
+| GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; this endpoint does too (confirmed live 2026-12-24), so never add `/ai_credit/usage` |
 | OpenAI | `GET https://api.openai.com/v1/organization/costs` (`bucket_width=1d`, `limit=31`) | `OPENAI_ADMIN_KEY` | UTC days. Follow `next_page`. `amount.value` may be text or a number. This is use, not card top-ups |
 
 ### Rules proved in Phase 1

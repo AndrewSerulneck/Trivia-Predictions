@@ -3,21 +3,22 @@
 ## For Andrew
 
 The Expenses page is live in the admin. Google is on hold: its billing data so far only reaches November 3, so November
-and December show Google as "Unavailable" and their totals as "Incomplete". Left: checking the live figures against your
-bills, which needs you signed in to the admin, and turning Google on about December 29.
+and December show Google as "Unavailable" and their totals as "Incomplete". All three keys work, and the Vercel, GitHub and
+OpenAI figures match your bills. Left: turning Google on about December 29.
 
 ## For the next agent
 
 ### 1. Goal and scope
-Finish **Phase 5** in `docs/expenses-plan.md`. Steps 1 and 2 (keys, release) are done. Left: steps 3 to 6 (live check),
-then Phase 2 step 0 and lifting the Google hold. Out of scope: Phase 6, and moving any `tracked_from` back (D16, D17).
+Finish **Phase 5** in `docs/expenses-plan.md`. Steps 1 to 6 are done for everything but Google. Left: Phase 2 step 0, then
+lifting the Google hold and checking its line. Out of scope: Phase 6, and moving any `tracked_from` back (D16, D17).
 
 ### 2. Starting state
 - PR #120 merged 2026-12-24 as `fdde0760`; the production deploy succeeded. Later docs commits are on `feat/expenses`
   (worktree `.claude/worktrees/expenses`), local only: they go in the next PR that touches the plan.
 - **Live data change:** `expense_sources.last_attempt_at` for `google` was null and is now `2099-01-01T00:00:00Z`. The
   app reads a service only when its last attempt is over 15 minutes old, so Google is never read. Undo: set it to null.
-- The other three services had not been read yet, and no figures were saved for November 2026 on, when this was written.
+- Vercel, GitHub and OpenAI were first read at 2026-12-24 19:11 UTC, with no errors. Their November figures are now final
+  (`is_final`); December's update as the page is opened.
 - Everything else in the database is as Phase B2 left it (`docs/expenses-plan_PHASE_B2_HANDOFF.md`, sections 2 and 5).
 - Vercel Production env, added by Andrew on 2026-12-24, all type Secret: the three keys below. All eight names are there.
 
@@ -41,28 +42,33 @@ Only this note and the plan changed in Phase 5. No code.
 - Verified before merging: `npm run test`, `npm run test:expenses-sql`, `npm run lint`, `npx tsc --noEmit`, and CI on the PR.
 - Verified live: the page opens at `play.hightopchallenge.com/admin/expenses` and refuses figures to a visitor who isn't
   signed in ("Unauthorized").
-- **Not verified: that any key works, or any live figure.** The first read happens when a signed-in admin opens the page.
-- Not measured: requests and page time.
+- Verified live, signed in: all three keys work. November: GitHub and OpenAI equal the reference bills to the cent, and
+  Vercel is within $0.05. December so far: GitHub and OpenAI equal the services' own totals plus tax; Vercel is in line
+  with its usage page (it was read a day later than the reference).
+- GitHub's figure **does** include Copilot AI credits: December's use was all Copilot. Don't add `/ai_credit/usage`.
+- All 16 months, September 2025 to December 2026, load, and the back arrow stops at September 2025. Every month says
+  Incomplete: the Njalla VPS start date is unknown (September 2025 to October 2026); Google Workspace (April, May 2026);
+  CapCut Pro (May 2026); CapCut Team (May, June 2026); Railway (June 2026); Google (November, December 2026, the hold).
+- Measured: a month loads in 0.17 to 0.40 s and is under 2 KB. Opening the page makes 3 requests. The first read of the
+  three services, two months each, took 6.0 s; saved figures show meanwhile.
+- **Not verified:** Google's keyless access from production, and its line. Not measured: the size of Vercel's reply.
 
 ### 7. Waiting on
-- Andrew: sign in at `play.hightopchallenge.com/admin` in Chrome, for the live check.
 - Google, to finish filling the table. Past data can take up to 5 days, so by about 2026-12-29.
 - Andrew: the questions in the private `backfill-findings.md`. They block nothing.
 
 ### 8. First steps, model and effort
 **Opus 5.6 / medium.**
 
-1. Live check: plan Phase 5, steps 3 to 6. The expected figures are in the private `findings-2026-12-24.md`. Confirm that
-   GitHub's figure includes Copilot AI credits.
-2. Google: `bq` on this Mac is signed in. The table's name is in the private findings file:
+1. `bq` on this Mac is signed in. The table's name is in the private findings file:
 
 ```
 bq --project_id=hightop-challenge query --use_legacy_sql=false --maximum_bytes_billed=1000000000 \
   "SELECT invoice.month, MAX(usage_end_time), MAX(export_time) FROM \`<table>\` WHERE _PARTITIONTIME >= '2026-10-25' GROUP BY 1"
 ```
 
-3. When usage runs past November 30, run the query in `lib/expenses/providers/google.ts` for `202611` and compare it with
+2. When usage runs past November 30, run the query in `lib/expenses/providers/google.ts` for `202611` and compare it with
    the private file. If it matches, close the Expenses page, set Google's `last_attempt_at` to null, then open the page
-   and check the line. No deploy is needed.
-4. If the table hasn't filled by 2026-12-30, look at Google Cloud, Billing, Billing export, and the end of step 1 in
+   and check the line. No deploy is needed. It needs Andrew signed in to the admin in Chrome.
+3. If the table hasn't filled by 2026-12-30, look at Google Cloud, Billing, Billing export, and the end of step 1 in
    section 8 of `docs/expenses-plan_PHASE_2_HANDOFF.md`.
