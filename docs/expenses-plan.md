@@ -1,8 +1,8 @@
 # Expenses page: what the business costs each month (plan)
 
-**Status (2026-12-24):** Phases 0 and 1 done; every service matches its real bill. One check waits on Google's export
-table (Phase 2, step 0). Next: Phase 2. Handoff: `docs/expenses-plan_PHASE_1_HANDOFF.md`. Branch `feat/expenses`
-(worktree `.claude/worktrees/expenses`), not pushed.
+**Status (2026-12-24):** Phases 0 to 2 done. The tables are live and filled; the page isn't built yet. One check still
+waits on Google's export table (Phase 2, step 0). Next: Phase 3. Handoff: `docs/expenses-plan_PHASE_2_HANDOFF.md`.
+Branch `feat/expenses` (worktree `.claude/worktrees/expenses`), not pushed.
 
 ## Summary for Andrew
 
@@ -35,7 +35,7 @@ team ids, receipts, or the second business's name, domain, project or repo names
 |---|---|---|---|---|
 | 0 | Find what is paid for; turn on Google billing export | Opus 5.6 | high | **Done 2026-12-24** |
 | 1 | Prove the numbers: read each service, match real invoices | Opus 5.6 | high | **Done 2026-12-24** |
-| 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | Migration, cloud access and money |
+| 2 | Database, keyless Google access, the calculation code | Opus 5.6 | high | **Done 2026-12-24**, except step 0 |
 | 3 | The Expenses page and price editing | Sonnet 5.6 | medium | Well-specified screen on finished code |
 | 4 | Code review | Opus 5.6 | high | Money and secrets; findings become remedial phases |
 | 5 | Keys, release, check live totals | Opus 5.6 | medium | Production secrets, but few steps |
@@ -95,25 +95,27 @@ Amounts are whole cents.
 | Table | Holds |
 |---|---|
 | `expense_groups` | `id` (`hightop`, `b`, `shared`), `label`, `sort`. Labels live here because the repo is public |
-| `expense_fixed_costs` | `id`, `name`, `group_id`, `amount_cents`, `cycle` (`monthly`, `yearly`), `starts_on`, `ends_on`. A price change ends one row and starts another, so past months stay right |
-| `expense_sources` | One row per service read automatically: `provider`, `label`, `group_map` (jsonb: project or repo name to group), `default_group`, `tax_bps`, `taxed_services` (text[]; null = tax everything), `last_ok_at`, `last_error` |
+| `expense_fixed_costs` | `id`, `name`, `group_id`, `amount_cents` (null = not known), `cycle` (`monthly`, `yearly`), `starts_on` (always a 1st), `ends_on` (always a month's last day). A price change ends one row and starts another, so past months stay right |
+| `expense_sources` | One row per service read automatically: `provider`, `label`, `group_map` (jsonb: project or repo name to group), `default_group`, `tax_bps`, `taxed_services` (text[]; null = tax everything), `tracked_from` (first month to read), `last_attempt_at`, `last_ok_at`, `last_error` |
 | `expense_actuals` | `provider`, `month`, `group_id`, `amount_cents`, `is_final`, `fetched_at`. Unique on provider, month, group |
 
 **Code**
 - `lib/expenses/providers/{vercel,google,github,openai}.ts`: each returns net cost per project or repo for one month.
 - `lib/expenses/summary.ts`: pure functions for fixed costs, yearly spread, tax, grouping and rounding.
 - `lib/expenses/refresh.ts`: refreshes stale figures. Each service runs separately, so one failure can't blank another.
+- `lib/expenses/store.ts`: every database read and write. `months.ts`: month edges. `http.ts`: requests and safe errors.
 - `app/api/admin/expenses/route.ts`: `requireAdminAuth`, as in `app/api/admin/llm-cost/route.ts`. GET returns a month;
   POST and PATCH save fixed costs.
 - `components/admin/sections/ExpensesSection.tsx`.
 
 **Refresh rule:** read every month that isn't final. A month becomes final on a good read at least 5 days after it
-ends. If the page isn't opened for a while, the next visit fills the gap.
+ends. If the page isn't opened for a while, the next visit fills the gap. After any try, a service isn't asked again for
+15 minutes.
 
 | Service | Read from | Access | Traps |
 |---|---|---|---|
-| Vercel | `GET https://api.vercel.com/v1/billing/charges?teamId&from&to` (JSON lines, one per charge per day) | `VERCEL_BILLING_TOKEN` | Days start at midnight Los Angeles time. Use `BilledCost` (after credits). The seat has no project: Shared. **A month is over 4 MB: read it line by line, never `JSON.parse` the whole reply.** A 503 has `Retry-After` |
-| Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`. Tax comes as its own rows with no project |
+| Vercel | `GET https://api.vercel.com/v1/billing/charges?teamId&from&to` (JSON lines, one per charge per day) | `VERCEL_BILLING_TOKEN` | Days start at midnight Los Angeles time. Use `BilledCost` (after credits). The seat has no project: Shared. It is also listed for days still to come, so skip any charge that starts after now. **A month is over 4 MB: read it line by line, never `JSON.parse` the whole reply.** A 503 has `Retry-After` |
+| Google | BigQuery, dataset `billing_export` in the Hightop Google project, table `gcp_billing_export_v1_*` (exact name in `GCP_BILLING_TABLE`) | Vercel OIDC, no key | Net = `cost` + `credits`. Filter by `invoice.month`. Always limit by `_PARTITIONTIME`, from below only: rows can be loaded late. Tax comes as its own rows with no project |
 | GitHub | `GET /users/{user}/settings/billing/usage?year&month` | `GITHUB_BILLING_TOKEN` | Use `netAmount`. The billing page counts Copilot AI credits as metered usage; confirm this endpoint does too in Phase 5. If not, add `/ai_credit/usage`, never both |
 | OpenAI | `GET https://api.openai.com/v1/organization/costs` (`bucket_width=1d`, `limit=31`) | `OPENAI_ADMIN_KEY` | UTC days. Follow `next_page`. `amount.value` may be text or a number. This is use, not card top-ups |
 
@@ -168,7 +170,7 @@ Done when: each rule is in the handoff with no private figures, and results are 
 Result: see "Rules proved in Phase 1". GitHub, OpenAI and Google were matched from their own billing pages, not their
 APIs. Google's is Phase 2 step 0; the other two need the Phase 5 keys.
 
-### Phase 2: database, Google access, calculation code
+### Phase 2: database, Google access, calculation code (done 2026-12-24, except step 0)
 
 0. Finish Phase 1's Google check: `bq ls --project_id=<project> billing_export`. When the table is there, run the query
    in the handoff for November and compare with the private file (invoice and AI Studio parts). If it is still missing a
@@ -213,7 +215,8 @@ phases 4.1 onward here.
 | `OPENAI_ADMIN_KEY` | https://platform.openai.com/settings/organization/admin-keys | Read-only for usage, if offered |
 | `GITHUB_BILLING_TOKEN` | https://github.com/settings/personal-access-tokens | Account permission **Plan: Read-only**, no repositories, 1 year |
 
-2. Confirm the names with `vercel env ls production`. Push, open one PR, wait for CI once, merge.
+2. Confirm the names with `vercel env ls production`. The five settings that aren't secret are already there (Phase 2
+   handoff). Push, open one PR, wait for CI once, merge.
 3. Open the page on production. Compare each line with that service's own billing page, same limits as Phase 1.
 4. If a key is refused, that line shows Unavailable and the rest still work. Fix the key, not the check.
 5. Record the key expiry dates in the handoff. Measure requests and page time.
