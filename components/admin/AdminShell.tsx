@@ -35,6 +35,7 @@ import {
   BillingSection,
   LiveTriviaInventorySection,
   LlmCostSection,
+  ExpensesSection,
   CrowdSurveySection,
   SquaresSection,
   BracketsSection,
@@ -642,6 +643,8 @@ export function AdminShell({ venues, initialSection = "players", deepLinked = fa
         return <BillingSection />;
       case "llm-cost":
         return <LlmCostSection />;
+      case "expenses":
+        return <ExpensesSection />;
       case "crowd-survey":
         return <CrowdSurveySection />;
       case "squares":

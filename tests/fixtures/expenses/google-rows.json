@@ -1,0 +1,32 @@
+[
+  {
+    "invoice_month": "203011",
+    "project_id": "beta-app",
+    "cost_type": "regular",
+    "net": "53.004211"
+  },
+  {
+    "invoice_month": "203011",
+    "project_id": "alpha-app",
+    "cost_type": "regular",
+    "net": "0"
+  },
+  {
+    "invoice_month": "203011",
+    "project_id": "alpha-ai",
+    "cost_type": "regular",
+    "net": "20.00"
+  },
+  {
+    "invoice_month": "203011",
+    "project_id": null,
+    "cost_type": "tax",
+    "net": "1.60"
+  },
+  {
+    "invoice_month": "203011",
+    "project_id": null,
+    "cost_type": "rounding_error",
+    "net": "-0.004211"
+  }
+]

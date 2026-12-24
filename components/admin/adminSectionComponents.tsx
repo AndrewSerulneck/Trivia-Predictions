@@ -102,6 +102,11 @@ export const LlmCostSection = dynamic(
   { loading: SectionLoading }
 );
 
+export const ExpensesSection = dynamic(
+  () => import("@/components/admin/sections/ExpensesSection").then((m) => m.ExpensesSection),
+  { loading: SectionLoading }
+);
+
 // ─── Legacy AdminConsole section renderers ────────────────────────────────────
 //
 // `AdminConsole` (the older duplicate console behind `/admin/[section]`) picks
@@ -150,6 +155,7 @@ export const ADMIN_CONSOLE_SECTION_RENDERERS: Record<
   "live-trivia-inventory": () => <LiveTriviaInventorySection />,
   "game-settings": ({ venues }) => <GameSettingsSection venues={venues} />,
   "llm-cost": () => <LlmCostSection />,
+  expenses: () => <ExpensesSection />,
   "partner-billing": () => <BillingSection />,
   "crowd-survey": () => <CrowdSurveySection />,
   squares: () => <SquaresSection />,

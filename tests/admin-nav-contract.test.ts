@@ -12,7 +12,7 @@ describe("admin menu contract", () => {
       ["Content", "trivia-list", "trivia-review", "trivia-image-review", "trivia-variety", "live-trivia-inventory", "crowd-survey"],
       ["Advertising", "ads", "ad-placement", "ad-debug"],
       ["Prizes & Events", "challenge-campaigns", "live-trivia", "squares", "brackets"],
-      ["Operations", "game-settings", "llm-cost", "partner-billing"],
+      ["Operations", "game-settings", "llm-cost", "expenses", "partner-billing"],
     ]);
   });
 
