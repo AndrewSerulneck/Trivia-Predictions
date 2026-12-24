@@ -37,12 +37,15 @@ const fixed = (over: Partial<ExpenseFixedCost> = {}): ExpenseFixedCost => ({
   cycle: "monthly",
   starts_on: "2030-01-01",
   ends_on: null,
+  purpose: "",
+  is_estimate: false,
   ...over,
 });
 
 const source = (over: Partial<ExpenseSource> = {}): ExpenseSource => ({
   provider: "acme",
   label: "Acme",
+  purpose: "",
   group_map: { alpha: "one", beta: "two" },
   default_group: "shared",
   tax_bps: 0,

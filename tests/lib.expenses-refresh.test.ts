@@ -9,6 +9,7 @@ const NOW = new Date("2030-12-10T15:00:00.000Z");
 const source = (provider: string): ExpenseSource => ({
   provider,
   label: provider,
+  purpose: "",
   group_map: { alpha: "one" },
   default_group: "shared",
   tax_bps: 0,
@@ -26,6 +27,7 @@ const memoryStore = (providers: string[], saved: SavedRead[] = []) => {
   const store: ExpenseStore = {
     loadRefreshState: async () => ({ sources: providers.map(source), groupIds: ["one", "shared"], saved: [...saved, ...rows] }),
     loadMonth: async () => ({ groups: [], fixedCosts: [], sources: [], actuals: [], firstActualMonth: null }),
+    loadYear: async () => ({ groups: [], fixedCosts: [], sources: [], actuals: [] }),
     claimRead: async (provider, now, notSince) => {
       const last = attempts.get(provider);
       if (last && last >= notSince) return false;

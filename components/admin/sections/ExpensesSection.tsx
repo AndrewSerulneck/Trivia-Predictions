@@ -169,6 +169,13 @@ export const ExpensesSection = () => {
                 Saved.
               </p>
             ) : null}
+            <a
+              className="ml-auto text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+              href={`/api/admin/expenses/export?year=${month.slice(0, 4)}`}
+              download
+            >
+              Download {month.slice(0, 4)}
+            </a>
           </div>
         </>
       ) : null}
