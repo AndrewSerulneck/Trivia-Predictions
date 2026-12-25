@@ -19,7 +19,7 @@ import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 // inside a TV app that passes Back and ☰ to the page (D6). It decides nothing about what's on screen: the pick is sent
 // with each poll and the server's engine chooses (D10).
 //
-// On a channel where several groups can play at once, picking its tile lists their games when there are two or more
+// On a channel where several groups can play at once, picking its tile lists their games when there is one to switch to
 // (docs/tv-channels-plan.md C5), and with the menu closed Left and Right flip between them (C11). This file never names
 // such a game: a new one joins in `lib/tvGroupGames.ts`.
 
@@ -118,10 +118,17 @@ export const moveTvMenuFocus = ({ focus, tile }: TvMenuFocus, key: string): TvMe
   return { focus, tile };
 };
 
-/** The list for a channel, focus on the game showing. Null with fewer than two games: there is nothing to choose. */
+/**
+ * Whether there is a game to switch to: two or more listed, or one and a different game on this TV (a result on screen
+ * has left the list).
+ */
+const hasTvGameChoice = (games: TvGroupGame[], onScreenId: string | null): boolean =>
+  games.length >= 2 || (games.length === 1 && onScreenId !== null && games[0].id !== onScreenId);
+
+/** The list for a channel, focus on the game showing. Null when there is nothing to choose. */
 export const openTvMenuList = (view: TvView, { groupGames, onScreenId }: TvMenuGames): TvMenuList | null => {
   const { games, shownId } = groupGames;
-  if (games.length < 2) return null;
+  if (!hasTvGameChoice(games, onScreenId)) return null;
   const start = [onScreenId, shownId].find((id) => games.some((game) => game.id === id)) ?? games[0].id;
   return { view, games, shownId: onScreenId, gameId: start };
 };
@@ -145,11 +152,11 @@ export const stepTvGroupGame = (games: TvGroupGame[], from: string | null, key: 
 
 /**
  * The open list brought up to date: the focus stays on the same game, wherever its row now is. If that game itself ended,
- * it goes to the row that took its place. Null when fewer than two are left.
+ * it goes to the row that took its place. Null when there is nothing left to choose.
  */
 export const followTvMenuList = (list: TvMenuList, { groupGames, onScreenId }: TvMenuGames): TvMenuList | null => {
   const { games } = groupGames;
-  if (games.length < 2) return null;
+  if (!hasTvGameChoice(games, onScreenId)) return null;
   if (games.some((game) => game.id === list.gameId)) return { ...list, games, shownId: onScreenId };
   const was = list.games.findIndex((game) => game.id === list.gameId);
   // The rows above it that are still there say where its place is now.
@@ -219,10 +226,13 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
   /** The panel closed itself (its code expired, or nobody pressed anything): back to the display. */
   const closeChangeVenue = useCallback(() => showChangeVenue(false), [showChangeVenue]);
 
-  /** A person's pick: a channel, and on a group game's channel one game or none (the one that started first). */
+  /**
+   * A person's pick: a channel, and on a group game's channel one game or none (the one that started first). The same
+   * again is nothing, unless `again` says it still counts: a row of the list, which the bar confirms (C24).
+   */
   const pick = useCallback(
-    (next: TvView, gameId: string | null) => {
-      if (next === viewRef.current && gameId === pickedGameRef.current) return;
+    (next: TvView, gameId: string | null, again = false) => {
+      if (!again && next === viewRef.current && gameId === pickedGameRef.current) return;
       viewRef.current = next;
       pickedGameRef.current = gameId;
       rememberTvView(next);
@@ -234,15 +244,16 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
   );
 
   /**
-   * Left or Right with the menu closed, on a channel with two or more games (C11): the previous or next one. It steps
+   * Left or Right with the menu closed, on a channel with a game to switch to (C11): the previous or next one. It steps
    * from the game last asked for, so presses that outrun the answers still move one at a time. False: not for this.
    */
   const flip = useCallback(
     (key: string): boolean => {
       const current = viewRef.current;
       if ((key !== "ArrowLeft" && key !== "ArrowRight") || !isTvGroupGameView(current)) return false;
-      const { games, shownId } = gamesRef.current(current)?.groupGames ?? NO_GROUP_GAMES;
-      if (games.length < 2) return false;
+      const known = gamesRef.current(current);
+      const { games, shownId } = known?.groupGames ?? NO_GROUP_GAMES;
+      if (!hasTvGameChoice(games, known?.onScreenId ?? null)) return false;
       setHintDone(true);
       pick(current, stepTvGroupGame(games, pickedGameRef.current ?? shownId, key));
       return true;
@@ -278,7 +289,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
     (gameId: string) => {
       const list = focusStore.get()?.list;
       close();
-      if (list) pick(list.view, gameId);
+      if (list) pick(list.view, gameId, true);
     },
     [close, focusStore, pick],
   );
@@ -303,7 +314,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
     if (!current?.list || !games) return;
     const list = followTvMenuList(current.list, games);
     if (list) focusStore.set({ ...current, list });
-    // Only the channel on show gets new games, so closing leaves the TV on it, with the one game left.
+    // Only the channel on show gets new games, so closing leaves the TV on it, with what is left.
     else close();
   }, [close, focusStore, gamesRef]);
 

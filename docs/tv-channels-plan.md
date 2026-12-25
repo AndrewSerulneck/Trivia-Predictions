@@ -1,13 +1,14 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–8, 8.1 and 8.1.1 done. Nothing on a screen is live; Phase 5's migration is on production
-and nothing live calls it. **8.2 awaits Andrew's OK. Next: 8.2, then Phase 9** (ship). All work is on branch
+**Status (2026-12-25):** Phases 1–8 and fix phases 8.1, 8.1.1 and 8.2 done. Nothing on a screen is live; Phase 5's migration is on production
+and nothing live calls it. **Next: Phase 9** (ship). All work is on branch
 `feat/tv-channels`, not pushed. Handoffs:
 [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
 [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md), [Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md),
 [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md),
 [Phase 8](tv-channels-plan_PHASE_8_HANDOFF.md), [Phase 8.1](tv-channels-plan_PHASE_8.1_HANDOFF.md),
-[Phase 8.1.1](tv-channels-plan_PHASE_8.1.1_HANDOFF.md).
+[Phase 8.1.1](tv-channels-plan_PHASE_8.1.1_HANDOFF.md),
+[Phase 8.2](tv-channels-plan_PHASE_8.2_HANDOFF.md).
 [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
@@ -49,7 +50,7 @@ their decisions; the list is under "Decisions this plan replaces".
 | C8 | **The TV follows the picked group into its rematch.** While their result is up (60 s), a newer game or lobby at the bar that shares at least one player with it takes over the pick. Otherwise the pick ends and C7 applies. | Planner. Reason: a group that asked for the TV shouldn't lose it by tapping Rematch. |
 | C9 | **The list shows games in play and open lobbies**, up to 8, oldest first. Only games with "Show on TV" on: a host who turned it off stays off the TV. | Planner. Reason: the host's choice is a privacy choice (D120). |
 | C10 | **A picked lobby shows even while another group is playing.** By itself a lobby still never takes the TV from a game in play (TV display plan D8). | Planner. Reason: here a person asked for it. |
-| C11 | **Left / Right flip only on the Crowd Sourced channel with two or more games.** Otherwise they open the menu, as today. The middle button, Up, Down and ☰ always open the menu. | Planner. Reason: Auto picks for itself, and its answers stay unchanged. |
+| C11 | **Left / Right flip only on the Crowd Sourced channel with two or more games.** Otherwise they open the menu, as today. The middle button, Up, Down and ☰ always open the menu. A result on screen counts as a game to switch away from. | Planner. Reason: Auto picks for itself, and its answers stay unchanged. |
 | C12 | **Nobody playing: the channel holds the "Play Crowd Sourced" slide** (`crowd-sourced` in `TV_CAROUSEL_ORDER`), whose QR starts a game. No new waiting screen. | Planner. Reason: that screen already exists and its QR leads into a game, not to the app store. |
 | C13 | **A game night in play** shows on Auto and on the Crowd Sourced channel, not on other channels. While one is on, the channel shows its standings and offers no switching. | Planner, from C2. Game nights are off in production (`NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED` is not set). Before they go on, ask Andrew whether each table should be pickable. |
 | C14 | **The picked game is kept on that TV only** and survives a reload. The server decides whether it still counts. | Planner, as D1 and D10 of the remote plan |
@@ -95,8 +96,8 @@ back to Auto) still hold.
 | 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Done 2026-12-25 |
 | 8.1 | Poll pace after a switch, the error text on the TV, one stale rule (F1, F6, F7) | Agent | Opus 5.6 / high | The poll loop every display shares; a slip freezes a screen or multiplies requests | Done 2026-12-25 |
 | 8.1.1 | The TV's live connection survives a switch (F9) | Agent | Opus 5.6 / high | A few lines, but in the connection hook players' phones share | Done 2026-12-25 |
-| 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick, no browser error text on the TV (F2, F3, F4, F8, F10) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | **Awaiting Andrew's OK** |
-| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8.2 |
+| 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick, no browser error text on the TV (F2, F3, F4, F8, F10) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | Done 2026-12-25 |
+| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Next |
 | 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Cost compare, one week after 9 | Agent | Haiku 5.5 / low | Read counters, compare, report | 9 + 7 days |
 
@@ -397,7 +398,7 @@ is really a poll every 2 s from then on.
 
 ### Phase 8.2 — Remote fixes (Sonnet 5.6 / medium)
 
-**Awaiting Andrew's OK.** All tests go in `tests/tv-which-game.test.ts`, and each must fail before its fix.
+**Done 2026-12-25** (Andrew's OK the same day; handoff `tv-channels-plan_PHASE_8.2_HANDOFF.md`). All tests are in `tests/tv-which-game.test.ts`, and each failed before its fix.
 
 1. **F2.** `barMoment` also needs `tvView && isTvGroupGameView(tvView)`. **Test:** on the channel with two games, past
    `FX_ARM_SETTLE_MS`, hold the server's answers (`held = []`), pick Leaderboard at once: `tv-game-bar` isn't shown and

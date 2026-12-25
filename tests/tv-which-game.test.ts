@@ -652,3 +652,88 @@ describe("how often the TV asks, after a switch", () => {
     expect(urls).toHaveLength(2);
   });
 });
+
+describe("leaving the channel", () => {
+  it("brings no bar and doesn't shrink the old game while the new screen is on its way", async () => {
+    await onChannel();
+    held = [];
+    await press("Enter");
+    for (const key of tvMenuKeys("crowd-sourced", "leaderboard" satisfies TvView)) await press(key);
+    await press("Enter");
+    await advance(0);
+    expect(barShown()).toBe(false);
+    expect(shrunk()).toBe(false);
+  });
+});
+
+describe("one of two groups has finished, and its result is on the TV", () => {
+  /** A is on the TV with its result; only B is still listed. */
+  const resultOfA = () => {
+    games = [game(B, ["Sam"])];
+    honour = (id) => (id === B ? { shownId: B, pickedId: B } : { shownId: A, pickedId: null });
+  };
+
+  it("Right goes to the other game, with no menu; then it opens the menu again", async () => {
+    resultOfA();
+    await onChannel();
+    await press("ArrowRight");
+    expect(menu()).toBeNull();
+    expect(asked()).toEqual([`crowd-sourced:${B}`]);
+    await advance(1_000);
+    expect(onScreen()).toEqual([B]);
+    // One game left: nothing to count.
+    expect(barShown()).toBe(false);
+    await press("ArrowRight");
+    expect(menu()).not.toBeNull();
+  });
+
+  it("the channel's tile lists the other game", async () => {
+    resultOfA();
+    await mountOnChannel();
+    await press("Enter");
+    await press("Enter");
+    expect(rows()).toHaveLength(1);
+    expect(focusedRow()).toContain("Sam");
+  });
+
+  it("a list open as the game finishes stays open on the other one", async () => {
+    games = [game(A, ["Casey"]), game(B, ["Sam"])];
+    await mountOnChannel();
+    await press("Enter");
+    await press("Enter");
+    await press("ArrowDown");
+    resultOfA();
+    await advance(12_000);
+    expect(rows()).toHaveLength(1);
+    expect(focusedRow()).toContain("Sam");
+  });
+});
+
+describe("picking the already picked game from the list", () => {
+  it("shows the bar again", async () => {
+    await onChannel();
+    await press("ArrowRight");
+    await advance(TV_GAME_BAR_MS + 1_000);
+    expect(barShown()).toBe(false);
+    await press("Enter");
+    await press("Enter");
+    await press("Enter");
+    await advance(0);
+    expect(barShown()).toBe(true);
+    expect(layers()).toEqual(["still"]);
+    expect(kept()).toBe(B);
+  });
+});
+
+describe("an answer that isn't the state API's", () => {
+  it("never puts the browser's own error text on the TV", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await mount();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>Gateway Timeout</html>", { status: 504 })));
+    await advance(60_000);
+    expect(document.body.textContent).toContain("Unable to refresh venue screen. Keeping the last venue screen live.");
+    expect(document.body.textContent).not.toMatch(/JSON|token/i);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+});

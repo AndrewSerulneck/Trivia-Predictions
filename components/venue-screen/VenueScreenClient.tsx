@@ -412,11 +412,11 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
  * The group's game on screen, or null: for the check in the TV's "Which game?" list, and its team names for the bar once
  * it has finished and left the list. A new team game adds its own here.
  */
-function groupGameOnScreen(state: VenueScreenState): TvGameOnScreen | null {
+const groupGameOnScreen = (state: VenueScreenState): TvGameOnScreen | null => {
   if (state.mode !== "crowd-sourced" || state.crowdSourced.kind !== "game") return null;
   const { gameId, view } = state.crowdSourced;
   return { id: gameId, teams: TEAM_IDS.map((team) => teamLabel(view.teamNames, team)) };
-}
+};
 
 // What a pick changes on screen: which group's game, else the transition key, plus the slide an idle screen holds. A pick
 // that lands on the same screen (picking Live Trivia while a game is on, or the game already showing) updates in place,
@@ -460,13 +460,14 @@ function ScreenLayer({
   );
 }
 
-function getRefreshErrorMessage(error: unknown): string {
+/** The only words a failed refresh puts on the TV; the error itself (a parser's, fetch's) is only logged. */
+const getRefreshErrorMessage = (error: unknown): string => {
   if (error instanceof DOMException && error.name === "AbortError") {
     return "Refresh timed out. Keeping the last venue screen live.";
   }
-  if (error instanceof Error && error.message) return error.message;
+  console.error(error);
   return "Unable to refresh venue screen. Keeping the last venue screen live.";
-}
+};
 
 export function VenueScreenClient({
   venueId,
@@ -734,8 +735,10 @@ export function VenueScreenClient({
   // The menu or Change venue covers the screen: the stage drift and the effects canvas hold still under it.
   const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;
   // The bar over groups' games (docs/tv-channels-plan.md Phase 7): a moment for each pick a person makes, once the
-  // channel's games are known. A poll, a rematch and a reload make none.
-  const barMoment = pickCount > 0 && state.groupGames ? `tv-game-bar:${pickCount}` : null;
+  // channel's games are known. A poll, a rematch and a reload make none. Nor does leaving the channel, while the old
+  // game is still on screen.
+  const barMoment =
+    pickCount > 0 && tvView && isTvGroupGameView(tvView) && state.groupGames ? `tv-game-bar:${pickCount}` : null;
   const barContent = tvGameBarContent(state.groupGames, tvMenu.askedGameId, groupGameOnScreen(state));
 
   return (
