@@ -48,13 +48,17 @@ export const CROWD_SOURCED_RULES = {
   ms: {
     boardIntro: seconds(4),
     tipOff: seconds(60),
-    tipOffReveal: seconds(4),
+    tipOffReveal: seconds(6),
     turn: seconds(60),
     turnResult: seconds(3),
+    /** The turn result that hands the other team a Steal: both teams have a banner to read. */
+    thirdMiss: seconds(5),
     swing: seconds(60),
-    swingResult: seconds(4),
+    swingResult: seconds(6),
     boardReveal: seconds(20),
     halftime: seconds(20),
+    /** The first one also explains Closing Time. */
+    closingFirstIntro: seconds(6),
     closingIntro: seconds(4),
     closing: seconds(60),
     closingReveal: seconds(15),

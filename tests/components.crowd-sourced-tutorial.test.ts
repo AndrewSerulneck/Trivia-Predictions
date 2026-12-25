@@ -7,13 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseCsv } from "@/lib/crowdSourced/content/csv";
 import {
   CROWD_SOURCED_CARDS,
-  CROWD_SOURCED_HINTS,
   CROWD_SOURCED_RULES_SHEET,
   PRACTICE,
 } from "@/lib/crowdSourced/howToPlay";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 
-// The tutorial, the rules sheet and the first-time hints (docs/crowd-sourced-plan.md Phase 9). createElement, not JSX
+// The tutorial, and the rules sheet (docs/crowd-sourced-plan.md Phase 9). createElement, not JSX
 // (*.test.ts glob). Whether it all fits at 350 px and 289 px is checked in a browser: jsdom can't lay out.
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/crowd-sourced" }));
@@ -33,7 +32,6 @@ const { devGame } = await import("@/components/crowd-sourced/fx/devGames");
 const { startGameSession } = await import("@/lib/analytics");
 const { hasSeenTutorialRecently, TUTORIAL_REPEAT_AFTER_MS } = await import("@/lib/gameOnboarding");
 const { CrowdSourcedCardArt } = await import("@/components/crowd-sourced/tutorial/CardArt");
-const { Hint } = await import("@/components/crowd-sourced/tutorial/Hint");
 const { HowToPlayButton, useHowToPlay } = await import("@/components/crowd-sourced/tutorial/HowToPlay");
 
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
@@ -90,12 +88,10 @@ describe("the words", () => {
     expect(cards).toContain("After seven rounds, everyone answers 6 final questions.");
     expect(cards).toContain("awards you triple points.");
     expect(changed.CROWD_SOURCED_RULES_SHEET.flatMap((s) => [s.title, ...s.lines]).join(" ")).toBe(cards);
-    expect(changed.CROWD_SOURCED_HINTS.closing).toContain("tripled");
   });
 
   it("put the cards' words in the rules sheet, and nothing else", () => {
     expect(CROWD_SOURCED_RULES_SHEET).toEqual(CROWD_SOURCED_CARDS.map((c) => ({ title: c.heading, lines: [c.body] })));
-    expect(Object.keys(CROWD_SOURCED_HINTS)).toEqual(["tip_off", "swing", "closing"]);
   });
 
   // The practice numbers are made up, so the practice question must never be one real people are asked.
@@ -235,56 +231,6 @@ describe("each card shows its rule happening", () => {
       expect(source).not.toMatch(/text-(xs|sm|caption|footnote)\b/);
     }
     expect(readdirSync(dir)).toContain("CardArt.tsx");
-  });
-});
-
-describe("first-time hints", () => {
-  const hint = (name: "tip_off" | "swing" | "closing", hidden = false) => createElement(Hint, { key: name, hint: name, hidden });
-  const said = (name: keyof typeof CROWD_SOURCED_HINTS) => screen.queryByText(CROWD_SOURCED_HINTS[name]);
-
-  it("shows each once, and stays while it is on screen", () => {
-    const view = render(hint("swing"));
-    expect(said("swing")).toBeTruthy();
-    view.rerender(hint("swing"));
-    expect(said("swing")).toBeTruthy();
-    cleanup();
-    render(hint("swing"));
-    expect(said("swing")).toBeNull();
-    cleanup();
-    render(hint("tip_off"));
-    expect(said("tip_off")).toBeTruthy();
-  });
-
-  it("isn't used up while there's no room for it", () => {
-    const view = render(hint("closing", true));
-    expect(said("closing")).toBeNull();
-    view.rerender(hint("closing"));
-    expect(said("closing")).toBeTruthy();
-    // The keyboard coming up and going down doesn't take it away.
-    view.rerender(hint("closing", true));
-    view.rerender(hint("closing"));
-    expect(said("closing")).toBeTruthy();
-  });
-
-  it("is remembered per player", () => {
-    window.localStorage.setItem("tp:account-id", "account-a");
-    render(hint("swing"));
-    cleanup();
-    window.localStorage.setItem("tp:account-id", "account-b");
-    render(hint("swing"));
-    expect(said("swing")).toBeTruthy();
-  });
-
-  it("shows when storage is blocked, rather than failing", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    render(hint("swing"));
-    expect(said("swing")).toBeTruthy();
-    vi.restoreAllMocks();
   });
 });
 
@@ -446,23 +392,6 @@ describe("during a game", () => {
   const closing = { number: 1, of: 3, tiebreaker: false, question: "Another?", answers: [], answered: [], result: null };
   const tipOff = () => devGame({ phase: "tip_off", board });
   const turn = (up: string) => devGame({ phase: "turn", board: { ...board, holder: "regulars", activeSeatId: up } });
-  const hints = () => [...document.querySelectorAll("[data-hint]")].map((el) => el.getAttribute("data-hint"));
-
-  it("hints once on the Tip-Off, the Swing and Closing Time, and nowhere else", () => {
-    const view = render(element(devGame({ phase: "board_intro", board })));
-    expect(hints()).toEqual([]);
-    view.rerender(element(tipOff()));
-    expect(hints()).toEqual(["tip_off"]);
-    view.rerender(element(turn("r1")));
-    expect(hints()).toEqual([]);
-    view.rerender(element(tipOff()));
-    expect(hints()).toEqual([]);
-    view.rerender(element(devGame({ phase: "swing", board: { ...board, holder: "walk_ins", activeSeatId: "r1", misses: 3 } })));
-    expect(hints()).toEqual(["swing"]);
-    view.rerender(element(devGame({ phase: "closing", closing })));
-    expect(hints()).toEqual(["closing"]);
-  });
-
   it("keeps How to play to hand on every screen, and shuts it when this player is up", () => {
     const view = render(element(turn("r1")));
     fireEvent.click(screen.getByRole("button", { name: "How to play" }));

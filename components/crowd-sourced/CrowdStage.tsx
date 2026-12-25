@@ -14,18 +14,20 @@ const SPOTLIGHTS = [20, 50, 80];
 
 const LEAN: Record<TeamId, string> = { regulars: "-rotate-[4deg] scale-[0.94]", walk_ins: "rotate-[4deg] scale-[0.94]" };
 
-/** Only a stage on a tall phone has room for groups. The same line as in the classes below. */
-const ROOMY = "(min-height: 701px)";
 /** A tutorial card's stage is as tall as the card leaves it: this much has room for groups. */
 const CARD_ROOMY_PX = 120;
 
-/** Where the answers stand, by what the stage is in. */
-const GROUPS = {
-  game: "inset-x-1 bottom-[58px] top-5 min-[340px]:bottom-[72px] [@media(min-height:701px)]:bottom-[88px] [@media(min-height:701px)]:top-7",
-  // Just above the waiting crowd, whose height goes with the card's width; lower on a stage too short for that. On a short
-  // card the words would lie over the people, and the line below the stage says the same.
-  card: "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3 [@container(max-height:240px)]:opacity-0",
-} as const;
+/** Where the answers stand on a card: just above the waiting crowd, whose height goes with the card's width; lower on a
+ * stage too short for that. On a short card the words would lie over the people, and the line below the stage says the same. */
+const GROUPS = "inset-x-1 bottom-[min(22cqw,calc(100%-32px))] top-3 [@container(max-height:240px)]:opacity-0";
+
+/**
+ * `strip`: over the question's answers in a game, thin, parted around the clock; the counter and the list beside it say
+ * what the lamps and labels would. `card`: on a tutorial card, sized by its box. `full`: only the crowd, with room to move.
+ */
+export type StageFit = "strip" | "card" | "full";
+/** Kept clear on each side of the clock. */
+const CLOCK_ROOM = 8;
 
 /** A label's own height that sits inside its box, where the people's feet are (`LABEL_H` in fx/layout.ts). */
 const LABEL = "text-[14px] leading-[18px] min-[340px]:text-[16px]";
@@ -33,16 +35,52 @@ const LABEL = "text-[14px] leading-[18px] min-[340px]:text-[16px]";
 /** The stage with nobody's game on it: the crowd stands about. */
 const WAITING = { id: "none", seed: 100, crowd: "home", groups: [], lean: null } as const;
 
-const measure = (box: HTMLElement, list: HTMLElement | null, fit: keyof typeof GROUPS): StageSize => ({
+const gapIn = (box: HTMLElement): number => {
+  const clock = box.querySelector<HTMLElement>("[data-clock]")?.offsetWidth ?? 0;
+  return clock && clock + 2 * CLOCK_ROOM;
+};
+
+const measure = (box: HTMLElement, list: HTMLElement | null, fit: StageFit): StageSize => ({
   w: box.offsetWidth || 1,
   h: box.offsetHeight || 1,
   boxes: [...(list?.children ?? [])].map((el) => {
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = el as HTMLElement;
     return { x: (list?.offsetLeft ?? 0) + offsetLeft, y: (list?.offsetTop ?? 0) + offsetTop, w: offsetWidth, h: offsetHeight };
   }),
-  roomy:
-    fit === "card" ? box.offsetHeight >= CARD_ROOMY_PX : typeof window.matchMedia !== "function" || window.matchMedia(ROOMY).matches,
+  roomy: fit === "card" && box.offsetHeight >= CARD_ROOMY_PX,
+  ...(fit === "strip" ? { gap: gapIn(box) } : {}),
 });
+
+/** Stretched to the stage, so each beam falls from its own lamp whatever the stage's shape. */
+const Beams = ({ lit }: { lit: number }) => (
+  <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+    <defs>
+      <linearGradient id="cs-beam" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#FFF1C9" stopOpacity="0.3" />
+        <stop offset="1" stopColor="#FFF1C9" stopOpacity="0" />
+      </linearGradient>
+    </defs>
+    {SPOTLIGHTS.map((x, i) => (
+      <polygon
+        key={x}
+        points={`${x - 2},3 ${x + 2},3 ${x + 20},100 ${x - 20},100`}
+        fill="url(#cs-beam)"
+        className={`transition-opacity duration-300 ${i < lit ? "opacity-100" : "opacity-0"}`}
+      />
+    ))}
+  </svg>
+);
+
+const Lamps = ({ lit }: { lit: number }) => (
+  <div aria-hidden="true" className="absolute inset-x-0 top-1.5 grid grid-cols-3 justify-items-center px-[5%]">
+    {SPOTLIGHTS.map((x, i) => (
+      <svg key={x} viewBox="0 0 20 10" className="h-2.5 w-5" data-lit={i < lit || undefined}>
+        <ellipse cx="10" cy="5" rx="9" ry="4" fill="none" stroke="#B7799B" strokeWidth="1.5" />
+        <ellipse cx="10" cy="5" rx="9" ry="4" fill="#FFF1C9" className={`transition-opacity duration-300 ${i < lit ? "opacity-100" : "opacity-0"}`} />
+      </svg>
+    ))}
+  </div>
+);
 
 /**
  * The crowd of 100 on its stage (docs/crowd-sourced-plan.md D20, Phase 8): who has joined, the three spotlights, and the
@@ -56,9 +94,8 @@ export const CrowdStage = ({
   slots = 0,
   lights = SPOTLIGHTS.length,
   lean = null,
-  leanLater = false,
   dark = false,
-  fit = "game",
+  fit = "full",
   children,
 }: {
   className?: string;
@@ -69,12 +106,9 @@ export const CrowdStage = ({
   slots?: number;
   lights?: number;
   lean?: TeamId | null;
-  /** The light goes out first, then the stage gives way. */
-  leanLater?: boolean;
   /** The lights are down. */
   dark?: boolean;
-  /** `card`: on a tutorial card, sized by its box rather than the phone. */
-  fit?: keyof typeof GROUPS;
+  fit?: StageFit;
   children?: ReactNode;
 }) => {
   const box = useRef<HTMLDivElement>(null);
@@ -97,14 +131,17 @@ export const CrowdStage = ({
   }, [alone, engine, fit]);
   // The same question in another shape: the phone was turned, or its answers now take more room.
   useEffect(() => engine.resize(), [engine, slots]);
+  const strip = fit === "strip";
 
   return (
     <div
       ref={box}
       role={slots ? "img" : undefined}
       aria-label={slots ? stageLabel(groups) : undefined}
-      aria-hidden={slots ? undefined : true}
-      data-lights={lights}
+      // The strip carries the clock, the misses and the pot, which are read out. The picture itself never is.
+      aria-hidden={slots || strip ? undefined : true}
+      data-stage={fit}
+      data-lights={strip ? undefined : lights}
       data-lean={lean ?? undefined}
       data-dark={dark || undefined}
       className={`relative w-full overflow-hidden rounded-[20px] ${THEME.stageFill} ${className}`}
@@ -124,42 +161,16 @@ export const CrowdStage = ({
         <rect width="100" height="100" fill="url(#cs-stage)" />
       </svg>
       <div
-        className={`absolute inset-0 origin-bottom transition-transform duration-500 motion-reduce:transition-none ${leanLater ? "delay-[1150ms]" : ""} ${lean ? LEAN[lean] : ""}`}
+        className={`absolute inset-0 origin-bottom transition-transform duration-500 motion-reduce:transition-none ${lean && !strip ? LEAN[lean] : ""}`}
       >
-        {/* Stretched to the stage, so each beam falls from its own lamp whatever the stage's shape. */}
-        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-          <defs>
-            <linearGradient id="cs-beam" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#FFF1C9" stopOpacity="0.3" />
-              <stop offset="1" stopColor="#FFF1C9" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {SPOTLIGHTS.map((x, i) => (
-            <polygon
-              key={x}
-              points={`${x - 2},3 ${x + 2},3 ${x + 20},100 ${x - 20},100`}
-              fill="url(#cs-beam)"
-              className={`transition-opacity duration-300 ${i < lights && !dark ? "opacity-100" : "opacity-0"}`}
-            />
-          ))}
-        </svg>
+        {strip ? null : <Beams lit={dark ? 0 : lights} />}
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
-        <div aria-hidden="true" className="absolute inset-x-0 top-1.5 grid grid-cols-3 justify-items-center px-[5%]">
-          {SPOTLIGHTS.map((x, i) => (
-            <svg key={x} viewBox="0 0 20 10" className="h-2.5 w-5" data-lit={(i < lights && !dark) || undefined}>
-              <ellipse cx="10" cy="5" rx="9" ry="4" fill="none" stroke="#B7799B" strokeWidth="1.5" />
-              <ellipse
-                cx="10" cy="5" rx="9" ry="4" fill="#FFF1C9"
-                className={`transition-opacity duration-300 ${i < lights && !dark ? "opacity-100" : "opacity-0"}`}
-              />
-            </svg>
-          ))}
-        </div>
+        {strip ? null : <Lamps lit={dark ? 0 : lights} />}
         {slots ? (
           <ul
             ref={list}
             aria-hidden="true"
-            className={`absolute grid auto-rows-fr grid-cols-2 gap-x-1 ${GROUPS[fit]}`}
+            className={`absolute grid auto-rows-fr grid-cols-2 gap-x-1 ${GROUPS}`}
           >
             {Array.from({ length: slots }, (_, i) => {
               const group = groups[i];

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createRunner } from "@/components/crowd-sourced/fx/dom";
-import { fitPlay, playFor, sceneOf } from "@/components/crowd-sourced/fx/plays";
+import { fitPlay, handedOver, playFor, sceneOf } from "@/components/crowd-sourced/fx/plays";
 import { crowdSound } from "@/components/crowd-sourced/fx/sound";
 import { createStageEngine, reducedMotion, type CrowdStageEngine } from "@/components/crowd-sourced/fx/stage";
 import type { PublicView } from "@/lib/crowdSourced/view";
@@ -47,7 +47,7 @@ export const useStageFx = (game: GameNow, moments: readonly string[], offsetMs: 
     const scene = sceneOf(game);
     const key = JSON.stringify(scene);
     const moved = prev?.phaseKey !== view.phaseKey;
-    const whole = fresh ? playFor(prev, game, moments) : null;
+    const whole = fresh ? playFor(prev, game, moments) : handedOver(prev, game);
     if (!whole && !moved && key === shown.current) return;
     shown.current = key;
     const left = view.deadlineAt === null ? Infinity : view.deadlineAt - (Date.now() + offsetMs);

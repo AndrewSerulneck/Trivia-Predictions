@@ -285,8 +285,21 @@ export const GAME_THEME = {
     idea:      "!border !border-slate-700 !rounded-xl bg-slate-800 text-slate-50",
     offline:   "rounded-2xl bg-amber-400 text-[#1C1300]",
     stageFill: "bg-[#22081A]",
+    miss:      { on: "border-rose-300 bg-rose-300", off: "border-[#B7799B]" },
+    found: {
+      row:    "border-transparent bg-slate-900 text-slate-50",
+      latest: "border-lime-300 bg-slate-900 text-slate-50",
+      nobody: "border-slate-800 text-slate-300",
+    },
     stageText: "text-[#FFF8E7]",
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
+    /** Behind the line about somebody else's turn. */
+    tint: { regulars: "bg-[#0b2536]", walk_ins: "bg-[#33180a]" },
+    /** The banners and the panel: whose moment it is, or neither team's. */
+    callout: {
+      regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950",
+      accent: "bg-lime-300 text-lime-950", miss: "bg-rose-300 text-rose-950",
+    },
   },
   /**
    * Snatchphrase: night indigo, warm amber tiles (docs/snatchphrase-plan.md D11: our own look). Dark only.

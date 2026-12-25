@@ -7,23 +7,26 @@ import { seedOf, type Crowd, type Scene } from "@/components/crowd-sourced/fx/la
 import type { SoundCue } from "@/components/crowd-sourced/fx/sound";
 import type { Confetti } from "@/components/crowd-sourced/fx/stage";
 import type { HapticPattern } from "@/lib/haptics";
+import { calloutFor, POP_TYPING_MS, TIP_OFF_SAID_MS } from "@/lib/crowdSourced/callouts";
 import { otherSide } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
 import { leaning, stageGroups, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
 /** How words come in. With Reduce Motion they all fade. */
-export type DomEffect = "rise" | "fade" | "left" | "right" | "pop" | "bump";
+export type DomEffect = "rise" | "fade" | "left" | "right" | "pop" | "bump" | "slam" | "land" | "nudge" | "settle";
 
 export type DomCue =
   | { kind: "enter"; target: string; effect: DomEffect; at: number; over: number }
   /** Counts up to the number on screen. */
   | { kind: "count"; target: string; from: number; to: number; at: number; over: number }
   /** The pot goes to the team that won it. */
-  | { kind: "fly"; target: string; from: string; to: string; at: number; over: number };
+  | { kind: "fly"; target: string; from: string; to: string; at: number; over: number }
+  /** Lands, stays `over` in all, and shrinks into `to`. */
+  | { kind: "pop"; target: string; to: string; at: number; over: number };
 
 export type PlayName =
-  | "takeover" | "question" | "your_turn" | "tip_off_reveal" | "hit" | "clear" | "miss" | "third_miss" | "swing"
+  | "takeover" | "question" | "your_turn" | "tip_off_reveal" | "hit" | "clear" | "miss" | "third_miss" | "swing" | "swing_waiting" | "callout"
   | "swing_hit" | "swing_miss" | "reveal" | "halftime" | "lights_down" | "next_question" | "closing_reveal" | "win" | "lose" | "tie";
 
 export interface Play {
@@ -44,8 +47,7 @@ export const PLAY_LEAST_MS = 450;
 /** The two sides meet, then part on the first question, which plays behind them. */
 export const TAKEOVER = { meet: 420, part: 1_500, gone: 1_950, whole: 3_000 } as const;
 
-/** When the Tip-Off's winner is told. `ScoreBar`'s line waits as long. */
-export const TIP_OFF_SAID_MS = 1_700;
+export { TIP_OFF_SAID_MS };
 
 const enter = (target: string, effect: DomEffect, at: number, over = 260): DomCue => ({ kind: "enter", target, effect, at, over });
 const sound = (id: SoundCue["id"], at: number, level = 0, over = 0): SoundCue => ({ id, at, level, over });
@@ -102,12 +104,12 @@ const joining = (groups: { key: string; points: number }[], at: number, step: nu
 };
 
 /** The pot has just been paid: it flies to the score, which counts up as it lands. */
-const potPaid = (prev: PublicView | null, view: PublicView, at: number): { dom: DomCue[]; sounds: SoundCue[]; end: number } => {
+const potPaid = (prev: PublicView | null, view: PublicView, at: number, from = "pot"): { dom: DomCue[]; sounds: SoundCue[]; end: number } => {
   const { board } = view;
   const paid = board?.paid;
   if (!paid || paid.points === 0) return { dom: [], sounds: [], end: at };
   return {
-    dom: [{ kind: "fly", target: "pot-chip", from: "pot", to: `score-${paid.team}`, at, over: 800 }, ...scored(prev, view, at + 720)],
+    dom: [{ kind: "fly", target: "pot-chip", from, to: `score-${paid.team}`, at, over: 800 }, ...scored(prev, view, at + 720)],
     sounds: [sound("pot", at, 0, 720)],
     end: at + 1_320,
   };
@@ -132,7 +134,7 @@ const introPlay = (prev: PublicView | null, game: GameNow): Play => {
   const at = first ? TAKEOVER.part : 0;
   return play(first ? "takeover" : "question", first ? TAKEOVER.whole : 1_500, {
     beats: { move: { at, over: 1_000 }, enter: first, hop: { at: at + 950, over: 550 } },
-    dom: [enter("question", "rise", at + 250, 350), enter("pot-line", "fade", at + 500), enter("headline", "rise", at + 750)],
+    dom: [enter("question", "rise", at + 250, 350), enter("headline", "rise", at + 750)],
     sounds: [...(first ? [sound("takeover", 0)] : []), sound("question", at + 250)],
     haptic: first ? "commit" : null,
   });
@@ -152,7 +154,9 @@ const tipOffPlay = (prev: PublicView | null, game: GameNow): Play => {
       enter("card-0", "left", 0, 350), enter("card-1", "right", 0, 350),
       enter("card-answer", "pop", 480, 320), enter("card-result", "fade", 800),
       // Who won isn't given away before the two answers are out.
-      enter("pot-line", "fade", said - 300), enter("card-won", "fade", said), enter("headline", "rise", said), ...join.dom,
+      enter("pot-line", "fade", said - 300), ...(winner ? [enter("card-won", "fade", said)] : []),
+      // With a winner there's a pop over the line, so it only has to stay out of sight until then.
+      enter("headline", winner ? "fade" : "rise", said),
     ],
     sounds: [sound("cards", 0), sound("question", 480), ...(groups.length ? join.sounds : [sound("miss", 850)])],
     haptic: winner ? buzzFor(game, winner, true) : null,
@@ -167,16 +171,18 @@ const turnPlay = (prev: PublicView | null, game: GameNow): Play | null => {
     const third = leaning(game.view) !== null;
     return play(third ? "third_miss" : "miss", third ? 1_900 : 1_200, {
       beats: { shrug: { at: 120, over: 1_000 }, lean: third ? { at: 1_150, over: 650 } : null },
-      dom: [enter("headline", "rise", 0)],
+      // The banner says it.
+      dom: [],
       sounds: [sound("miss", 0), ...(third ? [sound("tilt", 1_150)] : [])],
       haptic: buzzFor(game, result.team, false),
     });
   }
   const join = joining(groups, 100, 0, 1_100);
-  const pot = potPaid(prev, game.view, 1_250);
+  // The pop covers the pot, so the points set off from above it.
+  const pot = potPaid(prev, game.view, 1_250, "callout-top");
   return play(result.cleared ? "clear" : "hit", Math.max(2_000, pot.end), {
     beats: { joins: join.beats, cheer: { who: result.cleared ? "all" : "latest", at: join.end, over: 750 } },
-    dom: [enter("headline", "rise", 0), ...join.dom, ...pot.dom],
+    dom: [...join.dom, ...pot.dom],
     sounds: [...join.sounds, ...pot.sounds],
     haptic: buzzFor(game, result.team, true),
   });
@@ -188,12 +194,13 @@ const swingPlay = (prev: PublicView | null, game: GameNow): Play | null => {
   if (!result) return null;
   const hit = result.outcome === "hit";
   const join = joining(newGroups(prev, game), 100, 0, 1_200);
-  const pot = potPaid(prev, view, hit ? 1_500 : 1_300);
+  // The banner covers the pot, so they set off from the top of it, clear of its words, once those have been read.
+  const pot = potPaid(prev, view, hit ? 1_500 : 1_300, "callout-top");
   return play(hit ? "swing_hit" : "swing_miss", Math.max(2_200, pot.end), {
     beats: hit
       ? { joins: join.beats, cheer: { who: "all", at: join.end, over: 900 } }
       : { shrug: { at: 120, over: 1_000 } },
-    dom: [enter("headline", "rise", 0), ...join.dom, ...pot.dom],
+    dom: [...join.dom, ...pot.dom],
     sounds: [...(hit ? join.sounds : [sound("miss", 0)]), ...pot.sounds],
     haptic: buzzFor(game, hit ? result.team : otherSide(result.team), true),
   });
@@ -216,7 +223,7 @@ const closingIntroPlay = (game: GameNow): Play => {
   const first = game.view.closing?.number === 1;
   return play(first ? "lights_down" : "next_question", first ? 1_600 : 1_300, {
     beats: { move: { at: 0, over: 900 }, lean: { at: 0, over: 500 } },
-    dom: [enter("question", "rise", first ? 500 : 250, 350), enter("pot-line", "fade", 600), enter("headline", "rise", first ? 800 : 500)],
+    dom: [enter("question", "rise", first ? 500 : 250, 350), enter("headline", "rise", first ? 800 : 500)],
     sounds: [...(first ? [sound("lights", 0)] : []), sound("question", first ? 500 : 250)],
     haptic: first ? "commit" : null,
   });
@@ -256,6 +263,27 @@ const yourTurn = (game: GameNow): Play | null =>
     ? play(game.view.phase === "swing" ? "swing" : "your_turn", 300, { sounds: [sound("turn", 0)], haptic: "commit" })
     : null;
 
+/** The team waiting has no box, so their panel may settle where the banner was. Not after a retry: it was there already. */
+const swingWaiting = (prev: PublicView | null, game: GameNow): Play | null =>
+  prev?.phase === "turn_result" && calloutFor(game)?.form === "panel" ? play("swing_waiting", 300, { dom: [enter("panel", "settle", 0, 300)] }) : null;
+
+/** The banner that goes with whatever else plays. */
+const withCallout = (whole: Play | null, game: GameNow): Play | null => {
+  const callout = calloutFor(game);
+  if (!callout || callout.form === "panel") return whole;
+  const popMs = callout.form === "pop" ? callout.popMs ?? POP_TYPING_MS : 0;
+  const at = callout.atMs ?? 0;
+  const lands = popMs ? [{ kind: "pop", target: "callout", to: callout.to ?? "headline", at, over: popMs } as const] : [enter("callout", "slam", at, 320)];
+  // Nothing shakes a question that somebody is about to answer.
+  const nudge = game.me?.canSubmit ? [] : [enter("question", "nudge", at + 200, 260)];
+  const { lengthMs, dom, ...rest } = whole ?? play("callout", 0);
+  return {
+    ...rest,
+    lengthMs: Math.max(lengthMs, at + popMs, at + 820),
+    dom: [...lands, enter("callout-title", "land", at + 120, 420), ...nudge, ...(callout.misses ? [enter("callout-miss", "land", at + 400, 420)] : []), ...dom],
+  };
+};
+
 const playNow = (prev: PublicView | null, game: GameNow): Play | null => {
   switch (game.view.phase) {
     case "board_intro":
@@ -284,7 +312,7 @@ const playNow = (prev: PublicView | null, game: GameNow): Play | null => {
     case "turn":
     case "swing":
     case "closing":
-      return yourTurn(game);
+      return yourTurn(game) ?? swingWaiting(prev, game);
     default:
       return null;
   }
@@ -292,7 +320,22 @@ const playNow = (prev: PublicView | null, game: GameNow): Play | null => {
 
 /** Null when the phone has nothing to play: it heard of this late, or it already played it. */
 export const playFor = (prev: PublicView | null, game: GameNow, moments: readonly string[]): Play | null =>
-  moments.includes(game.view.moment) ? playNow(prev, game) : null;
+  moments.includes(game.view.moment) ? withCallout(playNow(prev, game), game) : null;
+
+/** The player who was up has left and this one is up instead, in the middle of the same moment. */
+const tookOver = (prev: PublicView | null, { view, me }: GameNow): boolean => {
+  // In Closing Time everybody answers, so nobody takes over.
+  if (!prev || !me?.canSubmit || view.phase === "closing" || prev.phase !== view.phase || prev.moment !== view.moment) return false;
+  const was = view.phase === "tip_off" ? prev.board?.openers[me.team] : prev.board?.activeSeatId;
+  return Boolean(was) && was !== me.seatId;
+};
+
+/**
+ * "Your turn!" for a player who takes over (CR1.2, F6). The moment is an old one by then, so `playFor` has nothing for it.
+ * Once: in the next view of the same turn this player was already up.
+ */
+export const handedOver = (prev: PublicView | null, game: GameNow): Play | null =>
+  tookOver(prev, game) ? withCallout(yourTurn(game), game) : null;
 
 const scaled = <T extends { at: number; over: number }>(x: T, by: number): T => ({ ...x, at: x.at * by, over: x.over * by });
 const scaledOrNull = <T extends { at: number; over: number }>(x: T | null, by: number): T | null => (x ? scaled(x, by) : null);

@@ -32,6 +32,8 @@ export interface StageSize {
   boxes: readonly Box[];
   /** There is room for groups to stand above their answers. A short stage lights those people where they stand. */
   roomy: boolean;
+  /** Only on the thin strip: how much of its middle the clock takes. The crowd parts around it. */
+  gap?: number;
 }
 
 export interface Spot {
@@ -75,6 +77,27 @@ const home = (i: number, w: number): Spot => {
     x: (14 + ((i % PER_ROW) + (row % 2 ? 0.5 : 0)) * (328 / 24.5) + jitter * 0.5) * k,
     up: (4 + (ROWS - 1 - row) * 17 - jitter * 0.4) * k,
     scale: PERSON_SCALE * k,
+    group: -1,
+  };
+};
+
+/** The strip was drawn at this height, for phones at least this wide. On a narrower one the crowd is smaller: the misses
+ * take two lines there, and the people stay clear of them. */
+const STRIP_H = 88;
+const STRIP_W = 330;
+
+/** Four close rows, half of them on each side of the clock. */
+const inStrip = (i: number, { w, h }: StageSize, gap: number): Spot => {
+  const k = (h / STRIP_H) * Math.min(1, w / STRIP_W);
+  const row = Math.floor(i / PER_ROW);
+  const jitter = ((i * 73) % 7) - 3;
+  // 0 to 1 is the left side, 1 to 2 the right.
+  const at = (2 * ((i % PER_ROW) + (row % 2 ? 0.5 : 0) + 0.3)) / (PER_ROW + 0.1);
+  const side = Math.max(0, (w - gap) / 2 - 12);
+  return {
+    x: at < 1 ? 12 + at * side : (w + gap) / 2 + (at - 1) * side,
+    up: (4 + (ROWS - 1 - row) * 10 - jitter * 0.4) * k,
+    scale: 1.15 * k,
     group: -1,
   };
 };
@@ -138,7 +161,7 @@ export const spotsFor = (scene: Scene, size: StageSize, order: readonly number[]
     });
     return spots;
   }
-  const spots = order.map((_, i) => home(i, size.w));
+  const spots = order.map((_, i) => (size.gap === undefined ? home(i, size.w) : inStrip(i, size, size.gap)));
   let next = 0;
   groups.forEach((g, gi) => {
     const box = size.roomy ? size.boxes[gi] : undefined;

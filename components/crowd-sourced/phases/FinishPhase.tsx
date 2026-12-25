@@ -44,7 +44,7 @@ export const FinishPhase = ({
   return (
     <>
       <div data-fx="title" className="flex shrink-0 flex-col items-center gap-0.5 text-center">
-        <h1 className={`text-[34px] font-black leading-[1.1] min-[380px]:text-[40px] ${THEME.tone[tone]}`}>{title}</h1>
+        <h1 className={`text-[34px] font-black leading-[1.1] min-[380px]:text-[40px] group-data-[give~=title]/frame:text-[28px] ${THEME.tone[tone]}`}>{title}</h1>
         <p className={`text-[16px] font-bold min-[380px]:text-[18px] ${THEME.sub}`}>{sub}</p>
       </div>
       <Scores game={game} />
@@ -61,10 +61,8 @@ export const FinishPhase = ({
           {best ? (
             <p className={LINE}>
               <span className="shrink-0">Best answer</span>
-              {/* Short of room, the name is cut before the answer is. */}
-              <span className={`flex min-w-0 ${THEME.warm}`}>
-                <span className="min-w-0 truncate">{best.answer}</span>
-                <span className="min-w-0 shrink-[9999] truncate">,&nbsp;{best.who}</span>
+              <span className={`min-w-0 whitespace-normal text-balance break-words text-right leading-[1.2] ${THEME.warm}`}>
+                {best.answer}, {best.who}
               </span>
             </p>
           ) : null}

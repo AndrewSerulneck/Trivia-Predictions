@@ -2,12 +2,13 @@
 import { createElement } from "react";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { DevMoments } from "@/components/crowd-sourced/fx/DevMoments";
-import { devMoments } from "@/components/crowd-sourced/fx/devGames";
+import { devMoments, devStates } from "@/components/crowd-sourced/fx/devGames";
 import { createRunner } from "@/components/crowd-sourced/fx/dom";
 import type { Scene, StageSize } from "@/components/crowd-sourced/fx/layout";
-import { TAKEOVER } from "@/components/crowd-sourced/fx/plays";
+import { handedOver, playFor, TAKEOVER } from "@/components/crowd-sourced/fx/plays";
 import { createCrowdSound, crowdSound, SOUNDS, type SoundId } from "@/components/crowd-sourced/fx/sound";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
 import { createStageEngine } from "@/components/crowd-sourced/fx/stage";
@@ -15,6 +16,7 @@ import { GameRoom } from "@/components/crowd-sourced/GameRoom";
 import { createGame, reduce } from "@/lib/crowdSourced/engine";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { publicView } from "@/lib/crowdSourced/view";
+import type { GameNow } from "@/lib/crowdSourced/words";
 import { haptic } from "@/lib/haptics";
 import { NO_BEATS } from "@/components/crowd-sourced/fx/crowd";
 import { openTable, type Phone, type Table } from "./helpers/crowdSourcedPhones";
@@ -164,6 +166,25 @@ describe("the stage", () => {
     expect(stage.inspect().running).toBe(false);
   });
 
+  it("the strip's crowd parts for the clock, and closes up when it goes", async () => {
+    const stage = createStageEngine();
+    let size: StageSize = { w: 361, h: 88, boxes: [], roomy: false, gap: 0 };
+    letGo.push(stage.attach(document.createElement("canvas"), () => size));
+    stage.show(SCENE, null);
+    const inTheMiddle = () => stage.inspect().figures.filter((f) => Math.abs(f.x - 180.5) < 40).length;
+    expect(inTheMiddle()).toBeGreaterThan(10);
+    size = { ...size, gap: 88 };
+    stage.show(SCENE, null);
+    // They walk; they don't jump.
+    expect(inTheMiddle()).toBeGreaterThan(10);
+    await wait(700);
+    expect(inTheMiddle()).toBe(0);
+    size = { ...size, gap: 0 };
+    stage.show(SCENE, null);
+    await wait(700);
+    expect(inTheMiddle()).toBeGreaterThan(10);
+  });
+
   it("the start screen's crowd stands about by itself, and lets go", async () => {
     const view = render(createElement(CrowdStage, {}));
     expect(await drawn()).toBeGreaterThan(0);
@@ -257,7 +278,7 @@ const begins = (target: string): number => animations.filter((a) => a.target ===
 describe("a game", () => {
   beforeEach(() => { t = openTable({ sizes: [2, 2] }); });
 
-  it("plays an answer joining the stage once, however often the same screen arrives", async () => {
+  it("plays the Tip-Off's answers once, however often the same screen arrives", async () => {
     const [r1, , w1] = t.phones.map((p) => p.seatId);
     const el = open(t.phones.find((p) => p.seatId === r1)!).container;
     const other = open(t.phones.find((p) => p.seatId === w1)!).container;
@@ -266,16 +287,16 @@ describe("a game", () => {
     await answer(el, "HIDDEN b1 3");
     await answer(other, "HIDDEN b1 1");
     await until("tip_off_reveal");
-    expect(begins("label-3")).toBe(2);
-    expect(begins("label-1")).toBe(2);
+    // Two cards on each of two phones.
+    expect(begins("card-answer")).toBe(4);
     expect(begins("card-won")).toBe(2);
     for (let i = 0; i < 3; i += 1) await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(200); });
-    expect(begins("label-3")).toBe(2);
+    expect(begins("card-answer")).toBe(4);
     expect(begins("card-won")).toBe(2);
     expect(animations.some((a) => a.cancelled)).toBe(false);
     const played = [...animations];
     await until("turn");
-    expect(begins("label-3")).toBe(2);
+    expect(begins("card-answer")).toBe(4);
     expect(played.every((a) => a.cancelled)).toBe(true);
   });
 
@@ -294,7 +315,7 @@ describe("a game", () => {
     await wait(300);
     expect(animations).toEqual([]);
     expect(haptic).not.toHaveBeenCalled();
-    expect(within(el).getByRole("img", { name: "On stage: HIDDEN b1 3, 15" })).toBeTruthy();
+    expect(el.querySelector('[data-fx="card-answer"]')?.textContent).toBe("HIDDEN b1 3");
   });
 
   it("buzzes the player who is up, and nobody else", async () => {
@@ -311,18 +332,99 @@ describe("a game", () => {
     expect(vi.mocked(haptic).mock.calls).toEqual([["success"], ["commit"]]);
   });
 
+  describe("taking over from a player who leaves (CR1.2, F6)", () => {
+    const pops = (): number => animations.filter((a) => a.target === "callout").length;
+    const again = async (): Promise<void> => {
+      for (let i = 0; i < 3; i += 1) await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(200); });
+    };
+    const leaves = async (seatId: string): Promise<void> => {
+      // Long after the moment itself was fresh.
+      await wait(5_000);
+      animations = [];
+      vi.mocked(haptic).mockClear();
+      t.send({ type: "leave", seatId });
+      await wait(200);
+    };
+    const toTurn = async (): Promise<void> => {
+      await until("tip_off");
+      t.say("r1", "HIDDEN b1 3");
+      t.say("w1", "wrong");
+      await until("turn");
+    };
+    const upNow = (): string => publicView(t.state).board!.activeSeatId!;
+
+    beforeEach(() => { t = openTable({ sizes: [3, 3] }); });
+
+    it("a turn: \"Your turn!\", the buzz, once, however often the screen arrives", async () => {
+      open(t.phones.find((p) => p.seatId === "r3")!);
+      await toTurn();
+      expect(upNow()).toBe("r2");
+      await leaves("r2");
+      expect([t.state.phase, upNow()]).toEqual(["turn", "r3"]);
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(1);
+      await again();
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(1);
+    });
+
+    it.each(["r1", "w1"])("nothing on %s's phone", async (seatId) => {
+      open(t.phones.find((p) => p.seatId === seatId)!);
+      await toTurn();
+      await leaves("r2");
+      await again();
+      expect(haptic).not.toHaveBeenCalled();
+      expect(pops()).toBe(0);
+    });
+
+    it("a Tip-Off: the buzz, and no pop", async () => {
+      open(t.phones.find((p) => p.seatId === "r2")!);
+      await until("tip_off");
+      await leaves("r1");
+      await again();
+      expect(publicView(t.state).board!.openers.regulars).toBe("r2");
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(0);
+    });
+
+    it("a Steal: the buzz, and no pop", async () => {
+      for (const p of t.phones.filter((x) => x.seatId[0] === "w")) open(p);
+      await toTurn();
+      for (let i = 0; i < 3; i += 1) {
+        t.say(upNow(), `wrong ${i}`);
+        await until("turn_result");
+        await until(i < 2 ? "turn" : "swing");
+      }
+      const thief = upNow();
+      await leaves(thief);
+      await again();
+      expect(t.state.phase).toBe("swing");
+      expect(upNow()).not.toBe(thief);
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(0);
+    });
+
+    it("Closing Time, where everybody answers: nothing more when somebody leaves", () => {
+      const game = devStates()["closing-answering"];
+      expect(game.me?.canSubmit).toBe(true);
+      expect(handedOver(game.view, game)).toBeNull();
+    });
+  });
+
   it("a tap ends the moment, and still does what it would have done", async () => {
     const el = open(t.phones[0]).container;
     open(t.phones[2]);
     await until("tip_off");
     t.say("r1", "HIDDEN b1 3");
     t.say("w1", "wrong");
-    await until("tip_off_reveal");
-    const score = () => el.querySelector('[data-fx="count-3"]')?.textContent;
-    expect(score()).not.toBe("15");
-    fireEvent.pointerDown(el.querySelector('[role="img"]')!);
-    expect(score()).toBe("15");
-    expect(animations.filter((a) => a.target === "card-won").some((a) => a.cancelled)).toBe(true);
+    await until("turn");
+    t.say("r2", "HIDDEN b1 1");
+    await until("turn_result");
+    const score = () => el.querySelector('[data-fx="count-1"]')?.textContent;
+    expect(score()).not.toBe("40");
+    fireEvent.pointerDown(el.querySelector("[data-stage]")!);
+    expect(score()).toBe("40");
+    expect(animations.filter((a) => a.target === "label-1").some((a) => a.cancelled)).toBe(true);
     fireEvent.click(within(el).getByRole("button", { name: "Back" }));
     expect(within(document.body).getByText("Stay")).toBeTruthy();
   });
@@ -354,11 +456,27 @@ describe("a game", () => {
     t.say("r1", "HIDDEN b1 3");
     t.say("w1", "wrong");
     await until("tip_off_reveal");
-    const playing = animations.filter((x) => x.target === "label-3");
+    const playing = animations.filter((x) => x.target === "card-won");
     expect(playing).toHaveLength(1);
     a.unmount();
     expect(playing[0].cancelled).toBe(true);
     expect(await drawn()).toBe(0);
+  });
+});
+
+describe("where the plays aim", () => {
+  const noop = async () => null;
+  const show = (game: GameNow) => render(createElement(CrowdSourcedGame, {
+    game, offsetMs: 0, offline: false, message: null, moments: [], onBack: () => undefined, onSubmit: noop, onSuggest: noop, onRematch: noop, onLobby: () => undefined,
+  })).container;
+
+  it.each(devMoments().map((m) => [m.name, m] as const))("%s: everything it moves is on screen", (_, { before, after }) => {
+    const play = playFor(before.view.phase === "lobby" ? null : before.view, after, [after.view.moment]);
+    const el = show(after);
+    const targets = (play?.dom ?? []).flatMap((cue) => (cue.kind === "fly" ? [cue.target, cue.from, cue.to] : [cue.target]));
+    for (const target of targets) expect(el.querySelector(`[data-fx="${target}"]`), target).toBeTruthy();
+    // And each only once, so a number never counts in two places. The two cards share their parts' names.
+    for (const target of new Set(targets)) if (!target.startsWith("card-")) expect(el.querySelectorAll(`[data-fx="${target}"]`), target).toHaveLength(1);
   });
 });
 

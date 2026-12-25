@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { POP_TYPING_MS } from "@/lib/crowdSourced/callouts";
 import { createCrowd, NO_BEATS, type Beats, type Figure } from "@/components/crowd-sourced/fx/crowd";
 import { framesFor } from "@/components/crowd-sourced/fx/dom";
 import { CONFETTI_MS } from "@/components/crowd-sourced/fx/draw";
@@ -316,11 +317,19 @@ describe("what plays", () => {
   });
 
   it("nothing moves over a question that is waiting for an answer", () => {
-    const open = heard.filter((h) => isOpenPhase(h.game.view.phase));
+    const open = heard.filter((h) => isOpenPhase(h.game.view.phase) && h.play.name !== "swing_waiting");
     expect(open.length).toBeGreaterThan(0);
+    // The team waiting out a Steal has no box: only their own panel may settle.
+    for (const { play, game } of named("swing_waiting")) {
+      expect(game.me?.canSubmit).toBe(false);
+      expect(play.dom.map((c) => c.target)).toEqual(["panel"]);
+      expect(play.beats).toEqual(NO_BEATS);
+    }
     for (const { play, game } of open) {
       expect(play.beats).toEqual(NO_BEATS);
-      expect(play.dom).toEqual([]);
+      // "Your turn!" alone: a short pop over the middle, gone before long, and nothing under it shakes.
+      expect(play.dom.map((c) => c.target).filter((t) => !t.startsWith("callout"))).toEqual([]);
+      for (const cue of play.dom) expect(cue.at + cue.over).toBeLessThanOrEqual(POP_TYPING_MS);
       expect(game.me?.canSubmit).toBe(true);
       expect(play.haptic).toBe("commit");
     }
@@ -333,7 +342,8 @@ describe("what plays", () => {
       const news = sceneOf(game).groups.filter((g) => !before.has(g.key));
       if (isOpenPhase(game.view.phase)) continue;
       expect(Object.keys(play.beats.joins).sort(), play.name).toEqual(news.map((g) => g.key).sort());
-      for (const g of news) expect(play.dom).toContainEqual(expect.objectContaining({ kind: "count", target: `count-${g.key}`, from: 0, to: g.points }));
+      // The Tip-Off's two cards say both answers and their points; there's no list behind them to count in.
+      if (play.name !== "tip_off_reveal") for (const g of news) expect(play.dom).toContainEqual(expect.objectContaining({ kind: "count", target: `count-${g.key}`, from: 0, to: g.points }));
     }
     for (const { play, game } of [...named("reveal"), ...named("closing_reveal")]) {
       const order = Object.entries(play.beats.joins).sort((a, b) => a[1].at - b[1].at).map(([key]) => Number(key));

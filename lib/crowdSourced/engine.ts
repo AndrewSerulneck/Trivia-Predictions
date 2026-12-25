@@ -393,11 +393,14 @@ const afterTipOffReveal = (d: Draft): void => {
   startTurn(d, seatAfter(s, b.openers[b.holder]));
 };
 
+/** Three misses with the pot unpaid: the other team gets a Steal. */
+const stealIsNext = (b: BoardPlay): boolean => !b.paid && b.misses >= RULES.missesPerBoard;
+
 const afterTurnResult = (d: Draft): void => {
   const b = need(d.state.board);
   const result = need(b.turnResult);
   if (b.paid) startBoardReveal(d);
-  else if (b.misses >= RULES.missesPerBoard) startSwing(d);
+  else if (stealIsNext(b)) startSwing(d);
   else startTurn(d, seatAfter(d.state, result.seatId));
 };
 
@@ -450,7 +453,7 @@ const finishTurn = (
   } else if (result.cleared) {
     payPot(d, seat.team);
   }
-  enter(d, "turn_result", RULES.ms.turnResult, `board:${b.index + 1}:turn_result:${d.state.step + 1}`);
+  enter(d, "turn_result", stealIsNext(b) ? RULES.ms.thirdMiss : RULES.ms.turnResult, `board:${b.index + 1}:turn_result:${d.state.step + 1}`);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -459,7 +462,7 @@ const finishTurn = (
 const startClosing = (d: Draft, index: number): void => {
   d.state.board = null;
   d.state.closing = { index, boardId: need(d.state.closingBoards[index]).id, submissions: [], result: null };
-  enter(d, "closing_intro", RULES.ms.closingIntro, `closing:${index + 1}:intro`);
+  enter(d, "closing_intro", index === 0 ? RULES.ms.closingFirstIntro : RULES.ms.closingIntro, `closing:${index + 1}:intro`);
 };
 
 const afterClosingReveal = (d: Draft): void => {

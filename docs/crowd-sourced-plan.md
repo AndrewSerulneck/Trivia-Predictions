@@ -411,7 +411,7 @@ Phase 8 sounds are synthesized or licensed originals, recorded in the handoff.
 fixed name and may choose its own (D144); a chosen name is checked by the word lists (D145).
 
 **Five rounds, a halftime, then Closing Time. About 15 minutes.** A rough simulation with guessed pace gave a median of
-14.9 minutes (10th to 90th percentile 13.3 to 16.4); Phase 12 measures the truth. With five rounds, each member of a
+14.9 minutes (10th to 90th percentile 13.3 to 16.4), 15.9 (14.2 to 17.6) with today's clocks; Phase 12 measures the truth. With five rounds, each member of a
 full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round"; code and this plan say "board".
 
 **A board**
@@ -419,21 +419,22 @@ full team opens exactly one Tip-Off. A game uses 8 questions. Players see "round
 2. **Tip-Off (60 s).** One opener per team (rotates each board) types an answer in secret. Both are revealed together.
    The more popular answer wins; a tie goes to whichever reached the server first. If both miss, the next pair goes;
    after two pairs with no hit, the trailing team gets the board (tied: the team that did not open the last board).
-   Revealed answers stay revealed and count toward the pot.
+   Revealed answers stay revealed and count toward the pot. The result stays up 6 s.
 3. **Turns (60 s each).** The winning team holds the board. Players answer in order. Teammates send suggestions, up to
    3 each per turn; the active player taps one to fill the box or types their own.
    - On the board: the crowd joins the stage and its points go in the pot.
    - Not on the board, or time runs out: a miss. **Three misses** ends the turn sequence.
    - Already said: no penalty, same clock, at most two retries.
    - Clearing the board wins the pot at once.
+   - Each result stays up 3 s; the third miss, which hands over the Steal, 5 s.
 4. **Steal (60 s).** After three misses the other team gets one answer. Every teammate can suggest; the opener who is
    next in order submits. On the board: that team takes the whole pot, including that answer. Otherwise the team
-   holding the board keeps it.
+   holding the board keeps it. The result stays up 6 s.
 5. **Reveal (20 s).** Remaining answers appear, least to most popular.
 
 Board values: ×1, ×1, ×2, ×2, ×3. **Halftime** is 20 s, after board 3. More popular answers score more.
 
-**Closing Time.** Three new questions, 60 s each, both teams at once. Each reveal stays up 15 s. Each player sends one secret answer. A team scores
+**Closing Time.** Three new questions, 60 s each, both teams at once. The first is introduced for 6 s, the others for 4 s. Each reveal stays up 15 s. Each player sends one secret answer. A team scores
 its **single best** answer per question, ×2. No turns, misses or pot, so a trailing team can come back. A player sees
 only their own answer until the reveal. Tie at the end: one more Closing Time question; still tied, both teams win.
 
@@ -1410,6 +1411,14 @@ strangers, presence, display and cost.
   `blocked` comes only on reads made as the player; when it is missing, keep what the phone knew. Never tell the other player.
   Reports hold only what the reporter could already see (`typedBy`), never a secret answer. Server code:
   `lib/crowdSourced/server/safety.ts` (`tests/crowd-sourced-report-block.test.ts`).
+- **The phone screen** (P1–P7 of [crowd-sourced-phone-clarity-plan.md](crowd-sourced-phone-clarity-plan.md)): no screen shows a
+  count of answers (`tests/components.crowd-sourced-game.test.ts`, `tests/venue-screen-crowd-sourced-round.test.ts`). While
+  anyone is answering, the question, clock, whose turn it is and the box are fully on screen, and the game is playable with no
+  TV. It doesn't scroll (only very large text or the smallest screens, when nothing else is left to give up); what gives way is
+  measured (`useSqueeze.ts`), never one keyboard height. Only a name may be cut with "…". The waiting team's Steal message
+  stays in the middle until the Steal is over (`tests/components.crowd-sourced-layout.test.ts`,
+  `tests/components.crowd-sourced-callout.test.ts`). jsdom has no layout: after any change to this screen run
+  `npm run crowd-sourced:screens` (from a checkout with no `.env.local`); every check must fit.
 
 ## 12. Planning notes for the next agent
 

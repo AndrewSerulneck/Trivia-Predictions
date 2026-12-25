@@ -28,8 +28,11 @@ export const StageCountdown = ({ deadlineAt, offsetMs }: { deadlineAt: number; o
   }, [shown]);
   return (
     <div aria-hidden="true" data-countdown={shown ?? undefined} className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <span ref={number} className={`inline-block text-[72px] font-black leading-none tabular-nums ${GAME_THEME.crowdSourced.warm}`}>
-        {shown}
+      {/* The crowd keeps clear of it, as it does of the clock. */}
+      <span data-clock className="flex w-[72px] justify-center">
+        <span ref={number} className={`inline-block text-[72px] font-black leading-none tabular-nums group-data-[give~=strip]/frame:text-[48px] ${GAME_THEME.crowdSourced.warm}`}>
+          {shown}
+        </span>
       </span>
     </div>
   );

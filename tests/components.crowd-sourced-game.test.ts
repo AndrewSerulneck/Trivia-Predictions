@@ -8,6 +8,8 @@ import { AWARD_TRIES_MS } from "@/components/crowd-sourced/useAward";
 import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { Phase } from "@/lib/crowdSourced/types";
+import { announcement, wordsFor } from "@/lib/crowdSourced/words";
+import { devStates } from "@/components/crowd-sourced/fx/devGames";
 import { fakeSupabase, hub, openTable, type Phone, type Table, type TableOptions } from "./helpers/crowdSourcedPhones";
 
 // The game screens (docs/crowd-sourced-plan.md Phase 7): real phones (the whole GameRoom, its hook and its channels)
@@ -41,6 +43,9 @@ const open = (phone: Phone): Screen => {
   );
   return { phone, el: view.container, onGone, onRematch, close: view.unmount };
 };
+
+const found = (s: Screen): string[] => [...s.el.querySelectorAll("[data-found] li")].map((x) => x.textContent ?? "");
+const ideas = (s: Screen): HTMLElement => within(s.el).getByRole("list", { name: "Ideas" });
 
 /** A table with some of its phones on screen. The others only exist for the server, kept present. */
 const play = async (options: Partial<TableOptions> & { show?: string[] } = {}): Promise<Record<string, Screen>> => {
@@ -101,9 +106,9 @@ afterEach(() => {
 });
 
 describe("each phase, for each player", () => {
-  it("intro: the question, how many answers, and who opens", async () => {
+  it("intro: the question, and who opens", async () => {
     const s = await play();
-    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?", "4 answers"]) expect(text(s[id])).toContain(words);
+    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?"]) expect(text(s[id])).toContain(words);
     expect(text(s.r1)).toContain("You’re up first");
     expect(text(s.r2)).toContain("R1 vs. W1");
     expect(text(s.r1)).not.toMatch(/HIDDEN|people|asked/);
@@ -153,15 +158,14 @@ describe("each phase, for each player", () => {
     await toTurn(s);
     expect(text(s.r2)).toContain("Your turn");
     expect(box(s.r2)?.placeholder).toBe("Type your answer");
-    expect(text(s.r1)).toContain("R2 is up");
+    expect(text(s.r1)).toContain("R2 is answering for your team");
     expect(box(s.r1)?.placeholder).toBe("Send an idea");
     for (const id of ["w1", "w2"]) {
-      expect(text(s[id])).toContain("R2 is up");
+      expect(text(s[id])).toContain("R2 is answering for the other team");
       expect(text(s[id])).toContain("3 misses and your team can steal 15 points.");
       expect(box(s[id])).toBeNull();
     }
     for (const x of Object.values(s)) expect(text(x)).toContain("Pot 15");
-    expect(text(s.r1)).toContain("3 answers left");
     expect(within(s.r1.el).getByRole("timer").textContent).toMatch(/^(1:00|0:59|0:58)$/);
   });
 
@@ -180,7 +184,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r2)?.value).toBe("Karaoke");
     await answer(s.r1, "Darts");
     // Newest first, and what's in the box stays.
-    expect(within(s.r2.el).getAllByRole("listitem").map((x) => x.textContent).slice(0, 2)).toEqual(["DartsR1", "KaraokeR1"]);
+    expect(within(ideas(s.r2)).getAllByRole("listitem").map((x) => x.textContent).slice(0, 2)).toEqual(["DartsR1", "KaraokeR1"]);
     expect(box(s.r2)?.value).toBe("Karaoke");
     await answer(s.r1, "Pool");
     expect(box(s.r1)).toBeNull();
@@ -196,7 +200,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r1)?.value).toBe("BLOCKED");
   });
 
-  it("a right answer joins the stage", async () => {
+  it("a right answer joins the board", async () => {
     const s = await play();
     await toTurn(s);
     await answer(s.r2, "HIDDEN b1 1");
@@ -205,28 +209,32 @@ describe("each phase, for each player", () => {
     expect(text(s.w1)).toContain("R2 answered");
     expect(text(s.w1)).not.toContain("HIDDEN b1 1");
     await until("turn_result");
+    // The points have counted up.
+    await wait(1_500);
     for (const x of Object.values(s)) {
       expect(text(x)).toContain("40 points");
       expect(text(x)).toContain("“HIDDEN b1 1” joins the stage");
-      expect(within(x.el).getByRole("img", { name: "On stage: HIDDEN b1 3, 15; HIDDEN b1 1, 40" })).toBeTruthy();
+      // Only what has been found, the newest marked, and no space for the rest (P10).
+      expect(found(x)).toEqual(["HIDDEN b1 315", "HIDDEN b1 140"]);
+      expect(x.el.querySelector("[data-latest]")?.textContent).toBe("HIDDEN b1 140");
     }
     expect(text(s.r1)).toContain("Pot 55");
   });
 
-  it("misses: the light goes out and says how many are left", async () => {
+  it("misses: the counter fills and the words say how many are left", async () => {
     const s = await play();
     await toTurn(s);
-    const lights = () => s.w1.el.querySelectorAll("[data-lit]").length;
-    expect(lights()).toBe(3);
+    const misses = () => [within(s.w1.el).getByRole("img", { name: /^Misses/ }).getAttribute("aria-label"), s.w1.el.querySelectorAll("[data-miss]").length];
+    expect(misses()).toEqual(["Misses: 0 of 3", 0]);
     await answer(s.r2, "UNSAFE");
     await until("turn_result");
     expect(text(s.w1)).toContain("Miss");
     expect(text(s.w1)).toContain("— · 2 more misses and your team can steal 15 points");
-    expect(lights()).toBe(2);
+    expect(misses()).toEqual(["Misses: 1 of 3", 1]);
     // Out of time.
     await until("turn");
     await until("turn_result");
-    expect(text(s.w1)).toContain("Out of time · 1 more miss and your team can steal 15 points");
+    expect(text(s.w1)).toContain("Out of time!That’s a miss · 1 more miss and your team can steal 15 points");
     await until("turn");
     expect(text(s.r2)).toContain("1 more miss and the other team can steal your 15 points");
     expect(text(s.w1)).toContain("1 more miss and your team can steal 15 points.");
@@ -253,7 +261,7 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).not.toContain("Couldn’t check that");
   });
 
-  it("the Steal: the stage leans to the team that has it, and everyone knows what it's for", async () => {
+  it("the Steal: the crowd leans to the team that has it, and everyone knows what it's for", async () => {
     const s = await play();
     await toSwing(s);
     const up = t.state.board?.swing?.seatId ?? "";
@@ -263,16 +271,16 @@ describe("each phase, for each player", () => {
     expect(box(s[up])?.placeholder).toBe("Type your answer");
     expect(text(s[mate])).toContain("One answer steals all 15 points for your team!");
     expect(box(s[mate])?.placeholder).toBe("Send an idea");
-    expect(text(s.r1)).toContain("A miss and your team keeps them.");
+    expect(text(s.r1)).toContain("The other team is trying to steal your 15 points");
+    expect(text(s.r1)).toContain(`${up.toUpperCase()} is answering`);
     expect(box(s.r1)).toBeNull();
     for (const x of Object.values(s)) expect(x.el.querySelector("[data-lean]")?.getAttribute("data-lean")).toBe("walk_ins");
     await answer(s[up], "HIDDEN b1 1");
     await until("swing_result");
-    expect(text(s.r1)).toContain("The other team gets your 55 points");
+    expect(text(s.r1)).toContain("The other team takes your 55 points");
     await until("board_reveal");
     expect(text(s.r1)).toContain("The other team stole 55 points");
     expect(text(s.r1)).toContain("“HIDDEN b1 1”");
-    expect(text(s.r1)).toContain("All 4 answers");
     expect(s.r1.el.querySelector("[data-lean]")).toBeNull();
   });
 
@@ -323,7 +331,7 @@ describe("the long haul", () => {
     await runTo("closing");
     for (const x of Object.values(s)) expect(box(x)?.placeholder).toBe("Your secret answer");
     await answer(s.r1, "HIDDEN b6 1");
-    expect(text(s.r1)).toContain("“HIDDEN b6 1” · 1 of 4 in");
+    expect(text(s.r1)).toContain("“HIDDEN b6 1” · Waiting for R2, W1 and 1 other");
     expect(text(s.r2)).not.toContain("HIDDEN");
     await answer(s.r2, "HIDDEN b6 2");
     await answer(s.w1, "nope");
@@ -378,7 +386,7 @@ describe("the long haul", () => {
     // The line is there before the answer is, so nothing on the screen moves when it comes.
     expect(rows()[0]).toBe("Your points");
     await wait(800);
-    expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”,\u00a0You"]);
+    expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”, You"]);
     expect(s.r1.phone.calls.filter((c) => c === "view").length).toBe(views + 1);
     expect(heard).toHaveBeenCalledTimes(1);
     expect(button(s.r1, "Share my win")).toBeTruthy();
@@ -608,7 +616,7 @@ describe("a bad connection", () => {
     await until("turn");
     // Its own deadline, or the next message: not a minute later.
     await wait(9_000);
-    expect(text(s.w2)).toContain("R1 is up");
+    expect(text(s.w2)).toContain("R1 is answering for the other team");
     expect(text(s.w2)).toContain("Pot 55");
   });
 
@@ -898,27 +906,108 @@ describe("gone and back", () => {
   });
 });
 
+describe("the number of answers (docs/crowd-sourced-phone-clarity-plan.md P1)", () => {
+  it("is on no screen, whatever has been found", () => {
+    for (const [name, game] of Object.entries(devStates())) {
+      const said = [...Object.values(wordsFor(game) ?? {}), announcement(game)].join(" ");
+      expect(said, name).not.toMatch(/\d+ answers?\b/i);
+    }
+  });
+
+  it("is on no phone during a game", async () => {
+    const s = await play();
+    const quiet = () => { for (const x of Object.values(s)) expect(text(x)).not.toMatch(/\d+ answers?\b/i); };
+    quiet();
+    await toTurn(s);
+    quiet();
+    await answer(s[t.state.board?.turn?.seatId ?? ""], "HIDDEN b1 1");
+    await until("turn_result");
+    quiet();
+  });
+});
+
 describe("the keyboard", () => {
+  const full = window.innerHeight;
+  const resize = async (height: number, width = window.innerWidth) => {
+    await act(async () => {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+      window.dispatchEvent(new Event("resize"));
+    });
+  };
+  const wide = window.innerWidth;
+  afterEach(() => resize(full, wide));
+  const typing = (s: Screen): boolean => s.el.querySelector("[data-stage]") === null;
+  const frame = (s: Screen): string => s.el.querySelector("[data-moment]")?.parentElement?.className ?? "";
+
+  // 457: an iPhone 16 in the app. The old rule was "under 430", so these phones kept the full screen, and it didn't fit.
+  it.each([[793, 457], [894, 506], [780, 480], [553, 290]])("a %i px screen left with %i: only what's needed to answer, and it can't scroll", async (before, left) => {
+    await resize(before);
+    const s = await play({ show: ["r2"] });
+    await until("tip_off");
+    await until("tip_off_reveal");
+    await until("tip_off");
+    expect(typing(s.r2)).toBe(false);
+    // Nothing scrolls while there's a question, keyboard or not (P5).
+    expect(frame(s.r2)).toContain("overflow-clip");
+    box(s.r2)?.focus();
+    type(s.r2, "Da");
+    await resize(left);
+    expect(typing(s.r2)).toBe(true);
+    expect(frame(s.r2)).toContain("overflow-clip");
+    // It may only where the words are too large to fit (`data-scroll`, CR1.2).
+    expect(frame(s.r2).split(" ")).not.toContain("overflow-y-auto");
+    expect(s.r2.el.querySelector("[data-scroll]")).toBeNull();
+    expect(text(s.r2)).toContain("Question b1?");
+    expect(within(s.r2.el).getByRole("timer")).toBeTruthy();
+    // Whose go it is stays, beside the clock.
+    expect(s.r2.el.querySelectorAll("[data-fx=headline]")).toHaveLength(1);
+    // Focus leaving isn't the keyboard closing: the height coming back is.
+    box(s.r2)?.blur();
+    await resize(left);
+    expect(typing(s.r2)).toBe(true);
+    await resize(before);
+    expect(typing(s.r2)).toBe(false);
+    expect(box(s.r2)?.value).toBe("Da");
+  });
+
+  it("no box focused, a keyboard that takes no room, or a turned phone: the full screen", async () => {
+    const s = await play({ show: ["r2"] });
+    await resize(793, 393);
+    await until("tip_off_reveal");
+    await until("tip_off");
+    await resize(600);
+    expect(typing(s.r2)).toBe(false);
+    await resize(793);
+    box(s.r2)?.focus();
+    await resize(740);
+    expect(typing(s.r2)).toBe(false);
+    // A tablet turned on its side is not a keyboard.
+    await resize(500, 900);
+    expect(typing(s.r2)).toBe(false);
+  });
+
+  it("no room even for that: it scrolls, so the box can be reached", async () => {
+    const s = await play({ show: ["r2"] });
+    await resize(200);
+    expect(typing(s.r2)).toBe(true);
+    expect(frame(s.r2)).toContain("overflow-y-auto");
+  });
+
   it("up: the question, clock, ideas and box stay, the stage goes; down: it comes back", async () => {
     const s = await play();
     await toTurn(s);
     await answer(s.r1, "Karaoke");
-    const resize = async (height: number) => {
-      await act(async () => {
-        Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
-        window.dispatchEvent(new Event("resize"));
-      });
-    };
     const before = window.innerHeight;
     type(s.r2, "Da");
     await resize(340);
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("340px");
-    expect(within(s.r2.el).queryByRole("img")).toBeNull();
+    expect(typing(s.r2)).toBe(true);
     for (const words of ["Question b1?", "Karaoke"]) expect(text(s.r2)).toContain(words);
     expect(within(s.r2.el).getByRole("timer").textContent).toMatch(/^[01]:/);
     expect(box(s.r2)?.value).toBe("Da");
     await resize(before);
-    expect(within(s.r2.el).getByRole("img")).toBeTruthy();
+    expect(typing(s.r2)).toBe(false);
     expect(box(s.r2)?.value).toBe("Da");
     cleanup();
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("");

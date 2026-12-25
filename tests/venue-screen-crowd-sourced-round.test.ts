@@ -9,7 +9,7 @@ import { TvCsRound } from "@/components/venue-screen/crowdSourced/TvCsRound";
 import { createTvCrowd, groupColumns, TV_STAGE, type TvCrowdScene } from "@/components/venue-screen/crowdSourced/tvCrowd";
 import { labelBox } from "@/components/venue-screen/crowdSourced/geometry";
 import { createGame, phaseKey, reduce } from "@/lib/crowdSourced/engine";
-import { endGraceMs } from "@/lib/crowdSourced/rules";
+import { CROWD_SOURCED_RULES as RULES, endGraceMs } from "@/lib/crowdSourced/rules";
 import type { CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import type { GameEvent, GameState, Verdict } from "@/lib/crowdSourced/types";
 import { tvView, type TvView } from "@/lib/crowdSourced/view";
@@ -106,6 +106,8 @@ describe("the round's picture", () => {
     const labels = BOARDS[0].answers.map((a) => a.label);
     const text = JSON.stringify([tvShot(g.view), tvPlay(g.view)]);
     expect(labels.filter((l) => text.includes(l))).toEqual([BOARDS[0].answers[1].label]);
+    // Nor how many there are, in words (docs/crowd-sourced-phone-clarity-plan.md P1).
+    expect(text).not.toMatch(/\d+ answers?\b/i);
   });
 
   it("shows the pot at stake, the rails and whoever is up", () => {
@@ -152,6 +154,32 @@ describe("plays", () => {
     expect(shown(end)).toBe(1);
     expect(end.pot).toBe(25);
     expect(end.rows.map((r) => r.outcome)).toEqual(["hit", "miss"]);
+  });
+
+  it("a result's play fits in its phase unhurried, and leaves the words up to be read", () => {
+    const { ms } = RULES;
+    const tipOffs = [[2, null], [2, 1], [null, null]] as const;
+    for (const [r, w] of tipOffs) {
+      const play = tvPlay(started().next().tipOff(r, w).view)!;
+      expect(fitTvPlay(play, ms.tipOffReveal)).toBe(play);
+      // The cards are all that says who plays the round: up for most of the phase, not gone into a bare stage.
+      const told = play.steps.find((s) => s.patch.tipOff?.line)!.at;
+      const gone = play.steps.find((s) => s.patch.tipOff === null)!.at;
+      expect(gone - told).toBeGreaterThanOrEqual(3_000);
+      expect(ms.tipOffReveal - gone).toBeLessThanOrEqual(2_000);
+    }
+    const third = (last: (g: Game) => Game) => last(onATurn().turn(null).next().turn(null).next());
+    for (const g of [third((x) => x.turn(null)), third((x) => x.next())]) {
+      const play = tvPlay(g.view)!;
+      expect(fitTvPlay(play, ms.thirdMiss)).toBe(play);
+      const steal = play.steps.find((s) => s.patch.banner)!;
+      expect(steal.patch.banner!.text).toContain("Steal!");
+      expect(ms.thirdMiss - steal.at).toBeGreaterThanOrEqual(2_500);
+      for (const rank of [1, null]) {
+        const swung = tvPlay(third((x) => x.turn(null)).next().turn(rank).view)!;
+        expect(fitTvPlay(swung, ms.swingResult)).toBe(swung);
+      }
+    }
   });
 
   it("shows who is locked in, never what, before the Tip-Off turns", () => {
