@@ -86,7 +86,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **1** ✅ | The yardstick; keyboard fix; the number goes (P1, P2, P7) | Opus 5.6 / medium | Small, but iPhone keyboard behaviour is subtle and the same frame carries every phase of the game | Nothing |
 | **2** (awaiting Andrew) | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
 | **3** | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
-| **4** | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
+| **4** ✅ | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
 | **5** | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
 | **6** | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
 | **7** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
@@ -213,7 +213,11 @@ round name goes, the question drops a size. Never the question's words, the cloc
 **Done when:** the whole yardstick passes, both keyboard states, and `data-fx` targets used by `fx/plays.ts` all exist on screen
 (add a test that lists them, so a play never aims at nothing).
 
-## Phase 4 — Time to read
+## Phase 4 — Time to read ✅
+
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_4_HANDOFF.md). Adds about 27 s to a simulated game, not the 40 s
+expected. The TV's Tip-Off cards now stay up until 4.3 s (they left at 2.4 s), so the added seconds aren't spent on a stage that
+doesn't say who plays.
 
 In `lib/crowdSourced/rules.ts` `ms`, (all approved):
 

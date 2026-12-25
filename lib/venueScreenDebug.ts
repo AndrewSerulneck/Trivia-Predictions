@@ -175,7 +175,7 @@ const debugCrowdSourcedScene = (scene: CrowdSourcedDebugScene, nowMs: number): C
       return at({ phase: "tip_off", log: [], deadlineAt: nowMs + 14_000 }, { ...start, answered: ["walk_ins"] });
     case "tip-off-reveal":
       return at(
-        { phase: "tip_off_reveal", log: view.log.slice(0, 2), deadlineAt: nowMs + 4_000 },
+        { phase: "tip_off_reveal", log: view.log.slice(0, 2), deadlineAt: nowMs + 6_000 },
         { answers: hidden.map((a) => (a.rank === 3 ? tipHit : a)), pot: 17, misses: 0, tipOffResult: { judged, winner: "regulars" } },
       );
     case "hit":
@@ -192,7 +192,7 @@ const debugCrowdSourcedScene = (scene: CrowdSourcedDebugScene, nowMs: number): C
       return at({ phase: "swing", deadlineAt: nowMs + 24_000 }, { misses: 3, activeSeatId: "w2" });
     case "swing-result":
       return at(
-        { phase: "swing_result", deadlineAt: nowMs + 4_000, scores: { regulars: 87, walk_ins: 53 }, log: [...view.log, { seatId: "w2", team: "walk_ins", kind: "swing", outcome: "miss", text: "Karaoke", label: null, points: 0 }] },
+        { phase: "swing_result", deadlineAt: nowMs + 6_000, scores: { regulars: 87, walk_ins: 53 }, log: [...view.log, { seatId: "w2", team: "walk_ins", kind: "swing", outcome: "miss", text: "Karaoke", label: null, points: 0 }] },
         {
           misses: 3,
           activeSeatId: "w2",

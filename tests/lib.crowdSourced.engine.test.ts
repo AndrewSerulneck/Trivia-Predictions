@@ -343,6 +343,24 @@ describe("turns", () => {
     expect(g.miss().phase).toBe("swing");
   });
 
+  // docs/crowd-sourced-phone-clarity-plan.md Phase 4: the big banners need time to be read.
+  it("the miss that hands over the Steal stays up longer than any other result", () => {
+    const left = (g: Game): number => (g.state.deadlineAt ?? 0) - g.now;
+    const g = started().toTurn();
+    expect(left(g.turn(null))).toBe(3_000);
+    expect(left(g.next().turn(1))).toBe(3_000);
+    expect(left(g.next().turn(null))).toBe(3_000);
+    expect(left(g.next().turn(null))).toBe(5_000);
+    expect(left(g.next().turn(null))).toBe(6_000);
+    expect(g.phase).toBe("swing_result");
+    // Run out by the clock, it is the same hand-over. Clearing the round on two misses hands nothing over.
+    const late = started().toTurn().miss().miss().next();
+    expect([late.board.misses, late.phase, left(late)]).toEqual([3, "turn_result", 5_000]);
+    const cleared = started().toTurn().miss().miss().turn(1).next().turn(2).next().turn(4);
+    expect(left(cleared)).toBe(3_000);
+    expect(left(started().tipOff())).toBe(6_000);
+  });
+
   it("an answer already on the stage is free, on the same clock, twice; the third time is a miss", () => {
     const g = started().toTurn().wait(10_000);
     const turn = g.board.turn?.id;
@@ -497,6 +515,19 @@ describe("boards and halftime", () => {
 });
 
 describe("Closing Time", () => {
+  it("explains itself for 6 s, once; the questions after it get 4 s, a tiebreaker too", () => {
+    const g = toClosing(started());
+    const intros: number[] = [];
+    const scores = { regulars: 0, walk_ins: 0 };
+    for (let i = 0; i <= RULES.closingQuestions; i += 1) {
+      expect(g.phase).toBe("closing_intro");
+      intros.push((g.state.deadlineAt ?? 0) - g.now);
+      g.state = { ...g.state, scores };
+      closingRound(g, { r1: null, r2: null, w1: null, w2: null }).next();
+    }
+    expect(intros).toEqual([6_000, 4_000, 4_000, 4_000]);
+  });
+
   it("asks everyone, 60 s, and ends early once everyone present has answered", () => {
     const g = toClosing(started()).next();
     expect(g.phase).toBe("closing");

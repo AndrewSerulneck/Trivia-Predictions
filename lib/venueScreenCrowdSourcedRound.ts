@@ -253,7 +253,10 @@ const introPlay = (view: TvView, shot: TvShot): TvPlay => {
   };
 };
 
-/** The two answers turn, one card rises, then whatever was found joins the stage. */
+/**
+ * The two answers turn, one card rises and stays up with who plays the round, then whatever was found joins the stage.
+ * The cards keep most of the phase: once they go, nothing on the TV says who won.
+ */
 const tipOffPlay = (view: TvView, shot: TvShot): TvPlay | null => {
   const board = view.board;
   if (!board?.tipOffResult || !shot.tipOff) return null;
@@ -265,7 +268,7 @@ const tipOffPlay = (view: TvView, shot: TvShot): TvPlay | null => {
   const face = shot.tipOff.cards.map((c) => ({ ...c, turned: false, won: null }));
   const turned = shot.tipOff.cards.map((c) => ({ ...c, won: null }));
   return {
-    lengthMs: 3_600,
+    lengthMs: 5_500,
     steps: [
       {
         at: 0,
@@ -279,8 +282,8 @@ const tipOffPlay = (view: TvView, shot: TvShot): TvPlay | null => {
       },
       { at: 500, patch: { tipOff: { cards: turned, line: null } } },
       { at: 1_300, patch: { tipOff: shot.tipOff, up: shot.up } },
-      { at: 2_400, patch: { tipOff: null } },
-      { at: 2_700, patch: { slots: shot.slots, rows: shot.rows, pot: shot.pot } },
+      { at: 4_300, patch: { tipOff: null } },
+      { at: 4_600, patch: { slots: shot.slots, rows: shot.rows, pot: shot.pot } },
     ],
   };
 };
