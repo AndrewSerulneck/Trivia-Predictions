@@ -11,7 +11,7 @@ vi.mock("@/lib/categoryBlitz", () => ({
 }));
 vi.mock("@/lib/liveShowdownEngine", () => ({ getLiveShowdownState: vi.fn() }));
 vi.mock("@/lib/supabaseAdmin", () => ({ supabaseAdmin: null }));
-vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn() }));
+vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn(), readCrowdSourcedChannel: vi.fn() }));
 vi.mock("@/lib/snatchphrase", () => ({ peekSnatchphrase: vi.fn(async () => ({ snapshot: null })), serverNowMs: () => 0 }));
 vi.mock("@/lib/snatchphrasePublic", () => ({ toPublicState: () => ({ live: false }) }));
 vi.mock("@/lib/venues", () => ({ getVenueById: vi.fn() }));
@@ -21,10 +21,11 @@ vi.mock("@/lib/venueScreenCarousel", async () => ({
 }));
 
 import { peekCategoryBlitz } from "@/lib/categoryBlitz";
-import { readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
+import { readCrowdSourcedChannel, readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";
 import type { CrowdSourcedTv, CrowdSourcedTvGame } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { peekSnatchphrase } from "@/lib/snatchphrase";
+import { NO_GROUP_GAMES } from "@/lib/tvGroupGames";
 import { DEFAULT_TV_VIEW, parseTvView, TV_VIEWS, type TvView } from "@/lib/tvView";
 import {
   getVenueScreenState,
@@ -333,7 +334,7 @@ describe("the view parameter", () => {
   it("is read by the state route, kept in the cache key and counted", () => {
     const route = readFileSync("app/api/venue-screen/state/route.ts", "utf8");
     expect(route).toContain('parseTvView(url.searchParams.get("view"))');
-    expect(route).toContain("getVenueScreenState(venueId, nowMs, view, nightOnScreen)");
+    expect(route).toContain("getVenueScreenState(venueId, nowMs, view, nightOnScreen, gameId)");
     expect(route).toMatch(/countVenueScreenStateRequest\(\{\s*mode: screenState\.mode,\s*view,/);
     // Shared caching stays per URL, and `view` is in the URL: no Vary or cookie games.
     expect(route).not.toMatch(/Vary|cookies\(/);
@@ -402,6 +403,7 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
     vi.mocked(getVenueById).mockResolvedValue({ id: "venue-1", name: "Hightop Pub" } as never);
     vi.mocked(getLiveShowdownState).mockResolvedValue(inactiveLive() as never);
     vi.mocked(readCrowdSourcedTv).mockReset().mockResolvedValue({ tv: null, openHere: true });
+    vi.mocked(readCrowdSourcedChannel).mockReset().mockResolvedValue({ tv: null, openHere: true, groupGames: NO_GROUP_GAMES });
     vi.mocked(peekSnatchphrase).mockClear();
     vi.mocked(getVenueScreenCarousel).mockReset();
     vi.mocked(getVenueScreenCarousel).mockResolvedValue(fullCarousel(far));
@@ -456,8 +458,10 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(live() as never);
     for (const view of TV_VIEWS) {
       vi.mocked(readCrowdSourcedTv).mockClear();
+      vi.mocked(readCrowdSourcedChannel).mockClear();
       await getVenueScreenState(`crowd-${label}-${view}`, nowMs, view);
-      expect(readCrowdSourcedTv, view).toHaveBeenCalledTimes(view === "crowd-sourced" ? 1 : 0);
+      expect(readCrowdSourcedChannel, view).toHaveBeenCalledTimes(view === "crowd-sourced" ? 1 : 0);
+      expect(readCrowdSourcedTv, view).not.toHaveBeenCalled();
     }
   });
 
@@ -473,22 +477,23 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
 
   it("the Crowd Sourced channel shows a game under Live Trivia, and its slide with nobody playing", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
-    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: crowdGame("crowd-sourced"), openHere: true });
+    vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: crowdGame("crowd-sourced"), openHere: true });
     expect((await getVenueScreenState("cs-1", startMs + 10 * MIN, "crowd-sourced"))?.mode).toBe("crowd-sourced");
-    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: null, openHere: true });
+    vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: null, openHere: true });
     const nobody = await getVenueScreenState("cs-1", startMs + 10 * MIN, "crowd-sourced");
     expect(nobody && shortOf(nobody)).toBe("held:crowd-sourced");
   });
 
   it("where Crowd Sourced isn't open, its channel is Auto and reads no slide data under Live Trivia", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
-    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: null, openHere: false });
+    vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: null, openHere: false });
     expect((await getVenueScreenState("cs-2", startMs + 10 * MIN, "crowd-sourced"))?.mode).toBe("live-trivia");
     expect(getVenueScreenCarousel).not.toHaveBeenCalled();
   });
 
   it("a failed Crowd Sourced read fails the request on its own channel, so the TV keeps its screen; never on another", async () => {
     vi.mocked(readCrowdSourcedTv).mockRejectedValue(new Error("down"));
+    vi.mocked(readCrowdSourcedChannel).mockRejectedValue(new Error("down"));
     await expect(getVenueScreenState("cs-3", far, "crowd-sourced")).rejects.toThrow("down");
     expect((await getVenueScreenState("cs-3", far, "leaderboard"))?.mode).toBe("idle");
   });
@@ -496,10 +501,24 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
   it("only Auto's `keep=night` reads a night under Live Trivia (C13)", async () => {
     vi.mocked(getLiveShowdownState).mockResolvedValue(activeLive() as never);
     vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: night, openHere: true });
+    vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: night, openHere: true, groupGames: NO_GROUP_GAMES });
     expect((await getVenueScreenState("cs-4", startMs + 10 * MIN, "leaderboard", true))?.mode).toBe("idle");
     expect(readCrowdSourcedTv).not.toHaveBeenCalled();
     expect((await getVenueScreenState("cs-4", startMs + 10 * MIN, "auto", true))?.mode).toBe("crowd-sourced");
     expect((await getVenueScreenState("cs-4", startMs + 10 * MIN, "crowd-sourced"))?.mode).toBe("crowd-sourced");
+  });
+
+  it("the pick reaches only the Crowd Sourced channel's read, and only that channel lists games (C6, C14)", async () => {
+    const groupGames = { games: [{ id: "g1", teams: [], status: "playing" as const }], shownId: "g1", pickedId: "g1" };
+    vi.mocked(readCrowdSourcedTv).mockResolvedValue({ tv: crowdGame("crowd-sourced"), openHere: true });
+    vi.mocked(readCrowdSourcedChannel).mockResolvedValue({ tv: crowdGame("crowd-sourced"), openHere: true, groupGames });
+    for (const view of TV_VIEWS) {
+      const state = await getVenueScreenState(`pick-${view}`, far, view, false, "g1");
+      if (view === "crowd-sourced") expect(state?.groupGames).toEqual(groupGames);
+      else expect(state, view).not.toHaveProperty("groupGames");
+    }
+    expect(vi.mocked(readCrowdSourcedChannel).mock.calls).toEqual([["pick-crowd-sourced", "g1"]]);
+    expect(vi.mocked(readCrowdSourcedTv).mock.calls.every((call) => call.length === 1)).toBe(true);
   });
 
   it("a channel with nothing to show, polling at Live Trivia's pace, reads the slide data once per 15 s", async () => {

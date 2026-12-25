@@ -6,7 +6,8 @@
   Category Blitz / Snatchphrase pop-ups are removed. Auto still shows Live Trivia's countdown and game.
 - A held slide's bottom ticker can still say when the next Live Trivia is. It is part of that screen; say if you want it gone.
 - **Nothing is live.** It ships with the rest of the plan in Phase 9.
-- **Needs you:** still only the Phase 2 mockup review: https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9
+- **Your Phase 2 answers** came in this session and are recorded in the plan as C16–C19: two rows, keep the list, shrink the
+  game for the bar. The ticker staying is C20.
 
 ## For the next agent (Phase 5, Opus 5.6 / high)
 

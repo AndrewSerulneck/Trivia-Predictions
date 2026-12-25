@@ -10,6 +10,7 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  * - `carousel-empty`: idle with nothing to show but "Get the app"
  * - `crowd-sourced-night`: a Crowd Sourced game night between rounds (`crowd-sourced` is a pick-up game's turn)
  * - `crowd-sourced-<scene>`: the same pick-up game at each of its TV screens (TV display plan Phase 4)
+ * - `crowd-sourced-games`: the same game with two more groups at the bar, one still in its lobby (docs/tv-channels-plan.md)
  * - `snatchphrase-solved` / `snatchphrase-standings`: Snatchphrase's answer card and match standings (`snatchphrase` is a
  *   puzzle in play)
  * - `category-blitz-results`: Category Blitz between rounds (`category-blitz` is a round in play)
@@ -47,6 +48,7 @@ export type VenueScreenDebugMode =
   | "snatchphrase-solved"
   | "snatchphrase-standings"
   | "crowd-sourced-night"
+  | "crowd-sourced-games"
   | "pregame-hour"
   | "carousel"
   | "carousel-weeknight"
@@ -74,6 +76,7 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "snatchphrase-standings",
   "crowd-sourced",
   "crowd-sourced-night",
+  "crowd-sourced-games",
   ...CROWD_SOURCED_DEBUG_SCENES.map((scene) => `crowd-sourced-${scene}` as const),
   "category-blitz-waiting",
   "snatchphrase-waiting",

@@ -10,7 +10,7 @@ vi.mock("@/lib/venueScreenCarousel", async (original) => ({
   ...(await original<typeof import("@/lib/venueScreenCarousel")>()),
   getVenueScreenCarousel: vi.fn(async () => ({ pickEm: null, allTime: null, prizes: null, ticker: null })),
 }));
-vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn() }));
+vi.mock("@/lib/crowdSourced/server/tv", () => ({ readCrowdSourcedTv: vi.fn(), readCrowdSourcedChannel: vi.fn() }));
 
 import { driveVenueCategoryBlitz, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { readCrowdSourcedTv } from "@/lib/crowdSourced/server/tv";

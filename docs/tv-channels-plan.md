@@ -1,10 +1,10 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1, 3 and 4 done, nothing live. Phase 2 (Andrew's review of the
-[mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9)) is waiting on him. **Next for an agent: Phase 5** (server
-list and pick). All work is on branch `feat/tv-channels`, not pushed. Handoffs:
-[Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
-[Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md).
+**Status (2026-12-25):** Phases 1–5 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
+calls it. **Next: Phase 6** (menu tile, "Which game?" list and the pick), ready now. All work is on branch
+`feat/tv-channels`, not pushed. Handoffs: [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md),
+[Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md), [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md),
+[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -29,7 +29,7 @@ their decisions; the list is under "Decisions this plan replaces".
   far fewer requests than today.
 - **No store release.** The menu is a website screen, so TVs get this when the site updates.
 
-**Needs you:** approve the mockups (Phase 2), then try it on a real TV with two groups playing (Phase 10).
+**Needs you:** try it on a real TV with two groups playing (Phase 10).
 
 ## Decisions
 
@@ -50,6 +50,12 @@ their decisions; the list is under "Decisions this plan replaces".
 | C13 | **A game night in play** shows on Auto and on the Crowd Sourced channel, not on other channels. While one is on, the channel shows its standings and offers no switching. | Planner, from C2. Game nights are off in production (`NEXT_PUBLIC_CROWD_SOURCED_PRIZES_ENABLED` is not set). Before they go on, ask Andrew whether each table should be pickable. |
 | C14 | **The picked game is kept on that TV only** and survives a reload. The server decides whether it still counts. | Planner, as D1 and D10 of the remote plan |
 | C15 | **A picked game stays for 2 minutes of silence** from all its phones; an unpicked one drops after 45 s, as today. | Planner. Reason: a short Wi-Fi drop shouldn't lose the pick. |
+| C16 | **The menu is two rows of four** (frame 1, option A). | Andrew, 2026-12-25 |
+| C17 | **The "Which game?" list stays as drawn** (frame 2). | Andrew, 2026-12-25 |
+| C18 | **The game shrinks to make room for the flipping bar**; the bar never floats over it (frame 4). | Andrew, 2026-12-25 |
+| C19 | **The bar shows team names only**, no players (frame 4's first shrink option). Frames 3 (long names) and 5 (nobody playing) are built as drawn. | Planner. Andrew's answers didn't mention these; the drawn default stands unless he says otherwise. |
+| C20 | **A held slide's ticker may still say when the next Live Trivia is.** It is part of that screen, not a warning (C4). | Phase 4. Andrew was told on 2026-12-25 and hasn't asked for it to go. |
+| C21 | **While a picked game's result is up, the TV keeps that game as its pick**, and takes the rematch as the pick only once the rematch is on screen. Another group's lobby doesn't cut into that result. | Phase 5. Otherwise the next request would show the rematch lobby and cut the winner's 20 s short. |
 
 **Which games have several groups at one bar?** Only Crowd Sourced. Live Trivia runs one show per bar, Category Blitz one
 shared room, and Snatchphrase one match per bar (a unique index allows one active match per venue).
@@ -71,11 +77,11 @@ back to Auto) still hold.
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
 | 1 | Mockups: menu with eight channels, "Which game?" list, the bar shown while flipping | Agent | Sonnet 5.6 / high | UI design read from across a room | Done 2026-12-25 |
-| 2 | Mockup review | Andrew | none | His call | Waiting on Andrew |
+| 2 | Mockup review | Andrew | none | His call | Done 2026-12-25 (C16–C19) |
 | 3 | Engine: a set channel stays put; the Crowd Sourced channel | Agent | Opus 5.6 / high | Shared display engine, precedence, what gets read | Done 2026-12-25 |
 | 4 | Remove the pop-ups, the corner countdown and the title card | Agent | Sonnet 5.6 / medium | Well-specified deletion plus tests | Done 2026-12-25 |
-| 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Next, ready now |
-| 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Waits on 2, 4, 5 |
+| 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Done 2026-12-25; migration on production |
+| 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Next, ready now |
 | 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Waits on 6 |
 | 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Waits on 7 |
 | 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8 and any 8.x |
@@ -173,7 +179,8 @@ Rules: fewest words, no text too small to read across a bar, never "OK" on scree
 
 ### Phase 2 — Review (Andrew)
 
-Keep or change each frame. Record the answers as decisions C16 onward.
+**Done 2026-12-25.** Andrew's answers, given in the Phase 4 session: "Two rows, keep the list, and shrink the game for the bar."
+Recorded as C16–C19.
 
 ### Phase 3 — A set channel stays put; the Crowd Sourced channel (Opus 5.6 / high)
 
@@ -222,6 +229,9 @@ their tests (`tests/lib.tvReminders.test.ts`, `tests/venue-screen-tv-reminders.t
 - Add a contract test: a display page has no element that announces another channel's game.
 
 ### Phase 5 — List the games and honour a pick (Opus 5.6 / high)
+
+**Done** (handoff `tv-channels-plan_PHASE_5_HANDOFF.md`). Two differences from the steps below: the channel has its own reader,
+`readCrowdSourcedChannel`, instead of options on `readCrowdSourcedTv`; and `pickedId` is always the game on screen (C21).
 
 **Migration** (`supabase migration new crowd_sourced_tv_pick`): a **new** function, leaving `crowd_sourced_tv` alone so the
 live site and Auto are untouched:
@@ -345,6 +355,8 @@ None block the build. Before game nights are switched on, ask Andrew whether a n
 - The TV never announces another channel's game: no pop-up, corner countdown or title card (C4).
 - Any game where several groups can play at one bar at once goes in `TV_GROUP_GAME_VIEWS` (`lib/tvGroupGames.ts`) and gets
   the list and Left / Right from the shared code. Never build a second switcher (C6).
+- A new team game: add its channel to `TV_GROUP_GAME_VIEWS`, its list to `groupGames` in `getVenueScreenState`, and its screen
+  (`tests/tv-group-games-contract.test.ts`).
 - The server decides whether a pick still counts; the TV saves the `pickedId` it is given. A game with "Show on TV" off never
   leaves the server for the TV, by list or by id.
 - Auto's answers stay pinned by `tests/fixtures/venue-screen/auto-golden.json`.

@@ -46,6 +46,9 @@ describe("venueScreenStateUrl", () => {
     expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: true })).toBe(
       "/api/venue-screen/state?venueId=v1&view=auto&keep=night",
     );
+    expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "crowd-sourced", game: "g1" })).toBe(
+      "/api/venue-screen/state?venueId=v1&view=crowd-sourced&game=g1",
+    );
     expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: false })).toBe(
       "/api/venue-screen/state?venueId=v1&view=auto",
     );

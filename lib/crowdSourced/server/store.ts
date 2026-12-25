@@ -229,6 +229,24 @@ export const readTv = <Night>(
     p_venue_id: venueId, p_away_ms: input.awayMs, p_final_ms: input.finalMs, p_nights: input.nights,
   });
 
+/** `readTv` for the Crowd Sourced channel (docs/tv-channels-plan.md Phase 5): the games here, and the one a TV picked. */
+export interface TvPickRow<Night> extends TvRow<Night> {
+  /** Oldest first, at most 8; empty during a game night. `seats` are the players still in it. */
+  games: { id: string; phase: string; team_names: Partial<TeamNames> | null; seats: { team: TeamId; name: string }[] }[];
+  /** `game` / `lobby` are the picked group's, not the first to start. */
+  picked: boolean;
+}
+
+/** Marks nobody present and writes nothing. Null: no such venue. */
+export const readTvPick = <Night>(
+  venueId: string,
+  input: { awayMs: number; finalMs: number; nights: boolean; gameId: string | null; pickAwayMs: number },
+): Promise<TvPickRow<Night> | null> =>
+  rpc<TvPickRow<Night> | null>("crowd_sourced_tv_pick", {
+    p_venue_id: venueId, p_away_ms: input.awayMs, p_final_ms: input.finalMs, p_nights: input.nights,
+    p_game_id: input.gameId, p_pick_away_ms: input.pickAwayMs,
+  });
+
 /** False: the game is over or gone. The caller checks that the user is the host. */
 export const setShowOnTv = (gameId: string, show: boolean): Promise<boolean> =>
   rpc<boolean>("crowd_sourced_set_tv", { p_game_id: gameId, p_show: show });

@@ -10,6 +10,7 @@ import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import type { CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
+import type { TvGroupGames } from "@/lib/tvGroupGames";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
 import { CROWD_SOURCED_TV } from "@/lib/crowdSourced/rules";
@@ -240,6 +241,29 @@ const debugCrowdSourcedNight = (nowMs: number): CrowdSourcedTv => ({
   serverNowMs: nowMs,
 });
 
+/** `?mode=crowd-sourced-games`: the fixture's game, another with the same team names, and a lobby. */
+const DEBUG_GROUP_GAMES: TvGroupGames = {
+  games: [
+    {
+      id: "debug-crowd-sourced",
+      teams: [{ name: "Regulars", players: ["Casey", "Jess", "Dre"] }, { name: "Walk-Ins", players: ["Big Mike", "Tony"] }],
+      status: "playing",
+    },
+    {
+      id: "debug-crowd-sourced-2",
+      teams: [{ name: "Regulars", players: ["Sam", "Riley"] }, { name: "Walk-Ins", players: ["Jo", "Max"] }],
+      status: "playing",
+    },
+    {
+      id: "debug-crowd-sourced-3",
+      teams: [{ name: "Corner Booth", players: ["Lee"] }, { name: "Walk-Ins", players: [] }],
+      status: "lobby",
+    },
+  ],
+  shownId: "debug-crowd-sourced",
+  pickedId: null,
+};
+
 // A made-up phrase (never a real puzzle: this repo is public, plan D8). 14 letters.
 const DEBUG_SNATCHPHRASE = "Tile Board Check!";
 const DEBUG_SNATCHPHRASE_ANSWER = "TILEBOARDCHECK";
@@ -389,7 +413,7 @@ export function applyVenueScreenDebugMode(
   }
 
   const scene = debugSceneOf(mode);
-  if (mode === "crowd-sourced" || mode === "crowd-sourced-night" || scene) {
+  if (mode === "crowd-sourced" || mode === "crowd-sourced-night" || mode === "crowd-sourced-games" || scene) {
     return {
       ok: true,
       mode: "crowd-sourced",
@@ -399,9 +423,10 @@ export function applyVenueScreenDebugMode(
       idle: null,
       crowdSourced: scene
         ? debugCrowdSourcedScene(scene, nowMs)
-        : mode === "crowd-sourced"
-          ? debugCrowdSourcedGame(nowMs)
-          : debugCrowdSourcedNight(nowMs),
+        : mode === "crowd-sourced-night"
+          ? debugCrowdSourcedNight(nowMs)
+          : debugCrowdSourcedGame(nowMs),
+      ...(mode === "crowd-sourced-games" ? { groupGames: DEBUG_GROUP_GAMES } : {}),
       updatedAt: nowMs,
     };
   }

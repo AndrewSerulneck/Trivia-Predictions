@@ -18,17 +18,21 @@ export const venueScreenStateUrl = ({
   debugMode,
   view,
   keepNight = false,
+  game = null,
 }: {
   venueId: string;
   debugMode: VenueScreenDebugMode | null;
   view: TvView | null;
   /** The screen shows a Crowd Sourced game night in play, which keeps the TV from Live Trivia (D140). */
   keepNight?: boolean;
+  /** The game picked for this TV on a group game's channel (docs/tv-channels-plan.md C14). */
+  game?: string | null;
 }): string => {
   const params = new URLSearchParams({ venueId });
   if (debugMode) params.set("mode", debugMode);
   if (view) params.set("view", view);
   if (keepNight) params.set("keep", "night");
+  if (game) params.set("game", game);
   return `/api/venue-screen/state?${params.toString()}`;
 };
 

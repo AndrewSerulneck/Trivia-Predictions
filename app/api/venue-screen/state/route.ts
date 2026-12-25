@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseTvGameId } from "@/lib/tvGroupGames";
 import { parseTvView } from "@/lib/tvView";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
@@ -16,13 +17,16 @@ export async function GET(request: Request) {
     // The TV shows a Crowd Sourced game night in play, which keeps it even under Live Trivia (docs/crowd-sourced-plan.md
     // D140). Only says what to read: a TV that sends it wrongly gets the screen it would have had, for one more read.
     const nightOnScreen = url.searchParams.get("keep") === "night";
+    // The game picked for this TV, used only on a group game's channel (docs/tv-channels-plan.md C14). The database decides
+    // whether it counts: another bar's game, or one its host keeps off the TV, reads as no pick.
+    const gameId = parseTvGameId(url.searchParams.get("game"));
     const nowMs = Date.now();
 
     if (!venueId) {
       return NextResponse.json({ ok: false, error: "venueId is required." }, { status: 400 });
     }
 
-    const state = await getVenueScreenState(venueId, nowMs, view, nightOnScreen);
+    const state = await getVenueScreenState(venueId, nowMs, view, nightOnScreen, gameId);
     if (!state) {
       return NextResponse.json({ ok: false, error: "Venue not found." }, { status: 404 });
     }

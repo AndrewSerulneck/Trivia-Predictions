@@ -6,7 +6,7 @@ import { isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { driveVenueCategoryBlitz, getRoundResults, peekCategoryBlitz } from "@/lib/categoryBlitz";
 import { nextRoundStartAtMs } from "@/lib/categoryBlitzShared";
 import { resolveCategoryBlitzRoomId } from "@/lib/categoryBlitzRoom";
-import { readCrowdSourcedTv, type CrowdSourcedTvRead } from "@/lib/crowdSourced/server/tv";
+import { readCrowdSourcedChannel, readCrowdSourcedTv, type CrowdSourcedTvRead } from "@/lib/crowdSourced/server/tv";
 import { nightInPlay, type CrowdSourcedTv } from "@/lib/crowdSourced/tv";
 import { getLiveShowdownState, type LiveShowdownState } from "@/lib/liveShowdownEngine";
 import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
@@ -17,6 +17,7 @@ import type { BracketTvPayload } from "@/lib/bracketsTv";
 import { getBracketTvPayload } from "@/lib/bracketsTvRead";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { carouselSlidesOf, type TvCarouselSlideId } from "@/lib/tvCarousel";
+import { isTvGroupGameView, type TvGroupGames, type TvGroupGameView } from "@/lib/tvGroupGames";
 import { DEFAULT_TV_VIEW, type TvView, type TvWaitingGame } from "@/lib/tvView";
 import { EMPTY_CAROUSEL, getVenueScreenCarousel, type VenueScreenCarouselData } from "@/lib/venueScreenCarousel";
 import {
@@ -52,7 +53,7 @@ export type VenueScreenVenue = {
   screenSound?: true;
 };
 
-export type VenueScreenState =
+export type VenueScreenState = (
   | {
       ok: true;
       mode: "live-trivia";
@@ -197,7 +198,11 @@ export type VenueScreenState =
       idle: null;
       waiting: { game: TvWaitingGame };
       updatedAt: number;
-    };
+    }
+) & {
+  /** On a group game's channel only: the groups' games there, whatever the screen shows (docs/tv-channels-plan.md C6). */
+  groupGames?: TvGroupGames;
+};
 
 export type VenueScreenPregame = {
   /** `${scheduleId}:${occurrenceDate}`, the same identity the live mode carries. */
@@ -240,6 +245,8 @@ export type VenueScreenSelectionInput = {
    * a lobby ranks lower, D8 of docs/crowd-sourced-tv-display-plan.md).
    */
   crowdSourced?: CrowdSourcedTv | null;
+  /** Each group game's list, read only for its own channel. TypeScript asks a new team game for one. */
+  groupGames?: Record<TvGroupGameView, TvGroupGames | null>;
   /** Snatchphrase's switch; defaults to isSnatchphraseEnabled() (tests set it). Off: a Snatchphrase TV falls back to Auto. */
   snatchphraseEnabled?: boolean;
   /** The room as the TV sees it; null when Snatchphrase is off or wasn't read. Shown only while `live`. */
@@ -596,7 +603,11 @@ const getSnatchphraseScreenInput = async (venueId: string): Promise<Snatchphrase
 // their game while it's in play and a waiting screen otherwise. A channel with nothing to show falls back to Auto (D11),
 // and so does a game whose switch is off.
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
-  return selectScreen(input, false);
+  const view = input.view ?? DEFAULT_TV_VIEW;
+  const state = selectScreen(input, false);
+  // Beside the screen, never part of choosing it: the TV's list and Left / Right (docs/tv-channels-plan.md C5, C6).
+  const groupGames = isTvGroupGameView(view) ? input.groupGames?.[view] : null;
+  return groupGames ? { ...state, groupGames } : state;
 }
 
 /**
@@ -938,6 +949,8 @@ export async function getVenueScreenState(
   view: TvView = DEFAULT_TV_VIEW,
   /** An Auto TV is showing a Crowd Sourced game night in play (its poll's `keep=night`), which keeps it (D140). */
   nightOnScreen = false,
+  /** The game picked for this TV; used only on a group game's channel (docs/tv-channels-plan.md C14). */
+  pickedGameId: string | null = null,
 ): Promise<VenueScreenState | null> {
   const safeVenueId = String(venueId ?? "").trim();
   if (!safeVenueId) return null;
@@ -974,9 +987,11 @@ export async function getVenueScreenState(
   const notRead: CrowdSourcedTvRead = { tv: null, openHere: false };
   const crowdSourcedRead: Promise<CrowdSourcedTvRead> = liveTriviaRead
     .then((liveTrivia) =>
-      view === "crowd-sourced" || (view === "auto" && nightOnScreen) || snatchphraseCouldShow(liveTrivia, nowMs)
-        ? readCrowdSourcedTv(safeVenueId)
-        : notRead,
+      view === "crowd-sourced"
+        ? readCrowdSourcedChannel(safeVenueId, pickedGameId)
+        : (view === "auto" && nightOnScreen) || snatchphraseCouldShow(liveTrivia, nowMs)
+          ? readCrowdSourcedTv(safeVenueId)
+          : notRead,
     )
     .catch((error: unknown) => {
       // A TV set to Crowd Sourced keeps the screen it has and asks again: "not open here" would hand it to Auto, and so to
@@ -984,7 +999,7 @@ export async function getVenueScreenState(
       if (view === "crowd-sourced") throw error;
       return notRead;
     });
-  const [screenConfig, liveTrivia, categoryBlitz, snatchphrase, { tv: crowdSourced, openHere: crowdSourcedHere }] = await Promise.all([
+  const [screenConfig, liveTrivia, categoryBlitz, snatchphrase, { tv: crowdSourced, openHere: crowdSourcedHere, groupGames }] = await Promise.all([
     getVenueScreenBranding(safeVenueId),
     liveTriviaRead,
     // Switched off, displays never even peek at Category Blitz (D44).
@@ -1004,6 +1019,7 @@ export async function getVenueScreenState(
     categoryBlitz,
     snatchphrase,
     crowdSourced,
+    groupGames: { "crowd-sourced": groupGames ?? null },
     // Known before the slide data, so a Crowd Sourced TV where the game isn't open never reads that data for nothing.
     idle: { carousel: crowdSourcedHere ? { ...EMPTY_CAROUSEL, crowdSourced: true } : EMPTY_CAROUSEL },
     categoryBlitzEnabled,
