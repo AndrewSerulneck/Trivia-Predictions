@@ -11,6 +11,8 @@ import type { TvView } from "@/lib/tvView";
 export const TV_PRELOAD_REST_MS = 250;
 /** A preloaded answer older than this is dropped; the pick asks again. */
 export const TV_PRELOAD_FRESH_MS = 3_000;
+/** How long an answer may still tell the menu which games a channel has (docs/tv-channels-plan.md C5). Never shown. */
+export const TV_PRELOAD_PEEK_MS = 20_000;
 
 /** The state request, one builder for the poll and the preload, so both always send the same parameters. */
 export const venueScreenStateUrl = ({
@@ -52,6 +54,8 @@ export type TvScreenPreloader = {
   close: () => void;
   /** The pick's answer if it was preloaded: on its way, or answered within `TV_PRELOAD_FRESH_MS`. Null otherwise. */
   take: (url: string) => Promise<VenueScreenState | null> | null;
+  /** The last answer for this screen, left in place, if it came within `TV_PRELOAD_PEEK_MS`. Asks for nothing. */
+  peek: (url: string) => VenueScreenState | null;
   dispose: () => void;
 };
 
@@ -65,7 +69,7 @@ type PreloaderOptions = {
 type InFlight = { url: string; controller: AbortController; promise: Promise<VenueScreenState | null>; taken: boolean };
 
 export const createTvScreenPreloader = ({ fetchState, now = Date.now, onStart }: PreloaderOptions): TvScreenPreloader => {
-  // One answer per screen (keyed by its whole request), each kept for TV_PRELOAD_FRESH_MS.
+  // The last answer per screen (keyed by its whole request). `take` and `peek` each say how old it may be.
   const answers = new Map<string, { state: VenueScreenState; atMs: number }>();
   let inFlight: InFlight | null = null;
   let resting: string | null = null;
@@ -76,12 +80,9 @@ export const createTvScreenPreloader = ({ fetchState, now = Date.now, onStart }:
     timer = null;
   };
 
-  const freshAnswer = (url: string) => {
+  const answerWithin = (url: string, maxAgeMs: number) => {
     const answer = answers.get(url);
-    if (!answer) return null;
-    if (now() - answer.atMs <= TV_PRELOAD_FRESH_MS) return answer;
-    answers.delete(url);
-    return null;
+    return answer && now() - answer.atMs <= maxAgeMs ? answer : null;
   };
 
   const start = (url: string) => {
@@ -117,7 +118,7 @@ export const createTvScreenPreloader = ({ fetchState, now = Date.now, onStart }:
         inFlight.controller.abort();
         inFlight = null;
       }
-      if (url === null || inFlight || freshAnswer(url)) return;
+      if (url === null || inFlight || answerWithin(url, TV_PRELOAD_FRESH_MS)) return;
       timer = setTimeout(() => start(url), TV_PRELOAD_REST_MS);
     },
     close: () => {
@@ -131,11 +132,12 @@ export const createTvScreenPreloader = ({ fetchState, now = Date.now, onStart }:
         inFlight = null;
         return entry.promise;
       }
-      const answer = freshAnswer(url);
+      const answer = answerWithin(url, TV_PRELOAD_FRESH_MS);
       if (!answer) return null;
       answers.delete(url);
       return Promise.resolve(answer.state);
     },
+    peek: (url) => answerWithin(url, TV_PRELOAD_PEEK_MS)?.state ?? null,
     dispose: () => {
       stopTimer();
       inFlight?.controller.abort();

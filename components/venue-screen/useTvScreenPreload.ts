@@ -64,7 +64,8 @@ export const useTvScreenPreload = ({
         preloader.close();
         return;
       }
-      const view = TV_VIEWS[current.focus];
+      // The "Which game?" list asks for nothing: a picked game is asked for when it is picked.
+      const view = current.list ? null : TV_VIEWS[current.focus];
       preloader.rest(
         view && view !== shownViewRef.current
           ? venueScreenStateUrl({ venueId: params.current.venueId, debugMode: params.current.debugMode, view })

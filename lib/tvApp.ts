@@ -8,6 +8,7 @@
 // Pure and client-safe; server code passes a request's UA to `isTvAppUserAgent`.
 
 import { TV_VENUE_STORAGE_KEY } from "@/lib/tvConnectShared";
+import { isTvGroupGameView } from "@/lib/tvGroupGames";
 import { DEFAULT_TV_VIEW, parseTvView, type TvView } from "@/lib/tvView";
 
 export const TV_APP_UA_TOKEN = "HightopChallengeTV/";
@@ -196,6 +197,34 @@ export const rememberTvView = (view: TvView): void => {
     safeLocalStorage()?.setItem(TV_VIEW_STORAGE_KEY, view);
   } catch {
     // Private mode or storage off: the choice lasts until the page reloads.
+  }
+};
+
+// ---- The group's game this TV picked (docs/tv-channels-plan.md C14) ----
+
+/** Per TV, with its venue and channel, so it is only ever a pick for the bar and the channel it was made on. */
+export const TV_GROUP_GAME_STORAGE_KEY = "tp_tv_group_game";
+
+/** The picked game on this channel of this venue, or null. Missing, broken or another venue's storage is no pick. */
+export const readTvGroupGame = (venueId: string, view: TvView): string | null => {
+  if (!isTvGroupGameView(view)) return null;
+  try {
+    const value: unknown = JSON.parse(safeLocalStorage()?.getItem(TV_GROUP_GAME_STORAGE_KEY) ?? "null");
+    if (!value || typeof value !== "object") return null;
+    const pick = value as { venueId?: unknown; view?: unknown; gameId?: unknown };
+    return pick.venueId === venueId && pick.view === view && typeof pick.gameId === "string" && pick.gameId ? pick.gameId : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Null forgets the pick. */
+export const rememberTvGroupGame = (venueId: string, view: TvView, gameId: string | null): void => {
+  try {
+    if (gameId) safeLocalStorage()?.setItem(TV_GROUP_GAME_STORAGE_KEY, JSON.stringify({ venueId, view, gameId }));
+    else safeLocalStorage()?.removeItem(TV_GROUP_GAME_STORAGE_KEY);
+  } catch {
+    // Private mode or storage off: the pick lasts until the page reloads.
   }
 };
 

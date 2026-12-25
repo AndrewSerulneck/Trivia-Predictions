@@ -35,7 +35,12 @@ describe("group games on the TV", () => {
   });
 
   it("the remote's code never names one", () => {
-    for (const file of ["components/venue-screen/useTvMenu.ts", "components/venue-screen/useTvScreenPreload.ts"]) {
+    for (const file of [
+      "components/venue-screen/useTvMenu.ts",
+      "components/venue-screen/useTvScreenPreload.ts",
+      "components/venue-screen/TvGameList.tsx",
+      "components/venue-screen/TvMenuParts.tsx",
+    ]) {
       const source = readFileSync(file, "utf8");
       for (const view of TV_GROUP_GAME_VIEWS) expect(source, file).not.toContain(view);
       expect(source, file).not.toMatch(/crowdSourced|Crowd Sourced/);

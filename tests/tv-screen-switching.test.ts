@@ -10,9 +10,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { TV_PRELOAD_FRESH_MS, TV_PRELOAD_REST_MS } from "@/lib/tvScreenPreload";
-import { TV_VIEWS } from "@/lib/tvView";
+import type { TvView } from "@/lib/tvView";
 import { getVenueScreenPollIntervalMs } from "@/lib/venueScreenTiming";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => "blitz round" }));
 vi.mock("@/components/venue-screen/TvGoLiveTakeover", () => ({ TvGoLiveTakeover: () => "takeover" }));
@@ -71,10 +72,10 @@ const press = async (key: string) => {
   });
 };
 
-/** Opens the menu (focus on Auto) and moves right `steps` tiles without resting. */
-const focusTile = async (steps: number) => {
+/** Opens the menu (focus on Auto) and moves to a channel's tile without resting on the way. */
+const focusTile = async (to: TvView) => {
   await press("Enter");
-  for (let i = 0; i < steps; i += 1) await press("ArrowRight");
+  for (const key of tvMenuKeys("auto", to)) await press(key);
 };
 
 const mount = async () => {
@@ -85,8 +86,8 @@ const mount = async () => {
 const layers = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="tv-screen-layer"]'));
 const views = () => requests.map((r) => r.view);
 
-const CATEGORY_BLITZ = TV_VIEWS.indexOf("category-blitz");
-const PICK_EM = TV_VIEWS.indexOf("pickem");
+const CATEGORY_BLITZ: TvView = "category-blitz";
+const PICK_EM: TvView = "pickem";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -145,7 +146,7 @@ describe("preloading the tile the focus rests on", () => {
     await focusTile(PICK_EM);
     await advance(TV_PRELOAD_REST_MS);
     expect(views()).toEqual(["pickem"]);
-    await press("ArrowRight");
+    await press("ArrowLeft");
     expect(requests[0].signal?.aborted).toBe(true);
   });
 
@@ -289,7 +290,7 @@ describe("source pins", () => {
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toContain("const PICK_FADE_S = 0.25;");
     // While keeping a game night (CR1.3) a pick asks itself, with keep=night: the preload never asks to keep one.
-    expect(client).toMatch(/if \(picked\) void load\(keepingNight\(\) \? null : preloader\.take\(url\)\);/);
+    expect(client).toMatch(/if \(picked\) void load\(keepingNight\(\) \? null : preloader\.take\(stateUrl\(\)\)\);/);
   });
 
   it("the poll and the preload build their request in one place", () => {

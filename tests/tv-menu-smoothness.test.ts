@@ -93,7 +93,7 @@ describe("menu presses", () => {
     expect(before).toBeGreaterThan(0);
     await press("Enter");
     expect(menu()).not.toBeNull();
-    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"]) {
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowUp"]) {
       await press(key);
     }
     expect(focused()).toContain("Crowd Sourced");

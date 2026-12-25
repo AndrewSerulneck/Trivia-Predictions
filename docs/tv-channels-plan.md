@@ -1,10 +1,10 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–5 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
-calls it. **Next: Phase 6** (menu tile, "Which game?" list and the pick), ready now. All work is on branch
+**Status (2026-12-25):** Phases 1–6 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
+calls it. **Next: Phase 7** (Left / Right and the bar), ready now. All work is on branch
 `feat/tv-channels`, not pushed. Handoffs: [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md),
 [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md), [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md),
-[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
+[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md), [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -56,6 +56,8 @@ their decisions; the list is under "Decisions this plan replaces".
 | C19 | **The bar shows team names only**, no players (frame 4's first shrink option). Frames 3 (long names) and 5 (nobody playing) are built as drawn. | Planner. Andrew's answers didn't mention these; the drawn default stands unless he says otherwise. |
 | C20 | **A held slide's ticker may still say when the next Live Trivia is.** It is part of that screen, not a warning (C4). | Phase 4. Andrew was told on 2026-12-25 and hasn't asked for it to go. |
 | C21 | **While a picked game's result is up, the TV keeps that game as its pick**, and takes the rematch as the pick only once the rematch is on screen. Another group's lobby doesn't cut into that result. | Phase 5. Otherwise the next request would show the rematch lobby and cut the winner's 20 s short. |
+| C22 | **In the menu, Left and Right stop at the end of a row.** Down goes to the second row, then to the buttons. | Phase 6. Reason: jumping from the right edge to the far left of the next row loses the eye across a room. |
+| C23 | **The list's check means "on this TV now"**, so opened from Leaderboard no row has one. | Phase 6, from frame 2 ("Check = on screen now") |
 
 **Which games have several groups at one bar?** Only Crowd Sourced. Live Trivia runs one show per bar, Category Blitz one
 shared room, and Snatchphrase one match per bar (a unique index allows one active match per venue).
@@ -81,8 +83,8 @@ back to Auto) still hold.
 | 3 | Engine: a set channel stays put; the Crowd Sourced channel | Agent | Opus 5.6 / high | Shared display engine, precedence, what gets read | Done 2026-12-25 |
 | 4 | Remove the pop-ups, the corner countdown and the title card | Agent | Sonnet 5.6 / medium | Well-specified deletion plus tests | Done 2026-12-25 |
 | 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Done 2026-12-25; migration on production |
-| 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Next, ready now |
-| 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Waits on 6 |
+| 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Done 2026-12-25 |
+| 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Next, ready now |
 | 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Waits on 7 |
 | 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8 and any 8.x |
 | 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
@@ -274,6 +276,8 @@ to production under CLAUDE.md §Database changes, and check it there with a read
 Add fixtures: `?mode=crowd-sourced-games` (two games and a lobby, with `groupGames`) for Phases 6 and 7.
 
 ### Phase 6 — Menu tile, list and pick (Opus 5.6 / high)
+
+**Done** (handoff `tv-channels-plan_PHASE_6_HANDOFF.md`). Frame 5 needed no new code: Phase 3 already holds that slide.
 
 Build frames 1–3 and 5 as approved.
 

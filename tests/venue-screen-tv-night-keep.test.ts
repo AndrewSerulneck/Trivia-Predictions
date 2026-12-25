@@ -9,10 +9,10 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { TV_PRELOAD_REST_MS } from "@/lib/tvScreenPreload";
-import { TV_VIEWS } from "@/lib/tvView";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenPollIntervalMs } from "@/lib/venueScreenTiming";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 vi.mock("@/components/venue-screen/LiveTriviaScreen", () => ({ LiveTriviaScreen: () => "live trivia" }));
 vi.mock("@/components/venue-screen/LiveTriviaRevealScreen", () => ({ LiveTriviaRevealScreen: () => "live trivia" }));
@@ -177,7 +177,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     await mount(night);
     // The menu's focus rests on Pick 'Em: its preload is the pick's answer.
     await press("Enter");
-    for (let i = 0; i < TV_VIEWS.indexOf("pickem"); i += 1) await press("ArrowRight");
+    for (const key of tvMenuKeys("auto", "pickem")) await press(key);
     await advance(TV_PRELOAD_REST_MS);
     await press("Enter");
     await advance(getVenueScreenPollIntervalMs(idle));
@@ -188,7 +188,7 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     // Back to Auto: rested on long enough to preload, but that answer (made without keep) is never shown.
     requests = [];
     await press("Enter");
-    for (let i = 0; i < TV_VIEWS.indexOf("pickem"); i += 1) await press("ArrowLeft");
+    for (const key of tvMenuKeys("pickem", "auto")) await press(key);
     await advance(TV_PRELOAD_REST_MS);
     await press("Enter");
     expect(requests.map((r) => r.url.searchParams.get("view"))).toEqual(["auto", "auto"]);
