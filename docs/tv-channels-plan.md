@@ -1,10 +1,12 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–7 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
-calls it. **Next: Phase 8** (code review), ready now. All work is on branch
-`feat/tv-channels`, not pushed. Handoffs: [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md),
-[Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md), [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md),
-[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md), [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
+**Status (2026-12-25):** Phases 1–8 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
+calls it. The review (Phase 8) found no leak and nothing urgent, and added two fix phases, **8.1 and 8.2, awaiting Andrew's
+OK**. **Next: 8.1, then 8.2, then Phase 9** (ship). All work is on branch `feat/tv-channels`, not pushed. Handoffs:
+[Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
+[Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md), [Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md),
+[Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md),
+[Phase 8](tv-channels-plan_PHASE_8_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -58,12 +60,11 @@ their decisions; the list is under "Decisions this plan replaces".
 | C21 | **While a picked game's result is up, the TV keeps that game as its pick**, and takes the rematch as the pick only once the rematch is on screen. Another group's lobby doesn't cut into that result. | Phase 5. Otherwise the next request would show the rematch lobby and cut the winner's 20 s short. |
 | C22 | **In the menu, Left and Right stop at the end of a row.** Down goes to the second row, then to the buttons. | Phase 6. Reason: jumping from the right edge to the far left of the next row loses the eye across a room. |
 | C23 | **The list's check means "on this TV now"**, so opened from Leaderboard no row has one. | Phase 6, from frame 2 ("Check = on screen now") |
+| C24 | **The bar also shows after a pick from the list**, the game already on screen included: it confirms the choice. | Phase 7. A list pick is a way of switching, as a flip is. |
+| C25 | **No bar when the TV app starts or reloads**, nor when a second group starts after the channel was opened. | Phase 7, from frame 4 ("on opening the channel and after each Left or Right"). |
 
 **Which games have several groups at one bar?** Only Crowd Sourced. Live Trivia runs one show per bar, Category Blitz one
 shared room, and Snatchphrase one match per bar (a unique index allows one active match per venue).
-
-| C24 | **The bar also shows after a pick from the list**, the game already on screen included: it confirms the choice. | Phase 7. A list pick is a way of switching, as a flip is. |
-| C25 | **No bar when the TV app starts or reloads**, nor when a second group starts after the channel was opened. | Phase 7, from frame 4 ("on opening the channel and after each Left or Right"). |
 
 ### Decisions this plan replaces
 
@@ -89,8 +90,10 @@ back to Auto) still hold.
 | 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Done 2026-12-25; migration on production |
 | 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Done 2026-12-25 |
 | 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Done 2026-12-25 |
-| 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Next, ready now |
-| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8 and any 8.x |
+| 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Done 2026-12-25 |
+| 8.1 | Poll pace after a switch, the error text on the TV, one stale rule (F1, F6, F7) | Agent | Opus 5.6 / high | The poll loop every display shares; a slip freezes a screen or multiplies requests | **Awaiting Andrew's OK** |
+| 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick (F2, F3, F4, F8) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | **Awaiting Andrew's OK**; after 8.1 (same file) |
+| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8.1 and 8.2 |
 | 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Cost compare, one week after 9 | Agent | Haiku 5.5 / low | Read counters, compare, report | 9 + 7 days |
 
@@ -325,6 +328,70 @@ flip through 3 games, end one, follow a rematch, pick from the list, reload.
 and never sticking to a dead game; the night marker; focus when the list changes under it. Findings become 8.x phases here
 (CLAUDE.md "Code review findings become remedial phases").
 
+**Done 2026-12-25** (handoff `tv-channels-plan_PHASE_8_HANDOFF.md`). F1–F6 were each reproduced with a throwaway test. Nothing
+here is live, so nothing is urgent.
+
+| # | Finding | Where | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | After a switch to another game, the next poll waits 10 s instead of 2 s. The wait is chosen before React has moved the live connection, so the old game's "connected" counts for the new one. | `components/venue-screen/VenueScreenClient.tsx:679` | Pre-existing (a rematch or next game reached by a poll); Left / Right make it common | Medium | Two games on, Right pressed. A move lands in game B before the TV has joined B's channel, so that message is missed: the TV shows the old turn and clock for up to 10 s, or until B's next move. | Count a connection only for the channel of the game just received | 8.1 |
+| F2 | Leaving the Crowd Sourced channel can flash the bar and shrink the old game | `VenueScreenClient.tsx:734` (`barMoment`) | Introduced (Phase 7) | Medium | Two games on. Menu → Leaderboard pressed before its preload answers: the bar slides in over the old game, then both vanish. On a slow connection it stays up to 4 s. | No bar moment unless the TV is set to a group game's channel | 8.2 |
+| F3 | When one of two groups finishes, the TV can't be switched to the other for up to 60 s, and a list open at that moment closes | `components/venue-screen/useTvMenu.ts:124`, `:152`, `:245` | Introduced (Phases 6, 7) | Medium | A and B play, A is on the TV, A finishes. The answer is `games: [B]`, `shownId: A`. Right opens the menu; picking Crowd Sourced there only closes it. The TV stays on A's result until its 60 s end. | One listed game is enough to switch to when it isn't the one on screen | 8.2 |
+| F4 | Picking the already picked game from the list shows no bar, against C24 | `useTvMenu.ts:225` (`pick`) | Introduced (Phase 7) | Low | Flip to B, open the list, pick B: the menu closes and nothing confirms it | A pick from the list always counts as a pick | 8.2 |
+| F5 | With game nights on, a channel with nothing to show falls back to Auto and shows the night, then loses it to Live Trivia | `lib/venueScreen.ts:992` | Introduced (Phase 3) | Low; can't happen today (nights are off) | TV on Prizes at a bar with no prizes shows a night in play; 15 minutes before a scheduled game it goes to the pre-game, while a TV on Auto keeps the night (D140) | Not built. Decide when game nights go on ("Open questions") | none |
+| F6 | A failed read puts code on the bar's TV | `app/api/venue-screen/state/route.ts:58`; the Crowd Sourced channel reaches it from `lib/venueScreen.ts:999` | Pre-existing route; newly reachable (Phase 3) | Low | One `crowd_sourced_tv_pick` call fails: the amber banner reads "crowd_sourced_tv_pick" until the next good poll | The route answers with plain text and logs the real error | 8.1 |
+| F7 | One standing rule still says a night in play takes "Auto and picked screens" | `docs/live-trivia-pregame-and-display-cleanup-plan.md:274` (§7) | Introduced (Phase 3 missed it) | Low | An agent follows it and makes a night take over Leaderboard again, breaking C2 | Match C13; say the order is Auto's | 8.1 |
+| F8 | `groupGameOnScreen` is a function declaration (CLAUDE.md: arrow functions) | `VenueScreenClient.tsx:415` | Nit | Nit | None at run time | Arrow function, while 8.2 is in that file | 8.2 |
+
+**Checked and sound:** `auto-golden.json` is unedited and passes (C3). `crowd_sourced_tv_pick` checks bar, "Show on TV" and
+game night on the pick, the rematch and the list; it carries no code, key, answer or user id beyond a shown lobby's code (its
+QR), and only `service_role` may run it. A pick ends with its game, after 60 s of result or 121 s of silence. An answer asked
+for before a pick never undoes it. The night marker is sent, and forgotten, only on Auto.
+
+**Unverified, left to Phase 10:** how smoothly a Fire Stick scales the game while the bar is up, and sounds during quick flips.
+
+### Phase 8.1 — Poll pace after a switch, error text, stale rule (Opus 5.6 / high)
+
+**Awaiting Andrew's OK.** No migration, no env var, no new UI.
+
+1. **F1.** In the poll loop's `finally`, `snatchphraseConnected.current || crowdSourcedConnected.current` is read right after
+   `setState`, before the channel hooks' effects have run, so it still speaks for the game that just left.
+   - `useCrowdSourcedTvChannel` and `useSnatchphraseTvChannel` return a ref holding the **name of the connected channel**, or
+     null, instead of a boolean. In both, going down or unmounting sets null.
+   - The loop passes `realtimeConnected: true` only when that name equals the channel of the state just received:
+     `venueScreenCrowdSourcedChannel(memory.state, …)` or `venueScreenSnatchphraseChannel(memory.state, …)`, never null = null.
+   - So a switch polls at 2 s until the new channel is up, then every 10 s as now. Cost: about one more request per switch.
+   - **Must fail first** (`tests/tv-which-game.test.ts`): mock `@/components/crowd-sourced/usePrivateChannel` so a channel
+     reports connected 1.5 s after it is asked for. Mount on the channel, advance 30 s, make the next channel never connect,
+     press Right, advance 2.5 s: expect 2 requests since the press (today 1; the second comes at 10 s). Also assert that once
+     the new channel connects the pace is 10 s again, and that a poll which brings a rematch behaves the same.
+2. **F6.** In the state route's `catch`: `console.error` the error, and answer 500 with "Unable to refresh venue screen. Keeping
+   the last venue screen live." (the text the display already uses). That covers every failed read, not only this one. The
+   rethrow in `getVenueScreenState` stays: it is what keeps the TV on its game.
+   **Must fail first:** the route with `readCrowdSourcedChannel` throwing `new Error("crowd_sourced_tv_pick")` and
+   `view=crowd-sourced` answers 500 without that name in the body.
+3. **F7.** In `docs/live-trivia-pregame-and-display-cleanup-plan.md` §7, the order listed is Auto's; a night in play shows on
+   Auto and on the Crowd Sourced channel (C13), and `keep=night` is Auto's. Point to this plan for set channels.
+
+### Phase 8.2 — Remote fixes (Sonnet 5.6 / medium)
+
+**Awaiting Andrew's OK.** After 8.1. All tests go in `tests/tv-which-game.test.ts`, and each must fail before its fix.
+
+1. **F2.** `barMoment` also needs `tvView && isTvGroupGameView(tvView)`. **Test:** on the channel with two games, past
+   `FX_ARM_SETTLE_MS`, hold the server's answers (`held = []`), pick Leaderboard at once: `tv-game-bar` isn't shown and
+   `tv-game-stage` isn't shrunk.
+2. **F3.** One pure helper in `useTvMenu.ts`, used in place of the three `games.length < 2` checks: there is a choice when
+   two or more games are listed, or one is and a different game is on screen (`onScreenId` not null and not its id).
+   - From another channel `onScreenId` is null, so one game still opens the channel with no list (C7).
+   - `flip` reads `onScreenId` from the same `gamesRef` answer. Once the other game is on screen, Right opens the menu again.
+   - The bar keeps its own two-game rule: with one game left there is nothing to count, and the game itself fades in.
+   - Add to C11: "A result on screen counts as a game to switch away from."
+   - **Tests:** with `games = [B]`, `shownId: A`, Right asks for B with no menu; the channel's tile lists B; a list open on
+     [A, B] when A finishes stays open with B in focus. "One game left: the list closes on the channel" still passes.
+3. **F4.** `selectGame` always counts as a pick, even of the same game: raise `lastPick.count` without changing the stored pick.
+   It costs one request, as picking the game on screen already does, and nothing fades. `flip` and `select` keep the early
+   return. **Test:** flip to B, wait out the bar, pick B from the list: the bar shows.
+4. **F8.** `groupGameOnScreen` as an arrow function, above its first use.
+
 ### Phase 9 — Ship (Sonnet 5.6 / medium)
 
 1. Record the baseline first: state requests by `mode` and `view` for the last 7 days from the `countVenueScreenStateRequest`
@@ -357,7 +424,11 @@ differences to Andrew and close the plan.
 
 ## Open questions
 
-None block the build. Before game nights are switched on, ask Andrew whether a night's tables should each be pickable (C13).
+None block the build. Before game nights are switched on:
+
+- Ask Andrew whether a night's tables should each be pickable (C13).
+- Decide F5: whether a TV that shows the night only because its own channel is empty should keep it over Live Trivia, as Auto
+  does. Recommended: no, and say so in C13. It is rare, and that TV wasn't set to show the night.
 
 ## Standing rules (from Phase 3 on)
 
