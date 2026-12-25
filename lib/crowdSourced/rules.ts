@@ -120,6 +120,8 @@ export const CROWD_SOURCED_TV = {
   celebrateMs: seconds(20),
   /** A game counts as being played while somebody in it was heard from this recently. The same as "away". */
   seenWithinMs: CROWD_SOURCED_RULES.awayAfterMs,
+  /** The same for a game somebody picked for this TV: a short Wi-Fi drop doesn't lose it (docs/tv-channels-plan.md C15). */
+  pickedSeenWithinMs: seconds(120),
   /** How often a TV asks while a game is on it. Phases last 3 s or more; the clock runs on the TV itself. */
   pollMs: seconds(2),
   /** On a result, between rounds of a night, or while a night waits. */

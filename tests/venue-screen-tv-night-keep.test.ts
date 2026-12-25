@@ -12,6 +12,7 @@ import { TV_PRELOAD_REST_MS } from "@/lib/tvScreenPreload";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenPollIntervalMs } from "@/lib/venueScreenTiming";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 vi.mock("@/components/venue-screen/LiveTriviaScreen", () => ({ LiveTriviaScreen: () => "live trivia" }));
 vi.mock("@/components/venue-screen/LiveTriviaRevealScreen", () => ({ LiveTriviaRevealScreen: () => "live trivia" }));
@@ -169,19 +170,29 @@ describe("the TV remembers a game night on screen (CR1.3)", () => {
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? "null")).toEqual({ nightId: "debug-night", atMs: expect.any(Number) });
   });
 
-  it("a menu pick while keeping a night asks to keep it, never shows the preload made without it", async () => {
+  it("Auto → Pick 'Em → Auto still keeps the night: only Auto asks (docs/tv-channels-plan.md C13)", async () => {
     mark();
-    reply = (url) => (url.searchParams.get("keep") === "night" ? night : liveTrivia);
+    reply = (url) =>
+      url.searchParams.get("view") !== "auto" ? idle : url.searchParams.get("keep") === "night" ? night : liveTrivia;
     await mount(night);
-    // The menu's focus rests on Pick 'Em: its preload is asked for as usual (without keep).
+    // The menu's focus rests on Pick 'Em: its preload is the pick's answer.
     await press("Enter");
-    for (let i = 0; i < 2; i += 1) await press("ArrowRight");
+    for (const key of tvMenuKeys("auto", "pickem")) await press(key);
     await advance(TV_PRELOAD_REST_MS);
-    expect(requests.map((r) => r.url.searchParams.get("view"))).toEqual(["pickem"]);
     await press("Enter");
-    // The pick asks again with keep=night, and the night stays on screen.
+    await advance(getVenueScreenPollIntervalMs(idle));
+    expect(requests.map((r) => r.url.searchParams.get("view"))).toEqual(["pickem", "pickem"]);
+    expect(keeps()).toEqual([false, false]);
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
+
+    // Back to Auto: rested on long enough to preload, but that answer (made without keep) is never shown.
+    requests = [];
+    await press("Enter");
+    for (const key of tvMenuKeys("pickem", "auto")) await press(key);
+    await advance(TV_PRELOAD_REST_MS);
+    await press("Enter");
+    expect(requests.map((r) => r.url.searchParams.get("view"))).toEqual(["auto", "auto"]);
     expect(keeps()).toEqual([false, true]);
-    expect(requests[1].url.searchParams.get("view")).toBe("pickem");
     expect(document.body.textContent).toContain("Crowd Sourced");
     expect(document.body.textContent).not.toContain("live trivia");
   });

@@ -4,9 +4,17 @@ import { createElement } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
-import { TV_MENU_HINT_MS, TV_MENU_IDLE_MS, useTvMenu } from "@/components/venue-screen/useTvMenu";
+import {
+  moveTvMenuFocus,
+  TV_MENU_CHANGE_VENUE,
+  TV_MENU_HINT_MS,
+  TV_MENU_IDLE_MS,
+  useTvMenu,
+} from "@/components/venue-screen/useTvMenu";
 import { TV_VIEW_STORAGE_KEY } from "@/lib/tvApp";
+import { TV_VIEWS, type TvView } from "@/lib/tvView";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { tvMenuKeys } from "./helpers/tvMenuKeys";
 
 // A live game's panel needs a whole round; only whether the takeover mounts matters here.
 vi.mock("@/components/venue-screen/CategoryBlitzScreen", () => ({ CategoryBlitzScreen: () => null }));
@@ -167,14 +175,18 @@ describe("opening and closing", () => {
 });
 
 describe("moving and picking", () => {
-  it("arrows move along the row, down to Change venue and Reload, and back up to the same tile", async () => {
+  it("arrows move through two rows of four, down to Change venue and Reload, and back up to the same column", async () => {
     await mount();
     await press("Enter");
+    expect(menu()?.querySelectorAll('[role="menuitemradio"]')).toHaveLength(8);
     await press("ArrowLeft");
+    await press("ArrowUp");
     expect(focused()).toContain("Auto");
     await press("ArrowRight");
     await press("ArrowRight");
-    expect(focused()).toContain("Pick 'Em");
+    expect(focused()).toContain("Crowd Sourced");
+    await press("ArrowDown");
+    expect(focused()).toContain("Category Blitz");
     await press("ArrowDown");
     expect(focused()).toBe("Change venue");
     await press("ArrowRight");
@@ -182,7 +194,27 @@ describe("moving and picking", () => {
     await press("ArrowLeft");
     expect(focused()).toBe("Change venue");
     await press("ArrowUp");
+    expect(focused()).toContain("Category Blitz");
+    await press("ArrowUp");
+    expect(focused()).toContain("Crowd Sourced");
+    await press("ArrowRight");
+    await press("ArrowRight");
+    // The end of a row stops: it never jumps to the start of the next.
     expect(focused()).toContain("Pick 'Em");
+  });
+
+  it("every channel can be reached from every other, and Up from the buttons lands on the row above them", () => {
+    for (const from of TV_VIEWS) {
+      for (const to of TV_VIEWS) {
+        let at = { focus: TV_VIEWS.indexOf(from), tile: TV_VIEWS.indexOf(from) };
+        for (const key of tvMenuKeys(from, to)) at = moveTvMenuFocus(at, key);
+        expect(TV_VIEWS[at.focus], `${from} to ${to}`).toBe(to satisfies TvView);
+      }
+    }
+    // Back from Change venue leaves the focus on its button, with the channel on show in the top row.
+    expect(moveTvMenuFocus({ focus: TV_MENU_CHANGE_VENUE, tile: TV_VIEWS.indexOf("live-trivia") }, "ArrowUp").focus).toBe(
+      TV_VIEWS.indexOf("prizes"),
+    );
   });
 
   it("OK picks: the menu closes, the choice is kept and asked for at once", async () => {
@@ -190,8 +222,7 @@ describe("moving and picking", () => {
     await mount();
     expect(urls).toEqual([]);
     await press("Enter");
-    await press("ArrowRight");
-    await press("ArrowRight");
+    for (const key of tvMenuKeys("auto", "pickem")) await press(key);
     await press("Enter");
     expect(menu()).toBeNull();
     expect(window.localStorage.getItem(TV_VIEW_STORAGE_KEY)).toBe("pickem");
@@ -229,7 +260,7 @@ describe("moving and picking", () => {
     reply = () => live;
     await mount();
     await press("Enter");
-    for (let index = 0; index < 5; index += 1) await press("ArrowRight");
+    for (const key of tvMenuKeys("auto", "category-blitz")) await press(key);
     await press("Enter");
     expect(views()).toEqual(["category-blitz"]);
     expect(document.body.textContent).not.toContain("takeover");
@@ -244,12 +275,14 @@ describe("moving and picking", () => {
     vi.stubGlobal("location", { search: "", href: "https://play.hightopchallenge.com/venue/v1/screen", replace, reload });
     await press("Enter");
     await press("ArrowDown");
+    await press("ArrowDown");
     await press("Enter");
     expect(screen.getByTestId("tv-change-venue")).not.toBeNull();
     expect(replace).not.toHaveBeenCalled();
     await ask("menu");
     expect(screen.queryByTestId("tv-change-venue")).toBeNull();
     await press("Enter");
+    await press("ArrowDown");
     await press("ArrowDown");
     await press("ArrowRight");
     await press("Enter");
@@ -278,7 +311,7 @@ describe("the hint", () => {
   });
 
   it("starts its 5 s once the intro stinger has ended", async () => {
-    const hook = renderHook((introPlaying: boolean) => useTvMenu({ enabled: true, introPlaying }), { initialProps: true });
+    const hook = renderHook((introPlaying: boolean) => useTvMenu({ venueId: "venue-1", enabled: true, introPlaying, gamesRef: { current: () => null } }), { initialProps: true });
     await advance(TV_MENU_HINT_MS * 2);
     expect(hook.result.current.showHint).toBe(false);
     hook.rerender(false);

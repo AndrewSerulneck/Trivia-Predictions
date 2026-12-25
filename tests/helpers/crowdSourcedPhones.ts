@@ -17,7 +17,7 @@ interface Listener { name: string; event: string; handler: Handler; status: (s: 
 export const hub = { listeners: [] as Listener[], opening: null as Phone | null };
 
 export const fakeSupabase = {
-  realtime: { setAuth: async () => undefined },
+  realtime: { setAuth: async () => undefined, isDisconnecting: () => false },
   channel: (name: string) => {
     const listener: Listener = { name, event: "", handler: () => undefined, status: () => undefined, phone: hub.opening };
     const self = {

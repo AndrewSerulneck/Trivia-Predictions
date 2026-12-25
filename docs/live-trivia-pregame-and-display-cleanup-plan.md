@@ -266,14 +266,16 @@ Q3 → yes, small, only if known. Q4 → no domain yet.
 
 - No ads, adhesion banners, player animations, transition overlay or player analytics on display paths
   (`isVenueDisplayPath`); a future Live Trivia display ad is its own feature, not the player ad runtime.
-- Display precedence is D8 and lives only in `selectVenueScreenState`. Since 2026-12-13
+- Display precedence is D8 and lives only in `selectVenueScreenState`. **It is Auto's order only:** a TV set to any other
+  channel stays on it, Live Trivia included (`docs/tv-channels-plan.md` C2). Since 2026-12-13
   (`docs/crowd-sourced-tv-display-plan.md` Phase 0, merging `docs/crowd-sourced-plan.md` Phase 15 D121,
   `docs/snatchphrase-plan.md` D9/D17 and `docs/fire-tv-app-plan.md` D44): Live Trivia > pre-game's last 15 min >
   Crowd Sourced > Category Blitz > Snatchphrase > pre-game 60→15 min > Squares > Bracket > idle. Since 2026-12-20
-  (`docs/crowd-sourced-plan.md` D140) a Crowd Sourced **game night in play** (`nightInPlay`) sits above Live Trivia, on
-  Auto and picked screens: it keeps the TV from a game scheduled after it. It is read under Live Trivia only for a TV
-  already showing it (the poll's `keep=night`, remembered across a reload by `lib/tvNightKeep.ts`), or once on the TV page's first
-  render (pace plan CR1.4), so no other TV poll pays for that read. Squares and Bracket are
+  (`docs/crowd-sourced-plan.md` D140) a Crowd Sourced **game night in play** (`nightInPlay`) sits above Live Trivia on
+  Auto: it keeps the TV from a game scheduled after it. Besides Auto, only the Crowd Sourced channel shows a night
+  (`docs/tv-channels-plan.md` C13), and gets it without asking. On Auto it is read under Live Trivia only for a TV already
+  showing it (the poll's `keep=night`, which only Auto sends, remembered across a reload by `lib/tvNightKeep.ts`), or once on
+  the TV page's first render (pace plan CR1.4), so no other Auto poll pays for that read. Squares and Bracket are
   switched off on every display (`VENUE_SCREEN_RESERVED_GAMES_ENABLED`, D21) until reserved phase R2b; Category Blitz is
   on since 2026-12-10 (`VENUE_SCREEN_CATEGORY_BLITZ_ENABLED`, fire-tv D44); Snatchphrase and Crowd Sourced follow their
   own switches (`lib/snatchphraseShared.ts`, `lib/crowdSourced/flags.ts`), and Crowd Sourced shows only the public view

@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 
 /** The waits between tries at a channel that didn't open. The last one repeats. */
 const REOPEN_AFTER_MS = [1_000, 2_000, 4_000, 8_000, 15_000] as const;
+/** How often to look whether the socket has finished closing. The library gives up on a slow close after 100 ms. */
+const CLOSING_CHECK_MS = 50;
 
 /**
  * Listens on one private channel (docs/crowd-sourced-plan.md D29): the only place a phone does, and it never sends.
@@ -35,6 +37,9 @@ export const usePrivateChannel = (
     let owed = false;
     const open = async () => {
       await client.realtime.setAuth();
+      // Leaving the last channel closes the socket, and a channel opened during that close never connects and never says
+      // so. Nothing may be awaited between here and `subscribe`: that would let a close start in the gap.
+      while (client.realtime.isDisconnecting()) await new Promise((done) => setTimeout(done, CLOSING_CHECK_MS));
       if (cancelled) return;
       channel = client
         .channel(channelName, { config: { private: true } })
