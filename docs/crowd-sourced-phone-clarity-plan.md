@@ -1,8 +1,8 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–7, CR1.1 and CR1.2 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. **Next:
-Phase 8** ships it all. Latest handoff: [CR1.2](crowd-sourced-phone-clarity-plan_CR1.2_HANDOFF.md). The approved mockup:
-https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
+**Status (2026-12-25):** **All phases are done and shipped** (Phase 8: one PR from `feat/crowd-sourced-phone-clarity`). **Left, Andrew's:** one real
+game on two phones with no TV ([checklist](#phase-8--ship), step 4). Latest handoff: [Phase 8](crowd-sourced-phone-clarity-plan_PHASE_8_HANDOFF.md).
+The approved mockup: https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
 (originality), and the wording rules D135 and D143 in
@@ -102,7 +102,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **7** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
 | **CR1.1** ✅ | What the screens say: F1, F4, F5, F7 | Sonnet 5.6 / medium | Four small, fully specified changes to words and one banner, each with its test | Done 2026-12-25 |
 | **CR1.2** ✅ | What fits, and taking over a turn: F2, F3, F6, F8 | Opus 5.6 / medium | The frame every phase shares, keyboard timing and the play-once rule; few lines, so medium | Done 2026-12-25 |
-| **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | CR1.1 and CR1.2, or Andrew's word to ship without them |
+| **8** ✅ | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | CR1.1 and CR1.2, or Andrew's word to ship without them |
 
 One branch, `feat/crowd-sourced-phone-clarity`, from `origin/main`, in its own worktree. Commit per phase locally
 (free); push once, in Phase 8 (P11). `feat/tv-channels` also edits `lib/crowdSourced/rules.ts` (two lines): merge `main` in before Phase 4 if it has landed.
@@ -379,6 +379,8 @@ Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_CR1.2_HANDOFF.md), w
 **Done when:** as CR1.1, and typing on every keyboard-up size still fits.
 
 ## Phase 8 — Ship
+
+Steps 1–3 and 5 done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_8_HANDOFF.md). Step 4 is Andrew's.
 
 1. Merge `main`, full tests, lint, typecheck, yardstick. One PR, CI once, merge.
 2. **/info shows the old game screen** (`public/info/crowd-sourced-v4.webp`, used in `components/info/infoContent.ts:62`). Retake it with

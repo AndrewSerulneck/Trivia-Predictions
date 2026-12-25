@@ -1411,6 +1411,14 @@ strangers, presence, display and cost.
   `blocked` comes only on reads made as the player; when it is missing, keep what the phone knew. Never tell the other player.
   Reports hold only what the reporter could already see (`typedBy`), never a secret answer. Server code:
   `lib/crowdSourced/server/safety.ts` (`tests/crowd-sourced-report-block.test.ts`).
+- **The phone screen** (P1–P7 of [crowd-sourced-phone-clarity-plan.md](crowd-sourced-phone-clarity-plan.md)): no screen shows a
+  count of answers (`tests/components.crowd-sourced-game.test.ts`, `tests/venue-screen-crowd-sourced-round.test.ts`). While
+  anyone is answering, the question, clock, whose turn it is and the box are fully on screen, and the game is playable with no
+  TV. It doesn't scroll (only very large text or the smallest screens, when nothing else is left to give up); what gives way is
+  measured (`useSqueeze.ts`), never one keyboard height. Only a name may be cut with "…". The waiting team's Steal message
+  stays in the middle until the Steal is over (`tests/components.crowd-sourced-layout.test.ts`,
+  `tests/components.crowd-sourced-callout.test.ts`). jsdom has no layout: after any change to this screen run
+  `npm run crowd-sourced:screens` (from a checkout with no `.env.local`); every check must fit.
 
 ## 12. Planning notes for the next agent
 

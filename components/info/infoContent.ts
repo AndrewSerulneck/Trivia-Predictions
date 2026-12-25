@@ -59,13 +59,13 @@ const CROWD_SOURCED_SHOWCASE: GameShowcase = {
     "We ask a crowd of people a question. Two teams at your bar guess what most of them said. Guests start a game themselves, any time, with no host and no schedule.",
   shots: [
     {
-      src: "/info/crowd-sourced-v4.webp",
-      alt: "A player's turn in Crowd Sourced, with the crowd behind each right answer on the stage",
+      src: "/info/crowd-sourced-v5.webp",
+      alt: "A player's turn in Crowd Sourced, with the clock, the right answers found so far and the answer box",
       width: 750,
       height: 1484,
       callouts: [
-        { x: 63, y: 13.7, label: "Survey questions", description: "Every question is asked of real people. Guests guess what most of them said." },
-        { x: 73, y: 51, label: "The crowd is the score", description: "The more people who gave an answer, the more it's worth." },
+        { x: 69, y: 13.7, label: "Survey questions", description: "Every question is asked of real people. Guests guess what most of them said." },
+        { x: 73, y: 34.5, label: "The crowd is the score", description: "The more people who gave an answer, the more it's worth." },
         { x: 80, y: 15, label: "Cards teach the rules", description: `New players see how it works, then pick a team of up to ${CROWD_SOURCED_RULES.teamMax}.` },
       ],
     },
