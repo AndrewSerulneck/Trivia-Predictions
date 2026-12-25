@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { TV_PRELOAD_FRESH_MS, TV_PRELOAD_REST_MS } from "@/lib/tvScreenPreload";
+import { TV_VIEWS } from "@/lib/tvView";
 import { getVenueScreenPollIntervalMs } from "@/lib/venueScreenTiming";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
@@ -84,8 +85,8 @@ const mount = async () => {
 const layers = () => Array.from(document.querySelectorAll<HTMLElement>('[data-testid="tv-screen-layer"]'));
 const views = () => requests.map((r) => r.view);
 
-const CATEGORY_BLITZ = 5;
-const PICK_EM = 2;
+const CATEGORY_BLITZ = TV_VIEWS.indexOf("category-blitz");
+const PICK_EM = TV_VIEWS.indexOf("pickem");
 
 beforeEach(() => {
   vi.useFakeTimers();

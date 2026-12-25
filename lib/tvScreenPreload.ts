@@ -4,8 +4,8 @@ import type { TvView } from "@/lib/tvView";
 
 // Quick screen switching (docs/tv-app-smoothness-plan.md Phase 7). While the TV's menu rests on a screen tile, the TV
 // asks the server for that screen ahead of the press, with the very request the poll would make, so a pick can show it
-// at once. The answer is the server's (D8): precedence stays in `selectVenueScreenState`, and a live game or the
-// pre-game's last 15 minutes come back from the preload exactly as they would from the poll.
+// at once. The answer is the server's (D8): precedence stays in `selectVenueScreenState`, and a preload brings back
+// exactly what the poll would.
 
 /** How long the focus must rest on a tile before its screen is asked for. */
 export const TV_PRELOAD_REST_MS = 250;

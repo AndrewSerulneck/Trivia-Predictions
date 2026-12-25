@@ -105,12 +105,12 @@ describe("display precedence with Crowd Sourced (D121)", () => {
     }
   });
 
-  it("a TV that picked a screen keeps a night in play too, but only over Live Trivia (D140)", () => {
+  it("a night in play shows on Auto and the Crowd Sourced channel only (docs/tv-channels-plan.md C13)", () => {
     const night = nightAt("break");
-    expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: night, view: "leaderboard" })).toBe("crowd-sourced");
-    expect(select(startMs - 60_000, { crowdSourced: night, view: "live-trivia" })).toBe("crowd-sourced");
-    expect(select(startMs - 60_000, { crowdSourced: gameOf(), view: "live-trivia" })).toBe("live-trivia-pregame");
-    expect(select(startMs - 3 * 60 * 60_000, { crowdSourced: night, view: "snatchphrase", snatchphraseEnabled: true })).toBe("waiting");
+    expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: night, view: "crowd-sourced" })).toBe("crowd-sourced");
+    expect(select(startMs + 60_000, { liveTrivia: activeLive(), crowdSourced: night, view: "live-trivia" })).toBe("live-trivia");
+    expect(select(startMs - 60_000, { crowdSourced: night, view: "live-trivia" })).toBe("live-trivia-pregame");
+    expect(select(startMs - 60_000, { crowdSourced: night, view: "snatchphrase", snatchphraseEnabled: true })).toBe("waiting");
   });
 
   it("beats Category Blitz, Snatchphrase and the idle screen", () => {

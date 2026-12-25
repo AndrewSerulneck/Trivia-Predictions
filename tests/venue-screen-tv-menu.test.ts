@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { TV_MENU_HINT_MS, TV_MENU_IDLE_MS, useTvMenu } from "@/components/venue-screen/useTvMenu";
 import { TV_VIEW_STORAGE_KEY } from "@/lib/tvApp";
+import { TV_VIEWS } from "@/lib/tvView";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
 // A live game's panel needs a whole round; only whether the takeover mounts matters here.
@@ -174,7 +175,7 @@ describe("moving and picking", () => {
     expect(focused()).toContain("Auto");
     await press("ArrowRight");
     await press("ArrowRight");
-    expect(focused()).toContain("Pick 'Em");
+    expect(focused()).toContain("Crowd Sourced");
     await press("ArrowDown");
     expect(focused()).toBe("Change venue");
     await press("ArrowRight");
@@ -182,7 +183,7 @@ describe("moving and picking", () => {
     await press("ArrowLeft");
     expect(focused()).toBe("Change venue");
     await press("ArrowUp");
-    expect(focused()).toContain("Pick 'Em");
+    expect(focused()).toContain("Crowd Sourced");
   });
 
   it("OK picks: the menu closes, the choice is kept and asked for at once", async () => {
@@ -190,8 +191,7 @@ describe("moving and picking", () => {
     await mount();
     expect(urls).toEqual([]);
     await press("Enter");
-    await press("ArrowRight");
-    await press("ArrowRight");
+    for (let index = 0; index < TV_VIEWS.indexOf("pickem"); index += 1) await press("ArrowRight");
     await press("Enter");
     expect(menu()).toBeNull();
     expect(window.localStorage.getItem(TV_VIEW_STORAGE_KEY)).toBe("pickem");
@@ -229,7 +229,7 @@ describe("moving and picking", () => {
     reply = () => live;
     await mount();
     await press("Enter");
-    for (let index = 0; index < 5; index += 1) await press("ArrowRight");
+    for (let index = 0; index < TV_VIEWS.indexOf("category-blitz"); index += 1) await press("ArrowRight");
     await press("Enter");
     expect(views()).toEqual(["category-blitz"]);
     expect(document.body.textContent).not.toContain("takeover");

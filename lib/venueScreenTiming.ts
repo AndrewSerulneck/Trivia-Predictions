@@ -170,17 +170,11 @@ export function getVenueScreenPollIntervalMs(
       ? PREGAME_FINAL_STRETCH_POLL_MS
       : PREGAME_POLL_MS;
   }
-  // Idle and the waiting screen: wake up exactly when the pre-game window opens (60 minutes out on Auto) or takes
-  // over a TV set to one screen (15 minutes out, docs/tv-remote-control-plan.md D4), instead of up to one idle poll
-  // late. On Auto the 15-minute edge is never reached from idle, so it costs nothing there.
-  const nextStartMs = Date.parse(
-    (state.mode === "idle" ? state.idle.nextLiveTrivia?.startsAt : state.upcoming?.liveTrivia?.startsAt) ?? "",
-  );
-  if (Number.isFinite(nextStartMs)) {
-    for (const leadMs of [LIVE_TRIVIA_PREGAME_LEAD_MS, LIVE_TRIVIA_PREGAME_PRIORITY_MS]) {
-      const msToEdge = nextStartMs - leadMs - state.updatedAt;
-      if (msToEdge > 0 && msToEdge < IDLE_POLL_MS) return Math.max(1_000, msToEdge);
-    }
+  // Idle: wake up exactly when the pre-game hour opens, instead of up to one idle poll late. Only where the pre-game can
+  // show: Auto, and the Live Trivia channel's "Next Live Trivia" slide. Every other channel stays put (docs/tv-channels-plan.md C2).
+  if (state.mode === "idle" && (!state.idle.heldSlide || state.idle.heldSlide === "next")) {
+    const msToEdge = Date.parse(state.idle.nextLiveTrivia?.startsAt ?? "") - LIVE_TRIVIA_PREGAME_LEAD_MS - state.updatedAt;
+    if (msToEdge > 0 && msToEdge < IDLE_POLL_MS) return Math.max(1_000, msToEdge);
   }
   return IDLE_POLL_MS;
 }

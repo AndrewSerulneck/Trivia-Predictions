@@ -572,10 +572,14 @@ export function VenueScreenClient({
     let pickPending = picked;
     // A game night in play on the screen keeps it, even from Live Trivia (D140): the server is told so it looks. The TV
     // remembers it across a reload, the app's restart and a menu pick (CR1.3). A debug fixture never touches the marker.
+    // Only Auto asks (docs/tv-channels-plan.md C13): another channel shows no night, so its answer would say the night is
+    // over and lose the marker Auto still needs. The Crowd Sourced channel gets a night without asking.
     const nightKeep = debugMode ? null : tvNightKeep(browserNightKeepStorage());
+    const onAuto = (tvView ?? DEFAULT_TV_VIEW) === "auto";
     const keepingNight = () =>
-      (memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
-      (nightKeep?.shouldKeep(venueId, Date.now()) ?? false);
+      onAuto &&
+      ((memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
+        (nightKeep?.shouldKeep(venueId, Date.now()) ?? false));
 
     const schedule = (delayMs: number) => {
       timeoutId = window.setTimeout(() => void load(), delayMs);
@@ -663,7 +667,7 @@ export function VenueScreenClient({
       void load();
     };
     // A new pick is shown from its preload, or asked for at once; otherwise the usual wait. The preload never asks to keep
-    // a night, so while keeping one the pick asks itself rather than flash Live Trivia for a poll.
+    // a night, so while keeping one a pick of Auto asks itself rather than flash Live Trivia for a poll.
     if (picked) void load(keepingNight() ? null : preloader.take(url));
     else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {

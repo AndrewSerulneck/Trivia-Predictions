@@ -6,6 +6,7 @@
 export const TV_VIEWS = [
   "auto",
   "live-trivia",
+  "crowd-sourced",
   "pickem",
   "leaderboard",
   "prizes",

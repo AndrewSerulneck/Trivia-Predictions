@@ -43,6 +43,16 @@ export const TV_MENU_TILES: Record<TvView, { name: string; icon: ReactNode }> = 
       </>
     ),
   },
+  "crowd-sourced": {
+    name: "Crowd Sourced",
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6" />
+        <path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.6 3.5 5.4" />
+      </>
+    ),
+  },
   pickem: {
     name: "Pick 'Em",
     icon: (
@@ -190,7 +200,7 @@ export const TvMenu = memo(({ venueName, view, focusStore, onSelect }: TvMenuPro
         <div className="truncate font-extrabold" style={{ fontSize: 40, color: "#94a3b8" }}>
           {venueName}
         </div>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 22 }}>
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${TV_VIEWS.length}, minmax(0, 1fr))`, gap: 22 }}>
           {TV_VIEWS.map((id, position) => (
             <MenuTile
               key={id}

@@ -61,7 +61,7 @@ releases of the TV app happen automatically (Phase 3).
 | D1 | **Each TV picks its own screen** with the remote or the Fire TV phone app. The choice is stored on that TV only (browser storage, plus the shell's copy). No partner-dashboard control for now. | Andrew, 2026-12-13 ("Remote only for now") |
 | D2 | **Anyone with the remote** can change the screen and the venue. No PIN. | Andrew, 2026-12-13 |
 | D3 | **New and updated TVs start on Auto**, which is today's rotation and precedence, unchanged. | Planner. Reason: nothing changes for a venue that never opens the menu. |
-| D4 | **A TV set to a screen other than Auto or Live Trivia:** a Live Trivia reminder pops up at 60 and 30 minutes before a scheduled game (OK switches now). At 15 minutes before, the TV switches to the Live Trivia pre-game screen by itself, then shows the live game, then returns to the chosen screen after the final standings. | Andrew, 2026-12-13 ("Have the reminder pop up long before, and then 15 minutes before the game starts switch it automatically to the Live Trivia pre-game screen"). Why: players need time to get the app and join the lobby, so more of them are in when the game starts. The 60 / 30 times are the planner's; 60 matches the pre-game hour (fire-tv D13). |
+| D4 | **The switch at 15 minutes is replaced (2026-12-25) by [`tv-channels-plan.md`](tv-channels-plan.md) C2: a TV on any channel except Auto never changes by itself.** Was: **A TV set to a screen other than Auto or Live Trivia:** a Live Trivia reminder pops up at 60 and 30 minutes before a scheduled game (OK switches now). At 15 minutes before, the TV switches to the Live Trivia pre-game screen by itself, then shows the live game, then returns to the chosen screen after the final standings. | Andrew, 2026-12-13 ("Have the reminder pop up long before, and then 15 minutes before the game starts switch it automatically to the Live Trivia pre-game screen"). Why: players need time to get the app and join the lobby, so more of them are in when the game starts. The 60 / 30 times are the planner's; 60 matches the pre-game hour (fire-tv D13). |
 | D5 | **Category Blitz and Snatchphrase on a set screen: pop-up only.** When someone starts a round or match, a TV set to another screen shows "Category Blitz is on" with "Press the middle button on your remote to show it" (D16). It never switches by itself. Auto keeps today's precedence. | Planner. Reason: these games start any time a player starts one; auto-switching would take over a TV the partner chose. Andrew can overrule. |
 | D6 | **The menu is a website screen** (fire-tv D5), shown only inside the TV app (`isTvAppUserAgent` in `lib/tvApp.ts`), and only on a shell new enough to pass Back and ☰ to the page (D7). The Display URL in Silk is unchanged. | Planner. Reason: one menu for Fire OS and Vega, changed without a store review. |
 | D7 | **The shells pass Back and ☰ to the page first.** Today Back on the display exits the app and ☰ opens a native dialog. New shells (Fire OS 1.1.0, Vega 1.1.0) ask the page first; a page that doesn't answer gets today's behaviour, so old and new site versions both work. | Planner. Reason: Back must close the menu, not quit the app. |
@@ -213,7 +213,7 @@ Goal (D7): the page gets the first say on Back and ☰. Out of scope: any screen
    `TvView = "auto" | "live-trivia" | "pickem" | "leaderboard" | "prizes" | "category-blitz" | "snatchphrase"`
    (one exported list, also used by the menu). Parse it in the state route (unknown → `"auto"`).
 2. `auto` = today's output, byte for byte (pin with a test over the existing fixtures).
-3. Any other view: Live Trivia active (incl. final standings) wins; pre-game wins only in the last 15 minutes
+3. (Replaced 2026-12-25 by `docs/tv-channels-plan.md` Phase 3.) Any other view: Live Trivia active (incl. final standings) wins; pre-game wins only in the last 15 minutes
    (D4), not the 60-minute window; otherwise the chosen view. `live-trivia` view keeps today's 60-minute pre-game.
    Pick 'Em / Leaderboard / Prizes return `mode: "idle"` with a `heldSlide` the client holds instead of rotating.
    Category Blitz / Snatchphrase return their live mode when live; otherwise a waiting mode for that game (D18), never
@@ -517,7 +517,8 @@ this, but leave them (dropping columns is a separate migration Andrew would have
   (`tests/tv-app-contract.test.ts`).
 - The TV's chosen screen is an input to `selectVenueScreenState`; no precedence logic in the client. The view list is
   `TV_VIEWS` in `lib/tvView.ts`; Auto's output is pinned byte for byte by `tests/fixtures/venue-screen/auto-golden.json`.
-- A TV set to any screen still shows Live Trivia from 15 minutes before a scheduled game until its final standings.
+- A TV on any channel except Auto never changes by itself; only a channel with nothing to show falls back to Auto
+  (`docs/tv-channels-plan.md` C2, which replaced D4's switch at 15 minutes).
 - The chosen screen lives on the TV (no list of past venues); a connection still grants a venue id only.
 - No venue search on the TV. The only list is the venues players can see within 100 m of a phone that scanned this
   TV's QR (D22): names only, max 10, never a hidden venue or one whose display is off. The phone's location grants nothing; the remote confirms
