@@ -293,6 +293,8 @@ export const GAME_THEME = {
     },
     stageText: "text-[#FFF8E7]",
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
+    /** Behind the line about somebody else's turn. */
+    tint: { regulars: "bg-[#0b2536]", walk_ins: "bg-[#33180a]" },
     /** The banners and the panel: whose moment it is, or neither team's. */
     callout: {
       regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950",

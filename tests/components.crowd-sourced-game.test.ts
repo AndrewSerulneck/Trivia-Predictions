@@ -158,10 +158,10 @@ describe("each phase, for each player", () => {
     await toTurn(s);
     expect(text(s.r2)).toContain("Your turn");
     expect(box(s.r2)?.placeholder).toBe("Type your answer");
-    expect(text(s.r1)).toContain("R2 is up");
+    expect(text(s.r1)).toContain("R2 is answering for your team");
     expect(box(s.r1)?.placeholder).toBe("Send an idea");
     for (const id of ["w1", "w2"]) {
-      expect(text(s[id])).toContain("R2 is up");
+      expect(text(s[id])).toContain("R2 is answering for the other team");
       expect(text(s[id])).toContain("3 misses and your team can steal 15 points.");
       expect(box(s[id])).toBeNull();
     }
@@ -234,7 +234,7 @@ describe("each phase, for each player", () => {
     // Out of time.
     await until("turn");
     await until("turn_result");
-    expect(text(s.w1)).toContain("Out of time · 1 more miss and your team can steal 15 points");
+    expect(text(s.w1)).toContain("Out of time!That’s a miss · 1 more miss and your team can steal 15 points");
     await until("turn");
     expect(text(s.r2)).toContain("1 more miss and the other team can steal your 15 points");
     expect(text(s.w1)).toContain("1 more miss and your team can steal 15 points.");
@@ -331,7 +331,7 @@ describe("the long haul", () => {
     await runTo("closing");
     for (const x of Object.values(s)) expect(box(x)?.placeholder).toBe("Your secret answer");
     await answer(s.r1, "HIDDEN b6 1");
-    expect(text(s.r1)).toContain("“HIDDEN b6 1” · 1 of 4 in");
+    expect(text(s.r1)).toContain("“HIDDEN b6 1” · Waiting for R2, W1 and 1 other");
     expect(text(s.r2)).not.toContain("HIDDEN");
     await answer(s.r2, "HIDDEN b6 2");
     await answer(s.w1, "nope");
@@ -616,7 +616,7 @@ describe("a bad connection", () => {
     await until("turn");
     // Its own deadline, or the next message: not a minute later.
     await wait(9_000);
-    expect(text(s.w2)).toContain("R1 is up");
+    expect(text(s.w2)).toContain("R1 is answering for the other team");
     expect(text(s.w2)).toContain("Pot 55");
   });
 

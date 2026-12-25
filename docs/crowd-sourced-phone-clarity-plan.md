@@ -1,7 +1,7 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–5 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: **Phase 6**, the other
-approved moments (S4–S12). It waits for nothing. Latest handoff: [Phase 5](crowd-sourced-phone-clarity-plan_PHASE_5_HANDOFF.md). The approved mockup:
+**Status (2026-12-25):** **Phases 1–6 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: **Phase 7**, the code
+review. It waits for nothing. Latest handoff: [Phase 6](crowd-sourced-phone-clarity-plan_PHASE_6_HANDOFF.md). The approved mockup:
 https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
@@ -80,6 +80,9 @@ database change, no app store release (it is all website).
 | P17 | **A banner is cut to its room while it lands**, so at 1.7× its words are cut at the sides for about 0.2 s and nothing ever covers the question, the scores or the box | Planner, Phase 5, from P2. The mockup let it swell over the question |
 | P18 | From the third miss on, the line under the scores lights for the team that may steal; points paid by a Steal set off from the top of the banner | Planner, Phase 5. The first is in the mockup; the banner covers the pot the points used to leave from |
 
+| P19 | After a miss, a teammate's line still counts down to the Steal; "Send ideas!" shows before the first miss | Planner, Phase 6. D135 and its test; the mockup showed "Send ideas!" at one miss |
+| P20 | With no room for the two Tip-Off cards (keyboard up, or a short screen), the line names the two players | Planner, Phase 6, from P3 |
+
 D136 (large ring, centred, in a row of its own) is replaced by the strip (P9). D135, D143 and D144 still hold.
 
 **Out of scope:** the TV's look and words, scoring, answer clocks (60 s), tutorial cards (Andrew's words, D126), the lobby,
@@ -94,7 +97,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **3** ✅ | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
 | **4** ✅ | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
 | **5** ✅ | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
-| **6** | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
+| **6** ✅ | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
 | **7** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
 | **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | Phase 7 and its fixes |
 
@@ -286,7 +289,9 @@ Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_5_HANDOFF.md).
    names come from the state `hideSeats` returns); no banner says a team's name.
 7. Add banner states to the yardstick: mid-pop, the question is still 100 % visible.
 
-## Phase 6 — The other moments
+## Phase 6 — The other moments ✅
+
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_6_HANDOFF.md). S5 is a tint on the status row (`words.tint`), not a callout.
 
 All approved (P8). Each is an entry in `callouts.ts` plus its yardstick state and a test. What the system still lacks for S7, S8 and S10 is in the Phase 5
 handoff §1.

@@ -2,7 +2,8 @@
 // Pure: which one is on now, from what this phone was sent. The words are `wordsFor`'s, so the banner, the line under it
 // and a screen reader never say different things. How they move is `withCallout`'s business, in the game's fx/plays.ts.
 import type { TeamId } from "@/lib/crowdSourced/types";
-import { leaning, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
+import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
+import { closingRules, leaning, multiplierWords, stageGroups, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
 export type CalloutTone = TeamId | "accent" | "miss";
 
@@ -20,6 +21,12 @@ export interface Callout {
   form: "banner" | "panel" | "pop";
   /** A `pop`'s whole life. At most `POP_TYPING_MS` for a player who can type. */
   popMs?: number;
+  /** When it lands, if something has to be seen first. */
+  atMs?: number;
+  /** The `data-fx` a `pop` shrinks into, where that isn't the status line. */
+  to?: string;
+  /** Over the whole screen, not only the middle. Only while nobody can answer. */
+  full?: boolean;
   /** Lamps to show in it, because it covers the ones on the strip. */
   misses?: number;
 }
@@ -39,4 +46,50 @@ const stealCallout = (game: GameNow): Callout | null => {
   return me?.team === thief ? null : { ...said, tone: thief, form: "panel" };
 };
 
-export const calloutFor = (game: GameNow): Callout | null => stealCallout(game);
+/** How long each pop lives, from the approved mockup. A miss's has to end before its 3 s phase does. */
+export const POP_MS = { answer: 1_700, tipOff: 1_600, multiplier: 2_000, miss: 2_600 } as const;
+
+/** When the Tip-Off's winner is told: after both answers are out. `ScoreBar`'s line waits as long. */
+export const TIP_OFF_SAID_MS = 1_700;
+
+const pop = (game: GameNow, over: Omit<Callout, "key" | "form" | "body"> & { body?: string }): Callout =>
+  ({ key: game.view.moment, form: "pop", body: "", ...over });
+
+/** A turn's result: the answer that was found, or the miss. The third miss is the Steal's to say. */
+const turnResultCallout = (game: GameNow): Callout | null => {
+  const { view } = game;
+  const result = view.board?.turnResult;
+  const words = result && wordsFor(game);
+  if (!result || !words) return null;
+  if (result.outcome !== "hit") {
+    const late = result.outcome === "timeout";
+    // The line under it quotes what was said; the banner has only what comes of it.
+    const ahead = words.sub.slice(words.sub.lastIndexOf(" · ") + 3);
+    return pop(game, { title: late ? "Out of time!" : "Miss!", body: late ? `That’s a miss. ${ahead}` : ahead, tone: "miss", popMs: POP_MS.miss, misses: view.board?.misses });
+  }
+  const found = stageGroups(view).find((g) => g.label === result.label);
+  return found
+    ? pop(game, { title: `${found.label}!`, body: words.headline, tone: "accent", popMs: POP_MS.answer, to: `label-${found.key}` })
+    : null;
+};
+
+const otherCallout = (game: GameNow): Callout | null => {
+  const { view, me } = game;
+  const { board, closing, phase } = view;
+  if (phase === "turn") return me?.canSubmit && !board?.retry ? pop(game, { title: "Your turn!", tone: "accent", popMs: POP_TYPING_MS }) : null;
+  if (phase === "turn_result") return turnResultCallout(game);
+  if (phase === "tip_off_reveal") {
+    const winner = board?.tipOffResult?.winner;
+    const words = winner && wordsFor(game);
+    return words ? pop(game, { title: words.headline, tone: winner, popMs: POP_MS.tipOff, atMs: TIP_OFF_SAID_MS }) : null;
+  }
+  if (phase === "board_intro" && board && board.multiplier > 1) {
+    return pop(game, { title: `${multiplierWords(board.multiplier)}!`, tone: "accent", popMs: POP_MS.multiplier });
+  }
+  if (phase === "closing_intro" && closing?.number === 1 && !closing.tiebreaker) {
+    return { key: view.moment, title: "Closing Time!", body: closingRules(), tone: "accent", form: "banner", full: true };
+  }
+  return null;
+};
+
+export const calloutFor = (game: GameNow): Callout | null => (leaning(game.view) ? stealCallout(game) : otherCallout(game));

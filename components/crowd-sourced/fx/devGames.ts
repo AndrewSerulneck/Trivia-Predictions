@@ -191,6 +191,8 @@ export const devStates = (): Record<string, GameNow> => {
     "tipoff-result": [{ phase: "tip_off_reveal", board: board({ answers: answers([3, 1]), pot: 46, tipOffResult: { judged: [judged("r1", 3), judged("w1", 1)], winner: "walk_ins" } }) }, "r2"],
     "right-answer": [{ phase: "turn_result", board: held({ answers: answers([3, 1, 2]), pot: 70, turnResult: result("r2", 1) }) }, "r2"],
     miss: [{ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }, "r2"],
+    "miss-late": [{ phase: "turn_result", board: held({ misses: 2, turnResult: { ...result("r2", null), outcome: "timeout", text: null } }) }, "w1"],
+    "turn-away": [{ phase: "turn", board: swinging({ holder: "walk_ins", activeSeatId: "w2", misses: 1 }), seats: ["r1", "r2", "r3", "w1", "w2"].map((id) => ({ id, team: id.startsWith("r") ? "regulars" : "walk_ins", here: id.startsWith("r"), left: false, skipped: false })) }, "r2"],
     "round-reveal": [{ phase: "board_reveal", board: swinging({ answers: seven, swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }, "r2"],
     "closing-intro": [{ phase: "closing_intro", closing: closing({}) }, "r2"],
     "closing-reveal": [{ phase: "closing_reveal", closing: closing({ answers: [...seven], result: { judged: [judged("r2", 1), judged("w1", 4)], best: { regulars: { seatId: "r2", label: LABELS[0], points: 58 }, walk_ins: { seatId: "w1", label: LABELS[3], points: 24 } } } }) }, "r2"],

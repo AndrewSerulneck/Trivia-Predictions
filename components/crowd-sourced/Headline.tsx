@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
@@ -20,12 +21,21 @@ const sizeOf = (length: number): string =>
       : "text-[26px] group-data-[give~=small]/frame:text-[20px] group-data-[give~=status]/frame:text-[18px]";
 
 /** The one line that says what is happening, and a smaller one that says what comes of it. Read out by `Announcer`. */
-export const Headline = ({ words, filled = false }: { words: Pick<Words, "headline" | "sub" | "tone">; filled?: boolean }) =>
+export const Headline = ({ words, filled = false, clock = null }: { words: Pick<Words, "headline" | "sub" | "tone" | "foot">; filled?: boolean; /** Counts down after `foot.next`. */ clock?: ReactNode }) =>
   words.headline ? (
     <div data-fx="headline" className="flex max-w-full flex-col items-center gap-2 text-center group-data-[give~=status]/frame:gap-0.5">
       <p className={`w-full text-balance break-words font-black leading-[1.06] ${sizeOf(words.headline.length)} ${filled ? "" : THEME.tone[words.tone]}`}>{words.headline}</p>
       {words.sub ? (
         <p className={`w-full text-balance break-words text-[21px] leading-[1.25] group-data-[give~=small]/frame:text-[16px] group-data-[give~=status]/frame:text-[15px] ${filled ? "font-extrabold" : `font-bold ${THEME.sub}`}`}>{words.sub}</p>
+      ) : null}
+      {words.foot ? (
+        // One line where it fits, two where it doesn't.
+        <p className="flex w-full flex-wrap justify-center gap-x-3 text-[17px] font-black leading-[1.3] group-data-[give~=small]/frame:text-[15px]">
+          <span>{words.foot.lead}</span>
+          <span className={THEME.sub}>
+            {words.foot.next} {clock}
+          </span>
+        </p>
       ) : null}
     </div>
   ) : null;

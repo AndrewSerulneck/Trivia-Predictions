@@ -7,7 +7,7 @@ import { seedOf, type Crowd, type Scene } from "@/components/crowd-sourced/fx/la
 import type { SoundCue } from "@/components/crowd-sourced/fx/sound";
 import type { Confetti } from "@/components/crowd-sourced/fx/stage";
 import type { HapticPattern } from "@/lib/haptics";
-import { calloutFor, POP_TYPING_MS } from "@/lib/crowdSourced/callouts";
+import { calloutFor, POP_TYPING_MS, TIP_OFF_SAID_MS } from "@/lib/crowdSourced/callouts";
 import { otherSide } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
 import type { PublicView } from "@/lib/crowdSourced/view";
@@ -47,8 +47,7 @@ export const PLAY_LEAST_MS = 450;
 /** The two sides meet, then part on the first question, which plays behind them. */
 export const TAKEOVER = { meet: 420, part: 1_500, gone: 1_950, whole: 3_000 } as const;
 
-/** When the Tip-Off's winner is told. `ScoreBar`'s line waits as long. */
-export const TIP_OFF_SAID_MS = 1_700;
+export { TIP_OFF_SAID_MS };
 
 const enter = (target: string, effect: DomEffect, at: number, over = 260): DomCue => ({ kind: "enter", target, effect, at, over });
 const sound = (id: SoundCue["id"], at: number, level = 0, over = 0): SoundCue => ({ id, at, level, over });
@@ -155,7 +154,9 @@ const tipOffPlay = (prev: PublicView | null, game: GameNow): Play => {
       enter("card-0", "left", 0, 350), enter("card-1", "right", 0, 350),
       enter("card-answer", "pop", 480, 320), enter("card-result", "fade", 800),
       // Who won isn't given away before the two answers are out.
-      enter("pot-line", "fade", said - 300), ...(winner ? [enter("card-won", "fade", said)] : []), enter("headline", "rise", said),
+      enter("pot-line", "fade", said - 300), ...(winner ? [enter("card-won", "fade", said)] : []),
+      // With a winner there's a pop over the line, so it only has to stay out of sight until then.
+      enter("headline", winner ? "fade" : "rise", said),
     ],
     sounds: [sound("cards", 0), sound("question", 480), ...(groups.length ? join.sounds : [sound("miss", 850)])],
     haptic: winner ? buzzFor(game, winner, true) : null,
@@ -170,17 +171,18 @@ const turnPlay = (prev: PublicView | null, game: GameNow): Play | null => {
     const third = leaning(game.view) !== null;
     return play(third ? "third_miss" : "miss", third ? 1_900 : 1_200, {
       beats: { shrug: { at: 120, over: 1_000 }, lean: third ? { at: 1_150, over: 650 } : null },
-      // The third is a banner's to say.
-      dom: third ? [] : [enter("headline", "rise", 0)],
+      // The banner says it.
+      dom: [],
       sounds: [sound("miss", 0), ...(third ? [sound("tilt", 1_150)] : [])],
       haptic: buzzFor(game, result.team, false),
     });
   }
   const join = joining(groups, 100, 0, 1_100);
-  const pot = potPaid(prev, game.view, 1_250);
+  // The pop covers the pot, so the points set off from above it.
+  const pot = potPaid(prev, game.view, 1_250, "callout-top");
   return play(result.cleared ? "clear" : "hit", Math.max(2_000, pot.end), {
     beats: { joins: join.beats, cheer: { who: result.cleared ? "all" : "latest", at: join.end, over: 750 } },
-    dom: [enter("headline", "rise", 0), ...join.dom, ...pot.dom],
+    dom: [...join.dom, ...pot.dom],
     sounds: [...join.sounds, ...pot.sounds],
     haptic: buzzFor(game, result.team, true),
   });
@@ -270,12 +272,15 @@ const withCallout = (whole: Play | null, game: GameNow): Play | null => {
   const callout = calloutFor(game);
   if (!callout || callout.form === "panel") return whole;
   const popMs = callout.form === "pop" ? callout.popMs ?? POP_TYPING_MS : 0;
-  const lands = popMs ? [{ kind: "pop", target: "callout", to: "headline", at: 0, over: popMs } as const] : [enter("callout", "slam", 0, 320)];
+  const at = callout.atMs ?? 0;
+  const lands = popMs ? [{ kind: "pop", target: "callout", to: callout.to ?? "headline", at, over: popMs } as const] : [enter("callout", "slam", at, 320)];
+  // Nothing shakes a question that somebody is about to answer.
+  const nudge = game.me?.canSubmit ? [] : [enter("question", "nudge", at + 200, 260)];
   const { lengthMs, dom, ...rest } = whole ?? play("callout", 0);
   return {
     ...rest,
-    lengthMs: Math.max(lengthMs, popMs, 820),
-    dom: [...lands, enter("callout-title", "land", 120, 420), enter("question", "nudge", 200, 260), ...(callout.misses ? [enter("callout-miss", "land", 400, 420)] : []), ...dom],
+    lengthMs: Math.max(lengthMs, at + popMs, at + 820),
+    dom: [...lands, enter("callout-title", "land", at + 120, 420), ...nudge, ...(callout.misses ? [enter("callout-miss", "land", at + 400, 420)] : []), ...dom],
   };
 };
 

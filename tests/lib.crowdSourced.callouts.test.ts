@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { devGame, devStates } from "@/components/crowd-sourced/fx/devGames";
 import { fitPlay, playFor, PLAY_MARGIN_MS } from "@/components/crowd-sourced/fx/plays";
-import { calloutFor, type Callout } from "@/lib/crowdSourced/callouts";
+import { calloutFor, POP_TYPING_MS, TIP_OFF_SAID_MS, type Callout } from "@/lib/crowdSourced/callouts";
 import { openMoments, hearMoments } from "@/lib/crowdSourced/moments";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { hideSeats } from "@/lib/crowdSourced/safety";
 import { seatNow } from "@/lib/crowdSourced/seat";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { publicView, type PublicView } from "@/lib/crowdSourced/view";
-import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
+import { announcement, stageGroups, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 import { playGame } from "./helpers/crowdSourcedSim";
 
 // The banners (docs/crowd-sourced-phone-clarity-plan.md Phase 5): which one is on, for whom, and what it says.
@@ -61,8 +61,53 @@ describe("which banner is on", () => {
     for (const { game, callout } of seen) if (game.me?.canSubmit || game.me?.suggestionsLeft) expect(callout?.form === "banner" || callout?.form === "panel").toBe(false);
   });
 
-  it("nothing else has one yet", () => {
-    for (const { callout, view } of seen) if (callout) expect(["turn_result", "swing", "judging", "swing_result"]).toContain(view.phase);
+  it("over somebody who can type: only Your turn!, and only for as long as a pop may be", () => {
+    const typing = seen.filter((s) => s.game.me?.canSubmit && s.callout);
+    expect(typing.length).toBeGreaterThan(20);
+    for (const { callout, view } of typing) {
+      expect(view.phase).toBe("turn");
+      expect(callout).toMatchObject({ form: "pop", title: "Your turn!", popMs: POP_TYPING_MS });
+    }
+    for (const { game, callout } of on("turn")) {
+      expect(callout !== null).toBe(Boolean(game.me?.canSubmit) && !game.view.board!.retry);
+    }
+  });
+
+  it("a right answer pops with its points and goes to its own row", () => {
+    const hits = on("turn_result").filter((s) => s.view.board!.turnResult?.outcome === "hit");
+    expect(hits.length).toBeGreaterThan(20);
+    for (const { callout, view, game } of hits) {
+      const row = stageGroups(view).find((g) => `label-${g.key}` === callout?.to)!;
+      expect(callout).toMatchObject({ form: "pop", title: `${row.label}!`, body: wordsFor(game)!.headline });
+    }
+  });
+
+  it("the first and second miss: the lamps, and what comes of it; over before the phase is", () => {
+    const misses = on("turn_result").filter((s) => s.view.board!.turnResult?.outcome !== "hit" && s.view.board!.misses < RULES.missesPerBoard);
+    expect(misses.length).toBeGreaterThan(20);
+    for (const { callout, view } of misses) {
+      expect(callout).toMatchObject({ form: "pop", tone: "miss", misses: view.board!.misses });
+      expect(callout!.body).toMatch(/^(That’s a miss\. )?\d (more )?miss(es)? and (your|the other) team can steal/);
+      expect(callout!.popMs).toBeLessThanOrEqual(RULES.ms.turnResult - PLAY_MARGIN_MS);
+    }
+  });
+
+  it("the Tip-Off's winner is told only once both answers are out", () => {
+    const told = on("tip_off_reveal").filter((s) => s.view.board!.tipOffResult?.winner);
+    expect(told.length).toBeGreaterThan(20);
+    for (const { callout, view } of told) expect(callout).toMatchObject({ form: "pop", atMs: TIP_OFF_SAID_MS, tone: view.board!.tipOffResult!.winner });
+  });
+
+  it("a round worth more says so as it starts; Closing Time explains itself over the whole screen, once", () => {
+    for (const { callout, view } of on("board_intro")) {
+      expect(callout?.title ?? null).toBe(view.board!.multiplier === 1 ? null : view.board!.multiplier === 2 ? "Double points!" : "Triple points!");
+    }
+    const intros = seen.filter((s) => s.view.phase === "closing_intro");
+    expect(intros.some((s) => s.view.closing!.number > 1)).toBe(true);
+    for (const { callout, view } of intros) {
+      if (view.closing!.number === 1) expect(callout).toMatchObject({ form: "banner", full: true, body: "3 last questions. Everyone answers. Double points." });
+      else expect(callout).toBeNull();
+    }
   });
 });
 
@@ -70,9 +115,11 @@ describe("what a banner says", () => {
   it("is what the screen and a screen reader say, once", () => {
     for (const { game, callout } of seen) {
       if (!callout) continue;
+      expect(callout.title).not.toBe("");
+      // A pop or the first Closing Time has its own few words; the line under it goes on in full.
+      if (callout.form === "pop" || callout.full) continue;
       const words = wordsFor(game)!;
       expect([callout.title, callout.body]).toEqual([words.headline, words.sub]);
-      expect(callout.title).not.toBe("");
       const read = announcement(game);
       expect(read.split(callout.title)).toHaveLength(2);
       expect(read).not.toMatch(/[!?…]\./);

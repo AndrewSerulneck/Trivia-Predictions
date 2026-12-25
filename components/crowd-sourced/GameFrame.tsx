@@ -3,8 +3,9 @@
 import { useRef, type ReactNode } from "react";
 import { Callout } from "@/components/crowd-sourced/Callout";
 import { ClockRing } from "@/components/crowd-sourced/ClockRing";
+import { Countdown } from "@/components/crowd-sourced/Countdown";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
-import { Duo } from "@/components/crowd-sourced/Duo";
+import { Duo, Openers } from "@/components/crowd-sourced/Duo";
 import { FoundAnswers } from "@/components/crowd-sourced/FoundAnswers";
 import { Headline, TypingHeadline } from "@/components/crowd-sourced/Headline";
 import { MissCount } from "@/components/crowd-sourced/MissCount";
@@ -19,7 +20,7 @@ import { useSqueeze } from "@/components/crowd-sourced/useSqueeze";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { calloutFor, type Callout as Said } from "@/lib/crowdSourced/callouts";
 import { isOpenPhase } from "@/lib/crowdSourced/seat";
-import { clockSeconds, duoCards, leaning, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
+import { clockSeconds, duoCards, leaning, openerCards, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -115,6 +116,10 @@ export const GameFrame = ({
   // All the answers come out: they take the crowd's room too.
   const reveal = view.phase === "board_reveal" || view.phase === "closing_reveal";
   const cards = words ? duoCards(game) : [];
+  const openers = words ? openerCards(game) : [];
+  // With no room for their cards (the keyboard up, or a short screen), the line names the two instead.
+  const names = compact && openers.length && openers.every((o) => o.who !== "You") ? openers.map((o) => o.who).join(" vs. ") : null;
+  const said = words && names ? { ...words, headline: names } : words;
   const callout = words ? calloutFor(game) : null;
   const panel = callout?.form === "panel" ? callout : null;
   const frame = useRef<HTMLDivElement>(null);
@@ -176,22 +181,31 @@ export const GameFrame = ({
             data-area
             className={`relative flex flex-[1_0_auto] flex-col ${compact ? "gap-1.5" : "gap-3 group-data-[give~=small]/frame:gap-2"} group-data-[give~=list]/frame:min-h-0 group-data-[give~=list]/frame:shrink`}
           >
-            {typing ? <TypingRow game={game} words={words} offsetMs={offsetMs} panel={panel} /> : null}
+            {typing ? <TypingRow game={game} words={said ?? words} offsetMs={offsetMs} panel={panel} /> : null}
             {compact || reveal ? null : <PlayStrip game={game} words={words} offsetMs={offsetMs} stage={stage} />}
             {cards.length ? <Duo cards={cards} /> : null}
+            {openers.length && !compact ? <Openers cards={openers} /> : null}
             {cards.length && !reveal ? null : <FoundAnswers groups={stageGroups(view)} as={typing ? "typing" : view.phase === "board_reveal" ? "all" : "play"} over={reveal} />}
             {typing ? null : (
               <div
                 data-panel={panel ? true : undefined}
                 data-fx={panel ? "panel" : undefined}
                 className={`flex min-h-[72px] flex-[1_0_auto] flex-col items-center justify-center group-data-[give~=status]/frame:min-h-0 ${
-                  panel ? `rounded-[20px] px-[18px] py-3.5 group-data-[give~=small]/frame:py-2 ${THEME.callout[panel.tone]}` : ""
+                  panel
+                    ? `rounded-[20px] px-[18px] py-3.5 group-data-[give~=small]/frame:py-2 ${THEME.callout[panel.tone]}`
+                    : words.tint
+                      ? `rounded-[20px] px-3.5 py-2 group-data-[give~=small]/frame:py-1 ${THEME.tint[words.tint]}`
+                      : ""
                 } ${callout?.form === "banner" ? "opacity-0" : ""}`}
               >
-                <Headline words={words} filled={Boolean(panel)} />
+                <Headline
+                  words={said ?? words}
+                  filled={Boolean(panel)}
+                  clock={words.foot && view.deadlineAt !== null ? <Countdown deadlineAt={view.deadlineAt} offsetMs={offsetMs} /> : null}
+                />
               </div>
             )}
-            {callout && !panel ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
+            {callout && !panel && !callout.full ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
           </div>
         ) : compact ? null : (
           <CrowdStage className="min-h-[96px] flex-1 group-data-[give~=stage]/frame:min-h-[56px]" stage={stage} />
@@ -216,6 +230,7 @@ export const GameFrame = ({
           </span>
         </div>
       ) : null}
+      {callout?.full ? <Callout key={callout.key} callout={callout} under="rows" /> : null}
       {rules.sheet}
     </div>
   );

@@ -107,7 +107,8 @@ export const createRunner = (): Runner => {
     const leaves = 1 - Math.min(POP.share, POP.outMs / cue.over);
     const self = el.getBoundingClientRect();
     const to = root.querySelector(`[data-fx="${cue.to}"]`)?.getBoundingClientRect();
-    if (reduced || !to || !self.width || !self.height) {
+    // Where it is going may be out of sight (the answers, with the keyboard up).
+    if (reduced || !to?.width || !self.width || !self.height) {
       animate(el, [{ opacity: 0 }, { opacity: 1, offset: landed }, { opacity: 1, offset: leaves }, { opacity: 0 }], cue.at, cue.over, "linear");
       return;
     }

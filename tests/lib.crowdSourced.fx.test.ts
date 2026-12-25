@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { POP_TYPING_MS } from "@/lib/crowdSourced/callouts";
 import { createCrowd, NO_BEATS, type Beats, type Figure } from "@/components/crowd-sourced/fx/crowd";
 import { framesFor } from "@/components/crowd-sourced/fx/dom";
 import { CONFETTI_MS } from "@/components/crowd-sourced/fx/draw";
@@ -326,7 +327,9 @@ describe("what plays", () => {
     }
     for (const { play, game } of open) {
       expect(play.beats).toEqual(NO_BEATS);
-      expect(play.dom).toEqual([]);
+      // "Your turn!" alone: a short pop over the middle, gone before long, and nothing under it shakes.
+      expect(play.dom.map((c) => c.target).filter((t) => !t.startsWith("callout"))).toEqual([]);
+      for (const cue of play.dom) expect(cue.at + cue.over).toBeLessThanOrEqual(POP_TYPING_MS);
       expect(game.me?.canSubmit).toBe(true);
       expect(play.haptic).toBe("commit");
     }

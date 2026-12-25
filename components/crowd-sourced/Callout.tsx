@@ -44,12 +44,12 @@ const fit = (sheet: HTMLElement): void => {
 /**
  * A big moment, over everything between the question and the answer box (docs/crowd-sourced-phone-clarity-plan.md P13). It
  * goes inside `[data-area]`, which is exactly that room, and is cut to it, so however large it lands it is never over the
- * question, the scores or the box, and it takes no taps. It moves by `data-fx` cues (fx/plays.ts). At rest a `banner` is
+ * question, the scores or the box, and it takes no taps. A `full` one goes outside it and covers the whole screen. It moves by `data-fx` cues (fx/plays.ts). At rest a `banner` is
  * there and a `pop` is not, so stopping either at any point leaves the right screen. Read out by `announcement`.
  */
 export const Callout = ({ callout, under }: { callout: Said; /** What is below it. `edge`: nothing, so it runs to the bottom of the screen; `short`: the same on a short one. */ under: keyof typeof BOTTOM }) => {
   const sheet = useRef<HTMLDivElement>(null);
-  const { title, body, tone, form, misses } = callout;
+  const { title, body, tone, form, misses, full } = callout;
   useLayoutEffect(() => {
     const el = sheet.current;
     if (!el) return;
@@ -64,7 +64,7 @@ export const Callout = ({ callout, under }: { callout: Said; /** What is below i
     <div
       aria-hidden="true"
       data-callout={form}
-      className={`pointer-events-none absolute inset-x-[calc(50%-min(50vw,240px))] -top-1.5 z-[5] overflow-hidden ${BOTTOM[under]}`}
+      className={`pointer-events-none absolute overflow-hidden ${full ? "inset-0 z-[11]" : `inset-x-[calc(50%-min(50vw,240px))] -top-1.5 z-[5] ${BOTTOM[under]}`}`}
     >
       <div
         ref={sheet}

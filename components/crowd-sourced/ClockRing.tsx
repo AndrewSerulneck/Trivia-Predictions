@@ -40,7 +40,7 @@ export const ClockRing = ({
   const low = left < LOW_SECONDS;
   const share = Math.min(1, left / Math.max(1, totalSeconds));
   return (
-    <div className={`relative shrink-0 rounded-full ${THEME.pageBg} ${SIZES[size].ring}`}>
+    <div data-low={low || undefined} className={`relative shrink-0 rounded-full ${low ? "motion-safe:animate-pulse" : ""} ${THEME.pageBg} ${SIZES[size].ring}`}>
       <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full -rotate-90">
         <circle cx="50" cy="50" r={R} fill="none" strokeWidth="8" className="stroke-slate-50/15" />
         <circle

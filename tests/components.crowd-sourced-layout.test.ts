@@ -95,10 +95,4 @@ describe("the rows", () => {
     expect(container.querySelector("[data-found]")).toBeNull();
   });
 
-  it("the first Steal's hint is for the team stealing, never the one waiting", () => {
-    expect(show("steal-answering").container.querySelector("[data-hint=swing]")).toBeTruthy();
-    cleanup();
-    localStorage.clear();
-    expect(show("steal-waiting").container.querySelector("[data-hint]")).toBeNull();
-  });
 });

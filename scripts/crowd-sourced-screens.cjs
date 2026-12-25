@@ -42,11 +42,14 @@ const STATES = [
   "third-miss-ours", "third-miss-teammate", "third-miss-theirs", "third-miss-late", "third-miss-empty",
   "steal-answering", "steal-teammate", "steal-waiting", "steal-waiting-empty", "steal-checking", "steal-checking-ours",
   "steal-won-ours", "steal-won-theirs", "steal-lost-ours", "steal-lost-theirs", "closing-answering", "closing-locked",
-  "tipoff-result", "right-answer", "miss", "round-reveal", "closing-intro", "closing-reveal", "halftime", "finish",
+  "tipoff-result", "right-answer", "miss", "miss-late", "turn-away", "round-reveal", "closing-intro", "closing-reveal", "halftime", "finish",
 ].flatMap((name) => [name, `${name}-long`]).concat(
   "turn-teammate-long&offline", "round-reveal-long&offline", "third-miss-teammate-long&offline", "steal-waiting-long&offline",
   // A banner frozen as it lands: at its largest, and as it bounces.
   "third-miss-teammate-long&play=40", "third-miss-teammate-long&play=210", "steal-lost-ours-long&play=40", "steal-lost-ours-long&play=260",
+  // A pop held just after it lands: over a box, over an answer, over the Tip-Off's cards, and the whole screen.
+  "turn-answering-long&play=600", "right-answer-long&play=600", "miss-long&play=600", "miss-late-long&play=600",
+  "tipoff-result-long&play=2300", "round-intro-long&play=600", "closing-intro-long&play=210",
 );
 /** The screens with a box to type in. */
 const TYPING = /answering|turn-retry|(turn|steal)-teammate/;
@@ -65,7 +68,7 @@ const look = () => {
   if (over > 1) wrong.push(`${over}px too tall`);
   if (frame.scrollTop > 0) wrong.push(`scrolled ${Math.round(frame.scrollTop)}px`);
   const parts = {
-    question: "[data-fx=question] h1", clock: "[role=timer]", status: "[data-fx=headline]", misses: "[aria-label^=Misses]", pot: "[data-fx=pot]", box: "form input", button: "form button",
+    question: "[data-fx=question] h1", clock: "[role=timer]:not([data-fx=headline] [role=timer])", status: "[data-fx=headline]", misses: "[aria-label^=Misses]", pot: "[data-fx=pot]", box: "form input", button: "form button",
   };
   const boxes = [];
   for (const [name, selector] of Object.entries(parts)) {
@@ -80,13 +83,19 @@ const look = () => {
   }));
   // A banner covers what is between the question and the box, and nothing else, and all its words are on it.
   const banner = document.querySelector("[data-callout]");
-  if (/third-miss|steal-(won|lost)/.test(location.search) !== Boolean(banner)) wrong.push(banner ? "a banner" : "no banner");
+  const state = new URLSearchParams(location.search).get("state");
+  const stays = /third-miss|steal-(won|lost)|closing-intro/.test(state);
+  if (stays !== (banner?.dataset.callout === "banner")) wrong.push(banner ? "a banner" : "no banner");
+  const pops = /^(turn-answering(-ideas)?|right-answer|miss(-late)?|tipoff-result)(-long)?$|^round-intro-long$/.test(state);
+  if (pops !== (banner?.dataset.callout === "pop")) wrong.push(banner ? "a pop" : "no pop");
+  // The first Closing Time covers everything; nobody is answering.
+  const full = state.startsWith("closing-intro");
   if (/steal-(waiting|checking(?!-ours))/.test(location.search) !== Boolean(document.querySelector("[data-panel]"))) wrong.push("the waiting panel");
   if (banner) {
     const b = banner.getBoundingClientRect();
     if (getComputedStyle(banner).overflowY !== "hidden") wrong.push("the banner isn't cut to its room");
     const others = { question: parts.question, scores: "[data-fx^=score-]", box: parts.box, button: parts.button, message: "[role=status]:not(:empty)" };
-    for (const [name, selector] of Object.entries(others)) {
+    for (const [name, selector] of Object.entries(full ? {} : others)) {
       for (const el of document.querySelectorAll(selector)) {
         const r = el.getBoundingClientRect();
         if (Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1 && r.width > 1) wrong.push(`banner over ${name}`);

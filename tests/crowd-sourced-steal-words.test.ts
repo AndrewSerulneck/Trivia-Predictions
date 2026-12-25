@@ -53,7 +53,7 @@ describe("the Steal's words", () => {
 
   it("says the approved lines", () => {
     expect(phone("turn", "r2")).toBe("Your turn · 2 more misses and the other team can steal your 46 points");
-    expect(phone("turn", "w1")).toBe("Jess is up · 2 more misses and your team can steal 46 points.");
+    expect(phone("turn", "w1")).toBe("Jess is answering for the other team · 2 more misses and your team can steal 46 points.");
     expect(phone("miss", "r1")).toBe("Miss · “Parallel parking” · 2 more misses and the other team can steal 46 points");
     expect(phone("miss", "w1")).toBe("Miss · “Parallel parking” · 2 more misses and your team can steal 46 points");
     expect(phone("stolenReveal", "w1")).toBe("Your team stole 70 points · “Dancing”");
