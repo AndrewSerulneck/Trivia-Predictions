@@ -54,8 +54,10 @@ export async function GET(request: Request) {
     }
     return new NextResponse(body, { headers: { "Content-Type": "application/json", ...cacheHeaders } });
   } catch (error) {
+    // The TV shows this text to the bar, so the real error stays in the log.
+    console.error("[VenueScreen] state failed", error);
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Failed to load venue screen state." },
+      { ok: false, error: "Unable to refresh venue screen. Keeping the last venue screen live." },
       { status: 500 }
     );
   }

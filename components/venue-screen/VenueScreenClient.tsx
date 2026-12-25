@@ -601,6 +601,13 @@ export function VenueScreenClient({
       ((memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
         (nightKeep?.shouldKeep(venueId, Date.now()) ?? false));
 
+    /** Whether the channel of what the last answer put on screen is up: another game's connection never counts for it. */
+    const realtimeConnected = () => {
+      const options = { poll, debug: debugMode !== null };
+      const channel = venueScreenCrowdSourcedChannel(memory.state, options) ?? venueScreenSnatchphraseChannel(memory.state, options);
+      return channel !== null && (channel === crowdSourcedConnected.current || channel === snatchphraseConnected.current);
+    };
+
     const schedule = (delayMs: number) => {
       timeoutId = window.setTimeout(() => void load(), delayMs);
     };
@@ -674,10 +681,7 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(memory.state, {
-                  // Only the channel of what is on screen is open.
-                  realtimeConnected: snatchphraseConnected.current || crowdSourcedConnected.current,
-                });
+              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected() });
           schedule(nextDelayMs);
         }
       }

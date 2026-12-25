@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { advanceClock, api, closeWorld, openWorld, seatPlayers, startGame, uid } from "./helpers/crowdSourcedServer";
+import { advanceClock, api, closeWorld, openWorld, seatPlayers, startGame, uid, world } from "./helpers/crowdSourcedServer";
 
 // The state route, the engine and the real SQL together: `&game=` on the Crowd Sourced channel (docs/tv-channels-plan.md
 // Phase 5). Everything that isn't Crowd Sourced is off.
@@ -68,4 +68,15 @@ it("shows the picked game on the Crowd Sourced channel only; anything that isn't
   expect(auto.shown).toBe(first.id);
   expect(auto.state).not.toHaveProperty("groupGames");
   expect(await ask("crowd-sourced", second.id, "v2")).toMatchObject({ shown: "idle" });
+});
+
+it("a failed read answers in plain words, never with the name of what failed, which the TV would show", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  world.rpcOverride = (name) => (name === "crowd_sourced_tv_pick" ? { data: null, error: { message: "boom" } } : null);
+  const read = await ask("crowd-sourced");
+  expect(read.status).toBe(500);
+  expect(JSON.parse(read.text)).toEqual({ ok: false, error: "Unable to refresh venue screen. Keeping the last venue screen live." });
+  // The real error is in the log.
+  expect(logged.mock.calls.at(-1)?.[1]).toMatchObject({ message: "crowd_sourced_tv_pick" });
+  logged.mockRestore();
 });

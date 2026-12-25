@@ -1,12 +1,14 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–8 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
-calls it. The review (Phase 8) found no leak and nothing urgent, and added two fix phases, **8.1 and 8.2, awaiting Andrew's
-OK**. **Next: 8.1, then 8.2, then Phase 9** (ship). All work is on branch `feat/tv-channels`, not pushed. Handoffs:
+**Status (2026-12-25):** Phases 1–8 and 8.1 done. Nothing on a screen is live; Phase 5's migration is on production and
+nothing live calls it. 8.1's browser check found that a switch can leave the TV without its live connection (F9): new phase
+**8.1.1**. **8.1.1 and 8.2 await Andrew's OK. Next: 8.1.1, then 8.2, then Phase 9** (ship). All work is on branch
+`feat/tv-channels`, not pushed. Handoffs:
 [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
 [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md), [Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md),
 [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md),
-[Phase 8](tv-channels-plan_PHASE_8_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
+[Phase 8](tv-channels-plan_PHASE_8_HANDOFF.md), [Phase 8.1](tv-channels-plan_PHASE_8.1_HANDOFF.md).
+[Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -91,9 +93,10 @@ back to Auto) still hold.
 | 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Done 2026-12-25 |
 | 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Done 2026-12-25 |
 | 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Done 2026-12-25 |
-| 8.1 | Poll pace after a switch, the error text on the TV, one stale rule (F1, F6, F7) | Agent | Opus 5.6 / high | The poll loop every display shares; a slip freezes a screen or multiplies requests | **Awaiting Andrew's OK** |
-| 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick (F2, F3, F4, F8) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | **Awaiting Andrew's OK**; after 8.1 (same file) |
-| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8.1 and 8.2 |
+| 8.1 | Poll pace after a switch, the error text on the TV, one stale rule (F1, F6, F7) | Agent | Opus 5.6 / high | The poll loop every display shares; a slip freezes a screen or multiplies requests | Done 2026-12-25 |
+| 8.1.1 | The TV's live connection survives a switch (F9) | Agent | Opus 5.6 / high | A few lines, but in the connection hook players' phones share | **Awaiting Andrew's OK** |
+| 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick, no browser error text on the TV (F2, F3, F4, F8, F10) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | **Awaiting Andrew's OK**; after 8.1.1 |
+| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8.1.1 and 8.2 |
 | 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Cost compare, one week after 9 | Agent | Haiku 5.5 / low | Read counters, compare, report | 9 + 7 days |
 
@@ -341,6 +344,8 @@ here is live, so nothing is urgent.
 | F6 | A failed read puts code on the bar's TV | `app/api/venue-screen/state/route.ts:58`; the Crowd Sourced channel reaches it from `lib/venueScreen.ts:999` | Pre-existing route; newly reachable (Phase 3) | Low | One `crowd_sourced_tv_pick` call fails: the amber banner reads "crowd_sourced_tv_pick" until the next good poll | The route answers with plain text and logs the real error | 8.1 |
 | F7 | One standing rule still says a night in play takes "Auto and picked screens" | `docs/live-trivia-pregame-and-display-cleanup-plan.md:274` (§7) | Introduced (Phase 3 missed it) | Low | An agent follows it and makes a night take over Leaderboard again, breaking C2 | Match C13; say the order is Auto's | 8.1 |
 | F8 | `groupGameOnScreen` is a function declaration (CLAUDE.md: arrow functions) | `VenueScreenClient.tsx:415` | Nit | Nit | None at run time | Arrow function, while 8.2 is in that file | 8.2 |
+| F9 | After a switch the TV can lose its live connection and not get it back | `components/crowd-sourced/usePrivateChannel.ts:39` (`open`) | Pre-existing; Left / Right make it common. Found in 8.1's browser check | Medium | Two games on, Right pressed. Leaving A's channel leaves the client with none, so it starts closing its socket; B is asked for during that close, and the library ignores it without an error. The TV polls every 2 s (about 1,800 requests an hour instead of 360) until another switch or a reload. | Wait for the close to finish before opening | 8.1.1 |
+| F10 | A browser's own error text can reach the TV | `getRefreshErrorMessage` in `VenueScreenClient.tsx`; `requestVenueScreenState` in `lib/tvScreenPreload.ts` | Pre-existing. Found by reading in 8.1, not reproduced | Low | The host answers with an HTML error page, or the network drops: the banner shows the parser's or fetch's own message | Only the display's two plain sentences ever show | 8.2 |
 
 **Checked and sound:** `auto-golden.json` is unedited and passes (C3). `crowd_sourced_tv_pick` checks bar, "Show on TV" and
 game night on the pick, the rematch and the list; it carries no code, key, answer or user id beyond a shown lobby's code (its
@@ -351,7 +356,7 @@ for before a pick never undoes it. The night marker is sent, and forgotten, only
 
 ### Phase 8.1 — Poll pace after a switch, error text, stale rule (Opus 5.6 / high)
 
-**Awaiting Andrew's OK.** No migration, no env var, no new UI.
+**Done 2026-12-25** (handoff `tv-channels-plan_PHASE_8.1_HANDOFF.md`). No migration, no env var, no new UI.
 
 1. **F1.** In the poll loop's `finally`, `snatchphraseConnected.current || crowdSourcedConnected.current` is read right after
    `setState`, before the channel hooks' effects have run, so it still speaks for the game that just left.
@@ -372,9 +377,27 @@ for before a pick never undoes it. The night marker is sent, and forgotten, only
 3. **F7.** In `docs/live-trivia-pregame-and-display-cleanup-plan.md` §7, the order listed is Auto's; a night in play shows on
    Auto and on the Crowd Sourced channel (C13), and `keep=night` is Auto's. Point to this plan for set channels.
 
+### Phase 8.1.1 — The live connection survives a switch (Opus 5.6 / high)
+
+**Awaiting Andrew's OK.** No migration, no env var, no new UI. It lowers cost: without it, F1's "one more request per switch"
+is really a poll every 2 s from then on.
+
+1. **Cause** (`@supabase/realtime-js` 2.95.3). `removeChannel` calls `disconnect()` when no channel is left. The hook's cleanup
+   removes A while B's `open()` is still waiting on `setAuth()`, so for that moment there is none. `connect()` returns silently
+   while `isDisconnecting()`, and the channel's rejoin timer never opens a socket. Snatchphrase isn't affected, by reading:
+   `subscribeSnatchphraseChannel` makes the new channel in the same tick.
+2. **Fix**, in `open` of `components/crowd-sourced/usePrivateChannel.ts`, after `setAuth()` and before the `cancelled` check:
+   `while (client.realtime.isDisconnecting()) await` a 50 ms wait. The library ends that state within 100 ms by its own timer.
+   Tried in a scratch copy: B joined, polls at 0, 2 and 12 s after the press.
+3. **Must fail first:** a jsdom test that renders the real hook with `@/lib/supabase` mocked as a real `createClient(...)` given
+   a fake `realtime.transport` that answers joins. Switch the channel name: expect a join for B and `onStatus(true)`.
+4. **Phones share this hook** (`useCrowdSourcedGame.ts`, `night/useNight.ts`). By reading they rarely hit F9: a finished game
+   closes its channels well before a rematch opens new ones. Run every `crowd-sourced` test. The branch
+   `feat/crowd-sourced-phone-clarity` hadn't touched this file on 2026-12-25; check again.
+
 ### Phase 8.2 — Remote fixes (Sonnet 5.6 / medium)
 
-**Awaiting Andrew's OK.** After 8.1. All tests go in `tests/tv-which-game.test.ts`, and each must fail before its fix.
+**Awaiting Andrew's OK.** After 8.1.1. All tests go in `tests/tv-which-game.test.ts`, and each must fail before its fix.
 
 1. **F2.** `barMoment` also needs `tvView && isTvGroupGameView(tvView)`. **Test:** on the channel with two games, past
    `FX_ARM_SETTLE_MS`, hold the server's answers (`held = []`), pick Leaderboard at once: `tv-game-bar` isn't shown and
@@ -391,6 +414,8 @@ for before a pick never undoes it. The night marker is sent, and forgotten, only
    It costs one request, as picking the game on screen already does, and nothing fades. `flip` and `select` keep the early
    return. **Test:** flip to B, wait out the bar, pick B from the list: the bar shows.
 4. **F8.** `groupGameOnScreen` as an arrow function, above its first use.
+5. **F10.** `getRefreshErrorMessage` returns only its two plain sentences (timed out, or unable to refresh) and logs anything else
+   with `console.error`. **Test:** the state API answers 504 with HTML: the banner has the plain sentence.
 
 ### Phase 9 — Ship (Sonnet 5.6 / medium)
 

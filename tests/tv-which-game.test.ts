@@ -25,6 +25,24 @@ vi.mock("@/components/venue-screen/CrowdSourcedTvScreen", async () => {
       h("div", { "data-testid": "game-screen" }, state.crowdSourced.gameId),
   };
 });
+/** How long a game's live channel takes to connect, or null: it never does (the default, and what every other test here has). */
+const live = vi.hoisted(() => ({ connectAfterMs: (() => null) as (channel: string) => number | null }));
+vi.mock("@/components/crowd-sourced/usePrivateChannel", async () => {
+  const { useEffect } = await import("react");
+  return {
+    usePrivateChannel: (channel: string | null, _event: string, _onMessage: unknown, onStatus?: (up: boolean) => void) => {
+      useEffect(() => {
+        const wait = channel ? live.connectAfterMs(channel) : null;
+        const timer = wait === null ? undefined : setTimeout(() => onStatus?.(true), wait);
+        return () => {
+          clearTimeout(timer);
+          onStatus?.(false);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- as the real one: only another channel reconnects
+      }, [channel]);
+    },
+  };
+});
 // A change a poll brings swaps after the old screen's exit, which needs a real frame loop; not what this file is about.
 vi.mock("@/components/venue-screen/ScreenTransition", () => ({
   ScreenTransition: ({ children }: { children: ReactNode }) => children,
@@ -127,6 +145,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   urls = [];
   held = null;
+  live.connectAfterMs = () => null;
   games = [game(A, ["Casey"]), game(B, ["Sam"]), game(C, ["Lee"], "lobby")];
   honour = (id) => {
     const known = games.some((g) => g.id === id);
@@ -584,5 +603,52 @@ describe("the bar", () => {
     expect(tvGameBarContent(groupGames, B, onScreenGame)?.position).toBe("Game 2 of 2");
     expect(tvGameBarContent({ ...groupGames, games: [game(A, [])] }, A, null)).toBeNull();
     expect(tvGameBarContent(undefined, A, onScreenGame)).toBeNull();
+  });
+});
+
+describe("how often the TV asks, after a switch", () => {
+  const CONNECT_MS = 1_500;
+  /** On game A with its live connection up, just after a poll: the TV asks every 10 s. */
+  const settledOnA = async () => {
+    live.connectAfterMs = () => CONNECT_MS;
+    await mountOnChannel();
+    await advance(30_000);
+    urls = [];
+    while (urls.length === 0) await advance(100);
+    urls = [];
+    await advance(9_000);
+    expect(urls).toHaveLength(0);
+  };
+
+  it("every 2 s until the new game's own connection is up: the old game's never counts for it", async () => {
+    await settledOnA();
+    live.connectAfterMs = () => null;
+    await press("ArrowRight");
+    expect(urls).toHaveLength(1);
+    await advance(2_500);
+    expect(urls).toHaveLength(2);
+    await advance(4_000);
+    expect(urls).toHaveLength(4);
+  });
+
+  it("then every 10 s again: one request more per switch", async () => {
+    await settledOnA();
+    await press("ArrowRight");
+    await advance(2_500);
+    expect(urls).toHaveLength(2);
+    await advance(9_000);
+    expect(urls).toHaveLength(2);
+    await advance(1_000);
+    expect(urls).toHaveLength(3);
+  });
+
+  it("the same when a poll brings the group's rematch", async () => {
+    await settledOnA();
+    live.connectAfterMs = () => null;
+    games = [game(REMATCH, ["Casey"]), game(B, ["Sam"])];
+    while (urls.length === 0) await advance(100);
+    expect(onScreen()).toEqual([REMATCH]);
+    await advance(2_500);
+    expect(urls).toHaveLength(2);
   });
 });
