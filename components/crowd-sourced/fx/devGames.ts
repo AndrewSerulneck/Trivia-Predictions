@@ -109,3 +109,66 @@ export const devMoments = (): DevMoment[] => [
     name, before: game({ phase: "closing_reveal", closing: closing({ answers: answers([5, 4, 3, 2, 1], 0) }) }), after: game({ phase: "complete", closing: closing({ answers: answers([5, 4, 3, 2, 1], 0) }), result: { reason: "played", winners } }),
   })),
 ];
+
+/** As long as a question may be (120 characters). Made up, like every question here. */
+const LONG_QUESTION = "What is something people always say they’ll finally start doing in January but have given up on by the end of February?";
+/** An answer of 53 characters, the longest in play. */
+const LONG_LABEL = "Pretending they already know everybody in the whole ba";
+
+const longAnswers = (list: ViewAnswer[]): ViewAnswer[] =>
+  list.map((a) => (a.rank === 1 && a.shown ? { ...a, shown: { ...a.shown, label: LONG_LABEL } } : a));
+
+/** The same moment with the longest words it can hold. */
+const stretched = (view: PublicView): PublicView => ({
+  ...view,
+  teamNames: { regulars: "The Tuesday Crew", walk_ins: "Corner Booth Six" },
+  board: view.board && {
+    ...view.board, question: LONG_QUESTION, multiplier: 2, answers: longAnswers(view.board.answers),
+    turnResult: view.board.turnResult?.label ? { ...view.board.turnResult, label: LONG_LABEL } : view.board.turnResult,
+  },
+  closing: view.closing && { ...view.closing, question: LONG_QUESTION, answers: longAnswers(view.closing.answers) },
+});
+
+const IDEAS = [["r1", "Karaoke"], ["r3", LONG_LABEL]] as const;
+
+/** One seat's screen, held still, with this many ideas from its team. */
+const seen = (view: PublicView, seatId: string, ideas = 0): GameNow => {
+  const turnKey = "dev";
+  const heard = IDEAS.slice(0, ideas).map(([from, text], i) => ({ turnKey, suggestion: { id: `idea-${i}`, seatId: from, text } }));
+  return { ...devGame({}), view, me: seatNow({ ...view, turnKey }, seatId, heard as unknown as Parameters<typeof seatNow>[2], null) };
+};
+
+/** Every state the screen check opens (scripts/crowd-sourced-screens.cjs), at /crowd-sourced?moments&state=<name>. */
+export const devStates = (): Record<string, GameNow> => {
+  const HELD_MS = 47_000;
+  const seven = [...answers(ALL, 2), ...["Karaoke", "Texting"].map((label, i) => ({ rank: 6 + i, shown: { label, points: 4 - i, by: null, order: 5 + i } }))];
+  const views: Record<string, [Partial<PublicView>, string, number?]> = {
+    "tipoff-answering": [{ phase: "tip_off", board: board({ openers: { regulars: "r2", walk_ins: "w1" } }) }, "r2"],
+    "tipoff-watching": [{ phase: "tip_off", board: board({}) }, "r2"],
+    "turn-answering": [{ phase: "turn", board: held({ misses: 1 }) }, "r2"],
+    "turn-answering-ideas": [{ phase: "turn", board: held({ misses: 1 }) }, "r2", 2],
+    "turn-retry": [{ phase: "turn", board: held({ misses: 1, retry: "duplicate" }) }, "r2"],
+    "turn-teammate": [{ phase: "turn", board: held({ misses: 1 }) }, "r3", 1],
+    "turn-other-team": [{ phase: "turn", board: held({ misses: 1 }) }, "w1"],
+    "third-miss-ours": [{ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }, "r2"],
+    "third-miss-theirs": [{ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }, "w1"],
+    "steal-answering": [{ phase: "swing", board: swinging({}) }, "w2"],
+    "steal-teammate": [{ phase: "swing", board: swinging({}) }, "w1"],
+    "steal-waiting": [{ phase: "swing", board: swinging({}) }, "r2"],
+    "closing-answering": [{ phase: "closing", closing: closing({}) }, "r2"],
+    "closing-locked": [{ phase: "closing", closing: closing({ answered: ["r2", "w1"] }) }, "r2"],
+    "tipoff-result": [{ phase: "tip_off_reveal", board: board({ answers: answers([3, 1]), pot: 46, tipOffResult: { judged: [judged("r1", 3), judged("w1", 1)], winner: "walk_ins" } }) }, "r2"],
+    "right-answer": [{ phase: "turn_result", board: held({ answers: answers([3, 1, 2]), pot: 70, turnResult: result("r2", 1) }) }, "r2"],
+    miss: [{ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }, "r2"],
+    "round-reveal": [{ phase: "board_reveal", board: swinging({ answers: seven, swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }, "r2"],
+    halftime: [{ phase: "halftime", board: held({ number: 3, answers: answers(ALL, 2) }) }, "r2"],
+    finish: [{ phase: "complete", closing: closing({ answers: answers([5, 4, 3, 2, 1], 0) }), result: { reason: "played", winners: ["regulars"] } }, "r2"],
+  };
+  return Object.fromEntries(
+    Object.entries(views).flatMap(([name, [over, seatId, ideas]]) => {
+      const { view } = devGame(over);
+      const timed = { ...view, deadlineAt: view.deadlineAt === null ? null : HELD_MS };
+      return [[name, seen(timed, seatId, ideas)], [`${name}-long`, seen(stretched(timed), seatId, ideas)]];
+    }),
+  );
+};

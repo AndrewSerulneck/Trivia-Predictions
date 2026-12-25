@@ -14,7 +14,7 @@ const Side = ({ team, label, score, up, mine, later }: { team: TeamId; label: st
     >
       <span className={`flex max-w-full items-center gap-1.5 text-footnote font-extrabold ${THEME.teams[team].text} ${right ? "flex-row-reverse" : ""}`}>
         <TeamMark team={team} className="h-2.5 w-2.5 shrink-0" />
-        <span className="min-w-0 truncate">{label}</span>
+        <span data-name className="min-w-0 truncate">{label}</span>
       </span>
       <span className={`flex items-baseline gap-1.5 text-[24px] font-black leading-[26px] tabular-nums ${right ? "flex-row-reverse" : ""}`}>
         <span data-fx={`score-${team}`} className="inline-block">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
-import { devMoments } from "@/components/crowd-sourced/fx/devGames";
+import { devMoments, devStates } from "@/components/crowd-sourced/fx/devGames";
 import type { GameNow } from "@/lib/crowdSourced/words";
 
 const BEFORE_MS = 500;
@@ -17,9 +17,27 @@ const startNow = (game: GameNow): GameNow => ({
   view: { ...game.view, deadlineAt: game.view.deadlineAt === null ? null : Date.now() + game.view.deadlineAt },
 });
 
+const nothing = async () => null;
+
+/** One screen held still, named by `&state=`, for scripts/crowd-sourced-screens.cjs. */
+const DevState = ({ name }: { name: string }) => {
+  const [game] = useState(() => {
+    const held = devStates()[name];
+    return held ? startNow(held) : null;
+  });
+  if (!game) return <p>{Object.keys(devStates()).join(" ")}</p>;
+  return (
+    <CrowdSourcedGame
+      game={game} offsetMs={0} offline={false} message={null} moments={NONE}
+      onBack={() => {}} onSubmit={nothing} onSuggest={nothing} onRematch={nothing} onLobby={() => {}} onReport={() => {}}
+    />
+  );
+};
+
 /** Dev only, at /crowd-sourced?moments: plays any moment on the real screens, with no game and no server. */
 export const DevMoments = () => {
   const [playing, setPlaying] = useState<{ id: number; game: GameNow; moments: readonly string[] } | null>(null);
+  const [state] = useState(() => new URLSearchParams(window.location.search).get("state"));
   const trigger = (index: number) => {
     const { before, after } = devMoments()[index];
     const id = nextId();
@@ -28,6 +46,7 @@ export const DevMoments = () => {
     setPlaying({ id, game: startNow(before), moments: NONE });
     setTimeout(go, BEFORE_MS);
   };
+  if (state !== null) return <DevState name={state} />;
   return (
     <div className="bg-slate-950 text-slate-50">
       {playing ? (

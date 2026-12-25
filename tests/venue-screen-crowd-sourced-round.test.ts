@@ -106,6 +106,8 @@ describe("the round's picture", () => {
     const labels = BOARDS[0].answers.map((a) => a.label);
     const text = JSON.stringify([tvShot(g.view), tvPlay(g.view)]);
     expect(labels.filter((l) => text.includes(l))).toEqual([BOARDS[0].answers[1].label]);
+    // Nor how many there are, in words (docs/crowd-sourced-phone-clarity-plan.md P1).
+    expect(text).not.toMatch(/\d+ answers?\b/i);
   });
 
   it("shows the pot at stake, the rails and whoever is up", () => {

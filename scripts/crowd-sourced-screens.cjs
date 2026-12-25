@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+/**
+ * Does every Crowd Sourced phone screen fit? (docs/crowd-sourced-phone-clarity-plan.md, "The yardstick")
+ *
+ *   npm run crowd-sourced:screens                 every state, keyboard down and up
+ *   npm run crowd-sourced:screens -- --keyboard   only with the keyboard up
+ *   ... -- --shots <dir>                          keep a picture of every check
+ *   ... -- --only turn-answering,miss             only these states
+ *
+ *   ... -- --url http://localhost:<port>          a dev server you started (never Andrew's on :3000)
+ *
+ * Run it from a checkout with NO .env.local (a worktree has none): it starts its own `next dev` on a free port and stops it.
+ * Every /api call is answered here and every other site is blocked, so nothing is read or written.
+ * The keyboard is stood in for by a shorter window. Real keyboard heights are measured in the plan.
+ */
+const { spawn } = require("node:child_process");
+const { existsSync, mkdirSync } = require("node:fs");
+const { createServer } = require("node:net");
+const { join } = require("node:path");
+const { chromium } = require("playwright");
+
+const PAGES = 4;
+const SETTLE_MS = 120;
+
+/** Visible CSS px: [name, width, height]. The app's were measured in the iOS 27 simulator; the browsers' are estimates. */
+const DOWN = [
+  ["iPhone SE, browser", 375, 553], ["small Android, browser", 360, 640], ["iPhone, browser", 390, 664],
+  ["iPhone SE, app", 375, 647], ["iPhone 16, app", 393, 793], ["large Android, browser", 412, 780], ["iPhone Pro Max, app", 440, 894],
+];
+const UP = [
+  ["iPhone SE, browser", 375, 290], ["small Android, browser", 360, 330], ["iPhone, browser", 390, 330],
+  ["iPhone SE, app", 375, 346], ["iPhone 16, app", 393, 424],
+  // The same phone with a keyboard a little shorter than iOS 27's: the size that used to get the full screen.
+  ["iPhone 16, app", 393, 457],
+  ["large Android, browser", 412, 480], ["iPhone Pro Max, app", 440, 506],
+];
+const STATES = [
+  "tipoff-answering", "tipoff-watching", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "turn-other-team",
+  "third-miss-ours", "third-miss-theirs", "steal-answering", "steal-teammate", "steal-waiting", "closing-answering", "closing-locked",
+  "tipoff-result", "right-answer", "miss", "round-reveal", "halftime", "finish",
+].flatMap((name) => [name, `${name}-long`]);
+/** The screens with a box to type in. */
+const TYPING = /answering|turn-retry|teammate/;
+
+const flag = (name) => process.argv.includes(`--${name}`);
+const value = (name) => (flag(name) ? process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "" : "");
+let BASE = value("url") ? new URL(value("url")).origin : "";
+
+/** Runs in the page. Everything wrong with what is on screen, in words. */
+const look = () => {
+  const wrong = [];
+  const height = window.innerHeight;
+  const width = window.innerWidth;
+  const frame = document.querySelector("[data-moment]").parentElement;
+  const over = frame.scrollHeight - frame.clientHeight;
+  if (over > 1) wrong.push(`${over}px too tall`);
+  if (frame.scrollTop > 0) wrong.push(`scrolled ${Math.round(frame.scrollTop)}px`);
+  const parts = {
+    question: "[data-fx=question] h1", clock: "[role=timer]", status: "[data-fx=headline]", box: "form input", button: "form button",
+  };
+  const boxes = [];
+  for (const [name, selector] of Object.entries(parts)) {
+    const el = document.querySelector(selector);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top < -1 || r.bottom > height + 1 || r.left < -1 || r.right > width + 1) wrong.push(`${name} not all on screen`);
+    boxes.push([name, r]);
+  }
+  boxes.forEach(([a, x], i) => boxes.slice(i + 1).forEach(([b, y]) => {
+    if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) wrong.push(`${a} over ${b}`);
+  }));
+  for (const el of frame.querySelectorAll("*")) {
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own || el.closest("svg, .sr-only")) continue;
+    if (parseFloat(getComputedStyle(el).fontSize) < 12) wrong.push(`under 12px: ${el.textContent.slice(0, 30)}`);
+    const clips = getComputedStyle(el).overflowX !== "visible" || getComputedStyle(el).overflowY !== "visible";
+    if (clips && !el.closest("[data-name]") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) wrong.push(`cut off: ${el.textContent.slice(0, 30)}`);
+  }
+  const count = frame.innerText.match(/\d+ answers?\b/i);
+  if (count) wrong.push(`shows a count: ${count[0]}`);
+  return wrong;
+};
+
+const startServer = async () => {
+  if (existsSync(join(process.cwd(), ".env.local"))) throw new Error("This checkout has a .env.local. Run it from a worktree or a copy without one.");
+  // Other sessions run servers on this Mac too.
+  const port = await new Promise((done) => {
+    const probe = createServer().listen(0, () => { const { port: free } = probe.address(); probe.close(() => done(free)); });
+  });
+  BASE = `http://localhost:${port}`;
+  // In a group of its own, so that stopping it stops what it started.
+  const server = spawn(join("node_modules", ".bin", "next"), ["dev", "--turbopack", "-p", String(port)], {
+    stdio: "ignore", detached: true, env: { ...process.env, NEXT_PUBLIC_CROWD_SOURCED_ENABLED: "true" },
+  });
+  const stop = () => { try { process.kill(-server.pid); } catch { /* already gone */ } };
+  process.on("exit", stop);
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
+  for (let i = 0; i < 60; i += 1) {
+    if (await fetch(BASE, { redirect: "manual" }).then(() => true, () => false)) return;
+    await new Promise((done) => setTimeout(done, 500));
+  }
+  throw new Error("The dev server didn't start.");
+};
+
+const main = async () => {
+  const shots = value("shots");
+  const only = value("only").split(",").filter(Boolean);
+  if (shots) mkdirSync(shots, { recursive: true });
+  if (/:3000$/.test(BASE)) throw new Error("Refusing :3000: that is Andrew's dev server on the production database.");
+  if (!value("url")) await startServer();
+  const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/-long$/, "")));
+  // One page load per state; its sizes follow each other in the same page.
+  const jobs = states.map((state) => ({
+    state,
+    sizes: [
+      ...(flag("keyboard") ? [] : DOWN.map((size) => ({ size, keyboard: false }))),
+      ...(TYPING.test(state) ? UP.map((size) => ({ size, keyboard: true })) : []),
+    ],
+  })).filter(({ sizes }) => sizes.length);
+  const total = jobs.reduce((sum, { sizes }) => sum + sizes.length, 0);
+  const bad = [];
+  const browser = await chromium.launch();
+  const work = async () => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 664 }, reducedMotion: "reduce" });
+    await context.addCookies(["tp_user_id", "tp_venue_id"].map((name) => ({ name, value: "screens", url: BASE })));
+    // Only these two kinds: answering every script file as well is slow.
+    await context.route((url) => url.protocol.startsWith("http") && url.origin !== BASE, (route) => route.abort());
+    await context.route(`${BASE}/api/**`, (route) => route.fulfill({ json: {} }));
+    const page = await context.newPage();
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const { state, sizes } = job;
+      await page.goto(`${BASE}/crowd-sourced?moments&state=${state}`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("[data-moment]", { timeout: 60_000 });
+      // next dev's own badge isn't part of the game.
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      for (const { size: [phone, width, height], keyboard } of sizes) {
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.setViewportSize({ width, height: DOWN.find(([name]) => name === phone)[2] });
+        await page.evaluate(() => { document.querySelector("[data-moment]").parentElement.scrollTop = 0; });
+        if (keyboard) {
+          await page.focus("form input");
+          await page.setViewportSize({ width, height });
+          await page.waitForTimeout(SETTLE_MS);
+          // What a browser does to a focused box.
+          await page.evaluate(() => document.activeElement.scrollIntoView({ block: "nearest" }));
+        }
+        await page.waitForTimeout(SETTLE_MS);
+        const wrong = await page.evaluate(look);
+        const where = `${phone}${keyboard ? ", keyboard up" : ""} (${width}×${height})`;
+        if (wrong.length) bad.push({ state, where, keyboard, wrong });
+        if (shots) await page.screenshot({ path: join(shots, `${state}__${width}x${height}${keyboard ? "-kb" : ""}.png`) });
+      }
+    }
+    await context.close();
+  };
+  await Promise.all(Array.from({ length: PAGES }, work));
+  await browser.close();
+  bad.sort((a, b) => states.indexOf(a.state) - states.indexOf(b.state));
+  for (const { state, where, wrong } of bad) console.log(`${state.padEnd(28)} ${where}: ${wrong.join("; ")}`);
+  const up = bad.filter((b) => b.keyboard).length;
+  console.log(`${total} checks: ${total - bad.length} fit, ${bad.length} don't (${up} with the keyboard up).`);
+  process.exit(bad.length ? 1 : 0);
+};
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});

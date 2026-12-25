@@ -13,7 +13,7 @@ import type { PhaseProps } from "@/components/crowd-sourced/phases/types";
 import { Notice } from "@/components/crowd-sourced/Screen";
 import { Hint } from "@/components/crowd-sourced/tutorial/Hint";
 import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
-import { useGameFrame } from "@/components/crowd-sourced/useGameFrame";
+import { useFrameMode } from "@/components/crowd-sourced/useGameFrame";
 import type { CrowdSourcedHint } from "@/lib/crowdSourced/howToPlay";
 import type { Award } from "@/lib/crowdSourced/points";
 import type { Phase } from "@/lib/crowdSourced/types";
@@ -67,7 +67,8 @@ export const CrowdSourcedGame = ({
   onLobby: () => void;
   onReport?: () => void;
 }) => {
-  const compact = useGameFrame();
+  const mode = useFrameMode();
+  const compact = mode !== "full";
   const { root, stage, takeover, skip } = useStageFx(game, moments, offsetMs);
   const { phase } = game.view;
   const words = wordsFor(game);
@@ -78,7 +79,7 @@ export const CrowdSourcedGame = ({
       <p aria-live="polite" className="sr-only">
         {announcement(game)}
       </p>
-      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} compact={compact} offline={offline} onBack={onBack} onReport={onReport}>
+      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} mode={mode} offline={offline} onBack={onBack} onReport={onReport}>
         {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
         {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}

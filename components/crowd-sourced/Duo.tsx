@@ -17,7 +17,7 @@ export const Duo = ({ cards }: { cards: DuoCard[] }) => (
         {card.won ? <span data-fx="card-won" aria-hidden="true" className={`pointer-events-none absolute -inset-[2px] rounded-2xl border-2 ${THEME.line[card.team]}`} /> : null}
         <p className={`flex items-center gap-1.5 text-[14px] font-extrabold ${THEME.teams[card.team].text}`}>
           <TeamMark team={card.team} className="h-2.5 w-2.5" />
-          <span className="truncate">{card.who}</span>
+          <span data-name className="truncate">{card.who}</span>
         </p>
         <p data-fx="card-answer" className="line-clamp-2 break-words text-[17px] font-black leading-[20px] min-[380px]:text-[20px] min-[380px]:leading-[24px]">{card.answer}</p>
         <p data-fx="card-result" className={`text-[15px] font-extrabold ${card.hit ? THEME.accent : THEME.sub}`}>{card.result}</p>

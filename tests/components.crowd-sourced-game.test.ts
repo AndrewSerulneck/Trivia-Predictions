@@ -8,6 +8,8 @@ import { AWARD_TRIES_MS } from "@/components/crowd-sourced/useAward";
 import { HEARTBEAT_MS } from "@/lib/crowdSourced/live";
 import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import type { Phase } from "@/lib/crowdSourced/types";
+import { announcement, wordsFor } from "@/lib/crowdSourced/words";
+import { devStates } from "@/components/crowd-sourced/fx/devGames";
 import { fakeSupabase, hub, openTable, type Phone, type Table, type TableOptions } from "./helpers/crowdSourcedPhones";
 
 // The game screens (docs/crowd-sourced-plan.md Phase 7): real phones (the whole GameRoom, its hook and its channels)
@@ -101,9 +103,9 @@ afterEach(() => {
 });
 
 describe("each phase, for each player", () => {
-  it("intro: the question, how many answers, and who opens", async () => {
+  it("intro: the question, and who opens", async () => {
     const s = await play();
-    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?", "4 answers"]) expect(text(s[id])).toContain(words);
+    for (const id of ["r1", "r2"]) for (const words of ["Round 1 of 5", "Question b1?"]) expect(text(s[id])).toContain(words);
     expect(text(s.r1)).toContain("You’re up first");
     expect(text(s.r2)).toContain("R1 vs. W1");
     expect(text(s.r1)).not.toMatch(/HIDDEN|people|asked/);
@@ -161,7 +163,6 @@ describe("each phase, for each player", () => {
       expect(box(s[id])).toBeNull();
     }
     for (const x of Object.values(s)) expect(text(x)).toContain("Pot 15");
-    expect(text(s.r1)).toContain("3 answers left");
     expect(within(s.r1.el).getByRole("timer").textContent).toMatch(/^(1:00|0:59|0:58)$/);
   });
 
@@ -272,7 +273,6 @@ describe("each phase, for each player", () => {
     await until("board_reveal");
     expect(text(s.r1)).toContain("The other team stole 55 points");
     expect(text(s.r1)).toContain("“HIDDEN b1 1”");
-    expect(text(s.r1)).toContain("All 4 answers");
     expect(s.r1.el.querySelector("[data-lean]")).toBeNull();
   });
 
@@ -898,17 +898,95 @@ describe("gone and back", () => {
   });
 });
 
+describe("the number of answers (docs/crowd-sourced-phone-clarity-plan.md P1)", () => {
+  it("is on no screen, whatever has been found", () => {
+    for (const [name, game] of Object.entries(devStates())) {
+      const said = [...Object.values(wordsFor(game) ?? {}), announcement(game)].join(" ");
+      expect(said, name).not.toMatch(/\d+ answers?\b/i);
+    }
+  });
+
+  it("is on no phone during a game", async () => {
+    const s = await play();
+    const quiet = () => { for (const x of Object.values(s)) expect(text(x)).not.toMatch(/\d+ answers?\b/i); };
+    quiet();
+    await toTurn(s);
+    quiet();
+    await answer(s[t.state.board?.turn?.seatId ?? ""], "HIDDEN b1 1");
+    await until("turn_result");
+    quiet();
+  });
+});
+
 describe("the keyboard", () => {
+  const full = window.innerHeight;
+  const resize = async (height: number, width = window.innerWidth) => {
+    await act(async () => {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+      window.dispatchEvent(new Event("resize"));
+    });
+  };
+  const wide = window.innerWidth;
+  afterEach(() => resize(full, wide));
+  const typing = (s: Screen): boolean => within(s.el).queryByRole("img") === null;
+  const frame = (s: Screen): string => s.el.querySelector("[data-moment]")?.parentElement?.className ?? "";
+
+  // 457: an iPhone 16 in the app. The old rule was "under 430", so these phones kept the full screen, and it didn't fit.
+  it.each([[793, 457], [894, 506], [780, 480], [553, 290]])("a %i px screen left with %i: only what's needed to answer, and it can't scroll", async (before, left) => {
+    await resize(before);
+    const s = await play({ show: ["r2"] });
+    await until("tip_off");
+    await until("tip_off_reveal");
+    await until("tip_off");
+    expect(typing(s.r2)).toBe(false);
+    expect(frame(s.r2)).toContain("overflow-y-auto");
+    box(s.r2)?.focus();
+    type(s.r2, "Da");
+    await resize(left);
+    expect(typing(s.r2)).toBe(true);
+    expect(frame(s.r2)).toContain("overflow-clip");
+    expect(frame(s.r2)).not.toContain("overflow-y-auto");
+    expect(text(s.r2)).toContain("Question b1?");
+    expect(within(s.r2.el).getByRole("timer")).toBeTruthy();
+    // Whose go it is stays, beside the clock.
+    expect(s.r2.el.querySelectorAll("[data-fx=headline]")).toHaveLength(1);
+    // Focus leaving isn't the keyboard closing: the height coming back is.
+    box(s.r2)?.blur();
+    await resize(left);
+    expect(typing(s.r2)).toBe(true);
+    await resize(before);
+    expect(typing(s.r2)).toBe(false);
+    expect(box(s.r2)?.value).toBe("Da");
+  });
+
+  it("no box focused, a keyboard that takes no room, or a turned phone: the full screen", async () => {
+    const s = await play({ show: ["r2"] });
+    await resize(793, 393);
+    await until("tip_off_reveal");
+    await until("tip_off");
+    await resize(600);
+    expect(typing(s.r2)).toBe(false);
+    await resize(793);
+    box(s.r2)?.focus();
+    await resize(740);
+    expect(typing(s.r2)).toBe(false);
+    // A tablet turned on its side is not a keyboard.
+    await resize(500, 900);
+    expect(typing(s.r2)).toBe(false);
+  });
+
+  it("no room even for that: it scrolls, so the box can be reached", async () => {
+    const s = await play({ show: ["r2"] });
+    await resize(200);
+    expect(typing(s.r2)).toBe(true);
+    expect(frame(s.r2)).toContain("overflow-y-auto");
+  });
+
   it("up: the question, clock, ideas and box stay, the stage goes; down: it comes back", async () => {
     const s = await play();
     await toTurn(s);
     await answer(s.r1, "Karaoke");
-    const resize = async (height: number) => {
-      await act(async () => {
-        Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
-        window.dispatchEvent(new Event("resize"));
-      });
-    };
     const before = window.innerHeight;
     type(s.r2, "Da");
     await resize(340);

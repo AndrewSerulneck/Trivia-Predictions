@@ -11,7 +11,7 @@ export const SecretPhase = ({ game, words, compact, onSubmit }: PhaseProps) => {
   const asked = Boolean(game.me?.canSubmit);
   return (
     <>
-      {asked && compact ? null : <Headline words={words} />}
+      {compact ? null : <Headline words={words} />}
       {asked ? <AnswerBox kind="answer" placeholder="Your secret answer" text={text} onText={setText} onSend={onSubmit} /> : null}
     </>
   );

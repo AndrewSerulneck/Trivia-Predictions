@@ -18,8 +18,7 @@ export type Tone = "plain" | "accent" | "miss" | "warm" | TeamId;
 export interface Words {
   eyebrow: string;
   question: string;
-  /** Under the stage, left and right. */
-  left: string;
+  /** Under the stage. How many answers are hidden is never said (docs/crowd-sourced-phone-clarity-plan.md P1). */
   stake: string;
   headline: string;
   sub: string;
@@ -75,12 +74,6 @@ const stealAhead = (board: BoardView, mine: boolean): string => {
 
 /** A phone never names a team (D143). */
 const sideOf = (game: GameNow, team: TeamId): string => (team === game.me?.team ? "Your team" : "The other team");
-
-const leftWords = (answers: BoardView["answers"]): string => {
-  const hidden = answers.filter((a) => !a.shown).length;
-  if (hidden === answers.length) return plural(hidden, "answer");
-  return hidden === 0 ? `All ${answers.length} answers` : `${plural(hidden, "answer")} left`;
-};
 
 const pair = (game: GameNow, board: BoardView): string => {
   const ids = TEAM_IDS.map((team) => board.openers[team]);
@@ -249,7 +242,7 @@ export const bestAnswerWords = (game: GameNow): { answer: string; who: string } 
 const boardWords = (game: GameNow, board: BoardView): Words => {
   const { phase } = game.view;
   const round = joined(`Round ${board.number} of ${board.of}`, timesWords(board.multiplier));
-  const base = { question: board.question, left: leftWords(board.answers), eyebrow: round };
+  const base = { question: board.question, eyebrow: round };
   const potWords = `Pot ${board.pot}${board.multiplier > 1 ? ` ×${board.multiplier}` : ""}`;
   switch (phase) {
     case "board_intro":
@@ -283,7 +276,6 @@ const closingWords = (game: GameNow, closing: ClosingView): Words => {
   const base = {
     eyebrow: joined("Closing Time", which, timesWords(RULES.closingMultiplier)),
     question: closing.question,
-    left: leftWords(closing.answers),
     stake: "",
   };
   switch (game.view.phase) {
