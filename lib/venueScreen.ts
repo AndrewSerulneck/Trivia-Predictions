@@ -52,19 +52,7 @@ export type VenueScreenVenue = {
   screenSound?: true;
 };
 
-/**
- * What a TV set to one screen needs to prompt for the others (docs/tv-remote-control-plan.md Phase 4 step 4): the next
- * Live Trivia game (reminders at 60 / 30 minutes, D4) and whether Category Blitz or Snatchphrase is in play (pop-ups, D5).
- * On every response, built from reads the engine already does.
- */
-export type VenueScreenUpcoming = {
-  /** The next scheduled game, while it is still ahead; null during a game or when none is scheduled. */
-  liveTrivia: { gameId: string; startsAt: string; title: string } | null;
-  categoryBlitzLive: boolean;
-  snatchphraseLive: boolean;
-};
-
-export type VenueScreenState = (
+export type VenueScreenState =
   | {
       ok: true;
       mode: "live-trivia";
@@ -209,14 +197,7 @@ export type VenueScreenState = (
       idle: null;
       waiting: { game: TvWaitingGame };
       updatedAt: number;
-    }
-) & {
-  /** Always set by selectVenueScreenState (every state API answer); optional only so demo and test fixtures can omit it. */
-  upcoming?: VenueScreenUpcoming;
-};
-
-/** A state before `upcoming` is attached (selectVenueScreenState adds it last). */
-type VenueScreenStateCore = VenueScreenState extends infer S ? (S extends unknown ? Omit<S, "upcoming"> : never) : never;
+    };
 
 export type VenueScreenPregame = {
   /** `${scheduleId}:${occurrenceDate}`, the same identity the live mode carries. */
@@ -615,8 +596,7 @@ const getSnatchphraseScreenInput = async (venueId: string): Promise<Snatchphrase
 // their game while it's in play and a waiting screen otherwise. A channel with nothing to show falls back to Auto (D11),
 // and so does a game whose switch is off.
 export function selectVenueScreenState(input: VenueScreenSelectionInput): VenueScreenState {
-  const core = selectScreen(input, false);
-  return { ...core, upcoming: upcomingOf(input) } as VenueScreenState;
+  return selectScreen(input, false);
 }
 
 /**
@@ -646,21 +626,6 @@ const nextLiveTriviaAhead = (liveTrivia: LiveShowdownState, nowMs: number) => {
   return Number.isFinite(startMs) && startMs > nowMs ? { schedule: liveTrivia.nextSchedule, startMs } : null;
 };
 
-const upcomingOf = (input: VenueScreenSelectionInput): VenueScreenUpcoming => {
-  const next = nextLiveTriviaAhead(input.liveTrivia, input.updatedAt);
-  return {
-    liveTrivia: next
-      ? {
-          gameId: `${next.schedule.id}:${next.schedule.occurrenceDate}`,
-          startsAt: new Date(next.startMs).toISOString(),
-          title: next.schedule.title,
-        }
-      : null,
-    categoryBlitzLive: Boolean(categoryBlitzInPlay(input).session),
-    snatchphraseLive: snatchphraseInPlay(input) !== null,
-  };
-};
-
 /** The carousel slide each picked screen holds. */
 const HELD_SLIDE: Partial<Record<TvView, TvCarouselSlideId>> = {
   "live-trivia": "next",
@@ -670,7 +635,7 @@ const HELD_SLIDE: Partial<Record<TvView, TvCarouselSlideId>> = {
   "crowd-sourced": "crowd-sourced",
 };
 
-const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolean): VenueScreenStateCore => {
+const selectScreen = (input: VenueScreenSelectionInput, assumeHeldSlides: boolean): VenueScreenState => {
   const view = input.view ?? DEFAULT_TV_VIEW;
   if (view === "auto") return selectAutoScreen(input);
   const { venue, liveTrivia, updatedAt } = input;
@@ -724,7 +689,7 @@ const liveTriviaScreen = (
   venue: VenueScreenVenue,
   liveTrivia: Extract<LiveShowdownState, { isGameActive: true }>,
   updatedAt: number,
-): VenueScreenStateCore => {
+): VenueScreenState => {
   const leaderboard = liveTrivia.leaderboard ? toLeaderboard(liveTrivia.leaderboard) : null;
   // The engine's "answering" and "rest_warning" sub-phases both describe an
   // in-flight question; we split them so the TV can play the answer-reveal
@@ -782,7 +747,7 @@ const crowdSourcedScreen = (
   venue: VenueScreenVenue,
   crowdSourced: CrowdSourcedTv,
   updatedAt: number,
-): VenueScreenStateCore => ({
+): VenueScreenState => ({
   ok: true,
   mode: "crowd-sourced",
   venue,
@@ -793,7 +758,7 @@ const crowdSourcedScreen = (
   updatedAt,
 });
 
-const pregameScreen = (venue: VenueScreenVenue, pregame: VenueScreenPregame, updatedAt: number): VenueScreenStateCore => ({
+const pregameScreen = (venue: VenueScreenVenue, pregame: VenueScreenPregame, updatedAt: number): VenueScreenState => ({
   ok: true,
   mode: "live-trivia-pregame",
   venue,
@@ -808,7 +773,7 @@ const categoryBlitzScreen = (
   venue: VenueScreenVenue,
   categoryBlitz: VenueScreenCategoryBlitzInput,
   updatedAt: number,
-): VenueScreenStateCore => {
+): VenueScreenState => {
   const round = categoryBlitz.round;
   const roundIsActive = round?.status === "active" && secondsUntil(round.endsAt, updatedAt) > 0;
   const phase = roundIsActive ? "round" : round?.status === "complete" ? "results" : "intermission";
@@ -840,7 +805,7 @@ const snatchphraseScreen = (
   venue: VenueScreenVenue,
   snatchphrase: SnatchphrasePublicState,
   updatedAt: number,
-): VenueScreenStateCore => ({
+): VenueScreenState => ({
   ok: true,
   mode: "snatchphrase",
   venue,
@@ -851,7 +816,7 @@ const snatchphraseScreen = (
   updatedAt,
 });
 
-const idleScreen = (input: VenueScreenSelectionInput, heldSlide?: TvCarouselSlideId): VenueScreenStateCore => {
+const idleScreen = (input: VenueScreenSelectionInput, heldSlide?: TvCarouselSlideId): VenueScreenState => {
   const { venue, liveTrivia, updatedAt } = input;
   // A TV set to another channel holds its slide through a game (docs/tv-channels-plan.md C2): nothing is next then.
   const next = liveTrivia.isGameActive ? null : liveTrivia.nextSchedule;
@@ -879,7 +844,7 @@ const idleScreen = (input: VenueScreenSelectionInput, heldSlide?: TvCarouselSlid
 };
 
 /** Auto: today's rotation, unchanged (pinned byte for byte by tests/fixtures/venue-screen/auto-golden.json). */
-const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenStateCore => {
+const selectAutoScreen = (input: VenueScreenSelectionInput): VenueScreenState => {
   const { venue, liveTrivia, updatedAt } = input;
   const reservedGamesEnabled = input.reservedGamesEnabled ?? VENUE_SCREEN_RESERVED_GAMES_ENABLED;
   const categoryBlitz = categoryBlitzInPlay(input);

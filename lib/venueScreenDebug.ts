@@ -315,12 +315,6 @@ export function applyVenueScreenDebugMode(
   mode: VenueScreenDebugMode | null,
   nowMs: number = Date.now(),
 ): VenueScreenState {
-  const fixture = debugState(state, mode, nowMs);
-  // The real `upcoming` rides along, so a fixture still carries the reminder data (docs/tv-remote-control-plan.md).
-  return fixture === state || !state.upcoming ? fixture : { ...fixture, upcoming: state.upcoming };
-}
-
-function debugState(state: VenueScreenState, mode: VenueScreenDebugMode | null, nowMs: number): VenueScreenState {
   if (!mode || state.mode === mode) return state;
   if (mode === "category-blitz-waiting" || mode === "snatchphrase-waiting") {
     return {

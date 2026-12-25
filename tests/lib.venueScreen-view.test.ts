@@ -62,11 +62,6 @@ const golden = JSON.parse(readFileSync("tests/fixtures/venue-screen/auto-golden.
   unknown
 >;
 
-const withoutUpcoming = (state: VenueScreenState) => {
-  const { upcoming: _upcoming, ...rest } = state;
-  return rest;
-};
-
 /** One short word per screen, so the table below reads at a glance. */
 const shortOf = (state: VenueScreenState): string => {
   if (state.mode === "idle") return state.idle.heldSlide ? `held:${state.idle.heldSlide}` : "idle";
@@ -102,11 +97,11 @@ describe("Auto is today's screen, byte for byte (Phase 4 step 2)", () => {
 
   it.each(venueScreenCases())("%s", (name, input) => {
     const expected = JSON.stringify(golden[name]);
-    expect(JSON.stringify(withoutUpcoming(selectVenueScreenState(input)))).toBe(expected);
-    expect(JSON.stringify(withoutUpcoming(selectVenueScreenState({ ...input, view: "auto" })))).toBe(expected);
+    expect(JSON.stringify(selectVenueScreenState(input))).toBe(expected);
+    expect(JSON.stringify(selectVenueScreenState({ ...input, view: "auto" }))).toBe(expected);
     // The Snatchphrase switch changes nothing on Auto (the room is only shown while live, as before).
     expect(
-      JSON.stringify(withoutUpcoming(selectVenueScreenState({ ...input, view: "auto", snatchphraseEnabled: false }))),
+      JSON.stringify(selectVenueScreenState({ ...input, view: "auto", snatchphraseEnabled: false })),
     ).toBe(expected);
   });
 
@@ -167,7 +162,7 @@ describe("a set channel stays put (C2, D11, D18)", () => {
         if (short.startsWith("held:") || short.startsWith("wait:") || short === view) return; // its own screen
         if (view === "live-trivia" && short === "pregame") return; // its own hour, not a fallback
         const open = openHere(input);
-        expect(withoutUpcoming(pick(open, view)), `${name} / ${view}`).toEqual(withoutUpcoming(selectVenueScreenState(open)));
+        expect(pick(open, view), `${name} / ${view}`).toEqual(selectVenueScreenState(open));
       });
     }
   });
@@ -202,7 +197,7 @@ describe("a set channel stays put (C2, D11, D18)", () => {
         ...input,
         idle: { ...input.idle, carousel: { ...(input.idle?.carousel ?? EMPTY_CAROUSEL), crowdSourced: false } },
       };
-      expect(withoutUpcoming(pick(closed, "crowd-sourced")), name).toEqual(withoutUpcoming(selectVenueScreenState(closed)));
+      expect(pick(closed, "crowd-sourced"), name).toEqual(selectVenueScreenState(closed));
     }
   });
 });
@@ -231,7 +226,7 @@ describe("a held slide with nothing to show falls back to Auto (D11)", () => {
     const state = pick({ ...base, idle: { sponsorSlots: [], carousel } }, view);
     expect(shortOf(state)).toBe("idle");
     // …which is the whole rotation, so the slides that do have something still show.
-    expect(withoutUpcoming(state)).toEqual(withoutUpcoming(selectVenueScreenState({ ...base, idle: { sponsorSlots: [], carousel } })));
+    expect(state).toEqual(selectVenueScreenState({ ...base, idle: { sponsorSlots: [], carousel } }));
   });
 
   it("shows the round in play while the picked slide has nothing (Auto's precedence)", () => {
@@ -299,41 +294,6 @@ describe("through a whole Live Trivia game (C2)", () => {
   it("Auto still switches (C3)", () => {
     expect(selectVenueScreenState(input(edge, "auto")).mode).toBe("live-trivia-pregame");
     expect(selectVenueScreenState(input(startMs + 10 * MIN, "auto", activeLive())).mode).toBe("live-trivia");
-  });
-});
-
-describe("`upcoming` on every answer (Phase 4 step 4)", () => {
-  it.each(venueScreenCases())("%s", (name, input) => {
-    for (const view of TV_VIEWS) {
-      const { upcoming } = pick(input, view);
-      expect(upcoming, `${name} / ${view}`).toBeDefined();
-      const active = input.liveTrivia.isGameActive;
-      const scheduled = !active && (input.liveTrivia as { nextSchedule: unknown }).nextSchedule !== null;
-      const ahead = scheduled && input.updatedAt < startMs;
-      expect(upcoming?.liveTrivia ?? null).toEqual(
-        ahead ? { gameId: "sched-1:2026-07-02", startsAt: START_ISO, title: "Thursday Live Trivia" } : null,
-      );
-      const blitzOn = (input.categoryBlitzEnabled ?? true) && input.categoryBlitz.session !== null;
-      expect(upcoming?.categoryBlitzLive).toBe(blitzOn);
-      expect(upcoming?.snatchphraseLive).toBe(Boolean(input.snatchphrase?.live));
-    }
-  });
-
-  it("is null when nothing is scheduled", () => {
-    const state = selectVenueScreenState({
-      venue,
-      liveTrivia: inactiveLive(null),
-      categoryBlitz: noBlitz,
-      updatedAt: startMs,
-    });
-    expect(state.upcoming).toEqual({ liveTrivia: null, categoryBlitzLive: false, snatchphraseLive: false });
-  });
-
-  it("rides along on the `?mode=` fixtures", () => {
-    const real = selectVenueScreenState({ venue, liveTrivia: inactiveLive(), categoryBlitz: noBlitz, updatedAt: startMs - 3 * 60 * MIN });
-    for (const mode of ["live-trivia", "category-blitz", "snatchphrase", "carousel", "category-blitz-waiting"] as const) {
-      expect(applyVenueScreenDebugMode(real, mode, real.updatedAt).upcoming).toEqual(real.upcoming);
-    }
   });
 });
 
@@ -468,7 +428,6 @@ describe("getVenueScreenState reads only what the picked screen needs", () => {
     const state = await getVenueScreenState("venue-1", far, "pickem");
     expect(getVenueScreenCarousel).toHaveBeenCalledTimes(1);
     expect(state && shortOf(state)).toBe("held:pick-em");
-    expect(state?.upcoming?.categoryBlitzLive).toBe(true);
   });
 
   it("the waiting screen reads no carousel", async () => {

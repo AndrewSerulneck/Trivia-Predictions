@@ -23,7 +23,6 @@ import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
-import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
 import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
@@ -39,7 +38,6 @@ import {
 } from "@/lib/venueScreenCrowdSourced";
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
 import { useTvMenu } from "@/components/venue-screen/useTvMenu";
-import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload";
 import { browserNightKeepStorage, tvNightKeep } from "@/lib/tvNightKeep";
 import { requestVenueScreenState, venueScreenStateUrl } from "@/lib/tvScreenPreload";
@@ -334,7 +332,7 @@ type ScreenBodyProps = {
 };
 
 // The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state or the 1 s
-// clock changes, never for the TV's menu, its pop-ups, the hint or a poll's loading flags. Every prop is a primitive or
+// clock changes, never for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or
 // the polled state object, so nothing here changes identity on a menu press.
 const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
@@ -471,19 +469,8 @@ export function VenueScreenClient({
   useKeepScreenAwake();
   const [nowMs, setNowMs] = useState(() => Date.now());
   // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
-  const popupRef = useRef<TvPopupControls | null>(null);
-  const tvMenu = useTvMenu({ enabled: poll, introPlaying, popupRef });
-  // Its pop-ups (Live Trivia reminders, a game starting). "Show now" changes what this TV asks for, for a while.
-  const tvReminders = useTvReminders({
-    enabled: tvMenu.available,
-    state,
-    nowMs,
-    view: tvMenu.view,
-    menuOpen: tvMenu.menuOpen || tvMenu.changeVenueOpen,
-    introPlaying,
-    controlsRef: popupRef,
-  });
-  const tvView: TvView | null = tvMenu.available ? tvReminders.view : null;
+  const tvMenu = useTvMenu({ enabled: poll, introPlaying });
+  const tvView: TvView | null = tvMenu.available ? tvMenu.view : null;
   // What the poll loop last saw. It restarts when this TV picks another screen, and must not forget these.
   const pollMemory = useRef<{ view: TvView; state: VenueScreenState; mode: VenueScreenState["mode"] | null }>({
     view: DEFAULT_TV_VIEW,
@@ -724,14 +711,6 @@ export function VenueScreenClient({
             ))}
             {showsCornerQr ? <TvAppCorner low /> : null}
             {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
-            {/* The hint has the chip's corner for its 5 s. */}
-            {tvReminders.chip && !tvMenu.showHint ? (
-              <TvReminderChip startsAt={tvReminders.chip.startsAt} nowMs={nowMs} />
-            ) : null}
-            <TvReminderPopup popup={tvReminders.popup} nowMs={nowMs} />
-            {state.mode === "live-trivia-pregame" && tvReminders.switchCard?.gameId === state.pregame.gameId ? (
-              <TvSwitchCard key={tvReminders.switchCard.gameId} card={tvReminders.switchCard} nowMs={nowMs} />
-            ) : null}
             {tvMenu.menuOpen ? (
               <TvMenu
                 venueName={state.venue.displayName ?? state.venue.name}

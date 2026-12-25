@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { TvChangeVenueControls } from "@/components/venue-screen/TvChangeVenue";
-import type { TvPopupControls } from "@/components/venue-screen/useTvReminders";
 import { installTvTestKeys, readTvView, registerTvRemote, rememberTvView, tvRemoteMenuAvailable } from "@/lib/tvApp";
 import { withTvIntroSkipped } from "@/lib/tvPerf";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
@@ -84,11 +83,9 @@ export const moveTvMenuFocus = ({ focus, tile }: TvMenuFocus, key: string): TvMe
 type TvMenuOptions = {
   enabled: boolean;
   introPlaying: boolean;
-  /** A pop-up takes the middle button and Back first (D21); this file owns every remote press. */
-  popupRef?: RefObject<TvPopupControls | null>;
 };
 
-export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) => {
+export const useTvMenu = ({ enabled, introPlaying }: TvMenuOptions) => {
   const [available, setAvailable] = useState(false);
   const [view, setView] = useState<TvView>(DEFAULT_TV_VIEW);
   // Only whether the menu is up is React state; where its focus is lives in `focusStore`.
@@ -126,9 +123,8 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
   const open = useCallback(() => {
     const tile = TV_VIEWS.indexOf(viewRef.current);
     setHintDone(true);
-    popupRef?.current?.dismiss();
     show({ focus: tile, tile });
-  }, [popupRef, show]);
+  }, [show]);
 
   const showChangeVenue = useCallback((next: boolean) => {
     changeVenueOpenRef.current = next;
@@ -150,13 +146,12 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
       } else {
         const next = TV_VIEWS[position];
         if (!next) return;
-        popupRef?.current?.picked();
         viewRef.current = next;
         rememberTvView(next);
         setView(next);
       }
     },
-    [close, popupRef, showChangeVenue],
+    [close, showChangeVenue],
   );
 
   // The user-agent and storage are the device's, so both are read after mount (the server renders Auto).
@@ -180,10 +175,8 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
       const current = focusStore.get();
       // A held button opens the menu once and never picks by repeating.
       if (event.repeat && (!current || isOk)) return;
-      if (!current) {
-        if (isOk && popupRef?.current?.isUp()) popupRef.current.show();
-        else open();
-      } else if (isOk) select(current.focus);
+      if (!current) open();
+      else if (isOk) select(current.focus);
       else {
         // Repeats faster than the screen draws would move the highlight in jumps: one move per frame.
         if (event.repeat && moveFrame.current) return;
@@ -203,7 +196,6 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
           const tile = TV_VIEWS.indexOf(viewRef.current);
           show({ focus: TV_MENU_CHANGE_VENUE, tile });
         } else if (focusStore.get()) close();
-        else if (popupRef?.current?.isUp()) popupRef.current.dismiss();
         else return false;
         return true;
       },
@@ -222,7 +214,7 @@ export const useTvMenu = ({ enabled, introPlaying, popupRef }: TvMenuOptions) =>
       moveFrame.current?.();
       moveFrame.current = null;
     };
-  }, [available, close, focusStore, open, popupRef, select, show, showChangeVenue]);
+  }, [available, close, focusStore, open, select, show, showChangeVenue]);
 
   useEffect(() => () => window.clearTimeout(idleTimer.current), []);
 

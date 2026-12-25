@@ -374,7 +374,7 @@ describe("typing the display code (frame 3C)", () => {
   });
 });
 
-describe("pop-ups and test mode", () => {
+describe("test mode", () => {
   it("M typed into the code is a letter, not ☰ (keyboard test mode)", async () => {
     setUserAgent(BROWSER_UA);
     window.history.replaceState(null, "", "/venue/venue-1/screen?tvtest=1");

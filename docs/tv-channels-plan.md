@@ -1,9 +1,10 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1 and 3 done, nothing live. Phase 2 (Andrew's review of the
-[mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9)) is waiting on him. **Next for an agent: Phase 4** (remove
-the pop-ups). All work is on branch `feat/tv-channels`, not pushed. Handoffs:
-[Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md).
+**Status (2026-12-25):** Phases 1, 3 and 4 done, nothing live. Phase 2 (Andrew's review of the
+[mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9)) is waiting on him. **Next for an agent: Phase 5** (server
+list and pick). All work is on branch `feat/tv-channels`, not pushed. Handoffs:
+[Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
+[Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -51,7 +52,7 @@ their decisions; the list is under "Decisions this plan replaces".
 | C15 | **A picked game stays for 2 minutes of silence** from all its phones; an unpicked one drops after 45 s, as today. | Planner. Reason: a short Wi-Fi drop shouldn't lose the pick. |
 
 **Which games have several groups at one bar?** Only Crowd Sourced. Live Trivia runs one show per bar, Category Blitz one
-shared room, and Snatchphrase one match per bar (unique index `catchphrase_matches_one_active_per_venue`).
+shared room, and Snatchphrase one match per bar (a unique index allows one active match per venue).
 
 ### Decisions this plan replaces
 
@@ -72,8 +73,8 @@ back to Auto) still hold.
 | 1 | Mockups: menu with eight channels, "Which game?" list, the bar shown while flipping | Agent | Sonnet 5.6 / high | UI design read from across a room | Done 2026-12-25 |
 | 2 | Mockup review | Andrew | none | His call | Waiting on Andrew |
 | 3 | Engine: a set channel stays put; the Crowd Sourced channel | Agent | Opus 5.6 / high | Shared display engine, precedence, what gets read | Done 2026-12-25 |
-| 4 | Remove the pop-ups, the corner countdown and the title card | Agent | Sonnet 5.6 / medium | Well-specified deletion plus tests | Next, ready now |
-| 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Ready; do it after 4 (same files) |
+| 4 | Remove the pop-ups, the corner countdown and the title card | Agent | Sonnet 5.6 / medium | Well-specified deletion plus tests | Done 2026-12-25 |
+| 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Next, ready now |
 | 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Waits on 2, 4, 5 |
 | 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Waits on 6 |
 | 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Waits on 7 |
@@ -204,6 +205,8 @@ pass **unedited**: it proves C3. Add read tests: Live Trivia live + `view=crowd-
 + `leaderboard` don't. Add a night test: Auto → Leaderboard → Auto still keeps the night.
 
 ### Phase 4 — Remove the warnings (Sonnet 5.6 / medium)
+
+**Done** (handoff `tv-channels-plan_PHASE_4_HANDOFF.md`).
 
 Delete `lib/tvReminders.ts`, `components/venue-screen/useTvReminders.ts`, `components/venue-screen/TvReminders.tsx` and
 their tests (`tests/lib.tvReminders.test.ts`, `tests/venue-screen-tv-reminders.test.ts`). Remove their use in
