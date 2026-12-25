@@ -1,7 +1,8 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–6 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: **Phase 7**, the code
-review. It waits for nothing. Latest handoff: [Phase 6](crowd-sourced-phone-clarity-plan_PHASE_6_HANDOFF.md). The approved mockup:
+**Status (2026-12-25):** **Phases 1–7 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. The review (CR1) found 8
+things worth fixing, in **CR1.1 and CR1.2, awaiting Andrew's OK**; then Phase 8 ships it all. Latest handoff:
+[CR1](crowd-sourced-phone-clarity-plan_CR1_HANDOFF.md). The approved mockup:
 https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
@@ -98,8 +99,10 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **4** ✅ | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
 | **5** ✅ | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
 | **6** ✅ | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
-| **7** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
-| **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | Phase 7 and its fixes |
+| **7** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
+| **CR1.1** | What the screens say: F1, F4, F5, F7 | Sonnet 5.6 / medium | Four small, fully specified changes to words and one banner, each with its test | **Awaiting Andrew's OK**, and his answer on F5 |
+| **CR1.2** | What fits, and taking over a turn: F2, F3, F6, F8 | Opus 5.6 / medium | The frame every phase shares, keyboard timing and the play-once rule; few lines, so medium | **Awaiting Andrew's OK**. After CR1.1 (same files) |
+| **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | CR1.1 and CR1.2, or Andrew's word to ship without them |
 
 One branch, `feat/crowd-sourced-phone-clarity`, from `origin/main`, in its own worktree. Commit per phase locally
 (free); push once, in Phase 8 (P11). `feat/tv-channels` also edits `lib/crowdSourced/rules.ts` (two lines): merge `main` in before Phase 4 if it has landed.
@@ -311,10 +314,69 @@ handoff §1.
 Every value above is already in `PublicView` (`lib/crowdSourced/view.ts`). If something seems missing, stop and say so in the handoff: a new
 field sent to phones needs a check against the hidden-answers rule.
 
-## Phase 7 — CR1
+## Phase 7 — CR1 ✅
 
-`/code-review high` on the branch. Look hardest at: anything that shows a hidden answer or a secret Tip-Off answer early; banners replaying after a
-reconnect; focus lost when the layout switches; timers left running; the TV after Phase 4; game nights. Findings become CR1.x rows here (CLAUDE.md).
+Done 2026-12-25 on `e57c51ee` against `origin/main` (merge base 0af4aa4e): [handoff](crowd-sourced-phone-clarity-plan_CR1_HANDOFF.md). No wrong points, lost
+answers, leaks or security holes. Every finding below was reproduced, in a browser or with a throwaway test.
+
+**Looked at hardest, and clean:** hidden and secret answers (`lib/crowdSourced/view.ts` is unchanged, so phones are sent nothing new, and "Locked in" reads only
+`board.answered`); banners after a reconnect or reload (`openMoments` / `hearMoments` replay nothing); focus and typed text when the layout switches; timers;
+the TV after Phase 4 (every play ends inside its phase); game nights (same game component, no timing of their own); merging `main` (no conflict).
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| **F1** | The full-screen "Closing Time!" hides "Reconnecting. Your seat is safe." and Back | `components/crowd-sourced/GameFrame.tsx:233` | Introduced (Phase 6) | Medium | Wi-Fi drops during the first Closing Time intro. The phase can't move on, so the phone stays on a plain green screen with no reason and no visible way out. Taps go through it: the top left corner still presses the hidden Back | While `offline` or `notice`, draw it inside `[data-area]` like the other banners. Otherwise it takes the taps itself | CR1.1 |
+| **F2** | When every squeeze step is used and it still doesn't fit, nothing can be scrolled | `components/crowd-sourced/useSqueeze.ts:35`, `GameFrame.tsx:129`, `:182` | Introduced (Phase 3) | Medium | Android's own large-font setting enlarges the app's text (the TV shell pins `textZoom`, the phone shell doesn't). Measured with the 120-character question on 360×640: at 1.3× with the keyboard up, the bottom 5 px of the box are cut; at 1.5× the status words lie over the box and "Lock it", and results lose up to 192 px. Also 15 px of the Tip-Off result at 320×454, normal text | After the last step, check again, the area's own overflow included. If it still doesn't fit, let the frame scroll | CR1.2 |
+| **F3** | Report, How to play and Sound go when the round name does | `GameFrame.tsx:158` | Introduced (Phase 3) | Low | `name` hides the wrapper that holds both. "Layout" gives up only the round name, and D53 keeps How to play on every screen. Rare: at the yardstick's sizes, one state at 289×560 (a teammate's turn with the longest words); at 320×454 (an iPhone SE browser with Display Zoom) in 17 of 38 states, three of them with everyday words | Hide the round name only | CR1.2 |
+| **F4** | "Waiting for the other team to come back" while this player's own teammate is still answering | `lib/crowdSourced/words.ts`, `waitingOnAway`, the `tip_off` line | Introduced (Phase 6) | Low | Tip-Off, the whole other team away: a teammate of the player answering is told the wrong thing is being waited for | `return board !== null && board.answered.includes(me.team)` | CR1.1 |
+| **F5** | After a miss, the wrong answer can be read for only about 0.4 s | `lib/crowdSourced/callouts.ts:64` (`turnResultCallout`), `:50` (`POP_MS.miss`) | Introduced (Phase 6), as in the approved mockup | Medium | The "Miss!" pop covers the line that quotes it for 2.6 of the 3 seconds. With no TV (P3) the team doesn't see what was tried, and saying it again is another miss | Say it in the pop: "Miss!" · "“Parallel parking” · 2 more misses and the other team can steal 46 points". **Andrew decides:** it adds words to a screen he approved | CR1.1 |
+| **F6** | Taking over a turn gives no "Your turn!", sound or buzz | `components/crowd-sourced/fx/useStageFx.ts` (`whole`); cause in `lib/crowdSourced/engine.ts:607` (`handOff`) | Pre-existing; the new pop inherits it | Medium | The player who is up leaves with 25 s left. A teammate is up on the same clock, but the moment's key is the old one, so nothing plays. They don't notice, and it's a miss | Play it from the phone when the turn becomes theirs within the same moment | CR1.2 |
+| **F7** | On a short screen, somebody watching the Tip-Off never sees "Checking…" | `GameFrame.tsx:121` | Introduced (Phase 6) | Nit | Phone on its side (852×393): the line stays "Casey vs. Big Mike" while the answers are checked, and in place of "Waiting for the other team to come back". A screen reader does hear "Checking…" | Names only in `board_intro` and `tip_off`, and never over the away line | CR1.1 |
+| **F8** | The keyboard layout can stay after the keyboard has gone | `components/crowd-sourced/useGameFrame.ts:52` | Introduced (Phase 1) | Nit | Android split screen opened while typing: 780 → 500 px at the same width. 500 is under 80 % of 780, so Misses, Report, How to play and Sound stay hidden for the rest of the game | With no box focused and the height steady, start again from this height | CR1.2 |
+
+### CR1.1 — What the screens say
+
+**Awaiting Andrew's OK.** Sonnet 5.6 / medium. Same branch and worktree, no push. For each: write the test, see it fail, then fix.
+
+1. **F1.** In `GameFrame.tsx`, `const cut = offline || notice;`. The `[data-area]` callout renders when `callout && !panel && (!callout.full || cut)`, the full one when
+   `callout?.full && !cut`. `Callout.tsx` picks its place from `callout.full`: give it a `full` prop instead, so the caller decides. While it is full it must not have
+   `pointer-events-none` (a tap still reaches `skip`, which listens on the root). Tests in `tests/components.crowd-sourced-callout.test.ts`: first Closing Time intro
+   with `offline`, the status line and Back are not under the callout, and the callout is inside `[data-area]`; without it, it covers the screen and takes taps.
+   Yardstick: add `closing-intro-long&offline` to `STATES`, and in `look()` make `full` false when the search has `offline`.
+2. **F4.** The one-line fix in the table. Test in `tests/crowd-sourced-phone-moments.test.ts`: state `tipoff-watching` with every Walk-In `here: false`. With `answered: []` r2 gets the
+   normal Tip-Off line (today: the away line); with `answered: ["regulars"]`, the away line.
+3. **F5, only if Andrew says yes.** In `turnResultCallout`, a plain miss's body is all of `words.sub`, which already starts with the quote; a timed-out one keeps its own. If he says
+   no, close it as his choice. Test in `tests/lib.crowdSourced.callouts.test.ts`: the miss pop's body has the quoted answer. An answer whose text isn't sent
+   quotes as "—": leave it out of the pop. Rerun the yardstick's `miss` states: the longest answer must still fit.
+4. **F7.** `names` also needs `view.phase === "board_intro" || view.phase === "tip_off"`, and the headline not to be the away line (export `AWAY`, or have `openerCards`' caller ask
+   `waitingOnAway`). Test in `tests/components.crowd-sourced-layout.test.ts`: at 393 px high, `tipoff-checking` shows "Checking…".
+
+**Done when:** the new tests pass, then `npx vitest run`, `npx tsc --noEmit`, `npm run lint`, and `npm run crowd-sourced:screens` with every check fitting.
+
+### CR1.2 — What fits, and taking over a turn
+
+**Awaiting Andrew's OK.** Opus 5.6 / medium. After CR1.1.
+
+1. **F2.** In `squeeze`, check `fits()` once more after the last step. `bottomOf` can't see the `list` step's damage, because `[data-area]` shrinks under rows that can't: also compare the end of the
+   area's last in-flow row with the area's own height (skip `[data-callout]`, which is absolute and sticks out on purpose). If it doesn't fit, add the word `scroll` to `data-give` and set
+   `data-scroll` on the frame; clear both at the start of every squeeze. `scroll` means: frame `overflow-y-auto` instead of `overflow-clip`, rows `min-h-full` instead of `h-full`, and the area
+   doesn't shrink. It must never be set where everything fits (P2, P5). Don't pin `textZoom` in the phone shell instead: people who need large text would lose it.
+   Yardstick: add 320×454 and 320×568 keyboard down, and `&zoom=1.3` / `&zoom=1.5` states at 360×640 (multiply every px `font-size` and `line-height` in `document.styleSheets`, then
+   dispatch `resize`). There the rule is "all on screen, or reachable by scrolling, and nothing over the box". Note that a normal squeeze must be tested in a browser: jsdom has no layout.
+2. **F3.** Put `group-data-[give~=name]/frame:hidden` on the round name `<p>` alone. The icons are `absolute` beside it, so without it they need a place: keep them where they are and give
+   the question the `<p>`'s right padding on its first line, or move them to the scores row if that is what fits at 320×454. Yardstick: the three buttons are on screen in every
+   keyboard-down state.
+3. **F6.** Don't change the moment's key in the engine: `hearMoments` drops a moment heard more than 2.5 s after `phaseStartedAt`, and a hand-off keeps the old one, so a new key would play
+   nothing. In `fx/plays.ts` add `tookOver(prev, game)`: `me.canSubmit`, same `view.moment` and same phase as `prev`, and `prev`'s `activeSeatId` (or `openers[me.team]` in a Tip-Off) was
+   somebody else. In `useStageFx.ts`, when `fresh` is false and `tookOver` is true, play `withCallout(yourTurn(game), game)`. The next view of the same turn has the player as `prev`'s
+   active seat, so it plays once. Tests: r2 leaves mid-turn and r3's phone plays `your_turn` with the pop once, however often the view arrives; nobody else's phone plays anything; a Steal
+   and a Tip-Off play the sound and buzz without a pop. The TV reads the engine, which doesn't change.
+4. **F8.** In `useFrame`, when `keyboard` is true and no text field has focus, start a 700 ms timer on each `apply`. If it ends with still no focus and the same height, set `tallest` to
+   that height and `keyboard` to false, and pick again. Clear it on focus, on every `apply` and on unmount. 700 ms because iPhones keep the keyboard up for about 300 ms after the box goes.
+   Listen to `focusout` too. Tests in `tests/components.crowd-sourced-layout.test.ts`: 780 → 500 px while focused, blur, wait: full layout; and a keyboard that closes normally never flashes the
+   full layout at the short height.
+
+**Done when:** as CR1.1, and typing on every keyboard-up size still fits.
 
 ## Phase 8 — Ship
 
