@@ -1,8 +1,7 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–7 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. The review (CR1) found 8
-things worth fixing, in **CR1.1 and CR1.2, awaiting Andrew's OK**; then Phase 8 ships it all. Latest handoff:
-[CR1](crowd-sourced-phone-clarity-plan_CR1_HANDOFF.md). The approved mockup:
+**Status (2026-12-25):** **Phases 1–7 and CR1.1 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. **CR1.2 awaits
+Andrew's OK**; then Phase 8 ships it all. Latest handoff: [CR1.1](crowd-sourced-phone-clarity-plan_CR1.1_HANDOFF.md). The approved mockup:
 https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
@@ -83,6 +82,7 @@ database change, no app store release (it is all website).
 
 | P19 | After a miss, a teammate's line still counts down to the Steal; "Send ideas!" shows before the first miss | Planner, Phase 6. D135 and its test; the mockup showed "Send ideas!" at one miss |
 | P20 | With no room for the two Tip-Off cards (keyboard up, or a short screen), the line names the two players | Planner, Phase 6, from P3 |
+| P21 | The "Miss!" banner also says the wrong answer (F5) | Andrew, 2026-12-25 |
 
 D136 (large ring, centred, in a row of its own) is replaced by the strip (P9). D135, D143 and D144 still hold.
 
@@ -100,7 +100,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **5** ✅ | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
 | **6** ✅ | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
 | **7** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
-| **CR1.1** | What the screens say: F1, F4, F5, F7 | Sonnet 5.6 / medium | Four small, fully specified changes to words and one banner, each with its test | **Awaiting Andrew's OK**, and his answer on F5 |
+| **CR1.1** ✅ | What the screens say: F1, F4, F5, F7 | Sonnet 5.6 / medium | Four small, fully specified changes to words and one banner, each with its test | Done 2026-12-25 |
 | **CR1.2** | What fits, and taking over a turn: F2, F3, F6, F8 | Opus 5.6 / medium | The frame every phase shares, keyboard timing and the play-once rule; few lines, so medium | **Awaiting Andrew's OK**. After CR1.1 (same files) |
 | **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | CR1.1 and CR1.2, or Andrew's word to ship without them |
 
@@ -334,9 +334,9 @@ the TV after Phase 4 (every play ends inside its phase); game nights (same game 
 | **F7** | On a short screen, somebody watching the Tip-Off never sees "Checking…" | `GameFrame.tsx:121` | Introduced (Phase 6) | Nit | Phone on its side (852×393): the line stays "Casey vs. Big Mike" while the answers are checked, and in place of "Waiting for the other team to come back". A screen reader does hear "Checking…" | Names only in `board_intro` and `tip_off`, and never over the away line | CR1.1 |
 | **F8** | The keyboard layout can stay after the keyboard has gone | `components/crowd-sourced/useGameFrame.ts:52` | Introduced (Phase 1) | Nit | Android split screen opened while typing: 780 → 500 px at the same width. 500 is under 80 % of 780, so Misses, Report, How to play and Sound stay hidden for the rest of the game | With no box focused and the height steady, start again from this height | CR1.2 |
 
-### CR1.1 — What the screens say
+### CR1.1 — What the screens say ✅
 
-**Awaiting Andrew's OK.** Sonnet 5.6 / medium. Same branch and worktree, no push. For each: write the test, see it fail, then fix.
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_CR1.1_HANDOFF.md). F5 is in (P21). Sonnet 5.6 / medium. For each: write the test, see it fail, then fix.
 
 1. **F1.** In `GameFrame.tsx`, `const cut = offline || notice;`. The `[data-area]` callout renders when `callout && !panel && (!callout.full || cut)`, the full one when
    `callout?.full && !cut`. `Callout.tsx` picks its place from `callout.full`: give it a `full` prop instead, so the caller decides. While it is full it must not have

@@ -44,7 +44,7 @@ const STATES = [
   "steal-won-ours", "steal-won-theirs", "steal-lost-ours", "steal-lost-theirs", "closing-answering", "closing-locked",
   "tipoff-result", "right-answer", "miss", "miss-late", "turn-away", "round-reveal", "closing-intro", "closing-reveal", "halftime", "finish",
 ].flatMap((name) => [name, `${name}-long`]).concat(
-  "turn-teammate-long&offline", "round-reveal-long&offline", "third-miss-teammate-long&offline", "steal-waiting-long&offline",
+  "turn-teammate-long&offline", "round-reveal-long&offline", "third-miss-teammate-long&offline", "steal-waiting-long&offline", "closing-intro-long&offline",
   // A banner frozen as it lands: at its largest, and as it bounces.
   "third-miss-teammate-long&play=40", "third-miss-teammate-long&play=210", "steal-lost-ours-long&play=40", "steal-lost-ours-long&play=260",
   // A pop held just after it lands: over a box, over an answer, over the Tip-Off's cards, and the whole screen.
@@ -88,8 +88,8 @@ const look = () => {
   if (stays !== (banner?.dataset.callout === "banner")) wrong.push(banner ? "a banner" : "no banner");
   const pops = /^(turn-answering(-ideas)?|right-answer|miss(-late)?|tipoff-result)(-long)?$|^round-intro-long$/.test(state);
   if (pops !== (banner?.dataset.callout === "pop")) wrong.push(banner ? "a pop" : "no pop");
-  // The first Closing Time covers everything; nobody is answering.
-  const full = state.startsWith("closing-intro");
+  // The first Closing Time covers everything; nobody is answering. With the connection gone it leaves the reason in sight.
+  const full = state.startsWith("closing-intro") && !new URLSearchParams(location.search).has("offline");
   if (/steal-(waiting|checking(?!-ours))/.test(location.search) !== Boolean(document.querySelector("[data-panel]"))) wrong.push("the waiting panel");
   if (banner) {
     const b = banner.getBoundingClientRect();

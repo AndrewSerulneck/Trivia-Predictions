@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { devStates } from "@/components/crowd-sourced/fx/devGames";
+import { seatNow } from "@/lib/crowdSourced/seat";
 import type { GameNow } from "@/lib/crowdSourced/words";
 
 // The game screen's rows (docs/crowd-sourced-phone-clarity-plan.md, "Layout"). jsdom can't lay out, so the sizes here are
@@ -95,4 +96,28 @@ describe("the rows", () => {
     expect(container.querySelector("[data-found]")).toBeNull();
   });
 
+});
+
+describe("a short screen, such as a phone on its side: no room for the Tip-Off's cards", () => {
+  const onItsSide = async (game: GameNow) => {
+    const tall = window.innerHeight;
+    window.innerHeight = 393;
+    const { container } = render(createElement(CrowdSourcedGame, props(game)));
+    await act(async () => { window.dispatchEvent(new Event("resize")); });
+    window.innerHeight = tall;
+    return container.querySelector("[data-fx=headline]")!.textContent;
+  };
+
+  it("the line names the two, until their answers are being checked", async () => {
+    expect(await onItsSide(devStates()["tipoff-watching"])).toContain("Casey vs. Big Mike");
+    cleanup();
+    expect(await onItsSide(devStates()["tipoff-checking"])).toContain("Checking…");
+  });
+
+  it("and says instead that the other team has gone quiet", async () => {
+    const game = devStates()["tipoff-watching"];
+    const seats = game.view.seats.map((s) => (s.team === "walk_ins" ? { ...s, here: false } : s));
+    const view = { ...game.view, seats, board: { ...game.view.board!, answered: ["regulars" as const] } };
+    expect(await onItsSide({ ...game, view, me: seatNow(view, "r2", [], null) })).toContain("Waiting for the other team to come back");
+  });
 });

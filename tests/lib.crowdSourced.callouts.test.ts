@@ -87,9 +87,21 @@ describe("which banner is on", () => {
     expect(misses.length).toBeGreaterThan(20);
     for (const { callout, view } of misses) {
       expect(callout).toMatchObject({ form: "pop", tone: "miss", misses: view.board!.misses });
-      expect(callout!.body).toMatch(/^(That’s a miss\. )?\d (more )?miss(es)? and (your|the other) team can steal/);
+      // What was said is in it: the banner covers the line under it, and without a TV nothing else shows what was tried.
+      const { outcome, text } = view.board!.turnResult!;
+      const ahead = "\\d (more )?miss(es)? and (your|the other) team can steal";
+      expect(callout!.body).toMatch(new RegExp(outcome === "timeout" ? `^That’s a miss\\. ${ahead}` : text ? `^“.+” · ${ahead}` : `^${ahead}`));
+      if (outcome !== "timeout" && text) expect(callout!.body).toContain(`“${text}”`);
       expect(callout!.popMs).toBeLessThanOrEqual(RULES.ms.turnResult - PLAY_MARGIN_MS);
     }
+  });
+
+  it("a miss whose words weren't sent has no empty quote", () => {
+    const miss = devStates().miss;
+    const board = miss.view.board!;
+    const hidden = { ...miss, view: { ...miss.view, board: { ...board, turnResult: { ...board.turnResult!, text: null } } } };
+    expect(calloutFor(miss)!.body).toContain(`“${board.turnResult!.text}” · `);
+    expect(calloutFor(hidden)!.body).toMatch(/^\d/);
   });
 
   it("the Tip-Off's winner is told only once both answers are out", () => {

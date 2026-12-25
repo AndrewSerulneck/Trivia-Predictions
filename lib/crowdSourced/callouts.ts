@@ -63,9 +63,10 @@ const turnResultCallout = (game: GameNow): Callout | null => {
   if (!result || !words) return null;
   if (result.outcome !== "hit") {
     const late = result.outcome === "timeout";
-    // The line under it quotes what was said; the banner has only what comes of it.
+    // The banner covers the line under it, so it quotes what was said too: with no TV, nothing else shows what was tried.
+    // A timeout said nothing, and words that weren't sent aren't quoted.
     const ahead = words.sub.slice(words.sub.lastIndexOf(" · ") + 3);
-    return pop(game, { title: late ? "Out of time!" : "Miss!", body: late ? `That’s a miss. ${ahead}` : ahead, tone: "miss", popMs: POP_MS.miss, misses: view.board?.misses });
+    return pop(game, { title: late ? "Out of time!" : "Miss!", body: late ? `That’s a miss. ${ahead}` : result.text ? words.sub : ahead, tone: "miss", popMs: POP_MS.miss, misses: view.board?.misses });
   }
   const found = stageGroups(view).find((g) => g.label === result.label);
   return found

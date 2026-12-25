@@ -101,6 +101,30 @@ describe("a banner", () => {
   });
 });
 
+describe("the first Closing Time, over the whole screen", () => {
+  it("covers everything and takes the taps, so nothing hidden under it can be pressed", () => {
+    const { container } = render(element(at("closing-intro"), []));
+    const el = banner(container)!;
+    expect(el.closest("[data-area]")).toBeNull();
+    expect(el.className).toContain("inset-0");
+    expect(el.className).not.toContain("pointer-events-none");
+  });
+
+  it("with the connection gone or a message, it keeps to the middle: the reason and Back stay in sight", () => {
+    for (const over of [{ offline: true }, { message: "Too late." }]) {
+      cleanup();
+      const { container } = render(element(at("closing-intro"), [], over));
+      const el = banner(container)!;
+      expect(el.textContent).toContain("Closing Time!");
+      expect(el.parentElement?.hasAttribute("data-area")).toBe(true);
+      expect(el.className).toContain("pointer-events-none");
+      const area = el.parentElement!;
+      expect(area.contains(container.querySelector("header"))).toBe(false);
+      expect(area.contains(container.querySelector("[role=status]"))).toBe(false);
+    }
+  });
+});
+
 describe("the team waiting out a Steal", () => {
   it("has the panel, who is answering and the clock; the team stealing has its box and no panel", () => {
     const { container } = render(element(at("steal-waiting"), []));

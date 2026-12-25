@@ -20,7 +20,7 @@ import { useSqueeze } from "@/components/crowd-sourced/useSqueeze";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { calloutFor, type Callout as Said } from "@/lib/crowdSourced/callouts";
 import { isOpenPhase } from "@/lib/crowdSourced/seat";
-import { clockSeconds, duoCards, leaning, openerCards, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
+import { clockSeconds, duoCards, leaning, openerCards, showsClock, stageGroups, waitingOnAway, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -117,11 +117,15 @@ export const GameFrame = ({
   const reveal = view.phase === "board_reveal" || view.phase === "closing_reveal";
   const cards = words ? duoCards(game) : [];
   const openers = words ? openerCards(game) : [];
-  // With no room for their cards (the keyboard up, or a short screen), the line names the two instead.
-  const names = compact && openers.length && openers.every((o) => o.who !== "You") ? openers.map((o) => o.who).join(" vs. ") : null;
+  // With no room for their cards (the keyboard up, or a short screen), the line names the two instead: until their
+  // answers are being checked, and never over the line that says the other team has gone.
+  const naming = compact && (view.phase === "board_intro" || view.phase === "tip_off") && !waitingOnAway(game);
+  const names = naming && openers.length && openers.every((o) => o.who !== "You") ? openers.map((o) => o.who).join(" vs. ") : null;
   const said = words && names ? { ...words, headline: names } : words;
   const callout = words ? calloutFor(game) : null;
   const panel = callout?.form === "panel" ? callout : null;
+  // With the connection gone, or a message to read, a full-screen banner keeps to the middle like the others.
+  const full = Boolean(callout?.full) && !offline && !notice;
   const frame = useRef<HTMLDivElement>(null);
   useSqueeze(frame, !words ? "still" : typing ? "typing" : "play", `${mode}:${view.phaseKey}`);
   const rules = useHowToPlay(game.me?.canSubmit ? view.phaseKey : null);
@@ -205,7 +209,7 @@ export const GameFrame = ({
                 />
               </div>
             )}
-            {callout && !panel && !callout.full ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
+            {callout && !panel && !full ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
           </div>
         ) : compact ? null : (
           <CrowdStage className="min-h-[96px] flex-1 group-data-[give~=stage]/frame:min-h-[56px]" stage={stage} />
@@ -230,7 +234,7 @@ export const GameFrame = ({
           </span>
         </div>
       ) : null}
-      {callout?.full ? <Callout key={callout.key} callout={callout} under="rows" /> : null}
+      {callout && full ? <Callout key={callout.key} callout={callout} under="rows" full /> : null}
       {rules.sheet}
     </div>
   );

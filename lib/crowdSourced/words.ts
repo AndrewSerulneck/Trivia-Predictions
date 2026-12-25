@@ -289,13 +289,14 @@ const AWAY = "Waiting for the other team to come back";
  * Every seat of the other team has gone quiet and it is theirs that is being waited for, so say that rather than look
  * stuck. Never over this player's own turn to answer.
  */
-const waitingOnAway = ({ view, me }: GameNow): boolean => {
+export const waitingOnAway = ({ view, me }: GameNow): boolean => {
   if (!me || me.canSubmit) return false;
   const theirs = view.seats.filter((s) => s.team !== me.team);
   if (!theirs.length || theirs.some((s) => s.here)) return false;
   const { phase, board, closing } = view;
   if (phase === "turn" || phase === "swing") return teamOf(view, board?.activeSeatId ?? null) !== me.team;
-  if (phase === "tip_off") return board !== null && (board.openers[me.team] !== me.seatId || board.answered.includes(me.team));
+  // At the Tip-Off both answer at once: theirs is the one waited for only once this player's side is in.
+  if (phase === "tip_off") return board !== null && board.answered.includes(me.team);
   return phase === "closing" && closing !== null && view.seats.every((s) => s.team !== me.team || !s.here || closing.answered.includes(s.id));
 };
 

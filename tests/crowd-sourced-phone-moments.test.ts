@@ -69,6 +69,15 @@ describe("a team that has gone quiet", () => {
     expect(wordsFor(seatOf(away, back, "r2"))!.headline).toBe("Tony is answering for the other team");
   });
 
+  it("at the Tip-Off, is not said while this player's own teammate is still answering", () => {
+    const game = states["tipoff-watching"];
+    const seats = game.view.seats.map((s) => (s.team === "walk_ins" ? { ...s, here: false } : s));
+    const said = (answered: ("regulars" | "walk_ins")[]) => wordsFor(seatOf(game, { ...game.view, seats, board: { ...game.view.board!, answered } }, "r2"))!.headline;
+    expect(said([])).toBe(wordsFor(seatOf(game, game.view, "r2"))!.headline);
+    expect(said([])).not.toBe(line);
+    expect(said(["regulars"])).toBe(line);
+  });
+
   it("never covers this player's own turn", () => {
     const view = { ...away.view, board: { ...away.view.board!, holder: "regulars" as const, activeSeatId: "r2" } };
     expect(wordsFor(seatOf(away, view, "r2"))!.headline).toBe("Your turn");
