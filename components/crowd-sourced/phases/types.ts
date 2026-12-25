@@ -1,11 +1,10 @@
 import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
-import type { GameNow, Words } from "@/lib/crowdSourced/words";
+import type { GameNow } from "@/lib/crowdSourced/words";
 
-/** What every phase with a question on screen is given. */
+/** What a phase that somebody answers in is given. The frame says what is happening; these are the rows under it. */
 export interface PhaseProps {
   game: GameNow;
-  words: Words;
-  /** The keyboard is up: only what's needed to answer, with the words beside the clock (GameFrame). */
+  /** The keyboard is up: only what's needed to answer. */
   compact: boolean;
   onSubmit: (text: string) => Promise<Sent>;
   onSuggest: (text: string) => Promise<Sent>;

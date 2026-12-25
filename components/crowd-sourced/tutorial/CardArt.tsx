@@ -32,7 +32,7 @@ const TEAM_NAME =
 const SOFT = "transition-all duration-300 motion-reduce:transition-none";
 
 const groupsOf = (answers: readonly Answer[]): StageGroup[] =>
-  answers.map((a, i) => ({ key: a.label, label: a.label, points: a.points, latest: i === answers.length - 1 }));
+  answers.map((a, i) => ({ key: a.label, label: a.label, points: a.points, latest: i === answers.length - 1, found: true }));
 
 const SHRUG: Beats = { ...NO_BEATS, shrug: { at: 100, over: 1_000 } };
 

@@ -11,15 +11,21 @@ export const TypingHeadline = ({ words, retry }: { words: Pick<Words, "headline"
   </p>
 );
 
+/** The fewer the words, the larger. */
+const sizeOf = (length: number): string =>
+  length <= 22
+    ? "text-[46px] group-data-[give~=small]/frame:text-[28px] group-data-[give~=status]/frame:text-[20px]"
+    : length <= 48
+      ? "text-[36px] group-data-[give~=small]/frame:text-[23px] group-data-[give~=status]/frame:text-[20px]"
+      : "text-[26px] group-data-[give~=small]/frame:text-[20px] group-data-[give~=status]/frame:text-[18px]";
+
 /** The one line that says what is happening, and a smaller one that says what comes of it. Read out by `Announcer`. */
 export const Headline = ({ words }: { words: Pick<Words, "headline" | "sub" | "tone"> }) =>
   words.headline ? (
-    <div data-fx="headline" className="flex shrink-0 flex-col items-center gap-0.5 text-center">
-      <p
-        className={`text-balance font-black leading-[1.1] ${words.headline.length > 26 ? "text-[18px] min-[380px]:text-[22px]" : "text-[20px] min-[380px]:text-[28px]"} ${THEME.tone[words.tone]}`}
-      >
-        {words.headline}
-      </p>
-      {words.sub ? <p className={`text-balance text-[15px] font-bold leading-[20px] min-[380px]:text-[16px] ${THEME.sub}`}>{words.sub}</p> : null}
+    <div data-fx="headline" className="flex flex-col items-center gap-2 text-center group-data-[give~=status]/frame:gap-0.5">
+      <p className={`w-full text-balance break-words font-black leading-[1.06] ${sizeOf(words.headline.length)} ${THEME.tone[words.tone]}`}>{words.headline}</p>
+      {words.sub ? (
+        <p className={`w-full text-balance break-words text-[21px] font-bold leading-[1.25] group-data-[give~=small]/frame:text-[16px] group-data-[give~=status]/frame:text-[15px] ${THEME.sub}`}>{words.sub}</p>
+      ) : null}
     </div>
   ) : null;

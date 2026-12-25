@@ -26,6 +26,8 @@ const SETTLE_MS = 120;
 const DOWN = [
   ["iPhone SE, browser", 375, 553], ["small Android, browser", 360, 640], ["iPhone, browser", 390, 664],
   ["iPhone SE, app", 375, 647], ["iPhone 16, app", 393, 793], ["large Android, browser", 412, 780], ["iPhone Pro Max, app", 440, 894],
+  ["narrow phone", 350, 600], ["narrowest phone", 289, 560],
+  ["iPhone 16 on its side, app", 852, 393],
 ];
 const UP = [
   ["iPhone SE, browser", 375, 290], ["small Android, browser", 360, 330], ["iPhone, browser", 390, 330],
@@ -33,12 +35,13 @@ const UP = [
   // The same phone with a keyboard a little shorter than iOS 27's: the size that used to get the full screen.
   ["iPhone 16, app", 393, 457],
   ["large Android, browser", 412, 480], ["iPhone Pro Max, app", 440, 506],
+  ["narrow phone", 350, 330], ["narrowest phone", 289, 330],
 ];
 const STATES = [
-  "tipoff-answering", "tipoff-watching", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "turn-other-team",
+  "round-intro", "tipoff-answering", "tipoff-watching", "tipoff-checking", "tipoff-no-match", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "turn-other-team",
   "third-miss-ours", "third-miss-theirs", "steal-answering", "steal-teammate", "steal-waiting", "closing-answering", "closing-locked",
-  "tipoff-result", "right-answer", "miss", "round-reveal", "halftime", "finish",
-].flatMap((name) => [name, `${name}-long`]);
+  "tipoff-result", "right-answer", "miss", "round-reveal", "closing-intro", "closing-reveal", "halftime", "finish",
+].flatMap((name) => [name, `${name}-long`]).concat("turn-teammate-long&offline", "round-reveal-long&offline");
 /** The screens with a box to type in. */
 const TYPING = /answering|turn-retry|teammate/;
 
@@ -56,7 +59,7 @@ const look = () => {
   if (over > 1) wrong.push(`${over}px too tall`);
   if (frame.scrollTop > 0) wrong.push(`scrolled ${Math.round(frame.scrollTop)}px`);
   const parts = {
-    question: "[data-fx=question] h1", clock: "[role=timer]", status: "[data-fx=headline]", box: "form input", button: "form button",
+    question: "[data-fx=question] h1", clock: "[role=timer]", status: "[data-fx=headline]", misses: "[aria-label^=Misses]", pot: "[data-fx=pot]", box: "form input", button: "form button",
   };
   const boxes = [];
   for (const [name, selector] of Object.entries(parts)) {
@@ -76,6 +79,12 @@ const look = () => {
     const clips = getComputedStyle(el).overflowX !== "visible" || getComputedStyle(el).overflowY !== "visible";
     if (clips && !el.closest("[data-name]") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) wrong.push(`cut off: ${el.textContent.slice(0, 30)}`);
   }
+  // Found answers may scroll as a last resort. None of these sizes should need it.
+  const list = document.querySelector("[data-found=all], [data-found=play]");
+  if (list && getComputedStyle(list).display === "grid" && list.scrollHeight > list.clientHeight + 1) wrong.push("found answers scroll");
+  // On one line, the newest is all there.
+  const newest = document.querySelector("[data-latest]")?.getBoundingClientRect();
+  if (newest?.width && (newest.left < -1 || newest.right > width - 11)) wrong.push("newest answer cut");
   const count = frame.innerText.match(/\d+ answers?\b/i);
   if (count) wrong.push(`shows a count: ${count[0]}`);
   return wrong;
@@ -108,7 +117,7 @@ const main = async () => {
   if (shots) mkdirSync(shots, { recursive: true });
   if (/:3000$/.test(BASE)) throw new Error("Refusing :3000: that is Andrew's dev server on the production database.");
   if (!value("url")) await startServer();
-  const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/-long$/, "")));
+  const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/(-long)?(&offline)?$/, "")));
   // One page load per state; its sizes follow each other in the same page.
   const jobs = states.map((state) => ({
     state,
@@ -126,6 +135,8 @@ const main = async () => {
     // Only these two kinds: answering every script file as well is slow.
     await context.route((url) => url.protocol.startsWith("http") && url.origin !== BASE, (route) => route.abort());
     await context.route(`${BASE}/api/**`, (route) => route.fulfill({ json: {} }));
+    // The first-time hints are part of the screen.
+    await context.addInitScript(() => localStorage.clear());
     const page = await context.newPage();
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { state, sizes } = job;

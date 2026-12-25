@@ -9,12 +9,12 @@ const THEME = GAME_THEME.crowdSourced;
 const CHIP = `flex min-h-[44px] max-w-full items-center gap-1.5 px-3 text-[15px] ${THEME.idea}`;
 
 /** The team's ideas, newest first. For the player who is up, tapping one fills the box. One row that scrolls sideways.
- * With the keyboard up it is the first thing to give way. */
+ * With the keyboard up and no room left, it is the row that gets shorter. */
 export const Ideas = ({ game, compact, onPick }: { game: GameNow; compact: boolean; onPick?: (idea: Idea) => void }) => {
   const ideas = [...(game.me?.suggestions ?? [])].reverse();
   if (ideas.length === 0) return null;
   return (
-    <ul aria-label="Ideas" className={`flex gap-2 overflow-x-auto overscroll-x-contain ${compact ? "min-h-0 shrink overflow-y-hidden" : "shrink-0"}`}>
+    <ul aria-label="Ideas" className={`flex gap-2 overflow-x-auto overscroll-x-contain shrink-0 ${compact ? "group-data-[give~=ideas]/frame:min-h-0 group-data-[give~=ideas]/frame:shrink group-data-[give~=ideas]/frame:overflow-y-hidden" : ""}`}>
       {ideas.map((idea) => {
         const inside = (
           <>

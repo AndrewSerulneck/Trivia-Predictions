@@ -3,10 +3,8 @@
 import { Takeover } from "@/components/crowd-sourced/fx/Takeover";
 import { useStageFx } from "@/components/crowd-sourced/fx/useStageFx";
 import { GameFrame } from "@/components/crowd-sourced/GameFrame";
-import { DuoPhase } from "@/components/crowd-sourced/phases/DuoPhase";
 import { FinishPhase } from "@/components/crowd-sourced/phases/FinishPhase";
 import { HalftimePhase } from "@/components/crowd-sourced/phases/HalftimePhase";
-import { MessagePhase } from "@/components/crowd-sourced/phases/MessagePhase";
 import { SecretPhase } from "@/components/crowd-sourced/phases/SecretPhase";
 import { TurnPhase } from "@/components/crowd-sourced/phases/TurnPhase";
 import type { PhaseProps } from "@/components/crowd-sourced/phases/types";
@@ -16,22 +14,16 @@ import type { Sent } from "@/components/crowd-sourced/useCrowdSourcedGame";
 import { useFrameMode } from "@/components/crowd-sourced/useGameFrame";
 import type { CrowdSourcedHint } from "@/lib/crowdSourced/howToPlay";
 import type { Award } from "@/lib/crowdSourced/points";
+import { teamOf } from "@/lib/crowdSourced/seat";
 import type { Phase } from "@/lib/crowdSourced/types";
 import { announcement, wordsFor, type GameNow } from "@/lib/crowdSourced/words";
 
-const PHASES: Partial<Record<Phase, (props: PhaseProps) => React.JSX.Element>> = {
-  board_intro: MessagePhase,
+/** The phases somebody answers in. In the others there's only something to read, and the frame says it. */
+const PHASES: Partial<Record<Phase, (props: PhaseProps) => React.JSX.Element | null>> = {
   tip_off: SecretPhase,
-  tip_off_reveal: DuoPhase,
   turn: TurnPhase,
   swing: TurnPhase,
-  judging: MessagePhase,
-  turn_result: MessagePhase,
-  swing_result: MessagePhase,
-  board_reveal: MessagePhase,
-  closing_intro: MessagePhase,
   closing: SecretPhase,
-  closing_reveal: DuoPhase,
 };
 
 /** The phases a first-time player is told one thing about. */
@@ -73,7 +65,9 @@ export const CrowdSourcedGame = ({
   const { phase } = game.view;
   const words = wordsFor(game);
   const Asking = PHASES[phase];
-  const hint = HINTS[phase];
+  // The Steal's says what the stealing team can do. It isn't for the team waiting.
+  const waiting = phase === "swing" && teamOf(game.view, game.view.board?.activeSeatId ?? null) !== game.me?.team;
+  const hint = waiting ? undefined : HINTS[phase];
   return (
     <div ref={root} data-moments={moments.join(" ") || undefined} onPointerDownCapture={skip}>
       <p aria-live="polite" className="sr-only">
@@ -81,7 +75,7 @@ export const CrowdSourcedGame = ({
       </p>
       <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} mode={mode} offline={offline} onBack={onBack} onReport={onReport}>
         {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
-        {words && Asking ? <Asking game={game} words={words} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
+        {words && Asking ? <Asking game={game} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}
         {phase === "complete" ? <FinishPhase game={game} award={award} onRematch={onRematch} onLobby={onLobby} /> : null}
         <Notice>{message}</Notice>

@@ -1,9 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { ClockRing } from "@/components/crowd-sourced/ClockRing";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
-import { TypingHeadline } from "@/components/crowd-sourced/Headline";
+import { Duo } from "@/components/crowd-sourced/Duo";
+import { FoundAnswers } from "@/components/crowd-sourced/FoundAnswers";
+import { Headline, TypingHeadline } from "@/components/crowd-sourced/Headline";
+import { MissCount } from "@/components/crowd-sourced/MissCount";
 import { SoundToggle } from "@/components/crowd-sourced/fx/SoundToggle";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
 import type { CrowdStageEngine } from "@/components/crowd-sourced/fx/stage";
@@ -11,9 +14,10 @@ import { ReportButton } from "@/components/crowd-sourced/ReportSheet";
 import { ScoreBar } from "@/components/crowd-sourced/ScoreBar";
 import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutorial/HowToPlay";
 import type { FrameMode } from "@/components/crowd-sourced/useGameFrame";
+import { useSqueeze } from "@/components/crowd-sourced/useSqueeze";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { isOpenPhase } from "@/lib/crowdSourced/seat";
-import { clockSeconds, leaning, lightsOn, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
+import { clockSeconds, duoCards, leaning, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
 const THEME = GAME_THEME.crowdSourced;
@@ -21,10 +25,56 @@ const THEME = GAME_THEME.crowdSourced;
 /** A question this long takes a smaller size while the keyboard is up. */
 const LONG_QUESTION = 90;
 
+/** Down the strip's sides, over the crowd's heads. Never as far as the clock: on a narrow phone the words fold. */
+const STRIP_SIDE = `absolute top-[9px] max-w-[calc(50%-48px)] text-[15px] font-extrabold leading-[18px] group-data-[give~=strip]/frame:top-[5px] ${THEME.warm}`;
+
+type FrameProps = { game: GameNow; words: Words; offsetMs: number };
+
+/** With the keyboard up: the clock, whose turn it is and the pot in one row. */
+const TypingRow = ({ game, words, offsetMs }: FrameProps) => {
+  const { view } = game;
+  return (
+    <div className="my-auto flex shrink-0 items-center gap-3">
+      {showsClock(view) && view.deadlineAt !== null ? (
+        <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="typing" />
+      ) : null}
+      <TypingHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} />
+      {words.stake ? <span data-fx="pot" className={`shrink-0 text-[15px] font-extrabold ${THEME.warm}`}>{words.stake}</span> : null}
+    </div>
+  );
+};
+
+/** The crowd, with the misses, the clock and the pot on it. */
+const PlayStrip = ({ game, words, offsetMs, stage }: FrameProps & { stage: CrowdStageEngine }) => {
+  const { view } = game;
+  return (
+    <CrowdStage
+      fit="strip"
+      className="h-[88px] shrink-0 group-data-[give~=strip]/frame:h-[56px]"
+      lean={leaning(view)}
+      dark={view.phase === "closing_intro"}
+      stage={stage}
+    >
+      {view.board && !view.closing ? <MissCount misses={view.board.misses} className={`left-3.5 ${STRIP_SIDE}`} /> : null}
+      {showsClock(view) && view.deadlineAt !== null ? (
+        <div data-clock className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+          <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="strip" />
+        </div>
+      ) : null}
+      {words.stake ? (
+        <p data-fx="pot-line" className={`right-3.5 text-right ${STRIP_SIDE}`}>
+          <span data-fx="pot">{words.stake}</span>
+        </p>
+      ) : null}
+      {view.phase === "closing_intro" && view.deadlineAt !== null ? <StageCountdown deadlineAt={view.deadlineAt} offsetMs={offsetMs} /> : null}
+    </CrowdStage>
+  );
+};
+
 /**
- * What stays put from the first question to the last: scores and clock, the question, the stage. The phase on screen goes
- * underneath. With the keyboard up only the scores, the question, one row of clock, words and pot, and the input are left,
- * and nothing can scroll them away.
+ * The game's one screen (docs/crowd-sourced-phone-clarity-plan.md, "Layout"): scores, question, crowd strip, found
+ * answers, what is happening, and the box, in fixed rows that always fit. `useSqueeze` says what gives way when they don't.
+ * Nothing scrolls while there's a question, so nothing can be scrolled away.
  */
 export const GameFrame = ({
   game,
@@ -46,24 +96,33 @@ export const GameFrame = ({
   onBack: () => void;
   /** Set when there is somebody to report. */
   onReport?: () => void;
+  /** The rows under what is happening: ideas and the box, or halftime's and the finish's own. */
   children: ReactNode;
 }) => {
   const { view } = game;
   const compact = mode !== "full";
-  const asked = view.closing ?? view.board;
+  const typing = compact && isOpenPhase(view.phase);
   const paid = view.board?.paid;
-  const countdown = view.phase === "closing_intro" ? view.deadlineAt : null;
+  // All the answers come out: they take the crowd's room too.
+  const reveal = view.phase === "board_reveal" || view.phase === "closing_reveal";
+  const cards = words ? duoCards(game) : [];
+  const frame = useRef<HTMLDivElement>(null);
+  useSqueeze(frame, !words ? "still" : typing ? "typing" : "play", `${mode}:${view.phaseKey}`);
   const rules = useHowToPlay(game.me?.canSubmit ? view.phaseKey : null);
+  // `clip`, not `hidden`: a browser still scrolls `hidden` to the box being typed in.
+  const clip = Boolean(words) && mode !== "tight";
   return (
     <div
+      ref={frame}
       className={`fixed inset-x-0 top-[var(--cs-top,0px)] h-[var(--cs-height,100dvh)] overscroll-contain text-slate-50 ${
-        // `clip`, not `hidden`: a browser still scrolls `hidden` to the box being typed in.
-        mode === "typing" ? "overflow-clip" : "overflow-x-hidden overflow-y-auto"
+        clip ? "overflow-clip" : "overflow-x-hidden overflow-y-auto"
       } ${THEME.pageBg}`}
     >
       <div
         data-moment={view.moment}
-        className={`relative mx-auto flex w-full max-w-md flex-col px-3 pt-[max(env(safe-area-inset-top),8px)] min-[380px]:px-4 ${mode === "typing" ? "h-full" : "min-h-full"} ${compact ? "gap-1.5 pb-2" : "gap-2 pb-[max(env(safe-area-inset-bottom),12px)] min-[380px]:gap-3"}`}
+        className={`group/frame relative mx-auto flex w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),8px)] ${clip ? "h-full" : "min-h-full"} ${
+          compact ? "gap-1.5 pb-2" : "gap-3 pb-[max(env(safe-area-inset-bottom),12px)] data-[give~=small]:gap-2 data-[give~=small]:pb-[max(env(safe-area-inset-bottom),8px)]"
+        }`}
       >
         <header className="flex shrink-0 items-center gap-1">
           <ExitBackButton onExit={onBack} className="-ml-2" />
@@ -80,68 +139,65 @@ export const GameFrame = ({
         {words ? (
           <div data-fx="question" className="relative flex shrink-0 flex-col gap-0.5">
             {compact ? null : (
-              <>
+              <div className="contents group-data-[give~=name]/frame:hidden">
                 <p className={`${onReport ? "pr-[128px]" : "pr-[84px]"} text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
                 <div className="absolute -right-2 -top-[13px] flex">
                   {onReport ? <ReportButton onClick={onReport} /> : null}
                   <HowToPlayButton icon onClick={rules.show} />
                   <SoundToggle />
                 </div>
-              </>
+              </div>
             )}
-            <h1 className={`text-pretty font-black leading-[1.16] ${!compact ? "text-[18px] min-[380px]:text-[24px]" : words.question.length > LONG_QUESTION ? "text-[16px]" : "text-[18px]"}`}>{words.question}</h1>
-          </div>
-        ) : null}
-        {words && (compact ? isOpenPhase(view.phase) : showsClock(view)) ? (
-          <div className={`flex shrink-0 items-center ${compact ? "my-auto gap-3" : "justify-center"}`}>
-            {showsClock(view) && view.deadlineAt !== null ? (
-              <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} small={compact} />
-            ) : null}
-            {compact ? <TypingHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} /> : null}
-            {compact && words.stake ? <span data-fx="pot" className={`shrink-0 text-[15px] font-extrabold ${THEME.warm}`}>{words.stake}</span> : null}
-          </div>
-        ) : null}
-        {compact ? null : (
-          <CrowdStage
-            className="min-h-[96px] flex-1"
-            groups={words ? stageGroups(view) : []}
-            slots={words && asked ? asked.answers.length : 0}
-            lights={words ? lightsOn(view) : undefined}
-            lean={leaning(view)}
-            leanLater={view.phase === "turn_result"}
-            dark={view.phase === "closing_intro"}
-            stage={stage}
-          >
-            {countdown !== null ? <StageCountdown deadlineAt={countdown} offsetMs={offsetMs} /> : null}
-          </CrowdStage>
-        )}
-        {words && !compact && words.stake ? (
-          <p data-fx="pot-line" className="flex shrink-0 justify-end text-[15px] font-extrabold">
-            <span data-fx="pot" className={THEME.warm}>
-              {words.stake}
-            </span>
-          </p>
-        ) : null}
-        {children}
-        {paid && paid.points > 0 && words ? (
-          // In a layer of its own, so that wherever it flies it never makes the screen scroll.
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-            <span
-              data-fx="pot-chip"
-              className={`absolute left-0 top-0 rounded-full px-3 py-1 text-[24px] font-black tabular-nums opacity-0 ${THEME.takeover[paid.team]}`}
+            <h1
+              className={`text-pretty break-words font-black leading-[1.16] ${
+                compact
+                  ? `${words.question.length > LONG_QUESTION ? "text-[16px]" : "text-[18px]"} group-data-[give~=question]/frame:text-[16px]`
+                  : "text-[24px] group-data-[give~=small]/frame:text-[20px] group-data-[give~=question]/frame:text-[18px]"
+              }`}
             >
-              +{paid.points}
-            </span>
+              {words.question}
+            </h1>
           </div>
         ) : null}
+        {words ? (
+          // From here to the box is the banners' (Phase 5): this is what they cover.
+          <div
+            data-area
+            className={`relative flex flex-[1_0_auto] flex-col ${compact ? "gap-1.5" : "gap-3 group-data-[give~=small]/frame:gap-2"} group-data-[give~=list]/frame:min-h-0 group-data-[give~=list]/frame:shrink`}
+          >
+            {typing ? <TypingRow game={game} words={words} offsetMs={offsetMs} /> : null}
+            {compact || reveal ? null : <PlayStrip game={game} words={words} offsetMs={offsetMs} stage={stage} />}
+            {cards.length ? <Duo cards={cards} /> : null}
+            {cards.length && !reveal ? null : <FoundAnswers groups={stageGroups(view)} as={typing ? "typing" : view.phase === "board_reveal" ? "all" : "play"} over={reveal} />}
+            {typing ? null : (
+              <div className="flex min-h-[72px] flex-[1_0_auto] flex-col items-center justify-center group-data-[give~=status]/frame:min-h-0">
+                <Headline words={words} />
+              </div>
+            )}
+          </div>
+        ) : compact ? null : (
+          <CrowdStage className="min-h-[96px] flex-1 group-data-[give~=stage]/frame:min-h-[56px]" stage={stage} />
+        )}
+        {children}
         {/* In the flow, not over the input: what was being typed stays in sight. */}
         <p
           role="status"
-          className={`shrink-0 empty:sr-only ${offline ? `flex items-center justify-center px-3 text-center text-[16px] font-black ${compact ? "min-h-[32px]" : "min-h-[52px]"} ${THEME.offline}` : ""}`}
+          className={`shrink-0 empty:sr-only ${offline ? `flex items-center justify-center px-3 text-center text-[16px] font-black ${compact ? "min-h-[32px]" : "min-h-[52px] group-data-[give~=chips]/frame:min-h-[32px]"} ${THEME.offline}` : ""}`}
         >
           {offline ? (compact ? "Reconnecting" : "Reconnecting. Your seat is safe.") : null}
         </p>
       </div>
+      {paid && paid.points > 0 && words ? (
+        // In a layer of its own, so that wherever it flies it moves no row.
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          <span
+            data-fx="pot-chip"
+            className={`absolute left-0 top-0 rounded-full px-3 py-1 text-[24px] font-black tabular-nums opacity-0 ${THEME.takeover[paid.team]}`}
+          >
+            +{paid.points}
+          </span>
+        </div>
+      ) : null}
       {rules.sheet}
     </div>
   );

@@ -21,6 +21,8 @@ const nothing = async () => null;
 
 /** One screen held still, named by `&state=`, for scripts/crowd-sourced-screens.cjs. */
 const DevState = ({ name }: { name: string }) => {
+  // `&offline`: the same with the connection gone.
+  const [offline] = useState(() => new URLSearchParams(window.location.search).has("offline"));
   const [game] = useState(() => {
     const held = devStates()[name];
     return held ? startNow(held) : null;
@@ -28,7 +30,7 @@ const DevState = ({ name }: { name: string }) => {
   if (!game) return <p>{Object.keys(devStates()).join(" ")}</p>;
   return (
     <CrowdSourcedGame
-      game={game} offsetMs={0} offline={false} message={null} moments={NONE}
+      game={game} offsetMs={0} offline={offline} message={null} moments={NONE}
       onBack={() => {}} onSubmit={nothing} onSuggest={nothing} onRematch={nothing} onLobby={() => {}} onReport={() => {}}
     />
   );

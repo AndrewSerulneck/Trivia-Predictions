@@ -44,6 +44,9 @@ const open = (phone: Phone): Screen => {
   return { phone, el: view.container, onGone, onRematch, close: view.unmount };
 };
 
+const found = (s: Screen): string[] => [...s.el.querySelectorAll("[data-found] li")].map((x) => x.textContent ?? "");
+const ideas = (s: Screen): HTMLElement => within(s.el).getByRole("list", { name: "Ideas" });
+
 /** A table with some of its phones on screen. The others only exist for the server, kept present. */
 const play = async (options: Partial<TableOptions> & { show?: string[] } = {}): Promise<Record<string, Screen>> => {
   t = openTable({ sizes: [2, 2], ...options });
@@ -181,7 +184,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r2)?.value).toBe("Karaoke");
     await answer(s.r1, "Darts");
     // Newest first, and what's in the box stays.
-    expect(within(s.r2.el).getAllByRole("listitem").map((x) => x.textContent).slice(0, 2)).toEqual(["DartsR1", "KaraokeR1"]);
+    expect(within(ideas(s.r2)).getAllByRole("listitem").map((x) => x.textContent).slice(0, 2)).toEqual(["DartsR1", "KaraokeR1"]);
     expect(box(s.r2)?.value).toBe("Karaoke");
     await answer(s.r1, "Pool");
     expect(box(s.r1)).toBeNull();
@@ -197,7 +200,7 @@ describe("each phase, for each player", () => {
     expect(box(s.r1)?.value).toBe("BLOCKED");
   });
 
-  it("a right answer joins the stage", async () => {
+  it("a right answer joins the board", async () => {
     const s = await play();
     await toTurn(s);
     await answer(s.r2, "HIDDEN b1 1");
@@ -206,24 +209,28 @@ describe("each phase, for each player", () => {
     expect(text(s.w1)).toContain("R2 answered");
     expect(text(s.w1)).not.toContain("HIDDEN b1 1");
     await until("turn_result");
+    // The points have counted up.
+    await wait(1_500);
     for (const x of Object.values(s)) {
       expect(text(x)).toContain("40 points");
       expect(text(x)).toContain("“HIDDEN b1 1” joins the stage");
-      expect(within(x.el).getByRole("img", { name: "On stage: HIDDEN b1 3, 15; HIDDEN b1 1, 40" })).toBeTruthy();
+      // Only what has been found, the newest marked, and no space for the rest (P10).
+      expect(found(x)).toEqual(["HIDDEN b1 315", "HIDDEN b1 140"]);
+      expect(x.el.querySelector("[data-latest]")?.textContent).toBe("HIDDEN b1 140");
     }
     expect(text(s.r1)).toContain("Pot 55");
   });
 
-  it("misses: the light goes out and says how many are left", async () => {
+  it("misses: the counter fills and the words say how many are left", async () => {
     const s = await play();
     await toTurn(s);
-    const lights = () => s.w1.el.querySelectorAll("[data-lit]").length;
-    expect(lights()).toBe(3);
+    const misses = () => [within(s.w1.el).getByRole("img", { name: /^Misses/ }).getAttribute("aria-label"), s.w1.el.querySelectorAll("[data-miss]").length];
+    expect(misses()).toEqual(["Misses: 0 of 3", 0]);
     await answer(s.r2, "UNSAFE");
     await until("turn_result");
     expect(text(s.w1)).toContain("Miss");
     expect(text(s.w1)).toContain("— · 2 more misses and your team can steal 15 points");
-    expect(lights()).toBe(2);
+    expect(misses()).toEqual(["Misses: 1 of 3", 1]);
     // Out of time.
     await until("turn");
     await until("turn_result");
@@ -254,7 +261,7 @@ describe("each phase, for each player", () => {
     expect(text(s.r1)).not.toContain("Couldn’t check that");
   });
 
-  it("the Steal: the stage leans to the team that has it, and everyone knows what it's for", async () => {
+  it("the Steal: the crowd leans to the team that has it, and everyone knows what it's for", async () => {
     const s = await play();
     await toSwing(s);
     const up = t.state.board?.swing?.seatId ?? "";
@@ -378,7 +385,7 @@ describe("the long haul", () => {
     // The line is there before the answer is, so nothing on the screen moves when it comes.
     expect(rows()[0]).toBe("Your points");
     await wait(800);
-    expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”,\u00a0You"]);
+    expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”, You"]);
     expect(s.r1.phone.calls.filter((c) => c === "view").length).toBe(views + 1);
     expect(heard).toHaveBeenCalledTimes(1);
     expect(button(s.r1, "Share my win")).toBeTruthy();
@@ -929,7 +936,7 @@ describe("the keyboard", () => {
   };
   const wide = window.innerWidth;
   afterEach(() => resize(full, wide));
-  const typing = (s: Screen): boolean => within(s.el).queryByRole("img") === null;
+  const typing = (s: Screen): boolean => s.el.querySelector("[data-stage]") === null;
   const frame = (s: Screen): string => s.el.querySelector("[data-moment]")?.parentElement?.className ?? "";
 
   // 457: an iPhone 16 in the app. The old rule was "under 430", so these phones kept the full screen, and it didn't fit.
@@ -940,7 +947,8 @@ describe("the keyboard", () => {
     await until("tip_off_reveal");
     await until("tip_off");
     expect(typing(s.r2)).toBe(false);
-    expect(frame(s.r2)).toContain("overflow-y-auto");
+    // Nothing scrolls while there's a question, keyboard or not (P5).
+    expect(frame(s.r2)).toContain("overflow-clip");
     box(s.r2)?.focus();
     type(s.r2, "Da");
     await resize(left);
@@ -991,12 +999,12 @@ describe("the keyboard", () => {
     type(s.r2, "Da");
     await resize(340);
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("340px");
-    expect(within(s.r2.el).queryByRole("img")).toBeNull();
+    expect(typing(s.r2)).toBe(true);
     for (const words of ["Question b1?", "Karaoke"]) expect(text(s.r2)).toContain(words);
     expect(within(s.r2.el).getByRole("timer").textContent).toMatch(/^[01]:/);
     expect(box(s.r2)?.value).toBe("Da");
     await resize(before);
-    expect(within(s.r2.el).getByRole("img")).toBeTruthy();
+    expect(typing(s.r2)).toBe(false);
     expect(box(s.r2)?.value).toBe("Da");
     cleanup();
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("");

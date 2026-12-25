@@ -1,9 +1,9 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** Andrew answered everything: all of S1–S12 kept, thin crowd strip, no hidden spaces, everything ships
-together. **Phase 1 is built; Phase 2's mockup is ready and waits for Andrew's picks:** https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA
-(private to him). Both are committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: his answers, then Phase 3. Phase 4 can go now.
-Handoff: [crowd-sourced-phone-clarity-plan_PHASE_2_HANDOFF.md](crowd-sourced-phone-clarity-plan_PHASE_2_HANDOFF.md).
+**Status (2026-12-25):** **Phases 1–4 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Andrew picked the
+**Huge** banner and kept everything else in the mockup (https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA, private to him). Next: **Phase 5**, the banners
+and the Steal. It waits for nothing. Handoffs: [Phase 3](crowd-sourced-phone-clarity-plan_PHASE_3_HANDOFF.md),
+[Phase 4](crowd-sourced-phone-clarity-plan_PHASE_4_HANDOFF.md).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
 (originality), and the wording rules D135 and D143 in
@@ -73,8 +73,12 @@ database change, no app store release (it is all website).
 | P10 | **No empty spaces for answers not found yet**, on any screen | Andrew, 2026-12-25 |
 | P11 | **Phases 1–7 ship together: one push, one PR, one production build** (Phase 8) | Andrew, 2026-12-25 |
 | P12 | While typing, the row beside the clock uses the game's existing lines ("Your turn", "Jess is up", "One answer steals all 46 points for your team!"), not new short ones | Planner, Phase 1. They fit, and the Steal line keeps saying who gets the points (D135) |
+| P13 | **The banner is Huge**: it fills everything between the question and the answer box. Big is dropped | Andrew, 2026-12-25 |
+| P14 | **All 8 moments of the mockup are kept as shown**, with what it proposed beyond this plan (Phase 2 handoff §3): "I approve your default choices" | Andrew, 2026-12-25 |
+| P15 | The strip also goes at the Closing Time result, not only at the round reveal; halftime and the finish keep the big stage, where the crowd mingles and cheers | Planner, Phase 3. The answers need the room; the mockup doesn't show these three |
+| P16 | Halftime and the finish may scroll if a phone is too short for their buttons. They fit at every size in the yardstick | Planner, Phase 3. P5 is about not losing the question or the box, and there is neither |
 
-D136 (large ring, centred, in a row of its own) is replaced by the look Andrew picks in Phase 2. D135, D143 and D144 still hold.
+D136 (large ring, centred, in a row of its own) is replaced by the strip (P9). D135, D143 and D144 still hold.
 
 **Out of scope:** the TV's look and words, scoring, answer clocks (60 s), tutorial cards (Andrew's words, D126), the lobby,
 other games. The lobby and TV must still work after the timing change in Phase 4.
@@ -84,8 +88,8 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | **1** ✅ | The yardstick; keyboard fix; the number goes (P1, P2, P7) | Opus 5.6 / medium | Small, but iPhone keyboard behaviour is subtle and the same frame carries every phase of the game | Nothing |
-| **2** (awaiting Andrew) | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
-| **3** | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
+| **2** ✅ | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
+| **3** ✅ | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
 | **4** ✅ | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
 | **5** | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
 | **6** | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
@@ -101,7 +105,7 @@ One branch, `feat/crowd-sourced-phone-clarity`, from `origin/main`, in its own w
 
 `npm run crowd-sourced:screens` (`scripts/crowd-sourced-screens.cjs`), run by hand. It opens each state below in Playwright from a checkout
 with no `.env.local`, `/api/*` mocked, on its own `next dev` on a free port, and fails on any problem. `-- --keyboard` for typing only,
-`-- --shots <dir>` for pictures, `-- --only miss,halftime` for some states. 408 checks in about 25–30 s.
+`-- --shots <dir>` for pictures, `-- --only miss,halftime` for some states. 690 checks in under a minute. **All must fit before any phase is committed.**
 
 **Sizes** (visible CSS px). The app's were measured in the iOS 27 simulator; the browsers' are estimates:
 
@@ -117,7 +121,8 @@ with no `.env.local`, `/api/*` mocked, on its own `next dev` on a free port, and
 
 **States:** Tip-Off (answering, watching), turn (answering, answering with two ideas, teammate, other team), third miss (both
 teams), Steal (answering, teammate, waiting team), Closing Time (answering, locked in), Tip-Off result, right answer, miss,
-round reveal with 7 answers, halftime, finish. Each with the 62-character and a 120-character question (`SURVEY_RULES.questionMax`; the longest live one is 92),
+round reveal with 7 answers, halftime, finish. Added in Phase 3: round intro, Tip-Off checking and no match, Closing Time intro and result, two
+screens with the connection gone, and phones 350 and 289 px wide and on their side. Each with the 62-character and a 120-character question (`SURVEY_RULES.questionMax`; the longest live one is 92),
 two 16-character team names, a 53-character answer, and "Double points".
 
 **Fails when:** the frame's `scrollHeight` is more than its `clientHeight`; the question, clock, status, answer box or button is not
@@ -125,6 +130,8 @@ two 16-character team names, a 53-character answer, and "Double points".
 
 **After Phase 1:** keyboard up, 128 of 128 fit. Keyboard down, 98 of 280 don't: long answers cut on the crowd picture, and 8 screens too tall
 with the longest words. Phase 3 fixes those.
+
+**After Phase 3:** 690 of 690 fit.
 
 **Baseline before, 2026-12-25:** keyboard up, 41 of 70 don't fit (all 28 on the two largest sizes); keyboard down, 4 of 140 (long
 question with ideas). Those runs had no bottom safe area, so real phones are a little worse.
@@ -179,7 +186,11 @@ the TV plan's Phase 1 did. At 393×793 (Andrew's phone), 393×424 (typing) and 3
 
 Record his picks as decisions here.
 
-## Phase 3 — New layout
+## Phase 3 — New layout ✅
+
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_3_HANDOFF.md). It differs from the steps below in this: what gives way is measured
+(`useSqueeze.ts`), not written as container sizes, because it depends on the words as much as on the phone; `Hint.tsx` stays until Phase 6, and the
+Steal's hint is no longer shown to the waiting team.
 
 ### Layout
 
@@ -237,6 +248,8 @@ In `lib/crowdSourced/rules.ts` `ms`, (all approved):
 
 ## Phase 5 — Banners and the Steal
 
+0. **Huge (P13):** the banner covers `[data-area]` in `GameFrame.tsx`, which is exactly rows 3–5. Numbers from the mockup: lands from 1.7× in 320 ms and nudges
+   the question. "scale 1.25, 260 ms" and "band" below were Big's.
 1. **`lib/crowdSourced/callouts.ts`, pure.** `calloutFor(game: GameNow): Callout | null` →
    `{ key, title, body, team | tone, stays }`. It reads only the public view and `me`. Every line a banner says lives here or in
    `words.ts`, never in a component. Follows D135 (say "points" and who gets them) and D143 ("your team" / "the other team").

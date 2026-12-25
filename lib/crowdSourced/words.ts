@@ -41,6 +41,8 @@ export interface StageGroup {
   points: number;
   /** The last to join. */
   latest: boolean;
+  /** False for those nobody gave, shown at the end of the round. */
+  found: boolean;
 }
 
 type BoardView = NonNullable<PublicView["board"]>;
@@ -327,14 +329,11 @@ export const leaning = (view: PublicView): TeamId | null => {
 export const stageGroups = (view: PublicView): StageGroup[] => {
   const { answers } = view.closing ?? view.board ?? { answers: [] };
   const groups = answers.flatMap((a) => (a.shown ? [{ rank: a.rank, ...a.shown }] : [])).sort((a, b) => a.order - b.order);
-  return groups.map((g, i) => ({ key: String(g.rank), label: g.label, points: g.points, latest: i === groups.length - 1 }));
+  return groups.map((g, i) => ({ key: String(g.rank), label: g.label, points: g.points, latest: i === groups.length - 1, found: view.closing !== null || g.by !== null }));
 };
 
 export const stageLabel = (groups: StageGroup[]): string =>
   `On stage: ${groups.map((g) => `${g.label}, ${g.points}`).join("; ") || "nobody yet"}`;
-
-/** Spotlights still on. Closing Time has no misses. */
-export const lightsOn = (view: PublicView): number => (view.board ? missesLeft(view.board) : RULES.missesPerBoard);
 
 const tipOffCard = (game: GameNow, board: BoardView, team: TeamId, judged: ViewJudged | undefined): DuoCard => ({
   key: team,

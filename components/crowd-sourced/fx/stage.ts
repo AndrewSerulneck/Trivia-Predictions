@@ -2,7 +2,7 @@
 // changing, a few times a second while the crowd stands about, and not at all when the page is hidden. Nothing here is
 // asked by, or waits for, the game: a phone that can't draw plays on without the picture.
 import { CONFETTI_MS, createSheet, drawConfetti, drawFigures, type Sheet } from "@/components/crowd-sourced/fx/draw";
-import { createCrowd, type Beats, type Figure } from "@/components/crowd-sourced/fx/crowd";
+import { createCrowd, NO_BEATS, type Beats, type Figure } from "@/components/crowd-sourced/fx/crowd";
 import { GROUP_SCALE, stageScale, type Scene, type StageSize } from "@/components/crowd-sourced/fx/layout";
 import { backingScale, createQuality, idleGapMs, type Quality } from "@/components/crowd-sourced/fx/quality";
 
@@ -33,12 +33,14 @@ export const reducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const sameSize = (a: StageSize, b: StageSize): boolean =>
-  a.w === b.w && a.h === b.h && a.roomy === b.roomy && a.boxes.length === b.boxes.length &&
+  a.w === b.w && a.h === b.h && a.gap === b.gap && a.roomy === b.roomy && a.boxes.length === b.boxes.length &&
   a.boxes.every((x, i) => x.x === b.boxes[i].x && x.y === b.boxes[i].y && x.w === b.boxes[i].w && x.h === b.boxes[i].h);
 
 const NO_SIZE: StageSize = { w: 1, h: 1, boxes: [], roomy: false };
 /** A 120 Hz phone needn't draw every frame: this halves it, and lets 60 and 90 Hz through. */
 const LEAST_GAP_MS = 10;
+/** How long the crowd takes to part for the clock, or to close up again. */
+const PART_MS = 500;
 const CONFETTI = { full: 70, lite: 35, low: 0 } as const;
 
 export const createStageEngine = (): CrowdStageEngine => {
@@ -147,10 +149,13 @@ export const createStageEngine = (): CrowdStageEngine => {
       scene = next;
       // Nothing to draw on (the keyboard is up): it starts from this scene when the stage is back.
       if (!canvas) return;
+      const { gap } = size;
       remeasure();
       const t = now();
       const reduced = reducedMotion();
-      crowd.go(next, size, show?.beats ?? null, t, reduced);
+      const beats = show?.beats ?? null;
+      const parting = gap !== undefined && size.gap !== undefined && gap !== size.gap && !beats?.move;
+      crowd.go(next, size, parting ? { ...(beats ?? NO_BEATS), move: { at: 0, over: PART_MS } } : beats, t, reduced);
       confetti = show?.confetti && !reduced ? { from: t + show.confetti.at, colors: show.confetti.colors } : null;
       wake();
     },

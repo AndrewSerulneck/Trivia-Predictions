@@ -15,7 +15,7 @@ export const Hint = ({ hint, hidden = false }: { hint: CrowdSourcedHint; hidden?
     if (first && !hidden) markLearned(`hint:${hint}`);
   }, [first, hidden, hint]);
   return first && !hidden ? (
-    <p data-hint={hint} className={`shrink-0 rounded-xl border border-lime-300/50 px-3 py-1.5 text-balance text-center text-[14px] font-extrabold leading-[18px] ${THEME.accent}`}>
+    <p data-hint={hint} className={`shrink-0 group-data-[give~=chips]/frame:hidden rounded-xl border border-lime-300/50 px-3 py-1.5 text-balance text-center text-[14px] font-extrabold leading-[18px] ${THEME.accent}`}>
       {CROWD_SOURCED_HINTS[hint]}
     </p>
   ) : null;

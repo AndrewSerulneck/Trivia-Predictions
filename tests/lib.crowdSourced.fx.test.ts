@@ -333,7 +333,8 @@ describe("what plays", () => {
       const news = sceneOf(game).groups.filter((g) => !before.has(g.key));
       if (isOpenPhase(game.view.phase)) continue;
       expect(Object.keys(play.beats.joins).sort(), play.name).toEqual(news.map((g) => g.key).sort());
-      for (const g of news) expect(play.dom).toContainEqual(expect.objectContaining({ kind: "count", target: `count-${g.key}`, from: 0, to: g.points }));
+      // The Tip-Off's two cards say both answers and their points; there's no list behind them to count in.
+      if (play.name !== "tip_off_reveal") for (const g of news) expect(play.dom).toContainEqual(expect.objectContaining({ kind: "count", target: `count-${g.key}`, from: 0, to: g.points }));
     }
     for (const { play, game } of [...named("reveal"), ...named("closing_reveal")]) {
       const order = Object.entries(play.beats.joins).sort((a, b) => a[1].at - b[1].at).map(([key]) => Number(key));

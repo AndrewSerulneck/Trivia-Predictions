@@ -20,7 +20,7 @@ const Side = ({ team, label, score, up, mine, later }: { team: TeamId; label: st
         <span data-fx={`score-${team}`} className="inline-block">
           {score}
         </span>
-        {mine ? <span className={`text-footnote font-black ${THEME.accent}`}>You</span> : null}
+        {mine ? <span className={`text-footnote font-black !leading-none ${THEME.accent}`}>You</span> : null}
       </span>
     </div>
   );

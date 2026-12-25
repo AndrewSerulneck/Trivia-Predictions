@@ -285,6 +285,12 @@ export const GAME_THEME = {
     idea:      "!border !border-slate-700 !rounded-xl bg-slate-800 text-slate-50",
     offline:   "rounded-2xl bg-amber-400 text-[#1C1300]",
     stageFill: "bg-[#22081A]",
+    miss:      { on: "border-rose-300 bg-rose-300", off: "border-[#B7799B]" },
+    found: {
+      row:    "border-transparent bg-slate-900 text-slate-50",
+      latest: "border-lime-300 bg-slate-900 text-slate-50",
+      nobody: "border-slate-800 text-slate-300",
+    },
     stageText: "text-[#FFF8E7]",
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
   },

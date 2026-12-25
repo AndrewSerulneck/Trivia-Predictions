@@ -10,16 +10,24 @@ const LOW_SECONDS = 10;
 const R = 44;
 const CIRCLE = 2 * Math.PI * R;
 
-/** The seconds left as a ring that empties, on the server's clock. `small` (keyboard up) sits beside the words. */
+const SIZES = {
+  /** On the strip, which may have to be thinner. */
+  strip: { ring: "h-[72px] w-[72px] group-data-[give~=strip]/frame:h-[50px] group-data-[give~=strip]/frame:w-[50px]", text: "text-[21px] group-data-[give~=strip]/frame:text-[15px]" },
+  /** Beside the words, with the keyboard up. */
+  typing: { ring: "h-14 w-14", text: "text-[15px]" },
+} as const;
+
+/** The seconds left as a ring that empties, on the server's clock. */
 export const ClockRing = ({
-  deadlineAt, offsetMs, totalSeconds, small,
+  deadlineAt, offsetMs, totalSeconds, size,
 }: {
   deadlineAt: number;
   offsetMs: number;
   totalSeconds: number;
-  small: boolean;
+  size: keyof typeof SIZES;
 }) => {
-  const [left, setLeft] = useState<number | null>(null);
+  // Right from its first frame: the keyboard opening puts another ring in this one's place.
+  const [left, setLeft] = useState(() => secondsLeft(deadlineAt, Date.now() + offsetMs));
   useEffect(() => {
     const tick = () => setLeft(secondsLeft(deadlineAt, Date.now() + offsetMs));
     const first = setTimeout(tick, 0);
@@ -29,10 +37,10 @@ export const ClockRing = ({
       clearInterval(timer);
     };
   }, [deadlineAt, offsetMs]);
-  const low = left !== null && left < LOW_SECONDS;
-  const share = left === null ? 1 : Math.min(1, left / Math.max(1, totalSeconds));
+  const low = left < LOW_SECONDS;
+  const share = Math.min(1, left / Math.max(1, totalSeconds));
   return (
-    <div className={`relative shrink-0 ${small ? "h-14 w-14" : "h-24 w-24 min-[380px]:h-[124px] min-[380px]:w-[124px]"}`}>
+    <div className={`relative shrink-0 rounded-full ${THEME.pageBg} ${SIZES[size].ring}`}>
       <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full -rotate-90">
         <circle cx="50" cy="50" r={R} fill="none" strokeWidth="8" className="stroke-slate-50/15" />
         <circle
@@ -44,9 +52,9 @@ export const ClockRing = ({
       <span
         role="timer"
         aria-label="Time left"
-        className={`absolute inset-0 grid place-items-center font-black tabular-nums ${small ? "text-[15px]" : "text-[28px] min-[380px]:text-[36px]"} ${low ? THEME.clockLow : THEME.clock}`}
+        className={`absolute inset-0 grid place-items-center font-black tabular-nums ${SIZES[size].text} ${low ? THEME.clockLow : THEME.clock}`}
       >
-        {left === null ? "" : clockText(left)}
+        {clockText(left)}
       </span>
     </div>
   );

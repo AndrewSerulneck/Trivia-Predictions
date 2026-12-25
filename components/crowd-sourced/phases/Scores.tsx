@@ -15,7 +15,7 @@ export const Scores = ({ game: { view, me } }: { game: GameNow }) => (
           <span data-name className="min-w-0 truncate">{teamNameOf(view, team)}</span>
           {me?.team === team ? <span className={`shrink-0 ${THEME.accent}`}>You</span> : null}
         </p>
-        <p className="text-[40px] font-black leading-[46px] tabular-nums">{view.scores[team]}</p>
+        <p className="text-[40px] font-black leading-[46px] tabular-nums group-data-[give~=title]/frame:text-[32px] group-data-[give~=title]/frame:leading-[36px]">{view.scores[team]}</p>
       </div>
     ))}
   </div>

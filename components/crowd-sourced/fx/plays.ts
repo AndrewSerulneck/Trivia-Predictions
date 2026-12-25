@@ -132,7 +132,7 @@ const introPlay = (prev: PublicView | null, game: GameNow): Play => {
   const at = first ? TAKEOVER.part : 0;
   return play(first ? "takeover" : "question", first ? TAKEOVER.whole : 1_500, {
     beats: { move: { at, over: 1_000 }, enter: first, hop: { at: at + 950, over: 550 } },
-    dom: [enter("question", "rise", at + 250, 350), enter("pot-line", "fade", at + 500), enter("headline", "rise", at + 750)],
+    dom: [enter("question", "rise", at + 250, 350), enter("headline", "rise", at + 750)],
     sounds: [...(first ? [sound("takeover", 0)] : []), sound("question", at + 250)],
     haptic: first ? "commit" : null,
   });
@@ -152,7 +152,7 @@ const tipOffPlay = (prev: PublicView | null, game: GameNow): Play => {
       enter("card-0", "left", 0, 350), enter("card-1", "right", 0, 350),
       enter("card-answer", "pop", 480, 320), enter("card-result", "fade", 800),
       // Who won isn't given away before the two answers are out.
-      enter("pot-line", "fade", said - 300), enter("card-won", "fade", said), enter("headline", "rise", said), ...join.dom,
+      enter("pot-line", "fade", said - 300), ...(winner ? [enter("card-won", "fade", said)] : []), enter("headline", "rise", said),
     ],
     sounds: [sound("cards", 0), sound("question", 480), ...(groups.length ? join.sounds : [sound("miss", 850)])],
     haptic: winner ? buzzFor(game, winner, true) : null,
@@ -216,7 +216,7 @@ const closingIntroPlay = (game: GameNow): Play => {
   const first = game.view.closing?.number === 1;
   return play(first ? "lights_down" : "next_question", first ? 1_600 : 1_300, {
     beats: { move: { at: 0, over: 900 }, lean: { at: 0, over: 500 } },
-    dom: [enter("question", "rise", first ? 500 : 250, 350), enter("pot-line", "fade", 600), enter("headline", "rise", first ? 800 : 500)],
+    dom: [enter("question", "rise", first ? 500 : 250, 350), enter("headline", "rise", first ? 800 : 500)],
     sounds: [...(first ? [sound("lights", 0)] : []), sound("question", first ? 500 : 250)],
     haptic: first ? "commit" : null,
   });

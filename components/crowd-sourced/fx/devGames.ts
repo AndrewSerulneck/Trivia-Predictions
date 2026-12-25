@@ -118,15 +118,25 @@ const LONG_LABEL = "Pretending they already know everybody in the whole ba";
 const longAnswers = (list: ViewAnswer[]): ViewAnswer[] =>
   list.map((a) => (a.rank === 1 && a.shown ? { ...a, shown: { ...a.shown, label: LONG_LABEL } } : a));
 
+const longJudged = (j: ViewJudged): ViewJudged => (j.label === LABELS[0] ? { ...j, label: LONG_LABEL } : j);
+
 /** The same moment with the longest words it can hold. */
 const stretched = (view: PublicView): PublicView => ({
   ...view,
   teamNames: { regulars: "The Tuesday Crew", walk_ins: "Corner Booth Six" },
   board: view.board && {
     ...view.board, question: LONG_QUESTION, multiplier: 2, answers: longAnswers(view.board.answers),
+    tipOffResult: view.board.tipOffResult && { ...view.board.tipOffResult, judged: view.board.tipOffResult.judged.map(longJudged) },
     turnResult: view.board.turnResult?.label ? { ...view.board.turnResult, label: LONG_LABEL } : view.board.turnResult,
   },
-  closing: view.closing && { ...view.closing, question: LONG_QUESTION, answers: longAnswers(view.closing.answers) },
+  closing: view.closing && {
+    ...view.closing, question: LONG_QUESTION, answers: longAnswers(view.closing.answers),
+    result: view.closing.result && {
+      ...view.closing.result, judged: view.closing.result.judged.map(longJudged),
+      best: { ...view.closing.result.best, regulars: view.closing.result.best.regulars && { ...view.closing.result.best.regulars, label: LONG_LABEL } },
+    },
+  },
+  best: view.best && { ...view.best, label: LONG_LABEL },
 });
 
 const IDEAS = [["r1", "Karaoke"], ["r3", LONG_LABEL]] as const;
@@ -143,6 +153,7 @@ export const devStates = (): Record<string, GameNow> => {
   const HELD_MS = 47_000;
   const seven = [...answers(ALL, 2), ...["Karaoke", "Texting"].map((label, i) => ({ rank: 6 + i, shown: { label, points: 4 - i, by: null, order: 5 + i } }))];
   const views: Record<string, [Partial<PublicView>, string, number?]> = {
+    "round-intro": [{ phase: "board_intro", board: board({ openers: { regulars: "r2", walk_ins: "w1" } }) }, "r2"],
     "tipoff-answering": [{ phase: "tip_off", board: board({ openers: { regulars: "r2", walk_ins: "w1" } }) }, "r2"],
     "tipoff-watching": [{ phase: "tip_off", board: board({}) }, "r2"],
     "turn-answering": [{ phase: "turn", board: held({ misses: 1 }) }, "r2"],
@@ -157,10 +168,14 @@ export const devStates = (): Record<string, GameNow> => {
     "steal-waiting": [{ phase: "swing", board: swinging({}) }, "r2"],
     "closing-answering": [{ phase: "closing", closing: closing({}) }, "r2"],
     "closing-locked": [{ phase: "closing", closing: closing({ answered: ["r2", "w1"] }) }, "r2"],
+    "tipoff-checking": [{ phase: "judging", board: board({ answered: ["regulars", "walk_ins"] }) }, "r2"],
+    "tipoff-no-match": [{ phase: "tip_off_reveal", board: board({ tipOffResult: { judged: [judged("r1", null), judged("w1", null)], winner: null } }) }, "r2"],
     "tipoff-result": [{ phase: "tip_off_reveal", board: board({ answers: answers([3, 1]), pot: 46, tipOffResult: { judged: [judged("r1", 3), judged("w1", 1)], winner: "walk_ins" } }) }, "r2"],
     "right-answer": [{ phase: "turn_result", board: held({ answers: answers([3, 1, 2]), pot: 70, turnResult: result("r2", 1) }) }, "r2"],
     miss: [{ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }, "r2"],
     "round-reveal": [{ phase: "board_reveal", board: swinging({ answers: seven, swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }, "r2"],
+    "closing-intro": [{ phase: "closing_intro", closing: closing({}) }, "r2"],
+    "closing-reveal": [{ phase: "closing_reveal", closing: closing({ answers: [...seven], result: { judged: [judged("r2", 1), judged("w1", 4)], best: { regulars: { seatId: "r2", label: LABELS[0], points: 58 }, walk_ins: { seatId: "w1", label: LABELS[3], points: 24 } } } }) }, "r2"],
     halftime: [{ phase: "halftime", board: held({ number: 3, answers: answers(ALL, 2) }) }, "r2"],
     finish: [{ phase: "complete", closing: closing({ answers: answers([5, 4, 3, 2, 1], 0) }), result: { reason: "played", winners: ["regulars"] } }, "r2"],
   };
