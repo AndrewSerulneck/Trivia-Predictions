@@ -73,6 +73,8 @@ const openPanel = async () => {
   // jsdom's location.replace can't be spied on; stand in for it once the display has read its URL.
   vi.stubGlobal("location", { search: window.location.search, pathname: window.location.pathname, replace, reload: vi.fn() });
   await press("Enter");
+  // Two rows of tiles, then the buttons.
+  await press("ArrowDown");
   await press("ArrowDown");
   await press("Enter");
   expect(panel()).not.toBeNull();
@@ -374,7 +376,7 @@ describe("typing the display code (frame 3C)", () => {
   });
 });
 
-describe("pop-ups and test mode", () => {
+describe("test mode", () => {
   it("M typed into the code is a letter, not ☰ (keyboard test mode)", async () => {
     setUserAgent(BROWSER_UA);
     window.history.replaceState(null, "", "/venue/venue-1/screen?tvtest=1");

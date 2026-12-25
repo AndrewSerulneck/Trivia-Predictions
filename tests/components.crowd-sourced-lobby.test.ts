@@ -20,7 +20,7 @@ const channel = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    realtime: { setAuth: async () => undefined },
+    realtime: { setAuth: async () => undefined, isDisconnecting: () => false },
     channel: (name: string) => {
       channel.names.push(name);
       const self = {

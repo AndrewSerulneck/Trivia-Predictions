@@ -275,6 +275,13 @@ describe("a held slide (a picked screen)", () => {
     expect(html).toContain('data-testid="tv-app-dock"');
   });
 
+  it("holds \"Play Crowd Sourced\" with its own QR only (docs/tv-channels-plan.md C12)", () => {
+    const html = render(null, holding("crowd-sourced", { ...sunday, crowdSourced: true }));
+    expect(html).toContain('data-slide="crowd-sourced"');
+    expect(html).not.toContain("tv-carousel-dots");
+    expect(html).not.toContain('data-testid="tv-app-dock"');
+  });
+
   it("rotates again when the held slide has nothing to show (D11)", () => {
     const html = render(null, holding("prizes", { ...sunday, prizes: [] }));
     expect(html).toContain('data-slide="next"');

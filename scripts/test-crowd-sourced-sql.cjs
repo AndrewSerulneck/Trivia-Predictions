@@ -29,6 +29,7 @@ const LOBBY_NAMES = "supabase/migrations/20261220224803_crowd_sourced_lobbies_na
 const TEAM_NAMES = "supabase/migrations/20261221031020_crowd_sourced_lobbies_team_names.sql";
 const ROUND_RULES = "supabase/migrations/20261222162355_crowd_sourced_round_rules.sql";
 const REPORT_BLOCK = "supabase/migrations/20261222164952_crowd_sourced_report_block.sql";
+const TV_PICK = "supabase/migrations/20261225171208_crowd_sourced_tv_pick.sql";
 const BRACKETS = "supabase/migrations/20261019213121_bracket_prizes.sql";
 const SESSIONS = "supabase/migrations/20261130233000_game_sessions_crowd_sourced.sql";
 const SESSIONS_BEFORE = "supabase/migrations/20261019045030_seasonal_points_credits.sql";
@@ -87,6 +88,7 @@ const setup = async (db) => {
   await db.exec(read(TEAM_NAMES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(ROUND_RULES).replaceAll("clock_timestamp()", "public.test_now()"));
   await db.exec(read(REPORT_BLOCK).replaceAll("clock_timestamp()", "public.test_now()"));
+  await db.exec(read(TV_PICK).replaceAll("clock_timestamp()", "public.test_now()"));
 };
 
 /** What supabase-js `.rpc` sends and gets back, for a function returning one value. */
@@ -1021,8 +1023,8 @@ async function run() {
     const functions = await rows(`select p.oid::regprocedure::text as name from pg_proc p where p.proname ~ '^(pay_)?crowd_sourced'`);
     // 32 since Phase 15: crowd_sourced_set_tv and crowd_sourced_tv (replaced in place by the TV plan's Phase 3). 35 since D152:
     // crowd_sourced_rules_read, crowd_sourced_rules_save, crowd_sourced_found_save. 39 since Phase 12.1: crowd_sourced_hidden_from, crowd_sourced_block,
-    // crowd_sourced_report, crowd_sourced_reports_expire.
-    assert.equal(functions.length, 39);
+    // crowd_sourced_report, crowd_sourced_reports_expire. 40 since docs/tv-channels-plan.md Phase 5: crowd_sourced_tv_pick.
+    assert.equal(functions.length, 40);
     for (const { name } of functions) {
       for (const role of ["anon", "authenticated"]) {
         assert.equal((await one(`select has_function_privilege($1, $2, 'execute') ok`, [role, name])).ok, false, `${role} cannot run ${name}`);

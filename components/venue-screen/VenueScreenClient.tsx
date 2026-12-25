@@ -22,15 +22,17 @@ import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGo
 import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
+import { TvGameBarStage, tvGameBarContent, type TvGameOnScreen } from "@/components/venue-screen/TvGameBar";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
-import { TvReminderChip, TvReminderPopup, TvSwitchCard } from "@/components/venue-screen/TvReminders";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
 import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { SnatchphraseEvent } from "@/lib/snatchphraseLive";
+import { teamLabel } from "@/lib/crowdSourced/teamName";
 import { nightInPlay, tvScreenKey } from "@/lib/crowdSourced/tv";
+import { TEAM_IDS } from "@/lib/crowdSourced/types";
 import {
   applyVenueScreenCrowdSourcedMessage,
   crowdSourcedTvMessageAsksAgain,
@@ -38,10 +40,10 @@ import {
   venueScreenCrowdSourcedChannel,
 } from "@/lib/venueScreenCrowdSourced";
 import { tvWholeScreen } from "@/lib/venueScreenCrowdSourcedRound";
-import { useTvMenu } from "@/components/venue-screen/useTvMenu";
-import { useTvReminders, type TvPopupControls } from "@/components/venue-screen/useTvReminders";
+import { useTvMenu, type TvMenuGames } from "@/components/venue-screen/useTvMenu";
 import { useTvScreenPreload } from "@/components/venue-screen/useTvScreenPreload";
 import { browserNightKeepStorage, tvNightKeep } from "@/lib/tvNightKeep";
+import { isTvGroupGameView } from "@/lib/tvGroupGames";
 import { requestVenueScreenState, venueScreenStateUrl } from "@/lib/tvScreenPreload";
 import { DEFAULT_TV_VIEW, type TvView } from "@/lib/tvView";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
@@ -334,7 +336,7 @@ type ScreenBodyProps = {
 };
 
 // The game screen itself, memoized (docs/tv-app-smoothness-plan.md Phase 6): it re-renders when the state or the 1 s
-// clock changes, never for the TV's menu, its pop-ups, the hint or a poll's loading flags. Every prop is a primitive or
+// clock changes, never for the TV's menu, the hint or a poll's loading flags. Every prop is a primitive or
 // the polled state object, so nothing here changes identity on a menu press.
 const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previewSlide, thumbnail }: ScreenBodyProps) {
   const theme = useVenueScreenTheme(state);
@@ -406,9 +408,22 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
   );
 });
 
-// What a pick changes on screen: the transition key, plus the slide an idle screen holds. A pick that lands on the same
-// screen (picking Live Trivia while a game is on) updates in place, with no fade and nothing replayed.
+/**
+ * The group's game on screen, or null: for the check in the TV's "Which game?" list, and its team names for the bar once
+ * it has finished and left the list. A new team game adds its own here.
+ */
+const groupGameOnScreen = (state: VenueScreenState): TvGameOnScreen | null => {
+  if (state.mode !== "crowd-sourced" || state.crowdSourced.kind !== "game") return null;
+  const { gameId, view } = state.crowdSourced;
+  return { id: gameId, teams: TEAM_IDS.map((team) => teamLabel(view.teamNames, team)) };
+};
+
+// What a pick changes on screen: which group's game, else the transition key, plus the slide an idle screen holds. A pick
+// that lands on the same screen (picking Live Trivia while a game is on, or the game already showing) updates in place,
+// with no fade and nothing replayed.
 function pickSwapKey(state: VenueScreenState): string {
+  const gameId = groupGameOnScreen(state)?.id;
+  if (gameId) return `game:${gameId}`;
   return state.mode === "idle" ? `idle:${state.idle.heldSlide ?? "rotate"}` : getScreenTransitionKey(state);
 }
 
@@ -445,13 +460,14 @@ function ScreenLayer({
   );
 }
 
-function getRefreshErrorMessage(error: unknown): string {
+/** The only words a failed refresh puts on the TV; the error itself (a parser's, fetch's) is only logged. */
+const getRefreshErrorMessage = (error: unknown): string => {
   if (error instanceof DOMException && error.name === "AbortError") {
     return "Refresh timed out. Keeping the last venue screen live.";
   }
-  if (error instanceof Error && error.message) return error.message;
+  console.error(error);
   return "Unable to refresh venue screen. Keeping the last venue screen live.";
-}
+};
 
 export function VenueScreenClient({
   venueId,
@@ -471,22 +487,14 @@ export function VenueScreenClient({
   useKeepScreenAwake();
   const [nowMs, setNowMs] = useState(() => Date.now());
   // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
-  const popupRef = useRef<TvPopupControls | null>(null);
-  const tvMenu = useTvMenu({ enabled: poll, introPlaying, popupRef });
-  // Its pop-ups (Live Trivia reminders, a game starting). "Show now" changes what this TV asks for, for a while.
-  const tvReminders = useTvReminders({
-    enabled: tvMenu.available,
-    state,
-    nowMs,
-    view: tvMenu.view,
-    menuOpen: tvMenu.menuOpen || tvMenu.changeVenueOpen,
-    introPlaying,
-    controlsRef: popupRef,
-  });
-  const tvView: TvView | null = tvMenu.available ? tvReminders.view : null;
+  const gamesRef = useRef<(view: TvView) => TvMenuGames | null>(() => null);
+  const tvMenu = useTvMenu({ venueId, enabled: poll, introPlaying, gamesRef });
+  const { adoptPickedGame, followGames, pickCount, pickedGameRef } = tvMenu;
+  const tvView: TvView | null = tvMenu.available ? tvMenu.view : null;
   // What the poll loop last saw. It restarts when this TV picks another screen, and must not forget these.
-  const pollMemory = useRef<{ view: TvView; state: VenueScreenState; mode: VenueScreenState["mode"] | null }>({
+  const pollMemory = useRef<{ view: TvView; pickCount: number; state: VenueScreenState; mode: VenueScreenState["mode"] | null }>({
     view: DEFAULT_TV_VIEW,
+    pickCount: 0,
     state: initialState,
     mode: initialState.mode,
   });
@@ -506,9 +514,19 @@ export function VenueScreenClient({
     leaving: null,
   });
   const shownState = useRef(initialState);
+  // A group game channel's games, for the menu's list: from the screen on show when the TV is on that channel, else from
+  // the preload that ran while the focus rested on its tile. Neither here yet: null, and the pick goes straight there.
+  useEffect(() => {
+    gamesRef.current = (view) => {
+      const { groupGames } =
+        (view === polledView.current ? shownState.current : preloader.peek(venueScreenStateUrl({ venueId, debugMode, view }))) ?? {};
+      return groupGames ? { groupGames, onScreenId: groupGameOnScreen(shownState.current)?.id ?? null } : null;
+    };
+  }, [debugMode, preloader, venueId]);
   useEffect(() => {
     shownState.current = state;
-  }, [state]);
+    followGames();
+  }, [followGames, state]);
   const [error, setError] = useState<string | null>(null);
   const [failureCount, setFailureCount] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -560,22 +578,36 @@ export function VenueScreenClient({
     // the very first poll of a fresh mount/reload, even if that reload lands mid-game. Nor on the first answer for a
     // newly picked screen: a menu press is not a game starting.
     const memory = pollMemory.current;
-    const picked = (tvView ?? DEFAULT_TV_VIEW) !== memory.view;
+    const picked = (tvView ?? DEFAULT_TV_VIEW) !== memory.view || pickCount !== memory.pickCount;
     if (picked) {
       tvPerfMark("pick");
       memory.view = tvView ?? DEFAULT_TV_VIEW;
+      memory.pickCount = pickCount;
       polledView.current = memory.view;
       memory.mode = null;
     }
-    const url = venueScreenStateUrl({ venueId, debugMode, view: tvView });
+    // Read as each request is made: the server moves the pick on (to a rematch, or to none) without restarting this loop.
+    const pickedGame = () => (tvView && isTvGroupGameView(tvView) ? pickedGameRef.current : null);
+    const stateUrl = (keepNight = false) => venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight, game: pickedGame() });
     // The first answer for a picked screen fades in over the old one; poll answers after it change the screen in place.
     let pickPending = picked;
     // A game night in play on the screen keeps it, even from Live Trivia (D140): the server is told so it looks. The TV
     // remembers it across a reload, the app's restart and a menu pick (CR1.3). A debug fixture never touches the marker.
+    // Only Auto asks (docs/tv-channels-plan.md C13): another channel shows no night, so its answer would say the night is
+    // over and lose the marker Auto still needs. The Crowd Sourced channel gets a night without asking.
     const nightKeep = debugMode ? null : tvNightKeep(browserNightKeepStorage());
+    const onAuto = (tvView ?? DEFAULT_TV_VIEW) === "auto";
     const keepingNight = () =>
-      (memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
-      (nightKeep?.shouldKeep(venueId, Date.now()) ?? false);
+      onAuto &&
+      ((memory.state.mode === "crowd-sourced" && nightInPlay(memory.state.crowdSourced) !== null) ||
+        (nightKeep?.shouldKeep(venueId, Date.now()) ?? false));
+
+    /** Whether the channel of what the last answer put on screen is up: another game's connection never counts for it. */
+    const realtimeConnected = () => {
+      const options = { poll, debug: debugMode !== null };
+      const channel = venueScreenCrowdSourcedChannel(memory.state, options) ?? venueScreenSnatchphraseChannel(memory.state, options);
+      return channel !== null && (channel === crowdSourcedConnected.current || channel === snatchphraseConnected.current);
+    };
 
     const schedule = (delayMs: number) => {
       timeoutId = window.setTimeout(() => void load(), delayMs);
@@ -591,6 +623,7 @@ export function VenueScreenClient({
       setIsRefreshing(true);
       const controller = new AbortController();
       activeController = controller;
+      const askedGame = pickedGame();
 
       try {
         // A preloaded pick needs no request of its own; a failed preload falls back to one.
@@ -602,7 +635,7 @@ export function VenueScreenClient({
           requestTimeoutId = window.setTimeout(() => controller.abort(), VENUE_SCREEN_FETCH_TIMEOUT_MS);
           askedToKeepNight = keepingNight();
           json = await requestVenueScreenState(
-            askedToKeepNight ? venueScreenStateUrl({ venueId, debugMode, view: tvView, keepNight: true }) : url,
+            stateUrl(askedToKeepNight),
             controller.signal,
           );
         }
@@ -612,6 +645,8 @@ export function VenueScreenClient({
         const nightShown = json.mode === "crowd-sourced" ? nightInPlay(json.crowdSourced) : null;
         if (nightShown) nightKeep?.remember(venueId, nightShown.nightId, Date.now());
         else if (askedToKeepNight) nightKeep?.forget(venueId);
+        // The server decides whether the picked game still counts; the TV keeps what it says (docs/tv-channels-plan.md C14).
+        if (json.groupGames && tvView && isTvGroupGameView(tvView)) adoptPickedGame(askedGame, json.groupGames.pickedId);
         // Idle or pre-game → live game. Pre-game → live is the real Live Trivia start.
         const flippedLive = memory.mode !== null && isGoLiveTransition(memory.mode, json.mode);
         memory.mode = json.mode;
@@ -647,10 +682,7 @@ export function VenueScreenClient({
           const nextDelayMs =
             failures > 0
               ? getVenueScreenRetryDelayMs(failures)
-              : getVenueScreenPollIntervalMs(memory.state, {
-                  // Only the channel of what is on screen is open.
-                  realtimeConnected: snatchphraseConnected.current || crowdSourcedConnected.current,
-                });
+              : getVenueScreenPollIntervalMs(memory.state, { realtimeConnected: realtimeConnected() });
           schedule(nextDelayMs);
         }
       }
@@ -663,8 +695,8 @@ export function VenueScreenClient({
       void load();
     };
     // A new pick is shown from its preload, or asked for at once; otherwise the usual wait. The preload never asks to keep
-    // a night, so while keeping one the pick asks itself rather than flash Live Trivia for a poll.
-    if (picked) void load(keepingNight() ? null : preloader.take(url));
+    // a night, so while keeping one a pick of Auto asks itself rather than flash Live Trivia for a poll.
+    if (picked) void load(keepingNight() ? null : preloader.take(stateUrl()));
     else schedule(getVenueScreenPollIntervalMs(memory.state));
     return () => {
       active = false;
@@ -673,7 +705,19 @@ export function VenueScreenClient({
       if (requestTimeoutId !== null) window.clearTimeout(requestTimeoutId);
       activeController?.abort();
     };
-  }, [snatchphraseConnected, crowdSourcedConnected, debugMode, initialState, poll, preloader, tvView, venueId]);
+  }, [
+    adoptPickedGame,
+    crowdSourcedConnected,
+    debugMode,
+    initialState,
+    pickCount,
+    pickedGameRef,
+    poll,
+    preloader,
+    snatchphraseConnected,
+    tvView,
+    venueId,
+  ]);
 
   const leavingGen = layers.leaving?.gen ?? null;
   const endPickFade = useCallback(() => {
@@ -690,6 +734,12 @@ export function VenueScreenClient({
   const showsCornerQr = venueScreenShowsCornerQr(state);
   // The menu or Change venue covers the screen: the stage drift and the effects canvas hold still under it.
   const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;
+  // The bar over groups' games (docs/tv-channels-plan.md Phase 7): a moment for each pick a person makes, once the
+  // channel's games are known. A poll, a rematch and a reload make none. Nor does leaving the channel, while the old
+  // game is still on screen.
+  const barMoment =
+    pickCount > 0 && tvView && isTvGroupGameView(tvView) && state.groupGames ? `tv-game-bar:${pickCount}` : null;
+  const barContent = tvGameBarContent(state.groupGames, tvMenu.askedGameId, groupGameOnScreen(state));
 
   return (
     <FxProvider armed={!introPlaying} paused={coveredByMenu}>
@@ -703,37 +753,33 @@ export function VenueScreenClient({
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu} />
-            {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
-            {[
-              ...(layers.leaving ? [{ gen: layers.leaving.gen, state: layers.leaving.state, phase: "out" as const }] : []),
-              { gen: layers.gen, state, phase: layers.leaving ? ("in" as const) : ("still" as const) },
-            ].map((layer) => (
-              <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
-                <ScreenBody
-                  state={layer.state}
-                  nowMs={nowMs}
-                  introPlaying={introPlaying}
-                  previewSlide={previewSlide}
-                  thumbnail={thumbnail}
-                />
-              </ScreenLayer>
-            ))}
+            {/* The screens shrink together to make room for the bar over groups' games. */}
+            <TvGameBarStage moment={barMoment} content={barContent}>
+              {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
+              {[
+                ...(layers.leaving ? [{ gen: layers.leaving.gen, state: layers.leaving.state, phase: "out" as const }] : []),
+                { gen: layers.gen, state, phase: layers.leaving ? ("in" as const) : ("still" as const) },
+              ].map((layer) => (
+                <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
+                  <ScreenBody
+                    state={layer.state}
+                    nowMs={nowMs}
+                    introPlaying={introPlaying}
+                    previewSlide={previewSlide}
+                    thumbnail={thumbnail}
+                  />
+                </ScreenLayer>
+              ))}
+            </TvGameBarStage>
             {showsCornerQr ? <TvAppCorner low /> : null}
             {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
-            {/* The hint has the chip's corner for its 5 s. */}
-            {tvReminders.chip && !tvMenu.showHint ? (
-              <TvReminderChip startsAt={tvReminders.chip.startsAt} nowMs={nowMs} />
-            ) : null}
-            <TvReminderPopup popup={tvReminders.popup} nowMs={nowMs} />
-            {state.mode === "live-trivia-pregame" && tvReminders.switchCard?.gameId === state.pregame.gameId ? (
-              <TvSwitchCard key={tvReminders.switchCard.gameId} card={tvReminders.switchCard} nowMs={nowMs} />
-            ) : null}
             {tvMenu.menuOpen ? (
               <TvMenu
                 venueName={state.venue.displayName ?? state.venue.name}
                 view={tvMenu.view}
                 focusStore={tvMenu.focusStore}
                 onSelect={tvMenu.select}
+                onSelectGame={tvMenu.selectGame}
               />
             ) : null}
             {tvMenu.changeVenueOpen ? (

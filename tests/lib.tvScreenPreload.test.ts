@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   TV_PRELOAD_FRESH_MS,
+  TV_PRELOAD_PEEK_MS,
   TV_PRELOAD_REST_MS,
   createTvScreenPreloader,
   venueScreenStateUrl,
@@ -45,6 +46,9 @@ describe("venueScreenStateUrl", () => {
   it("says when a game night in play is on the screen, so the server reads it under Live Trivia (D140)", () => {
     expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: true })).toBe(
       "/api/venue-screen/state?venueId=v1&view=auto&keep=night",
+    );
+    expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "crowd-sourced", game: "g1" })).toBe(
+      "/api/venue-screen/state?venueId=v1&view=crowd-sourced&game=g1",
     );
     expect(venueScreenStateUrl({ venueId: "v1", debugMode: null, view: "auto", keepNight: false })).toBe(
       "/api/venue-screen/state?venueId=v1&view=auto",
@@ -123,6 +127,22 @@ describe("createTvScreenPreloader", () => {
     preloader.rest(A);
     await vi.advanceTimersByTimeAsync(TV_PRELOAD_REST_MS);
     expect(calls.map((c) => c.url)).toEqual([A]);
+  });
+
+  it("an answer too old to show can still be looked at for 20 s, without asking or using it up", async () => {
+    const preloader = setup();
+    expect(preloader.peek(A)).toBeNull();
+    preloader.rest(A);
+    await vi.advanceTimersByTimeAsync(TV_PRELOAD_REST_MS);
+    expect(preloader.peek(A)).toBeNull();
+    calls[0].resolve(stateFor(A));
+    await vi.advanceTimersByTimeAsync(TV_PRELOAD_FRESH_MS + 1);
+    expect(preloader.take(A)).toBeNull();
+    expect(preloader.peek(A)).toEqual(stateFor(A));
+    expect(preloader.peek(A)).toEqual(stateFor(A));
+    await vi.advanceTimersByTimeAsync(TV_PRELOAD_PEEK_MS - TV_PRELOAD_FRESH_MS);
+    expect(preloader.peek(A)).toBeNull();
+    expect(calls).toHaveLength(1);
   });
 
   it("a failed preload gives the pick null, so it asks for itself", async () => {

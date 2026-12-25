@@ -68,6 +68,12 @@ export const SCREEN_FOCUS_RING = {
   background: "rgba(34,211,238,0.12)",
 } as const;
 
+/** The two sides of any group's game in the TV's "Which game?" list (docs/tv-channels-plan.md C17), by position. */
+export const SCREEN_GROUP_SIDES = [
+  { color: "#7DD3FC", mark: "circle" },
+  { color: "#FB923C", mark: "diamond" },
+] as const;
+
 export type VenueScreenTheme = {
   /** Full-bleed background gradient for the game's stage. */
   stageGradient: string;

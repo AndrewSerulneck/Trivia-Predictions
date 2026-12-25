@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { createFxEngine } from "@/components/venue-screen/fx/fxEngine";
 import { createTwinkleField } from "@/components/venue-screen/fx/fxEmitters";
+import { TV_VIEWS } from "@/lib/tvView";
 import type { VenueScreenState } from "@/lib/venueScreen";
 
 const counts = vi.hoisted(() => ({ screen: 0 }));
@@ -92,10 +93,10 @@ describe("menu presses", () => {
     expect(before).toBeGreaterThan(0);
     await press("Enter");
     expect(menu()).not.toBeNull();
-    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"]) {
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowUp"]) {
       await press(key);
     }
-    expect(focused()).toContain("Pick 'Em");
+    expect(focused()).toContain("Crowd Sourced");
     // Back closes it: still no new render of the screen.
     await act(async () => {
       (window as unknown as { HightopTvRemote?: { back: () => boolean } }).HightopTvRemote?.back();
@@ -109,7 +110,7 @@ describe("menu presses", () => {
     await mount();
     await press("Enter");
     const buttons = Array.from(menu()?.querySelectorAll("button") ?? []);
-    expect(buttons).toHaveLength(9);
+    expect(buttons).toHaveLength(TV_VIEWS.length + 2);
     const ringOf = (button: Element) => button.querySelector<HTMLElement>('[data-testid="tv-menu-ring"]');
     for (const button of buttons) {
       expect(ringOf(button)).not.toBeNull();
@@ -135,10 +136,10 @@ describe("menu presses", () => {
     expect(focused()).toContain("Live Trivia");
     await advance(20);
     await press("ArrowRight", { repeat: true });
-    expect(focused()).toContain("Pick 'Em");
+    expect(focused()).toContain("Crowd Sourced");
     // A fresh press always moves.
     await press("ArrowRight");
-    expect(focused()).toContain("Leaderboard");
+    expect(focused()).toContain("Pick 'Em");
   });
 
   it("closes by itself 20 s after the last press", async () => {
