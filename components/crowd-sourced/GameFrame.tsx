@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { Callout } from "@/components/crowd-sourced/Callout";
 import { ClockRing } from "@/components/crowd-sourced/ClockRing";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { Duo } from "@/components/crowd-sourced/Duo";
@@ -16,6 +17,7 @@ import { HowToPlayButton, useHowToPlay } from "@/components/crowd-sourced/tutori
 import type { FrameMode } from "@/components/crowd-sourced/useGameFrame";
 import { useSqueeze } from "@/components/crowd-sourced/useSqueeze";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
+import { calloutFor, type Callout as Said } from "@/lib/crowdSourced/callouts";
 import { isOpenPhase } from "@/lib/crowdSourced/seat";
 import { clockSeconds, duoCards, leaning, showsClock, stageGroups, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
@@ -30,16 +32,20 @@ const STRIP_SIDE = `absolute top-[9px] max-w-[calc(50%-48px)] text-[15px] font-e
 
 type FrameProps = { game: GameNow; words: Words; offsetMs: number };
 
-/** With the keyboard up: the clock, whose turn it is and the pot in one row. */
-const TypingRow = ({ game, words, offsetMs }: FrameProps) => {
+/** With the keyboard up, or on a short screen: the clock, whose turn it is and the pot in one row, which is also the panel. */
+const TypingRow = ({ game, words, offsetMs, panel }: FrameProps & { panel: Said | null }) => {
   const { view } = game;
   return (
-    <div className="my-auto flex shrink-0 items-center gap-3">
+    <div
+      data-panel={panel ? true : undefined}
+      data-fx={panel ? "panel" : undefined}
+      className={`flex shrink-0 items-center gap-3 ${panel ? `flex-1 rounded-[20px] px-3 py-1.5 ${THEME.callout[panel.tone]}` : "my-auto"}`}
+    >
       {showsClock(view) && view.deadlineAt !== null ? (
         <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="typing" />
       ) : null}
-      <TypingHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} />
-      {words.stake ? <span data-fx="pot" className={`shrink-0 text-[15px] font-extrabold ${THEME.warm}`}>{words.stake}</span> : null}
+      <TypingHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} filled={Boolean(panel)} />
+      {words.stake ? <span data-fx="pot" className={`shrink-0 text-[15px] font-extrabold ${panel ? "" : THEME.warm}`}>{words.stake}</span> : null}
     </div>
   );
 };
@@ -83,6 +89,7 @@ export const GameFrame = ({
   offsetMs,
   mode,
   offline,
+  notice,
   onBack,
   onReport,
   children,
@@ -93,6 +100,8 @@ export const GameFrame = ({
   offsetMs: number;
   mode: FrameMode;
   offline: boolean;
+  /** There's a message under the rows, which a banner must not cover. */
+  notice: boolean;
   onBack: () => void;
   /** Set when there is somebody to report. */
   onReport?: () => void;
@@ -106,6 +115,8 @@ export const GameFrame = ({
   // All the answers come out: they take the crowd's room too.
   const reveal = view.phase === "board_reveal" || view.phase === "closing_reveal";
   const cards = words ? duoCards(game) : [];
+  const callout = words ? calloutFor(game) : null;
+  const panel = callout?.form === "panel" ? callout : null;
   const frame = useRef<HTMLDivElement>(null);
   useSqueeze(frame, !words ? "still" : typing ? "typing" : "play", `${mode}:${view.phaseKey}`);
   const rules = useHowToPlay(game.me?.canSubmit ? view.phaseKey : null);
@@ -160,20 +171,27 @@ export const GameFrame = ({
           </div>
         ) : null}
         {words ? (
-          // From here to the box is the banners' (Phase 5): this is what they cover.
+          // From here to the box is what a banner covers.
           <div
             data-area
             className={`relative flex flex-[1_0_auto] flex-col ${compact ? "gap-1.5" : "gap-3 group-data-[give~=small]/frame:gap-2"} group-data-[give~=list]/frame:min-h-0 group-data-[give~=list]/frame:shrink`}
           >
-            {typing ? <TypingRow game={game} words={words} offsetMs={offsetMs} /> : null}
+            {typing ? <TypingRow game={game} words={words} offsetMs={offsetMs} panel={panel} /> : null}
             {compact || reveal ? null : <PlayStrip game={game} words={words} offsetMs={offsetMs} stage={stage} />}
             {cards.length ? <Duo cards={cards} /> : null}
             {cards.length && !reveal ? null : <FoundAnswers groups={stageGroups(view)} as={typing ? "typing" : view.phase === "board_reveal" ? "all" : "play"} over={reveal} />}
             {typing ? null : (
-              <div className="flex min-h-[72px] flex-[1_0_auto] flex-col items-center justify-center group-data-[give~=status]/frame:min-h-0">
-                <Headline words={words} />
+              <div
+                data-panel={panel ? true : undefined}
+                data-fx={panel ? "panel" : undefined}
+                className={`flex min-h-[72px] flex-[1_0_auto] flex-col items-center justify-center group-data-[give~=status]/frame:min-h-0 ${
+                  panel ? `rounded-[20px] px-[18px] py-3.5 group-data-[give~=small]/frame:py-2 ${THEME.callout[panel.tone]}` : ""
+                } ${callout?.form === "banner" ? "opacity-0" : ""}`}
+              >
+                <Headline words={words} filled={Boolean(panel)} />
               </div>
             )}
+            {callout && !panel ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
           </div>
         ) : compact ? null : (
           <CrowdStage className="min-h-[96px] flex-1 group-data-[give~=stage]/frame:min-h-[56px]" stage={stage} />

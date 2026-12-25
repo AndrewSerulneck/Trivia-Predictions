@@ -39,11 +39,17 @@ const UP = [
 ];
 const STATES = [
   "round-intro", "tipoff-answering", "tipoff-watching", "tipoff-checking", "tipoff-no-match", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "turn-other-team",
-  "third-miss-ours", "third-miss-theirs", "steal-answering", "steal-teammate", "steal-waiting", "closing-answering", "closing-locked",
+  "third-miss-ours", "third-miss-teammate", "third-miss-theirs", "third-miss-late", "third-miss-empty",
+  "steal-answering", "steal-teammate", "steal-waiting", "steal-waiting-empty", "steal-checking", "steal-checking-ours",
+  "steal-won-ours", "steal-won-theirs", "steal-lost-ours", "steal-lost-theirs", "closing-answering", "closing-locked",
   "tipoff-result", "right-answer", "miss", "round-reveal", "closing-intro", "closing-reveal", "halftime", "finish",
-].flatMap((name) => [name, `${name}-long`]).concat("turn-teammate-long&offline", "round-reveal-long&offline");
+].flatMap((name) => [name, `${name}-long`]).concat(
+  "turn-teammate-long&offline", "round-reveal-long&offline", "third-miss-teammate-long&offline", "steal-waiting-long&offline",
+  // A banner frozen as it lands: at its largest, and as it bounces.
+  "third-miss-teammate-long&play=40", "third-miss-teammate-long&play=210", "steal-lost-ours-long&play=40", "steal-lost-ours-long&play=260",
+);
 /** The screens with a box to type in. */
-const TYPING = /answering|turn-retry|teammate/;
+const TYPING = /answering|turn-retry|(turn|steal)-teammate/;
 
 const flag = (name) => process.argv.includes(`--${name}`);
 const value = (name) => (flag(name) ? process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "" : "");
@@ -72,6 +78,30 @@ const look = () => {
   boxes.forEach(([a, x], i) => boxes.slice(i + 1).forEach(([b, y]) => {
     if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) wrong.push(`${a} over ${b}`);
   }));
+  // A banner covers what is between the question and the box, and nothing else, and all its words are on it.
+  const banner = document.querySelector("[data-callout]");
+  if (/third-miss|steal-(won|lost)/.test(location.search) !== Boolean(banner)) wrong.push(banner ? "a banner" : "no banner");
+  if (/steal-(waiting|checking(?!-ours))/.test(location.search) !== Boolean(document.querySelector("[data-panel]"))) wrong.push("the waiting panel");
+  if (banner) {
+    const b = banner.getBoundingClientRect();
+    if (getComputedStyle(banner).overflowY !== "hidden") wrong.push("the banner isn't cut to its room");
+    const others = { question: parts.question, scores: "[data-fx^=score-]", box: parts.box, button: parts.button, message: "[role=status]:not(:empty)" };
+    for (const [name, selector] of Object.entries(others)) {
+      for (const el of document.querySelectorAll(selector)) {
+        const r = el.getBoundingClientRect();
+        if (Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1 && r.width > 1) wrong.push(`banner over ${name}`);
+      }
+    }
+    if (/&play/.test(location.search) && !banner.firstElementChild.getAnimations().length) wrong.push("the banner didn't land");
+    if (!/&play/.test(location.search)) {
+      for (const el of banner.querySelectorAll("p, span")) {
+        const r = el.getBoundingClientRect();
+        if (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1) wrong.push(`off the banner: ${el.textContent.slice(0, 30)}`);
+      }
+      // A name may be one very long word. Nothing else should need them.
+      if (banner.firstElementChild.dataset.fit === "8" && !/teammate-long/.test(location.search)) wrong.push("the banner's smallest words");
+    }
+  }
   for (const el of frame.querySelectorAll("*")) {
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (!own || el.closest("svg, .sr-only")) continue;
@@ -81,7 +111,7 @@ const look = () => {
   }
   // Found answers may scroll as a last resort. None of these sizes should need it.
   const list = document.querySelector("[data-found=all], [data-found=play]");
-  if (list && getComputedStyle(list).display === "grid" && list.scrollHeight > list.clientHeight + 1) wrong.push("found answers scroll");
+  if (list && !/&play/.test(location.search) && getComputedStyle(list).display === "grid" && list.scrollHeight > list.clientHeight + 1) wrong.push("found answers scroll");
   // On one line, the newest is all there.
   const newest = document.querySelector("[data-latest]")?.getBoundingClientRect();
   if (newest?.width && (newest.left < -1 || newest.right > width - 11)) wrong.push("newest answer cut");
@@ -117,7 +147,7 @@ const main = async () => {
   if (shots) mkdirSync(shots, { recursive: true });
   if (/:3000$/.test(BASE)) throw new Error("Refusing :3000: that is Andrew's dev server on the production database.");
   if (!value("url")) await startServer();
-  const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/(-long)?(&offline)?$/, "")));
+  const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/(-long)?(&.*)?$/, "")));
   // One page load per state; its sizes follow each other in the same page.
   const jobs = states.map((state) => ({
     state,
@@ -137,9 +167,22 @@ const main = async () => {
     await context.route(`${BASE}/api/**`, (route) => route.fulfill({ json: {} }));
     // The first-time hints are part of the screen.
     await context.addInitScript(() => localStorage.clear());
+    // `&play=<ms>`: every animation is held at that point from the moment it's made, so there's nothing to catch in time.
+    await context.addInitScript(() => {
+      const at = new URLSearchParams(location.search).get("play");
+      if (at === null) return;
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function held(...args) {
+        const animation = animate.apply(this, args);
+        animation.pause();
+        animation.currentTime = Number(at);
+        return animation;
+      };
+    });
     const page = await context.newPage();
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { state, sizes } = job;
+      await page.emulateMedia({ reducedMotion: /&play/.test(state) ? "no-preference" : "reduce" });
       await page.goto(`${BASE}/crowd-sourced?moments&state=${state}`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("[data-moment]", { timeout: 60_000 });
       // next dev's own badge isn't part of the game.

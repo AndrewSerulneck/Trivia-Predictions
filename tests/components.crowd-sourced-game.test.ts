@@ -271,12 +271,13 @@ describe("each phase, for each player", () => {
     expect(box(s[up])?.placeholder).toBe("Type your answer");
     expect(text(s[mate])).toContain("One answer steals all 15 points for your team!");
     expect(box(s[mate])?.placeholder).toBe("Send an idea");
-    expect(text(s.r1)).toContain("A miss and your team keeps them.");
+    expect(text(s.r1)).toContain("The other team is trying to steal your 15 points");
+    expect(text(s.r1)).toContain(`${up.toUpperCase()} is answering`);
     expect(box(s.r1)).toBeNull();
     for (const x of Object.values(s)) expect(x.el.querySelector("[data-lean]")?.getAttribute("data-lean")).toBe("walk_ins");
     await answer(s[up], "HIDDEN b1 1");
     await until("swing_result");
-    expect(text(s.r1)).toContain("The other team gets your 55 points");
+    expect(text(s.r1)).toContain("The other team takes your 55 points");
     await until("board_reveal");
     expect(text(s.r1)).toContain("The other team stole 55 points");
     expect(text(s.r1)).toContain("“HIDDEN b1 1”");

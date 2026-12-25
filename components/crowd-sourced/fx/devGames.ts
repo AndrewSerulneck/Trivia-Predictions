@@ -99,6 +99,7 @@ export const devMoments = (): DevMoment[] => [
   { name: "Round cleared", before: game({ phase: "judging", board: held({ answers: answers([3, 1, 5, 4]), pot: 64 }) }), after: game({ phase: "turn_result", scores: { regulars: 129, walk_ins: 53 }, board: held({ answers: answers(ALL), pot: 88, turnResult: result("r2", 2, true), paid: { team: "regulars", points: 88 } }) }) },
   { name: "Miss", before: game({ phase: "judging", board: held({}) }), after: game({ phase: "turn_result", board: held({ misses: 1, turnResult: result("r2", null) }) }) },
   { name: "Third miss", before: game({ phase: "judging", board: held({ misses: 2 }) }), after: game({ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }) },
+  { name: "Steal, waiting", before: game({ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }), after: game({ phase: "swing", board: swinging({}) }) },
   { name: "Steal won", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 41, walk_ins: 123 }, board: swinging({ answers: answers([3, 1, 2]), pot: 70, swingResult: result("w2", 2), paid: { team: "walk_ins", points: 70 } }) }) },
   { name: "Steal missed", before: game({ phase: "judging", board: swinging({}) }), after: game({ phase: "swing_result", scores: { regulars: 87, walk_ins: 53 }, board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }) },
   { name: "Reveal", before: game({ phase: "swing_result", board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }), after: game({ phase: "board_reveal", board: swinging({ answers: answers(ALL, 2), swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }) },
@@ -115,6 +116,9 @@ const LONG_QUESTION = "What is something people always say they’ll finally sta
 /** An answer of 53 characters, the longest in play. */
 const LONG_LABEL = "Pretending they already know everybody in the whole ba";
 
+/** One word, and nothing limits how long it may be. */
+const LONG_NAME = "BartholomewTheMagnificent";
+
 const longAnswers = (list: ViewAnswer[]): ViewAnswer[] =>
   list.map((a) => (a.rank === 1 && a.shown ? { ...a, shown: { ...a.shown, label: LONG_LABEL } } : a));
 
@@ -123,6 +127,7 @@ const longJudged = (j: ViewJudged): ViewJudged => (j.label === LABELS[0] ? { ...
 /** The same moment with the longest words it can hold. */
 const stretched = (view: PublicView): PublicView => ({
   ...view,
+  scores: { regulars: 341, walk_ins: 353 },
   teamNames: { regulars: "The Tuesday Crew", walk_ins: "Corner Booth Six" },
   board: view.board && {
     ...view.board, question: LONG_QUESTION, multiplier: 2, answers: longAnswers(view.board.answers),
@@ -145,7 +150,10 @@ const IDEAS = [["r1", "Karaoke"], ["r3", LONG_LABEL]] as const;
 const seen = (view: PublicView, seatId: string, ideas = 0): GameNow => {
   const turnKey = "dev";
   const heard = IDEAS.slice(0, ideas).map(([from, text], i) => ({ turnKey, suggestion: { id: `idea-${i}`, seatId: from, text } }));
-  return { ...devGame({}), view, me: seatNow({ ...view, turnKey }, seatId, heard as unknown as Parameters<typeof seatNow>[2], null) };
+  const { people } = devGame({});
+  // As long as a name shown in the game can be.
+  const named = view.teamNames.regulars ? { ...people, r2: { name: LONG_NAME }, w2: { name: LONG_NAME } } : people;
+  return { view, people: named, me: seatNow({ ...view, turnKey }, seatId, heard as unknown as Parameters<typeof seatNow>[2], null) };
 };
 
 /** Every state the screen check opens (scripts/crowd-sourced-screens.cjs), at /crowd-sourced?moments&state=<name>. */
@@ -163,9 +171,19 @@ export const devStates = (): Record<string, GameNow> => {
     "turn-other-team": [{ phase: "turn", board: held({ misses: 1 }) }, "w1"],
     "third-miss-ours": [{ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }, "r2"],
     "third-miss-theirs": [{ phase: "turn_result", board: held({ misses: 3, turnResult: result("r2", null) }) }, "w1"],
+    "third-miss-teammate": [{ phase: "turn_result", board: held({ misses: 3, turnResult: { ...result("r2", null), outcome: "timeout", text: null } }) }, "r3"],
+    "third-miss-late": [{ phase: "turn_result", board: held({ misses: 3, turnResult: { ...result("r2", null), outcome: "timeout", text: null } }) }, "w1"],
+    "third-miss-empty": [{ phase: "turn_result", board: held({ misses: 3, pot: 0, answers: answers([]), turnResult: result("r2", null) }) }, "w1"],
     "steal-answering": [{ phase: "swing", board: swinging({}) }, "w2"],
     "steal-teammate": [{ phase: "swing", board: swinging({}) }, "w1"],
     "steal-waiting": [{ phase: "swing", board: swinging({}) }, "r2"],
+    "steal-waiting-empty": [{ phase: "swing", board: swinging({ pot: 0, answers: answers([]) }) }, "r2"],
+    "steal-checking": [{ phase: "judging", board: swinging({}) }, "r2"],
+    "steal-checking-ours": [{ phase: "judging", board: swinging({}) }, "w1"],
+    "steal-won-ours": [{ phase: "swing_result", scores: { regulars: 41, walk_ins: 123 }, board: swinging({ answers: answers([3, 1, 2]), pot: 70, swingResult: result("w2", 2), paid: { team: "walk_ins", points: 70 } }) }, "w2"],
+    "steal-won-theirs": [{ phase: "swing_result", scores: { regulars: 41, walk_ins: 123 }, board: swinging({ answers: answers([3, 1, 2]), pot: 70, swingResult: result("w2", 2), paid: { team: "walk_ins", points: 70 } }) }, "r2"],
+    "steal-lost-ours": [{ phase: "swing_result", scores: { regulars: 87, walk_ins: 53 }, board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }, "w2"],
+    "steal-lost-theirs": [{ phase: "swing_result", scores: { regulars: 87, walk_ins: 53 }, board: swinging({ swingResult: result("w2", null), paid: { team: "regulars", points: 46 } }) }, "r2"],
     "closing-answering": [{ phase: "closing", closing: closing({}) }, "r2"],
     "closing-locked": [{ phase: "closing", closing: closing({ answered: ["r2", "w1"] }) }, "r2"],
     "tipoff-checking": [{ phase: "judging", board: board({ answered: ["regulars", "walk_ins"] }) }, "r2"],

@@ -23,14 +23,17 @@ const nothing = async () => null;
 const DevState = ({ name }: { name: string }) => {
   // `&offline`: the same with the connection gone.
   const [offline] = useState(() => new URLSearchParams(window.location.search).has("offline"));
+  // `&play`: as it lands, not as it stays.
+  const [plays] = useState(() => new URLSearchParams(window.location.search).has("play"));
   const [game] = useState(() => {
     const held = devStates()[name];
     return held ? startNow(held) : null;
   });
+  const [moments] = useState(() => (plays && game ? [game.view.moment] : NONE));
   if (!game) return <p>{Object.keys(devStates()).join(" ")}</p>;
   return (
     <CrowdSourcedGame
-      game={game} offsetMs={0} offline={offline} message={null} moments={NONE}
+      game={game} offsetMs={0} offline={offline} message={null} moments={moments}
       onBack={() => {}} onSubmit={nothing} onSuggest={nothing} onRematch={nothing} onLobby={() => {}} onReport={() => {}}
     />
   );

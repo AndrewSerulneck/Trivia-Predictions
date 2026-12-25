@@ -293,6 +293,11 @@ export const GAME_THEME = {
     },
     stageText: "text-[#FFF8E7]",
     takeover:  { regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950" },
+    /** The banners and the panel: whose moment it is, or neither team's. */
+    callout: {
+      regulars: "bg-sky-300 text-sky-950", walk_ins: "bg-orange-400 text-orange-950",
+      accent: "bg-lime-300 text-lime-950", miss: "bg-rose-300 text-rose-950",
+    },
   },
   /**
    * Snatchphrase: night indigo, warm amber tiles (docs/snatchphrase-plan.md D11: our own look). Dark only.

@@ -5,7 +5,7 @@ import { CROWD_SOURCED_RULES as RULES } from "@/lib/crowdSourced/rules";
 import { teamLabel } from "@/lib/crowdSourced/teamName";
 import { askedBy, isOpenPhase, otherSide, teamOf } from "@/lib/crowdSourced/seat";
 import { TEAM_IDS, type TeamId } from "@/lib/crowdSourced/types";
-import type { PublicView, SeatView, ViewJudged } from "@/lib/crowdSourced/view";
+import type { PublicView, SeatView, ViewJudged, ViewTurnResult } from "@/lib/crowdSourced/view";
 
 export interface GameNow {
   view: PublicView;
@@ -64,6 +64,9 @@ const missesLeft = (board: BoardView): number => Math.max(0, RULES.missesPerBoar
 
 /** "46 points", or "the points" while there is nothing in the round yet. */
 const points = (board: BoardView): string => (pot(board) ? `${pot(board)} points` : "the points");
+
+/** What a Steal is for (D135): "46 points" or "your 46 points", and "this round’s points" while there are none in it. */
+const loot = (board: BoardView, whose: "" | "your " | "their " | "all " = ""): string => (pot(board) ? `${whose}${pot(board)} points` : "this round’s points");
 
 /** The count-down to the Steal (D135), said to the team answering (`mine`) or to the team that could take the points. */
 const stealAhead = (board: BoardView, mine: boolean): string => {
@@ -143,20 +146,34 @@ const swingSaid = (game: GameNow, board: BoardView): Said => {
   const { me, view } = game;
   const up = board.activeSeatId;
   const team = teamOf(view, up);
+  const answering = `${nameOf(game, up)} is answering`;
+  if (team !== me?.team) return say(`The other team is trying to steal ${loot(board, "your ")}`, answering, team ?? "plain");
   // The stealing team's line is Andrew's (D135).
-  const ours = `One answer steals all ${pot(board)} points for your team!`;
-  if (up === me?.seatId) return retrySaid(board) ?? say(ours, "", team ?? "plain");
-  return team === me?.team
-    ? say(ours, ideasLine(game) || `${nameOf(game, up)} is up`, team ?? "plain")
-    : say(`The other team can steal ${pot(board) ? `your ${pot(board)} points` : "the points"}`, "A miss and your team keeps them.", team ?? "plain");
+  const ours = say(`One answer steals ${loot(board, "all ")} for your team!`, "", team ?? "plain");
+  if (up === me?.seatId) return retrySaid(board) ?? ours;
+  if (view.seats.find((s) => s.id === me?.seatId)?.skipped) return { ...ours, sub: ideasLine(game) };
+  return { ...ours, sub: me?.suggestionsLeft ? `${answering}. Send ideas!` : answering };
 };
 
 const judgingSaid = (game: GameNow): Said => {
   const { me, view } = game;
-  if (me?.myAnswer) return say("Checking…", quote(me.myAnswer));
   const ask = askedBy(view);
   const up = view.board?.activeSeatId ?? null;
-  return say("Checking…", ask === "turn" || ask === "swing" ? `${nameOf(game, up)} answered` : "");
+  const thief = leaning(view);
+  if (thief && thief !== me?.team) return say("Checking their answer…", "", thief);
+  const tone = thief ?? "plain";
+  if (me?.myAnswer) return say("Checking…", quote(me.myAnswer), tone);
+  return say("Checking…", ask === "turn" || ask === "swing" ? `${nameOf(game, up)} answered` : "", tone);
+};
+
+/** The third miss: the hand-over, said to whoever missed, to their team and to the team that may steal. */
+const thirdMissSaid = (game: GameNow, board: BoardView, r: ViewTurnResult): Said => {
+  const late = r.outcome === "timeout";
+  const tone = leaning(game.view) ?? "miss";
+  if (r.team !== game.me?.team) return say(late ? "They ran out of time!" : "They missed!", `Steal ${loot(board, "their ")}!`, tone);
+  const mine = r.seatId === game.me?.seatId;
+  const title = mine ? (late ? "Out of time!" : "You missed!") : `${nameOf(game, r.seatId)} ${late ? "ran out of time" : "missed"}!`;
+  return say(title, "Now the other team can steal this round’s points!", tone);
 };
 
 const turnResultSaid = (game: GameNow, board: BoardView): Said => {
@@ -166,14 +183,8 @@ const turnResultSaid = (game: GameNow, board: BoardView): Said => {
     const taken = r.cleared && board.paid ? `Every answer found · ${sideOf(game, board.paid.team)} gets ${board.paid.points} points` : `${quote(r.label)} joins the stage`;
     return say(plural(r.points, "point"), taken, "accent");
   }
+  if (missesLeft(board) === 0) return thirdMissSaid(game, board, r);
   const mine = game.me?.team === board.holder;
-  // The third miss is the hand-over, said big.
-  if (missesLeft(board) === 0) {
-    const sub = mine
-      ? `The other team can steal ${pot(board) ? `your ${pot(board)} points` : "the points"}`
-      : `Your team can steal ${pot(board) ? `all ${pot(board)} points` : "the points"}`;
-    return say("Steal!", sub, board.holder ? otherSide(board.holder) : "miss");
-  }
   const ahead = `${missesLeft(board)} more ${missesLeft(board) === 1 ? "miss" : "misses"} and ${mine ? "the other team" : "your team"} can steal ${points(board)}`;
   return say("Miss", joined(r.outcome === "timeout" ? "Out of time" : quote(r.text), ahead), "miss");
 };
@@ -181,12 +192,9 @@ const turnResultSaid = (game: GameNow, board: BoardView): Said => {
 const swingResultSaid = (game: GameNow, board: BoardView): Said => {
   const r = board.swingResult;
   if (!r) return say("");
-  const total = board.paid?.points ?? pot(board);
   const stealing = r.team === game.me?.team;
-  if (r.outcome === "hit") return say("Stolen!", stealing ? `Your team gets ${total} points` : `The other team gets your ${total} points`, r.team);
-  return stealing
-    ? say("Miss", `The other team keeps ${total} points`, "miss")
-    : say("Safe!", `Your team keeps ${total} points`, board.holder ?? "plain");
+  if (r.outcome === "hit") return say("Stolen!", stealing ? `Your team gets ${loot(board)}` : `The other team takes ${loot(board, "your ")}`, r.team);
+  return say(stealing ? "Missed!" : "Safe!", `${stealing ? "The other team" : "Your team"} keeps ${loot(board)}`, board.holder ?? "plain");
 };
 
 const revealSaid = (game: GameNow, board: BoardView): Said => {
@@ -314,6 +322,9 @@ export const teamsUp = (view: PublicView): TeamId[] => {
   if (board.paid) return [board.paid.team];
   if (phase === "tip_off_reveal") return board.tipOffResult?.winner ? [board.tipOffResult.winner] : [];
   if (!board.holder) return [...TEAM_IDS];
+  // From the third miss on it's the team that may steal.
+  const thief = leaning(view);
+  if (thief) return [thief];
   return [teamOf(view, board.activeSeatId) ?? board.holder];
 };
 
@@ -379,7 +390,8 @@ export const announcement = (game: GameNow): string => {
   if (!words) return "";
   const question = view.phase === "board_intro" || view.phase === "closing_intro" ? `${words.eyebrow}. ${words.question}` : "";
   const duo = duoCards(game).map((c) => `${c.who}: ${c.answer}, ${c.result}`).join(". ");
-  return [question, duo, words.headline, words.sub].filter(Boolean).join(". ");
+  // "You missed! Now the other team…": a line that ends itself needs no full stop.
+  return [question, duo, words.headline, words.sub].filter(Boolean).join(". ").replace(/([!?…])\. /g, "$1 ");
 };
 
 const scoreLine = (view: PublicView): string => TEAM_IDS.map((team) => `${teamNameOf(view, team)} ${view.scores[team]}`).join(", ");

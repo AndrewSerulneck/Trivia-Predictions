@@ -14,3 +14,16 @@ export const MissCount = ({ misses, className = "" }: { misses: number; classNam
     </span>
   </p>
 );
+
+/** The same lamps on a banner, in its own ink. The newest has a name, so that it can land after the words. */
+export const BannerMisses = ({ misses }: { misses: number }) => (
+  <span className="flex shrink-0 gap-2.5">
+    {Array.from({ length: RULES.missesPerBoard }, (_, i) => (
+      <span
+        key={i}
+        data-fx={i === misses - 1 ? "callout-miss" : undefined}
+        className={`h-[22px] w-[22px] rounded-full border-[3px] border-current group-data-[tight]/callout:h-4 group-data-[tight]/callout:w-4 ${i < misses ? "bg-current" : ""}`}
+      />
+    ))}
+  </span>
+);

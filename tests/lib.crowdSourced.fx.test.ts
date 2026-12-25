@@ -316,8 +316,14 @@ describe("what plays", () => {
   });
 
   it("nothing moves over a question that is waiting for an answer", () => {
-    const open = heard.filter((h) => isOpenPhase(h.game.view.phase));
+    const open = heard.filter((h) => isOpenPhase(h.game.view.phase) && h.play.name !== "swing_waiting");
     expect(open.length).toBeGreaterThan(0);
+    // The team waiting out a Steal has no box: only their own panel may settle.
+    for (const { play, game } of named("swing_waiting")) {
+      expect(game.me?.canSubmit).toBe(false);
+      expect(play.dom.map((c) => c.target)).toEqual(["panel"]);
+      expect(play.beats).toEqual(NO_BEATS);
+    }
     for (const { play, game } of open) {
       expect(play.beats).toEqual(NO_BEATS);
       expect(play.dom).toEqual([]);

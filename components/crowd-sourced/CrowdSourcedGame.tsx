@@ -73,7 +73,7 @@ export const CrowdSourcedGame = ({
       <p aria-live="polite" className="sr-only">
         {announcement(game)}
       </p>
-      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} mode={mode} offline={offline} onBack={onBack} onReport={onReport}>
+      <GameFrame game={game} words={words} stage={stage} offsetMs={offsetMs} mode={mode} offline={offline} notice={Boolean(message)} onBack={onBack} onReport={onReport}>
         {hint ? <Hint key={hint} hint={hint} hidden={compact} /> : null}
         {words && Asking ? <Asking game={game} compact={compact} onSubmit={onSubmit} onSuggest={onSuggest} /> : null}
         {phase === "halftime" ? <HalftimePhase game={game} offsetMs={offsetMs} /> : null}

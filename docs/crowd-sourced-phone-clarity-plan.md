@@ -1,9 +1,8 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–4 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Andrew picked the
-**Huge** banner and kept everything else in the mockup (https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA, private to him). Next: **Phase 5**, the banners
-and the Steal. It waits for nothing. Handoffs: [Phase 3](crowd-sourced-phone-clarity-plan_PHASE_3_HANDOFF.md),
-[Phase 4](crowd-sourced-phone-clarity-plan_PHASE_4_HANDOFF.md).
+**Status (2026-12-25):** **Phases 1–5 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: **Phase 6**, the other
+approved moments (S4–S12). It waits for nothing. Latest handoff: [Phase 5](crowd-sourced-phone-clarity-plan_PHASE_5_HANDOFF.md). The approved mockup:
+https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
 (originality), and the wording rules D135 and D143 in
@@ -78,6 +77,9 @@ database change, no app store release (it is all website).
 | P15 | The strip also goes at the Closing Time result, not only at the round reveal; halftime and the finish keep the big stage, where the crowd mingles and cheers | Planner, Phase 3. The answers need the room; the mockup doesn't show these three |
 | P16 | Halftime and the finish may scroll if a phone is too short for their buttons. They fit at every size in the yardstick | Planner, Phase 3. P5 is about not losing the question or the box, and there is neither |
 
+| P17 | **A banner is cut to its room while it lands**, so at 1.7× its words are cut at the sides for about 0.2 s and nothing ever covers the question, the scores or the box | Planner, Phase 5, from P2. The mockup let it swell over the question |
+| P18 | From the third miss on, the line under the scores lights for the team that may steal; points paid by a Steal set off from the top of the banner | Planner, Phase 5. The first is in the mockup; the banner covers the pot the points used to leave from |
+
 D136 (large ring, centred, in a row of its own) is replaced by the strip (P9). D135, D143 and D144 still hold.
 
 **Out of scope:** the TV's look and words, scoring, answer clocks (60 s), tutorial cards (Andrew's words, D126), the lobby,
@@ -91,7 +93,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **2** ✅ | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
 | **3** ✅ | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
 | **4** ✅ | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
-| **5** | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
+| **5** ✅ | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
 | **6** | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
 | **7** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
 | **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | Phase 7 and its fixes |
@@ -105,7 +107,7 @@ One branch, `feat/crowd-sourced-phone-clarity`, from `origin/main`, in its own w
 
 `npm run crowd-sourced:screens` (`scripts/crowd-sourced-screens.cjs`), run by hand. It opens each state below in Playwright from a checkout
 with no `.env.local`, `/api/*` mocked, on its own `next dev` on a free port, and fails on any problem. `-- --keyboard` for typing only,
-`-- --shots <dir>` for pictures, `-- --only miss,halftime` for some states. 690 checks in under a minute. **All must fit before any phase is committed.**
+`-- --shots <dir>` for pictures, `-- --only miss,halftime` for some states. 950 checks in about a minute. **All must fit before any phase is committed.**
 
 **Sizes** (visible CSS px). The app's were measured in the iOS 27 simulator; the browsers' are estimates:
 
@@ -131,7 +133,8 @@ two 16-character team names, a 53-character answer, and "Double points".
 **After Phase 1:** keyboard up, 128 of 128 fit. Keyboard down, 98 of 280 don't: long answers cut on the crowd picture, and 8 screens too tall
 with the longest words. Phase 3 fixes those.
 
-**After Phase 3:** 690 of 690 fit.
+**After Phase 3:** 690 of 690 fit. **After Phase 5:** 950 of 950, with the third miss, the Steal's checks and results from both sides, a round with nothing in it,
+a 25-letter name, and `&play=<ms>`: a banner held still while it lands.
 
 **Baseline before, 2026-12-25:** keyboard up, 41 of 70 don't fit (all 28 on the two largest sizes); keyboard down, 4 of 140 (long
 question with ideas). Those runs had no bottom safe area, so real phones are a little worse.
@@ -246,7 +249,11 @@ In `lib/crowdSourced/rules.ts` `ms`, (all approved):
    end before the phase does and that nothing sits blank in the added seconds.
 4. Update the engine and simulation tests and the owner plan's §5. Record the simulated length before and after (expected about +40 s).
 
-## Phase 5 — Banners and the Steal
+## Phase 5 — Banners and the Steal ✅
+
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_PHASE_5_HANDOFF.md). It differs from the steps below in this: a callout has a `form` (`banner`,
+`panel` or `pop`) instead of `stays`; the banner is cut to its room (P17); its words come from `wordsFor`, so the banner, the line under it and
+`announcement()` can't disagree.
 
 0. **Huge (P13):** the banner covers `[data-area]` in `GameFrame.tsx`, which is exactly rows 3–5. Numbers from the mockup: lands from 1.7× in 320 ms and nudges
    the question. "scale 1.25, 260 ms" and "band" below were Big's.
@@ -281,7 +288,8 @@ In `lib/crowdSourced/rules.ts` `ms`, (all approved):
 
 ## Phase 6 — The other moments
 
-All approved (P8). Each is an entry in `callouts.ts` plus its yardstick state and a test.
+All approved (P8). Each is an entry in `callouts.ts` plus its yardstick state and a test. What the system still lacks for S7, S8 and S10 is in the Phase 5
+handoff §1.
 
 | # | How | Data |
 |---|---|---|
