@@ -6,6 +6,7 @@ import Link from "next/link";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { BillVenuesPanel } from "@/components/owner/billing/BillVenuesPanel";
 import { HightopLoader } from "@/components/ui/HightopLoader";
+import { showBillVenues } from "@/lib/billAccountView";
 import { effectiveAmountCents } from "@/lib/billingDisplay";
 import { COMPED_VENUE_LABEL, type BillAccount } from "@/lib/multiVenueBilling";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
@@ -20,7 +21,6 @@ type Discount = {
 type Subscription = {
   id: string;
   venueId: string;
-  planType: string;
   amountCents: number;
   status: "active" | "past_due" | "cancelled";
   currentPeriodEnd: string | null;
@@ -86,8 +86,6 @@ const subStatus: Record<Subscription["status"], { tone: string; dot: string; lab
   cancelled: { tone: "bg-ht-elevated text-ht-muted", dot: "bg-slate-500", label: "Cancelled" },
 };
 
-const manualSubStatus = { tone: "bg-ht-amber-500/15 text-ht-amber-300", dot: "bg-ht-amber-400", label: "Active — billed offline" };
-
 const displayStatus = (subscription: Subscription): Subscription["status"] =>
   subscription.status === "past_due"
     ? "past_due"
@@ -116,6 +114,10 @@ const bannerStyles = {
 };
 
 const cardLabelClass = "text-caption font-black uppercase tracking-wider text-ht-muted";
+
+// `!`: app/globals.css gives every bare button a border and weight 600.
+const cardActionClass =
+  "mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl !border-0 bg-ht-cyan-500 px-4 text-sm !font-black text-slate-950 shadow-ht-glow-cyan transition active:translate-y-px disabled:opacity-60";
 
 const OwnerBillingPage = () => {
   const router = useRouter();
@@ -275,7 +277,6 @@ const OwnerBillingPage = () => {
   return (
     <OwnerShell
       title="Billing"
-      subtitle="Subscription, payment & invoices"
       maxWidth="lg"
       variant="dark"
       backTo={{ href: "/owner/dashboard", label: "Dashboard", preferHref: true }}
@@ -315,90 +316,71 @@ const OwnerBillingPage = () => {
             <div className={`rounded-xl px-4 py-3 text-sm font-bold ${bannerStyles[urlBanner.kind]}`}>{urlBanner.text}</div>
           ) : null}
 
-          {/* Subscription card — indigo glow */}
-          <div className="relative overflow-hidden rounded-2xl border border-indigo-400/40 bg-ht-surface p-5 shadow-ht-card">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-ht-game-billing opacity-20 blur-2xl" />
-            <div className="relative">
-              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                <span className="text-sm font-black uppercase tracking-wider text-ht-indigo-300">
-                  {subscription.planType}
-                </span>
-                <div className="flex flex-col items-end gap-2">
-                  {(() => {
-                    const badge =
-                      subscription.isManual && displayStatus(subscription) === "active"
-                        ? manualSubStatus
-                        : subStatus[displayStatus(subscription)];
-                    return (
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-black uppercase tracking-wider ${badge.tone}`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-                        {badge.label}
-                      </span>
-                    );
-                  })()}
-                  {subscription.status === "cancelled" ? (
-                    <Link
-                      href="/owner/billing/setup"
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ht-cyan-500 px-3 py-1 text-sm font-black text-slate-950 shadow-ht-glow-cyan transition active:translate-y-px"
-                    >
-                      Resubscribe
-                    </Link>
-                  ) : subscription.cancelAtPeriodEnd && !subscription.isManual ? (
-                    <button
-                      type="button"
-                      onClick={handleResume}
-                      disabled={resuming}
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-ht-cyan-500 px-3 py-1 text-sm font-black text-slate-950 shadow-ht-glow-cyan transition active:translate-y-px disabled:opacity-60"
-                    >
-                      {resuming ? "Resuming…" : "Resume subscription"}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
+          {/* Subscription card */}
+          <div className="rounded-2xl border border-ht-hairline bg-ht-surface p-4 shadow-ht-card">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black text-ht-primary">Monthly Subscription</h2>
               {(() => {
-                const effective = effectiveAmountCents(subscription);
+                const badge = subStatus[displayStatus(subscription)];
                 return (
-                  <div className="font-black text-ht-primary">
-                    <span className="text-4xl">{formatPrice(effective)}</span>
-                    {/* Only strike the list price when it genuinely differs — a
-                        discount whose coupon couldn't be resolved mirrors a label
-                        with no percent/amount, and "$100 $100" reads as a bug. */}
-                    {effective !== subscription.amountCents ? (
-                      <span className="ml-2 text-base font-bold text-ht-muted line-through">
-                        {formatPrice(subscription.amountCents)}
-                      </span>
-                    ) : null}
-                  </div>
+                  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-caption font-black ${badge.tone}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
+                    {badge.label}
+                  </span>
                 );
               })()}
-              {subscription.discount ? (
-                <p className="mt-1 text-xs font-bold text-ht-emerald-300">
-                  {subscription.discount.label}
-                  {subscription.discount.endsAt ? ` · ends ${formatDate(subscription.discount.endsAt)}` : null}
-                </p>
-              ) : null}
-              <dl className="mt-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-ht-muted">
-                    {subscription.status === "cancelled" || subscription.cancelAtPeriodEnd
-                      ? "Access ends"
-                      : subscription.isManual
-                        ? "Paid through"
-                        : "Next billing date"}
-                  </dt>
-                  <dd className="font-bold text-ht-primary">{formatDate(subscription.currentPeriodEnd)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-ht-muted">Billing cycle</dt>
-                  <dd className="font-bold text-ht-primary">
-                    {subscription.isManual ? "Billed offline" : "Monthly Subscription"}
-                  </dd>
-                </div>
-              </dl>
             </div>
+            {(() => {
+              const effective = effectiveAmountCents(subscription);
+              return (
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-black text-ht-primary">
+                  <span className="text-4xl">{formatPrice(effective)}</span>
+                  <span className="text-base font-bold text-ht-muted">/ month</span>
+                  {/* Only strike the list price when it genuinely differs — a
+                      discount whose coupon couldn't be resolved mirrors a label
+                      with no percent/amount, and "$100 $100" reads as a bug. */}
+                  {effective !== subscription.amountCents ? (
+                    <span className="text-base font-bold text-ht-muted line-through">
+                      {formatPrice(subscription.amountCents)}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })()}
+            {subscription.discount ? (
+              <p className="mt-1 text-caption font-bold text-ht-emerald-300">
+                {subscription.discount.label}
+                {subscription.discount.endsAt ? ` · ends ${formatDate(subscription.discount.endsAt)}` : null}
+              </p>
+            ) : null}
+            {subscription.status === "past_due" && !subscription.isManual && !subscription.cancelAtPeriodEnd ? (
+              <p className="mt-3 border-t border-ht-hairline pt-3 text-sm font-bold text-ht-secondary">
+                Update your card below.
+              </p>
+            ) : (
+              <dl className="mt-3 flex justify-between gap-3 border-t border-ht-hairline pt-3 text-sm">
+                <dt className="font-semibold text-ht-muted">
+                  {subscription.status === "cancelled" || subscription.cancelAtPeriodEnd
+                    ? "Access ends"
+                    : subscription.isManual
+                      ? "Paid through"
+                      : "Next payment"}
+                </dt>
+                <dd className="font-bold text-ht-primary">{formatDate(subscription.currentPeriodEnd)}</dd>
+              </dl>
+            )}
+            {subscription.status === "cancelled" ? (
+              <Link href="/owner/billing/setup" className={cardActionClass}>
+                Resubscribe
+              </Link>
+            ) : subscription.cancelAtPeriodEnd && !subscription.isManual ? (
+              <button type="button" onClick={handleResume} disabled={resuming} className={cardActionClass}>
+                {resuming ? "Resuming…" : "Resume subscription"}
+              </button>
+            ) : null}
           </div>
 
-          {subscription.account ? (
+          {subscription.account && showBillVenues(subscription.account) ? (
             <BillVenuesPanel
               account={subscription.account}
               billVenueId={subscription.venueId}

@@ -1,7 +1,7 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phase 1 (mockups) done, nothing built in the app. **Next: Phase 2, Andrew's review** of
-<https://claude.ai/artifact/3AFhxjraJ72wf2NnVrL32U> (four A/B choices in `docs/partner-dashboard-cleanup-plan_PHASE_1_HANDOFF.md`).
+**Status (2026-12-25):** Phases 1–3 done; Phase 3 (Billing) is committed locally on `feat/partner-dashboard-cleanup`,
+nothing pushed or live. **Next: Phase 4**, Account Settings (`docs/partner-dashboard-cleanup-plan_PHASE_3_HANDOFF.md`).
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -17,7 +17,7 @@ Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_H
 - **Cost:** no new scheduled job and nothing that checks constantly. Emails are a handful a month today (one prize was won
   in the last 30 days).
 
-**Needs you:** approve the mockups (Phase 2), then try it on your phone (Phase 12).
+**Needs you:** try it on your phone after it ships (Phase 12).
 
 **What "Hightop Venues — Graduated Monthly" was:** an internal nickname for the Stripe price that gives a discount to
 partners with several venues. A bill with one venue is a plain monthly subscription. The Billing page shows the nickname
@@ -44,15 +44,19 @@ because it prints Stripe's label as is.
 | P15 | No old wins are loaded in. The bell starts empty and keeps one year. | Planner. Reason: avoids a burst of old emails. |
 | P16 | "Venues on this bill" shows only when the bill has two or more venues, or one is leaving or can be added back. | Planner. Reason: with one venue it repeats the price. Multi-venue partners still need Remove / Undo / Add back. |
 | P17 | No constant checking for new alerts. The count loads with the dashboard and refreshes when the bell is opened. | Planner, cost rule |
+| P18 | Bell is a quiet outline button (A), not solid cyan. | Andrew, 2026-12-25 (mockups) |
+| P19 | Billing with a payment due says "Update your card below." instead of a date (A). | Andrew, 2026-12-25 (mockups) |
+| P20 | Check payers' status reads "Active", not "Active — billed offline" (A). | Andrew, 2026-12-25 (mockups) |
+| P21 | Account Settings, TVs: includes a "Get the Fire TV app" link (A). | Andrew, 2026-12-25 (mockups) |
 
 ## Phases, model and effort
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
 | 1 | Mockups of every changed screen, phone size | Agent | Sonnet 5.6 / high | Design work; layout quality is the point of the project | Done 2026-12-25 |
-| 2 | Mockup review | Andrew | none | His call | **Next** |
-| 3 | Billing: simpler top | Agent | Sonnet 5.6 / medium | Display only, well specified; no payment code changes | |
-| 4 | Account Settings: tap-to-open rows, Venue Location, TVs | Agent | Sonnet 5.6 / high | Several forms and states on one page, including password entry | |
+| 2 | Mockup review | Andrew | none | His call | Done 2026-12-25 |
+| 3 | Billing: simpler top | Agent | Sonnet 5.6 / medium | Display only, well specified; no payment code changes | Done 2026-12-25 |
+| 4 | Account Settings: tap-to-open rows, Venue Location, TVs | Agent | Sonnet 5.6 / high | Several forms and states on one page, including password entry | **Next** |
 | 5 | Menu cleanup; Venue Display page removed; emails and manual updated | Agent | Sonnet 5.6 / medium | Specified moves and copy; the traps are listed below | |
 | 6 | Game Results: new name and list | Agent | Sonnet 5.6 / high | UI, plus a small change to the paging code, where a slip hides games | |
 | 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | |

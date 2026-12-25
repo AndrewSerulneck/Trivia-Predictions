@@ -5,6 +5,7 @@ import {
   CUSTOM_PRICE_LABEL,
   interpretVenueChangeReply,
   removeConfirmText,
+  showBillVenues,
   venueAction,
   venueStateLabel,
 } from "@/lib/billAccountView";
@@ -13,6 +14,14 @@ import { VENUE_CHANGE_MESSAGES } from "@/lib/multiVenueBilling";
 const card = { isManual: false, cancelAtPeriodEnd: false, status: "active" };
 
 describe("billAccountView (multi-venue billing Phase 5)", () => {
+  it("shows the venue list only when it says more than the subscription card", () => {
+    expect(showBillVenues({ venues: [{ state: "billed" }] })).toBe(false);
+    expect(showBillVenues({ venues: [{ state: "billed" }, { state: "billed" }] })).toBe(true);
+    expect(showBillVenues({ venues: [{ state: "leaving" }] })).toBe(true);
+    expect(showBillVenues({ venues: [{ state: "removed" }] })).toBe(true);
+    expect(showBillVenues({ venues: [{ state: "lapsed" }] })).toBe(true);
+  });
+
   it("formats the band line from the server's breakdown", () => {
     expect(
       breakdownLabel({
