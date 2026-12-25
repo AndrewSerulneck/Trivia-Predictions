@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-// docs/tv-channels-plan.md Phase 6: the "Which game?" list and the pick this TV keeps. The display is driven with the
-// remote's keys against a stand-in for the state API that treats `game=` as the server does (Phase 5): it honours a game
+// docs/tv-channels-plan.md Phases 6 and 7: the "Which game?" list, the pick this TV keeps, and Left / Right with the bar.
+// The display is driven with the remote's keys against a stand-in for the state API that treats `game=` as the server does (Phase 5): it honours a game
 // it knows, follows a rematch, and lets a pick go.
 import { createElement, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { followTvMenuList, openTvMenuList, TV_MENU_IDLE_MS } from "@/components/venue-screen/useTvMenu";
+import { FX_ARM_SETTLE_MS } from "@/components/venue-screen/fx/FxCanvas";
+import { TV_GAME_BAR_MS, tvGameBarContent } from "@/components/venue-screen/TvGameBar";
+import { followTvMenuList, openTvMenuList, stepTvGroupGame, TV_MENU_IDLE_MS } from "@/components/venue-screen/useTvMenu";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
 import { readTvGroupGame, rememberTvGroupGame, TV_GROUP_GAME_STORAGE_KEY, TV_VIEW_STORAGE_KEY } from "@/lib/tvApp";
 import type { TvGroupGame, TvGroupGames } from "@/lib/tvGroupGames";
@@ -435,5 +437,152 @@ describe("the pick", () => {
     if (late.mode !== "crowd-sourced" || late.crowdSourced.kind !== "game") throw new Error("no fixture");
     const message = { ...late.crowdSourced, view: { ...late.crowdSourced.view, version: 9_999 } };
     expect(applyVenueScreenCrowdSourcedMessage(after, message)).toBe(after);
+  });
+});
+
+const bar = () => screen.queryByTestId("tv-game-bar");
+const barShown = () => bar()?.dataset.shown === "true";
+const barText = () => bar()?.textContent;
+const shrunk = () => screen.getByTestId("tv-game-stage").dataset.shrunk === "true";
+/** On the channel, past the moment after load in which nothing plays. */
+const onChannel = async (pick: string | null = null) => {
+  await mountOnChannel(pick);
+  await advance(FX_ARM_SETTLE_MS);
+  urls = [];
+};
+
+describe("Left and Right", () => {
+  it("step round the games; from a finished one, to the first or the last", () => {
+    const three = [game(A, []), game(B, []), game(C, [])];
+    expect(stepTvGroupGame(three, A, "ArrowRight")).toBe(B);
+    expect(stepTvGroupGame(three, C, "ArrowRight")).toBe(A);
+    expect(stepTvGroupGame(three, A, "ArrowLeft")).toBe(C);
+    for (const over of [REMATCH, null]) {
+      expect(stepTvGroupGame(three, over, "ArrowRight")).toBe(A);
+      expect(stepTvGroupGame(three, over, "ArrowLeft")).toBe(C);
+    }
+  });
+
+  it("go to the next group's game and keep it as the pick", async () => {
+    await onChannel();
+    await press("ArrowRight");
+    expect(menu()).toBeNull();
+    expect(asked()).toEqual([`crowd-sourced:${B}`]);
+    expect(kept()).toBe(B);
+    await advance(1_000);
+    expect(onScreen()).toEqual([B]);
+    await press("ArrowLeft");
+    await press("ArrowLeft");
+    expect(kept()).toBe(C);
+  });
+
+  it("presses that outrun the answers step from the game last asked for, and only the last one loads", async () => {
+    await onChannel();
+    held = [];
+    await press("ArrowRight");
+    expect(barText()).toContain("Game 2 of 3");
+    expect(onScreen()).toEqual([A]);
+    await press("ArrowRight");
+    expect(barText()).toContain("Game 3 of 3");
+    expect(asked()).toEqual([`crowd-sourced:${B}`, `crowd-sourced:${C}`]);
+    await act(async () => {
+      held?.forEach((request) => request.answer());
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    await advance(1_000);
+    expect(onScreen()).toEqual([C]);
+    expect(kept()).toBe(C);
+  });
+
+  it("a held key flips nothing", async () => {
+    await onChannel();
+    await press("ArrowRight", { repeat: true });
+    expect(urls).toEqual([]);
+    expect(menu()).toBeNull();
+  });
+
+  it("the middle button, Up and Down still open the menu", async () => {
+    await onChannel();
+    for (const key of ["Enter", "ArrowUp", "ArrowDown"]) {
+      await press(key);
+      expect(menu(), key).not.toBeNull();
+      await remote("back");
+    }
+  });
+
+  it("with one game, or on another channel, they open the menu as before", async () => {
+    games = games.slice(0, 1);
+    await onChannel();
+    await press("ArrowRight");
+    expect(menu()).not.toBeNull();
+    cleanup();
+    window.localStorage.clear();
+    games = [game(A, ["Casey"]), game(B, ["Sam"])];
+    await mount();
+    await press("ArrowLeft");
+    expect(menu()).not.toBeNull();
+  });
+});
+
+describe("the bar", () => {
+  it("shows on opening the channel, for 4 s, with the game shrunk under it", async () => {
+    await mount();
+    await advance(FX_ARM_SETTLE_MS);
+    await openList();
+    await press("ArrowDown");
+    await press("Enter");
+    await advance(0);
+    expect(barShown()).toBe(true);
+    expect(shrunk()).toBe(true);
+    expect(barText()).toBe("RegularsvsWalk-InsGame 2 of 3");
+    await advance(TV_GAME_BAR_MS);
+    expect(barShown()).toBe(false);
+    expect(shrunk()).toBe(false);
+  });
+
+  it("each flip shows it again for 4 s", async () => {
+    await onChannel();
+    expect(barShown()).toBe(false);
+    await press("ArrowRight");
+    await advance(TV_GAME_BAR_MS - 1_000);
+    await press("ArrowRight");
+    await advance(TV_GAME_BAR_MS - 1);
+    expect(barShown()).toBe(true);
+    await advance(1);
+    expect(barShown()).toBe(false);
+  });
+
+  it("no poll, rematch or reload brings it back", async () => {
+    await onChannel(B);
+    await advance(30_000);
+    expect(barShown()).toBe(false);
+    await press("ArrowRight");
+    await advance(TV_GAME_BAR_MS);
+    games = [game(A, ["Casey"]), game(B, ["Sam"]), game(REMATCH, ["Lee"])];
+    honour = () => ({ shownId: REMATCH, pickedId: REMATCH });
+    await advance(30_000);
+    expect(kept()).toBe(REMATCH);
+    expect(barShown()).toBe(false);
+  });
+
+  it("a second game that starts after the channel opened brings none", async () => {
+    games = games.slice(0, 1);
+    await mount();
+    await advance(FX_ARM_SETTLE_MS);
+    await openList();
+    await advance(TV_GAME_BAR_MS);
+    games = [game(A, ["Casey"]), game(B, ["Sam"])];
+    await advance(30_000);
+    expect(barShown()).toBe(false);
+  });
+
+  it("a finished game has its team names and no place in the list", () => {
+    const groupGames = { games: [game(A, []), game(B, [])], shownId: REMATCH, pickedId: REMATCH };
+    const onScreenGame = { id: REMATCH, teams: ["Corner Booth", "Walk-Ins"] };
+    expect(tvGameBarContent(groupGames, REMATCH, onScreenGame)).toEqual({ teams: onScreenGame.teams, position: null });
+    // Asked for and not yet on screen: its names at once.
+    expect(tvGameBarContent(groupGames, B, onScreenGame)?.position).toBe("Game 2 of 2");
+    expect(tvGameBarContent({ ...groupGames, games: [game(A, [])] }, A, null)).toBeNull();
+    expect(tvGameBarContent(undefined, A, onScreenGame)).toBeNull();
   });
 });

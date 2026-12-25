@@ -22,6 +22,7 @@ import { TvGoLiveTakeover, type GameLabel } from "@/components/venue-screen/TvGo
 import { TvGameWaiting } from "@/components/venue-screen/TvGameWaiting";
 import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPregame";
 import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
+import { TvGameBarStage, tvGameBarContent, type TvGameOnScreen } from "@/components/venue-screen/TvGameBar";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
 import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
@@ -29,7 +30,9 @@ import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSour
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
 import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { SnatchphraseEvent } from "@/lib/snatchphraseLive";
+import { teamLabel } from "@/lib/crowdSourced/teamName";
 import { nightInPlay, tvScreenKey } from "@/lib/crowdSourced/tv";
+import { TEAM_IDS } from "@/lib/crowdSourced/types";
 import {
   applyVenueScreenCrowdSourcedMessage,
   crowdSourcedTvMessageAsksAgain,
@@ -405,16 +408,21 @@ const ScreenBody = memo(function ScreenBody({ state, nowMs, introPlaying, previe
   );
 });
 
-/** The group's game on screen, or null: the check in the TV's "Which game?" list. A new team game adds its own here. */
-function groupGameOnScreen(state: VenueScreenState): string | null {
-  return state.mode === "crowd-sourced" && state.crowdSourced.kind === "game" ? state.crowdSourced.gameId : null;
+/**
+ * The group's game on screen, or null: for the check in the TV's "Which game?" list, and its team names for the bar once
+ * it has finished and left the list. A new team game adds its own here.
+ */
+function groupGameOnScreen(state: VenueScreenState): TvGameOnScreen | null {
+  if (state.mode !== "crowd-sourced" || state.crowdSourced.kind !== "game") return null;
+  const { gameId, view } = state.crowdSourced;
+  return { id: gameId, teams: TEAM_IDS.map((team) => teamLabel(view.teamNames, team)) };
 }
 
 // What a pick changes on screen: which group's game, else the transition key, plus the slide an idle screen holds. A pick
 // that lands on the same screen (picking Live Trivia while a game is on, or the game already showing) updates in place,
 // with no fade and nothing replayed.
 function pickSwapKey(state: VenueScreenState): string {
-  const gameId = groupGameOnScreen(state);
+  const gameId = groupGameOnScreen(state)?.id;
   if (gameId) return `game:${gameId}`;
   return state.mode === "idle" ? `idle:${state.idle.heldSlide ?? "rotate"}` : getScreenTransitionKey(state);
 }
@@ -511,7 +519,7 @@ export function VenueScreenClient({
     gamesRef.current = (view) => {
       const { groupGames } =
         (view === polledView.current ? shownState.current : preloader.peek(venueScreenStateUrl({ venueId, debugMode, view }))) ?? {};
-      return groupGames ? { groupGames, onScreenId: groupGameOnScreen(shownState.current) } : null;
+      return groupGames ? { groupGames, onScreenId: groupGameOnScreen(shownState.current)?.id ?? null } : null;
     };
   }, [debugMode, preloader, venueId]);
   useEffect(() => {
@@ -721,6 +729,10 @@ export function VenueScreenClient({
   const showsCornerQr = venueScreenShowsCornerQr(state);
   // The menu or Change venue covers the screen: the stage drift and the effects canvas hold still under it.
   const coveredByMenu = tvMenu.menuOpen || tvMenu.changeVenueOpen;
+  // The bar over groups' games (docs/tv-channels-plan.md Phase 7): a moment for each pick a person makes, once the
+  // channel's games are known. A poll, a rematch and a reload make none.
+  const barMoment = pickCount > 0 && state.groupGames ? `tv-game-bar:${pickCount}` : null;
+  const barContent = tvGameBarContent(state.groupGames, tvMenu.askedGameId, groupGameOnScreen(state));
 
   return (
     <FxProvider armed={!introPlaying} paused={coveredByMenu}>
@@ -734,21 +746,24 @@ export function VenueScreenClient({
         <main className="h-full w-full overflow-hidden bg-slate-950 text-white">
           <div className="relative flex h-full flex-col" style={{ background: theme.stageGradient }}>
             <BrandStage ambientA={theme.ambientA} ambientB={theme.ambientB} paused={coveredByMenu} />
-            {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
-            {[
-              ...(layers.leaving ? [{ gen: layers.leaving.gen, state: layers.leaving.state, phase: "out" as const }] : []),
-              { gen: layers.gen, state, phase: layers.leaving ? ("in" as const) : ("still" as const) },
-            ].map((layer) => (
-              <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
-                <ScreenBody
-                  state={layer.state}
-                  nowMs={nowMs}
-                  introPlaying={introPlaying}
-                  previewSlide={previewSlide}
-                  thumbnail={thumbnail}
-                />
-              </ScreenLayer>
-            ))}
+            {/* The screens shrink together to make room for the bar over groups' games. */}
+            <TvGameBarStage moment={barMoment} content={barContent}>
+              {/* One keyed list, so the screen on show keeps its instance when a picked one fades in after it. */}
+              {[
+                ...(layers.leaving ? [{ gen: layers.leaving.gen, state: layers.leaving.state, phase: "out" as const }] : []),
+                { gen: layers.gen, state, phase: layers.leaving ? ("in" as const) : ("still" as const) },
+              ].map((layer) => (
+                <ScreenLayer key={layer.gen} phase={layer.phase} onFadedOut={endPickFade}>
+                  <ScreenBody
+                    state={layer.state}
+                    nowMs={nowMs}
+                    introPlaying={introPlaying}
+                    previewSlide={previewSlide}
+                    thumbnail={thumbnail}
+                  />
+                </ScreenLayer>
+              ))}
+            </TvGameBarStage>
             {showsCornerQr ? <TvAppCorner low /> : null}
             {tvMenu.showHint && !tvMenu.menuOpen ? <TvMenuHint /> : null}
             {tvMenu.menuOpen ? (

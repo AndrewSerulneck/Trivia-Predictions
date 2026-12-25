@@ -1,6 +1,6 @@
-import { SCREEN_COLORS, SCREEN_FOCUS_RING } from "@/lib/venueScreenBrand";
+import { SCREEN_COLORS, SCREEN_FOCUS_RING, SCREEN_GROUP_SIDES } from "@/lib/venueScreenBrand";
 
-// Drawn the same in the menu's tiles and its "Which game?" list, in 1920×1080 design pixels.
+// Drawn the same in the menu's tiles, its "Which game?" list and the bar over the games, in 1920×1080 design pixels.
 
 export const TV_MENU_STROKE = {
   fill: "none",
@@ -35,4 +35,11 @@ export const TvMenuCheck = ({ size, border = false }: { size: number; border?: b
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   </span>
+);
+
+/** A side's mark beside its team name, so the two sides are told apart without colour. */
+export const TvSideMark = ({ mark }: { mark: (typeof SCREEN_GROUP_SIDES)[number]["mark"] }) => (
+  <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" className="shrink-0" aria-hidden>
+    {mark === "circle" ? <circle cx="12" cy="12" r="10" /> : <path d="M12 0l12 12-12 12L0 12z" />}
+  </svg>
 );

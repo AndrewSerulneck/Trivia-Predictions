@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, memo } from "react";
-import { TvMenuCheck, TvMenuRing } from "@/components/venue-screen/TvMenuParts";
+import { TvMenuCheck, TvMenuRing, TvSideMark } from "@/components/venue-screen/TvMenuParts";
 import type { TvMenuList } from "@/components/venue-screen/useTvMenu";
 import type { TvGroupGame } from "@/lib/tvGroupGames";
 import { SCREEN_GROUP_SIDES } from "@/lib/venueScreenBrand";
@@ -20,18 +20,12 @@ const shortName = (name: string): string => {
   return letters.length > NAME_MAX ? `${letters.slice(0, NAME_MAX - 1).join("").trimEnd()}…` : name;
 };
 
-const SideMark = ({ mark }: { mark: (typeof SCREEN_GROUP_SIDES)[number]["mark"] }) => (
-  <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" className="shrink-0" aria-hidden>
-    {mark === "circle" ? <circle cx="12" cy="12" r="10" /> : <path d="M12 0l12 12-12 12L0 12z" />}
-  </svg>
-);
-
 const Side = ({ team, index }: { team: TvGroupGame["teams"][number]; index: number }) => {
   const { color, mark } = SCREEN_GROUP_SIDES[index % SCREEN_GROUP_SIDES.length];
   return (
     <span className="min-w-0 flex-1 text-left" style={{ lineHeight: 1.18 }}>
       <span className="flex items-center font-black" style={{ gap: 12, fontSize: 32, color }}>
-        <SideMark mark={mark} />
+        <TvSideMark mark={mark} />
         <span className="truncate">{team.name}</span>
       </span>
       <span className="block truncate font-extrabold" style={{ fontSize: 36, minHeight: "1.18em" }}>

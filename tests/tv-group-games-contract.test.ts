@@ -39,6 +39,7 @@ describe("group games on the TV", () => {
       "components/venue-screen/useTvMenu.ts",
       "components/venue-screen/useTvScreenPreload.ts",
       "components/venue-screen/TvGameList.tsx",
+      "components/venue-screen/TvGameBar.tsx",
       "components/venue-screen/TvMenuParts.tsx",
     ]) {
       const source = readFileSync(file, "utf8");

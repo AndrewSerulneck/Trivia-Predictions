@@ -11,7 +11,7 @@ import {
   rememberTvView,
   tvRemoteMenuAvailable,
 } from "@/lib/tvApp";
-import { isTvGroupGameView, type TvGroupGame, type TvGroupGames } from "@/lib/tvGroupGames";
+import { isTvGroupGameView, NO_GROUP_GAMES, type TvGroupGame, type TvGroupGames } from "@/lib/tvGroupGames";
 import { withTvIntroSkipped } from "@/lib/tvPerf";
 import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 
@@ -20,7 +20,8 @@ import { DEFAULT_TV_VIEW, TV_VIEWS, type TvView } from "@/lib/tvView";
 // with each poll and the server's engine chooses (D10).
 //
 // On a channel where several groups can play at once, picking its tile lists their games when there are two or more
-// (docs/tv-channels-plan.md C5). This file never names such a game: a new one joins in `lib/tvGroupGames.ts`.
+// (docs/tv-channels-plan.md C5), and with the menu closed Left and Right flip between them (C11). This file never names
+// such a game: a new one joins in `lib/tvGroupGames.ts`.
 
 /** The menu closes by itself after this long untouched. */
 export const TV_MENU_IDLE_MS = 20_000;
@@ -132,6 +133,17 @@ export const moveTvMenuList = (list: TvMenuList, key: string): TvMenuList => {
 };
 
 /**
+ * The game Left or Right goes to from the last one asked for, round the ends. From one that isn't listed (it has
+ * finished), Right goes to the first and Left to the last.
+ */
+export const stepTvGroupGame = (games: TvGroupGame[], from: string | null, key: "ArrowLeft" | "ArrowRight"): string => {
+  const step = key === "ArrowRight" ? 1 : -1;
+  const at = games.findIndex((game) => game.id === from);
+  const next = at < 0 ? (step > 0 ? 0 : games.length - 1) : (at + step + games.length) % games.length;
+  return games[next].id;
+};
+
+/**
  * The open list brought up to date: the focus stays on the same game, wherever its row now is. If that game itself ended,
  * it goes to the row that took its place. Null when fewer than two are left.
  */
@@ -156,8 +168,9 @@ type TvMenuOptions = {
 export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOptions) => {
   const [available, setAvailable] = useState(false);
   const [view, setView] = useState<TvView>(DEFAULT_TV_VIEW);
-  // One up for each pick a person makes: the poll starts again on it. The server's own changes to the pick never count.
-  const [pickCount, setPickCount] = useState(0);
+  // The last pick a person made. `count` goes up with each one: the poll starts again on it, and the bar over the games
+  // shows. The server's own changes to the pick never count.
+  const [lastPick, setLastPick] = useState<{ count: number; gameId: string | null }>({ count: 0, gameId: null });
   // Only whether the menu is up is React state; where its focus is lives in `focusStore`.
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusStore] = useState(createTvMenuFocusStore);
@@ -215,9 +228,26 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
       rememberTvView(next);
       rememberTvGroupGame(venueId, next, gameId);
       setView(next);
-      setPickCount((count) => count + 1);
+      setLastPick(({ count }) => ({ count: count + 1, gameId }));
     },
     [venueId],
+  );
+
+  /**
+   * Left or Right with the menu closed, on a channel with two or more games (C11): the previous or next one. It steps
+   * from the game last asked for, so presses that outrun the answers still move one at a time. False: not for this.
+   */
+  const flip = useCallback(
+    (key: string): boolean => {
+      const current = viewRef.current;
+      if ((key !== "ArrowLeft" && key !== "ArrowRight") || !isTvGroupGameView(current)) return false;
+      const { games, shownId } = gamesRef.current(current)?.groupGames ?? NO_GROUP_GAMES;
+      if (games.length < 2) return false;
+      setHintDone(true);
+      pick(current, stepTvGroupGame(games, pickedGameRef.current ?? shownId, key));
+      return true;
+    },
+    [gamesRef, pick],
   );
 
   const select = useCallback(
@@ -299,8 +329,9 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
       const current = focusStore.get();
       // A held button opens the menu once and never picks by repeating.
       if (event.repeat && (!current || isOk)) return;
-      if (!current) open();
-      else if (isOk && current.list) selectGame(current.list.gameId);
+      if (!current) {
+        if (!flip(event.key)) open();
+      } else if (isOk && current.list) selectGame(current.list.gameId);
       else if (isOk) select(current.focus);
       else {
         // Repeats faster than the screen draws would move the highlight in jumps: one move per frame.
@@ -341,7 +372,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
       moveFrame.current?.();
       moveFrame.current = null;
     };
-  }, [available, close, focusStore, open, select, selectGame, show, showChangeVenue]);
+  }, [available, close, flip, focusStore, open, select, selectGame, show, showChangeVenue]);
 
   useEffect(() => () => window.clearTimeout(idleTimer.current), []);
 
@@ -355,7 +386,8 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
   return {
     available,
     view,
-    pickCount,
+    pickCount: lastPick.count,
+    askedGameId: lastPick.gameId,
     pickedGameRef,
     adoptPickedGame,
     followGames,

@@ -1,10 +1,10 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–6 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
-calls it. **Next: Phase 7** (Left / Right and the bar), ready now. All work is on branch
+**Status (2026-12-25):** Phases 1–7 done. Nothing on a screen is live; Phase 5's migration is on production and nothing live
+calls it. **Next: Phase 8** (code review), ready now. All work is on branch
 `feat/tv-channels`, not pushed. Handoffs: [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md),
 [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md), [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md),
-[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md), [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
+[Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md), [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md). [Mockups](https://claude.ai/artifact/6eKoLLNWZn81edZf84oDN9).
 
 Builds on `docs/tv-remote-control-plan.md` (the TV menu), `docs/crowd-sourced-tv-display-plan.md` (Crowd Sourced on the
 TV) and `docs/crowd-sourced-plan.md`. Read each one's **Standing rules** before any phase. This plan replaces some of
@@ -62,6 +62,9 @@ their decisions; the list is under "Decisions this plan replaces".
 **Which games have several groups at one bar?** Only Crowd Sourced. Live Trivia runs one show per bar, Category Blitz one
 shared room, and Snatchphrase one match per bar (a unique index allows one active match per venue).
 
+| C24 | **The bar also shows after a pick from the list**, the game already on screen included: it confirms the choice. | Phase 7. A list pick is a way of switching, as a flip is. |
+| C25 | **No bar when the TV app starts or reloads**, nor when a second group starts after the channel was opened. | Phase 7, from frame 4 ("on opening the channel and after each Left or Right"). |
+
 ### Decisions this plan replaces
 
 | Where | What changes | Phase that edits the doc |
@@ -69,6 +72,7 @@ shared room, and Snatchphrase one match per bar (a unique index allows one activ
 | `docs/tv-remote-control-plan.md` D4 and its standing rule "A TV set to any screen still shows Live Trivia from 15 minutes before…" | Replaced by C2, C4 | 3 |
 | Same plan D5, D19, D21, the pop-up half of D16, and the standing rule about `lib/tvReminders.ts` | Replaced by C4 | 4 |
 | `docs/crowd-sourced-plan.md` D140 ("on Auto and picked screens") | Now Auto and the Crowd Sourced channel (C13) | 3 |
+| `docs/tv-remote-control-plan.md` D13 ("any button opens the menu") | Left and Right flip instead on a group game's channel with 2+ games (C11) | 7 |
 | `docs/tv-display-physical-device-checklist.md` §H3, §H4 | Reminder and auto-switch checks replaced by this plan's checks | 9 |
 
 D121 (Auto's order), D8 and D14 of the TV display plan, and D11 of the remote plan (a channel with nothing to show falls
@@ -84,8 +88,8 @@ back to Auto) still hold.
 | 4 | Remove the pop-ups, the corner countdown and the title card | Agent | Sonnet 5.6 / medium | Well-specified deletion plus tests | Done 2026-12-25 |
 | 5 | Server: list the games, honour a pick, follow a rematch (migration, state API, shared registry) | Agent | Opus 5.6 / high | Migration, public endpoint, design every later team game uses | Done 2026-12-25; migration on production |
 | 6 | Menu tile, "Which game?" list, and the pick carried through the poll and preload | Agent | Opus 5.6 / high | Touches the poll loop, preloader and focus store together; a slip shows the wrong game | Done 2026-12-25 |
-| 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Next, ready now |
-| 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Waits on 7 |
+| 7 | Left / Right flipping and the bar | Agent | Sonnet 5.6 / high | Well-specified UI on Phase 6's plumbing, but remote focus is fiddly | Done 2026-12-25 |
+| 8 | Code review of Phases 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; shared engine and a public endpoint | Next, ready now |
 | 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Waits on 8 and any 8.x |
 | 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Cost compare, one week after 9 | Agent | Haiku 5.5 / low | Read counters, compare, report | 9 + 7 days |
@@ -339,6 +343,8 @@ On a Fire TV, then the core steps on Vega. Needs two groups; each game needs its
 - [ ] Crowd Sourced channel, nobody playing: the QR starts a game and the TV shows its lobby.
 - [ ] Two games on: the list tells them apart; picking the later one shows it.
 - [ ] Left / Right flip between them; the bar covers nothing that matters.
+- [ ] While the bar is up the shrunk game (crowd, spotlights) draws cleanly and moves smoothly; quick flips don't stutter
+      or pile up sounds.
 - [ ] The picked group plays a rematch: the TV stays with them. They leave: it goes to the other game.
 - [ ] "Show on TV" off: that game is in neither the list nor the flip.
 - [ ] TV on Leaderboard through a scheduled Live Trivia game: no pop-up, no countdown, no switch.
