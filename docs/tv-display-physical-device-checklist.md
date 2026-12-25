@@ -155,13 +155,22 @@ change-venue test. Run H1-H3 with the remote, then H2 again with the Fire TV pho
 - [ ] A prospect just added with Add Venue appears in the nearby list at the bar.
 - [ ] The prompts read clearly to someone who isn't tech-savvy (note any wording they stumble on).
 
-**H3. Games**
-- [ ] Scheduled Live Trivia test game: the 60 and 30 minute reminders show, the TV switches to the game 15 minutes
-  before, and it returns to the chosen screen after the final standings.
-- [ ] A Category Blitz pop-up shows on a TV set to another screen.
+**H3. Channels** (plan `tv-channels-plan`, Phase 10). Website only: no new app build. On a Fire TV. Needs two groups
+playing Crowd Sourced, each on its own phones, and a scheduled Live Trivia test game.
+- [ ] Menu: all eight channels read clearly from across the room.
+- [ ] Crowd Sourced channel, nobody playing: the QR starts a game and the TV shows its lobby.
+- [ ] Two games on: the "Which game?" list tells them apart; picking the later one shows it.
+- [ ] Left / Right flip between them; the bar covers nothing that matters.
+- [ ] While the bar is up the smaller game (crowd, spotlights) draws cleanly and moves smoothly; quick flips don't
+      stutter or pile up sounds.
+- [ ] The picked group plays a rematch: the TV stays with them. They leave: it goes to the other game.
+- [ ] "Show on TV" off: that game is in neither the list nor the flip.
+- [ ] TV on Leaderboard through a scheduled Live Trivia game: no pop-up, no countdown, no switch.
+- [ ] TV on Auto: Live Trivia's countdown and game show by themselves.
 
 **H4. Vega**
-- [ ] Repeat H1, the typed-code part of H2, and one reminder on a Vega stick. One press does one action.
+- [ ] Repeat H1, the typed-code part of H2, and on the Crowd Sourced channel the list and Left / Right. One press does
+      one action.
 
 ## Reporting
 For each failure, note: device + browser version, phase, viewing distance, and a photo. File findings back against `docs/tv-display-brand-and-animation-plan.md`. Legibility/overscan issues usually mean a spacing/scale tweak in the relevant `components/venue-screen/Tv*.tsx`; color banding is usually a panel setting, not a code bug.

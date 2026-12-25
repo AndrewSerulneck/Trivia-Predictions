@@ -1,8 +1,8 @@
 # TV channels: Crowd Sourced channel, switching between groups' games, no more warnings
 
-**Status (2026-12-25):** Phases 1–8 and fix phases 8.1, 8.1.1 and 8.2 done. Nothing on a screen is live; Phase 5's migration is on production
-and nothing live calls it. **Next: Phase 9** (ship). All work is on branch
-`feat/tv-channels`, not pushed. Handoffs:
+**Status (2026-12-25):** Phases 1–9 done: shipped in the PR from `feat/tv-channels`. **Next: Phase 10** (real-TV check,
+`docs/tv-display-physical-device-checklist.md` §H3, §H4), then Phase 11 (cost compare, due one week after the merge).
+Handoffs:
 [Phase 1](tv-channels-plan_PHASE_1_HANDOFF.md), [Phase 3](tv-channels-plan_PHASE_3_HANDOFF.md),
 [Phase 4](tv-channels-plan_PHASE_4_HANDOFF.md), [Phase 5](tv-channels-plan_PHASE_5_HANDOFF.md),
 [Phase 6](tv-channels-plan_PHASE_6_HANDOFF.md), [Phase 7](tv-channels-plan_PHASE_7_HANDOFF.md),
@@ -97,8 +97,8 @@ back to Auto) still hold.
 | 8.1 | Poll pace after a switch, the error text on the TV, one stale rule (F1, F6, F7) | Agent | Opus 5.6 / high | The poll loop every display shares; a slip freezes a screen or multiplies requests | Done 2026-12-25 |
 | 8.1.1 | The TV's live connection survives a switch (F9) | Agent | Opus 5.6 / high | A few lines, but in the connection hook players' phones share | Done 2026-12-25 |
 | 8.2 | Remote fixes: no bar when leaving the channel, switching away from a finished game, the bar confirms every list pick, no browser error text on the TV (F2, F3, F4, F8, F10) | Agent | Sonnet 5.6 / medium | Small, fully specified UI fixes with their tests | Done 2026-12-25 |
-| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Next |
-| 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
+| 9 | Ship: baseline numbers, docs, push, one PR, CI, merge | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Done 2026-12-25 |
+| 10 | Real-TV check with two groups | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Next; waits on Andrew at a TV |
 | 11 | Cost compare, one week after 9 | Agent | Haiku 5.5 / low | Read counters, compare, report | 9 + 7 days |
 
 **Batch:** Phases 3–8.x are one batch on one branch, pushed once in Phase 9. Each phase commits locally with
@@ -427,6 +427,12 @@ is really a poll every 2 s from then on.
 3. Update `docs/tv-display-physical-device-checklist.md` §H3 and §H4 with Phase 10's steps.
 4. Push, one PR, wait on CI once, merge. Then on production, reading only: `view=crowd-sourced` answers at a test bar, Auto
    answers as before, and `game=` with a random UUID is ignored.
+
+**Baseline (2026-12-25, 20:07 UTC, before the merge).** `[tv-state]` lines, production, last 23 h: **none**. Runtime logs
+are kept one day on this plan, so 7 days can't be read, and a day with no lines means no TV sent enough requests to log one
+(Christmas). The last recorded rates are in `tv-remote-control-plan_PHASE_4_HANDOFF.md`: 2026-12-14, one idle TV, about
+2.4 origin requests a minute, avgBytes 2,990–4,950. Phase 11 compares against that, by rate. The remote plan's Phase 12
+compare has the same empty day, so it can't be done yet; do it with Phase 11.
 
 ### Phase 10 — Real-TV check (Andrew + agent, Sonnet 5.6 / medium)
 
