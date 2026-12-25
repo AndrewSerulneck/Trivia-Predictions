@@ -1,8 +1,9 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
 **Status (2026-12-25):** Andrew answered everything: all of S1–S12 kept, thin crowd strip, no hidden spaces, everything ships
-together. **Phase 1 is built and committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live.** Next: Phase 2.
-Handoff: [crowd-sourced-phone-clarity-plan_PHASE_1_HANDOFF.md](crowd-sourced-phone-clarity-plan_PHASE_1_HANDOFF.md).
+together. **Phase 1 is built; Phase 2's mockup is ready and waits for Andrew's picks:** https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA
+(private to him). Both are committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. Next: his answers, then Phase 3. Phase 4 can go now.
+Handoff: [crowd-sourced-phone-clarity-plan_PHASE_2_HANDOFF.md](crowd-sourced-phone-clarity-plan_PHASE_2_HANDOFF.md).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
 (originality), and the wording rules D135 and D143 in
@@ -83,7 +84,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | **1** ✅ | The yardstick; keyboard fix; the number goes (P1, P2, P7) | Opus 5.6 / medium | Small, but iPhone keyboard behaviour is subtle and the same frame carries every phase of the game | Nothing |
-| **2** | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
+| **2** (awaiting Andrew) | Mockup: the strip layout and the moving banners, for Andrew | Opus 5.6 / medium | The look decides everything after it; one screen, so medium | Nothing |
 | **3** | New layout | Opus 5.6 / high | Replaces the frame shared by 12 phases and game nights, and the crowd drawing sits in it | Phase 2 and Andrew's OK on it |
 | **4** | Longer banners' time in the rules | Opus 5.6 / medium | Shared engine that phones, TV and game nights all read; few lines, so medium | Nothing (S1, S3, S8, S10 approved) |
 | **5** | The banner system and the Steal (S1–S3) | Opus 5.6 / high | A new shared piece with three viewpoints that must never replay, block typing or cover the question | Phases 3, 4 |
@@ -163,6 +164,8 @@ frame (`overflow-y-auto`) until the question is gone.
 **Done when:** the yardstick passes for every keyboard-up size and for P1; tests, lint and typecheck pass.
 
 ## Phase 2 — Mockup
+
+Made 2026-12-25: `docs/crowd-sourced-mockups/phone-clarity/index.html`. What it proposes beyond the steps below is in the handoff, §3.
 
 HTML in `docs/crowd-sourced-mockups/phone-clarity/`, published as one private artifact with keep / change per screen, as
 the TV plan's Phase 1 did. At 393×793 (Andrew's phone), 393×424 (typing) and 375×553.
