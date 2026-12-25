@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Dashboard mockups</title>
+<meta name="claude:search" content="Phone-size mockups of a cleaner Partner Dashboard: an Alerts bell, a shorter menu, a simpler Game Results list, a simpler Billing card and a tap-to-open Account Settings page. Dark screens with made-up names, and a few design choices to pick from.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900;1000&display=swap">
+<style>
+/* Layout: a short intro with the choices, then one row of phone frames per area. Colors are the app's own dark tokens. */
+:root{
+  color-scheme:dark;
+  --page:#111a2e; --canvas:#020617; --surface:#0f172a; --elevated:#1e293b; --elevated2:#334155;
+  --hair:rgba(255,255,255,.08); --soft:rgba(255,255,255,.12);
+  --fg:#f8fafc; --fg2:#e2e8f0; --muted:#94a3b8; --dim:#64748b;
+  --cyan2:#a5f3fc; --cyan3:#67e8f9; --cyan5:#06b6d4; --emerald:#6ee7b7; --amber:#fcd34d; --rose:#fda4af; --rose4:#fb7185;
+  --font:"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --w:390px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.4;padding:28px 16px 64px}
+main{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1{font-size:30px;font-weight:900;line-height:1.15}
+h2{font-size:22px;font-weight:900;margin-bottom:4px}
+.lead{color:var(--fg2);max-width:62ch;margin-top:8px;font-weight:600}
+.note{color:var(--muted);max-width:66ch;font-size:14px;font-weight:600;margin-bottom:16px}
+.choices{margin-top:20px;max-width:66ch;background:var(--surface);border:1px solid var(--soft);border-radius:16px;padding:16px 18px}
+.choices h2{font-size:18px}
+.choices ol{padding-left:20px;margin-top:8px;display:flex;flex-direction:column;gap:8px;font-weight:600;color:var(--fg2);font-size:15px}
+.choices b{color:var(--fg)}
+.sizes{margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--muted)}
+.sizes button{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--soft);border-radius:999px;padding:8px 14px;cursor:pointer}
+.sizes button[aria-pressed="true"]{background:var(--cyan3);color:var(--canvas);border-color:var(--cyan3)}
+.sizes button:focus-visible{outline:2px solid var(--cyan3);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+figure{width:var(--w);max-width:100%;display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:14px;font-weight:700;color:var(--fg2)}
+figcaption em{font-style:normal;color:var(--muted);font-weight:600;display:block}
+.tag{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:2px 8px;margin-right:6px;background:var(--cyan3);color:var(--canvas)}
+.tag.alt{background:var(--elevated2);color:var(--fg)}
+
+/* ---------- phone ---------- */
+.phone{position:relative;width:100%;background:var(--canvas);border:1px solid var(--soft);border-radius:28px;overflow:hidden;container-type:inline-size;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.tall{height:780px}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar{height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--hair)}
+.bar .title{flex:1;min-width:0;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.round{width:40px;height:40px;border-radius:999px;background:var(--cyan3);color:var(--canvas);display:flex;align-items:center;justify-content:center;flex:none}
+.round .i{width:24px;height:24px;stroke-width:3}
+.back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none}
+.back span{width:34px;height:34px;border-radius:999px;border:1px solid rgba(248,250,252,.1);background:var(--surface);display:flex;align-items:center;justify-content:center}
+.back .i{width:16px;height:16px}
+.spacer{width:40px;flex:none}
+.bell{position:relative;width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--surface);border:1px solid var(--soft);color:var(--fg)}
+.bell .i{width:22px;height:22px}
+.bell b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--cyan3);color:var(--canvas);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid var(--canvas)}
+.bell.solid{background:var(--cyan3);border-color:var(--cyan3);color:var(--canvas)}
+.bell.solid b{background:#e11d48;color:#fff}
+.body{padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.glyph{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.g-live{background:linear-gradient(132deg,#0ea5e9,#2563eb 42%,#7c3aed)}
+.g-prize{background:linear-gradient(115deg,#1a2f72 48%,#6b1a4e 52%)}
+.sec-head h3{flex:1;min-width:0;font-size:clamp(18px,5.6cqw,22px);font-weight:800}
+.plus{width:44px;height:44px;border-radius:999px;background:var(--cyan5);color:var(--canvas);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;flex:none}
+.item{display:flex;align-items:center;gap:12px;border:1px solid var(--hair);border-radius:14px;background:rgba(30,41,59,.4);padding:12px}
+.item+.item,.item+.dashed{margin-top:8px}
+.chip{width:48px;height:48px;border-radius:12px;background:var(--elevated);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.chip small{font-size:12px;font-weight:900;color:var(--cyan3);letter-spacing:.05em;line-height:1.2}
+.chip strong{font-size:22px;font-weight:700;line-height:1}
+.grow{flex:1;min-width:0}
+.t{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:14px;font-weight:600;color:var(--muted)}
+.xs{font-size:12px;font-weight:600;color:var(--muted)}
+.chev{color:var(--dim);font-size:18px;flex:none}
+.dashed{display:flex;align-items:center;justify-content:center;min-height:48px;border:2px dashed #64748b;border-radius:14px;color:var(--cyan3);font-size:14px;font-weight:800}
+.share{display:flex;align-items:center;gap:12px}
+.share .glyph{background:rgba(6,182,212,.15);color:var(--cyan3)}
+.share .t{font-size:clamp(18px,5.6cqw,22px);font-weight:800}
+
+/* ---------- sheet ---------- */
+.scrim{position:absolute;inset:0;background:rgba(2,6,23,.7)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:92%;background:var(--surface);border:1px solid var(--hair);border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.grab{display:flex;justify-content:center;padding-top:8px}
+.grab i{width:40px;height:6px;border-radius:999px;background:var(--elevated2)}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 20px 16px;border-bottom:1px solid var(--hair)}
+.sheet-head h3{font-size:24px;font-weight:700;line-height:1.1;letter-spacing:.02em}
+.close{border:1px solid var(--elevated2);background:var(--elevated);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding:12px 20px 24px}
+.sheet-foot{border-top:1px solid var(--hair);padding:12px 20px}
+.stepback{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--soft);border-radius:12px;min-height:44px;padding:0 16px 0 10px;font-size:14px;font-weight:600}
+
+/* alerts */
+.alert{display:flex;align-items:flex-start;gap:12px;padding:12px 0;min-height:64px}
+.alert+.alert{border-top:1px solid var(--hair)}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--elevated);color:var(--fg2);display:flex;align-items:center;justify-content:center;flex:none}
+.ic.bad{background:rgba(244,63,94,.15);color:var(--rose)}
+.say{font-weight:700;color:var(--fg2);line-height:1.3}
+.alert.new .say{font-weight:900;color:var(--fg)}
+.dot{width:10px;height:10px;border-radius:999px;background:var(--cyan3);flex:none;margin-top:15px}
+.dot.off{background:transparent}
+.alert .chev{align-self:center}
+.empty{border:1px solid var(--hair);border-radius:12px;background:rgba(30,41,59,.4);padding:16px 12px;text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+
+/* menu */
+.drawer{position:absolute;top:0;bottom:0;left:0;width:82%;max-width:320px;background:var(--surface);border-right:1px solid var(--hair);padding:16px 0;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.menu-top{display:flex;align-items:center;gap:12px;padding:0 12px;margin-bottom:8px}
+.menu-top span:last-child{font-size:12px;font-weight:900;letter-spacing:.14em;color:var(--cyan3)}
+.menu-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin:0 8px 4px;font-weight:900}
+.menu-row .ic{background:var(--canvas);color:var(--cyan3)}
+.menu-foot{margin:12px 8px 0;padding:0 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.menu-foot .manual{display:flex;align-items:center;gap:6px;min-height:32px;color:var(--fg);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.menu-foot .manual .i{width:16px;height:16px}
+.legal{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;text-decoration:underline;text-underline-offset:2px}
+.signout{margin:12px 16px 0;border-top:1px solid var(--hair);padding-top:12px}
+.signout div{border:1px solid rgba(251,113,133,.45);background:rgba(244,63,94,.1);border-radius:16px;padding:12px 16px;font-weight:900;color:var(--rose)}
+
+/* results */
+.venue{font-size:14px;font-weight:600;color:var(--muted)}
+.month{font-size:16px;font-weight:800;color:var(--cyan3);margin:20px 0 4px}
+.game{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:64px}
+.game+.game{border-top:1px solid var(--hair)}
+.when{width:52px;flex:none;font-size:14px;font-weight:800;color:var(--muted);align-self:flex-start;line-height:1.6}
+.name{font-weight:800}
+.who{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:14px;font-weight:700;color:var(--cyan2)}
+.who .i{width:14px;height:14px}
+.who.quiet{color:var(--muted)}
+.more{text-align:center;color:var(--cyan3);font-weight:900;font-size:14px;padding:16px 0 0}
+.step h4{font-size:24px;font-weight:700;line-height:1.1}
+.label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 6px}
+.field{min-height:44px;border:1px solid var(--elevated2);background:var(--elevated);border-radius:12px;display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:16px}
+.field.hint{color:var(--dim);font-weight:500}
+.board{margin-top:12px;border:1px solid var(--hair);border-radius:12px;background:rgba(30,41,59,.4);padding:0 12px}
+.score{display:flex;align-items:center;gap:12px;min-height:44px}
+.score+.score{border-top:1px solid var(--hair)}
+.score .p{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score .p span{color:var(--muted);margin-right:8px}
+.score .n{font-weight:900}
+.caps{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.won{display:flex;align-items:center;gap:12px;border:1px solid var(--hair);background:rgba(30,41,59,.4);border-radius:14px;padding:12px;margin-top:8px}
+.won .t{font-size:16px}
+.won .w{font-size:13px;font-weight:700;color:var(--emerald)}
+
+/* billing */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top h3{font-size:16px;font-weight:900}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:900;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:999px;background:currentColor}
+.ok{background:rgba(16,185,129,.15);color:var(--emerald)}
+.due{background:rgba(244,63,94,.15);color:var(--rose)}
+.off{background:var(--elevated);color:var(--muted)}
+.price{margin-top:6px;font-weight:900;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price strong{font-size:36px;line-height:1.15}
+.price span{font-size:16px;color:var(--muted);font-weight:700}
+.price s{font-size:16px;color:var(--muted);font-weight:700}
+.disc{font-size:12px;font-weight:800;color:var(--emerald)}
+.date{display:flex;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:14px}
+.date span{color:var(--muted);font-weight:600}
+.date b{font-weight:800}
+.say2{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:14px;font-weight:700;color:var(--fg2)}
+.cta{margin-top:14px;min-height:44px;border-radius:12px;background:var(--cyan5);color:var(--canvas);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+.block>.caps{margin-bottom:8px}
+.pay{display:flex;align-items:center;gap:12px}
+.pay i{width:48px;height:32px;border-radius:6px;background:var(--elevated);flex:none}
+.pay .grow{font-size:14px;font-weight:700;color:var(--fg2)}
+.link{font-size:14px;font-weight:600;color:var(--cyan3);border:1px solid var(--soft);border-radius:12px;padding:8px 10px}
+.inv{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;font-size:14px;font-weight:700}
+.inv+.inv{border-top:1px solid var(--hair)}
+.inv div div{font-size:12px;color:var(--muted);font-weight:600}
+.inv em{font-style:normal;font-size:12px;font-weight:900;color:var(--emerald);margin-left:12px}
+.cancel{text-align:center;padding:8px 0;border:1px solid var(--soft);border-radius:12px;font-size:14px;font-weight:600;color:var(--rose4)}
+.center{text-align:center;font-size:14px;font-weight:600;color:var(--muted)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;font-weight:700}
+.vrow+.vrow{border-top:1px solid var(--hair)}
+.remove{color:var(--rose4);border:1px solid var(--soft);border-radius:12px;padding:10px 12px;font-weight:600}
+.unchanged{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--dim)}
+.unchanged::before,.unchanged::after{content:"";flex:1;border-top:1px dashed var(--elevated2)}
+
+/* account */
+.list{padding:0 16px}
+.acc+.acc{border-top:1px solid var(--hair)}
+.acc-h{display:flex;align-items:center;gap:12px;min-height:56px}
+.acc-h .k{font-weight:900;flex:none}
+.acc-h .v{flex:1;min-width:0;text-align:right;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-h .i{width:18px;height:18px;color:var(--dim)}
+.acc-b{padding-bottom:16px}
+.acc-b .label{margin:8px 0 6px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+.save{margin-top:14px;min-height:44px;border-radius:12px;background:var(--cyan5);color:var(--canvas);display:inline-flex;align-items:center;justify-content:center;padding:0 24px;font-size:14px;font-weight:800}
+.textlink{display:block;margin-top:14px;font-size:14px;font-weight:800;color:var(--cyan3);text-decoration:underline;text-underline-offset:3px}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--cyan5);padding:4px;display:flex;justify-content:flex-end;flex:none}
+.switch.no{background:var(--elevated2);justify-content:flex-start}
+.switch i{width:20px;height:20px;border-radius:999px;background:#fff}
+.tv{padding:4px 0 12px}
+.tv+.tv{border-top:1px solid var(--hair);padding-top:12px}
+.tv-name{font-size:14px;font-weight:800;color:var(--fg2)}
+.code{font-size:30px;font-weight:900;letter-spacing:.2em;line-height:1.3}
+.url{display:flex;align-items:center;gap:8px;border:1px solid var(--elevated2);background:var(--elevated);border-radius:12px;padding:6px 6px 6px 12px;margin-top:4px}
+.url .grow{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.copy{background:var(--cyan5);color:var(--canvas);border-radius:10px;min-height:40px;padding:0 14px;display:flex;align-items:center;font-size:14px;font-weight:800}
+.sound{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:6px;font-size:14px;font-weight:800}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM14 8H8M16 12H8M13 16H8"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+</svg>
+
+<main>
+<header>
+  <h1>Partner Dashboard mockups</h1>
+  <p class="lead">Every screen that changes, at phone size. Names, venues and amounts are made up. Nothing is built yet.</p>
+  <div class="choices">
+    <h2>Four choices for you</h2>
+    <ol>
+      <li><b>Bell:</b> A is a quiet outline button. B is solid cyan, like the menu button. I suggest A.</li>
+      <li><b>Billing when payment is due:</b> A says "Update your card below." B shows the next payment date. I suggest A, because a future date can read as "nothing is owed yet".</li>
+      <li><b>Billing for check payers:</b> A shows "Active". B keeps today's "Active — billed offline". I suggest A, because the page already says "Billed offline (check)" below.</li>
+      <li><b>TVs:</b> A has a "Get the Fire TV app" link. B shows only the code and web address. I suggest A, or a new partner won't know what the code is for.</li>
+    </ol>
+  </div>
+  <div class="sizes">
+    Phone width
+    <button type="button" id="w390" aria-pressed="true">390</button>
+    <button type="button" id="w350" aria-pressed="false">350 (small phone)</button>
+  </div>
+</header>
+
+<!-- ============ 1. DASHBOARD ============ -->
+<section>
+  <h2>1. Dashboard</h2>
+  <p class="note">"Shop" becomes a bell. The store is still in the menu as Order Join Merch. The rest of the page stays as it is.</p>
+  <div class="row">
+    <figure>
+      <div class="phone tall">
+        <div class="bar"><span class="round"><svg class="i"><use href="#right"/></svg></span><span class="title">The Copper Tap ▾</span><span class="bell" aria-label="Alerts, 3 new"><svg class="i"><use href="#bell"/></svg><b>3</b></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="sec-head"><span class="glyph g-live">🎮</span><h3>Active Group Games</h3><span class="plus">+</span></div>
+            <div class="item"><span class="chip"><small>JAN</small><strong>1</strong></span><div class="grow"><div class="t">Friday Night Trivia</div><div class="s">7:00 – 9:00 PM · Weekly · Live Trivia</div></div><span class="chev">›</span></div>
+            <div class="dashed" style="margin-top:8px">+ Schedule another game</div>
+          </div>
+          <div class="card">
+            <div class="sec-head"><span class="glyph g-prize">🏆</span><h3>Active Prizes</h3><span class="plus">+</span></div>
+            <div class="item"><span class="glyph g-prize">🎁</span><div class="grow"><div class="t">Free Appetizer</div><div class="xs">Tap to see prize details</div></div><span class="chev">›</span></div>
+            <div class="dashed" style="margin-top:8px">+ Offer another prize</div>
+          </div>
+          <div class="card share"><span class="glyph"><svg class="i"><use href="#share"/></svg></span><div class="grow"><div class="t">Share to social</div><div class="xs">Posts for Instagram &amp; Facebook</div></div><span class="chev">›</span></div>
+        </div>
+      </div>
+      <figcaption><span class="tag">A</span>3 new alerts</figcaption>
+    </figure>
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="round"><svg class="i"><use href="#right"/></svg></span><span class="title">The Copper Tap ▾</span><span class="bell" aria-label="Alerts"><svg class="i"><use href="#bell"/></svg></span></div>
+      </div>
+      <figcaption><span class="tag">A</span>Nothing new</figcaption>
+      <div class="phone">
+        <div class="bar"><span class="round"><svg class="i"><use href="#right"/></svg></span><span class="title">The Copper Tap ▾</span><span class="bell solid" aria-label="Alerts, 3 new"><svg class="i"><use href="#bell"/></svg><b>3</b></span></div>
+      </div>
+      <figcaption><span class="tag alt">B</span>Solid cyan bell</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 2. ALERTS ============ -->
+<section>
+  <h2>2. Alerts</h2>
+  <p class="note">Covers all your venues, and names the venue when you have more than one. New ones have a dot. Only payment alerts can be tapped; they open Billing.</p>
+  <div class="row">
+    <figure>
+      <div class="phone tall"><div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"><i></i></div>
+          <div class="sheet-head"><h3>Alerts</h3><span class="close">Close</span></div>
+          <div class="sheet-body" style="padding-top:4px">
+            <div class="alert new"><span class="dot"></span><span class="ic bad"><svg class="i"><use href="#card"/></svg></span><div class="grow"><div class="say">Your payment didn't go through.</div><div class="xs">Harbor House · 9:05 AM</div></div><span class="chev">›</span></div>
+            <div class="alert new"><span class="dot"></span><span class="ic"><svg class="i"><use href="#check"/></svg></span><div class="grow"><div class="say">kate99 redeemed Free Appetizer.</div><div class="xs">The Copper Tap · Yesterday</div></div></div>
+            <div class="alert new"><span class="dot"></span><span class="ic"><svg class="i"><use href="#gift"/></svg></span><div class="grow"><div class="say">kate99 won Free Appetizer.</div><div class="xs">The Copper Tap · Dec 18</div></div></div>
+            <div class="alert"><span class="dot off"></span><span class="ic"><svg class="i"><use href="#trophy"/></svg></span><div class="grow"><div class="say">bobby_t won Live Trivia.</div><div class="xs">Harbor House · Dec 18</div></div></div>
+            <div class="alert"><span class="dot off"></span><span class="ic"><svg class="i"><use href="#trophy"/></svg></span><div class="grow"><div class="say">kate99 &amp; dartqueen won Live Trivia.</div><div class="xs">The Copper Tap · Dec 11</div></div></div>
+            <div class="alert"><span class="dot off"></span><span class="ic bad"><svg class="i"><use href="#card"/></svg></span><div class="grow"><div class="say">Your access ends Jan 25.</div><div class="xs">Harbor House · Dec 8</div></div><span class="chev">›</span></div>
+            <div class="alert"><span class="dot off"></span><span class="ic"><svg class="i"><use href="#gift"/></svg></span><div class="grow"><div class="say">mo_the_great won $20 Bar Tab.</div><div class="xs">The Copper Tap · Dec 4</div></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>All four kinds, two venues<em>If a game's winner also won a prize for it, you get one alert, the prize one.</em></figcaption>
+    </figure>
+    <figure>
+      <div class="phone tall"><div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"><i></i></div>
+          <div class="sheet-head"><h3>Alerts</h3><span class="close">Close</span></div>
+          <div class="sheet-body"><div class="empty">No alerts yet.</div></div>
+        </div>
+      </div>
+      <figcaption>Empty</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 3. MENU ============ -->
+<section>
+  <h2>3. Menu</h2>
+  <p class="note">Venue Display and Venue Location leave the menu. No second lines under the rows. Partner Manual is a small link at the bottom.</p>
+  <div class="row">
+    <figure>
+      <div class="phone tall"><div class="scrim"></div>
+        <div class="drawer">
+          <div class="menu-top"><span class="round"><svg class="i"><use href="#left"/></svg></span><span>MENU</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#trophy"/></svg></span><span class="grow">Game Results</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#bag"/></svg></span><span class="grow">Order Join Merch</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#mega"/></svg></span><span class="grow">Message Your Players</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#card"/></svg></span><span class="grow">Billing</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#receipt"/></svg></span><span class="grow">Point of Sale</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#sliders"/></svg></span><span class="grow">Game Settings</span><span class="chev">›</span></div>
+          <div class="menu-row"><span class="ic"><svg class="i"><use href="#user"/></svg></span><span class="grow">Account Settings</span><span class="chev">›</span></div>
+          <div class="menu-foot">
+            <span class="manual"><svg class="i"><use href="#book"/></svg>Partner Manual</span>
+            <div class="legal"><span>Privacy Policy</span><span>Terms of Use</span><span>Official Rules</span><span>Support</span></div>
+          </div>
+          <div class="signout"><div>Sign Out</div></div>
+        </div>
+      </div>
+      <figcaption>Menu open</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 4. GAME RESULTS ============ -->
+<section>
+  <h2>4. Game Results</h2>
+  <p class="note">The list shows only the game, when it was played and who won. Tap a game for scores and the prizes won at it. Weekly prizes show in Alerts instead.</p>
+  <div class="row">
+    <figure>
+      <div class="phone tall"><div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"><i></i></div>
+          <div class="sheet-head"><h3>Game Results</h3><span class="close">Close</span></div>
+          <div class="sheet-body">
+            <div class="venue">The Copper Tap</div>
+            <div class="month">December</div>
+            <div class="game"><span class="when">Fri 25</span><div class="grow"><div class="name">Live Trivia</div><div class="who quiet">Playing now</div></div><span class="chev">›</span></div>
+            <div class="game"><span class="when">Fri 18</span><div class="grow"><div class="name">Live Trivia</div><div class="who"><svg class="i"><use href="#trophy"/></svg>bobby_t</div></div><span class="chev">›</span></div>
+            <div class="game"><span class="when">Fri 11</span><div class="grow"><div class="name">Live Trivia</div><div class="who"><svg class="i"><use href="#trophy"/></svg>kate99 &amp; dartqueen (tie)</div></div><span class="chev">›</span></div>
+            <div class="game"><span class="when">Fri 4</span><div class="grow"><div class="name">Live Trivia · 9:30 PM</div><div class="who quiet">Nobody scored</div></div><span class="chev">›</span></div>
+            <div class="game"><span class="when">Fri 4</span><div class="grow"><div class="name">Live Trivia · 7:00 PM</div><div class="who"><svg class="i"><use href="#trophy"/></svg>mo_the_great</div></div><span class="chev">›</span></div>
+            <div class="month">November</div>
+            <div class="game"><span class="when">Fri 27</span><div class="grow"><div class="name">Live Trivia</div><div class="who"><svg class="i"><use href="#trophy"/></svg>bobby_t</div></div><span class="chev">›</span></div>
+            <div class="more">Show more</div>
+          </div>
+        </div>
+      </div>
+      <figcaption>The list<em>A time appears only when two games share a date.</em></figcaption>
+    </figure>
+    <figure>
+      <div class="phone tall"><div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"><i></i></div>
+          <div class="sheet-head"><h3>Game Results</h3><span class="close">Close</span></div>
+          <div class="sheet-body step">
+            <h4>Fri, Dec 18</h4>
+            <p class="venue" style="margin-top:4px">Live Trivia · Friday Night Trivia · 14 players</p>
+            <span class="label">Find a player</span>
+            <div class="field hint">Username</div>
+            <div class="board">
+              <div class="score"><span class="p"><span>#1</span>bobby_t</span><span class="n">1,240 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#2</span>kate99</span><span class="n">1,100 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#3</span>dartqueen</span><span class="n">980 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#4</span>mo_the_great</span><span class="n">910 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#5</span>pint_sized</span><span class="n">860 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#6</span>tableseven</span><span class="n">720 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#7</span>lastcall_lou</span><span class="n">650 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#8</span>quizzy</span><span class="n">600 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#9</span>nacho_libre</span><span class="n">540 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#10</span>tipsytoad</span><span class="n">500 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#11</span>barstool_bo</span><span class="n">430 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#12</span>hopscotch</span><span class="n">390 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#13</span>olive_or_not</span><span class="n">300 pts</span><span class="chev">›</span></div>
+              <div class="score"><span class="p"><span>#14</span>newkid</span><span class="n">120 pts</span><span class="chev">›</span></div>
+            </div>
+            <p class="caps" style="margin-top:20px">Prizes won at this game</p>
+            <div class="won"><div class="grow"><div class="t">🎁 Free Appetizer</div><div class="w">bobby_t</div></div><span class="chev">›</span></div>
+          </div>
+          <div class="sheet-foot"><span class="stepback"><svg class="i"><use href="#left"/></svg>Back</span></div>
+        </div>
+      </div>
+      <figcaption>One game (scroll inside it)<em>"Find a player" appears only when more than 10 people scored.</em></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 5. BILLING ============ -->
+<section>
+  <h2>5. Billing</h2>
+  <p class="note">Only the part above "Payment method" changes: the Stripe nickname, the "Billing cycle" row, the glow and the page subtitle go.</p>
+  <div class="row">
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge ok">Active</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <div class="date"><span>Next payment</span><b>Jan 25, 2027</b></div>
+          </div>
+          <div class="unchanged">Unchanged below</div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Card on file</span><span class="link">Update</span></div></div>
+          <div class="block"><p class="caps">Invoices</p><div class="card" style="padding:0 16px">
+            <div class="inv"><div>Dec 25, 2026<div>Subscription</div></div><span>$100.00<em>Paid</em></span></div>
+            <div class="inv"><div>Nov 25, 2026<div>Subscription</div></div><span>$100.00<em>Paid</em></span></div>
+          </div></div>
+          <div class="cancel">Cancel subscription</div>
+        </div>
+      </div>
+      <figcaption>Normal</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge due">Payment due</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <p class="say2">Update your card below.</p>
+          </div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Card on file</span><span class="link">Update</span></div></div>
+        </div>
+      </div>
+      <figcaption><span class="tag">A</span>Payment due</figcaption>
+      <div class="phone">
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge due">Payment due</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <div class="date"><span>Next payment</span><b>Jan 25, 2027</b></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="tag alt">B</span>Payment due, with a date</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge off">Cancelled</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <div class="date"><span>Access ends</span><b>Jan 25, 2027</b></div>
+            <div class="cta">Resume subscription</div>
+          </div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Card on file</span><span class="link">Update</span></div></div>
+          <div class="unchanged">Invoices</div>
+          <p class="center">You'll keep access until Jan 25, 2027.</p>
+        </div>
+      </div>
+      <figcaption>Cancelled, still active</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge ok">Active</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <div class="date"><span>Paid through</span><b>Jan 25, 2027</b></div>
+          </div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Billed offline (check)</span></div>
+            <p class="xs" style="margin-top:8px">Contact us to update your payment or renew your access.</p></div>
+        </div>
+      </div>
+      <figcaption><span class="tag">A</span>Paid by check</figcaption>
+      <div class="phone">
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge" style="background:rgba(245,158,11,.15);color:var(--amber)">Active — billed offline</span></div>
+            <div class="price"><strong>$100</strong><span>/ month</span></div>
+            <div class="date"><span>Paid through</span><b>Jan 25, 2027</b></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="tag alt">B</span>Today's check badge</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge ok">Active</span></div>
+            <div class="price"><strong>$90</strong><span>/ month</span><s>$100</s></div>
+            <p class="disc">10% off · ends Jun 25, 2027</p>
+            <div class="date"><span>Next payment</span><b>Jan 25, 2027</b></div>
+          </div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Card on file</span><span class="link">Update</span></div></div>
+        </div>
+      </div>
+      <figcaption>Discounted</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Billing</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card">
+            <div class="top"><h3>Monthly Subscription</h3><span class="badge ok">Active</span></div>
+            <div class="price"><strong>$250</strong><span>/ month</span></div>
+            <div class="date"><span>Next payment</span><b>Jan 25, 2027</b></div>
+          </div>
+          <div class="block"><p class="caps">Venues on this bill</p><div class="card">
+            <div class="top"><span class="s">1 × $100 · 2 × $75</span><b style="font-size:14px">$250/mo</b></div>
+            <p class="xs" style="margin:4px 0 8px">3 venues on your next bill</p>
+            <div class="vrow"><span>The Copper Tap</span><span class="remove">Remove</span></div>
+            <div class="vrow"><span>Harbor House</span><span class="remove">Remove</span></div>
+            <div class="vrow"><span>Dockside</span><span class="remove">Remove</span></div>
+          </div></div>
+          <div class="block"><p class="caps">Payment method</p><div class="card pay"><i></i><span class="grow">Card on file</span><span class="link">Update</span></div></div>
+        </div>
+      </div>
+      <figcaption>Three venues<em>With one venue, the "Venues on this bill" box is hidden.</em></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 6. ACCOUNT ============ -->
+<section>
+  <h2>6. Account Settings</h2>
+  <p class="note">A short list. A row opens only when tapped, one at a time. Venue Location opens its own page. The Alert emails switch arrives with the emails.</p>
+  <div class="row">
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Account Settings</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card list">
+            <div class="acc"><div class="acc-h"><span class="k">Email</span><span class="v">sam@coppertap.example</span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Password</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Venue Location</span><span class="v"></span><svg class="i"><use href="#right"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">TVs</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Alert emails</span><span class="v"></span><span class="switch"><i></i></span></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>All closed</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Account Settings</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card list">
+            <div class="acc"><div class="acc-h"><span class="k">Email</span><span class="v">sam@coppertap.example</span><svg class="i"><use href="#up"/></svg></div>
+              <div class="acc-b"><span class="label">New email</span><div class="field"></div><span class="label" style="margin-top:12px">Current password</span><div class="field"></div><span class="save">Save</span></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Password</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Venue Location</span><span class="v"></span><svg class="i"><use href="#right"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">TVs</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Alert emails</span><span class="v"></span><span class="switch"><i></i></span></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Email open</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Account Settings</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card list">
+            <div class="acc"><div class="acc-h"><span class="k">Email</span><span class="v">sam@coppertap.example</span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Password</span><span class="v"></span><svg class="i"><use href="#up"/></svg></div>
+              <div class="acc-b"><span class="label">Current password</span><div class="field"></div><span class="label" style="margin-top:12px">New password</span><div class="field"></div><span class="label" style="margin-top:12px">Confirm new password</span><div class="field"></div><span class="save">Save</span><span class="textlink">Email me a reset link</span></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Venue Location</span><span class="v"></span><svg class="i"><use href="#right"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">TVs</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Alert emails</span><span class="v"></span><span class="switch"><i></i></span></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Password open</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="bar"><span class="back"><span><svg class="i"><use href="#left"/></svg></span></span><span class="title">Account Settings</span><span class="spacer"></span></div>
+        <div class="body">
+          <div class="card list">
+            <div class="acc"><div class="acc-h"><span class="k">Email</span><span class="v">sam@coppertap.example</span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Password</span><span class="v"></span><svg class="i"><use href="#down"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Venue Location</span><span class="v"></span><svg class="i"><use href="#right"/></svg></div></div>
+            <div class="acc"><div class="acc-h"><span class="k">TVs</span><span class="v"></span><svg class="i"><use href="#up"/></svg></div>
+              <div class="acc-b">
+                <div class="tv"><div class="tv-name">The Copper Tap</div><div class="code">K7QM</div><div class="url"><span class="grow">hightopchallenge.com/<wbr>tv/K7QM</span><span class="copy">Copy</span></div><div class="sound"><span>Game sounds</span><span class="switch no"><i></i></span></div></div>
+                <div class="tv"><div class="tv-name">Harbor House</div><div class="code">P3XD</div><div class="url"><span class="grow">hightopchallenge.com/<wbr>tv/P3XD</span><span class="copy">Copy</span></div><div class="sound"><span>Game sounds</span><span class="switch"><i></i></span></div></div>
+                <span class="textlink" style="margin-top:4px">Get the Fire TV app</span>
+              </div></div>
+            <div class="acc"><div class="acc-h"><span class="k">Alert emails</span><span class="v"></span><span class="switch"><i></i></span></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="tag">A</span>TVs open, two venues<em>With one venue, the name is left out.</em></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="body">
+          <div class="card list">
+            <div class="acc"><div class="acc-h"><span class="k">TVs</span><span class="v"></span><svg class="i"><use href="#up"/></svg></div>
+              <div class="acc-b">
+                <div class="tv"><div class="code">K7QM</div><div class="url"><span class="grow">hightopchallenge.com/<wbr>tv/K7QM</span><span class="copy">Copy</span></div><div class="sound"><span>Game sounds</span><span class="switch no"><i></i></span></div></div>
+              </div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><span class="tag alt">B</span>TVs without the app link, one venue</figcaption>
+    </figure>
+  </div>
+</section>
+</main>
+<script>
+  const buttons = { 390: document.getElementById("w390"), 350: document.getElementById("w350") };
+  for (const [width, button] of Object.entries(buttons)) {
+    button.addEventListener("click", () => {
+      document.documentElement.style.setProperty("--w", width + "px");
+      for (const other of Object.values(buttons)) other.setAttribute("aria-pressed", String(other === button));
+    });
+  }
+</script>
+</body>
+</html>
