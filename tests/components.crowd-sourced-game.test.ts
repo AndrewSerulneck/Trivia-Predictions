@@ -955,7 +955,9 @@ describe("the keyboard", () => {
     await resize(left);
     expect(typing(s.r2)).toBe(true);
     expect(frame(s.r2)).toContain("overflow-clip");
-    expect(frame(s.r2)).not.toContain("overflow-y-auto");
+    // It may only where the words are too large to fit (`data-scroll`, CR1.2).
+    expect(frame(s.r2).split(" ")).not.toContain("overflow-y-auto");
+    expect(s.r2.el.querySelector("[data-scroll]")).toBeNull();
     expect(text(s.r2)).toContain("Question b1?");
     expect(within(s.r2.el).getByRole("timer")).toBeTruthy();
     // Whose go it is stays, beside the clock.

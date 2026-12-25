@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { devStates } from "@/components/crowd-sourced/fx/devGames";
 import { seatNow } from "@/lib/crowdSourced/seat";
@@ -47,17 +47,30 @@ describe("what gives way", () => {
 
   it("a small phone starts smaller, and the list scrolls only once nothing else is left", () => {
     layOut({ width: 375, height: 553, tall: () => 9_999 });
-    expect(rowsOf(show("round-reveal-long").container).dataset.give).toBe("small chips strip name question status list");
+    expect(rowsOf(show("round-reveal-long").container).dataset.give).toBe("small chips strip name question status list scroll");
   });
 
   it("comes back when there's room again", () => {
     let tall = 9_999;
     layOut({ width: 393, height: 793, tall: () => tall });
     const view = show("turn-answering");
-    expect(rowsOf(view.container).dataset.give).toContain("list");
+    const frame = rowsOf(view.container).parentElement as HTMLElement;
+    expect(rowsOf(view.container).dataset.give).toContain("scroll");
+    expect(frame.hasAttribute("data-scroll")).toBe(true);
     tall = 500;
     view.rerender(createElement(CrowdSourcedGame, props(devStates()["turn-answering"])));
     expect(rowsOf(view.container).dataset.give).toBe("");
+    expect(frame.hasAttribute("data-scroll")).toBe(false);
+  });
+
+  it("the round's name goes; How to play, Sound and Report stay (CR1.2, F3)", () => {
+    const { container } = show("turn-answering", { onReport: () => undefined });
+    for (const label of ["Report or block a player", "How to play", "Sound"]) {
+      for (let el = container.querySelector(`[aria-label="${label}"]`); el && el !== container; el = el.parentElement) {
+        expect(el.className, label).not.toContain("group-data-[give~=name]/frame:hidden");
+      }
+    }
+    expect([...container.querySelectorAll("p")].some((p) => p.className.includes("group-data-[give~=name]/frame:hidden"))).toBe(true);
   });
 });
 
@@ -119,5 +132,62 @@ describe("a short screen, such as a phone on its side: no room for the Tip-Off's
     const seats = game.view.seats.map((s) => (s.team === "walk_ins" ? { ...s, here: false } : s));
     const view = { ...game.view, seats, board: { ...game.view.board!, answered: ["regulars" as const] } };
     expect(await onItsSide({ ...game, view, me: seatNow(view, "r2", [], null) })).toContain("Waiting for the other team to come back");
+  });
+});
+
+describe("the keyboard's layout goes when the keyboard has (CR1.2, F8)", () => {
+  const tall = window.innerHeight;
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); window.innerHeight = tall; });
+
+  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  const resize = (height: number) => act(async () => { window.innerHeight = height; window.dispatchEvent(new Event("resize")); });
+  const typing = async () => {
+    window.innerHeight = 780;
+    const { container } = show("turn-answering");
+    const box = container.querySelector("form input") as HTMLInputElement;
+    const isFull = () => container.querySelector("[data-stage=strip]") !== null;
+    expect(isFull()).toBe(true);
+    await act(async () => box.focus());
+    await resize(500);
+    expect(isFull()).toBe(false);
+    return { box, isFull };
+  };
+
+  it("split screen opened while typing: everything is back once the box is left", async () => {
+    const { box, isFull } = await typing();
+    await wait(5_000);
+    expect(isFull()).toBe(false);
+    await act(async () => box.blur());
+    await wait(600);
+    expect(isFull()).toBe(false);
+    await wait(200);
+    expect(isFull()).toBe(true);
+    // And the keyboard is still noticed at this height.
+    await act(async () => box.focus());
+    await resize(380);
+    expect(isFull()).toBe(false);
+  });
+
+  it("a keyboard that closes as usual: never the full screen in the short room", async () => {
+    const { box, isFull } = await typing();
+    await act(async () => box.blur());
+    await wait(300);
+    for (const height of [540, 580, 620]) {
+      await resize(height);
+      expect(isFull()).toBe(false);
+      await wait(100);
+    }
+    await resize(780);
+    expect(isFull()).toBe(true);
+  });
+
+  it("back in the box in time: nothing changes", async () => {
+    const { box, isFull } = await typing();
+    await act(async () => box.blur());
+    await wait(400);
+    await act(async () => box.focus());
+    await wait(2_000);
+    expect(isFull()).toBe(false);
   });
 });

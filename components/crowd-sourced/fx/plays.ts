@@ -322,6 +322,21 @@ const playNow = (prev: PublicView | null, game: GameNow): Play | null => {
 export const playFor = (prev: PublicView | null, game: GameNow, moments: readonly string[]): Play | null =>
   moments.includes(game.view.moment) ? withCallout(playNow(prev, game), game) : null;
 
+/** The player who was up has left and this one is up instead, in the middle of the same moment. */
+const tookOver = (prev: PublicView | null, { view, me }: GameNow): boolean => {
+  // In Closing Time everybody answers, so nobody takes over.
+  if (!prev || !me?.canSubmit || view.phase === "closing" || prev.phase !== view.phase || prev.moment !== view.moment) return false;
+  const was = view.phase === "tip_off" ? prev.board?.openers[me.team] : prev.board?.activeSeatId;
+  return Boolean(was) && was !== me.seatId;
+};
+
+/**
+ * "Your turn!" for a player who takes over (CR1.2, F6). The moment is an old one by then, so `playFor` has nothing for it.
+ * Once: in the next view of the same turn this player was already up.
+ */
+export const handedOver = (prev: PublicView | null, game: GameNow): Play | null =>
+  tookOver(prev, game) ? withCallout(yourTurn(game), game) : null;
+
 const scaled = <T extends { at: number; over: number }>(x: T, by: number): T => ({ ...x, at: x.at * by, over: x.over * by });
 const scaledOrNull = <T extends { at: number; over: number }>(x: T | null, by: number): T | null => (x ? scaled(x, by) : null);
 

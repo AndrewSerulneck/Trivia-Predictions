@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { DevMoments } from "@/components/crowd-sourced/fx/DevMoments";
-import { devMoments } from "@/components/crowd-sourced/fx/devGames";
+import { devMoments, devStates } from "@/components/crowd-sourced/fx/devGames";
 import { createRunner } from "@/components/crowd-sourced/fx/dom";
 import type { Scene, StageSize } from "@/components/crowd-sourced/fx/layout";
-import { playFor, TAKEOVER } from "@/components/crowd-sourced/fx/plays";
+import { handedOver, playFor, TAKEOVER } from "@/components/crowd-sourced/fx/plays";
 import { createCrowdSound, crowdSound, SOUNDS, type SoundId } from "@/components/crowd-sourced/fx/sound";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
 import { createStageEngine } from "@/components/crowd-sourced/fx/stage";
@@ -330,6 +330,85 @@ describe("a game", () => {
     expect(vi.mocked(haptic).mock.calls).toEqual([["success"]]);
     await until("turn");
     expect(vi.mocked(haptic).mock.calls).toEqual([["success"], ["commit"]]);
+  });
+
+  describe("taking over from a player who leaves (CR1.2, F6)", () => {
+    const pops = (): number => animations.filter((a) => a.target === "callout").length;
+    const again = async (): Promise<void> => {
+      for (let i = 0; i < 3; i += 1) await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(200); });
+    };
+    const leaves = async (seatId: string): Promise<void> => {
+      // Long after the moment itself was fresh.
+      await wait(5_000);
+      animations = [];
+      vi.mocked(haptic).mockClear();
+      t.send({ type: "leave", seatId });
+      await wait(200);
+    };
+    const toTurn = async (): Promise<void> => {
+      await until("tip_off");
+      t.say("r1", "HIDDEN b1 3");
+      t.say("w1", "wrong");
+      await until("turn");
+    };
+    const upNow = (): string => publicView(t.state).board!.activeSeatId!;
+
+    beforeEach(() => { t = openTable({ sizes: [3, 3] }); });
+
+    it("a turn: \"Your turn!\", the buzz, once, however often the screen arrives", async () => {
+      open(t.phones.find((p) => p.seatId === "r3")!);
+      await toTurn();
+      expect(upNow()).toBe("r2");
+      await leaves("r2");
+      expect([t.state.phase, upNow()]).toEqual(["turn", "r3"]);
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(1);
+      await again();
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(1);
+    });
+
+    it.each(["r1", "w1"])("nothing on %s's phone", async (seatId) => {
+      open(t.phones.find((p) => p.seatId === seatId)!);
+      await toTurn();
+      await leaves("r2");
+      await again();
+      expect(haptic).not.toHaveBeenCalled();
+      expect(pops()).toBe(0);
+    });
+
+    it("a Tip-Off: the buzz, and no pop", async () => {
+      open(t.phones.find((p) => p.seatId === "r2")!);
+      await until("tip_off");
+      await leaves("r1");
+      await again();
+      expect(publicView(t.state).board!.openers.regulars).toBe("r2");
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(0);
+    });
+
+    it("a Steal: the buzz, and no pop", async () => {
+      for (const p of t.phones.filter((x) => x.seatId[0] === "w")) open(p);
+      await toTurn();
+      for (let i = 0; i < 3; i += 1) {
+        t.say(upNow(), `wrong ${i}`);
+        await until("turn_result");
+        await until(i < 2 ? "turn" : "swing");
+      }
+      const thief = upNow();
+      await leaves(thief);
+      await again();
+      expect(t.state.phase).toBe("swing");
+      expect(upNow()).not.toBe(thief);
+      expect(vi.mocked(haptic).mock.calls).toEqual([["commit"]]);
+      expect(pops()).toBe(0);
+    });
+
+    it("Closing Time, where everybody answers: nothing more when somebody leaves", () => {
+      const game = devStates()["closing-answering"];
+      expect(game.me?.canSubmit).toBe(true);
+      expect(handedOver(game.view, game)).toBeNull();
+    });
   });
 
   it("a tap ends the moment, and still does what it would have done", async () => {

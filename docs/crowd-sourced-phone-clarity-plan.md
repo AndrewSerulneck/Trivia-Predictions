@@ -1,7 +1,7 @@
 # Crowd Sourced on the phone: everything visible, everyone knows what's happening
 
-**Status (2026-12-25):** **Phases 1–7 and CR1.1 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. **CR1.2 awaits
-Andrew's OK**; then Phase 8 ships it all. Latest handoff: [CR1.1](crowd-sourced-phone-clarity-plan_CR1.1_HANDOFF.md). The approved mockup:
+**Status (2026-12-25):** **Phases 1–7, CR1.1 and CR1.2 are done**, committed on `feat/crowd-sourced-phone-clarity`; not pushed, not live. **Next:
+Phase 8** ships it all. Latest handoff: [CR1.2](crowd-sourced-phone-clarity-plan_CR1.2_HANDOFF.md). The approved mockup:
 https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Before any phase, read its **Standing rules** and §4
@@ -101,7 +101,7 @@ other games. The lobby and TV must still work after the timing change in Phase 4
 | **6** ✅ | The other approved moments (S4–S12) | Sonnet 5.6 / medium | Words and entries in Phase 5's system, specified below | Phase 5 |
 | **7** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | Phases 1–6 |
 | **CR1.1** ✅ | What the screens say: F1, F4, F5, F7 | Sonnet 5.6 / medium | Four small, fully specified changes to words and one banner, each with its test | Done 2026-12-25 |
-| **CR1.2** | What fits, and taking over a turn: F2, F3, F6, F8 | Opus 5.6 / medium | The frame every phase shares, keyboard timing and the play-once rule; few lines, so medium | **Awaiting Andrew's OK**. After CR1.1 (same files) |
+| **CR1.2** ✅ | What fits, and taking over a turn: F2, F3, F6, F8 | Opus 5.6 / medium | The frame every phase shares, keyboard timing and the play-once rule; few lines, so medium | Done 2026-12-25 |
 | **8** | Ship, new /info picture, Andrew's real game | Sonnet 5.6 / medium | Usual steps, plus one picture to retake | CR1.1 and CR1.2, or Andrew's word to ship without them |
 
 One branch, `feat/crowd-sourced-phone-clarity`, from `origin/main`, in its own worktree. Commit per phase locally
@@ -355,7 +355,7 @@ Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_CR1.1_HANDOFF.md). F
 
 ### CR1.2 — What fits, and taking over a turn
 
-**Awaiting Andrew's OK.** Opus 5.6 / medium. After CR1.1.
+Done 2026-12-25: [handoff](crowd-sourced-phone-clarity-plan_CR1.2_HANDOFF.md), which says where the work differs from the steps below. Opus 5.6 / medium.
 
 1. **F2.** In `squeeze`, check `fits()` once more after the last step. `bottomOf` can't see the `list` step's damage, because `[data-area]` shrinks under rows that can't: also compare the end of the
    area's last in-flow row with the area's own height (skip `[data-callout]`, which is absolute and sticks out on purpose). If it doesn't fit, add the word `scroll` to `data-give` and set

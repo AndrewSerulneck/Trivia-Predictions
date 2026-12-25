@@ -21,22 +21,43 @@ export type Layout = keyof typeof STEPS;
 /** A phone narrower or shorter than this starts from the smaller sizes (`small`), so a screen doesn't change size with every phase. */
 const SMALL = { width: 380, height: 700 };
 
-/** Where the last row ends. Layout only: a row that is being animated counts where it belongs. */
+/** Where the last row ends, to the pixel. Layout only: a row that is being animated counts where it belongs. */
 const bottomOf = (rows: HTMLElement): number =>
   Math.max(0, ...[...rows.children].map((row) => (row as HTMLElement).offsetTop + (row as HTMLElement).offsetHeight));
+
+/** The area (`[data-area]`) can be made shorter than its rows (`list`), which then lie over the box. A banner in it sticks out on purpose. */
+const areaHolds = (rows: HTMLElement): boolean => {
+  const area = rows.querySelector<HTMLElement>("[data-area]");
+  const inside = [...(area?.children ?? [])].filter((row): row is HTMLElement => row instanceof HTMLElement && !row.hasAttribute("data-callout"));
+  return !area || inside.every((row) => row.offsetTop + row.offsetHeight <= area.clientHeight + 1);
+};
+
+/** Nothing left to give (very large text): the frame scrolls after all, so that every word can be reached. */
+const SCROLL = "scroll";
 
 const squeeze = (frame: HTMLElement, layout: Layout): void => {
   const rows = frame.firstElementChild as HTMLElement;
   const { clientWidth, clientHeight } = frame;
   const small = clientWidth < SMALL.width || (layout !== "typing" && clientHeight < SMALL.height);
   const give: string[] = small ? ["small"] : [];
-  const fits = (): boolean => bottomOf(rows) <= clientHeight - (parseFloat(getComputedStyle(rows).paddingBottom) || 0) + 0.5;
+  const fits = (): boolean => bottomOf(rows) <= clientHeight - (parseFloat(getComputedStyle(rows).paddingBottom) || 0) + 1 && areaHolds(rows);
+  // Measured as if it didn't scroll, then put back where the player had scrolled it to.
+  const { scrollTop } = frame;
+  const scrolled = frame.hasAttribute("data-scroll");
+  frame.removeAttribute("data-scroll");
   rows.dataset.give = give.join(" ");
   for (const step of STEPS[layout]) {
     if (fits()) return;
     give.push(step);
     rows.dataset.give = give.join(" ");
   }
+  // Halftime and the finish may scroll as they are.
+  if (layout === "still" || fits()) return;
+  rows.dataset.give = [...give, SCROLL].join(" ");
+  frame.toggleAttribute("data-scroll", true);
+  // The browser brought the box into view before there was anything to scroll.
+  const typingNow = !scrolled && layout === "typing" && rows.contains(document.activeElement);
+  frame.scrollTop = typingNow ? frame.scrollHeight : scrollTop;
 };
 
 /** Makes the rows (the frame's first child) fit the frame, before each change is painted. `key` names the rows there are. */

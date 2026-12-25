@@ -6,7 +6,7 @@ const THEME = GAME_THEME.crowdSourced;
 
 /** The same line beside the clock, while the keyboard is up. The smaller line stays only when it says why to try again. */
 export const TypingHeadline = ({ words, retry, filled = false }: { words: Pick<Words, "headline" | "sub" | "tone">; retry: boolean; /** On a panel in the team's colour, whose ink it takes. */ filled?: boolean }) => (
-  <p data-fx="headline" className={`min-w-0 flex-1 text-pretty text-[16px] font-black leading-[18px] ${words.headline.length > 26 ? "" : "min-[380px]:text-[20px] min-[380px]:leading-[22px]"} ${filled ? "" : THEME.tone[words.tone]}`}>
+  <p data-fx="headline" className={`min-w-0 flex-1 text-pretty break-words text-[16px] font-black leading-[18px] ${words.headline.length > 26 ? "" : "min-[380px]:text-[20px] min-[380px]:leading-[22px]"} ${filled ? "" : THEME.tone[words.tone]}`}>
     {words.headline}
     {(retry || filled) && words.sub ? <span className={`block text-[15px] leading-[18px] ${filled ? "font-extrabold" : `font-bold ${THEME.sub}`}`}>{words.sub}</span> : null}
   </p>

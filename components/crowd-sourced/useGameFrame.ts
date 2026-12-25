@@ -8,6 +8,8 @@ export const SHORT_HEIGHT_PX = 430;
 export const KEYBOARD_SHARE = 0.8;
 /** Below this not even the typing layout fits (a sideways phone with its keyboard up), so it has to scroll. */
 export const TIGHT_HEIGHT_PX = 270;
+/** This long with no box focused and no change of height, and there is no keyboard. iPhones keep it up for about 300 ms. */
+const KEYBOARD_GONE_MS = 700;
 
 export interface FrameSize {
   height: number;
@@ -38,8 +40,11 @@ const useFrame = <T extends string | boolean>(pick: (size: FrameSize) => T, firs
     let width = 0;
     let tallest = 0;
     let keyboard = false;
+    let gone: ReturnType<typeof setTimeout> | undefined;
+    const heightNow = () => Math.round(viewport?.height ?? window.innerHeight);
     const apply = () => {
-      const height = Math.round(viewport?.height ?? window.innerHeight);
+      clearTimeout(gone);
+      const height = heightNow();
       root.style.setProperty("--cs-top", `${Math.round(viewport?.offsetTop ?? 0)}px`);
       root.style.setProperty("--cs-height", `${height}px`);
       if (window.innerWidth !== width) {
@@ -47,10 +52,17 @@ const useFrame = <T extends string | boolean>(pick: (size: FrameSize) => T, firs
         tallest = 0;
       }
       tallest = Math.max(tallest, height, window.innerHeight);
-      // Focus says it opened. Only the height coming back says it closed: a box that goes away once an answer is in
-      // leaves the keyboard up for a moment.
+      // Focus says it opened. The height coming back says it closed: a box that goes away once an answer is in leaves the
+      // keyboard up for a moment. A height that never comes back is the screen's own (split screen): start again from it.
       keyboard = height < tallest * KEYBOARD_SHARE && (keyboard || typingInABox());
       setPicked(pick({ height, keyboard }));
+      if (!keyboard || typingInABox()) return;
+      gone = setTimeout(() => {
+        if (typingInABox() || heightNow() !== height) return;
+        tallest = height;
+        keyboard = false;
+        setPicked(pick({ height, keyboard }));
+      }, KEYBOARD_GONE_MS);
     };
     apply();
     window.addEventListener("resize", apply, { passive: true });
@@ -58,11 +70,14 @@ const useFrame = <T extends string | boolean>(pick: (size: FrameSize) => T, firs
     viewport?.addEventListener("scroll", apply, { passive: true });
     // Some browsers shrink the page before the box has focus.
     document.addEventListener("focusin", apply);
+    document.addEventListener("focusout", apply);
     return () => {
+      clearTimeout(gone);
       window.removeEventListener("resize", apply);
       viewport?.removeEventListener("resize", apply);
       viewport?.removeEventListener("scroll", apply);
       document.removeEventListener("focusin", apply);
+      document.removeEventListener("focusout", apply);
       root.style.removeProperty("--cs-top");
       root.style.removeProperty("--cs-height");
     };

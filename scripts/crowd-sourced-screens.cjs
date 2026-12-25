@@ -28,7 +28,11 @@ const DOWN = [
   ["iPhone SE, app", 375, 647], ["iPhone 16, app", 393, 793], ["large Android, browser", 412, 780], ["iPhone Pro Max, app", 440, 894],
   ["narrow phone", 350, 600], ["narrowest phone", 289, 560],
   ["iPhone 16 on its side, app", 852, 393],
+  // An iPhone SE with Display Zoom: in the browser, and in the app.
+  ["iPhone SE zoomed, browser", 320, 454], ["iPhone SE zoomed, app", 320, 568],
 ];
+/** Android's own large text, on its smallest phone. */
+const ZOOMED = "small Android, browser";
 const UP = [
   ["iPhone SE, browser", 375, 290], ["small Android, browser", 360, 330], ["iPhone, browser", 390, 330],
   ["iPhone SE, app", 375, 346], ["iPhone 16, app", 393, 424],
@@ -50,6 +54,10 @@ const STATES = [
   // A pop held just after it lands: over a box, over an answer, over the Tip-Off's cards, and the whole screen.
   "turn-answering-long&play=600", "right-answer-long&play=600", "miss-long&play=600", "miss-late-long&play=600",
   "tipoff-result-long&play=2300", "round-intro-long&play=600", "closing-intro-long&play=210",
+).concat(
+  ["1.3", "1.5"].flatMap((zoom) => [
+    "turn-answering", "turn-answering-ideas", "turn-teammate", "turn-other-team", "steal-waiting", "tipoff-answering", "tipoff-result", "round-reveal", "miss", "third-miss-ours", "closing-reveal",
+  ].map((name) => `${name}-long&zoom=${zoom}`)),
 );
 /** The screens with a box to type in. */
 const TYPING = /answering|turn-retry|(turn|steal)-teammate/;
@@ -65,8 +73,19 @@ const look = () => {
   const width = window.innerWidth;
   const frame = document.querySelector("[data-moment]").parentElement;
   const over = frame.scrollHeight - frame.clientHeight;
-  if (over > 1) wrong.push(`${over}px too tall`);
-  if (frame.scrollTop > 0) wrong.push(`scrolled ${Math.round(frame.scrollTop)}px`);
+  // Very large text and the smallest screens may scroll (the narrowest only while it also says "Reconnecting"). Everything
+  // has to be reachable then, and nothing else may.
+  const zoomed = /&zoom/.test(location.search);
+  const mayScroll = zoomed || (width === 320 && height === 454) || (width === 289 && /&offline/.test(location.search));
+  // Halftime and the finish may scroll as they are.
+  const scrolls = mayScroll && (frame.hasAttribute("data-scroll") || (over > 1 && getComputedStyle(frame).overflowY === "auto"));
+  if (scrolls ? over < 1 : over > 1) wrong.push(scrolls ? "scrolls with nothing to scroll" : `${over}px too tall`);
+  if (!mayScroll && frame.hasAttribute("data-scroll")) wrong.push("scrolls");
+  if (scrolls && !/auto|scroll/.test(getComputedStyle(frame).overflowY)) wrong.push("can't be scrolled");
+  if (!scrolls && frame.scrollTop > 0) wrong.push(`scrolled ${Math.round(frame.scrollTop)}px`);
+  /** What the frame holds, on screen: all of it, scrolled away or not. */
+  const top = scrolls ? -frame.scrollTop : 0;
+  const bottom = scrolls ? top + frame.scrollHeight : height;
   const parts = {
     question: "[data-fx=question] h1", clock: "[role=timer]:not([data-fx=headline] [role=timer])", status: "[data-fx=headline]", misses: "[aria-label^=Misses]", pot: "[data-fx=pot]", box: "form input", button: "form button",
   };
@@ -75,8 +94,22 @@ const look = () => {
     const el = document.querySelector(selector);
     if (!el) continue;
     const r = el.getBoundingClientRect();
-    if (r.top < -1 || r.bottom > height + 1 || r.left < -1 || r.right > width + 1) wrong.push(`${name} not all on screen`);
+    if (r.top < top - 1 || r.bottom > bottom + 1 || r.left < -1 || r.right > width + 1) wrong.push(`${name} not all on screen`);
     boxes.push([name, r]);
+  }
+  // Report, How to play and Sound stay on every screen that isn't the keyboard's (D53).
+  if (height >= 430 && document.querySelector("[data-stage], [data-found=all]")) {
+    for (const label of ["Report or block a player", "How to play", "Sound"]) {
+      const r = document.querySelector(`[aria-label="${label}"]`)?.getBoundingClientRect();
+      if (!r?.width || r.top < top - 1 || r.right > width + 1) { wrong.push(`no ${label}`); continue; }
+      // The picture on the button. The room around it may lie over the words.
+      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+      const question = document.querySelector(parts.question);
+      if (!question) continue;
+      const range = document.createRange();
+      range.selectNodeContents(question);
+      if ([...range.getClientRects()].some((w) => w.height > 2 && w.right > x - 10 && w.left < x + 10 && w.bottom > y - 8 && w.top < y + 8)) wrong.push(`the question under ${label}`);
+    }
   }
   boxes.forEach(([a, x], i) => boxes.slice(i + 1).forEach(([b, y]) => {
     if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) wrong.push(`${a} over ${b}`);
@@ -118,9 +151,13 @@ const look = () => {
     const clips = getComputedStyle(el).overflowX !== "visible" || getComputedStyle(el).overflowY !== "visible";
     if (clips && !el.closest("[data-name]") && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) wrong.push(`cut off: ${el.textContent.slice(0, 30)}`);
   }
+  // No answer lies over the next one, and no line runs over what is beside it.
+  const said = [...document.querySelectorAll("[data-found] li > span:first-child")].map((el) => el.getBoundingClientRect());
+  if (said.some((x, i) => said.slice(i + 1).some((y) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 3))) wrong.push("answers over each other");
+  for (const el of document.querySelectorAll("[data-fx=headline], [data-fx=headline] p")) if (el.scrollWidth > el.clientWidth + 1) wrong.push("the line runs over");
   // Found answers may scroll as a last resort. None of these sizes should need it.
   const list = document.querySelector("[data-found=all], [data-found=play]");
-  if (list && !/&play/.test(location.search) && getComputedStyle(list).display === "grid" && list.scrollHeight > list.clientHeight + 1) wrong.push("found answers scroll");
+  if (list && !mayScroll && !/&play/.test(location.search) && getComputedStyle(list).display === "grid" && list.scrollHeight > list.clientHeight + 1) wrong.push("found answers scroll");
   // On one line, the newest is all there.
   const newest = document.querySelector("[data-latest]")?.getBoundingClientRect();
   if (newest?.width && (newest.left < -1 || newest.right > width - 11)) wrong.push("newest answer cut");
@@ -164,7 +201,7 @@ const main = async () => {
       ...(flag("keyboard") ? [] : DOWN.map((size) => ({ size, keyboard: false }))),
       ...(TYPING.test(state) ? UP.map((size) => ({ size, keyboard: true })) : []),
     ],
-  })).filter(({ sizes }) => sizes.length);
+  })).map((job) => (/&zoom/.test(job.state) ? { ...job, sizes: job.sizes.filter(({ size }) => size[0] === ZOOMED) } : job)).filter(({ sizes }) => sizes.length);
   const total = jobs.reduce((sum, { sizes }) => sum + sizes.length, 0);
   const bad = [];
   const browser = await chromium.launch();
@@ -194,6 +231,21 @@ const main = async () => {
       await page.emulateMedia({ reducedMotion: /&play/.test(state) ? "no-preference" : "reduce" });
       await page.goto(`${BASE}/crowd-sourced?moments&state=${state}`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("[data-moment]", { timeout: 60_000 });
+      // What Android's text size does to the app: every size the page asks for, and its line heights, times that.
+      const zoom = Number(new URLSearchParams(`state=${state}`).get("zoom") ?? 1);
+      if (zoom !== 1) await page.evaluate((by) => {
+        const grow = (rules) => {
+          for (const rule of rules) {
+            for (const name of ["font-size", "line-height"]) {
+              const px = rule.style?.getPropertyValue(name);
+              if (/^[\d.]+(px|rem)$/.test(px ?? "")) rule.style.setProperty(name, `${parseFloat(px) * (px.endsWith("rem") ? 16 : 1) * by}px`, rule.style.getPropertyPriority(name));
+            }
+            if (rule.cssRules?.length) grow(rule.cssRules);
+          }
+        };
+        for (const sheet of document.styleSheets) grow(sheet.cssRules);
+        window.dispatchEvent(new Event("resize"));
+      }, zoom);
       // next dev's own badge isn't part of the game.
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       for (const { size: [phone, width, height], keyboard } of sizes) {

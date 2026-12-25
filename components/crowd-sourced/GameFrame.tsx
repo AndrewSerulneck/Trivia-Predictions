@@ -81,7 +81,7 @@ const PlayStrip = ({ game, words, offsetMs, stage }: FrameProps & { stage: Crowd
 /**
  * The game's one screen (docs/crowd-sourced-phone-clarity-plan.md, "Layout"): scores, question, crowd strip, found
  * answers, what is happening, and the box, in fixed rows that always fit. `useSqueeze` says what gives way when they don't.
- * Nothing scrolls while there's a question, so nothing can be scrolled away.
+ * Nothing scrolls while there's a question, so nothing can be scrolled away, unless the words are too large to fit at all.
  */
 export const GameFrame = ({
   game,
@@ -135,12 +135,12 @@ export const GameFrame = ({
     <div
       ref={frame}
       className={`fixed inset-x-0 top-[var(--cs-top,0px)] h-[var(--cs-height,100dvh)] overscroll-contain text-slate-50 ${
-        clip ? "overflow-clip" : "overflow-x-hidden overflow-y-auto"
+        clip ? "overflow-clip data-[scroll]:overflow-x-hidden data-[scroll]:overflow-y-auto" : "overflow-x-hidden overflow-y-auto"
       } ${THEME.pageBg}`}
     >
       <div
         data-moment={view.moment}
-        className={`group/frame relative mx-auto flex w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),8px)] ${clip ? "h-full" : "min-h-full"} ${
+        className={`group/frame relative mx-auto flex w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),8px)] ${clip ? "h-full data-[give~=scroll]:h-auto data-[give~=scroll]:min-h-full" : "min-h-full"} ${
           compact ? "gap-1.5 pb-2" : "gap-3 pb-[max(env(safe-area-inset-bottom),12px)] data-[give~=small]:gap-2 data-[give~=small]:pb-[max(env(safe-area-inset-bottom),8px)]"
         }`}
       >
@@ -159,14 +159,14 @@ export const GameFrame = ({
         {words ? (
           <div data-fx="question" className="relative flex shrink-0 flex-col gap-0.5">
             {compact ? null : (
-              <div className="contents group-data-[give~=name]/frame:hidden">
-                <p className={`${onReport ? "pr-[128px]" : "pr-[84px]"} text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
+              <>
+                <p className={`${onReport ? "pr-[128px]" : "pr-[84px]"} group-data-[give~=name]/frame:hidden text-footnote font-extrabold ${THEME.accent}`}>{words.eyebrow}</p>
                 <div className="absolute -right-2 -top-[13px] flex">
                   {onReport ? <ReportButton onClick={onReport} /> : null}
                   <HowToPlayButton icon onClick={rules.show} />
                   <SoundToggle />
                 </div>
-              </div>
+              </>
             )}
             <h1
               className={`text-pretty break-words font-black leading-[1.16] ${
@@ -175,6 +175,8 @@ export const GameFrame = ({
                   : "text-[24px] group-data-[give~=small]/frame:text-[20px] group-data-[give~=question]/frame:text-[18px]"
               }`}
             >
+              {/* With the round's name gone, the buttons are beside the first line. */}
+              {compact ? null : <span className={`float-right hidden h-px group-data-[give~=name]/frame:block ${onReport ? "w-[128px]" : "w-[84px]"}`} />}
               {words.question}
             </h1>
           </div>
