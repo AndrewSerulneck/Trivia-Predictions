@@ -35,6 +35,40 @@ export const TV_SCORE_FLASH_KEEP_MS = 90_000;
 export const boardGamesOf = (games: readonly TvPickEmGame[]): TvPickEmGame[] =>
   games.slice(0, TV_PICKEM_BOARD_SIZE);
 
+/** Nunito Black's letter widths in em, measured in the browser. Anything not listed counts as wide. */
+const TEAM_GLYPH_EM: Record<string, number> = {
+  A: 0.763, B: 0.702, C: 0.688, D: 0.786, E: 0.614, F: 0.579, G: 0.748, H: 0.786, I: 0.312, J: 0.39, K: 0.712,
+  L: 0.585, M: 0.884, N: 0.758, O: 0.807, P: 0.676, Q: 0.807, R: 0.706, S: 0.651, T: 0.644, U: 0.748, V: 0.742,
+  W: 1.128, X: 0.698, Y: 0.645, Z: 0.625, "&": 0.766, "'": 0.269, "-": 0.446, ".": 0.272, " ": 0.286, "+": 0.6,
+  "−": 0.6, "½": 0.987,
+};
+
+const textEm = (text: string): number =>
+  [...text].reduce((sum, char) => sum + (TEAM_GLYPH_EM[char.toUpperCase()] ?? (/\d/.test(char) ? 0.6 : 0.9)), 0);
+
+export const TV_SPREAD_SIZE = 34;
+export const TV_SPREAD_GAP = 10;
+/** Below this, a code beside its spread is too small to read across a bar: the spread goes under it. */
+const TEAM_INLINE_MIN_SIZE = 56;
+
+/**
+ * The size a team code is set at so it stays inside `width` (design px), never above `size`; `stack` puts the spread on
+ * its own line. `tracking` is the letter spacing in em.
+ */
+export const fitTeamCode = (
+  label: string,
+  spread: string | null,
+  size: number,
+  width: number,
+  tracking = 0.02,
+): { size: number; stack: boolean } => {
+  const labelEm = textEm(label) + tracking * label.length;
+  const fit = (room: number) => Math.min(size, Math.floor(room / labelEm));
+  if (!spread) return { size: fit(width), stack: false };
+  const inline = fit(width - TV_SPREAD_GAP - textEm(spread) * TV_SPREAD_SIZE);
+  return inline >= Math.min(size, TEAM_INLINE_MIN_SIZE) ? { size: inline, stack: false } : { size: fit(width), stack: true };
+};
+
 const teamLabel = (abbr: string | null, name: string): string => (abbr?.trim() ? abbr.trim() : name);
 
 const scoreText = (score: number | null): string => (score === null ? "–" : String(score));

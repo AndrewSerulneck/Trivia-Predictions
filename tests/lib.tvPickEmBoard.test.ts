@@ -6,6 +6,7 @@ import {
   formatLeaderRecord,
   formatPoints,
   boardTileOf,
+  fitTeamCode,
   pickedByLine,
   pickEmTitle,
   pickLockOf,
@@ -343,5 +344,21 @@ describe("the countdown", () => {
     expect(picksStillOpen([locking(0), other(HOUR)], "nfl-pickem", NOW)).toBe(true);
     // An answer with no lock times keeps what the server said.
     expect(picksStillOpen([open()], "nfl-pickem", NOW)).toBe(true);
+  });
+});
+
+describe("fitTeamCode", () => {
+  it("shrinks a wide four-letter code into its box", () => {
+    expect(fitTeamCode("MRSH", null, 96, 252)).toEqual({ size: 81, stack: false });
+    expect(fitTeamCode("WMMW", null, 96, 252).size).toBeLessThan(62);
+  });
+
+  it("leaves a code that already fits at its size", () => {
+    expect(fitTeamCode("KC", null, 96, 252)).toEqual({ size: 96, stack: false });
+    expect(fitTeamCode("GB", "−3.5", 96, 252)).toEqual({ size: 96, stack: false });
+  });
+
+  it("puts the spread under a code that would be too small beside it", () => {
+    expect(fitTeamCode("MRSH", "−13.5", 69, 252)).toEqual({ size: 69, stack: true });
   });
 });

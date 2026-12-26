@@ -5,7 +5,7 @@
 The new Pick 'Em TV screen and "Scan to pick" ship with this PR. Once it is merged and deployed, TVs and phones get it with no
 store release. The live database now has the table that counts scans.
 
-**Found on the live screen:** a four-letter team name ("MRSH") is wider than its box. It's readable; Phase 10 fixes it.
+**Found on the live screen and fixed the same day:** a four-letter team name ("MRSH") was wider than its box.
 
 **Needs you:** Phase 10, on a real TV and a phone (checklist in the plan).
 
@@ -36,9 +36,11 @@ Fix only what the check turns up. Out of scope: playoffs (P15), the dashboard pr
 - `/go/nfl-pickem` with a made-up bar id: iPhone and Android get the page with both buttons; desktop and "Play now" go to
   `/?v=…&go=nfl-pickem`; "Get the app" goes to Google Play with the TV tag; signed-out `/nfl-pickem` carries `go=`; an unknown
   game goes to `/`. `tv_scan_counts` still has 0 rows.
-- **To fix in Phase 10:** on a tile with no picks, a 4-letter abbreviation (`MRSH`) overflows its team box on the left and
-  right (`components/venue-screen/TvPickEmBoard.tsx`). Check 4-letter names at 1920×1080 and 1280×720.
-- This section was written after the merge, so it is committed locally on `feat/tv-pickem-channel` and goes in the next PR.
+- **Fixed 2026-12-26** (branch `fix/tv-pickem-team-overflow`): `MRSH` overflowed its pick box, as did any four-letter
+  code at full size and some three-letter codes beside a spread. `fitTeamCode` (`lib/tvPickEmBoard.ts`) now sizes a code
+  from Nunito's letter widths, and puts the spread under it when beside it would be under 56 px. Checked in Chromium at
+  1920×1080 and 1280×720 with wide codes, with and without spreads and counts. Not seen on a real TV (Phase 10).
+- This section was written after the merge, so it ships with the overflow fix's PR.
 
 ### 3. Baseline for Phase 11 (production, read 2026-12-26)
 
