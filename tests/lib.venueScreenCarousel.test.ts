@@ -150,8 +150,9 @@ describe("Pick 'Em screen frames (docs/tv-pickem-channel-plan.md Phase 3)", () =
       expect(game.homeNames?.length ?? 0).toBeLessThanOrEqual(Math.min(2, game.homePicks ?? 0));
       expect(game.awayNames?.length ?? 0).toBeLessThanOrEqual(Math.min(2, game.awayPicks ?? 0));
       expect((game.homePicks ?? 0) + (game.awayPicks ?? 0)).toBe(game.picks);
-      expect(game.pickable).toBe(!started);
-      expect(game.locksAt).toBe(started ? null : game.startsAt);
+      const open = !started && !game.picksClosed;
+      expect(game.pickable).toBe(open);
+      expect(game.locksAt).toBe(open ? game.startsAt : null);
       expect(game.homeScore === null).toBe(!started);
     }
     const canPick = data.games.some((game) => game.pickable);

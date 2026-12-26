@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,13 @@ import { TvAllTimeLeaderboard } from "@/components/venue-screen/TvAllTimeLeaderb
 import { TvPickEmBoard } from "@/components/venue-screen/TvPickEmBoard";
 import type { TvCarouselSlideId } from "@/lib/tvCarousel";
 import type { VenueScreenState } from "@/lib/venueScreen";
-import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
+import {
+  debugCarousel,
+  debugPickEmFrame,
+  EMPTY_CAROUSEL,
+  TV_PICKEM_FRAMES,
+  type TvPickEmFrame,
+} from "@/lib/venueScreenCarouselShared";
 import { parseVenueScreenPreviewSlide } from "@/lib/venueScreenTiming";
 
 type IdleState = Extract<VenueScreenState, { mode: "idle" }>;
@@ -24,48 +31,80 @@ const idleState = (carousel = data): IdleState => ({
   updatedAt: NOW,
 });
 
-const board = () =>
+const board = (props: Partial<React.ComponentProps<typeof TvPickEmBoard>> = {}) =>
   renderToStaticMarkup(
     React.createElement(TvPickEmBoard, {
       venueName: "The Rusty Anchor",
+      venueId: "v1",
       games: data.pickEm?.games ?? [],
       leaders: data.pickEm?.leaders ?? null,
       nowMs: NOW,
+      ...props,
     }),
   );
+const frame = (name: TvPickEmFrame) => {
+  const pickEm = debugPickEmFrame(name, NOW);
+  return board({ ...pickEm, leaders: pickEm.leaders });
+};
 
-describe("Pick 'Em Live Board slide", () => {
-  it("draws four tiles with a league on each, the top 5 and the venue", () => {
+describe("Pick 'Em slide (docs/tv-pickem-channel-plan.md Phase 5)", () => {
+  it("draws four tiles with a league on each, the venue and today's top three", () => {
     const html = board();
     expect(html.match(/data-testid="pickem-tile"/g)).toHaveLength(4);
-    expect(html).toContain("Pick &#x27;Em Live");
+    expect(html).toContain("NFL Pick &#x27;Em");
     expect(html).toContain("The Rusty Anchor");
-    expect(html.match(/data-testid="pickem-leader"/g)).toHaveLength(5);
-    expect(html).toContain("Top 5 here");
+    expect(html.match(/data-testid="pickem-leader"/g)).toHaveLength(3);
+    expect(html).toContain("TODAY");
     expect(html).toContain("9–3");
     expect(html.match(/>NFL</g)?.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("has no join QR and leaves the ticker, dots and QR corner to the carousel", () => {
-    const html = board();
-    expect(html).not.toContain("app-download-qr");
-    expect(html).not.toContain("Scan to play");
-    expect(html).not.toContain("<svg");
+  it("has one code of its own in every state, and no 'Get the app'", () => {
+    for (const name of TV_PICKEM_FRAMES) {
+      const html = frame(name);
+      expect(html.match(/data-testid="tv-pickem-qr"/g), name).toHaveLength(1);
+      expect(html.match(/<svg/g), name).toHaveLength(1);
+      expect(html, name).not.toContain("Get the app");
+      expect(html.match(/data-testid="pickem-prize"/g), name).toHaveLength(1);
+    }
+    expect(frame("sunday")).toContain("Scan to pick");
+    expect(frame("closed")).toContain("Scan to play");
+    expect(frame("closed")).not.toContain("Scan to pick");
+    expect(readFileSync("components/venue-screen/TvPickEmBoard.tsx", "utf8")).toContain("gameScanUrl(");
   });
 
-  it("shows no flash on the first render, and a quiet side column when nobody has a settled pick", () => {
+  it("before kickoff shows picks, never a dash, and asks where nobody has picked", () => {
+    const html = frame("sunday");
+    expect(html).toContain("Free Appetizer");
+    expect(html).toContain("Most picks right this week");
+    expect(html).toContain("64%");
+    expect(html).toContain("14 picks");
+    expect(html).toContain("Be the first.");
+    expect(html).not.toContain("–");
+    expect(html).not.toContain("Maya");
+    const empty = frame("empty");
+    expect(empty.match(/Be the first\./g)).toHaveLength(4);
+    expect(empty).toContain("10 points");
+    expect(empty).toContain("for every right pick");
+    expect(empty).not.toContain("pickem-leader");
+  });
+
+  it("after kickoff shows names, and the graded side of a final", () => {
+    const html = frame("finals");
+    expect(html).toContain("Maya R. and Dre T. got it right");
+    expect(html).toContain("Sam O. picked SEA");
+    expect(frame("midgame")).toContain("Maya R., Big Mike and 7 more");
+    expect(frame("spread")).toContain("and 3 more");
+    expect(frame("closed")).toContain("Picks closed");
+  });
+
+  it("shows no flash on the first render", () => {
     expect(board()).not.toContain("pickem-ribbon");
-    const html = renderToStaticMarkup(
-      React.createElement(TvPickEmBoard, { venueName: "X", games: data.pickEm?.games ?? [], leaders: null, nowMs: NOW }),
-    );
-    expect(html).toContain("pickem-no-leaders");
   });
 
   it("never prints an unknown score as 0", () => {
-    const scheduled = (data.pickEm?.games ?? []).filter((g) => g.status === "scheduled").slice(0, 1);
-    const html = renderToStaticMarkup(
-      React.createElement(TvPickEmBoard, { venueName: "X", games: scheduled, leaders: null, nowMs: NOW }),
-    );
+    const unknown = (data.pickEm?.games ?? []).slice(0, 1).map((g) => ({ ...g, homeScore: null, awayScore: null }));
+    const html = board({ games: unknown, leaders: null });
     expect(html).toContain("–");
     expect(html).not.toMatch(/>0</);
   });

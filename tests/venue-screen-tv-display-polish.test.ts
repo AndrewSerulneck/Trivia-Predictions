@@ -18,7 +18,6 @@ import {
   detectScoreFlashes,
   enqueueScoreFlashes,
   scoreSnapshotOf,
-  tileViewOf,
 } from "@/lib/tvPickEmBoard";
 import type { TvPickEmGame } from "@/lib/tvSportsRelevance";
 import type { VenueScreenState } from "@/lib/venueScreen";
@@ -47,15 +46,14 @@ const game = (overrides: Partial<TvPickEmGame> = {}): TvPickEmGame => ({
 
 const board = (games: TvPickEmGame[]) =>
   renderToStaticMarkup(
-    React.createElement(TvPickEmBoard, { venueName: "The Rusty Anchor", games, leaders: null, nowMs: NOW }),
+    React.createElement(TvPickEmBoard, { venueName: "The Rusty Anchor", venueId: "v1", games, leaders: null, nowMs: NOW }),
   );
 
 describe("F45: an unknown pick count is not 'No picks yet'", () => {
   it("says nothing when the count is unknown, and 'No picks yet' only for a real 0", () => {
-    expect(board([game({ picks: null, homePickPct: null })])).not.toContain("No picks yet");
-    expect(board([game({ picks: 0, homePickPct: null })])).toContain("No picks yet");
-    expect(tileViewOf(game({ picks: null })).picks).toBeNull();
-    expect(tileViewOf(game({ picks: 0 })).picks).toBe(0);
+    const open = { status: "scheduled" as const, homeScore: null, awayScore: null, periodLabel: null, pickable: true };
+    expect(board([game({ ...open, picks: null, homePicks: null, awayPicks: null })])).not.toContain("No picks yet");
+    expect(board([game({ ...open, picks: 0, homePicks: 0, awayPicks: 0 })])).toContain("No picks yet");
   });
 });
 

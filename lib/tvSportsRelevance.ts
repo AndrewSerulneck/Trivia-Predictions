@@ -67,13 +67,17 @@ export type TvPickEmGame = {
   homeSpread?: number | null;
   /** A coming NFL game on a later day (P9): board only, never the ticker. */
   upcoming?: boolean;
+  /** Set only when picking on a game not yet started is over (the bar's pick window shut). Not "not open yet". */
+  picksClosed?: boolean;
+  /** A final's side whose picks were graded won (by the app's own grading, so a spread counts); absent until graded. */
+  rightSide?: "home" | "away";
 };
 
 /** Picks at this venue on one game. `homeNames` / `awayNames`: earliest pick first; they stay on the server until kickoff. */
 export type TvVenuePickCount = { home: number; away: number; homeNames?: readonly string[]; awayNames?: readonly string[] };
 
 /** What lib/tvPickEmPickable.ts decided about one game. */
-export type TvPickState = { pickable: boolean; locksAt: string | null };
+export type TvPickState = { pickable: boolean; locksAt: string | null; closed?: boolean };
 
 export type TvPickEmLeader = { rank: number; username: string; wins: number; losses: number };
 
@@ -313,6 +317,8 @@ export const rankTvSportsGames = (params: {
   /** Games a prize on offer counts: ranked higher (P10). */
   prizeGameKeys?: ReadonlySet<string>;
   homeSpreads?: ReadonlyMap<string, number>;
+  /** Per game, the side whose picks were graded won (`gradedRightSides`). */
+  rightSides?: ReadonlyMap<string, "home" | "away">;
 }): TvPickEmGame[] => {
   const { games, pickCounts, timeZone, nowMs } = params;
   const limit = Math.max(0, Math.floor(params.limit ?? TV_SPORTS_MAX_GAMES));
@@ -359,6 +365,7 @@ export const rankTvSportsGames = (params: {
         locksAt: pickState?.locksAt ?? null,
         homeSpread: params.homeSpreads?.get(game.key) ?? null,
         upcoming: classified.bucket === "upcoming",
+        ...(pickState?.closed && !started ? { picksClosed: true } : {}),
       },
     });
   }
@@ -368,7 +375,11 @@ export const rankTvSportsGames = (params: {
   const onBoard = new Set(board.map((entry) => entry.game.key));
   const others = scored.filter((entry) => !onBoard.has(entry.game.key) && !entry.game.upcoming);
   return [
-    ...board.map(({ game }) => ({ ...game, ...(startedBoardNames(game, pickCounts?.get(game.key), nowMs) ?? {}) })),
+    ...board.map(({ game }) => {
+      const names = startedBoardNames(game, pickCounts?.get(game.key), nowMs);
+      const rightSide = names && game.status === "final" ? params.rightSides?.get(game.key) : undefined;
+      return { ...game, ...(names ?? {}), ...(rightSide ? { rightSide } : {}) };
+    }),
     ...others.map((entry) => tickerGame(entry.game)),
   ].slice(0, limit);
 };

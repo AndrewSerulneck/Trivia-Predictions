@@ -9,11 +9,11 @@ import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
 import type { ScreenLeaderboardEntry, VenueScreenState, VenueScreenVenue } from "@/lib/venueScreen";
 import { TV_CAROUSEL_ORDER, type TvCarouselSlideId } from "@/lib/tvCarousel";
-import { debugCarousel } from "@/lib/venueScreenCarouselShared";
+import { debugCarousel, debugPickEmFrame, TV_DEMO_VENUE_ID } from "@/lib/venueScreenCarouselShared";
 
 export const TV_DEMO_STEP_MS = 15_000;
 
-export const TV_DEMO_VENUE: VenueScreenVenue = { id: "demo", name: "Demo Bar", displayName: "Demo Bar" };
+export const TV_DEMO_VENUE: VenueScreenVenue = { id: TV_DEMO_VENUE_ID, name: "Demo Bar", displayName: "Demo Bar" };
 
 const GAME_ID = "demo:live-trivia";
 
@@ -77,6 +77,14 @@ const nextThursdayEvening = (nowMs: number): string => {
   return date.toISOString();
 };
 
+/** The demo's idle screens: a busy Sunday, with its other games on the ticker. */
+const idleCarousel = (nowMs: number) => {
+  const carousel = debugCarousel("sunday", nowMs);
+  const board = debugPickEmFrame("midgame", nowMs);
+  const rest = carousel.pickEm?.games.slice(board.games.length) ?? [];
+  return { ...carousel, pickEm: { ...board, games: [...board.games, ...rest] } };
+};
+
 const idleState = (nowMs: number): VenueScreenState => ({
   ok: true,
   mode: "idle",
@@ -91,7 +99,7 @@ const idleState = (nowMs: number): VenueScreenState => ({
       recurringDays: ["thu"],
     },
     sponsorSlots: [],
-    ...debugCarousel("sunday", nowMs),
+    ...idleCarousel(nowMs),
   },
   updatedAt: nowMs,
 });

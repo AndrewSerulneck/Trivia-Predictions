@@ -59,6 +59,8 @@ type Decision = TvPickState & {
 };
 
 const CLOSED: Decision = { pickable: false, locksAt: null, opensAtMs: null };
+/** The pick window has shut: the one refusal the TV says out loud ("Picks closed"). */
+const SHUT: Decision = { ...CLOSED, closed: true };
 
 export const tvPickDecision = (
   game: Pick<TvSportsGameInput, "key" | "sportKey" | "startsAt" | "isFinal" | "feedState" | "isPostseason">,
@@ -87,7 +89,8 @@ export const tvPickDecision = (
     opensAtMs = Math.max(opensAtMs, status.opensAtMs);
     locksAtMs = Math.min(locksAtMs, status.closesAtMs);
   }
-  if (locksAtMs <= nowMs || locksAtMs <= opensAtMs) return CLOSED;
+  if (locksAtMs <= nowMs) return SHUT;
+  if (locksAtMs <= opensAtMs) return CLOSED;
   return opensAtMs > nowMs
     ? { pickable: false, locksAt: null, opensAtMs }
     : { pickable: true, locksAt: new Date(locksAtMs).toISOString(), opensAtMs: null };
@@ -120,8 +123,8 @@ export const tvPickStates = (
   const openings: number[] = [];
   let anyPickable = false;
   for (const game of games) {
-    const { pickable, locksAt, opensAtMs } = tvPickDecision(game, rules);
-    states.set(game.key, { pickable, locksAt });
+    const { pickable, locksAt, closed, opensAtMs } = tvPickDecision(game, rules);
+    states.set(game.key, { pickable, locksAt, ...(closed ? { closed } : {}) });
     if (pickable) anyPickable = true;
     if (opensAtMs !== null) openings.push(opensAtMs);
   }

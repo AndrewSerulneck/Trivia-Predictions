@@ -29,7 +29,12 @@ export type TvPickEmData = {
   pickGame?: GameScanGame | null;
   /** With nothing to pick: when the next picks open, if known. Null while something can be picked. */
   opensAt?: string | null;
+  /** The NFL week on the board ("Week 17"), for the title; null when there is none. */
+  nflWeek?: string | null;
 };
+
+/** Try demo's made-up bar: its screens never put this id in a QR (there is no such bar to open). */
+export const TV_DEMO_VENUE_ID = "demo";
 
 export type VenueScreenCarouselData = {
   /**
@@ -157,7 +162,7 @@ export const debugCarousel = (
 
 // ── The Pick 'Em screen's frames (docs/tv-pickem-channel-plan.md Phase 1), for its tests, `?mode=` and pictures ──────
 
-export const TV_PICKEM_FRAMES = ["sunday", "midweek", "midgame", "empty", "spread", "closed"] as const;
+export const TV_PICKEM_FRAMES = ["sunday", "midweek", "midgame", "finals", "empty", "spread", "closed"] as const;
 export type TvPickEmFrame = (typeof TV_PICKEM_FRAMES)[number];
 
 type FrameSeed = {
@@ -167,6 +172,9 @@ type FrameSeed = {
   names?: [away: string[], home: string[]];
   homeSpread?: number;
   upcoming?: boolean;
+  /** Not started, and the bar's pick window has shut. */
+  closed?: boolean;
+  rightSide?: "home" | "away";
 };
 
 const HOUR_MIN = 60;
@@ -186,7 +194,13 @@ const LAR: [string, string] = ["Los Angeles Rams", "LAR"];
 
 const WEEKLY_PRIZE: TvPickEmPrize = { headline: "Free Appetizer", how: "Most picks right this week" };
 
-type FrameShape = { games: FrameSeed[]; leaders: TvPickEmLeader[] | null; prize: TvPickEmPrize | null; opensInMin?: number };
+type FrameShape = {
+  games: FrameSeed[];
+  leaders: TvPickEmLeader[] | null;
+  prize: TvPickEmPrize | null;
+  opensInMin?: number;
+  nflWeek?: string;
+};
 
 const FRAMES: Record<TvPickEmFrame, FrameShape> = {
   // 1. Sunday morning: 0, 1, 2 and 14 picks.
@@ -234,6 +248,31 @@ const FRAMES: Record<TvPickEmFrame, FrameShape> = {
     ],
     prize: WEEKLY_PRIZE,
   },
+  // 3, later: two finals, graded.
+  finals: {
+    games: [
+      {
+        teams: ["NFL", KC, SEA, -200, "final", [28, 24], "Final", 0, null],
+        picks: [2, 1],
+        names: [["Maya R.", "Dre T."], ["Sam O."]],
+        rightSide: "away",
+      },
+      {
+        teams: ["NFL", BUF, MIA, -195, "final", [17, 23], "Final", 0, null],
+        picks: [1, 2],
+        names: [["Luis P."], ["Jess K.", "Big Mike"]],
+        rightSide: "home",
+      },
+      { teams: scheduled("NFL", DET, GB, 10), picks: [2, 3] },
+      { teams: scheduled("NFL", SF, LAR, 250), picks: [1, 0] },
+    ],
+    leaders: [
+      { rank: 1, username: "Maya R.", wins: 3, losses: 0 },
+      { rank: 2, username: "Dre T.", wins: 2, losses: 1 },
+      { rank: 3, username: "Sam O.", wins: 2, losses: 1 },
+    ],
+    prize: WEEKLY_PRIZE,
+  },
   // 4. The normal bar: no picks anywhere, no prize.
   empty: {
     games: [
@@ -250,7 +289,7 @@ const FRAMES: Record<TvPickEmFrame, FrameShape> = {
     games: [
       {
         teams: ["NFL", KC, SEA, -40, "live", [7, 3], "Q1 2:55", 0, null],
-        picks: [3, 2],
+        picks: [5, 2],
         names: [["Christopher_Montgomery", "BartholomewTheThird"], ["Alexandrina-Wellington", "TheRealSlimShadyFan"]],
         homeSpread: 3.5,
       },
@@ -282,22 +321,23 @@ const FRAMES: Record<TvPickEmFrame, FrameShape> = {
         names: [[], ["Luis P."]],
       },
       { teams: ["NHL", ["New York Rangers", "NYR"], ["Toronto Maple Leafs", "TOR"], -170, "final", [2, 1], "Final", 0, null], picks: [0, 0], names: [[], []] },
+      { teams: scheduled("NFL", SF, LAR, 90), picks: [2, 1], closed: true },
     ],
     leaders: [
       { rank: 1, username: "Maya R.", wins: 3, losses: 1 },
       { rank: 2, username: "Dre T.", wins: 2, losses: 2 },
     ],
     prize: null,
-    opensInMin: 4 * HOUR_MIN,
+    opensInMin: DAY_MIN,
   },
 };
 
 /** One Phase 1 frame as the server would answer it. Times are relative to `nowMs`. */
 export const debugPickEmFrame = (frame: TvPickEmFrame, nowMs: number): TvPickEmData => {
   const shape = FRAMES[frame];
-  const games = shape.games.map(({ teams, picks: [away, home], names, homeSpread, upcoming }, index): TvPickEmGame => {
+  const games = shape.games.map(({ teams, picks: [away, home], names, homeSpread, upcoming, closed, rightSide }, index): TvPickEmGame => {
     const base = game(nowMs, index, teams);
-    const pickable = base.status === "scheduled";
+    const pickable = base.status === "scheduled" && !closed;
     const picks = away + home;
     return {
       ...base,
@@ -310,6 +350,8 @@ export const debugPickEmFrame = (frame: TvPickEmFrame, nowMs: number): TvPickEmD
       locksAt: pickable ? base.startsAt : null,
       homeSpread: homeSpread ?? null,
       upcoming: upcoming ?? false,
+      ...(closed ? { picksClosed: true } : {}),
+      ...(rightSide ? { rightSide } : {}),
     };
   });
   const toPick = games.find((entry) => entry.pickable);
@@ -319,5 +361,6 @@ export const debugPickEmFrame = (frame: TvPickEmFrame, nowMs: number): TvPickEmD
     prize: shape.prize,
     pickGame: toPick ? (toPick.league === "NFL" ? "nfl-pickem" : "pickem") : null,
     opensAt: shape.opensInMin ? new Date(nowMs + shape.opensInMin * MINUTE_MS).toISOString() : null,
+    nflWeek: games.some((entry) => entry.league === "NFL") ? "Week 17" : null,
   };
 };

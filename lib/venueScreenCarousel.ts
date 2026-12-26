@@ -17,7 +17,8 @@ import type { ChallengeCampaign } from "@/types";
 import { hasPointsTarget, isCampaignWindowOpen, resolveRewardPrize } from "@/lib/challengeCampaigns";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getVenueTimezone } from "@/lib/timezone";
-import { openNflWeekEndMs, tvPickGameOf, tvPickStates } from "@/lib/tvPickEmPickable";
+import { nflWeekOfKickoff, openNflWeekEndMs, tvPickGameOf, tvPickStates } from "@/lib/tvPickEmPickable";
+import { getNFLWeekDisplayLabel } from "@/lib/nflPickEm";
 import { openTvPrizes, tvPrizeForBoard, tvPrizeHeadlineOf } from "@/lib/tvPickEmPrize";
 import {
   collegeGamesWithoutLine,
@@ -247,6 +248,23 @@ export const summarizeVenuePicks = (
   return { counts, todaysPicks };
 };
 
+/**
+ * Per game, the side whose picks the app graded "won" (so a spread is already counted). A game with nothing graded, or
+ * with picks on both sides graded won, has none. Pure; exported for tests.
+ */
+export const gradedRightSides = (rows: readonly PickRow[]): Map<string, "home" | "away"> => {
+  const sides = new Map<string, Set<"home" | "away">>();
+  for (const row of rows) {
+    if (row.status !== "won" && row.status !== "lost") continue;
+    if (row.selected_side !== "home" && row.selected_side !== "away") continue;
+    const key = pickEmFeedGameKey(row.sport_key, row.game_id);
+    if (!key) continue;
+    const other = row.selected_side === "home" ? "away" : "home";
+    sides.set(key, (sides.get(key) ?? new Set()).add(row.status === "won" ? row.selected_side : other));
+  }
+  return new Map([...sides].flatMap(([key, found]) => (found.size === 1 ? [[key, [...found][0]] as const] : [])));
+};
+
 /** Everything the carousel needs for one venue, or EMPTY_CAROUSEL while the carousel is off. */
 export async function getVenueScreenCarousel(venueId: string, nowMs: number): Promise<VenueScreenCarouselData> {
   if (!TV_CAROUSEL_DATA_ENABLED) return EMPTY_CAROUSEL;
@@ -279,6 +297,7 @@ export async function getVenueScreenCarousel(venueId: string, nowMs: number): Pr
       ? pickEmData({
           games,
           pickCounts: summary?.counts ?? null,
+          rightSides: picks ? gradedRightSides(picks) : undefined,
           leaders: summary ? rankTvPickEmLeaders(summary.todaysPicks) : null,
           timeZone,
           todayEndMs: today.endMs,
@@ -295,10 +314,25 @@ export async function getVenueScreenCarousel(venueId: string, nowMs: number): Pr
   };
 }
 
+/** "Week 17" for the title: the week of the board's first NFL game to pick, else its first. Null: none stored (playoffs). */
+const nflWeekLabelOf = (
+  board: ReturnType<typeof rankTvSportsGames>,
+  games: readonly TvSportsGameInput[],
+  weeks: Awaited<ReturnType<typeof readTvNflWeeks>>,
+): string | null => {
+  const nfl = board.filter((game) => game.league === "NFL");
+  const lead = nfl.find((game) => game.pickable) ?? nfl[0];
+  const input = lead ? games.find((game) => game.key === lead.key) : undefined;
+  if (!input || input.isPostseason === true || !weeks) return null;
+  const week = nflWeekOfKickoff(weeks, Date.parse(input.startsAt));
+  return week ? getNFLWeekDisplayLabel(week) : null;
+};
+
 /** The Pick 'Em screen from what was read; null with no game to show. */
 const pickEmData = (params: {
   games: TvSportsGameInput[];
   pickCounts: ReadonlyMap<string, TvVenuePickCount> | null;
+  rightSides: ReadonlyMap<string, "home" | "away"> | undefined;
   leaders: TvPickEmData["leaders"];
   timeZone: string;
   todayEndMs: number;
@@ -328,6 +362,7 @@ const pickEmData = (params: {
     pickStates: states,
     prizeGameKeys: new Set(openPrizes.flatMap((prize) => [...prize.gameKeys])),
     homeSpreads: spreads?.homeSpreads,
+    rightSides: params.rightSides,
   });
   if (ranked.length === 0) return null;
 
@@ -337,6 +372,7 @@ const pickEmData = (params: {
   const sportKey = toPick ? games.find((game) => game.key === toPick.key)?.sportKey : undefined;
   return {
     games: ranked,
+    nflWeek: nflWeekLabelOf(ranked.slice(0, TV_PICKEM_BOARD_SIZE), games, nflWeeks),
     leaders: params.leaders,
     prize: prize ? { headline: prize.headline, how: prize.how } : null,
     pickGame: sportKey ? tvPickGameOf(sportKey) : null,

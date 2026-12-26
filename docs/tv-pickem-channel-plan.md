@@ -1,7 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–4 done, committed locally, nothing live. **Next: Phase 5**, the new screen; Phase 7 can also start.
-Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_4_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–5 done, committed locally, nothing live. **Next: Phase 6**, the countdown; Phase 7 can also start.
+Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_5_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -76,8 +76,8 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-26 (P17) |
 | 3 | Data: counts, names after kickoff, prize, spreads, coming NFL games, what can be picked | Agent | Opus 5.6 / high | Shared display engine, a public endpoint, and a privacy rule | Done 2026-12-26 |
 | 4 | Scan: QR link, "Get the app / Play now" page, carried through sign-in, scan counts (migration) | Agent | Opus 5.6 / high | Touches the sign-in gate and a migration | Done 2026-12-26; migration not applied |
-| 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | **Next** |
-| 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | Waits on 5 |
+| 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | Done 2026-12-26 |
+| 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | **Next** |
 | 7 | Offer the app after a browser player's first pick | Agent | Sonnet 5.6 / medium | Reuses the Crowd Sourced offer | Can start now |
 | 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Waits on 3–7 |
 | 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Waits on 8.x |

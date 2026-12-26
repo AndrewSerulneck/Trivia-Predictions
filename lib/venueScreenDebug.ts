@@ -12,7 +12,7 @@ import { LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { toQuestionMedia } from "@/lib/questionMedia";
 import type { TvGroupGames } from "@/lib/tvGroupGames";
 import type { VenueScreenState } from "@/lib/venueScreen";
-import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
+import { debugCarousel, debugPickEmFrame, EMPTY_CAROUSEL, TV_PICKEM_FRAMES } from "@/lib/venueScreenCarouselShared";
 import { CROWD_SOURCED_TV } from "@/lib/crowdSourced/rules";
 import { CROWD_SOURCED_DEBUG_SCENES, type CrowdSourcedDebugScene, type VenueScreenDebugMode } from "@/lib/venueScreenTiming";
 
@@ -464,8 +464,11 @@ export function applyVenueScreenDebugMode(
   // `idle` keeps its old look (no carousel data); the carousel modes fill slides 2–4 (docs/fire-tv-app-plan.md
   // Phase 9 step 7). The next game is 26 hours out, outside the 60-minute pre-game window.
   // `carousel` also has "Play Crowd Sourced" (TV display plan D11), only in a build where the game is public.
-  const carousel =
-    mode === "carousel"
+  // `carousel-pickem-<frame>` is `carousel` with one of the Pick 'Em screen's states on its board.
+  const frame = TV_PICKEM_FRAMES.find((name) => mode === `carousel-pickem-${name}`);
+  const carousel = frame
+    ? { ...debugCarousel("sunday", nowMs), pickEm: debugPickEmFrame(frame, nowMs) }
+    : mode === "carousel"
       ? { ...debugCarousel("sunday", nowMs), crowdSourced: isCrowdSourcedEnabled() }
       : mode === "carousel-weeknight"
         ? debugCarousel("weeknight", nowMs)
