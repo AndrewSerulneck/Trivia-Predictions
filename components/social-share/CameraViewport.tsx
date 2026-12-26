@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { AlertTriangle, Camera } from "lucide-react";
+import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
+import { SHARE_CAMERA_COPY } from "@/lib/socialShare/copyPresets";
+import { startLivePicture } from "@/lib/socialShare/livePicture";
 
 export type CameraViewportState =
   | "idle"
@@ -11,42 +14,31 @@ export type CameraViewportState =
   | "unsupported"
   | "error";
 
+/** How long the last filter may stay on screen while the next one loads. A normal swipe takes far less. */
+const SLOW_FILTER_MS = 500;
+
 interface CameraViewportProps {
   stream: MediaStream | null;
   state: CameraViewportState;
-  title?: string;
-  subtitle?: string;
-  errorMessage?: string | null;
   mirror?: boolean;
-  className?: string;
   videoRef?: RefObject<HTMLVideoElement | null>;
-  children?: ReactNode;
-}
-
-function getStateLabel(state: CameraViewportState, errorMessage?: string | null): string {
-  if (state === "requesting") return "Opening camera";
-  if (state === "active") return "";
-  if (state === "denied") return "Camera access is off";
-  if (state === "unsupported") return "Camera unavailable";
-  if (state === "error") return errorMessage ?? "Camera failed";
-  return "Ready for your victory shot";
+  /** The picture to draw live over the camera, as it will be saved. Null stops the drawing (a captured photo covers it). */
+  livePicture?: StoryRenderSpec | null;
 }
 
 export function CameraViewport({
   stream,
   state,
-  title = "Victory story",
-  subtitle = "Hightop Challenge",
-  errorMessage,
   mirror = true,
-  className = "",
   videoRef,
-  children,
+  livePicture = null,
 }: CameraViewportProps) {
   const internalVideoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [drawnStream, setDrawnStream] = useState<MediaStream | null>(null);
   const activeVideoRef = videoRef ?? internalVideoRef;
   const isActive = state === "active" && stream !== null;
-  const stateLabel = getStateLabel(state, errorMessage);
+  const copy = SHARE_CAMERA_COPY[state === "active" ? "requesting" : state];
 
   useEffect(() => {
     const video = activeVideoRef.current;
@@ -61,13 +53,42 @@ export function CameraViewport({
       });
     }
 
+    // iPhones pause it when the player looks at another app.
+    const resume = () => {
+      if (stream && document.visibilityState === "visible") void video.play().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", resume);
+
     return () => {
+      document.removeEventListener("visibilitychange", resume);
       video.srcObject = null;
     };
   }, [activeVideoRef, stream]);
 
+  useEffect(() => {
+    const video = activeVideoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || !isActive || !livePicture) return;
+    // The canvas keeps its last frame until the new filter draws: too long, and the view looks frozen.
+    const uncover = setTimeout(() => setDrawnStream(null), SLOW_FILTER_MS);
+    const stop = startLivePicture({
+      video,
+      canvas,
+      spec: livePicture,
+      mirrored: mirror,
+      onFirstFrame: () => {
+        clearTimeout(uncover);
+        setDrawnStream(stream);
+      },
+    });
+    return () => {
+      clearTimeout(uncover);
+      stop();
+    };
+  }, [activeVideoRef, isActive, livePicture, mirror, stream]);
+
   return (
-    <section className={`tp-story-camera-viewport ${className}`} aria-label="Story camera preview">
+    <section className="tp-story-camera-viewport" aria-label="Story camera preview">
       <video
         ref={activeVideoRef}
         className={`tp-story-camera-video ${mirror ? "tp-story-camera-video-mirrored" : ""} ${
@@ -76,6 +97,14 @@ export function CameraViewport({
         playsInline
         muted
         autoPlay
+      />
+      {/* Covers the plain camera once its first frame is drawn. */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={`absolute inset-0 z-[1] h-full w-full bg-slate-950 object-contain ${
+          isActive && drawnStream === stream ? "opacity-100" : "opacity-0"
+        }`}
       />
 
       {!isActive ? (
@@ -87,7 +116,8 @@ export function CameraViewport({
               <Camera className="h-7 w-7" aria-hidden="true" />
             )}
           </div>
-          <p className="text-base font-black text-white">{stateLabel}</p>
+          <p role={state === "requesting" || state === "idle" ? undefined : "alert"} className="text-base font-black text-white">{copy.title}</p>
+          {copy.detail ? <p className="-mt-2 text-sm font-bold text-slate-300">{copy.detail}</p> : null}
           {state === "requesting" ? (
             <div className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
               <div className="h-full w-1/2 animate-pulse rounded-full bg-cyan-300" />
@@ -96,19 +126,7 @@ export function CameraViewport({
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-0 z-[2]">
-        <div className="tp-story-preview-top-card absolute inset-x-5 top-5 rounded-2xl border px-4 py-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.34)] backdrop-blur-md">
-          <p className="tp-story-preview-kicker text-caption font-black uppercase leading-none tracking-[0.14em]">
-            {subtitle}
-          </p>
-          <h2 className="mt-1 text-2xl font-black leading-none text-white">{title}</h2>
-        </div>
-        {children ? null : (
-          <div className="absolute inset-x-7 bottom-7 h-24 rounded-[24px] border border-dashed border-white/[0.22] bg-white/[0.04]" />
-        )}
-        <div className="absolute inset-0 rounded-[32px] ring-1 ring-inset ring-white/[0.12]" />
-        {children}
-      </div>
+      <div className="pointer-events-none absolute inset-0 z-[2] rounded-[32px] ring-1 ring-inset ring-white/[0.12]" />
     </section>
   );
 }

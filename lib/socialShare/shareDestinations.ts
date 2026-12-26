@@ -1,4 +1,4 @@
-import { SHARE_DESTINATION_COPY, SHARE_DESTINATION_VIDEO_COPY } from "./copyPresets";
+import { SHARE_DESTINATION_COPY, SHARE_DESTINATION_VIDEO_COPY, shareTagCopied } from "./copyPresets";
 
 /**
  * The share sheet's destinations (docs/native-app-store-plan.md Phase 9d). Pure: which apps the
@@ -43,6 +43,8 @@ export type ShareDestinationEnv = {
   inApp: boolean;
   /** The file is the animated Story (an MP4), not a picture. */
   video?: boolean;
+  /** The bar's Instagram name, when it shows one: the copied caption then has it, so a Story can tag the bar. */
+  instagram?: string | null;
 };
 
 export type ShareDestinationPlan = {
@@ -61,7 +63,9 @@ const videoCopy = (destination: ShareDestination): { direct?: string; viaSheet?:
   destination in SHARE_DESTINATION_VIDEO_COPY ? SHARE_DESTINATION_VIDEO_COPY[destination as keyof typeof SHARE_DESTINATION_VIDEO_COPY] : {};
 
 export const planShareDestination = (destination: ShareDestination, env: ShareDestinationEnv): ShareDestinationPlan => {
-  const copy = env.video ? { ...SHARE_DESTINATION_COPY[destination], ...videoCopy(destination) } : SHARE_DESTINATION_COPY[destination];
+  const words = env.video ? { ...SHARE_DESTINATION_COPY[destination], ...videoCopy(destination) } : SHARE_DESTINATION_COPY[destination];
+  const tag = destination === "instagram-story" ? env.instagram?.trim() : null;
+  const copy = tag ? { ...words, direct: shareTagCopied(tag, false), viaSheet: shareTagCopied(tag, true) } : words;
   const instagramDirect = env.instagramStoryDirect && (!env.video || env.instagramStoryVideoDirect === true);
   if (destination === "instagram-story" && instagramDirect) {
     const failHint = env.video ? SHARE_DESTINATION_VIDEO_COPY["instagram-story"].directFailed : SHARE_DESTINATION_COPY["instagram-story"].directFailed;

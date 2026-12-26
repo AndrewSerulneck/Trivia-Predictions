@@ -59,6 +59,16 @@ describe("Phase 9d — what one tap does", () => {
     expect(planShareDestination("instagram-post", WEBSITE).hint).toContain("paste the caption");
   });
 
+  it("a Story names the bar's @name when it shows one: it is in what was copied", () => {
+    const withTag = { instagram: "thepourhouse" };
+    expect(planShareDestination("instagram-story", { ...APP_WITH_INSTAGRAM, ...withTag }).hint).toBe("Copied @thepourhouse and the link. Paste to tag them.");
+    expect(planShareDestination("instagram-story", { ...WEBSITE, ...withTag }).hint).toBe(
+      "Copied @thepourhouse and the link. Pick Instagram, then Story, and paste to tag them.",
+    );
+    // Only the Story: a post already says to paste the caption.
+    expect(planShareDestination("instagram-post", { ...WEBSITE, ...withTag })).toEqual(planShareDestination("instagram-post", WEBSITE));
+  });
+
   it("X's post page carries the whole caption, link included", () => {
     const caption = "I just won $15 off my tab at The Pour House! Play on Hightop Challenge: https://hightopchallenge.com/app";
     const url = new URL(xIntentUrl(caption));
@@ -81,28 +91,30 @@ describe("Phase 9d — what one tap does", () => {
 
 describe("Phase 9d — the sheet", () => {
   const modal = read("components/social-share/StoryCaptureModal.tsx");
+  const sending = read("components/social-share/useShareDestinations.ts");
 
   it("is the one share sheet (StoryCaptureModal, not a fork) and uses the pure plan", () => {
-    expect(modal).toContain("planShareDestination(destination");
+    expect(modal).toContain("useShareDestinations(");
+    expect(sending).toContain("planShareDestination(destination");
     expect(modal).toContain("<ShareDestinationRow");
     expect(modal).toContain("<ShareCaption");
     expect(modal).toContain("Take a selfie instead");
   });
 
   it("starts the clipboard write inside the tap, before any await", () => {
-    const body = modal.slice(modal.indexOf("const pickDestination = useCallback"));
-    const copyAt = body.indexOf("copyText(activePreparedStory.shareText)");
+    const body = sending.slice(sending.indexOf("const pick = useCallback"));
+    const copyAt = body.indexOf("copyText(shareText)");
     expect(copyAt).toBeGreaterThan(-1);
     expect(copyAt).toBeLessThan(body.indexOf("await "));
   });
 
   it("never adds a url next to the picture (Instagram drops out of the iPhone share sheet)", () => {
-    const call = modal.slice(modal.indexOf("webStoryPlatform.shareImage({"));
+    const call = sending.slice(sending.indexOf("webStoryPlatform.shareImage({"));
     expect(call.slice(0, call.indexOf("});"))).not.toMatch(/\burl\s*:/);
   });
 
   it("reads the clipboard only through lib/copyText.ts and haptics only through haptic()", () => {
-    for (const file of ["components/social-share/StoryCaptureModal.tsx", "components/social-share/ShareDestinations.tsx"]) {
+    for (const file of ["components/social-share/StoryCaptureModal.tsx", "components/social-share/useShareDestinations.ts", "components/social-share/ShareDestinations.tsx"]) {
       const source = read(file);
       expect(source).not.toContain("navigator.clipboard");
       expect(source).not.toContain("navigator.vibrate");

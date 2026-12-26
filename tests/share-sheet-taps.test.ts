@@ -70,7 +70,7 @@ const story = prepareStorySharePayload(
 );
 
 const openSheet = async () => {
-  render(createElement(StoryCaptureModal, { isOpen: true, onClose: () => {}, preparedStory: story }));
+  render(createElement(StoryCaptureModal, { isOpen: true, onClose: () => {}, startWith: "designs", preparedStory: story }));
   // The picture is drawn on the phone; the destinations unlock when it is ready.
   await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled")).toBe(false));
 };

@@ -303,7 +303,6 @@ export const buildPromoEndCardLayout = (input: PromoEndCardInput): PromoEndCardL
     width: size.width,
     height: size.height,
     mirrorPreview: false,
-    frameAssetUrl: null,
     background: theme.background(size.width, size.height),
     backdrop: { shapes: backdrop.shapes, textBlocks: backdrop.text },
     shapes,

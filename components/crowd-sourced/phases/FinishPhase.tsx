@@ -72,7 +72,7 @@ export const FinishPhase = ({
         <ShareWinButton
           gameType="crowd-sourced"
           result={{ finalPoints: game.view.scores[game.me.team], isChampion: true }}
-          className="flex shrink-0 justify-center"
+          className="shrink-0"
         />
       ) : null}
       <Notice>{message}</Notice>

@@ -24,7 +24,8 @@ import {
 
 // docs/native-app-store-plan.md Phase 9b: the share pictures.
 
-const DESIGNS: StoryShareDesign[] = ["spotlight", "card", "night", "selfie"];
+/** The ready-made designs. The selfie has its own tests: tests/selfie-filters.test.ts. */
+const DESIGNS: StoryShareDesign[] = ["spotlight", "card", "night"];
 const ADDRESS = { street: "1010 Pacific St", locality: "Brooklyn, NY" };
 
 const gamePayload = (overrides: Partial<StorySharePayload> = {}): StorySharePayload => ({
@@ -157,22 +158,14 @@ describe("share picture layout", () => {
     }
   });
 
-  it("ready-made designs need no photo; only the selfie uses one, and a prize leads with its card", () => {
+  it("ready-made designs need no photo, and a prize leads with its card", () => {
     for (const { design, spec } of everySpec()) {
-      if (design === "selfie") expect(spec.background ?? null).toBeNull();
-      else expect(spec.background, design).toBeTruthy();
+      expect(spec.background, design).toBeTruthy();
+      expect(spec.photoLayers, design).toBeNull();
     }
     expect(readyMadeDesignsFor(prepareStorySharePayload(gamePayload()))).toEqual(["spotlight", "card", "night"]);
     expect(readyMadeDesignsFor(prepareStorySharePayload(prizePayload({ headline: "$15", headlineKind: "amount", label: "GIFT CARD" }))))
       .toEqual(["card", "spotlight", "night"]);
-  });
-
-  it("the selfie frame is drawn only at Story size, only for games that have one", () => {
-    const prepared = prepareStorySharePayload(gamePayload({ isChampion: true }));
-    expect(buildShareDesignSpec(prepared, "selfie", "story").frameAssetUrl).toBe("/story-frames/live-trivia/champion.png");
-    expect(buildShareDesignSpec(prepared, "selfie", "post").frameAssetUrl).toBeNull();
-    const bingo = prepareStorySharePayload(gamePayload({ gameType: "bingo" }));
-    expect(buildShareDesignSpec(bingo, "selfie", "story").frameAssetUrl).toBeNull();
   });
 });
 
@@ -194,14 +187,12 @@ describe("share game registry", () => {
       label: "Live Trivia",
       championTitle: "Trivia Champion",
       runTitle: "Live Trivia Victory",
-      ctaLabel: "Play at Hightop",
       colors: { primary: "#8B5CF6", secondary: "#06B6D4" },
     });
     expect(STORY_SHARE_GAMES["category-blitz"]).toMatchObject({
       label: "Category Blitz",
       championTitle: "Blitz Champion",
       runTitle: "Category Blitz Run",
-      ctaLabel: "Play Category Blitz",
       colors: { primary: "#EC4899", secondary: "#84CC16" },
     });
   });
@@ -212,6 +203,8 @@ describe("share game registry", () => {
       "lib/socialShare/copyPresets.ts",
       "lib/socialShare/storyCanvas.ts",
       "lib/socialShare/celebrationEffects.ts",
+      "lib/socialShare/selfieFilters.ts",
+      "lib/socialShare/livePicture.ts",
       ...readdirSync(join(process.cwd(), "components/social-share")).map((file) => `components/social-share/${file}`),
     ];
     for (const file of files) {

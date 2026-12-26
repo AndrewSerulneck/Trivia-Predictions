@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildPrizeStorySharePayload } from "@/lib/socialShare/storyPayloads";
 import { STORY_SHARE_GAMES, STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
-// Native-app plan Phase 9c: "Share my win" on every win screen. Static tripwire, like
+// Native-app plan Phase 9c: the share buttons on every win screen. Static tripwire, like
 // tests/native-back-review-fixes.test.ts: a win screen that loses its button, a button that starts
 // making requests, or a prize picture that could carry a redeemable thing, fails here.
 
@@ -20,10 +20,11 @@ const WIN_SCREENS: Array<{ file: string; match: RegExp }> = [
   { file: "components/fantasy/FantasyHome.tsx", match: /gameType="fantasy"/ },
   { file: "components/squares/SquaresGame.tsx", match: /<ShareWinButton gameType="squares"/ },
   { file: "components/crowd-sourced/phases/FinishPhase.tsx", match: /wonBy\(game\) \? \(\s*<ShareWinButton\s+gameType="crowd-sourced"/ },
+  { file: "components/snatchphrase/MatchStandings.tsx", match: /winner \? \(\s*<ShareWinButton\s+gameType="snatchphrase"/ },
   { file: "components/bracket/BracketStandings.tsx", match: /<ShareWinButton gameType="bracket"/ },
 ];
 
-describe("Phase 9c — Share my win", () => {
+describe("Phase 9c — sharing a win", () => {
   it.each(WIN_SCREENS)("$file offers the button", ({ file, match }) => {
     const source = read(file);
     expect(source).toContain("ShareWinButton");
@@ -33,6 +34,26 @@ describe("Phase 9c — Share my win", () => {
   it("Live Trivia and Category Blitz keep their own launcher", () => {
     expect(read("app/trivia/live/page.tsx")).toContain("StoryShareLauncher");
     expect(read("components/category-blitz/CategoryBlitzGame.tsx")).toContain("StoryShareLauncher");
+  });
+
+  // Its finish screen changes layout a few minutes in. The same key keeps the open sheet, and the selfie in it (A-CR.2, F7).
+  it("Live Trivia's two finish layouts share one launcher", () => {
+    const launchers = read("app/trivia/live/page.tsx").match(/<StoryShareLauncher\b[^>]*>/g) ?? [];
+    expect(launchers).toHaveLength(2);
+    for (const launcher of launchers) expect(launcher).toContain('key="share"');
+  });
+
+  it("every brand picture Live Trivia names exists", () => {
+    const pictures = [...read("app/trivia/live/page.tsx").matchAll(/["'`](\/brand\/[^"'`?]+)/g)].map((match) => match[1]);
+    expect(pictures.length).toBeGreaterThan(0);
+    expect(pictures.filter((picture) => !fs.existsSync(path.join(root, "public", picture)))).toEqual([]);
+  });
+
+  // Speed Trivia is played alone: a round ends with your own score, with no winner and no place, several times an hour.
+  // There is nothing to say on a victory picture. Add it here only if it gets a leaderboard finish.
+  it("Speed Trivia has no button: a round has no winner", () => {
+    expect(read("components/trivia/TriviaGame.tsx")).not.toMatch(/ShareWinButton|StoryShareLauncher/);
+    expect(STORY_SHARE_GAME_TYPES).not.toContain("speed-trivia");
   });
 
   it("the button makes no request of its own and holds no redeemable thing", () => {

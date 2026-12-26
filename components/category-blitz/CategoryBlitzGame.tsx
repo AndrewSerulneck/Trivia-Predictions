@@ -974,17 +974,7 @@ function useCategoryBlitzSharePayload({
   );
 }
 
-function CompleteScreen({
-  results,
-  userId,
-  venueId,
-  username,
-  rankGained,
-  venuePointsBefore,
-  venuePointsAfter,
-  nextWindowInfo,
-  isContinuous,
-}: {
+interface CompleteScreenProps {
   results: CategoryBlitzRoundResults | null;
   userId: string;
   venueId: string;
@@ -998,6 +988,22 @@ function CompleteScreen({
   nextWindowInfo: { nextWindowAtMs: number | null } | null;
   /** True for continuous mode — this screen only shows when an admin manually stops it; there's no schedule to count down to. */
   isContinuous?: boolean;
+}
+
+function CompleteScreen({
+  results,
+  userId,
+  venueId,
+  username,
+  rankGained,
+  venuePointsBefore,
+  venuePointsAfter,
+  nextWindowInfo,
+  isContinuous,
+  onSharing,
+}: CompleteScreenProps & {
+  /** The player opened or closed the share sheet; the game moving on must not take it away. */
+  onSharing: (open: boolean) => void;
 }) {
   const { displayTotal: totalPointsDisplay, pulsing: totalPointsPulsing } = useTotalPointsCountUp(
     venuePointsBefore,
@@ -1154,11 +1160,7 @@ function CompleteScreen({
       )}
 
       {storySharePayload ? (
-        <StoryShareLauncher
-          payload={storySharePayload}
-          buttonLabel="Create story"
-          className="border-emerald-300/30 bg-emerald-300/[0.08]"
-        />
+        <StoryShareLauncher payload={storySharePayload} onOpenChange={onSharing} />
       ) : null}
       {storySharePayload ? <InviteFriendButton tone="game" /> : null}
 
@@ -2278,6 +2280,9 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
   );
   const { triggerAnimation } = useAnimationTrigger();
   const isContinuous = session?.sessionType === "continuous";
+  // The finish screen a player is sharing from. The game moves on by itself (a scheduled game's finish screen lasts
+  // 3 minutes); this stays up, and nothing else shows, until they close the sheet.
+  const [sharing, setSharing] = useState<CompleteScreenProps | null>(null);
 
   // Turning the toggle on force-converts the live auto session to test mode —
   // see the effect below (keyed on session.id), which handles both this and
@@ -2539,8 +2544,11 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
     setRoundLineage({ id: lineageRoundId, mode: round?.mode ?? null, prevId: roundLineage.id, prevMode: roundLineage.mode });
   }
   const dieSessionId = session?.id ?? "none";
-  const dieKey =
-    phase === "answering" && round
+  // No die (and no watchdog for it) while the finish screen is held for sharing: closing the sheet starts it, or skips
+  // it, by the round's age, as opening the page mid-round does.
+  const dieKey = sharing
+    ? null
+    : phase === "answering" && round
       ? `after:${dieSessionId}:${roundLineage.prevId ?? "none"}`
       : phase === "lobby" || phase === "scoring" || phase === "reveal" || phase === "results"
         ? `after:${dieSessionId}:${lineageRoundId ?? "none"}`
@@ -2792,7 +2800,7 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
   // (errorEscalated) rather than a passing network blip — otherwise a single
   // dropped poll would wipe answers and scoring reasons off the screen during
   // intermission for no reason.
-  if (error && (phase === "idle" || errorEscalated)) {
+  if (!sharing && error && (phase === "idle" || errorEscalated)) {
     return (
       <CategoryBlitzFrame className="flex flex-col bg-slate-950 text-white">
         <Header phase={phase} error={error} onBack={onBack} isContinuous={isContinuous} />
@@ -2820,6 +2828,27 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
       </CategoryBlitzFrame>
     );
   }
+
+  const finished: CompleteScreenProps | null =
+    sharing ??
+    (phase === "complete"
+      ? {
+          results,
+          userId,
+          venueId,
+          username,
+          rankGained,
+          venuePointsBefore: session?.id && venuePointsBefore?.sessionId === session.id ? venuePointsBefore.points : null,
+          venuePointsAfter: session?.id && venuePointsAfter?.sessionId === session.id ? venuePointsAfter.points : null,
+          nextWindowInfo:
+            session?.id && completeNextWindow?.sessionId === session.id
+              ? { nextWindowAtMs: completeNextWindow.nextWindowAtMs }
+              : null,
+          isContinuous,
+        }
+      : null);
+  // The phase on the stage: none while the finish screen is held.
+  const stagePhase = sharing ? null : phase;
 
   return (
     <CategoryBlitzFrame
@@ -2877,17 +2906,17 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
             "idle" phase (no session at all) keeps LobbyScreen: scheduled venues
             genuinely idle there, and for continuous venues it's a sub-second
             transient while the first poll self-heals the session. */}
-        {(phase === "idle" || phase === "lobby") && !hasLoaded && !error && (
+        {(stagePhase === "idle" || stagePhase === "lobby") && !hasLoaded && !error && (
           <div className="flex min-h-0 flex-1 items-center justify-center">
             <HightopLoader variant="plain" size="lg" delayMs={0} label="Loading Category Blitz" showLabel />
           </div>
         )}
-        {(phase === "idle" || phase === "lobby") && (hasLoaded || error) &&
+        {(stagePhase === "idle" || stagePhase === "lobby") && (hasLoaded || error) &&
           (isContinuous ? (
             <ContinuousWaitScreen lobbyCountdown={lobbyCountdown} playerCount={session?.playerCount} />
           ) : (
             <LobbyScreen
-              phase={phase}
+              phase={stagePhase}
               venueId={venueId}
               username={username}
               lobbyCountdown={lobbyCountdown}
@@ -2895,7 +2924,7 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
               testMode={testMode}
             />
           ))}
-        {phase === "answering" && round && (
+        {stagePhase === "answering" && round && (
           dieHoldsBoard ? (
             // The letter die covers the stage; the board mounts when it flies.
             <div className="min-h-0 flex-1" aria-hidden />
@@ -2928,11 +2957,11 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
             />
           )
         )}
-        {phase === "scoring" && <ScoringScreen mode={activeMode} />}
+        {stagePhase === "scoring" && <ScoringScreen mode={activeMode} />}
         {/* Reveal phase: play the full-screen reveal journey (cascade → guided
             scroll → leaderboard), or hold a loading beat while the viewer's
             graded answers are still in flight (never skip it). */}
-        {phase === "reveal" && (
+        {stagePhase === "reveal" && (
           showCascade && results ? (
             <RevealSequence
               answers={gradingAnswers}
@@ -2946,7 +2975,7 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
             <ScoringScreen mode={activeMode} />
           )
         )}
-        {phase === "results" && results && userId && (
+        {stagePhase === "results" && results && userId && (
           <ResultsScreen
             results={results}
             userId={userId}
@@ -2955,23 +2984,8 @@ export function CategoryBlitzGame({ onBack }: { onBack?: () => void } = {}) {
             leaderboardExiting={leaderboardExiting}
           />
         )}
-        {phase === "complete" && (
-          <CompleteScreen
-            results={results}
-            userId={userId}
-            venueId={venueId}
-            username={username}
-            rankGained={rankGained}
-            venuePointsBefore={session?.id && venuePointsBefore?.sessionId === session.id ? venuePointsBefore.points : null}
-            venuePointsAfter={session?.id && venuePointsAfter?.sessionId === session.id ? venuePointsAfter.points : null}
-            nextWindowInfo={
-              session?.id && completeNextWindow?.sessionId === session.id
-                ? { nextWindowAtMs: completeNextWindow.nextWindowAtMs }
-                : null
-            }
-            isContinuous={isContinuous}
-          />
-        )}
+        {/* One slot for the live and the held finish screen, so React never rebuilds it and closes the open sheet. */}
+        {finished && <CompleteScreen {...finished} onSharing={(open) => setSharing(open ? finished : null)} />}
 
         {/* The letter die (Phase 4): renders nothing until the tumble lead and
             after its roll; a skipped roll is unmounted for the rest of its key. */}

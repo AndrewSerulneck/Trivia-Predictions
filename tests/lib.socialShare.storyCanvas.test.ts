@@ -4,6 +4,7 @@ import {
   StoryCanvasRenderError,
   calculateCoverCrop,
   renderStoryImage,
+  snapshotStorySource,
 } from "@/lib/socialShare/storyCanvas";
 
 type MockCanvasContext = CanvasRenderingContext2D & {
@@ -21,7 +22,7 @@ const renderSpec: StoryRenderSpec = {
   width: 1080,
   height: 1920,
   mirrorPreview: true,
-  frameAssetUrl: "/story-frames/live-trivia/default.png",
+  images: [{ src: "/brand/web/logo.png", x: 860, y: 60, width: 150, height: 150 }],
   textBlocks: [
     {
       text: "TRIVIA CHAMPION",
@@ -136,7 +137,7 @@ describe("story canvas renderer", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders video, frame, and text to a PNG blob at export dimensions", async () => {
+  it("renders the photo, the logo and the words to a PNG blob at export dimensions", async () => {
     installImageStub();
     const { canvas, context } = installCanvasStub();
     const blob = await renderStoryImage({
@@ -160,7 +161,7 @@ describe("story canvas renderer", () => {
       1080,
       1920
     );
-    expect(context.drawImage).toHaveBeenNthCalledWith(2, expect.anything(), 0, 0, 1080, 1920);
+    expect(context.drawImage).toHaveBeenNthCalledWith(2, expect.anything(), 860, 60, 150, 150);
     expect(context.strokeText).toHaveBeenCalledWith("TRIVIA CHAMPION", 96, 240, 888);
     expect(context.fillText).toHaveBeenCalledWith("TRIVIA CHAMPION", 96, 240, 888);
   });
@@ -207,12 +208,22 @@ describe("story canvas renderer", () => {
     });
   });
 
-  it("reports frame asset load failures clearly", async () => {
+  it("reports logo load failures clearly", async () => {
     installImageStub({ fail: true });
     installCanvasStub();
 
     await expect(renderStoryImage({ source: videoSource(1080, 1920), spec: renderSpec })).rejects.toMatchObject({
       code: "asset-load-failed",
     });
+  });
+
+  it("refuses a camera frame before the video has one, though it already knows its size", () => {
+    const { context } = installCanvasStub();
+    const video = (readyState: number) => ({ videoWidth: 1080, videoHeight: 1920, readyState }) as unknown as CanvasImageSource;
+
+    expect(() => snapshotStorySource(video(1))).toThrow(expect.objectContaining({ code: "missing-video-dimensions" }));
+    expect(context.drawImage).not.toHaveBeenCalled();
+    snapshotStorySource(video(2));
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
   });
 });
