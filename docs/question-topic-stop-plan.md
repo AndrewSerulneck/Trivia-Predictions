@@ -2,7 +2,8 @@
 
 Created 2026-12-26. Owner: Andrew Serulneck.
 
-**Status: planned, nothing built. Next: Phase 1. Nothing waits on Andrew.**
+**Status: Phase 1 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: Phase 2.
+Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_1_HANDOFF.md`.**
 
 ## 1. Summary for Andrew
 
@@ -39,8 +40,8 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 
 | # | Phase | Model | Effort | Why | Status |
 |---|---|---|---|---|---|
-| 1 | Storage and matching: the stopped-topics table, the writer's memory read, the matching rule | **Opus 5.6** | high | Migration that also rejects and restores questions; every later phase depends on it | next |
-| 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | |
+| 1 | Storage and matching: the stopped-topics table, the writer's memory read, the matching rule | **Opus 5.6** | high | Migration that also rejects and restores questions; every later phase depends on it | done 2026-12-26 |
+| 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | next |
 | 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | |
 | CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
@@ -60,7 +61,7 @@ Baseline for Phase 5. Live figures leave out Speed → Live conversions where th
 | Live rejected `repeat`, last 7 nights | 561; for 422 an earlier night had already rejected the subject |
 | Speed rejected `repeat` / `uncertain`, last 14 nights | 63 (51 written before) / 46 (24 written before) |
 | Subjects Andrew rejected that were written again | 89 of 132; 72 reached review again |
-| Waiting now | Live 599, Speed 598 |
+| Waiting now | Live 599, Speed 99 undecided (another 499 are ones Andrew kept that the overnight check marked "Needs a look"; corrected in Phase 1) |
 | Paid checks per night | `live_question_checks` ~14–15¢, `speed_question_checks` ~2–3¢ (`llm_usage_logs.cost_cents`) |
 
 **Why it repeats:**
@@ -89,6 +90,7 @@ Baseline for Phase 5. Live figures leave out Speed → Live conversions where th
 | D6 | A nightly `repeat` / `uncertain` / `star-cap` reject goes on the avoid list for 30 days, but is **never enforced by the gate**: another fact about that subject may be fine. | Default |
 | D7 | Speed → Live conversions ("Make Live") are hand-picked, so a stop or a rest never rejects one, as with the star cap (D37 of the backlog plan). | Existing rule |
 | D8 | No new admin page. The Stopped list lives on Question Review, because D2 needs a way to remove a stop (admin plan D1: no extras). | Follows from D2 |
+| D10 | A Speed question he kept that is still queued or in "Needs a look" counts as **kept** (D3): a stop leaves it alone. The one question he pressed the button on is the exception: it is rejected even from Needs a look, or when it is a conversion (D7). | Phase 1 default, from D3 and D7 |
 | D9 | Existing nightly limits stay: ask from `liveAskPlan`, 150 waiting a night, 50¢ a night per game. | Admin plan D17 |
 
 ## 5. Phase details
@@ -112,7 +114,7 @@ Baseline for Phase 5. Live figures leave out Speed → Live conversions where th
   characters after cleaning, and a non-empty key.
 - `matchesTopic(topic, { subject, answer, question })`, where `answer` is the correct option only for Speed:
   - subject key equals the topic key, or contains it as whole words; or
-  - answer key equals the topic key; or
+  - answer key equals the topic key (skipped when the topic is only a number: "1984"); or
   - **topic of two or more words**: the question or answer contains it as whole words; or
   - **one-word topic**: the question has it capitalised, not as the first word, and not next to another capitalised word
     (the sentence's first word doesn't count as one). "The Beatles" matches; "Queen" must not match "Queen Elizabeth"
@@ -122,36 +124,19 @@ Baseline for Phase 5. Live figures leave out Speed → Live conversions where th
   Prince, Red, South Korea, The Beatles, Dune and Titanic. Read every match. Record counts and false matches in the
   handoff, never question text with production ids.
 
-**2. Migration** `question_topic_stops` (`supabase migration new`):
+**2. Migration** `supabase/migrations/20261226151622_question_topic_stops.sql` (as built; its header is the reference):
 
-- Table `public.question_topic_stops`: `id uuid pk`, `term text`, `term_key text`, `source_game text null`,
-  `source_ref text null`, `rejected jsonb not null default '{"live":[],"speed":[]}'` (ids this stop rejected, for Undo),
-  `created_by text`, `created_at`, `removed_at timestamptz null`. Length checks; unique `term_key` where `removed_at is
-  null`. RLS enabled and forced, browser roles revoked, `service_role` granted.
-- `question_topic_stop(p_term, p_term_key, p_live_ids uuid[], p_speed_ids uuid[], p_source_game, p_source_ref, p_actor)`:
-  in **one transaction**, insert the stop (return the existing one if already active), set the Live candidates that are
-  still `pending_review` to `reject` with `reason = 'topic:<stop id>'` and `decided_at`, and reject the Speed ones through
-  `speed_trivia_quick_reject(…, 'quality')` in chunks of ≤ 200. Store only the ids really rejected. If the stop
-  already existed, append the ids. Return the stop and both counts.
-- `question_topic_stop_undo(p_id, p_live_ids, p_speed_ids)`: remove the stop and restore those ids. Live: only rows still
-  `reject` with this stop's reason. Speed: `speed_trivia_quick_undo` per id, each in its own exception block, so one
-  changed row doesn't stop the rest. Return counts. If the stop existed before this click, restore the ids and leave
-  the stop active.
-- `question_topic_stop_remove(p_id)`: sets `removed_at`; restores nothing.
-- `question_writer_memory(p_game text)`: read-only, one call per brief and one per nightly run. Returns:
-  - `stops`: active terms;
-  - `waiting` (Live only; Speed's waiting rows are already in the bank): subject, category, areaId, era and date for
-    `pending_review`, `keep`, `publishing` and `pr_open`;
-  - `rejected`: subject, category, latest date for Andrew's rejects in 30 days. Live: `status = 'reject'`, leaving out
-    `reason like 'publish:%'` (a technical refusal of a question he kept) and `'topic:%'` (the stop covers it, and
-    removing the stop must free the subject). Speed: `speed_trivia_review_marks` with `decision = 'reject'`
-    joined to `question_tags` (all 36 are tagged today), leaving out ids listed in any stop's `rejected`;
-  - `tried`: distinct subject, category, latest date for nightly rejects in 30 days with reason `repeat`, `uncertain` or
-    `star-cap` (rejected rows have no `tag`; use `payload->>'subject'`).
-
-  Keep `question_variety_stats` unchanged; other code and tests use it.
-- All four functions: SECURITY DEFINER, fixed `search_path`, `revoke all … from public, anon, authenticated`,
-  `grant execute … to service_role`.
+- Table `question_topic_stops`: `id, term, term_key, source_game, source_ref, created_by, created_at, removed_at`; one active
+  row per `term_key`. `service_role` may only select. There is **no `rejected` column** (the first draft had one): each
+  rejected row carries `topic:<stop id>` itself (Live `reason`, Speed mark `note`), and a later plain Reject clears it, so
+  Undo and the memory read can't act on a row that was decided again since.
+- `question_topic_stop(p_term, p_term_key, p_live_ids, p_speed_ids, p_source_game, p_source_ref, p_actor)` returns
+  `{stop: {id, term, createdAt}, existed, live: [ids], speed: [ids]}`: the ids really rejected. At most 1,000 ids a game.
+- `question_topic_stop_undo(p_id, p_live_ids, p_speed_ids, p_existed)` returns `{live, speed, removed}`. Pass back the ids and
+  `existed` from the stop; `existed = true` leaves the stop active.
+- `question_topic_stop_remove(p_id)` returns true, or false if it was already removed.
+- `question_writer_memory(p_game)` returns `{stops: [term], waiting, rejected, tried}`; entries are
+  `{subject, category, date}`, and `waiting` also has `areaId` and `era`.
 
 **3. Tests:** matching (every example above, accents, "the", numbers); a PGlite SQL test like
 `tests/question-writer-sql.test.ts`: stop, undo, remove, stopping twice, a kept row is never touched, a rest ends when the
@@ -193,11 +178,11 @@ reject is undone, `publish:` rows are left out; the grants and definer contract 
    `lib/questionTopicStops.ts` (`server-only`):
    - `GET` → active stops, newest first.
    - `POST preview { term }` → `{ count, questions }`: the waiting questions in both games that match (question text and
-     game only).
+     game only), and only those a stop would reject: Speed rows he hasn't decided, no conversions, plus the clicked one (D10).
    - `POST stop { term, game, id }` → matches again on the server, always adds the clicked question, calls
      `question_topic_stop`, returns the stop, the ids rejected and whether it already existed. Never trust ids from
      the browser.
-   - `POST undo { id, live, speed }`, `POST remove { id }`.
+   - `POST undo { id, live, speed, existed }`, `POST remove { id }`.
    - Waiting rows: read only the needed columns, paged with `.order()` (PostgREST returns at most 1,000 rows, and unordered
      pages repeat rows). About 1,200 rows per preview, only when Andrew uses the box; type-ahead waits 400 ms.
 2. **Items carry the subject:** add `subject: string | null` to `LiveReviewItem` (`payload.subject`) and

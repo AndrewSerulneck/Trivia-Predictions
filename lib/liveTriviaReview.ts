@@ -146,9 +146,14 @@ const transition = async (id: string, from: string[], fields: Record<string, unk
   return (data ?? []).length === 1;
 };
 
+/**
+ * Andrew's own decision has no reason. Clearing it matters: a question once rejected by a topic stop or refused by
+ * Publish keeps that reason through Undo, and question_writer_memory leaves those out of "subjects Andrew rejected".
+ */
+const decided = (decision: "keep" | "reject") => ({ status: decision, reason: null, decided_at: new Date().toISOString() });
+
 /** Keep or reject one waiting candidate. False = it was no longer waiting. */
-export const liveDecide = (id: string, decision: "keep" | "reject") =>
-  transition(id, ["pending_review"], { status: decision, decided_at: new Date().toISOString() });
+export const liveDecide = (id: string, decision: "keep" | "reject") => transition(id, ["pending_review"], decided(decision));
 
 /** Question Review list (admin-simplification Phase 8): at most this many ids per Keep / Reject selected. */
 export const LIVE_DECIDE_MANY_LIMIT = LIVE_REVIEW_LIMIT;
@@ -157,7 +162,7 @@ export const LIVE_DECIDE_MANY_LIMIT = LIVE_REVIEW_LIMIT;
 export const liveDecideMany = async (ids: string[], decision: "keep" | "reject"): Promise<string[]> => {
   if (ids.length < 1 || ids.length > LIVE_DECIDE_MANY_LIMIT) throw new LiveReviewError("invalid", "Invalid request.");
   const { data, error } = await admin().from("question_candidates")
-    .update({ status: decision, decided_at: new Date().toISOString() })
+    .update(decided(decision))
     .in("id", ids).eq("game", "live").in("status", ["pending_review"]).select("id");
   if (error) throw new LiveReviewError("unavailable", "Couldn't save. Try again.", 503);
   return ((data ?? []) as { id: string }[]).map((row) => row.id);
