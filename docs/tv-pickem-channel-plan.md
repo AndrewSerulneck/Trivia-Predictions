@@ -1,6 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Plan written; Andrew's four questions answered. Nothing built. **Next: Phase 1** (mockups).
+**Status (2026-12-26):** Phase 1 (mockups) done. No app code yet. **Next: Phase 2**, Andrew's review; Phases 3, 4 and 7 can
+start without it. Latest note: `docs/tv-pickem-channel-plan_PHASE_1_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -32,7 +33,7 @@ half were made 40 hours or more before kickoff. On a Wednesday the TV should be 
 **Needs you:** pick a mockup (Phase 2), and try it on a real TV (Phase 10).
 
 **Timing: NFL Pick 'Em stops after Week 18 (Jan 7–11, 2027).** The app has no playoff weeks today. Shipping before Jan 7 gets
-one big NFL week out of this. See "Questions for Andrew".
+one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 
 ## What we know today (production, read 2026-12-26)
 
@@ -62,13 +63,15 @@ one big NFL week out of this. See "Questions for Andrew".
 | P12 | **Show the spread where the bar plays with spreads** ("KC −3.5"). One of the two bars with saved settings does for NFL, and college football is spread by default. | Planner. Reason: "2 picked KC" means something different with a spread. |
 | P13 | **"Top 5 here" stays, smaller, and only once someone has a result today.** Before that its space goes to the prize and QR. Label it "Today", because the NFL prize counts the whole week. | Planner; Phase 1 draws it |
 | P14 | **Auto and the channel show the same screen.** Auto's order and 15 s timing don't change. | Planner |
+| P15 | **NFL playoff Pick 'Em is wanted, soon, as its own plan.** Not part of this plan. It has to be live before the first playoff games (the weekend after Week 18). | Andrew, 2026-12-26 |
+| P16 | **The Partner Dashboard should suggest adding a Pick 'Em prize.** Separate work, not part of this plan. | Andrew, 2026-12-26 |
 
 ## Phases, model and effort
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
-| 1 | Mockups of every state | Agent | Sonnet 5.6 / high | Design judged from across a room, but on an existing look | Next |
-| 2 | Mockup review | Andrew | none | His call | Waits on 1 |
+| 1 | Mockups of every state | Agent | Sonnet 5.6 / high | Design judged from across a room, but on an existing look | Done 2026-12-26 |
+| 2 | Mockup review | Andrew | none | His call | Next |
 | 3 | Data: counts, names after kickoff, prize, spreads, coming NFL games, what can be picked | Agent | Opus 5.6 / high | Shared display engine, a public endpoint, and a privacy rule | Can start now |
 | 4 | Scan: QR link, "Get the app / Play now" page, carried through sign-in, scan counts (migration) | Agent | Opus 5.6 / high | Touches the sign-in gate and a migration | Can start now |
 | 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | Waits on 2, 3, 4 |
@@ -137,7 +140,7 @@ possible: title "NFL Pick 'Em · Week 17"; "Win a Free Pizza" / "Most picks righ
 
 ### Phase 2 — Review (Andrew)
 
-Record the choices as P15 onward.
+Mockups: https://claude.ai/artifact/FNNLfwxUs7Eyzz9bhkWehh (private). Record the choices as P17 onward.
 
 ### Phase 3 — Data (Opus 5.6 / high)
 
@@ -257,12 +260,12 @@ value in `/go`; a prize that can't be won; an invitation to a pick the app refus
 Two weeks after the merge, compare with the baseline: scans, "Get the app" and "Play now" taps, picks and players per bar, and
 cost. NFL Pick 'Em ends in between, so compare per available game too. Report what worked in plain words.
 
-## Questions for Andrew (none block the build)
+## Follow-ups outside this plan
 
-1. **NFL playoffs.** NFL Pick 'Em has no playoff weeks, so it ends on Jan 11, before the most-watched games of the year. Adding
-   them is a separate plan (weeks, prizes, tiebreakers). Want one? Recommended, and soon.
-2. **Prizes.** Only one bar has a Pick 'Em prize. The screen is far stronger with one. Should the Partner Dashboard suggest it?
-   Also separate work.
+Both approved by Andrew 2026-12-26; neither is planned yet.
+
+1. **NFL playoff Pick 'Em** (P15): weeks, prizes, tiebreakers, and the TV's playoff games becoming pickable (P11).
+2. **Prize suggestion on the Partner Dashboard** (P16).
 
 ## Standing rules (from Phase 3 on)
 
