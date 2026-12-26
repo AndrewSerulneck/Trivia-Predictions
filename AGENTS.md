@@ -265,7 +265,7 @@ are in `docs/rewards-system-plan.md` (§3–§4).
 
 ## Add a competition to Results
 
-The Partner Dashboard's Results page (`docs/partner-results-page-plan.md`) is competition-agnostic: the timeline,
+The Partner Dashboard's Game Results (`docs/partner-results-page-plan.md`) is competition-agnostic: the timeline,
 standings, search, player breakdown and reward matching are shared. Registered today: Live Trivia and Super Bowl
 Squares (`lib/results/adapters/squares.ts`, no breakdown — the model for a competition without one). To add
 another (NFL Pick 'Em, Category Blitz, Bingo…) — only when Andrew asks:

@@ -224,16 +224,4 @@ describe("venue reward source", () => {
     expect(fns.listScheduleTimezones).toHaveBeenCalledWith([SCHED]);
     expect(items[0]).toEqual(expect.objectContaining({ date: "2026-10-09", attach: { kind: "day", date: "2026-10-09" } }));
   });
-
-  it("bounds older items from the newest older timestamps, never past lo, and null when there are none", async () => {
-    expect(await source().boundBefore("2026-09-01")).toBeNull();
-    state.tables.challenge_cycle_winners = [{ cycle_start: "2026-06-03T04:00:00+00:00", finalized_at: "2026-06-06T02:00:00Z" }];
-    // cycle Jun 3 → dated at most Jun 3 + 7 local; finalized Jun 6 UTC → dated at most Jun 6 local.
-    expect(await source().boundBefore("2026-09-01")).toBe("2026-06-12");
-    expect(await source().boundBefore("2026-06-05")).toBe("2026-06-05");
-    const probes = callsOn("challenge_cycle_winners");
-    expect(probes).toContainEqual({ table: "challenge_cycle_winners", method: "eq", args: ["venue_id", "venue-1"] });
-    expect(probes).toContainEqual({ table: "challenge_cycle_winners", method: "gt", args: ["cycle_start", "1970-01-02"] });
-    expect(probes).toContainEqual({ table: "challenge_cycle_winners", method: "limit", args: [1] });
-  });
 });

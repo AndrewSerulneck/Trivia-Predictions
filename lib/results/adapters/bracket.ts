@@ -121,7 +121,10 @@ const realLockMs = (tournament: TournamentRow, kind: BracketKind): number | null
   );
 
 /** "Men's bracket 2027" (a rehearsal says so). */
-const gameTitle = (tournament: TournamentRow, kind: BracketKind): string =>
+export const bracketGameTitle = (
+  tournament: Pick<TournamentRow, "gender" | "season" | "purpose">,
+  kind: BracketKind,
+): string =>
   `${bracketOptionLabel(tournament.gender, kind)} ${bracketDisplayYear(Number(tournament.season))}${
     tournament.purpose === "rehearsal" ? " · Rehearsal" : ""
   }`;
@@ -167,7 +170,7 @@ const gameRow = (
     gameKey: game.gameKey,
     date: localDateOf(startsAt, timeZone) ?? startsAt.slice(0, 10),
     startsAt,
-    title: gameTitle(game.tournament, game.kind),
+    title: bracketGameTitle(game.tournament, game.kind),
     playerCount: game.players,
     inProgress: !game.completed,
     winners: game.completed && leader ? [names.get(leader.userId) ?? null] : [],

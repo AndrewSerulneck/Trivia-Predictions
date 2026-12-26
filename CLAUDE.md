@@ -200,7 +200,8 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 | Feature | Doc | The rule most often broken |
 |---|---|---|
 | Native app (Capacitor, players only) | `docs/native-app-store-plan.md` | `/owner`, `/tv`, `/admin` never open in the app; `lib/nativeApp.ts` is the only reader of the app UA/bridge; push, passkeys, share, haptics, QR, account deletion rules live here. |
-| Partner Results page | `docs/partner-results-page-plan.md` | A competition is a registry entry; no player id ever leaves the server. |
+| Partner Game Results | `docs/partner-results-page-plan.md` | A competition is a registry entry; the list is games only; no player id ever leaves the server. |
+| Partner Dashboard Alerts (bell, emails) | `docs/partner-dashboard-cleanup-plan.md` | An alert never blocks a prize, redemption or billing event; an email is claimed before it is sent; usernames only. |
 | Bingo / Pick 'Em reliability | `docs/bingo-pickem-reliability-plan.md` | Missing data is unknown, never zero; never re-grade won/lost cards. |
 | Pick 'Em scoring, College Football, Pick 'Em Prizes | `docs/pickem-college-football-and-prize-plan.md` | Points move only via `pay_pickem_points` (`lib/pickemPoints.ts`); never a plain update. |
 | Light theme | `docs/light-theme-plan.md` | Colours are tokens with dark AND light values; the root layout never reads `cookies()`. |

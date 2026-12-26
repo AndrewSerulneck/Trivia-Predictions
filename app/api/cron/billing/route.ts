@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { reconcileStaleBillPriceChanges, type BillPriceChangeReconcileResult } from "@/lib/billingCustomPrice";
 import { checkBillingQuantityDrift, type QuantityDriftResult } from "@/lib/billingQuantityDrift";
 import { isCronAuthorized } from "@/lib/cronAuth";
+import { deleteOldPartnerAlerts } from "@/lib/partnerAlerts/cleanup";
+import { recordEndingAccess, type AccessEndingReport } from "@/lib/partnerAlerts/paymentAlerts";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { reconcileStaleVenueAdditions, type VenueAdditionReconcileResult } from "@/lib/venueAddition";
 import {
@@ -190,6 +192,28 @@ export async function POST(request: Request) {
     quantityDrift = { threw: message };
   }
 
+  // Partner Dashboard Alerts: "Your access ends Jan 25." / "Payment due Jan 25.", a week ahead
+  // (lib/partnerAlerts/paymentAlerts.ts). It only tells: nothing here expires a bill. After the jobs above, so it reads
+  // the bills as they left them. Never fails the cron.
+  let accessEnding: AccessEndingReport | { threw: string };
+  try {
+    accessEnding = await recordEndingAccess({ dryRun });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[PartnerAlerts] access-ending-threw: ${message}`);
+    accessEnding = { threw: message };
+  }
+
+  // Partner Dashboard Alerts are kept for a year (lib/partnerAlerts/cleanup.ts). Never fails the cron.
+  let alertCleanup: { deleted: number } | { threw: string };
+  try {
+    alertCleanup = await deleteOldPartnerAlerts({ dryRun });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[PartnerAlerts] cleanup-threw: ${message}`);
+    alertCleanup = { threw: message };
+  }
+
   return NextResponse.json({
     ok: true,
     venueReveal,
@@ -200,6 +224,8 @@ export async function POST(request: Request) {
     venueRemovals,
     anchorRepair,
     quantityDrift,
+    accessEnding,
+    alertCleanup,
   });
 }
 

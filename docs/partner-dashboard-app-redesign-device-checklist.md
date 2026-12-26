@@ -16,13 +16,13 @@ game and one reward; for the "empty" checks use a venue with neither (or a fresh
 - [ ] The small logo is top-left and looks tappable (☰ badge on its corner).
 - [ ] **First visit only:** the badge pulses about three times. Open the page again: no pulse.
   (To re-test, clear this site's data, or open a private tab.)
-- [ ] Tap the logo: the menu slides in from the left. Rows in order: Venue Display, Billing,
-  Partner Manual, Game Settings, Account Settings, then **Sign Out last**, below a line.
+- [ ] Tap the logo: the menu slides in from the left. Rows in order: Game Results, Order Join
+  Merch, Message Your Players, Billing, Point of Sale, Game Settings, Account Settings, a small Partner
+  Manual link, then **Sign Out last**, below a line.
 - [ ] Tap outside the menu, and the Back gesture: menu closes. The page behind doesn't scroll
   while the menu is open.
-- [ ] Partner Manual row: menu closes, the manual slides up. Its text says "tap the logo in the
-  top-left… then Venue Display" and "Tap Active Prizes on your dashboard".
-- [ ] Billing, Display, Game Settings, Account Settings each open a page with **Back** top-left
+- [ ] Partner Manual link: menu closes, the manual slides up.
+- [ ] Billing, Game Settings, Account Settings each open a page with **Back** top-left
   (no logo menu, no Sign Out), and Back returns to the dashboard.
 - [ ] With 2+ venues: tapping the venue name switches venues and both lists reload.
 
@@ -69,7 +69,7 @@ game and one reward; for the "empty" checks use a venue with neither (or a fresh
   "Scheduling…" screen.
 - [ ] Menu → Billing (or any row): the menu slides away, then Billing opens **at the top of the page**.
 
-## F. Display settings
+## F. Sheets, motion and text size
 - [ ] **Landscape:** rotate the phone with a sheet open. Close, Next and the fields are all reachable.
 - [ ] **Reduced motion:** iPhone Settings → Accessibility → Motion → Reduce Motion (Android:
   Remove animations). Sheets, steps and the drawer change instantly, and the ☰ pulse does not show.
@@ -117,14 +117,8 @@ Both are narrow, and both only matter on a real phone.
   give you the form back with "You're signed in, but the dashboard didn't open. Please try again."
   It must not leave you stuck on a hopping logo with a dead button.
 
-## J. Results page (new, 2026-10-16 — one timeline, replaces "Game Results")
-Open the menu → **Results**. Use a venue that has run Live Trivia (Garden State Bar).
-- [ ] **One title.** The sheet says "Results" once, with the venue name as a quiet line under it. No tabs.
-- [ ] **The timeline.** Newest game first, grouped Month → Week → Day. Each game shows "Live Trivia · <game name>",
-  the player count, and the winner with points. Only the newest month and week start open.
-- [ ] **Rewards.** A reward won at a game shows as a 🎁 line on that game's card. A weekly reward ("Top players this
-  week") is a row at the bottom of its week. A reward with no game that day is its own row, never missing.
-- [ ] **Show more** adds older results under the ones you already have.
+## J. Game Results (list simplified 2026-12-25; the list items below are replaced by section O)
+Open the menu → **Game Results**. Use a venue that has run Live Trivia (Garden State Bar).
 - [ ] **Tap a game.** Full standings, everyone who scored (not just 10). "Find a player" filters as you type,
   upper or lower case. The search box is easy to tap and the keyboard doesn't hide the list.
 - [ ] **Tap a player.** One row per question they answered: ✓ or ✗, the points, the question on one line. The
@@ -183,7 +177,7 @@ remain **unperformed physical-device/real-Google observations** for a later auth
 Chromium/WebKit evidence uses fake Maps/API responses; no live venue was saved during this plan.
 Use a designated test venue for save/relocation checks. Record device, browser, date and outcome.
 
-- [ ] Menu → **Venue Location** opens the page; Back returns to the dashboard.
+- [ ] Menu → **Account Settings** → **Venue Location** opens the page; Back returns.
 - [ ] Before Edit, the saved pin and full configured circle are visible. Inspect/pan/zoom without moving
   the pin. Save is disabled and no GPS permission is requested.
 - [ ] The venue name appears once; for multi-venue accounts it is the selector. The containing card
@@ -216,5 +210,21 @@ Use a designated test venue for save/relocation checks. Record device, browser, 
 
 Local results and release/rollback facts: `docs/venue-location-usability-plan_PHASE_3_HANDOFF.md`.
 Unchecked observations do not reopen the accepted implementation phases.
+
+## O. Partner Dashboard cleanup and Alerts (new, 2026-12-25)
+- [ ] The top right shows a bell, not Shop. Order Join Merch is still in the menu.
+- [ ] Tap the bell: the Alerts sheet slides up ("No alerts yet." until something happens). Phone Back closes it.
+- [ ] After a game with a winner (give it up to 10 minutes): the bell shows a number, the alert names the winner,
+  and the number clears once opened. A prize win also arrives by email, and its button opens Alerts.
+- [ ] Menu → **Game Results**: each row is the date, game and winner only. Tapping one still shows scores and prizes.
+- [ ] Menu → **Billing**: "Monthly Subscription", price, next payment date and status at the top.
+- [ ] Menu → **Account Settings**: every row is closed until tapped. Venue Location and TVs are here.
+- [ ] TVs shows your TV code; **Game sounds** and **Alert emails** switch and stay switched after a reload.
+- [ ] Change the password with a wrong current password: you stay signed in and see a message.
+- [ ] Smallest phone: nothing is cut off or scrolls sideways.
+
+Andrew passed this section on 2026-12-26. Added after it:
+- [ ] Account Settings: Email and Password show only a **Change** button until it is tapped. TVs has no app link.
+- [ ] Order Join Merch: **Shop on Amazon** (Fire TV Stick, below the products) opens Amazon's Fire TV page.
 
 When every box is ticked (or a problem is written next to it), send the list back.

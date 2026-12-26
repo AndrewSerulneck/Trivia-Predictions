@@ -134,7 +134,7 @@ afterEach(() => {
 
 describe("March Madness on Results", () => {
   it("is registered with a breakdown", () => {
-    expect(getResultsCompetition("bracket")).toEqual({ id: "bracket", label: BRACKET_GAME_NAME, scoreUnit: "pts", hasBreakdown: true });
+    expect(getResultsCompetition("bracket")).toEqual({ id: "bracket", label: BRACKET_GAME_NAME, scoreUnit: "pts", hasBreakdown: true, usesGameTitle: true });
     expect(RESULTS_ADAPTERS.bracket).toBe(bracketResultsAdapter);
   });
 

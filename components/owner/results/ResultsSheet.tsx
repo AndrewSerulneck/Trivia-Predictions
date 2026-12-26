@@ -5,7 +5,6 @@ import { WizardFooter } from "@/components/navigation/WizardFooter";
 import { GameStandingsScreen } from "@/components/owner/results/GameStandingsScreen";
 import { PlayerBreakdownScreen } from "@/components/owner/results/PlayerBreakdownScreen";
 import { ResultsGameCard } from "@/components/owner/results/ResultsGameCard";
-import { ResultsRewardRow } from "@/components/owner/results/ResultsRewardRow";
 import { RewardDetailScreen } from "@/components/owner/results/RewardDetailScreen";
 import {
   type Fetched,
@@ -24,26 +23,27 @@ import { EMPTY_CLASS, ListError, ShowMore } from "@/components/owner/results/res
 import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
 import { SlideSteps } from "@/components/owner/sheet/SlideSteps";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { groupResultsMonths, rewardItemKey } from "@/lib/results/resultsDisplay";
+import { groupResultsMonths } from "@/lib/results/resultsDisplay";
 import { RESULTS_THEME } from "@/lib/themeTokens";
-import type { ResultsGameRow, ResultsRewardItem, ResultsStanding, ResultsTimelinePage } from "@/lib/results/types";
+import type { ResultsGameRow, ResultsListPage, ResultsRewardItem, ResultsStanding } from "@/lib/results/types";
 import type { UseOwnerSheetResult } from "@/lib/useOwnerSheet";
 
-// The Partner Dashboard's "Results" sheet (docs/partner-results-page-plan.md Phase 4): ONE timeline of
-// the venue's games, newest first under plain month headings. Each game shows its winner and a
-// compact prize summary. Standalone prizes keep their dates and open their history. No tabs.
+// The Partner Dashboard's "Game Results" sheet (docs/partner-results-page-plan.md Phase 4): ONE list of
+// the venue's games, newest first under plain month headings. Each row is the date, the game and who
+// won; prizes show on the game's own screen. No tabs.
 //
-//   list    the timeline
-//   game    one game: "Find a player" + the FULL standings + rewards won at it
+//   list    the games
+//   game    one game: the FULL standings ("Find a player" when there are many) + prizes won at it
 //   player  one player's questions: right/wrong and points (never their typed answer)
-//   prize   one prize's history (was `reward`; an old `step=reward` link lands on the list like any unknown step)
+//   prize   one prize's history, opened from a game (was `reward`; an old `step=reward` link lands on the
+//           list like any unknown step)
 //
 // URL-MIRRORED like the other dashboard sheets: `?sheet=history` is the list and `&step=game|player|prize`
 // a screen above it, so the phone's Back steps back or closes. Which game/player/reward is open lives in
 // memory, so a reload on a detail step corrects to the list (nav.correctStep). The router is never used for a step.
 // Hosted by the dashboard page (HistorySheetHost) and keyed by venue, so a venue switch starts clean.
 //
-// READ-ONLY and ON DEMAND: one request per timeline page, one per tap; nothing while closed, no polling.
+// READ-ONLY and ON DEMAND: one request per list page, one per tap; nothing while closed, no polling.
 // Usernames and scores only — never a player id. Labels and units come from the competition registry
 // (lib/results/competitions.ts); nothing here names a competition.
 
@@ -57,9 +57,9 @@ const screenOfStep = (step: string | null): Screen =>
 type TimelineState = {
   status: "idle" | "ready" | "error";
   games: ResultsGameRow[];
-  rewards: ResultsRewardItem[];
   nextBefore: string | null;
-  firstGameDate: string | null;
+  /** The venue's zone, for a start time on a row. */
+  timeZone: string | null;
   /** A "Show more" is in flight (the rows stay on screen). */
   loadingMore: boolean;
   error: string | null;
@@ -68,16 +68,15 @@ type TimelineState = {
 const idleTimeline = (): TimelineState => ({
   status: "idle",
   games: [],
-  rewards: [],
   nextBefore: null,
-  firstGameDate: null,
+  timeZone: null,
   loadingMore: false,
   error: null,
 });
 
 type GameSelection = { game: ResultsGameRow; nonce: number };
 type PlayerSelection = { standing: ResultsStanding; nonce: number };
-type RewardSelection = { reward: ResultsRewardItem; nonce: number; from: "list" | "game" };
+type RewardSelection = { reward: ResultsRewardItem; nonce: number };
 
 export type ResultsSheetProps = {
   nav: UseOwnerSheetResult;
@@ -120,7 +119,7 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
     list: true,
     game: gameSel !== null,
     player: gameSel !== null && playerSel !== null,
-    prize: rewardSel !== null,
+    prize: gameSel !== null && rewardSel !== null,
   };
   // A detail step whose selection a reload forgot can't be shown: back to the list.
   const screen: Screen = available[wanted] ? wanted : "list";
@@ -130,16 +129,15 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
     if (open && urlStep !== null && screen === "list") correctStep(null);
   }, [open, urlStep, screen, correctStep]);
 
-  const applyPage = useCallback((before: string | null, result: Fetched<ResultsTimelinePage>) => {
+  const applyPage = useCallback((before: string | null, result: Fetched<ResultsListPage>) => {
     setTimeline((prev) => {
       if (result.ok) {
         const page = result.value;
         return {
           status: "ready",
           games: before ? [...prev.games, ...page.games] : page.games,
-          rewards: before ? [...prev.rewards, ...page.rewards] : page.rewards,
           nextBefore: page.nextBefore,
-          firstGameDate: before ? prev.firstGameDate : (page.firstGameDate ?? null),
+          timeZone: page.timeZone,
           loadingMore: false,
           error: null,
         };
@@ -196,25 +194,21 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
     setPlayerSel({ standing, nonce: taps.current });
     nav.goToStep("player");
   };
-  const openReward = (reward: ResultsRewardItem, from: "list" | "game") => {
+  const openReward = (reward: ResultsRewardItem) => {
     taps.current += 1;
-    setRewardSel({ reward, nonce: taps.current, from });
+    setRewardSel({ reward, nonce: taps.current });
     nav.goToStep("prize");
   };
 
   const renderTimeline = (): ReactNode => (
-    <div className="space-y-6">
-      {groupResultsMonths(timeline).map((month) => (
-        <section key={month.key} aria-label={month.label} className="space-y-2">
+    <div className="space-y-5">
+      {groupResultsMonths(timeline.games, new Date().getFullYear()).map((month) => (
+        <section key={month.key} aria-label={month.label} className="space-y-1">
           <h2 className={`text-base font-extrabold ${RESULTS_THEME.month}`}>{month.label}</h2>
-          <ul className="space-y-1">
-            {month.entries.map((item) => (
-              <li key={item.kind === "game" ? `${item.game.competitionId}:${item.game.gameKey}` : rewardItemKey(item.reward)}>
-                {item.kind === "game" ? (
-                  <ResultsGameCard game={item.game} rewards={item.rewards} onOpenGame={() => openGame(item.game)} />
-                ) : (
-                  <ResultsRewardRow reward={item.reward} onOpen={() => openReward(item.reward, "list")} />
-                )}
+          <ul className="divide-y divide-ht-hairline">
+            {month.rows.map(({ game, sharesDate }) => (
+              <li key={`${game.competitionId}:${game.gameKey}`}>
+                <ResultsGameCard game={game} sharesDate={sharesDate} timeZone={timeline.timeZone} onOpenGame={() => openGame(game)} />
               </li>
             ))}
           </ul>
@@ -225,7 +219,7 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
 
   const renderList = (): ReactNode => {
     if (!venue) return <p className={EMPTY_CLASS}>Choose a venue to see its results.</p>;
-    const empty = timeline.games.length === 0 && timeline.rewards.length === 0;
+    const empty = timeline.games.length === 0;
     return (
       <div className="space-y-3">
         <p data-step-heading tabIndex={-1} className="text-sm font-semibold text-ht-muted outline-none">
@@ -236,7 +230,7 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
           <ListError message={timeline.error ?? "Couldn't load results."} onRetry={() => setTimeline(idleTimeline())} />
         ) : null}
         {timeline.status === "ready" && empty && !timeline.nextBefore ? (
-          <p className={EMPTY_CLASS}>No results yet. Games you run here will show up after they&apos;re played.</p>
+          <p className={EMPTY_CLASS}>No games played yet.</p>
         ) : null}
         {timeline.status === "ready" && !empty ? renderTimeline() : null}
         {timeline.status === "ready" && timeline.error ? (
@@ -260,7 +254,7 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
           onQueryChange={setQuery}
           onRetry={retryGame}
           onOpenPlayer={openPlayer}
-          onOpenReward={(reward) => openReward(reward, "game")}
+          onOpenReward={openReward}
         />
       );
     }
@@ -271,13 +265,13 @@ export const ResultsSheet = ({ nav, venue }: ResultsSheetProps) => {
     return renderList();
   };
 
-  // Where Back goes: a player's screen is under their game; a reward opened from a game's screen is too.
-  const previous: string | null = screen === "player" || (screen === "prize" && rewardSel?.from === "game") ? "game" : null;
+  // Where Back goes: a player's and a prize's screens are under their game.
+  const previous: string | null = screen === "player" || screen === "prize" ? "game" : null;
   const footer: ReactNode =
     screen === "list" ? undefined : <WizardFooter variant="inline" tone="dark" onBack={() => nav.goBack(previous)} />;
 
   return (
-    <OwnerSheet open={open} onRequestClose={nav.closeSheet} title={<><span aria-hidden="true">🏆</span> Results</>} footer={footer} scrollKey={screen}>
+    <OwnerSheet open={open} onRequestClose={nav.closeSheet} title="Game Results" footer={footer} scrollKey={screen}>
       <SlideSteps steps={SCREENS} current={screen} renderStep={renderScreen} />
     </OwnerSheet>
   );

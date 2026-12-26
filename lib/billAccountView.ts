@@ -22,6 +22,13 @@ export const breakdownLabel = (account: Pick<BillAccount, "breakdown">): string 
     ? CUSTOM_PRICE_LABEL
     : account.breakdown.map((line) => `${line.venues} × ${formatCentsShort(line.unitAmountCents)}`).join(" · ");
 
+/**
+ * Whether "Venues on this bill" says anything the subscription card doesn't: a second venue, or a
+ * venue that is leaving or can be added back (docs/partner-dashboard-cleanup-plan.md P16).
+ */
+export const showBillVenues = (account: { venues: ReadonlyArray<Pick<BillAccountVenue, "state">> }): boolean =>
+  account.venues.length > 1 || account.venues.some((venue) => venue.state !== "billed");
+
 /** The one action a venue row offers, or null. */
 export type BillVenueAction = "remove" | "undo" | "add_back" | null;
 

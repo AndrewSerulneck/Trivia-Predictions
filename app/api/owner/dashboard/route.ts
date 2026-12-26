@@ -3,6 +3,7 @@ import { listOwnerCompetitions } from "@/lib/ownerCompetitions";
 import { venuesNeedingPosAttention } from "@/lib/pos/connections";
 import { listOwnerSchedules, ownsVenue } from "@/lib/ownerSchedule";
 import { listOwnerVenues } from "@/lib/ownerVenueList";
+import { countUnreadPartnerAlerts } from "@/lib/partnerAlerts/read";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -87,11 +88,18 @@ export async function GET(request: Request) {
   // connection that needs reconnecting, for the dashboard's one-line nudge. One indexed read for
   // every venue at once, none while NEXT_PUBLIC_POS_INTEGRATIONS_ENABLED is off; never fails
   // the dashboard (an error is just "no nudge").
-  const [schedules, competitions, posAttentionVenueIds] = await Promise.all([
+  //
+  // `unreadAlerts`: the bell's number, at every venue the owner has (one count, capped at 100). Never fails the dashboard
+  // (an error is just "none").
+  const [schedules, competitions, posAttentionVenueIds, unreadAlerts] = await Promise.all([
     settle(listOwnerSchedules(venueId), "Failed to load schedules."),
     settle(listOwnerCompetitions(auth.ownerId, venueId), "Failed to load competitions."),
     venuesNeedingPosAttention(venues.map((venue) => venue.id)).catch((): string[] => []),
+    countUnreadPartnerAlerts(auth).catch((error: unknown) => {
+      console.error("[PartnerAlerts] unread-count-failed", error instanceof Error ? error.message : error);
+      return 0;
+    }),
   ]);
 
-  return NextResponse.json({ ok: true, venues, venueId, schedules, competitions, posAttentionVenueIds });
+  return NextResponse.json({ ok: true, venues, venueId, schedules, competitions, posAttentionVenueIds, unreadAlerts });
 }

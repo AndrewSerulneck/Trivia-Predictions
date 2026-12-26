@@ -94,16 +94,6 @@ describe("wiring", () => {
     expect(client).toMatch(/liveTakeover && !introPlaying/);
   });
 
-  it("the dashboard thumbnail skips the stinger and Expand does not", () => {
-    const display = read("app/owner/display/page.tsx");
-    const preview = display.slice(display.indexOf("function ScaledPreview"));
-    const expander = display.slice(display.indexOf("function FullscreenExpander"), display.indexOf("function ScaledPreview"));
-    expect(preview).toMatch(/withIntroDisabled\(url\)/);
-    expect(preview).toMatch(/src=\{previewUrl\}/);
-    expect(expander).not.toMatch(/withIntroDisabled/);
-    expect(expander).toMatch(/src=\{url\}/);
-  });
-
   it("the stinger is a video; the canvas renderer is only used by the render script", () => {
     const stinger = read("components/venue-screen/TvIntroStinger.tsx");
     expect(stinger).toContain('STINGER_VIDEO_SRC = "/brand/web/htc-stinger-v1.mp4"');
@@ -153,10 +143,6 @@ describe("stinger sound", () => {
     expect(encoder).toContain("2.15");
   });
 
-  it("the Expand iframe delegates autoplay; the thumbnail never plays the stinger", () => {
-    const page = read("app/owner/display/page.tsx");
-    expect(page).toMatch(/title="Venue display full screen"\s+allow="autoplay; fullscreen"/);
-  });
 });
 
 describe("keep the TV awake", () => {
@@ -174,15 +160,13 @@ describe("keep the TV awake", () => {
     expect(hook).toMatch(/window\.self !== window\.top/);
   });
 
-  it("takes an enabled switch, and the owner page holds the lock only while Expand is open", () => {
+  it("takes an enabled switch", () => {
     expect(read("lib/useKeepScreenAwake.ts")).toMatch(/useKeepScreenAwake = \(enabled = true\)/);
-    expect(read("app/owner/display/page.tsx")).toMatch(/useKeepScreenAwake\(displayExpanded\)/);
   });
 
   it("the readout is gated on awake=debug, and /tv forwards only that flag", () => {
     expect(read("app/venue/[venueId]/screen/page.tsx")).toMatch(/awakeDebug=\{resolvedSearchParams\.awake === "debug"\}/);
     expect(read("components/venue-screen/VenueScreenClient.tsx")).toMatch(/awakeDebug \? <KeepAwakeReadout/);
-    expect(read("app/owner/display/page.tsx")).toMatch(/get\("awake"\) === "debug"/);
     const route = read("app/tv/[code]/route.ts");
     expect(route).toMatch(/get\("awake"\) === "debug"/);
     expect(route).not.toMatch(/\.search\b/);

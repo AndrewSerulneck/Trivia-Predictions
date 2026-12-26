@@ -8,44 +8,43 @@ import { ResultsNotFoundError, ResultsUnavailableError } from "@/lib/results/err
 import { addDays } from "@/lib/results/rewardPlacement";
 import { createVenueRewardSource } from "@/lib/results/rewardSource";
 import { buildResultsTimelinePage } from "@/lib/results/timeline";
-import type { ResultsAdapter, ResultsBreakdown, ResultsGameRow, ResultsGameScreen, ResultsTimelinePage } from "@/lib/results/types";
+import type { ResultsAdapter, ResultsBreakdown, ResultsGameRow, ResultsGameScreen, ResultsListPage } from "@/lib/results/types";
 import { getVenueTimezone } from "@/lib/timezone";
 
 // The Partner Dashboard's Results page, server side (docs/partner-results-page-plan.md §5).
 // Read-only. The route (app/api/owner/results) checks the partner controls `venueId` BEFORE calling
 // anything here, and every read below is scoped to that venue.
 //
-// COST (plan §6): only on demand. One timeline page = per competition its games page (Live Trivia:
-// schedules + summary RPC + winners' usernames), + the venue's timezone (cached 10 min), + one
-// rewards window (ledger + settlements + campaigns by id + winners' usernames), + up to four
-// `limit 1` probes when the games alone can't tell whether older results exist.
+// COST (plan §6): only on demand. One list page = per competition its games page (Live Trivia:
+// schedules + summary RPC + winners' usernames) + the venue's timezone (cached 10 min). No prize
+// reads: the list shows none.
 // A game screen = the game's full standings (adapter) + that day's games from every competition
 // (each adapter's newest page before the next day, which never splits a date) + one rewards read
-// for that one day — the same placement the timeline used, so a reward sits on the same game in
-// both places. A player's breakdown is the adapter's getBreakdown only.
+// for that one day, so placement can tell which game a day's prize was won at. A player's breakdown
+// is the adapter's getBreakdown only.
 
 const currentYearIn = (timeZone: string, nowMs: number): number =>
   Number((localDateOf(nowMs, timeZone) ?? new Date(nowMs).toISOString()).slice(0, 4));
 
-/** One page of the venue's Results timeline, newest first (`before` = the previous page's `nextBefore`). */
+/** One page of the venue's games, newest first (`before` = the previous page's `nextBefore`). */
 export const getResultsTimelinePage = async (params: {
   venueId: string;
   before?: string | null;
   nowMs?: number;
-}): Promise<ResultsTimelinePage> => {
+}): Promise<ResultsListPage> => {
   const nowMs = params.nowMs ?? Date.now();
-  const timeZone = await getVenueTimezone(params.venueId);
-  const today = localDateOf(nowMs, timeZone) ?? new Date(nowMs).toISOString().slice(0, 10);
-  return buildResultsTimelinePage({
-    sources: listResultsAdapters().map((adapter) => ({
-      id: adapter.id,
-      listGames: ({ before, limit, withFirstGameDate }) =>
-        adapter.listGames({ venueId: params.venueId, before, limit, nowMs, withFirstGameDate }),
-    })),
-    rewards: createVenueRewardSource({ venueId: params.venueId, timeZone, currentYear: currentYearIn(timeZone, nowMs) }),
-    before: params.before ?? null,
-    today,
-  });
+  const [page, timeZone] = await Promise.all([
+    buildResultsTimelinePage({
+      sources: listResultsAdapters().map((adapter) => ({
+        id: adapter.id,
+        listGames: ({ before, limit, withFirstGameDate }) =>
+          adapter.listGames({ venueId: params.venueId, before, limit, nowMs, withFirstGameDate }),
+      })),
+      before: params.before ?? null,
+    }),
+    getVenueTimezone(params.venueId),
+  ]);
+  return { ...page, timeZone };
 };
 
 const adapterFor = (competitionId: string): ResultsAdapter => {

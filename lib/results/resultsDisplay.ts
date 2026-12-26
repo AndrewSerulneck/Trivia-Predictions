@@ -1,214 +1,71 @@
-// The Results page's pure display rules (docs/partner-results-page-plan.md §4): the loaded timeline
-// grouped Year → Month → Week → Day, with each reward on the card, day or week the server placed it
-// on, plus the wording of winners and scores.
+// Game Results' pure display rules (docs/partner-results-page-plan.md §4): the games grouped under
+// month headings, plus the wording of dates, winners and scores.
 //
 // Pure and client-safe. components/owner/results/ renders what this returns and never names a
 // competition: labels and units come from lib/results/competitions.ts.
-//
-// Weeks run Monday–Sunday and are cut at month edges (as the old Games list), so a week sits inside
-// one month. A week reward row is the LAST thing in the week group it is dated in. Nothing is dropped:
-// a reward that names a game the page doesn't hold becomes a row on its own day.
-//
-// PAGING. A page covers the dates from its `nextBefore` upwards completely, so a group that starts
-// before `completeFrom` (= the last page's `nextBefore`) may still be missing older results and its
-// count is open-ended ("4+ games") until "Show more" fills it in.
 
 import { placeOrdinal } from "@/lib/rankedPlaceRewards";
-import {
-  dayMs,
-  DAY,
-  formatOccurrenceDate,
-  isoOf,
-  lastDayOfMonth,
-  mondayOf,
-  MONTH_NAMES,
-  weekRangeLabel,
-} from "@/lib/ownerHistoryDisplay";
+import { MONTH_NAMES } from "@/lib/ownerHistoryDisplay";
 import type { ResultsGameRow, ResultsRewardItem, ResultsRewardWinner } from "@/lib/results/types";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** What one day shows: a game (with the rewards won at it), or a reward of its own. */
-export type ResultsDayEntry =
-  | { kind: "game"; game: ResultsGameRow; rewards: ResultsRewardItem[] }
-  | { kind: "reward"; reward: ResultsRewardItem };
-
-const rewardEntry = (reward: ResultsRewardItem): ResultsDayEntry => ({ kind: "reward", reward });
-
-export type ResultsDayGroup = { date: string; label: string; entries: ResultsDayEntry[] };
-
-type GroupBase = { key: string; label: string; gameCount: number; rewardCount: number; complete: boolean };
-export type ResultsWeekGroup = GroupBase & {
-  days: ResultsDayGroup[];
-  /** Week-level rewards, shown after the days. */
-  weekRewards: ResultsRewardItem[];
+export type ResultsListRow = {
+  game: ResultsGameRow;
+  /** Another game shares the date, so the row also says when it started. */
+  sharesDate: boolean;
 };
-export type ResultsMonthGroup = GroupBase & { weeks: ResultsWeekGroup[] };
-export type ResultsYearGroup = GroupBase & { months: ResultsMonthGroup[] };
 
-/** Stable React key for one reward cycle. */
-export const rewardItemKey = (reward: Pick<ResultsRewardItem, "rewardId" | "cycleStart">): string =>
-  `${reward.rewardId}:${reward.cycleStart}`;
+export type ResultsMonth = { key: string; label: string; rows: ResultsListRow[] };
 
-const gameKeyOf = (competitionId: string, gameKey: string): string => `${competitionId}\u0000${gameKey}`;
-
-type DateSlot = {
-  date: string;
-  games: ResultsGameRow[];
-  cardRewards: Map<string, ResultsRewardItem[]>;
-  dayRewards: ResultsRewardItem[];
-  weekRewards: ResultsRewardItem[];
-};
+const startMs = (game: ResultsGameRow): number => Date.parse(game.startsAt ?? "") || 0;
 
 /**
- * The loaded games and rewards as Year → Month → Week → Day, newest first at every level.
- * `byYear` only changes the month labels ("October" under a year heading, else "October 2026"); the
- * year level is always built and the sheet skips it when `byYear` is off. `completeFrom` = the last
- * page's `nextBefore` (null = nothing older exists).
+ * The loaded games under month headings, newest first (by date, then start time). A month of
+ * `currentYear` is just its name; an older one says its year. A page never splits a date, so
+ * `sharesDate` is right as soon as a game is shown.
  */
-export const groupResultsTimeline = (
-  input: { games: ReadonlyArray<ResultsGameRow>; rewards: ReadonlyArray<ResultsRewardItem> },
-  options: { byYear: boolean; completeFrom: string | null },
-): ResultsYearGroup[] => {
-  const games = input.games.filter((game) => DATE_PATTERN.test(game.date));
+export const groupResultsMonths = (games: ReadonlyArray<ResultsGameRow>, currentYear: number): ResultsMonth[] => {
+  const sorted = games
+    .filter((game) => DATE_PATTERN.test(game.date))
+    .sort((a, b) => b.date.localeCompare(a.date) || startMs(b) - startMs(a));
+  const perDate = new Map<string, number>();
+  for (const game of sorted) perDate.set(game.date, (perDate.get(game.date) ?? 0) + 1);
 
-  const slots = new Map<string, DateSlot>();
-  const slotFor = (date: string): DateSlot => {
-    let slot = slots.get(date);
-    if (!slot) {
-      slot = { date, games: [], cardRewards: new Map(), dayRewards: [], weekRewards: [] };
-      slots.set(date, slot);
+  const months: ResultsMonth[] = [];
+  for (const game of sorted) {
+    const key = game.date.slice(0, 7);
+    let month = months[months.length - 1];
+    if (month?.key !== key) {
+      const [year, number] = key.split("-").map(Number);
+      const name = MONTH_NAMES[number - 1];
+      month = { key, label: year === currentYear ? name : `${name} ${year}`, rows: [] };
+      months.push(month);
     }
-    return slot;
-  };
-
-  for (const game of games) slotFor(game.date).games.push(game);
-  for (const reward of input.rewards) {
-    if (!DATE_PATTERN.test(reward.date)) continue;
-    const { attach } = reward;
-    const card =
-      attach.kind === "game"
-        ? games.find((game) => game.competitionId === attach.competitionId && game.gameKey === attach.gameKey)
-        : undefined;
-    if (attach.kind === "game" && card) {
-      // On its game's card; the card's date decides where that is.
-      const target = slotFor(card.date);
-      const key = gameKeyOf(card.competitionId, card.gameKey);
-      target.cardRewards.set(key, [...(target.cardRewards.get(key) ?? []), reward]);
-    } else if (attach.kind === "week") {
-      slotFor(reward.date).weekRewards.push(reward);
-    } else {
-      // A day row, or a game reward whose game this page doesn't hold: never dropped.
-      slotFor(reward.date).dayRewards.push(reward);
-    }
+    month.rows.push({ game, sharesDate: (perDate.get(game.date) ?? 0) > 1 });
   }
+  return months;
+};
 
-  const completeFrom = options.completeFrom;
-  const complete = (groupStart: string): boolean => completeFrom === null || groupStart >= completeFrom;
+/** "Fri 18": the row's date, under its month heading. Never shifted by a timezone. */
+export const resultsDayLabel = (date: string): string => {
+  if (!DATE_PATTERN.test(date)) return date;
+  const [year, month, day] = date.split("-").map(Number);
+  return `${WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]} ${day}`;
+};
 
-  const years: ResultsYearGroup[] = [];
-  const dates = [...slots.keys()].sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
-  for (const date of dates) {
-    const slot = slots.get(date) as DateSlot;
-    const [year, month] = date.split("-").map(Number);
-    const yearKey = `y${year}`;
-    const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
-    const monthKey = `m${monthStart.slice(0, 7)}`;
-    const weekStart = mondayOf(date) < monthStart ? monthStart : mondayOf(date);
-    const sunday = isoOf(dayMs(mondayOf(date)) + 6 * DAY);
-    const monthEnd = lastDayOfMonth(year, month);
-    const weekEnd = sunday > monthEnd ? monthEnd : sunday;
-    const weekKey = `w${weekStart}`;
-
-    let yearGroup = years[years.length - 1];
-    if (yearGroup?.key !== yearKey) {
-      yearGroup = { key: yearKey, label: String(year), gameCount: 0, rewardCount: 0, complete: complete(`${year}-01-01`), months: [] };
-      years.push(yearGroup);
-    }
-    let monthGroup = yearGroup.months[yearGroup.months.length - 1];
-    if (monthGroup?.key !== monthKey) {
-      const name = MONTH_NAMES[month - 1];
-      monthGroup = {
-        key: monthKey,
-        label: options.byYear ? name : `${name} ${year}`,
-        gameCount: 0,
-        rewardCount: 0,
-        complete: complete(monthStart),
-        weeks: [],
-      };
-      yearGroup.months.push(monthGroup);
-    }
-    let weekGroup = monthGroup.weeks[monthGroup.weeks.length - 1];
-    if (weekGroup?.key !== weekKey) {
-      weekGroup = {
-        key: weekKey,
-        label: weekRangeLabel(weekStart, weekEnd),
-        gameCount: 0,
-        rewardCount: 0,
-        complete: complete(weekStart),
-        days: [],
-        weekRewards: [],
-      };
-      monthGroup.weeks.push(weekGroup);
-    }
-
-    const entries: ResultsDayEntry[] = [
-      ...slot.games.map((game): ResultsDayEntry => ({
-        kind: "game",
-        game,
-        rewards: slot.cardRewards.get(gameKeyOf(game.competitionId, game.gameKey)) ?? [],
-      })),
-      ...slot.dayRewards.map(rewardEntry),
-    ];
-    if (entries.length > 0) weekGroup.days.push({ date, label: formatOccurrenceDate(date, year), entries });
-    weekGroup.weekRewards.push(...slot.weekRewards);
-
-    const cardRewardCount = [...slot.cardRewards.values()].reduce((sum, list) => sum + list.length, 0);
-    const rewardCount = cardRewardCount + slot.dayRewards.length + slot.weekRewards.length;
-    for (const group of [yearGroup, monthGroup, weekGroup]) {
-      group.gameCount += slot.games.length;
-      group.rewardCount += rewardCount;
-    }
+/** "7:00 PM" in the venue's zone; null when the start or the zone is unknown. */
+export const resultsTimeLabel = (startsAt: string | null, timeZone: string | null): string | null => {
+  const ms = Date.parse(startsAt ?? "");
+  if (!Number.isFinite(ms) || !timeZone) return null;
+  try {
+    return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone }).format(new Date(ms));
+  } catch {
+    return null;
   }
-  return years;
 };
 
-/** A flat, newest-first list under each month. Reuse attachment/fallback rules so no prize is lost. */
-export const groupResultsMonths = (input: {
-  games: ReadonlyArray<ResultsGameRow>;
-  rewards: ReadonlyArray<ResultsRewardItem>;
-}): Array<{ key: string; label: string; entries: ResultsDayEntry[] }> =>
-  groupResultsTimeline(input, { byYear: false, completeFrom: null }).flatMap((year) =>
-    year.months.map((month) => ({
-      key: month.key,
-      label: month.label,
-      entries: month.weeks.flatMap((week) => [
-        ...week.days.flatMap((day) => day.entries),
-        ...week.weekRewards.map(rewardEntry),
-      ]).sort((a, b) => {
-        const dateA = a.kind === "game" ? a.game.date : a.reward.date;
-        const dateB = b.kind === "game" ? b.game.date : b.reward.date;
-        return dateB.localeCompare(dateA);
-      }),
-    })),
-  );
-
-/** The groups open when the list first shows: the newest year, its newest month and that month's newest week. */
-export const defaultOpenResultsKeys = (years: ReadonlyArray<ResultsYearGroup>): Set<string> => {
-  const year = years[0];
-  const month = year?.months[0];
-  const week = month?.weeks[0];
-  return new Set([year?.key, month?.key, week?.key].filter((key): key is string => Boolean(key)));
-};
-
-/** "3 games", "13+ games" while older ones aren't loaded; a group with only rewards says "1 reward". */
-export const groupCountLabel = (group: Pick<GroupBase, "gameCount" | "rewardCount" | "complete">): string => {
-  const plus = group.complete ? "" : "+";
-  if (group.gameCount > 0) return `${group.gameCount}${plus} game${group.gameCount === 1 && group.complete ? "" : "s"}`;
-  return `${group.rewardCount}${plus} reward${group.rewardCount === 1 && group.complete ? "" : "s"}`;
-};
-
-/** "1,240 pts": a score with the competition's unit. */
 /**
  * A prize's title on a game: its name — or, when the same prize appears more than once among `items`
  * (a prize paid at several moments of one game), its cycle label first so it stays visible on a phone:
@@ -225,6 +82,7 @@ export const rewardTitleAt = (
   return options.compact ? reward.cycleLabel : `${reward.cycleLabel} · ${reward.name}`;
 };
 
+/** "1,240 pts": a score with the competition's unit. */
 export const scoreLabel = (score: number, unit: string): string => `${score.toLocaleString("en-US")} ${unit}`.trim();
 
 /** "bobby_t", "Deleted player"; a place first for a places reward: "1st bobby_t". */

@@ -69,7 +69,6 @@ describe("partner route transitions (Phase 4a)", () => {
   it("every signed-in /owner page shows the loader instead of a bare 'Loading…' line", () => {
     const pages = [
       "app/owner/dashboard/page.tsx",
-      "app/owner/display/page.tsx",
       "app/owner/billing/page.tsx",
       "app/owner/billing/setup/page.tsx",
       "app/owner/account/page.tsx",

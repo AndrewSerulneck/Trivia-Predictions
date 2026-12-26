@@ -554,6 +554,8 @@ step opens at the top — don't hand-roll a scroll reset.
   `public/store/web/` (`npm run store:images`); the source PNGs live in `assets/store-src/` (not served).
 - `OwnerSheet` gets a `tone="light"` variant for this. The dark tone (Partner Manual, Schedule,
   Rewards) must stay unchanged.
+- **Amazon Fire TV Stick card** (`FireTvStickLink`, Andrew, 2026-12-26), after the products: a link out to
+  `FIRE_TV_STICK_SHOP_URL` (`lib/tvApp.ts`). Amazon sells it, so it is never a catalog product, price or cart line.
 - **No per-item price calculation** (Andrew, 2026-10-01): no per-coaster price in the UI, and the
   order draft carries no derived per-piece price. Don't reintroduce one.
 - **The join QR points to `https://play.hightopchallenge.com` — PERMANENT.** It is printed on merch

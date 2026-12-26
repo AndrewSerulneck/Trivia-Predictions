@@ -7,10 +7,13 @@ import { getResultsCompetition } from "@/lib/results/competitions";
 import { matchesPlayerSearch, rewardTitleAt, rewardWinnersLine, scoreLabel } from "@/lib/results/resultsDisplay";
 import type { ResultsGameRow, ResultsGameScreen, ResultsRewardItem, ResultsStanding } from "@/lib/results/types";
 
-// One game's screen: its date and name, a "Find a player" box, the FULL standings (everyone who
-// scored), and the rewards won at it. A player with a breakdown token is a tap target; a deleted
+// One game's screen: its date and name, the FULL standings (everyone who scored, with a "Find a
+// player" box when there are many) and the prizes won at it. A player with a breakdown token is a tap target; a deleted
 // player, a 0-point player or a competition with no breakdown is a plain row. Usernames and scores
 // only: the standings carry no player id (lib/results/types.ts).
+
+/** "Find a player" shows only above this many scorers. */
+const SEARCH_ABOVE_SCORERS = 10;
 
 const SEARCH_CLASS =
   "min-h-11 w-full rounded-xl border border-ht-elevated-2 bg-ht-elevated px-3 py-2.5 text-base font-bold text-ht-primary outline-none placeholder:text-ht-muted focus:border-ht-cyan-400";
@@ -53,10 +56,14 @@ export const GameStandingsScreen = ({
   const canOpen = competition?.hasBreakdown === true;
   const standings = screen?.standings ?? [];
   const matches = standings.filter((standing) => matchesPlayerSearch(standing.username, query));
+  // The game, then the schedule's own title when it says something more.
+  const hint = [competition?.label, shown.title === competition?.label ? null : shown.title, playerCountLabel(shown.playerCount)]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="space-y-3">
-      <StepHeading hint={`${competition ? `${competition.label} · ` : ""}${shown.title} · ${playerCountLabel(shown.playerCount)}`}>
+      <StepHeading hint={hint}>
         {formatOccurrenceDate(shown.date, currentYear)}
       </StepHeading>
       {loaded.status === "loading" ? <HightopLoader size="md" className="py-8" /> : null}
@@ -67,22 +74,24 @@ export const GameStandingsScreen = ({
       {screen && !screen.game.inProgress && standings.length === 0 ? <p className={EMPTY_CLASS}>Nobody scored in this game.</p> : null}
       {screen && standings.length > 0 ? (
         <>
-          <div>
-            <label htmlFor="results-find-player" className="mb-1.5 block text-footnote font-bold text-ht-muted">
-              Find a player
-            </label>
-            <input
-              id="results-find-player"
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Username"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              className={SEARCH_CLASS}
-            />
-          </div>
+          {standings.length > SEARCH_ABOVE_SCORERS ? (
+            <div>
+              <label htmlFor="results-find-player" className="mb-1.5 block text-footnote font-bold text-ht-muted">
+                Find a player
+              </label>
+              <input
+                id="results-find-player"
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                placeholder="Username"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className={SEARCH_CLASS}
+              />
+            </div>
+          ) : null}
           {matches.length === 0 ? (
             <p className={EMPTY_CLASS}>No player matches “{query.trim()}”.</p>
           ) : (

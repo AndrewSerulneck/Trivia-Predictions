@@ -71,6 +71,17 @@ export const ownerLoginWithReturn = (returnPath: string): string => {
   return safe ? `${OWNER_LOGIN_PATH}?next=${encodeURIComponent(safe)}` : OWNER_LOGIN_PATH;
 };
 
+/**
+ * `ownerAuthRecoveryPath` for a page that an email links to: signing in comes back to `returnPath`. Only for `no_session`;
+ * every other code goes where it always did.
+ */
+export const ownerSignInPath = (code: unknown, returnPath: string): string =>
+  code === OWNER_AUTH_NO_SESSION ? ownerLoginWithReturn(returnPath) : ownerAuthRecoveryPath(code);
+
+/** `ownerSignInPath` back to the page the browser is on, with its query. Client only. */
+export const ownerSignInPathFromHere = (code: unknown): string =>
+  ownerSignInPath(code, `${window.location.pathname}${window.location.search}`);
+
 export const OWNER_FORGOT_PASSWORD_PATH = "/owner/forgot-password";
 
 /** "Forgot your password?", keeping the sign-in page's return path so "Back to sign in" can carry it on. */

@@ -1,0 +1,146 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AccountSwitch } from "@/components/owner/account/AccountSwitch";
+import { textLinkClass } from "@/components/owner/account/accountUi";
+import { HightopLoader } from "@/components/ui/HightopLoader";
+import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
+import { displayCodePath, displayShortUrl, displayShortUrlLabel } from "@/lib/displayCode";
+import { gameUrl } from "@/lib/domainSplit";
+import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+
+// What a partner needs to put their venue on a TV: the code the Hightop Challenge TV app asks for
+// (docs/fire-tv-app-plan.md), and the short link for a TV's web browser
+// (docs/live-trivia-pregame-and-display-cleanup-plan.md Phase 4). Loaded only when the row is opened.
+
+type Venue = { id: string; name: string; displayCode?: string | null; screenSound?: boolean };
+
+const TvAddress = ({ venue, named }: { venue: Venue; named: boolean }) => {
+  const [copied, setCopied] = useState(false);
+  const code = venue.displayCode ?? null;
+  // No code only before its migration reached a database: the screen's own address still works.
+  const screenUrl = gameUrl(`/venue/${venue.id}/screen`);
+  const url = code ? displayShortUrl(code) : screenUrl;
+  const shown = code ? displayShortUrlLabel(code) : screenUrl;
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // No clipboard here; the address is on screen and can be selected.
+    }
+  };
+
+  return (
+    <>
+      {code ? (
+        <p className="select-all font-mono text-3xl font-black tracking-[0.2em] text-ht-primary">{code}</p>
+      ) : null}
+      <div className="mt-1 flex items-center gap-2 rounded-xl border border-ht-elevated-2 bg-ht-elevated py-1.5 pl-3 pr-1.5">
+        {/* Wraps before "/tv/" on narrow phones, so the code itself is never cut off. */}
+        <span className="min-w-0 flex-1 select-all break-words text-sm font-bold text-ht-primary">
+          {code ? (
+            <>
+              {shown.slice(0, -displayCodePath(code).length)}
+              <wbr />
+              <span className="whitespace-nowrap">{displayCodePath(code)}</span>
+            </>
+          ) : (
+            shown
+          )}
+        </span>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={named ? `Copy TV address for ${venue.name}` : undefined}
+          className="min-h-11 shrink-0 rounded-lg !border-0 bg-ht-cyan-500 px-4 [&:not(:disabled)]:!px-4 text-sm !font-black text-slate-950"
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </>
+  );
+};
+
+// The TV's game sounds (docs/crowd-sourced-tv-display-plan.md Phase 6, D10): off until the partner turns them on.
+// Only Crowd Sourced makes a sound, so the switch shows only where it's on.
+const saveSound = async (venueId: string, on: boolean): Promise<boolean> => {
+  const response = await fetch("/api/owner/venues/sound", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ venueId, on }),
+  });
+  return response.ok;
+};
+
+export const TvsPanel = () => {
+  const router = useRouter();
+  const [venues, setVenues] = useState<Venue[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const response = await fetch("/api/owner/venues?with=displayCode");
+      const data = (await response.json().catch(() => ({}))) as { ok?: boolean; venues?: Venue[]; code?: string };
+      if (response.status === 401) {
+        router.push(ownerAuthRecoveryPath(data.code));
+        return;
+      }
+      if (!response.ok || !data.ok) throw new Error("load failed");
+      setVenues(data.venues ?? []);
+    } catch {
+      setFailed(true);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (failed) {
+    return (
+      <div className="flex flex-col">
+        <p className="text-sm font-semibold text-ht-muted">Couldn&apos;t load your TVs.</p>
+        <button type="button" onClick={() => void load()} className={textLinkClass}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (!venues) return <HightopLoader size="md" className="py-4" />;
+  if (venues.length === 0) return <p className="text-sm font-semibold text-ht-muted">No venue found for this account.</p>;
+
+  const named = venues.length > 1;
+  const sounds = isCrowdSourcedEnabled();
+
+  return (
+    <ul className="divide-y divide-ht-hairline">
+      {venues.map((venue) => (
+        <li key={venue.id} className="py-3 first:pt-0">
+          {named ? <p className="text-sm font-extrabold text-ht-secondary">{venue.name}</p> : null}
+          <TvAddress venue={venue} named={named} />
+          {sounds ? (
+            <AccountSwitch
+              label="Game sounds"
+              ariaLabel={named ? `Game sounds for ${venue.name}` : undefined}
+              on={venue.screenSound === true}
+              onChange={(on) =>
+                setVenues((list) => list && list.map((v) => (v.id === venue.id ? { ...v, screenSound: on } : v)))
+              }
+              onSave={(on) => saveSound(venue.id, on)}
+            />
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+};

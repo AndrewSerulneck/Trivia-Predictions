@@ -91,7 +91,7 @@ afterEach(() => {
 
 describe("Super Bowl Squares on Results", () => {
   it("is registered with no breakdown", () => {
-    expect(getResultsCompetition("squares")).toEqual({ id: "squares", label: SQUARES_GAME_NAME, scoreUnit: "pts", hasBreakdown: false });
+    expect(getResultsCompetition("squares")).toEqual({ id: "squares", label: SQUARES_GAME_NAME, scoreUnit: "pts", hasBreakdown: false, usesGameTitle: false });
     expect(RESULTS_ADAPTERS.squares).toBe(squaresResultsAdapter);
     expect(squaresResultsAdapter.getBreakdown).toBeUndefined();
   });

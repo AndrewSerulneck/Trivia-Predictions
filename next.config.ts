@@ -11,7 +11,13 @@ const nextConfig: NextConfig = {
   // Old Catchphrase addresses (renamed Snatchphrase, 2026-12; docs/snatchphrase-rename-plan.md D5). The API is a rewrite,
   // not a redirect, so a phone still on the old page keeps its POST body. Remove both ~2027-01-22 (Phase R).
   async redirects() {
-    return [{ source: "/catchphrase", destination: "/snatchphrase", permanent: true }];
+    return [
+      { source: "/catchphrase", destination: "/snatchphrase", permanent: true },
+      // The Venue Display page moved into Account Settings (docs/partner-dashboard-cleanup-plan.md Phase 5). Permanent:
+      // sent emails and bookmarks use the old address. Exact path only: /owner/display/connect is the page TVs' QR
+      // codes open and must never redirect.
+      { source: "/owner/display", destination: "/owner/account?open=tvs", permanent: true },
+    ];
   },
   async rewrites() {
     return [{ source: "/api/catchphrase/:path*", destination: "/api/snatchphrase/:path*" }];

@@ -50,6 +50,8 @@ type OwnerShellProps = {
    * The TV Connect page uses it: nothing reached from the TV app's QR may lead to billing (fire-tv-app-plan D40).
    */
   hideMenu?: boolean;
+  /** Dark variant, the dashboard: the Alerts bell's number. */
+  unreadAlerts?: number;
 };
 
 export const OwnerShell = ({
@@ -63,6 +65,7 @@ export const OwnerShell = ({
   barCenter,
   flushHeader = false,
   hideMenu = false,
+  unreadAlerts,
 }: OwnerShellProps) => {
   const widthClass = maxWidth === "lg" ? "max-w-2xl" : "max-w-sm";
 
@@ -72,6 +75,7 @@ export const OwnerShell = ({
     return (
       <div className="min-h-screen bg-ht-canvas">
         <OwnerAppBar
+          unreadAlerts={unreadAlerts}
           leading={
             backTo ? (
               <ExitBackButton {...backTo} />
