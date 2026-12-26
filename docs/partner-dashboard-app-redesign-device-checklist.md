@@ -223,4 +223,8 @@ Unchecked observations do not reopen the accepted implementation phases.
 - [ ] Change the password with a wrong current password: you stay signed in and see a message.
 - [ ] Smallest phone: nothing is cut off or scrolls sideways.
 
+Andrew passed this section on 2026-12-26. Added after it:
+- [ ] Account Settings: Email and Password show only a **Change** button until it is tapped. TVs has no app link.
+- [ ] Order Join Merch: **Shop on Amazon** (Fire TV Stick, below the products) opens Amazon's Fire TV page.
+
 When every box is ticked (or a problem is written next to it), send the list back.

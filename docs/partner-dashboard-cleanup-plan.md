@@ -1,8 +1,8 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–11 done; shipped in one pull request from `feat/partner-dashboard-cleanup`.
-**Next: Phase 12** (Andrew's phone check), then Phase 13 (cost compare, on or after 2027-01-01). Handoff:
-`docs/partner-dashboard-cleanup-plan_PHASE_11_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–12 and 14 done. Phases 1–11 are live (PR #125); Phase 14 ships in its own pull request
+from `feat/partner-account-tweaks`. **Next: Phase 13** (cost compare, on or after 2027-01-01), the last one. Handoff:
+`docs/partner-dashboard-cleanup-plan_PHASE_14_HANDOFF.md`.
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -20,7 +20,7 @@ Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_H
 
 **Stripe check (2026-12-25):** "Send emails when card payments fail" is off (Andrew), so partners get only our email.
 
-**Needs you:** after it ships, try it on your phone (Phase 12; section O of the device checklist).
+**Phone check (2026-12-26):** done by Andrew. His three fixes are Phase 14.
 
 **What "Hightop Venues — Graduated Monthly" was:** an internal nickname for the Stripe price that gives a discount to
 partners with several venues. A bill with one venue is a plain monthly subscription. The Billing page shows the nickname
@@ -50,7 +50,11 @@ because it prints Stripe's label as is.
 | P18 | Bell is a quiet outline button (A), not solid cyan. | Andrew, 2026-12-25 (mockups) |
 | P19 | Billing with a payment due says "Update your card below." instead of a date (A). | Andrew, 2026-12-25 (mockups) |
 | P20 | Check payers' status reads "Active", not "Active — billed offline" (A). | Andrew, 2026-12-25 (mockups) |
-| P21 | Account Settings, TVs: includes a "Get the Fire TV app" link (A). | Andrew, 2026-12-25 (mockups) |
+| P21 | ~~Account Settings, TVs: includes a "Get the Fire TV app" link (A).~~ Replaced by P23. | Andrew, 2026-12-25 (mockups) |
+| P22 | Opening the Email or Password row shows only a button ("Change email" / "Add email" / "Change password"). The form opens from that button. | Andrew, 2026-12-26 (phone check) |
+| P23 | No Fire TV app link in TVs: the app goes on the Fire TV Stick, not the partner's phone. | Andrew, 2026-12-26 (phone check) |
+| P24 | The store links to Amazon's Fire TV Sticks, so partners know what to order. | Andrew, 2026-12-26 (phone check) |
+| P25 | That link goes to `amazon.com/firetv`, Amazon's page for its current models, not to one model. | Agent. Reason: Amazon retires models; `amazon.com/firetvstick` already opens a discontinued one. |
 
 ## Phases, model and effort
 
@@ -70,8 +74,9 @@ because it prints Stripe's label as is.
 | 10.2 | A paid invoice never turns back to "failed" (F6) | Agent | Opus 5.6 / high | Stripe webhook and payment history | Done 2026-12-25 |
 | 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | Done 2026-12-25 |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Done 2026-12-25 |
-| 12 | Phone check | Andrew | none | Real phone, real account | |
+| 12 | Phone check | Andrew | none | Real phone, real account | Done 2026-12-26 |
 | 13 | Cost compare, one week after 11 | Agent | Haiku 5.5 / low | Read counters and report | |
+| 14 | Phone check fixes: Email and Password open from a button, no Fire TV app link in TVs, Fire TV Stick link in the store; ship | Agent | Sonnet 5.6 / medium | Specified UI and copy, no data change | Done 2026-12-26 |
 
 **Batch:** 3–10.x on one branch, `feat/partner-dashboard-cleanup`, pushed once in Phase 11. Each phase commits locally with
 `npm run test`, `npm run lint` and `npx tsc --noEmit` green. Phases 3, 4, 5 and 6 don't depend on Alerts, so if Andrew wants
@@ -355,6 +360,15 @@ Update `SYSTEM_CONTEXT.md`, the standing rules of `partner-results-page-plan.md`
 `CLAUDE.md`, and `docs/partner-dashboard-app-redesign-device-checklist.md`. Then push, one PR, CI, merge. Live check without
 writing data: `/owner/display` redirects, `/owner/display/connect` loads signed out, the bell loads for a partner. No app
 store release: `/owner` never opens in the player app, and the TV apps' files don't change.
+
+## Phase 14: phone check fixes (P22–P25)
+
+- `EmailForm.tsx`, `PasswordForm.tsx`: a button first, the form after. A save closes the form and leaves "Saved.".
+  "Email me a reset link" stays inside the password form. `?open=email|password` still opens only the row.
+- `TvsPanel.tsx`: the app link is gone. `/info` keeps its Appstore badge.
+- New `components/owner/store/FireTvStickLink.tsx`, between the products and the free QR card. A plain link out
+  (`FIRE_TV_STICK_SHOP_URL` in `lib/tvApp.ts`), never a catalog product, price or cart line. No Amazon logo or photo.
+- Tests: `tests/app.owner-account.test.ts`, `tests/components.owner-merch-store.test.ts`. Then one PR, CI, merge.
 
 ## Cost estimate
 

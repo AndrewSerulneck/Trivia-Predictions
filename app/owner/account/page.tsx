@@ -92,7 +92,7 @@ const OwnerAccountPage = () => {
       ) : (
         <div className={`${cardClass} divide-y divide-ht-hairline`}>
           <AccountRow label="Email" value={owner.email} open={open === "email"} onToggle={toggle("email")}>
-            <EmailForm onSaved={(email) => setOwner((current) => current && { ...current, email })} />
+            <EmailForm email={owner.email} onSaved={(email) => setOwner((current) => current && { ...current, email })} />
           </AccountRow>
           <AccountRow label="Password" open={open === "password"} onToggle={toggle("password")}>
             <PasswordForm />
