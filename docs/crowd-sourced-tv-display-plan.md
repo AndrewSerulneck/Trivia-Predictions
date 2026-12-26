@@ -434,7 +434,7 @@ against §7. One paragraph to Andrew.
   phones' broadcasts never carry it (D6; `tests/lib.crowdSourced.engine.test.ts`, `tests/crowd-sourced-server-contract.test.ts`).
 - A Crowd Sourced QR's return rides sign-in only as `?cs=` (a cleaned join code or `play`) through `lib/crowdSourced/joinReturn.ts`:
   proxy.ts adds it to its existing redirect (never changes the gate), every `JoinFlow` venue exit carries it, Venue Home
-  forwards it (`CrowdSourcedReturnFromUrl`). It can lead only to `/crowd-sourced`; nothing typed is echoed (Phase 7).
+  forwards it (`ScanReturnFromUrl`, shared with Pick 'Em's `?go=` through `lib/scanReturn.ts`). It can lead only to `/crowd-sourced`; nothing typed is echoed (Phase 7).
 - Every QR that opens Crowd Sourced at a bar names it (`lobbyJoinUrl(code, venueId)`, `crowdSourcedStartUrl(venueId)` in
   `lib/crowdSourced/lobby.ts`). A `v` on `/crowd-sourced` only ever hops through `/?v=` (`crowdSourcedVenueHop`), never
   grants a bar or a game (D16; `tests/crowd-sourced-join-return.test.ts`).

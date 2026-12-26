@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { ScanLine } from "lucide-react";
+import type { GameScanGame } from "@/lib/gameScan";
 import { joinPathForScan, NOT_A_HIGHTOP_CODE_MESSAGE, scanQr, type QrScanOutcome } from "@/lib/nativeQrScan";
 import { useHasNativeCapability } from "@/lib/useIsNativeApp";
 
 type ScanQrButtonProps = {
   /**
    * A Hightop code for one venue was scanned. `path` is the in-app path to open (built by us, never the
-   * scanned text). Return a message to show it under the button (e.g. "You need to be at …").
+   * scanned text); `game` is the one the code opens there. Return a message to show it under the button (e.g. "You need
+   * to be at …").
    */
-  onVenueScanned: (venueId: string, path: string) => void | string | Promise<void | string>;
+  onVenueScanned: (venueId: string, path: string, game: GameScanGame | null) => void | string | Promise<void | string>;
   /** Shown after the plain join code (the printed QR, no venue in it) is scanned. */
   joinCodeMessage: string;
   className?: string;
@@ -41,7 +43,7 @@ export const ScanQrButton = ({ onVenueScanned, joinCodeMessage, className = "" }
       const outcome = await scanQr();
       if (outcome.status !== "scanned") setMessage(MESSAGES[outcome.status] ?? "");
       else if (outcome.target.venueId) {
-        const reply = await onVenueScanned(outcome.target.venueId, joinPathForScan(outcome.target));
+        const reply = await onVenueScanned(outcome.target.venueId, joinPathForScan(outcome.target), outcome.target.game ?? null);
         setMessage(typeof reply === "string" ? reply : "");
       } else setMessage(joinCodeMessage);
     } finally {

@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isVenueScreenPath } from "@/lib/venueScreenPaths";
 import { isCrowdSourcedReachable } from "@/lib/crowdSourced/flags";
-import { CROWD_SOURCED_RETURN_PARAM, crowdSourcedReturnForPath, crowdSourcedVenueForPath } from "@/lib/crowdSourced/joinReturn";
+import { cleanVenueId, CROWD_SOURCED_RETURN_PARAM, crowdSourcedReturnForPath, crowdSourcedVenueForPath } from "@/lib/crowdSourced/joinReturn";
 import { apexHost, decideDomainSplit } from "@/lib/domainSplit";
+import { GAME_RETURN_PARAM, scanGameForPath } from "@/lib/gameScan";
 import { isNativeUserAgent } from "@/lib/nativeApp";
 import { webOnlyNoticePath, webOnlyPageFor } from "@/lib/nativeLinkOut";
 
@@ -33,6 +34,11 @@ function isPublicPath(pathname: string): boolean {
   // App download short link (Phase 9a): a 302 from the User-Agent, opened by people
   // who are not signed in. Exact match only.
   if (pathname === "/app") {
+    return true;
+  }
+  // A TV's "Scan to pick" link (app/go/[game]/route.ts, docs/tv-pickem-channel-plan.md Phase 4): scanned by people who are
+  // not signed in. It answers with a redirect or the small "Get the app / Play now" page.
+  if (pathname.startsWith("/go/")) {
     return true;
   }
   // Public legal/support pages (docs/native-app-store-plan.md Phase 1a).
@@ -181,6 +187,13 @@ export function proxy(request: NextRequest) {
     const gameVenue = crowdSourcedVenueForPath(pathname, request.nextUrl.searchParams);
     if (gameVenue) redirectUrl.searchParams.set("v", gameVenue);
     redirectUrl.searchParams.set(CROWD_SOURCED_RETURN_PARAM, gameReturn);
+  }
+  // The same for Pick 'Em (lib/gameScan.ts): a game from its list, and the bar when the link names one.
+  const scanGame = scanGameForPath(pathname);
+  if (scanGame) {
+    const gameVenue = cleanVenueId(request.nextUrl.searchParams.get("v"));
+    if (gameVenue) redirectUrl.searchParams.set("v", gameVenue);
+    redirectUrl.searchParams.set(GAME_RETURN_PARAM, scanGame);
   }
   console.warn(`[Middleware] Redirecting unauthenticated request: ${pathname} → / (hasEntryHandoff=false, hasCookies=false)`);
   return NextResponse.redirect(redirectUrl);

@@ -1,6 +1,7 @@
 // The idle carousel's data shape (docs/fire-tv-app-plan.md D20, Phase 9) and its `?mode=` fixtures. Pure, so the
 // TV components, Try demo and the debug modes can all use it; the reads live in lib/venueScreenCarousel.ts.
 
+import type { GameScanGame } from "@/lib/gameScan";
 import type { TvPickEmGame, TvPickEmLeader } from "@/lib/tvSportsRelevance";
 
 export type TvAllTimeEntry = { rank: number; username: string; points: number };
@@ -25,7 +26,7 @@ export type TvPickEmData = {
   /** A prize a player can still win on these games; null when there is none, or it is unknown. */
   prize?: TvPickEmPrize | null;
   /** The game the "scan to pick" code opens: the prize's if it has a game to pick, else the first game to pick's. */
-  pickGame?: "nfl-pickem" | "pickem" | null;
+  pickGame?: GameScanGame | null;
   /** With nothing to pick: when the next picks open, if known. Null while something can be picked. */
   opensAt?: string | null;
 };

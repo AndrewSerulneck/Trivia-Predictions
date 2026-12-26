@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
 
-import { CrowdSourcedReturnFromUrl } from "@/components/venue/CrowdSourcedReturnFromUrl";
+import { ScanReturnFromUrl } from "@/components/venue/ScanReturnFromUrl";
 import {
   cleanVenueId,
   crowdSourcedReturnForPath,
@@ -125,7 +125,7 @@ describe("proxy.ts", () => {
 describe("the sign-in page and the join flow", () => {
   it("the page hands the cleaned value to the join flow", () => {
     const page = read("app/page.tsx");
-    expect(page).toMatch(/initialCrowdSourcedReturn=\{crowdSourcedReturnFrom\(/);
+    expect(page).toMatch(/initialScanReturn=\{scanReturnFrom\(params\)\}/);
   });
 
   it("every way into a bar carries it", () => {
@@ -133,7 +133,7 @@ describe("the sign-in page and the join flow", () => {
     // Each target Venue Home is opened with after signing in.
     const targets = flow.match(/`\/venue\/\$\{encodeURIComponent\([^`]*`/g) ?? [];
     expect(targets.length).toBeGreaterThanOrEqual(4);
-    const built = flow.match(/withCrowdSourcedReturn\(/g) ?? [];
+    const built = flow.match(/withScanReturn\(/g) ?? [];
     expect(built.length).toBe(targets.length);
   });
 
@@ -147,35 +147,35 @@ describe("the sign-in page and the join flow", () => {
 describe("Venue Home", () => {
   it("opens the game once it is ready, from the URL it opened with, and drops ?cs= so Back stays on Venue Home", () => {
     window.history.replaceState(null, "", "/venue/v1?entryUser=u&cs=BCDF&message=m1");
-    const view = render(createElement(CrowdSourcedReturnFromUrl, { ready: false }));
+    const view = render(createElement(ScanReturnFromUrl, { ready: false }));
     // Venue Home's own entry effect cleans its URL before it is ready.
     window.history.replaceState(null, "", "/venue/v1?message=m1");
     expect(nav.push).not.toHaveBeenCalled();
-    view.rerender(createElement(CrowdSourcedReturnFromUrl, { ready: true }));
+    view.rerender(createElement(ScanReturnFromUrl, { ready: true }));
     expect(nav.push).toHaveBeenCalledTimes(1);
     expect(nav.push).toHaveBeenCalledWith("/crowd-sourced?code=BCDF");
-    view.rerender(createElement(CrowdSourcedReturnFromUrl, { ready: true }));
+    view.rerender(createElement(ScanReturnFromUrl, { ready: true }));
     expect(nav.push).toHaveBeenCalledTimes(1);
   });
 
   it("drops ?cs= when it is still in the URL", () => {
     window.history.replaceState(null, "", "/venue/v1?cs=play&message=m1");
-    render(createElement(CrowdSourcedReturnFromUrl, { ready: true }));
+    render(createElement(ScanReturnFromUrl, { ready: true }));
     expect(nav.push).toHaveBeenCalledWith("/crowd-sourced");
     expect(window.location.pathname + window.location.search).toBe("/venue/v1?message=m1");
   });
 
   it("does nothing without a return", () => {
     window.history.replaceState(null, "", "/venue/v1?cs=ABCD");
-    render(createElement(CrowdSourcedReturnFromUrl, { ready: true }));
+    render(createElement(ScanReturnFromUrl, { ready: true }));
     cleanup();
     window.history.replaceState(null, "", "/venue/v1");
-    render(createElement(CrowdSourcedReturnFromUrl, { ready: true }));
+    render(createElement(ScanReturnFromUrl, { ready: true }));
     expect(nav.push).not.toHaveBeenCalled();
   });
 
   it("is mounted on Venue Home and waits for its content", () => {
-    expect(read("components/venue/VenueHubClient.tsx")).toMatch(/<CrowdSourcedReturnFromUrl ready=\{contentReady\} \/>/);
+    expect(read("components/venue/VenueHubClient.tsx")).toMatch(/<ScanReturnFromUrl ready=\{contentReady\} \/>/);
   });
 });
 

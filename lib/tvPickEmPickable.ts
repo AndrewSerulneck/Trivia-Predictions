@@ -10,6 +10,7 @@ import "server-only";
 //   - college football with spreads: the game has no line yet.
 // What we couldn't read is never an invitation: no week list → no NFL picks; no settings → no picks.
 
+import type { GameScanGame } from "@/lib/gameScan";
 import { isNFLWeekOpenForPicks, isPreseasonPreviewWeek, nflWeekSpanMs, type NFLWeek } from "@/lib/nflPickEm";
 import { pickWindowInstanceAt, pickWindowStatusForGame, type PickEmPickWindows } from "@/lib/pickemPickWindow";
 import { NFL_SPORT_KEY, pickEmSportOfLeague } from "@/lib/pickemSports";
@@ -131,5 +132,5 @@ export const tvPickStates = (
 };
 
 /** Is this league's Pick 'Em played in its own game (NFL Pick 'Em), or in regular Pick 'Em? */
-export const tvPickGameOf = (sportKey: string): "nfl-pickem" | "pickem" =>
+export const tvPickGameOf = (sportKey: string): GameScanGame =>
   sportKey === NFL_SPORT_KEY ? "nfl-pickem" : "pickem";

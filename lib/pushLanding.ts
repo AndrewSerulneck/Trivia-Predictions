@@ -1,5 +1,5 @@
-import { crowdSourcedReturnFromSearch, withCrowdSourcedReturn } from "@/lib/crowdSourced/joinReturn";
 import type { PlayerPanel } from "@/lib/playerViewState";
+import { scanReturnFromSearch, withScanReturn } from "@/lib/scanReturn";
 
 // Where a venue push lands (docs/cancelled-prizes-pick-windows-away-mode-plan.md, Phase C2). Pure, shared by
 // the server senders (lib/push/venueNews.ts, lib/push/gameReminders.ts) and the app's tap handler.
@@ -46,10 +46,10 @@ export const playerPanelForPushPanel = (panel: VenuePushPanel): PlayerPanel => P
  * sessionStorage (`clearClientState`), so the URL is what carries the screen, not `savePlayerPanel`.
  */
 export const signInListPath = (venueId: string, search: string): string =>
-  withCrowdSourcedReturn(
+  withScanReturn(
     withVenuePanel(`/?v=${encodeURIComponent(venueId)}`, venuePushPanelFromSearch(search)),
-    // A Crowd Sourced QR's return rides the same hop (TV display plan Phase 7).
-    crowdSourcedReturnFromSearch(search),
+    // A TV QR's return rides the same hop.
+    scanReturnFromSearch(search),
   );
 
 /** `path` with `panel=` added when there is a screen to carry (`path` already has a query string). */

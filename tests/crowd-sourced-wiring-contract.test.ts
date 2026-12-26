@@ -68,11 +68,13 @@ describe("Venue Home", () => {
 
   it("asks for nothing because of it: no request, no prefetch, no code of the game's", () => {
     const hub = read("components/venue/VenueHubClient.tsx");
-    // Its place in the order, and the `?cs=` forwarder from a QR scanned before signing in (TV display plan Phase 7),
-    // which brings only the code check with it.
-    expect(hub.replace(/CrowdSourcedReturnFromUrl/g, "").match(/crowd-?sourced/gi)).toEqual(["crowd-sourced"]);
+    // Its place in the order. The forwarder from a QR scanned before signing in (`?cs=`, TV display plan Phase 7) is shared
+    // with the other games and brings only the code check with it.
+    expect(hub.match(/crowd-?sourced/gi)).toEqual(["crowd-sourced"]);
     const imports = (file: string) => [...read(file).matchAll(/^import (?!type ).* from "([^"]+)";$/gm)].map((m) => m[1]);
-    expect(imports("components/venue/CrowdSourcedReturnFromUrl.tsx").filter((f) => /crowd-?sourced/i.test(f))).toEqual(["@/lib/crowdSourced/joinReturn"]);
+    expect(imports("components/venue/ScanReturnFromUrl.tsx").filter((f) => f.startsWith("@/"))).toEqual(["@/lib/scanReturn"]);
+    expect(imports("lib/scanReturn.ts")).toEqual(["@/lib/crowdSourced/joinReturn", "@/lib/gameScan"]);
+    expect(imports("lib/gameScan.ts")).toEqual(["@/lib/crowdSourced/joinReturn", "@/lib/joinQr"]);
     expect(imports("lib/crowdSourced/joinReturn.ts")).toEqual(["@/lib/crowdSourced/live"]);
     expect(hub).toMatch(/const VENUE_HUB_GAME_ORDER: VenueGameKey\[\] = \[[^\]]*"crowd-sourced"/);
     for (const file of ["components/venue/VenueGamesPanel.tsx", "components/venue/venueHubShared.tsx"]) {

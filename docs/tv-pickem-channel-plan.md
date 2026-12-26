@@ -1,7 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1 (mockups) and 3 (data) done, committed locally, nothing live. **Next: Phase 2**, Andrew's
-review; Phases 4 and 7 can start without it. Latest note: `docs/tv-pickem-channel-plan_PHASE_3_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–4 done, committed locally, nothing live. **Next: Phase 5**, the new screen; Phase 7 can also start.
+Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_4_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -30,7 +30,7 @@ half were made 40 hours or more before kickoff. On a Wednesday the TV should be 
 - **Cost:** no new scheduled jobs and no paid services. Details below.
 - **No store release.** TVs and phones get it when the website updates.
 
-**Needs you:** pick a mockup (Phase 2), and try it on a real TV (Phase 10).
+**Needs you:** try it on a real TV (Phase 10).
 
 **Timing: NFL Pick 'Em stops after Week 18 (Jan 7–11, 2027).** The app has no playoff weeks today. Shipping before Jan 7 gets
 one big NFL week out of this. Playoffs are approved as a separate plan (P15).
@@ -65,16 +65,18 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | P14 | **Auto and the channel show the same screen.** Auto's order and 15 s timing don't change. | Planner |
 | P15 | **NFL playoff Pick 'Em is wanted, soon, as its own plan.** Not part of this plan. It has to be live before the first playoff games (the weekend after Week 18). | Andrew, 2026-12-26 |
 | P16 | **The Partner Dashboard should suggest adding a Pick 'Em prize.** Separate work, not part of this plan. | Andrew, 2026-12-26 |
+| P17 | **The mockups are approved as drawn** (`_PHASE_1_MOCKUPS.src.html`), with the recommended layout: four equal games. | Andrew, 2026-12-26 ("I approve the mockups"). He named no layout; the recommended one is the planner's reading |
+| P18 | **As drawn, where the mockups differ from P8 and P13:** today's top **three** in a strip under the games; "Scan to play" over the QR when nothing can be picked; long names cut at about 11 characters so "and 3 more" stays. | Follows from P17 |
 
 ## Phases, model and effort
 
 | Phase | What | Who | Model / effort | Reason | Status |
 |---|---|---|---|---|---|
 | 1 | Mockups of every state | Agent | Sonnet 5.6 / high | Design judged from across a room, but on an existing look | Done 2026-12-26 |
-| 2 | Mockup review | Andrew | none | His call | Next |
+| 2 | Mockup review | Andrew | none | His call | Done 2026-12-26 (P17) |
 | 3 | Data: counts, names after kickoff, prize, spreads, coming NFL games, what can be picked | Agent | Opus 5.6 / high | Shared display engine, a public endpoint, and a privacy rule | Done 2026-12-26 |
-| 4 | Scan: QR link, "Get the app / Play now" page, carried through sign-in, scan counts (migration) | Agent | Opus 5.6 / high | Touches the sign-in gate and a migration | Can start now |
-| 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | Waits on 2, 3, 4 |
+| 4 | Scan: QR link, "Get the app / Play now" page, carried through sign-in, scan counts (migration) | Agent | Opus 5.6 / high | Touches the sign-in gate and a migration | Done 2026-12-26; migration not applied |
+| 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | **Next** |
 | 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | Waits on 5 |
 | 7 | Offer the app after a browser player's first pick | Agent | Sonnet 5.6 / medium | Reuses the Crowd Sourced offer | Can start now |
 | 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Waits on 3–7 |
@@ -97,7 +99,7 @@ TVs at that bar.
 | Database reads per answer | Up to about 6 small ones a minute per bar per server instance (settings, prizes, winners, spreads where used), kept 60 s in memory. NFL weeks once in 10 minutes |
 | Size of each answer | About 0.5 KB, measured in Phase 3. Per TV about 0.9 MB a day; 100 TVs, about 2.7 GB a month |
 | Sports feed | Flat subscription. The NFL's 8 days take 1 request per refresh; it was 2 or 3 for today alone (Phase 3, checked live) |
-| Scan counts | One small write per scan |
+| Scan counts | Two small writes per scan (the hourly limit, then the count), after the answer is sent. The phone page reads the bar's name, kept 10 minutes |
 | Scheduled jobs, paid APIs | None |
 
 Estimates from the code's timings, not measured. Phase 9 records a baseline; Phase 11 compares.
@@ -140,7 +142,7 @@ possible: title "NFL Pick 'Em · Week 17"; "Win a Free Pizza" / "Most picks righ
 
 ### Phase 2 — Review (Andrew)
 
-Mockups: https://claude.ai/artifact/FNNLfwxUs7Eyzz9bhkWehh (private). Record the choices as P17 onward.
+Mockups: https://claude.ai/artifact/FNNLfwxUs7Eyzz9bhkWehh (private). Approved 2026-12-26: P17, P18.
 
 ### Phase 3 — Data (Opus 5.6 / high)
 
@@ -244,7 +246,7 @@ value in `/go`; a prize that can't be won; an invitation to a pick the app refus
 ### Phase 9 — Ship (Sonnet 5.6 / medium)
 
 1. Baseline, read only: picks, players and bars per week for the last 4 weeks; state requests a day.
-2. Dry-run and apply the migration if Phase 4 hasn't. Add a CLAUDE.md "Feature rules" row pointing here.
+2. Dry-run and apply the migration, **before the merge**: Phase 4 did not (its handoff §2 has the commands). Add a CLAUDE.md "Feature rules" row pointing here.
 3. Push, one PR, CI once, merge. Check live with a read: the screen, `/go` for iPhone, Android and desktop.
 
 ### Phase 10 — Real TV and phones (Andrew + agent)
@@ -273,6 +275,8 @@ Both approved by Andrew 2026-12-26; neither is planned yet.
 - Pick numbers are real counts at that bar; unknown is never shown as zero; percentages only at 10 or more.
 - The TV never invites a pick the app would refuse, and never shows a prize nobody can still win.
 - One QR on the screen. Links to a game are built only in `lib/gameScan.ts`, on `play.`, from an allowlist.
+- A scan's return rides sign-in only as `?cs=` or `?go=`, through `lib/scanReturn.ts`; each value comes from its own list.
+- A scan always opens something: the count, its limit and the bar's name can each fail without stopping it.
 - Reading for the TV never writes picks, lines, prizes or periods.
 - A name leaves the server only through `startedBoardNames` (`lib/tvSportsRelevance.ts`), and "can be picked" is decided only in
   `lib/tvPickEmPickable.ts`. Both are pinned by `tests/lib.tvPickEm-data.test.ts`.
