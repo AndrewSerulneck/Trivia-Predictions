@@ -22,6 +22,13 @@ export type CameraPermissionState =
   | "denied"
   | "unsupported";
 
+/** What is shared: the camera's picture, a photo chosen on the phone, or a ready-made design. */
+export const STORY_SHARE_PICTURE_KINDS = ["selfie", "photo", "design"] as const;
+export type StorySharePictureKind = (typeof STORY_SHARE_PICTURE_KINDS)[number];
+
+/** The phone's front ("user") or back ("environment") camera. */
+export type StoryCameraFacing = "user" | "environment";
+
 export type StoryCameraErrorCode =
   | "permission-denied"
   | "no-camera"
@@ -40,6 +47,8 @@ export interface StoryCameraSession {
   stream: MediaStream;
   constraints: MediaStreamConstraints;
   usedFallback: boolean;
+  /** The camera that really opened: a phone may answer a request for the back camera with the front one. */
+  facing: StoryCameraFacing;
   stop: () => void;
 }
 
@@ -335,7 +344,9 @@ export interface StorySharePlatformAdapter<
   id: string;
   detectCapabilities: () => StoryShareCapabilitySnapshot;
   getCameraPermissionState: () => Promise<CameraPermissionState>;
-  requestFrontCameraSession: () => Promise<CameraSession>;
+  requestCameraSession: (facing: StoryCameraFacing) => Promise<CameraSession>;
+  /** More than one camera to flip between. Ask once a camera is open: before that, a browser may not say. */
+  hasSecondCamera: () => Promise<boolean>;
   captureFrame: (input: StoryShareFrameCaptureInput<FrameSource>) => Promise<Blob>;
   /** A ready-made design: no photo, the spec's own background. */
   renderDesign: (spec: StoryRenderSpec) => Promise<Blob>;

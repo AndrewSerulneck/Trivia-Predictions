@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildPrizeStorySharePayload } from "@/lib/socialShare/storyPayloads";
 import { STORY_SHARE_GAMES, STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
-// Native-app plan Phase 9c: "Share my win" on every win screen. Static tripwire, like
+// Native-app plan Phase 9c: the share buttons on every win screen. Static tripwire, like
 // tests/native-back-review-fixes.test.ts: a win screen that loses its button, a button that starts
 // making requests, or a prize picture that could carry a redeemable thing, fails here.
 
@@ -24,7 +24,7 @@ const WIN_SCREENS: Array<{ file: string; match: RegExp }> = [
   { file: "components/bracket/BracketStandings.tsx", match: /<ShareWinButton gameType="bracket"/ },
 ];
 
-describe("Phase 9c — Share my win", () => {
+describe("Phase 9c — sharing a win", () => {
   it.each(WIN_SCREENS)("$file offers the button", ({ file, match }) => {
     const source = read(file);
     expect(source).toContain("ShareWinButton");

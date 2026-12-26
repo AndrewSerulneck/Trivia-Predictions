@@ -1,10 +1,11 @@
 # Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
 
-**Status (2026-12-25):** Phases **1**, **2**, **A1** and **A2** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
-picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). **Next: A3.** B1 can also start.
+**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2** and **A3** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
+picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). **Next: A-CR.** B1 can also start.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
-[2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md) (start here).
+[2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
+[A3](instagram-growth-plan_PHASE_A3_HANDOFF.md) (start here).
 
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
@@ -47,7 +48,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
 | **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
 | **A2** | Selfie filters: the drawing engine (**done** 2026-12-25) | Agent | Opus 5.6 / high | Shared renderer used by every game, prize and animated Story |
-| **A3** | Selfie first: the new share flow | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
+| **A3** | Selfie first: the new share flow (**done** 2026-12-26) | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
 | **A-CR** | Code review of A; fixes become A-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
@@ -75,7 +76,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** A3 and M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** A-CR and M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 
@@ -133,7 +134,7 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 
 | Thing | Where |
 |---|---|
-| Player share sheet (camera, designs, effects) | `components/social-share/StoryCaptureModal.tsx` (1,166 lines); opened by `StoryShareLauncher.tsx` / `ShareWinButton.tsx` |
+| Player share sheet (camera, designs, effects) | `components/social-share/StoryCaptureModal.tsx` (the shell; A3 split out `SelfieCamera`, `SelfieReview`, `ShareDesignsView` and the `use*` hooks beside it); opened by `StoryShareLauncher.tsx` / `ShareWinButton.tsx` |
 | Player designs, including `selfie` and `venuePanel` | `lib/socialShare/shareDesigns.ts` |
 | The one canvas renderer (player and partner) | `lib/socialShare/storyCanvas.ts` |
 | Player game registry | `lib/socialShare/shareGames.ts`. **No Snatchphrase or Speed Trivia entry.** Only Live Trivia and Category Blitz have selfie frames (PNG, Story size only) |
@@ -167,7 +168,7 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 
 | Old rule | Where | Changed by |
 |---|---|---|
-| Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3 (camera stays optional, I5) |
+| Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3, **done** (camera stays optional, I5) |
 | D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 |
 | D13/D33: one design per game, name ticks | social plan §2 | B2 (prizes still ride on the game's design) |
 | D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2, C4 |

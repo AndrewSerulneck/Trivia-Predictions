@@ -9,6 +9,7 @@ import type {
   StoryExternalAppTarget,
   StoryShareFallbackMode,
   StoryShareGameType,
+  StorySharePictureKind,
   StorySharePipelineStatus,
   StoryShareTemplateVariant,
 } from "@/lib/socialShare/contracts";
@@ -40,6 +41,8 @@ export type StoryShareAnalyticsEventName =
 export interface StoryShareAnalyticsContext {
   storyShareId: string;
   gameType: StoryShareGameType;
+  /** A selfie, a photo from the phone, or a ready-made design; never the picture itself. */
+  pictureKind?: StorySharePictureKind | null;
   templateVariant?: StoryShareTemplateVariant | null;
   finalRank?: number | null;
   finalPoints?: number | null;
@@ -87,6 +90,7 @@ type QueuedEvent = {
   country?: string | null;
   dataSource?: "geolocation" | "signup";
   storyShareId?: string;
+  pictureKind?: StorySharePictureKind | null;
   templateVariant?: StoryShareTemplateVariant | null;
   fallbackMode?: StoryShareFallbackMode | null;
   externalAppTarget?: StoryExternalAppTarget | null;
@@ -460,6 +464,7 @@ function enqueueStoryShareEvent(input: StoryShareAnalyticsEventInput) {
     userId: input.userId,
     venueId: input.venueId,
     storyShareId,
+    pictureKind: input.pictureKind ?? null,
     templateVariant: input.templateVariant ?? null,
     fallbackMode: input.fallbackMode ?? null,
     externalAppTarget: input.externalAppTarget ?? null,

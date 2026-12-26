@@ -1,28 +1,25 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Image as ImageIcon, Share2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import type { StorySharePayload } from "@/lib/socialShare/contracts";
+import { SHARE_SELFIE_LABEL, SHARE_USE_DESIGN_LABEL, SHARE_VICTORY_SELFIE_LABEL } from "@/lib/socialShare/copyPresets";
 import { applyShareVenue } from "@/lib/socialShare/shareVenue";
 import { prepareStorySharePayload, storyPayloadContentKey } from "@/lib/socialShare/storyPayloads";
-import { StoryCaptureModal } from "./StoryCaptureModal";
+import { QuietButton } from "./QuietButton";
+import { StoryCaptureModal, type StoryShareMode } from "./StoryCaptureModal";
 import { useShareVenue } from "./useShareVenue";
 
 interface StoryShareLauncherProps {
   payload: StorySharePayload;
-  buttonLabel?: string;
-  eyebrow?: string;
-  title?: string;
   className?: string;
-  /** "card" is the full panel; "button" is the one pill (Phase 9c `ShareWinButton`). */
-  variant?: "card" | "button";
   /** For a win screen that would move on by itself: hold it while the sheet is open, or the sheet goes with it. */
   onOpenChange?: (open: boolean) => void;
 }
 
-function getDefaultLauncherTitle(payload: StorySharePayload): string {
-  return payload.isChampion ? "Share your win" : "Share your result";
-}
+/** A win, a prize or a podium place is a victory; 12th place isn't. */
+const isVictory = ({ isChampion, finalRank }: StorySharePayload): boolean =>
+  isChampion === true || (finalRank != null && finalRank >= 1 && finalRank <= 3);
 
 /**
  * The open share sheet. Mounted only while open, so a closed button costs nothing (9f.3, R7) and every
@@ -30,7 +27,7 @@ function getDefaultLauncherTitle(payload: StorySharePayload): string {
  * often the host re-renders with a new object or a new `achievedAtIso`, so the pictures are drawn once and
  * a captured selfie survives (R5). `achievedAtIso` is pinned to the moment the sheet opened.
  */
-function StoryShareSheet({ payload, onClose }: { payload: StorySharePayload; onClose: () => void }) {
+function StoryShareSheet({ payload, startWith, onClose }: { payload: StorySharePayload; startWith: StoryShareMode; onClose: () => void }) {
   const { venue, ready: venueReady } = useShareVenue(payload.venueId, true);
   const [openedAtIso] = useState(payload.achievedAtIso);
   const contentKey = storyPayloadContentKey(payload);
@@ -42,6 +39,7 @@ function StoryShareSheet({ payload, onClose }: { payload: StorySharePayload; onC
     <StoryCaptureModal
       isOpen
       onClose={onClose}
+      startWith={startWith}
       title={preparedStory.headline}
       subtitle={preparedStory.subheadline}
       preparedStory={preparedStory}
@@ -50,53 +48,29 @@ function StoryShareSheet({ payload, onClose }: { payload: StorySharePayload; onC
   );
 }
 
-export function StoryShareLauncher({
-  payload,
-  buttonLabel = "Create story",
-  eyebrow = "Story share",
-  title,
-  className = "",
-  variant = "card",
-  onOpenChange,
-}: StoryShareLauncherProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const changeOpen = (open: boolean) => {
-    setIsOpen(open);
-    onOpenChange?.(open);
+/** The two share buttons, the same on every win screen: the selfie first, a ready-made design second (I1, I5). */
+export function StoryShareLauncher({ payload, className = "", onOpenChange }: StoryShareLauncherProps) {
+  const [openWith, setOpenWith] = useState<StoryShareMode | null>(null);
+  const changeOpen = (next: StoryShareMode | null) => {
+    setOpenWith(next);
+    onOpenChange?.(next !== null);
   };
-  const launcherTitle = title ?? getDefaultLauncherTitle(payload);
-
-  const openButton = (
-    <button
-      type="button"
-      onClick={() => changeOpen(true)}
-      className="tp-player-hit-target tp-player-pressable tp-clean-button inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-cyan-200/40 bg-cyan-300 px-4 text-sm font-black text-slate-950 shadow-[0_12px_28px_rgba(34,211,238,0.18)] transition hover:bg-cyan-200 "
-    >
-      <Share2 className="h-4 w-4" aria-hidden="true" />
-      {buttonLabel}
-    </button>
-  );
 
   return (
     <>
-      {variant === "button" ? (
-        <div className={className}>{openButton}</div>
-      ) : (
-      <section className={`rounded-2xl border border-cyan-300/30 bg-cyan-300/[0.08] px-4 py-4 ${className}`}>
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-200/30 bg-cyan-300/15 text-cyan-200">
-            <ImageIcon className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-caption font-black uppercase leading-none tracking-[0.14em] text-cyan-300">{eyebrow}</p>
-            <p className="mt-1 text-base font-black leading-tight text-white">{launcherTitle}</p>
-          </div>
-          {openButton}
-        </div>
-      </section>
-      )}
+      <div className={`flex flex-wrap items-center justify-center gap-x-1 ${className}`}>
+        <button
+          type="button"
+          onClick={() => changeOpen("selfie")}
+          className="tp-player-hit-target tp-player-pressable tp-clean-button inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-cyan-200/40 bg-cyan-300 px-4 text-sm font-black text-slate-950 shadow-[0_12px_28px_rgba(34,211,238,0.18)] transition hover:bg-cyan-200 "
+        >
+          <Camera className="h-4 w-4" aria-hidden="true" />
+          {isVictory(payload) ? SHARE_VICTORY_SELFIE_LABEL : SHARE_SELFIE_LABEL}
+        </button>
+        <QuietButton tone="theme" onClick={() => changeOpen("designs")}>{SHARE_USE_DESIGN_LABEL}</QuietButton>
+      </div>
 
-      {isOpen ? <StoryShareSheet payload={payload} onClose={() => changeOpen(false)} /> : null}
+      {openWith ? <StoryShareSheet payload={payload} startWith={openWith} onClose={() => changeOpen(null)} /> : null}
     </>
   );
 }

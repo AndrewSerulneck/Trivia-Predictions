@@ -111,6 +111,28 @@ export const shareWinText = (headline: string, instagram?: string | null): strin
   return `${headline}${mention} ${SHARE_PLAY_LINE}: ${APP_DOWNLOAD_URL}`;
 };
 
+// ── The buttons on a win screen, and the camera (docs/instagram-growth-plan.md A3) ──
+
+export const SHARE_VICTORY_SELFIE_LABEL = "Take a victory selfie";
+/** For a result that isn't a win: 12th place is no victory. */
+export const SHARE_SELFIE_LABEL = "Take a selfie";
+export const SHARE_USE_DESIGN_LABEL = "Use a design";
+export const SHARE_CHOOSE_PHOTO_LABEL = "Choose a photo";
+export const SHARE_ANOTHER_PHOTO_LABEL = "Choose another";
+export const SHARE_RETAKE_LABEL = "Retake";
+
+/** Over the picture when there is no camera to show. The buttons under it are the way on. */
+export const SHARE_CAMERA_COPY = {
+  idle: { title: "Opening camera", detail: null },
+  requesting: { title: "Opening camera", detail: null },
+  denied: { title: "Camera is off", detail: "Turn it on in your settings." },
+  unsupported: { title: "No camera here", detail: null },
+  error: { title: "Camera didn't open", detail: null },
+} as const;
+export const SHARE_CAPTURE_FAILED = "That didn't work. Try again.";
+export const SHARE_PHOTO_FAILED = "Couldn't open that photo. Try another.";
+export const SHARE_PICTURE_FAILED = "Couldn't draw the picture. Try again.";
+
 /** The design picker's names for the designs (screen copy). */
 export const SHARE_DESIGN_NAMES = {
   spotlight: "Spotlight",
@@ -201,6 +223,10 @@ export const SHARE_DESTINATION_COPY = {
     viaSheet: "Pick an app. Your caption goes with the picture.",
   },
 } as const;
+
+/** A Story's hint when the bar shows its @name: what was copied has it, and pasting it in the Story tags the bar. */
+export const shareTagCopied = (instagram: string, viaSheet: boolean): string =>
+  `Copied ${shareInstagramMention(instagram)} and the link. ${viaSheet ? "Pick Instagram, then Story, and paste" : "Paste"} to tag them.`;
 
 /** Where a destination's hint says "picture", an animated Story says "video". */
 export const SHARE_DESTINATION_VIDEO_COPY = {

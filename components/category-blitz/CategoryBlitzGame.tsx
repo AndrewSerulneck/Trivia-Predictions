@@ -1154,11 +1154,7 @@ function CompleteScreen({
       )}
 
       {storySharePayload ? (
-        <StoryShareLauncher
-          payload={storySharePayload}
-          buttonLabel="Create story"
-          className="border-emerald-300/30 bg-emerald-300/[0.08]"
-        />
+        <StoryShareLauncher payload={storySharePayload} />
       ) : null}
       {storySharePayload ? <InviteFriendButton tone="game" /> : null}
 

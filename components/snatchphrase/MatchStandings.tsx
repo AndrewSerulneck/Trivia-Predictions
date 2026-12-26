@@ -46,7 +46,6 @@ export const MatchStandings = ({
         <ShareWinButton
           gameType="snatchphrase"
           result={{ finalRank: 1, finalPoints: winner.points }}
-          className="flex justify-center"
           onOpenChange={onSharing}
         />
       ) : null}

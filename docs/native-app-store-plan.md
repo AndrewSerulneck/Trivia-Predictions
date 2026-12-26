@@ -1208,8 +1208,8 @@ update rehearsal is still pending; do not mark Phase 8 complete. Handoff:
 whoever sees them to (1) the venue where the player won and (2) the Hightop Challenge app.
 
 **Andrew's decisions (2026-10-22, second round). Don't re-ask:**
-1. **The camera is never required.** Every win gets ready-made content to share with no photo. A selfie
-   is an optional extra for those who want one.
+1. **The camera is never required.** Every win gets ready-made content to share with no photo. *(Changed 2026-12-26,
+   `docs/instagram-growth-plan.md` I1/I5, A3: the selfie is now the main button; "Use a design" sits beside it.)*
 2. **What gets packaged:** game wins and prizes won.
 3. **Every design shows the bar's name and its physical address** (street + city, from the address
    the partner gave at signup: `venues.address` / `venues.city`). **No directions**: no Maps button,
@@ -1305,7 +1305,8 @@ Banner and the sign-in pointer.
 
 #### Phase 9b — Share card v2 (Opus 5.5, high)
 **Status: built 2026-10-22, uncommitted. As-built + traps: `docs/native-app-store-plan_PHASE_9B_HANDOFF.md`.**
-- **Ready-made designs first, photo optional (Andrew: never require the camera).** Every win
+- **Ready-made designs first, photo optional (Andrew: never require the camera).** *(Order replaced by
+  `docs/instagram-growth-plan.md` A3: selfie first, designs second.)* Every win
   offers 2–3 finished designs with no camera (game gradient, or the prize gift card for a prize; the
   headline line; username). "Add a selfie" is an optional extra on top of the existing camera flow.
   A denied or missing camera still leaves the ready-made designs shareable. The current "Create
@@ -1359,8 +1360,8 @@ Banner and the sign-in pointer.
   Meta App ID, §7). Our own small plugin `InstagramStories` in `native/` (iOS + Android), capability-checked
   through `hasNativeCapability("InstagramStories")`; old app builds, or a phone without Instagram, fall back to
   the share sheet. Save in the app = the share sheet ("Save Image"), because the app's web view can't download.
-- Default selection: the first ready-made design (no photo). "Take a selfie instead" is one secondary
-  button in the sheet; after a selfie is captured the same destinations share it.
+- Default selection: the first ready-made design (no photo). After a selfie is captured the same destinations
+  share it. *("Take a selfie instead" is gone since `docs/instagram-growth-plan.md` A3: the selfie has its own button.)*
 - **Andrew's step — create the Meta App ID (free, ~15 min, before the native half of this phase).**
   Meta renames these screens often; the 9d agent re-checks Meta's "Sharing to Stories" developer doc at
   the start and corrects these steps if they've moved.
@@ -1972,9 +1973,10 @@ screen anywhere in the app. Partners use the website. Read the plan before any n
   EMPTY constants there until the listings are live (until then everyone lands on the player sign-in); inside the app → the
   front door. **9g (2026-10-23):** once a store URL is set, a phone first sees a tiny page (`lib/appDownloadPage.ts`: "Get the app" /
   "No thanks, play in the browser"; `decideAppLinkDestination` returns `kind: "ask"`); a Mac-looking Safari = maybe an iPad. The PATH is permanent (printed on shared pictures; literal, never env). Share cards (9b) print `APP_DOWNLOAD_URL`.
-- **Share pictures v2 (Phase 9b, 2026-10-22; handoff `docs/native-app-store-plan_PHASE_9B_HANDOFF.md`).** "Create story" opens
-  READY-MADE designs first (Spotlight / Card / Night, no camera), Story 1080×1920 or Post 1080×1350; "Add a selfie" is the
-  old camera flow. A game is a registry entry (`lib/socialShare/shareGames.ts`; no share component/layout branches on a game id,
+- **Share pictures v2 (Phase 9b, 2026-10-22; handoff `docs/native-app-store-plan_PHASE_9B_HANDOFF.md`).** Two buttons on every win
+  screen since `docs/instagram-growth-plan.md` A3: the selfie first (camera, or a chosen photo, with a filter), then "Use a design"
+  (Spotlight / Card / Night, no camera). No, refused or broken camera always leaves "Choose a photo" and "Use a design". Story
+  1080×1920 or Post 1080×1350. A game is a registry entry (`lib/socialShare/shareGames.ts`; no share component/layout branches on a game id,
   test). Layouts: `lib/socialShare/shareDesigns.ts`; one renderer `storyCanvas.ts`. Headline = Andrew's line, ONLY via
   `shareWinHeadline` (`copyPresets.ts`). Every picture carries the bar (name + street + city, no directions) and "Play on
   Hightop Challenge" + `hightopchallenge.com/app`, but **no QR code** (Andrew, 2026-11-11: people seeing a post aren't at the

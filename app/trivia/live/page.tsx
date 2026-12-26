@@ -1497,10 +1497,7 @@ function LiveShowdownPageContent() {
                     </div>
 
                     {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher
-                        payload={liveTriviaStorySharePayload}
-                        buttonLabel="Create story"
-                      />
+                      <StoryShareLauncher payload={liveTriviaStorySharePayload} />
                     ) : null}
                     {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
 
@@ -1617,11 +1614,7 @@ function LiveShowdownPageContent() {
                     </div>
 
                     {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher
-                        payload={liveTriviaStorySharePayload}
-                        title="Share your trivia run"
-                        buttonLabel="Create story"
-                      />
+                      <StoryShareLauncher payload={liveTriviaStorySharePayload} />
                     ) : null}
                     {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
 

@@ -27,8 +27,6 @@ type ShareWinButtonProps = {
   | { prize: StorySharePrize; gameType?: never; result?: never }
 );
 
-export const SHARE_WIN_LABEL = "Share my win";
-
 const IDENTITY_SEPARATOR = "\u0000";
 const noSubscribe = (): (() => void) => () => undefined;
 // A primitive snapshot (the storage values joined), so React sees "unchanged" between renders.
@@ -46,7 +44,7 @@ const createIdentityReader = (): (() => string) => {
 };
 
 /**
- * Phase 9c: the one "Share my win" button, on every win screen (tripwire:
+ * Phase 9c: the share buttons (`StoryShareLauncher`) on every win screen (tripwire:
  * `tests/share-win-button.test.ts`). It builds the payload from data the screen already holds and reads
  * the player's identity from storage, so it adds no request and no polling. No signed-in player → nothing.
  */
@@ -82,12 +80,6 @@ export function ShareWinButton(props: ShareWinButtonProps) {
 
   if (!payload) return null;
   return (
-    <StoryShareLauncher
-      variant="button"
-      payload={payload}
-      buttonLabel={SHARE_WIN_LABEL}
-      className={className}
-      onOpenChange={onOpenChange}
-    />
+    <StoryShareLauncher payload={payload} className={className} onOpenChange={onOpenChange} />
   );
 }

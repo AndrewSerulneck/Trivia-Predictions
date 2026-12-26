@@ -204,7 +204,7 @@ describe("the other screens", () => {
     expect(screen.getByText("Next match in 30s")).toBeTruthy();
   });
 
-  describe("Share my win", () => {
+  describe("the share buttons", () => {
     const finished = (isMe: boolean) =>
       room({
         phase: "standings",
@@ -224,17 +224,17 @@ describe("the other screens", () => {
     it("is offered to the match winner only", async () => {
       await open(finished(false));
       await settle(1);
-      expect(screen.queryByRole("button", { name: "Share my win" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Take a victory selfie" })).toBeNull();
       cleanup();
       await open(finished(true));
       await settle(1);
-      expect(screen.getByRole("button", { name: "Share my win" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Take a victory selfie" })).toBeTruthy();
     });
 
     it("keeps the standings while the sheet is open, though the next match has started", async () => {
       const game = await open(finished(true));
       await settle(1);
-      fireEvent.click(screen.getByRole("button", { name: "Share my win" }));
+      fireEvent.click(screen.getByRole("button", { name: "Take a victory selfie" }));
       expect(screen.getByTestId("share-sheet")).toBeTruthy();
 
       game.box.state = room({ matchId: "match-2", puzzle: puzzle([], { id: "puzzle-9" }), serverNowMs: T0 + 31_000, snapshotAtMs: T0 + 31_000, phaseEndsAtMs: T0 + 41_000 });

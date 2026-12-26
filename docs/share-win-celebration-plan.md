@@ -388,7 +388,7 @@ caches by name), e.g. `Subscribe and Setup Guide/Guest Share Celebration clip 16
   (`tests/share-celebration-effects.test.ts`, all 16 combinations × every design × both sizes).
 - **The plan places all four effects every time**, so switching one on never moves another; tests pin it.
 - **Effects are part of the picture's key** (`useSharePictures` `effectsKey`); a picture drawn with other effects
-  may stay on screen while the redraw lands, but is never shared (`designReady` / `capturedEffectsKey`).
+  may stay on screen while the redraw lands, but is never shared (`designReady`, or `ready` from `useSelfiePicture`).
 - **Drawn vector paths only** — no emoji, no images, no text in an effect (test).
 - **No QR code on any share picture** (Andrew, 2026-11-11: people seeing a post aren't at the bar). The venue panel is
   text only (`venuePanel`, `shareDesigns.ts`); `tests/share-card-qr.test.ts` and `npm run share-card:render` fail on a QR.

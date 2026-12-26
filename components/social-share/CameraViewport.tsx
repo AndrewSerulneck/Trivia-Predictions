@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { AlertTriangle, Camera } from "lucide-react";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
+import { SHARE_CAMERA_COPY } from "@/lib/socialShare/copyPresets";
 import { startLivePicture } from "@/lib/socialShare/livePicture";
 
 export type CameraViewportState =
@@ -16,26 +17,15 @@ export type CameraViewportState =
 interface CameraViewportProps {
   stream: MediaStream | null;
   state: CameraViewportState;
-  errorMessage?: string | null;
   mirror?: boolean;
   videoRef?: RefObject<HTMLVideoElement | null>;
   /** The picture to draw live over the camera, as it will be saved. Null stops the drawing (a captured photo covers it). */
   livePicture?: StoryRenderSpec | null;
 }
 
-function getStateLabel(state: CameraViewportState, errorMessage?: string | null): string {
-  if (state === "requesting") return "Opening camera";
-  if (state === "active") return "";
-  if (state === "denied") return "Camera access is off";
-  if (state === "unsupported") return "Camera unavailable";
-  if (state === "error") return errorMessage ?? "Camera failed";
-  return "Ready for your victory shot";
-}
-
 export function CameraViewport({
   stream,
   state,
-  errorMessage,
   mirror = true,
   videoRef,
   livePicture = null,
@@ -45,7 +35,7 @@ export function CameraViewport({
   const [drawnStream, setDrawnStream] = useState<MediaStream | null>(null);
   const activeVideoRef = videoRef ?? internalVideoRef;
   const isActive = state === "active" && stream !== null;
-  const stateLabel = getStateLabel(state, errorMessage);
+  const copy = SHARE_CAMERA_COPY[state === "active" ? "requesting" : state];
 
   useEffect(() => {
     const video = activeVideoRef.current;
@@ -60,7 +50,14 @@ export function CameraViewport({
       });
     }
 
+    // iPhones pause it when the player looks at another app.
+    const resume = () => {
+      if (stream && document.visibilityState === "visible") void video.play().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", resume);
+
     return () => {
+      document.removeEventListener("visibilitychange", resume);
       video.srcObject = null;
     };
   }, [activeVideoRef, stream]);
@@ -107,7 +104,8 @@ export function CameraViewport({
               <Camera className="h-7 w-7" aria-hidden="true" />
             )}
           </div>
-          <p className="text-base font-black text-white">{stateLabel}</p>
+          <p role={state === "requesting" || state === "idle" ? undefined : "alert"} className="text-base font-black text-white">{copy.title}</p>
+          {copy.detail ? <p className="-mt-2 text-sm font-bold text-slate-300">{copy.detail}</p> : null}
           {state === "requesting" ? (
             <div className="h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
               <div className="h-full w-1/2 animate-pulse rounded-full bg-cyan-300" />

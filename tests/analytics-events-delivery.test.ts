@@ -30,7 +30,7 @@ const createStorage = (): Storage => {
   };
 };
 
-type SavedRow = { event_id: string; event_type: string; game_type: string };
+type SavedRow = { event_id: string; event_type: string; game_type: string; picture_kind: string | null };
 type WriteError = { message: string; code?: string };
 
 let saved: SavedRow[];
@@ -83,6 +83,15 @@ describe("share events reach the database", () => {
     await flushAnalytics();
     expect(saved.map((row) => row.event_type)).toEqual(["story_share_opened", "story_share_completed"]);
     expect(queued()).toEqual([]);
+  });
+
+  it("says whether it was a selfie, a chosen photo or a design; anything else is saved as unknown", async () => {
+    for (const pictureKind of ["selfie", "photo", "design", null, "video" as "photo"] as const) {
+      trackStoryShareOpened({ ...share("a"), pictureKind });
+    }
+    trackStoryShareOpened(share("a"));
+    await flushAnalytics();
+    expect(saved.map((row) => row.picture_kind)).toEqual(["selfie", "photo", "design", null, null, null]);
   });
 
   it("keeps an event recorded while a send is under way", async () => {

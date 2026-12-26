@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { STORY_SHARE_PICTURE_KINDS } from "@/lib/socialShare/contracts";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
 type AnalyticsEvent = {
@@ -25,6 +26,7 @@ type AnalyticsEvent = {
   country?: string | null;
   dataSource?: string | null;
   storyShareId?: string;
+  pictureKind?: string | null;
   templateVariant?: string | null;
   fallbackMode?: string | null;
   externalAppTarget?: string | null;
@@ -309,6 +311,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
         game_type: gameType,
         event_type: type,
         event_at: occurredAt,
+        picture_kind: nullableEnum(event.pictureKind, STORY_SHARE_PICTURE_KINDS),
         template_variant: nullableEnum(event.templateVariant, STORY_TEMPLATE_VARIANTS),
         fallback_mode: nullableEnum(event.fallbackMode, STORY_FALLBACK_MODES),
         external_app_target: nullableEnum(event.externalAppTarget, STORY_EXTERNAL_APP_TARGETS),
