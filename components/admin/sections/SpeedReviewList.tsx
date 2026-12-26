@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GitPullRequest } from "lucide-react";
+import { STOP_TOPIC_LABEL, useTopicChange } from "@/components/admin/sections/stopTopicClient";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
 import { SPEED_FLAG_LABELS } from "@/lib/questionReviewLabels";
@@ -11,6 +12,7 @@ import type { QuickReviewItem, QuickReviewKeepOutcome } from "@/types/speedTrivi
 // Question Review, Speed list (docs/admin-simplification-plan.md Phase 8, D4). The same queue as Speed Quick Review
 // (RPC speed_trivia_review_queue, view "waiting"); Keep and Reject go through the same RPCs (speed_trivia_quick_keep /
 // speed_trivia_quick_reject), which hold the repeat and admission checks. Never a plain status update.
+import type { TopicChange, TopicStopTarget } from "@/types/questionTopicStops";
 
 const ENDPOINT = "/api/admin/trivia/quick-review";
 const PAGE_SIZE = 50; // QUICK_REVIEW_PAGE_LIMIT on the server
@@ -25,7 +27,14 @@ const postJson = async <T,>(body: unknown): Promise<T> => {
   return payload;
 };
 
-export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) => void; onBusy?: (busy: boolean) => void }) => {
+type ListProps = {
+  onTotal: (total: number) => void;
+  onBusy?: (busy: boolean) => void;
+  onStopTopic?: (target: TopicStopTarget) => void;
+  topicChange?: TopicChange | null;
+};
+
+export const SpeedReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: ListProps) => {
   const [category, setCategory] = useState("");
   const [items, setItems] = useState<QuickReviewItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -58,13 +67,15 @@ export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) 
     return { total: payload.total ?? 0, items: payload.items ?? [] };
   }, [category]);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (quiet = false) => {
     const mine = ++seq.current;
-    setLoading(true);
-    setError("");
-    setDraft(null);
-    setSelected({});
-    setItems([]);
+    if (!quiet) {
+      setLoading(true);
+      setError("");
+      setDraft(null);
+      setSelected({});
+      setItems([]);
+    }
     try {
       const page = await fetchPage(null);
       if (mine !== seq.current) return;
@@ -82,6 +93,14 @@ export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // A stop (or its Undo) changed the queue: drop what was rejected at once, then reread without blanking the table.
+  useTopicChange(topicChange, ({ rejected }) => {
+    const gone = new Set(rejected);
+    setItems((prev) => prev.filter((item) => !gone.has(item.id)));
+    setSelected((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id))));
+    void reload(true);
+  });
 
   const loadMore = useCallback(async () => {
     const last = items[items.length - 1];
@@ -350,7 +369,7 @@ export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) 
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex min-w-40 flex-wrap justify-end gap-1.5">
                       {editing ? (
                         <>
                           <button type="button" disabled={busy} onClick={() => void saveEdit()} className={`${small} bg-indigo-600 text-white hover:bg-indigo-700`}>Save</button>
@@ -363,6 +382,10 @@ export const SpeedReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) 
                           <button type="button" disabled={locked}
                             onClick={() => { setNotice(""); setError(""); setDraft({ id: item.id, question: item.question, options: [...item.options], correctAnswer: item.correctAnswer }); }}
                             className={`${small} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Edit</button>
+                          {onStopTopic ? (
+                            <button type="button" disabled={locked} className={`${small} whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200`}
+                              onClick={() => onStopTopic({ game: "speed", id: item.id, subject: item.subject ?? null, answer: item.options[item.correctAnswer] ?? "" })}>{STOP_TOPIC_LABEL}</button>
+                          ) : null}
                         </>
                       )}
                     </div>

@@ -93,6 +93,7 @@ const toItem = (row: CandidateRow): LiveReviewItem => {
     id: row.id,
     question: str(p.question),
     answer: row.edit?.answer ?? str(p.answer),
+    subject: str(p.subject).trim() || null,
     acceptableAnswers: row.edit?.acceptableAnswers ?? list(p.acceptableAnswers),
     category: str(p.category),
     difficulty: str(p.difficulty) || null,

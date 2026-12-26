@@ -1325,5 +1325,6 @@ rewrites, same when run twice; CR-D.1), never the grader's `normalizeWriteInForS
   `speed_trivia_review_queue` (view `waiting`). Decisions only through `liveDecide` / `liveDecideMany` and the Quick
   Review RPCs, never a plain `trivia_questions` status update; nothing keeps a question without Andrew's click (D12).
   "One at a time" is Quick Review over the same queue. Pinned by `tests/components.question-review-lists.test.ts`.
+  "Too much of this" rejects in bulk only through `question_topic_stop` (`docs/question-topic-stop-plan.md` §7).
 - Crowd Survey: the page is the question editor only (`CrowdSurveySection.tsx`); no route reads tranche, answers or
   dropping. Tranche is set server-side (`surveyQuestions.ts`). Agents use `npm run crowd-sourced:survey-status`.

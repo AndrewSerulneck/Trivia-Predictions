@@ -2,8 +2,8 @@
 
 Created 2026-12-26. Owner: Andrew Serulneck.
 
-**Status: Phases 1–2 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: Phase 3.
-Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_2_HANDOFF.md` (Phase 1's is beside it).**
+**Status: Phases 1–3 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: CR1.
+Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_3_HANDOFF.md` (Phases 1 and 2 are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -42,8 +42,8 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 |---|---|---|---|---|---|
 | 1 | Storage and matching: the stopped-topics table, the writer's memory read, the matching rule | **Opus 5.6** | high | Migration that also rejects and restores questions; every later phase depends on it | done 2026-12-26 |
 | 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | done 2026-12-26 |
-| 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | next |
-| CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | |
+| 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | done 2026-12-26 |
+| CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | next |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
 
@@ -244,10 +244,11 @@ ask if his pile is too big.
 
 ## 7. Standing rules
 
-Filled in by Phase 3. To start:
-
 - The writer's memory comes only from `question_writer_memory`. Any new question source reads the stops too.
 - Topic matching lives only in `lib/question-variety/topics.cjs`.
 - A stop touches only waiting questions, never kept or published ones, and only through `question_topic_stop`.
 - Rests come from the reject itself (no separate record), so undoing a reject ends the rest.
+- The server picks the ids a stop rejects (`lib/questionTopicStops.ts`). The browser sends only the clicked question, and on Undo the ids the stop returned.
+- Stop stays disabled until the box shows the count for the exact term typed.
+- The Stopped list is the only way to lift a stop. No new admin page (D8).
 - A handoff note per phase: `docs/question-topic-stop-plan_PHASE_<N>_HANDOFF.md`.
