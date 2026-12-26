@@ -1,11 +1,12 @@
 # Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
 
-**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2** and **A3** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
-picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). **Next: A-CR.** B1 can also start.
+**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3** and **A-CR** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
+picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). The review (§6b) found 8 problems to
+fix before shipping: phases **A-CR.1–A-CR.3, awaiting Andrew's OK**. Then A-Ship. B1 can start meanwhile.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
-[A3](instagram-growth-plan_PHASE_A3_HANDOFF.md) (start here).
+[A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md) (start here).
 
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
@@ -49,7 +50,10 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
 | **A2** | Selfie filters: the drawing engine (**done** 2026-12-25) | Agent | Opus 5.6 / high | Shared renderer used by every game, prize and animated Story |
 | **A3** | Selfie first: the new share flow (**done** 2026-12-26) | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
-| **A-CR** | Code review of A; fixes become A-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
+| **A-CR** (done) | Code review of A; fixes become A-CR.1… (**done** 2026-12-26, §6b) | Agent | Opus 5.6 / high | One review for the batch |
+| **A-CR.1** (awaiting Andrew's OK) | Camera and live preview: 4 fixes | Agent | Opus 5.6 / medium | Small and specified, but they are timing bugs in the share sheet every game uses |
+| **A-CR.2** (awaiting Andrew's OK) | The share sheet stays open when the game moves on; Live Trivia's broken icon | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
+| **A-CR.3** (awaiting Andrew's OK) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
 | **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
@@ -76,7 +80,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** A-CR and M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** A-CR.1–A-CR.3 once Andrew says yes, then A-Ship. M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 
@@ -209,6 +213,28 @@ Pages: [media reference](https://developers.facebook.com/documentation/instagram
 - A 50-state table exists (NIAAA's APIS, "Drink Specials"), but the site refuses automated reading. Andrew can download it in a
   browser if L2 needs it. It is a starting point, not the source of record.
 
+## 6b. Findings of the part A review (A-CR, 2026-12-26)
+
+Reviewed: `a8989756...41ac9677`. "Shown" = a throwaway test failed on `41ac9677` (the tests were removed; each phase says what to write).
+Nothing here is a live security hole, a data leak, wrong points or lost picks. No photo leaves the phone.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | A photo still opening replaces a selfie taken meanwhile. Shown | `components/social-share/StoryCaptureModal.tsx:275` | Introduced (A3) | Medium | Pick a large photo, press the shutter while it opens: the photo takes the selfie's place, and Share sends it | Taking a picture cancels the photo being opened | A-CR.1 |
+| F2 | Retake can land on "Camera didn't open". Shown | `components/social-share/useStoryCamera.ts:61`, `:94` | Introduced (A3) | Low | The phone ends the camera while the finished selfie covers it. Retake doesn't reopen it; the player must tap Try again | `wake()` also reopens after that error | A-CR.1 |
+| F3 | One event the database keeps refusing blocks the ones behind it. Shown | `app/api/analytics/events/route.ts:350`, `lib/analytics.ts:565` | Introduced (A1) | Low | An error outside Postgres classes 22 and 23 (a missing column, a missing grant) makes the tab resend the same 25 events every 10 s. No event does this today | Remove what was saved; give up on that one event after 6 tries | A-CR.3 |
+| F4 | The live preview can freeze or lose its filter. Shown | `lib/socialShare/livePicture.ts:65`, `components/social-share/CameraViewport.tsx:94` | Introduced (A2) | Low | If the logo fails to load once, the filter never appears. After a swipe on a slow connection the old frame stays, frozen, while the shutter takes the real view | Try again every 2 s; uncover the camera when the new filter takes over 500 ms | A-CR.1 |
+| F5 | A very quick tap can save a selfie with no photo in it. The missing check is shown; not seen on a phone | `lib/socialShare/storyCanvas.ts:592` | Introduced (A3) | Low | The video knows its size before it has a frame. Drawing it then paints nothing and raises no error | Refuse until there is a frame | A-CR.1 |
+| F6 | Category Blitz closes the share sheet by itself. Found by reading | `components/category-blitz/CategoryBlitzGame.tsx:2954`, `:1157`; `lib/categoryBlitz.ts:536` | Pre-existing; matters more now | Medium | A scheduled game's finish screen lasts 3 minutes. Then the lobby replaces it, and the open sheet and the selfie are gone | Hold the finish screen while the sheet is open, as Snatchphrase does | A-CR.2 |
+| F7 | Live Trivia closes the share sheet by itself. Shown on a model of the two layouts | `app/trivia/live/page.tsx:1500`, `:1617` | Pre-existing; matters more now | Low | 8 min 45 s after the last question the finish screen changes layout. React builds a new share button, so the open sheet closes | The same `key` on both buttons | A-CR.2 |
+| F8 | Broken icon on the Live Trivia finish screen (404) | `app/trivia/live/page.tsx:1362` | Pre-existing, live | Nit | `/brand/live_trivia_icon.png` doesn't exist | Use `/brand/live-trivia-icon.png` | A-CR.2 |
+| F9 | On a very slow connection the preview can keep a plain typeface | `lib/socialShare/pictureFonts.ts:52`, `livePicture.ts:74` | Introduced (A2) | Nit | The words are drawn once, after at most 8 s. If the typeface comes later, only the saved picture has it | None. Words still fit, and the next filter or retake redraws | none |
+| F10 | Many retakes on an older iPhone could use up its canvas memory. **Plausible, unverified** | `lib/socialShare/storyCanvas.ts:686`, `useSelfiePicture.ts` | Introduced (A3) | Unknown | Old full-size canvases wait to be cleaned up; iPhones cap the total. A picture might fail to draw | Check on the phone at A-Ship: 15 retakes, changing filters. Fix only if it fails | A-Ship |
+
+**Checked and fine:** a late "Allow" after closing turns the camera off; an old picture or video is never shared after a filter, size or
+effect change; no request ever holds a photo; the A2 migration matches the code's lists of games and picture kinds;
+Snatchphrase holds its standings; Crowd Sourced moves on only when the player taps; the merge with `origin/main` (`21c6d6e2`, PR #126) has no conflicts.
+
 ## 7. Phase details
 
 ### L1 — Prizes follow the state's alcohol rules (PARKED, I23)
@@ -306,6 +332,59 @@ hidden bar details stay hidden; long bar names fit. Render a contact sheet and *
 
 **Tests:** the permission paths, the picker, Back on Android, and that no photo is ever sent in a request.
 **Andrew's check:** an iPhone and an Android phone, one game win and one prize win, posted to a real Story.
+
+### A-CR.1 — Camera and live preview (F1, F2, F4, F5)
+**Awaiting Andrew's OK.** Branch `feat/victory-selfie`. Write each test first and see it fail.
+- **F1,** `StoryCaptureModal.tsx` `takePicture`: after `snapshotStorySource` succeeds, add `photoRequestRef.current += 1`. `onPhotoChosen` already
+  ignores a request that isn't the newest, for success and failure. Leave the shutter enabled.
+  *Test* (`tests/selfie-first.test.ts`, "a photo from the phone"): `loadChosenPhoto` returns a promise you hold; `pickPhoto()`, `takeSelfie()`, then resolve it.
+  Expect "Retake" on screen and the last `captureFrame` source to be the camera's `{ frame: true }`.
+- **F2,** `useStoryCamera.ts` `wake`: also `open(facing)` when `state === "error"`. Don't reopen for `denied` or `unsupported`, and never while
+  `requesting` (a flip is under way).
+  *Test:* `takeSelfie()`, set `tracks[0].readyState = "ended"` **and** dispatch `ended` on it, tap "Retake". Expect 2 camera requests and an enabled shutter.
+  The existing Retake test sets only `readyState`, which is why it missed this. "a camera another app takes away" must still pass.
+- **F4a,** `livePicture.ts` `prepare`: on failure set `preparing = false` and don't start again for 2 s. The test "without trying again every frame"
+  stays as it is.
+  *Test* (`tests/lib.socialShare.livePicture.test.ts`): an `Image` that fails the first time only. Expect `onFirstFrame` once 2 s have passed.
+- **F4b,** `CameraViewport.tsx`: in the effect that starts the live picture, start a 500 ms timer. If the first frame hasn't come by then, hide the
+  canvas, so the plain camera shows. The first frame shows it again; cleanup clears the timer. Don't hide it at once: a normal swipe must not
+  flash (device checklist item 92).
+  *Test:* mock `startLivePicture`, draw the first filter, change `livePicture`. The canvas stays at 499 ms, is hidden at 500 ms, and returns with the first frame.
+- **F5,** `storyCanvas.ts` `snapshotStorySource`: when the source has a `readyState` below 2, throw the same error as for missing dimensions. The modal
+  already shows "That didn't work. Try again." Put it here, not in the modal: jsdom videos always have `readyState` 0.
+  *Test* (`tests/lib.socialShare.storyCanvas.test.ts`): size 1080 × 1920 with `readyState` 1 throws; with 2 it draws.
+
+**Done when** those tests, the full suite, lint, typecheck and `node tests/browser/victory-selfie.mjs` pass.
+
+### A-CR.2 — The share sheet stays open when the game moves on (F6, F7, F8)
+**Awaiting Andrew's OK.** Same branch. Read the "Standing rules" of `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md` first. Client only: no change to the
+engine, the 3 minutes, or polling.
+- **F6,** `CategoryBlitzGame.tsx`: copy the pattern in `components/snatchphrase/SnatchphraseGame.tsx` (`sharing`, `onSharing`). When the sheet opens, keep
+  the props `CompleteScreen` has at that moment in state. While they are held, render `CompleteScreen` from them, and no other phase screen, letter die
+  or round reveal. Clear them when the sheet closes; the screen then shows whatever is current. Pass `onOpenChange` to the `StoryShareLauncher` at line 1157.
+  `CompleteScreen` must stay at the same place in the tree, or React rebuilds it and the sheet closes anyway.
+  *Test* (new `tests/components.category-blitz-share-hold.test.ts`, jsdom; mock `@/lib/categoryBlitzRealtime`): finish a game, open the sheet, move the phase to
+  `idle`, then to `answering`. The sheet stays both times. Close it: the current screen shows.
+- **F7,** `app/trivia/live/page.tsx`: `key="share"` on both `StoryShareLauncher`s (lines 1500 and 1617). Both sit directly in the fragment of the same
+  ternary, so React keeps the button and its open sheet across the change. A new game starting still closes it, which is right: the player is needed.
+  *Test:* the page is too large to mount cheaply. In `tests/share-win-button.test.ts`, check that both launchers in the file have that key.
+- **F8,** line 1362: `/brand/live-trivia-icon.png`. *Test:* in the same file, every `/brand/…` picture the page names exists in `public/`.
+
+**Done when** the tests, full suite, lint and typecheck pass, and Category Blitz is checked in a browser from a clone with mocked routes: the sheet, with a
+selfie in it, survives the move to the lobby.
+
+### A-CR.3 — One bad event can't block the usage counts (F3)
+**Awaiting Andrew's OK.** Same branch. Files: `app/api/analytics/events/route.ts`, `lib/analytics.ts`, `tests/analytics-events-delivery.test.ts`.
+- **Keep the order.** The route must still stop at the first event that fails: a `game_start` saved before its `session_start` breaks a foreign key
+  and would be dropped for good.
+- **Route:** when it stops, still answer 500, and add `failedId` (that event's `requestId`) and `outage`. `outage` is true when the error has no code, or a
+  code in Postgres class 08, 53, 57 or 58, or starts with `PGRST0`: the database is down, not refusing this event.
+- **Client:** on that answer, remove the events before `failedId` from the queue (they are saved). If `outage` is false, add 1 to that event's `tries`, and
+  drop it at 6. An offline send, an answer it can't read, or an outage counts nothing and removes nothing.
+- No new request or timer, so no added cost.
+
+*Tests:* the first event always fails with `PGRST204`: after 7 sends the second is saved and the queue is empty. With `08006` for 10 sends, then a working
+database: nothing is lost. A failure in the middle: the events before it are sent once only.
 
 ### B1 — The bar's logo, photos and color
 - Migration: `venue_brand` (one row per venue: logo path, up to 3 photo paths, one color, timestamps), `service_role` grants
