@@ -1,8 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–8.2 done, committed locally, nothing live. **Next: Phase 9 (ship)**; nothing blocks
-it. Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note:
-`docs/tv-pickem-channel-plan_PHASE_8.2_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–9 done; the migration is applied and the branch ships in one PR. **Next: Phase 10
+(real TV and phones, Andrew)**. Latest note: `docs/tv-pickem-channel-plan_PHASE_9_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -83,8 +82,8 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Done 2026-12-26: 6 findings |
 | 8.1 | Countdown matches the code; college picks and the score flash (R1, R2, R3, R6) | Agent | Sonnet 5.6 / medium | Four small fixes in pure functions, each fully specified below with its test | Done 2026-12-26 |
 | 8.2 | Never a prize that can't be won (R4, R5) | Agent | Opus 5.6 / high | A prize promise: it has to agree with the award code, and adds one read | Done 2026-12-26 |
-| 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Next |
-| 10 | Real TV and phone check | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
+| 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Done 2026-12-26 |
+| 10 | Real TV and phone check | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Next |
 | 11 | Results and cost, two weeks after 9 | Agent | Haiku 5.5 / low | Read counts, compare, report | 9 + 14 days |
 
 **One batch, one branch, one push** (Phase 9). Each phase commits locally with `npm run test`, `npm run lint` and
