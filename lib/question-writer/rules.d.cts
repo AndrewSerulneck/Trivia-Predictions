@@ -26,6 +26,7 @@ export const SPEED_OUTPUT_SCHEMA: object;
 type PromptInput = {
   kind: "regular" | "currentEvents";
   slots: { n: number; category: string; area: string | null; era: string | null; event?: string }[];
+  stops?: readonly string[];
   avoid?: Record<string, string[]>;
   examples?: { category: string; question: string; answer: string }[];
   today: Date;

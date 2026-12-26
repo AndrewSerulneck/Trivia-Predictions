@@ -273,6 +273,54 @@ describe("star cap (D15)", () => {
     ];
     expect(slots.avoidList(subjects, "Music", now)).toEqual(["Beyoncé", "Prince"]);
   });
+
+  // docs/question-topic-stop-plan.md Phase 2.
+  describe("with the writer's memory", () => {
+    const row = (subject: string, date: string, category = "Music") => ({ subject, category, date });
+    const bank = [
+      { subjectKey: "beyonce", subject: "Beyoncé", categories: ["Music"], count: 5, lastWritten: "2026-01-01T00:00:00Z" },
+      { subjectKey: "prince", subject: "Prince", categories: ["Music"], count: 1, lastWritten: "2026-11-10T00:00:00Z" },
+    ];
+    const memory = {
+      rejected: [row("Cher", "2026-11-01T00:00:00Z"), row("Adele", "2026-11-12T00:00:00Z"), row("Mars", "2026-11-12T00:00:00Z", "Science")],
+      waiting: [row("ABBA", "2026-09-01T00:00:00Z"), row("The Beatles", "2026-11-05T00:00:00Z"), row("Beatles", "2026-11-06T00:00:00Z")],
+      tried: [row("Queen", "2026-11-15T00:00:00Z"), row("U2", "2026-11-02T00:00:00Z"), row("cher", "2026-11-15T00:00:00Z")],
+    };
+
+    it("orders rejects, waiting, capped, then the rest newest first; one entry per subject, this category only", () => {
+      expect(slots.avoidList(bank, "Music", now, { memory }))
+        .toEqual(["Adele", "Cher", "Beatles", "ABBA", "Beyoncé", "Queen", "Prince", "U2"]);
+      expect(slots.avoidList(bank, "Science", now, { memory })).toEqual(["Mars"]);
+    });
+
+    it("cuts from the end and says how many", () => {
+      const cut: number[] = [];
+      const onCut = (n: number) => { cut.push(n); };
+      expect(slots.avoidList(bank, "Music", now, { memory, limit: 3, onCut })).toEqual(["Adele", "Cher", "Beatles"]);
+      expect(cut).toEqual([5]);
+      slots.avoidList(bank, "Music", now, { memory, onCut });
+      expect(cut).toEqual([5]);
+      expect(slots.AVOID_LIMIT).toBe(300);
+    });
+  });
+
+  it("counts waiting questions in their cells, so a cell full of them stops coming first", () => {
+    const areas = [
+      { id: "pop", category: "Music", name: "Pop", eras: ["1980s"], active: true },
+      { id: "rock", category: "Music", name: "Rock", eras: ["1980s"], active: true },
+    ];
+    const cells = [{ areaId: "rock", era: "1980s", count: 2, lastWritten: "2026-01-01T00:00:00Z" }];
+    const waiting = ["2026-11-01T00:00:00Z", "2026-11-03T00:00:00Z", "2026-11-02T00:00:00Z"].map(date => ({ areaId: "pop", era: "1980s", date }));
+    const first = (list: Parameters<typeof slots.withWaiting>[0]) => slots.chooseSlots({ areas, cells: list, categories: ["Music"], today: now, ask: { regular: 1, currentEvents: 0 } }).regular[0].areaId;
+    expect(first(cells)).toBe("pop");
+    const merged = slots.withWaiting(cells, [...waiting, { areaId: null, era: null, date: "2026-11-04T00:00:00Z" }]);
+    expect(merged).toEqual([cells[0], { areaId: "pop", era: "1980s", count: 3, lastWritten: "2026-11-03T00:00:00Z" }]);
+    expect(first(merged)).toBe("rock");
+    // An existing cell adds up, and the input isn't changed.
+    expect(slots.withWaiting(cells, [{ areaId: "rock", era: "1980s", date: "2026-11-01T00:00:00Z" }]))
+      .toEqual([{ areaId: "rock", era: "1980s", count: 3, lastWritten: "2026-11-01T00:00:00Z" }]);
+    expect(cells[0].count).toBe(2);
+  });
 });
 
 // Admin simplification Phase 7 (D11) and CR-B.2 (F2): Live nights lean toward categories behind target, without

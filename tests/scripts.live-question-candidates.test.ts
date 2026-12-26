@@ -22,7 +22,8 @@ const AREAS = [
   { id: "l-ce", category: "Current Events", name: "Sports", eras: ["Past 12 months"], active: true },
 ];
 
-const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], inReview = [] as Row[], stats = [] as Row[], requests = [] as Row[], sweepError = null as string | null } = {}) => {
+const NO_MEMORY = { stops: [], waiting: [], rejected: [], tried: [] };
+const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], inReview = [] as Row[], stats = [] as Row[], requests = [] as Row[], sweepError = null as string | null, memory = NO_MEMORY as Row | null } = {}) => {
   const tables: Record<string, Row[]> = {
     question_writer_runs: run ? [{ game: "live", run_date: DAY, ...run }] : [],
     question_candidates: [
@@ -82,6 +83,7 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
         if (keys.length > 200) return { data: null, error: { message: "invalid-variety-request" } };
         return { data: stats.filter((s) => keys.includes(s.subjectKey as string)), error: null };
       }
+      if (name === "question_writer_memory") return memory ? { data: { ...NO_MEMORY, ...memory }, error: null } : { data: null, error: { message: "boom" } };
       if (name === "live_conversion_sweep") return sweepError ? { data: null, error: { message: sweepError } } : { data: { failed: 0, requeued: 0, done: 0 }, error: null };
       if (name === "question_variety_stats") return { data: { areas: AREAS, cells: [], subjects: [] }, error: null };
       if (name === "question_writer_receive") {
@@ -174,6 +176,36 @@ describe("processLiveDay", () => {
     expect(client.statKeyCalls.reduce((a, b) => a + b, 0)).toBe(205);
     expect(report.rejected).toEqual({ "star-cap": 1 });
     expect(statusOf(client, "c204").reason).toBe("star-cap:cap");
+  });
+
+  // docs/question-topic-stop-plan.md Phase 2 (D2, D4, D6).
+  it("rejects stopped topics and Andrew's recent rejects; a tried or waiting subject is not enforced here", async () => {
+    const client = memoryClient({
+      list: [
+        candidate("subject", 1, payload()),
+        candidate("question", 2, payload({ question: "Which guitarist left Led Zeppelin's rivals to go solo in 1970?", answer: "Peter Green", acceptableAnswers: ["Green"], subject: "Peter Green" })),
+        candidate("resting", 3, payload({ question: "Which band recorded 'Black Dog Blues' first?", answer: "Free", acceptableAnswers: [], subject: "Free" })),
+        candidate("tried", 4, payload({ question: "Which band recorded 'Smoke on the Water'?", answer: "Deep Purple", acceptableAnswers: [], subject: "Deep Purple" })),
+        candidate("waiting", 5, payload({ question: "Which band recorded 'Paranoid'?", answer: "Black Sabbath", acceptableAnswers: [], subject: "Black Sabbath" })),
+      ],
+      memory: { stops: ["Led Zeppelin"], rejected: [{ subject: "Free", category: "Music", date: "2026-11-10T00:00:00Z" }],
+        tried: [{ subject: "Deep Purple", category: "Music", date: "2026-11-15T00:00:00Z" }],
+        waiting: [{ subject: "Black Sabbath", category: "Music", areaId: "l-rock", era: "1970s", date: "2026-11-15T00:00:00Z" }] },
+    });
+    const report = await run(client);
+    expect(client.rpcs.filter((name) => name === "question_writer_memory")).toHaveLength(1);
+    expect(statusOf(client, "subject")).toMatchObject({ status: "rejected", reason: "stopped-topic:Led Zeppelin" });
+    expect(statusOf(client, "question")).toMatchObject({ status: "rejected", reason: "stopped-topic:Led Zeppelin" });
+    expect(statusOf(client, "resting")).toMatchObject({ status: "rejected", reason: "resting" });
+    for (const id of ["tried", "waiting"]) expect(statusOf(client, id).status, id).toBe("pending_review");
+    expect(report.rejected).toEqual({ "stopped-topic": 2, resting: 1 });
+  });
+
+  it("stops when nothing gets past the memory, and throws on a failed read with nothing settled", async () => {
+    expect((await run(memoryClient({ list: [candidate("c1", 1, payload())], memory: { stops: ["Led Zeppelin"] } }))).stopped).toBe("none-passed-memory");
+    const client = memoryClient({ list: [candidate("c1", 1, payload())], memory: null });
+    await expect(run(client)).rejects.toMatchObject({ message: "writer memory read failed: boom", report: expect.objectContaining({ examined: 1 }) });
+    expect(statusOf(client, "c1").status).toBe("received");
   });
 
   it("counts candidates already in review against the star cap", async () => {
@@ -303,6 +335,22 @@ describe("processLiveDay: conversions", () => {
     expect((report as Report & { conversions: Row }).conversions).toEqual({ examined: 1, waiting: 1, rejected: 0, requeued: 0 });
     expect(report.waiting).toBe(0);
     expect(client.touched.has("trivia_questions")).toBe(false);
+  });
+
+  it("never holds a conversion for a stopped topic or a recent reject (question-topic-stop D7)", async () => {
+    const memory = { stops: ["Led Zeppelin"], rejected: [{ subject: "Eagles", category: "Music", date: "2026-11-10T00:00:00Z" }] };
+    const client = memoryClient({ list: [
+      candidate("c1", 1, payload({ question: "Which band recorded 'Black Dog' in 1971?" })),
+      conv("k1", "r1", payload()),
+      conv("k2", "r2", payload({ question: "Which band sang 'Hotel California'?", answer: "Eagles", acceptableAnswers: [], subject: "Eagles" })),
+    ], requests: [request("r1", "k1"), request("r2", "k2")], memory });
+    await run(client);
+    expect(statusOf(client, "c1").reason).toBe("stopped-topic:Led Zeppelin");
+    for (const id of ["k1", "k2"]) expect(statusOf(client, id).status, id).toBe("pending_review");
+    // A run with conversions only has nothing to check, so a failed memory read can't hold them up.
+    const only = memoryClient({ list: [conv("k1", "r1", payload())], requests: [request("r1", "k1")], memory: null });
+    await run(only);
+    expect(statusOf(only, "k1").status).toBe("pending_review");
   });
 
   it("never sends an ungraded conversion for grading (D36) and isn't held by the day's target", async () => {

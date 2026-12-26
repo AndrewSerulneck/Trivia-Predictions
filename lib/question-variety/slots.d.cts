@@ -55,5 +55,15 @@ export function checkStarCap(
   now?: Date,
   options?: { cap?: number; gapDays?: number },
 ): ({ ok: true } | { ok: false; reason: "star-cap"; detail: string })[];
-export function avoidList(subjects: SubjectStat[], category: string, now?: Date, options?: { cap?: number; gapDays?: number; limit?: number }): string[];
+export const AVOID_LIMIT: number;
+/** Rows of question_writer_memory (docs/question-topic-stop-plan.md). */
+export type MemorySubject = { subject: string; category: string; date: string | null };
+export function withWaiting(cells: VarietyCell[], waiting: readonly { areaId: string | null; era: string | null; date: string | null }[]): VarietyCell[];
+export function avoidList(subjects: SubjectStat[], category: string, now?: Date, options?: {
+  cap?: number;
+  gapDays?: number;
+  limit?: number;
+  memory?: { rejected?: readonly MemorySubject[]; waiting?: readonly MemorySubject[]; tried?: readonly MemorySubject[] } | null;
+  onCut?: ((dropped: number) => void) | null;
+}): string[];
 export function cellsFor(category: string, areas: VarietyArea[], stats: Map<string, VarietyCell>, today: Date): (VarietySlot & { lastWritten: string | null })[];

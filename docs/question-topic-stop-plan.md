@@ -2,8 +2,8 @@
 
 Created 2026-12-26. Owner: Andrew Serulneck.
 
-**Status: Phase 1 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: Phase 2.
-Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_1_HANDOFF.md`.**
+**Status: Phases 1–2 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: Phase 3.
+Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_2_HANDOFF.md` (Phase 1's is beside it).**
 
 ## 1. Summary for Andrew
 
@@ -41,8 +41,8 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | # | Phase | Model | Effort | Why | Status |
 |---|---|---|---|---|---|
 | 1 | Storage and matching: the stopped-topics table, the writer's memory read, the matching rule | **Opus 5.6** | high | Migration that also rejects and restores questions; every later phase depends on it | done 2026-12-26 |
-| 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | next |
-| 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | |
+| 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | done 2026-12-26 |
+| 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | next |
 | CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
@@ -215,7 +215,7 @@ topic while the nightly runs; categories short of slots or subjects. Verified fi
 
 1. `npm run test`, `npm run lint`, `npx tsc --noEmit`, then `npm run build` (never at the same time as the typecheck).
 2. `supabase migration list` and `supabase db push --dry-run` show **only** this plan's migration. Push it **before** the
-   merge (nothing live calls it yet). Allowed without asking by CLAUDE.md §Database changes: it only adds objects.
+   merge: the merged nightly throws without `question_writer_memory`, which stops both games' processing. Allowed without asking by CLAUDE.md §Database changes: it only adds objects.
 3. Push the branch, open one PR, `gh pr checks <n> --watch`, merge when green.
 4. On production, without writing: `question_writer_memory` answers for both games; the Stopped list loads.
    Don't stop a real topic as a test. Tell Andrew it's live and let him do the first one.

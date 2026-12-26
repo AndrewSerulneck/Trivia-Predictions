@@ -35,6 +35,7 @@ beforeEach(() => {
   process.env.QUESTION_WRITER_TOKEN = TOKEN;
   mocks.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => name === "question_variety_stats"
     ? { data: { areas: [], cells: [], subjects: [] }, error: null }
+    : name === "question_writer_memory" ? { data: { stops: [], waiting: [], rejected: [], tried: [] }, error: null }
     : { data: { runDate: "2026-11-16", received: (args.p_items as unknown[]).length, idempotent: false }, error: null });
 });
 afterEach(() => { delete process.env.QUESTION_WRITER_TOKEN; });
@@ -56,13 +57,13 @@ describe("writer token", () => {
 });
 
 describe("GET brief", () => {
-  it("returns the day's prompts from one stats read and one examples read", async () => {
+  it("returns the day's prompts from the stats, the writer's memory and one examples read", async () => {
     const response = await brief();
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(body.prompts.map((p: { kind: string }) => p.kind)).toEqual(["regular", "currentEvents"]);
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(["question_variety_stats", "question_writer_memory"]);
     expect(mocks.tables).toEqual(["trivia_questions"]);
   });
 
