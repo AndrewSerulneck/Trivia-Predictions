@@ -5,6 +5,8 @@
 The new Pick 'Em TV screen and "Scan to pick" ship with this PR. Once it is merged and deployed, TVs and phones get it with no
 store release. The live database now has the table that counts scans.
 
+**Found on the live screen:** a four-letter team name ("MRSH") is wider than its box. It's readable; Phase 10 fixes it.
+
 **Needs you:** Phase 10, on a real TV and a phone (checklist in the plan).
 
 **Still open, not urgent:** Apple only counts installs from the TV if the link carries our "provider ID" (the `pt=` number on
@@ -25,6 +27,18 @@ Fix only what the check turns up. Out of scope: playoffs (P15), the dashboard pr
   `20261226144208_venue_brand.sql` (worktree `partner-posts`, already applied, not yet on `main`). Dry run listed only ours.
   Checked read-only: RLS on and forced; `anon` and `authenticated` can't read the table or call `count_tv_scan`; 0 rows.
   Undo is in the file's header. No other data change, no env var.
+
+### Live check (2026-12-26, after the merge `3415d8d9`)
+
+- Production deploy succeeded (`hightop-challenge`; the paused `trivia-predictions` status "blocked" is expected).
+- `/venue/brunswick-grove/screen?view=pickem` at 1920×1080: live scores, "No picks yet. Be the first.", "10 points for every
+  right pick", countdown, QR. No page errors. QR decodes to `https://play.hightopchallenge.com/go/pickem?v=brunswick-grove`.
+- `/go/nfl-pickem` with a made-up bar id: iPhone and Android get the page with both buttons; desktop and "Play now" go to
+  `/?v=…&go=nfl-pickem`; "Get the app" goes to Google Play with the TV tag; signed-out `/nfl-pickem` carries `go=`; an unknown
+  game goes to `/`. `tv_scan_counts` still has 0 rows.
+- **To fix in Phase 10:** on a tile with no picks, a 4-letter abbreviation (`MRSH`) overflows its team box on the left and
+  right (`components/venue-screen/TvPickEmBoard.tsx`). Check 4-letter names at 1920×1080 and 1280×720.
+- This section was written after the merge, so it is committed locally on `feat/tv-pickem-channel` and goes in the next PR.
 
 ### 3. Baseline for Phase 11 (production, read 2026-12-26)
 
