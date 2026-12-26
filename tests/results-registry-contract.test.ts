@@ -22,7 +22,7 @@ vi.mock("@/lib/liveTriviaWeekTotals", () => ({
 import { RESULTS_ADAPTERS, getResultsAdapter, listResultsAdapters } from "@/lib/results/adapters";
 import { RESULTS_COMPETITIONS, getResultsCompetition, isResultsCompetitionId } from "@/lib/results/competitions";
 import { placeRewards } from "@/lib/results/rewardPlacement";
-import { buildResultsTimelinePage, type ResultsRewardSource } from "@/lib/results/timeline";
+import { buildResultsTimelinePage } from "@/lib/results/timeline";
 import type { ResultsAdapter, ResultsGameRow } from "@/lib/results/types";
 
 const ROOT = process.cwd();
@@ -93,15 +93,12 @@ describe("Results registry ↔ adapters", () => {
 
 describe("a new competition needs no change to the shared code", () => {
   it("runs a fixture competition through the timeline next to the registered ones", async () => {
-    const rewards: ResultsRewardSource = { read: async () => [], boundBefore: async () => null };
     const page = await buildResultsTimelinePage({
       sources: [...listResultsAdapters(), testCupAdapter].map((adapter) => ({
         id: adapter.id,
         listGames: ({ before, limit, withFirstGameDate }) => adapter.listGames({ venueId: "v", before, limit, nowMs: 0, withFirstGameDate }),
       })),
-      rewards,
       before: null,
-      today: "2026-10-16",
     });
     expect(page.games.map((game) => [game.competitionId, game.date])).toEqual([
       [TEST_CUP, "2026-10-15"],

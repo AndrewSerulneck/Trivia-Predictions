@@ -9,10 +9,10 @@ import {
   type PlacementLedgerRow,
   type PlacementSettlementRow,
 } from "@/lib/results/rewardPlacement";
-import type { ResultsRewardSource } from "@/lib/results/timeline";
+import type { ResultsGameRow, ResultsRewardItem } from "@/lib/results/types";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
-// The rewards half of the Results timeline (docs/partner-results-page-plan.md §5a/§5b): one
+// The prizes won at a game, for its Game Results screen (docs/partner-results-page-plan.md §5b): one
 // venue's reward cycles, read by date window and placed by lib/results/rewardPlacement.ts.
 //
 // HOW A WINDOW IS READ. rewardPlacement.ts dates every item either within [cycle date − 1 day,
@@ -23,16 +23,13 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 // dated in [lo, hi). Only rows with venue_id = this venue are ever read, so a reward shared with
 // another venue never shows that venue's winners.
 //
-// COST. A window is at most REWARD_WINDOW_DAYS (lib/results/timeline.ts), so a read is small:
-// ledger (idx_challenge_cycle_winners_venue) + settlements (idx_challenge_cycle_settlements_venue)
-// + the campaigns by id + one usernames read, + one schedule-zones read only when a pinned
-// game-winner reward is in the window. `boundBefore` is up to four `limit 1` probes, and runs only
-// when the games can't decide the page (no more games, or an empty stretch).
+// COST. The game screen asks for one day, so a read is small: ledger
+// (idx_challenge_cycle_winners_venue) + settlements (idx_challenge_cycle_settlements_venue) + the
+// campaigns by id + one usernames read, + one schedule-zones read only when a pinned game-winner
+// reward is in the window.
 
-/** A safety cap per window read; a 56-day window holds a few dozen rows even with a nightly reward. */
+/** A safety cap per window read; one day's window holds a handful of rows. */
 const REWARD_ROWS_CAP = 1000;
-/** Excludes the 1970-01-01 cycle key of a one-off reward from the cycle-date probe (it is dated by finalized_at). */
-const EPOCH_GUARD = "1970-01-02";
 
 type LedgerRow = {
   challenge_id: string;
@@ -61,19 +58,19 @@ const client = () => {
 const windowFilter = (lo: string, hi: string, atColumn: "finalized_at" | "settled_at"): string =>
   `and(cycle_start.gte.${addDays(lo, -8)},cycle_start.lt.${addDays(hi, 2)}),and(${atColumn}.gte.${addDays(lo, -1)},${atColumn}.lt.${addDays(hi, 2)})`;
 
-const utcDateOf = (instant: string | null | undefined): string | null => {
-  const ms = Date.parse(String(instant ?? ""));
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
+export type VenueRewardSource = {
+  /** Every reward item dated in [lo, hi), placed against `games` (that window's games). */
+  read: (params: { lo: string; hi: string; games: ResultsGameRow[] }) => Promise<ResultsRewardItem[]>;
 };
 
 export const createVenueRewardSource = (params: {
   venueId: string;
   timeZone: string;
   currentYear: number;
-}): ResultsRewardSource => {
+}): VenueRewardSource => {
   const { venueId, timeZone, currentYear } = params;
 
-  const read: ResultsRewardSource["read"] = async ({ lo, hi, games }) => {
+  const read: VenueRewardSource["read"] = async ({ lo, hi, games }) => {
     const db = client();
     const [ledger, settlements] = await Promise.all([
       db
@@ -143,39 +140,5 @@ export const createVenueRewardSource = (params: {
     }).filter((item) => item.date >= lo && item.date < hi);
   };
 
-  /**
-   * An exclusive upper bound on the date of every item dated before `lo`, or null when none can
-   * exist. An item dated before `lo` is a row whose cycle_start is before lo + 2 days (dated at most
-   * 7 days after its local date, itself at most a day after its UTC date: + 9), or whose finalized_at
-   * / settled_at is before lo + 1 day (dated that local day: + 2), so the newest such timestamps
-   * bound it. May over-estimate (never past `lo`); the timeline then
-   * looks one window further.
-   */
-  const boundBefore: ResultsRewardSource["boundBefore"] = async (lo) => {
-    const db = client();
-    const newest = async (table: "challenge_cycle_winners" | "challenge_cycle_settlements", column: string, before: string, after?: string) => {
-      let query = db.from(table).select(column).eq("venue_id", venueId).lt(column, before);
-      if (after) query = query.gt(column, after);
-      const { data, error } = await query.order(column, { ascending: false }).limit(1).returns<Array<Record<string, string | null>>>();
-      if (error) throw new Error(error.message ?? `Failed to probe ${table}.`);
-      return utcDateOf(data?.[0]?.[column]);
-    };
-    const [ledgerCycle, ledgerFinal, settlementCycle, settlementSettled] = await Promise.all([
-      newest("challenge_cycle_winners", "cycle_start", addDays(lo, 2), EPOCH_GUARD),
-      newest("challenge_cycle_winners", "finalized_at", addDays(lo, 1)),
-      newest("challenge_cycle_settlements", "cycle_start", addDays(lo, 2), EPOCH_GUARD),
-      newest("challenge_cycle_settlements", "settled_at", addDays(lo, 1)),
-    ]);
-    const bounds = [
-      ledgerCycle ? addDays(ledgerCycle, 9) : null,
-      ledgerFinal ? addDays(ledgerFinal, 2) : null,
-      settlementCycle ? addDays(settlementCycle, 9) : null,
-      settlementSettled ? addDays(settlementSettled, 2) : null,
-    ].filter((date): date is string => date !== null);
-    if (bounds.length === 0) return null;
-    const bound = bounds.reduce((max, date) => (date > max ? date : max));
-    return bound < lo ? bound : lo;
-  };
-
-  return { read, boundBefore };
+  return { read };
 };

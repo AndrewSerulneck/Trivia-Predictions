@@ -4,7 +4,7 @@ import type {
   ResultsBreakdown,
   ResultsGameRow,
   ResultsGameScreen,
-  ResultsTimelinePage,
+  ResultsListPage,
 } from "@/lib/results/types";
 
 // The Results sheet's reads (docs/partner-results-page-plan.md §5e). Every failure becomes a message;
@@ -44,13 +44,12 @@ export const breakdownUrl = (venueId: string, game: Pick<ResultsGameRow, "compet
 export const rewardUrl = (venueId: string, rewardId: string): string =>
   `/api/owner/history/rewards/${encodeURIComponent(rewardId)}?venueId=${encodeURIComponent(venueId)}`;
 
-export const pickTimeline = (json: Record<string, unknown>): ResultsTimelinePage | undefined =>
-  Array.isArray(json.games) && Array.isArray(json.rewards)
+export const pickTimeline = (json: Record<string, unknown>): ResultsListPage | undefined =>
+  Array.isArray(json.games)
     ? {
-        games: json.games as ResultsTimelinePage["games"],
-        rewards: json.rewards as ResultsTimelinePage["rewards"],
+        games: json.games as ResultsListPage["games"],
         nextBefore: typeof json.nextBefore === "string" ? json.nextBefore : null,
-        firstGameDate: typeof json.firstGameDate === "string" ? json.firstGameDate : null,
+        timeZone: typeof json.timeZone === "string" ? json.timeZone : "",
       }
     : undefined;
 

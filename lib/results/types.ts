@@ -61,7 +61,7 @@ export type ResultsBreakdownRow = {
 
 export type ResultsBreakdown = { rows: ResultsBreakdownRow[]; total: number };
 
-/** Where a reward cycle sits on the timeline (plan §5b). */
+/** Which game, day or week a reward cycle belongs to (plan §5b). */
 export type ResultsRewardAttach =
   /** On that game's card: the reward was won at that game. */
   | { kind: "game"; competitionId: string; gameKey: string }
@@ -77,7 +77,7 @@ export type ResultsRewardWinner = {
   points: number;
 };
 
-/** One reward cycle at this venue, placed on the timeline. */
+/** One reward cycle at this venue, placed by lib/results/rewardPlacement.ts. */
 export type ResultsRewardItem = {
   rewardId: string;
   name: string;
@@ -87,7 +87,7 @@ export type ResultsRewardItem = {
   cycleStart: string;
   /** "Week of Wed, Oct 7", "Fri, Oct 9", "October 2026", "Won Fri, Oct 9". */
   cycleLabel: string;
-  /** Venue-local YYYY-MM-DD the item is dated on; the timeline pages on it. */
+  /** Venue-local YYYY-MM-DD the item is dated on. */
   date: string;
   attach: ResultsRewardAttach;
   /** Place-ordered; empty for a week that paid nobody. */
@@ -98,20 +98,24 @@ export type ResultsRewardItem = {
 
 /** One game's screen: GET /api/owner/results/games/[competition]/[gameKey]. */
 export type ResultsGameScreen = ResultsGameDetail & {
-  /** Rewards won at this game (on its card on the timeline), newest first. */
+  /** Rewards won at this game, newest first. */
   rewards: ResultsRewardItem[];
 };
 
-/** One page of the Results timeline: GET /api/owner/results. */
+/** One page of games, newest first. */
 export type ResultsTimelinePage = {
   /** Newest first; whole dates only. */
   games: ResultsGameRow[];
-  /** Newest first; every item's date is inside the page's date range. */
-  rewards: ResultsRewardItem[];
   /** The next page's `before` (a date), or null when this was the last page. */
   nextBefore: string | null;
   /** The venue's first game (YYYY-MM-DD) for year grouping; first page only, null when unknown. */
   firstGameDate?: string | null;
+};
+
+/** GET /api/owner/results. */
+export type ResultsListPage = ResultsTimelinePage & {
+  /** The venue's zone, for a start time on the list. */
+  timeZone: string;
 };
 
 /** One page of one competition's games. */

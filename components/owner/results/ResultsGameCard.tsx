@@ -1,40 +1,48 @@
+import { Trophy } from "lucide-react";
 import { BARE_BUTTON_CLASS, Chevron } from "@/components/owner/results/resultsUi";
-import { formatOccurrenceDate, winnersLabel } from "@/lib/ownerHistoryDisplay";
-import { rewardWinnerInline } from "@/lib/results/resultsDisplay";
+import { winnersLabel } from "@/lib/ownerHistoryDisplay";
+import { getResultsCompetition } from "@/lib/results/competitions";
+import { resultsDayLabel, resultsTimeLabel } from "@/lib/results/resultsDisplay";
 import { RESULTS_THEME } from "@/lib/themeTokens";
-import type { ResultsGameRow, ResultsRewardItem } from "@/lib/results/types";
+import type { ResultsGameRow } from "@/lib/results/types";
 
-// One compact button per game. Scores, participants and all prize details live in its standings screen.
-const resultLine = (game: ResultsGameRow): string => {
-  if (game.inProgress) return "Playing now";
-  if (game.winners.length === 0) return "Nobody scored";
-  return `${game.winners.length === 1 ? "Winner" : "Winners"}: ${winnersLabel(game.winners)}`;
-};
-
-const prizeSummary = (rewards: ReadonlyArray<ResultsRewardItem>): string => {
-  if (rewards.length !== 1) return `${rewards.length} prizes`;
-  const reward = rewards[0];
-  const winner = reward.winners.length === 1 ? rewardWinnerInline(reward.winners[0]) :
-    reward.winners.length > 1 ? `${reward.winners.length} winners` : "No winner";
-  return `${reward.name} · ${winner}`;
-};
-
-export const ResultsGameCard = ({ game, rewards, onOpenGame }: {
-  game: ResultsGameRow;
-  rewards: ReadonlyArray<ResultsRewardItem>;
-  onOpenGame: () => void;
-}) => (
-  <button type="button" onClick={onOpenGame} className={BARE_BUTTON_CLASS}>
-    <div className="flex min-h-11 items-center gap-3 py-3">
-      <div className="min-w-0 flex-1">
-        <div className="break-words font-extrabold text-ht-primary">
-          <span className="font-semibold text-ht-muted">{formatOccurrenceDate(game.date, Number(game.date.slice(0, 4)))} · </span>
-          {game.title}
-        </div>
-        <div className={`mt-1 break-words text-footnote font-semibold ${!game.inProgress && game.winners.length > 0 ? RESULTS_THEME.winner : RESULTS_THEME.secondary}`}>{resultLine(game)}</div>
-        {rewards.length > 0 ? <div className="mt-0.5 break-words text-footnote font-semibold text-ht-muted">{prizeSummary(rewards)}</div> : null}
-      </div>
-      <Chevron />
+// One row per game: the date, the game and who won. Scores and prizes live in the game's screen.
+const WinnerLine = ({ game }: { game: ResultsGameRow }) => {
+  if (game.inProgress || game.winners.length === 0) {
+    return (
+      <div className={`mt-0.5 text-sm font-bold ${RESULTS_THEME.secondary}`}>{game.inProgress ? "Playing now" : "Nobody scored"}</div>
+    );
+  }
+  return (
+    <div className={`mt-0.5 flex items-center gap-1.5 text-sm font-bold ${RESULTS_THEME.winner}`}>
+      <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span className="sr-only">Winner: </span>
+      <span className="min-w-0 break-words">{winnersLabel(game.winners)}</span>
     </div>
-  </button>
-);
+  );
+};
+
+export const ResultsGameCard = ({ game, sharesDate, timeZone, onOpenGame }: {
+  game: ResultsGameRow;
+  /** Another game is on the same date: say when this one started. */
+  sharesDate: boolean;
+  timeZone: string | null;
+  onOpenGame: () => void;
+}) => {
+  const time = sharesDate ? resultsTimeLabel(game.startsAt, timeZone) : null;
+  const name = getResultsCompetition(game.competitionId)?.label ?? game.title;
+  return (
+    <button type="button" onClick={onOpenGame} className={BARE_BUTTON_CLASS}>
+      <div className="flex min-h-16 items-center gap-3 py-3">
+        <div className={`w-14 shrink-0 self-start text-sm font-extrabold leading-6 ${RESULTS_THEME.secondary}`}>
+          {resultsDayLabel(game.date)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="break-words font-extrabold text-ht-primary">{time ? `${name} · ${time}` : name}</div>
+          <WinnerLine game={game} />
+        </div>
+        <Chevron />
+      </div>
+    </button>
+  );
+};
