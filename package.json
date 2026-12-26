@@ -74,6 +74,7 @@
     "test:snatchphrase-keyboard": "node scripts/test-snatchphrase-keyboard.mjs",
     "snatchphrase:simulate": "node --conditions=react-server --import tsx scripts/simulate-snatchphrase.cjs",
     "snatchphrase:validate": "node --import tsx scripts/validate-snatchphrase-puzzles.cjs",
+    "ready-photos:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-ready-photos.cjs",
     "snatchphrase:sync": "node --env-file-if-exists=.env.local --import tsx scripts/sync-snatchphrase-puzzles.cjs",
     "snatchphrase:rename-check": "node --env-file-if-exists=.env.local scripts/snatchphrase-rename-check.cjs",
     "category-blitz:build": "node --env-file=.env.local scripts/build-category-blitz-letter-index.cjs",

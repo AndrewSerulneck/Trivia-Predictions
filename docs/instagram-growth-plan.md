@@ -5,7 +5,8 @@ for Apple's review: Andrew chose not to wait for it. Left for part A: his phone 
 confirming 2.0.3 is approved. See the [A-Ship handoff](instagram-growth-plan_PHASE_A-Ship_HANDOFF.md). Andrew picked the looks: **keep
 everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private).
 **Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its migration `20261226144208` is in production), start
-from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). Next: B1b.
+from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). **B1b** built the same day (22 ready-made photos, in
+storage), start from [its handoff](instagram-growth-plan_PHASE_B1b_HANDOFF.md). Next: B2.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -61,7 +62,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A-CR.3** (done) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
 | **A-Ship** (done) | iPhone release, push, PR, CI, merge, live check (**website live** 2026-12-26; Apple's review still open) | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** (built) | Bar's logo, photos and color (**built** 2026-12-26) | Agent | Opus 5.6 / high | Migration, uploads, access rules |
-| **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
+| **B1b** (built) | Ready-made photos for bars that have none (**built** 2026-12-26) | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
 | **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
 | **B3** | All other games, every prize, and the test that proves it | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
 | **B4** | Reels in the new look; simpler Share to social screen | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
@@ -85,7 +86,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B1b next, then B2. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B2 next. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 
@@ -153,6 +154,7 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` |
 | Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
 | Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
+| Ready-made photos (B1b) | `lib/promo/readyPhotos.ts` (the list, `readyPhotosFor`, `readyPhotoUrl`), `scripts/sync-ready-photos.cjs`; `venue-brand/_ready/` |
 | Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
 | Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
 | Render checks, no server or database needed | `scripts/preview-promo-themes.cjs`, `npm run share-card:render -- --sheet` |
@@ -419,6 +421,9 @@ So the photo styles work for a bar that gave us nothing.
 - Store them in B1's bucket, **not in this public repo** (many licences forbid passing on the original files). The repo holds
   `lib/promo/readyPhotos.ts`: id, path, fitting games, focus point, source link, licence, date checked.
 - The mockups' `photos/` are AI stand-ins. Don't ship them.
+
+**Built 2026-12-26:** 22 real photos, all CC0 from Wikimedia Commons, in `venue-brand/_ready/` (7.7 MB). Unsplash, Pexels and
+StockSnap were not used: their sites turn automated visitors away. `npm run ready-photos:sync` adds new ones.
 
 **Tests:** every game has at least 3 photos; every entry has a source and licence. Render a contact sheet and **look at it**.
 
