@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SectionLoad } from "@/components/owner/dashboard/LiveGamesSection";
 import { fetchVenueShareDetails, patchVenueShareDetails } from "@/lib/venueShareDetailsClient";
 import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
+import { ShareBrandSection } from "@/components/owner/social/ShareBrandSection";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
 import { PROMO_SIZES, SHARE_SOCIAL_COPY as COPY, type PromoSize } from "@/lib/promo/promoCopy";
@@ -42,7 +43,7 @@ import type { OwnerSchedule } from "@/types";
 // caption names the bar even with "Bar name" unticked (components/owner/social/postNowProps.ts).
 // The panel reads its own connect result and owns its caption box; the sheet stays caption-free with Post now off (D34).
 //
-// Cost: no request of its own. The games and prizes are the dashboard's already-loaded lists, the
+// Cost: one small GET of its own, the bar's logo and photos (ShareBrandSection, cached per venue). The games and prizes are the dashboard's already-loaded lists, the
 // venue's saved handle is ShareDetailsPanel's one cached GET, and the picture and Reel are made
 // on the partner's device (lib/promo/promoRender.ts, lib/promo/promoReelRender.ts). A Reel's only
 // downloads are the video library (loaded on the first preview or Make Reel) and two small sound
@@ -711,6 +712,8 @@ export const ShareToSocialSheet = ({
                 <p className="text-xs font-semibold text-ht-muted">{COPY.noPrizeShown}</p>
               ) : null}
             </section>
+
+            {open ? <ShareBrandSection key={venueId} venueId={venueId} /> : null}
 
             {notice ? (
               <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm font-bold text-emerald-300">

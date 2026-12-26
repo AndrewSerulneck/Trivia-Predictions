@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { AccountLinkRow, AccountRow } from "@/components/owner/account/AccountRow";
 import { AccountSwitch } from "@/components/owner/account/AccountSwitch";
 import { GENERIC_ERROR, readReply, type OwnerAccount } from "@/components/owner/account/accountUi";
+import { BrandRowPanel } from "@/components/owner/account/BrandRowPanel";
 import { EmailForm } from "@/components/owner/account/EmailForm";
 import { PasswordForm } from "@/components/owner/account/PasswordForm";
 import { TvsPanel } from "@/components/owner/account/TvsPanel";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { ownerAuthRecoveryPath, ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
+import { VENUE_BRAND_COPY } from "@/lib/venueBrand";
 
 // Account Settings (docs/partner-dashboard-cleanup-plan.md Phase 4): a short list, one row open at a time.
 
-const ROWS = ["email", "password", "tvs"] as const;
+const ROWS = ["email", "password", "brand", "tvs"] as const;
 type RowId = (typeof ROWS)[number];
 
 const cardClass = "rounded-2xl border border-ht-hairline bg-ht-surface px-4 shadow-ht-card";
@@ -35,7 +37,7 @@ const OwnerAccountPage = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState<RowId | null>(null);
 
-  // `?open=email|password|tvs` opens that row on arrival. (`?open=alerts`, from the alert emails: the switch is
+  // `?open=email|password|brand|tvs` opens that row on arrival. (`?open=alerts`, from the alert emails: the switch is
   // always in view, so there is nothing to open.)
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("open");
@@ -98,6 +100,9 @@ const OwnerAccountPage = () => {
             <PasswordForm />
           </AccountRow>
           <AccountLinkRow label="Venue Location" href="/owner/venue-location" />
+          <AccountRow label={VENUE_BRAND_COPY.heading} open={open === "brand"} onToggle={toggle("brand")}>
+            <BrandRowPanel />
+          </AccountRow>
           <AccountRow label="TVs" open={open === "tvs"} onToggle={toggle("tvs")}>
             <TvsPanel />
           </AccountRow>

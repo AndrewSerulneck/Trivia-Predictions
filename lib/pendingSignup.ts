@@ -6,6 +6,7 @@ import { stripe } from "@/lib/stripe";
 import { sweepAbandonedIncompleteSubscriptions } from "@/lib/stripeIncomplete";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { venueIdsEverBilled } from "@/lib/venueBilling";
+import { removeVenueBrandFiles } from "@/lib/venueBrandStore";
 import {
   VENUE_CLAIM_COLUMNS,
   isAdminHiddenVenueRow,
@@ -404,6 +405,7 @@ export async function purgePendingSignup(ownerId: string): Promise<PendingSignup
       return result;
     }
     result.deletedVenueIds.push(venueId);
+    await removeVenueBrandFiles(venueId);
   }
 
   // `venue_owners.auth_id` cascades from `auth.users`, so deleting the auth user

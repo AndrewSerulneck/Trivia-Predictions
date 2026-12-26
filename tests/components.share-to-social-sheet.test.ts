@@ -285,7 +285,9 @@ describe("ShareToSocialSheet", () => {
     let calls = 0;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(async (url: string) => {
+        // The bar's logo and photos are a request of their own.
+        if (!url.includes("share-details")) return new Response("{}", { status: 500 });
         calls += 1;
         return calls === 1
           ? new Response(JSON.stringify({ ok: false }), { status: 500 })

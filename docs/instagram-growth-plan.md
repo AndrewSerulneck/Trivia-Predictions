@@ -3,6 +3,8 @@
 **Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3**, **A-CR**, **A-CR.1** and **A-CR.2** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
 picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). The review (§6b) found 8 problems to
 fix before shipping: **A-CR.1** and **A-CR.2** fixed seven; **A-CR.3 awaits Andrew's OK**. Then A-Ship. B1 can start meanwhile.
+**Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its database change **waits for Andrew's OK**), start
+from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). Next: B1b.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -56,7 +58,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A-CR.2** (done) | The share sheet stays open when the game moves on; Live Trivia's broken icon (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
 | **A-CR.3** (awaiting Andrew's OK) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
-| **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
+| **B1** (built) | Bar's logo, photos and color (**built** 2026-12-26; database change waits) | Agent | Opus 5.6 / high | Migration, uploads, access rules |
 | **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
 | **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
 | **B3** | All other games, every prize, and the test that proves it | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
@@ -149,6 +151,7 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` |
 | Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
 | Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
+| Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
 | Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
 | Render checks, no server or database needed | `scripts/preview-promo-themes.cjs`, `npm run share-card:render -- --sheet` |
 
@@ -570,6 +573,9 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded.
 - Fonts other than Nunito appear only inside pictures.
 - A new Venue Home game needs a player share entry **and** a bar design; a new prize kind must pass the matrix test.
+- `lib/venueBrandStore.ts` is the only code that reads or writes `venue_brand` and its bucket. A picture goes on a bar's brand only after
+  the server has opened the file. A changed picture is a new file name. Code that deletes a venue calls `removeVenueBrandFiles`.
+- Text on a bar's color uses `brandInk(color)`, never a fixed color.
 - Prize and schedule facts on an automatic post are read at posting time.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
 - Nothing posts to a bar's account unless that bar turned it on.

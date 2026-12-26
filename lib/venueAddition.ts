@@ -18,6 +18,7 @@ import { getStripeGraduatedPriceId, getStripePriceId, stripe } from "@/lib/strip
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { isMissingFunction } from "@/lib/supabaseRpcErrors";
 import { addVenueToBill, loadBillingForVenues, rejoinStateOf, venueIdsEverBilled } from "@/lib/venueBilling";
+import { removeVenueBrandFiles } from "@/lib/venueBrandStore";
 import { isAdminHiddenVenueRow, isPlaceholderVenueRow } from "@/lib/venueClaim";
 import {
   billRateFromMirror,
@@ -718,7 +719,9 @@ async function deleteUnbilledAddedVenue(venueId: string): Promise<boolean> {
     console.error(`${LOG} venue-cleanup-failed venue=${venueId}: ${error.message}`);
     return false;
   }
-  return (data ?? []).length > 0;
+  const deleted = (data ?? []).length > 0;
+  if (deleted) await removeVenueBrandFiles(venueId);
+  return deleted;
 }
 
 // --- Completion ----------------------------------------------------------------------------------

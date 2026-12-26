@@ -2,6 +2,7 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { venueIdsEverBilled } from "@/lib/venueBilling";
+import { removeVenueBrandFiles } from "@/lib/venueBrandStore";
 
 // Partner Self-Serve Signup — Phase 6 sweep.
 // docs/partner-self-serve-signup-plan.md §4 Phase 6.
@@ -534,6 +535,7 @@ export async function sweepAbandonedSignupVenues(
       result.errors.push(`venue-delete-failed venue=${venue.id}: ${venueDelete.error.message}`);
       continue;
     }
+    await removeVenueBrandFiles(venue.id);
     result.deleted += 1;
     // The live counterpart of the dry-run line above, and the only record that
     // survives the run: an irreversible delete should say which window justified
