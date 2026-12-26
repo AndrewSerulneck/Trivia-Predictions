@@ -1,7 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phase 1 (mockups) done. No app code yet. **Next: Phase 2**, Andrew's review; Phases 3, 4 and 7 can
-start without it. Latest note: `docs/tv-pickem-channel-plan_PHASE_1_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1 (mockups) and 3 (data) done, committed locally, nothing live. **Next: Phase 2**, Andrew's
+review; Phases 4 and 7 can start without it. Latest note: `docs/tv-pickem-channel-plan_PHASE_3_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -72,7 +72,7 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 |---|---|---|---|---|---|
 | 1 | Mockups of every state | Agent | Sonnet 5.6 / high | Design judged from across a room, but on an existing look | Done 2026-12-26 |
 | 2 | Mockup review | Andrew | none | His call | Next |
-| 3 | Data: counts, names after kickoff, prize, spreads, coming NFL games, what can be picked | Agent | Opus 5.6 / high | Shared display engine, a public endpoint, and a privacy rule | Can start now |
+| 3 | Data: counts, names after kickoff, prize, spreads, coming NFL games, what can be picked | Agent | Opus 5.6 / high | Shared display engine, a public endpoint, and a privacy rule | Done 2026-12-26 |
 | 4 | Scan: QR link, "Get the app / Play now" page, carried through sign-in, scan counts (migration) | Agent | Opus 5.6 / high | Touches the sign-in gate and a migration | Can start now |
 | 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | Waits on 2, 3, 4 |
 | 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | Waits on 5 |
@@ -94,9 +94,9 @@ TVs at that bar.
 | | Added |
 |---|---|
 | Requests from TVs | None |
-| Database reads per answer | Up to 3 small ones (bar's settings, spreads where used, prizes left). Cached 60 s in memory, so far fewer in practice |
-| Size of each answer | About 1 KB. Per TV about 1.8 MB a day; 100 TVs, about 5.4 GB a month |
-| Sports feed | Flat subscription. The NFL request covers 8 days instead of about 2; Phase 3 must confirm it is still the same number of requests |
+| Database reads per answer | Up to about 6 small ones a minute per bar per server instance (settings, prizes, winners, spreads where used), kept 60 s in memory. NFL weeks once in 10 minutes |
+| Size of each answer | About 0.5 KB, measured in Phase 3. Per TV about 0.9 MB a day; 100 TVs, about 2.7 GB a month |
+| Sports feed | Flat subscription. The NFL's 8 days take 1 request per refresh; it was 2 or 3 for today alone (Phase 3, checked live) |
 | Scan counts | One small write per scan |
 | Scheduled jobs, paid APIs | None |
 
@@ -274,3 +274,5 @@ Both approved by Andrew 2026-12-26; neither is planned yet.
 - The TV never invites a pick the app would refuse, and never shows a prize nobody can still win.
 - One QR on the screen. Links to a game are built only in `lib/gameScan.ts`, on `play.`, from an allowlist.
 - Reading for the TV never writes picks, lines, prizes or periods.
+- A name leaves the server only through `startedBoardNames` (`lib/tvSportsRelevance.ts`), and "can be picked" is decided only in
+  `lib/tvPickEmPickable.ts`. Both are pinned by `tests/lib.tvPickEm-data.test.ts`.

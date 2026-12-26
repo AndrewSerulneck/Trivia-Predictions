@@ -13,7 +13,7 @@ import {
   tvPrizeHeadline,
 } from "@/lib/venueScreenCarousel";
 import { hasPointsTarget, isCampaignWindowOpen } from "@/lib/challengeCampaigns";
-import { debugCarousel, EMPTY_CAROUSEL } from "@/lib/venueScreenCarouselShared";
+import { debugCarousel, debugPickEmFrame, EMPTY_CAROUSEL, TV_PICKEM_FRAMES } from "@/lib/venueScreenCarouselShared";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import type { VenueScreenState } from "@/lib/venueScreen";
 import { parseVenueScreenDebugMode, VENUE_SCREEN_DEBUG_MODES } from "@/lib/venueScreenTiming";
@@ -45,7 +45,12 @@ describe("summarizeVenuePicks", () => {
       [row({}), row({ user_id: "u2", selected_side: "away" }), row({ user_id: "u3" })],
       today,
     );
-    expect(counts.get("/nfl/v1/games#1392356")).toEqual({ home: 2, away: 1 });
+    expect(counts.get("/nfl/v1/games#1392356")).toEqual({
+      home: 2,
+      away: 1,
+      homeNames: ["Ann", "Ann"],
+      awayNames: ["Ann"],
+    });
   });
   it("keeps only today's picks for the top 5, and reads the embedded username either way", () => {
     const { todaysPicks } = summarizeVenuePicks(
@@ -133,6 +138,31 @@ describe("debug modes (Phase 9 step 7)", () => {
       expect(game.awayScore).toBeNull();
     }
     expect(readFileSync("lib/venueScreenCarouselShared.ts", "utf8")).not.toMatch(/"[^"]*\bReward\b[^"]*"/);
+  });
+});
+
+describe("Pick 'Em screen frames (docs/tv-pickem-channel-plan.md Phase 3)", () => {
+  it.each(TV_PICKEM_FRAMES)("%s keeps the server's rules", (frame) => {
+    const data = debugPickEmFrame(frame, now);
+    for (const game of data.games) {
+      const started = game.status !== "scheduled";
+      expect(Boolean(game.homeNames ?? game.awayNames)).toBe(started);
+      expect(game.homeNames?.length ?? 0).toBeLessThanOrEqual(Math.min(2, game.homePicks ?? 0));
+      expect(game.awayNames?.length ?? 0).toBeLessThanOrEqual(Math.min(2, game.awayPicks ?? 0));
+      expect((game.homePicks ?? 0) + (game.awayPicks ?? 0)).toBe(game.picks);
+      expect(game.pickable).toBe(!started);
+      expect(game.locksAt).toBe(started ? null : game.startsAt);
+      expect(game.homeScore === null).toBe(!started);
+    }
+    const canPick = data.games.some((game) => game.pickable);
+    expect(Boolean(data.pickGame)).toBe(canPick);
+    expect(Boolean(data.opensAt)).toBe(!canPick);
+  });
+  it("shows the counts and states the screen must handle", () => {
+    expect(debugPickEmFrame("sunday", now).games.map((game) => game.picks)).toEqual([14, 2, 1, 0]);
+    expect(debugPickEmFrame("midweek", now).games.every((game) => game.upcoming)).toBe(true);
+    expect(debugPickEmFrame("empty", now)).toMatchObject({ prize: null, leaders: null, pickGame: "pickem" });
+    expect(debugPickEmFrame("spread", now).games.map((game) => game.homeSpread)).toEqual([3.5, -2.5, 0, -13.5]);
   });
 });
 

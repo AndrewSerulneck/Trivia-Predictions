@@ -6,6 +6,9 @@
 
 import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 
+/** The NFL's provider sport key (NFL Pick 'Em's picks store the short "nfl"). */
+export const NFL_SPORT_KEY = "americanfootball_nfl";
+
 export type PickEmSportSlug = "nba" | "mlb" | "nhl" | "soccer" | "ncaaf" | "nfl" | "mma" | "tennis";
 
 export type PickEmLeague = {
@@ -104,7 +107,7 @@ export const PICKEM_SPORT_CATALOG: readonly PickEmSportCatalogEntry[] = [
     isInSeason: false,
     isClickable: false,
     hasScores: true,
-    leagues: [{ sportKey: "americanfootball_nfl", label: "NFL" }],
+    leagues: [{ sportKey: NFL_SPORT_KEY, label: "NFL" }],
   },
   {
     slug: "mma",

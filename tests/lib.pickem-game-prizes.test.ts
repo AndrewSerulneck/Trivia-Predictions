@@ -52,7 +52,7 @@ vi.mock("@/lib/supabaseAdmin", () => {
 
 import { loadPickEmGamePrizes } from "@/lib/pickemGamePrizes";
 import { clearPickEmPrizeLimitCache } from "@/lib/pickemPrizeLimit";
-import { pickemPrizeLineText, type PickEmGamePrize } from "@/lib/pickemPrizeLine";
+import { pickemPrizeLineText, pickemPrizeTvText, type PickEmGamePrize } from "@/lib/pickemPrizeLine";
 import { describePickEmPrizePeriodPhrase } from "@/lib/pickemPrizes";
 import { serializePickEmPrizeTiers } from "@/lib/pickemPrizeTiers";
 import { attachRewardWinDescriptions } from "@/lib/rewards";
@@ -111,6 +111,20 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("pickemPrizeTvText (docs/tv-pickem-channel-plan.md P7)", () => {
+  const none = { target: null, minPicks: null, limit: null, tierCorrects: [] };
+  it("says how to win in the games list's words, task first", () => {
+    expect(pickemPrizeTvText({ ...none, kind: "most_right", when: "this week" })).toBe("Most picks right this week");
+    expect(pickemPrizeTvText({ ...none, kind: "most_right", when: "today", minPicks: 5 })).toBe(
+      "Most picks right today. Make 5 or more to qualify",
+    );
+    expect(pickemPrizeTvText({ ...none, kind: "target", when: "this week", target: 10 })).toBe("Get 10 picks right this week");
+    expect(pickemPrizeTvText({ ...none, kind: "tiers", when: "today", limit: 20, tierCorrects: [15] })).toBe(
+      "Get 15 of 20 right today",
+    );
+  });
+});
 
 describe("pickemPrizeLineText", () => {
   const base: PickEmGamePrize = {
