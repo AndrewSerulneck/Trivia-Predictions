@@ -1,8 +1,9 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–6 done. Phases 3 (Billing), 4 (Account Settings), 5 (menu, Venue Display) and 6 (Game
-Results) are committed locally on `feat/partner-dashboard-cleanup`, nothing pushed or live. **Next: Phase 7**, the Alerts
-engine (`docs/partner-dashboard-cleanup-plan_PHASE_6_HANDOFF.md`).
+**Status (2026-12-25):** Phases 1–7 done. Phases 3–7 are committed locally on `feat/partner-dashboard-cleanup`, nothing
+pushed or live. Phase 7's database change IS in production, so prize wins and redemptions are being recorded; the contest
+alerts, the API and everything on screen wait for the ship. **Next: Phase 8**, the bell
+(`docs/partner-dashboard-cleanup-plan_PHASE_7_HANDOFF.md`).
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -60,8 +61,8 @@ because it prints Stripe's label as is.
 | 4 | Account Settings: tap-to-open rows, Venue Location, TVs | Agent | Sonnet 5.6 / high | Several forms and states on one page, including password entry | Done 2026-12-25 |
 | 5 | Menu cleanup; Venue Display page removed; emails and manual updated | Agent | Sonnet 5.6 / medium | Specified moves and copy; the traps are listed below | Done 2026-12-25 |
 | 6 | Game Results: new name and list | Agent | Sonnet 5.6 / high | UI, plus a small change to the paging code, where a slip hides games | Done 2026-12-25 |
-| 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes |**Next** |
-| 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | |
+| 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | Done 2026-12-25 |
+| 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | **Next** |
 | 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | |
 | 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
@@ -191,6 +192,10 @@ Change only what is above "Payment method" in `app/owner/billing/page.tsx`.
 
 ## Phase 7: Alerts engine
 
+*Built 2026-12-25, with three changes from the text below: seasonal games and game nights are found by the same sweep as
+Live Trivia instead of where each is settled; the totals come from `loadLiveTriviaWeekTotals`; and account deletion blanks
+the winner's id inside a contest alert. Reasons in the Phase 7 handoff.*
+
 **Table `partner_alerts`** (migration; follow `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`: RLS forced, `service_role`
 grant only):
 
@@ -288,7 +293,9 @@ compares real usage. No new cron, no polling, no paid API.
 ## Standing rules (keep after the plan ends)
 
 - An alert never blocks, delays or fails a prize, a redemption or a billing event.
-- A new contest joins alerts through the shared contest helper; prize wins need nothing, the trigger catches them.
+- A new contest joins alerts with one source in `lib/partnerAlerts/contestSources.ts`; prize wins need nothing, the
+  database trigger catches them.
+- Every alert trigger function catches its own errors (`tests/partner-alerts-sql.test.ts`).
 - Alerts carry usernames only, never a player id.
 - `/owner/display/connect` is permanent: released TV apps open it.
 - Partners never see a Stripe nickname or `plan_type`.

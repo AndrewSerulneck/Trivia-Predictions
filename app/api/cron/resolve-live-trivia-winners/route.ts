@@ -3,6 +3,7 @@ import { isCronAuthorized } from "@/lib/cronAuth";
 import { resolveRankedPlaceRewards } from "@/lib/liveTriviaRankedRewards";
 import { resolveGameWinnerRewards } from "@/lib/liveTriviaWinnerRewards";
 import { payNightPrizes } from "@/lib/nightPrizeAwards";
+import { recordFinishedContests } from "@/lib/partnerAlerts/contestSweep";
 import { sendLiveGameStartPushes } from "@/lib/push/gameReminders";
 import { sendNightStartPushes } from "@/lib/push/nightReminders";
 
@@ -15,6 +16,8 @@ import { sendNightStartPushes } from "@/lib/push/nightReminders";
 //
 // It also sends the "Live Trivia starts soon" phone pushes (docs/native-app-store-plan.md Phase 5.1,
 // lib/push/gameReminders.ts; once per game, nothing at all while push is not configured).
+//
+// LAST, once every prize is awarded, it writes the partners' "contest won" alerts (lib/partnerAlerts/contestSweep.ts).
 //
 // Each sweep runs in its own try/catch: one throwing never stops the other. The
 // game-winner report stays at the top level of the response (its shape before the
@@ -77,7 +80,21 @@ export async function POST(request: Request) {
     console.error("[Push] night-reminders-failed", { message: nightStartPushesError });
   }
 
-  const ok = gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null && nightStartPushesError === null && nightPrizesError === null;
+  let contestAlerts: Awaited<ReturnType<typeof recordFinishedContests>> | null = null;
+  let contestAlertsError: string | null = null;
+  try {
+    contestAlerts = await recordFinishedContests({
+      nowMs,
+      liveTriviaPrizesSettled: gameWinner !== null && gameWinner.errors.length === 0,
+    });
+  } catch (error) {
+    contestAlertsError = errorMessage(error, "Failed to write contest alerts.");
+    console.error("[PartnerAlerts] contest-sweep-failed", { message: contestAlertsError });
+  }
+
+  const ok =
+    gameWinnerError === null && rankedPlacesError === null && gameStartPushesError === null &&
+    nightStartPushesError === null && nightPrizesError === null && contestAlertsError === null;
   return NextResponse.json(
     {
       ok,
@@ -88,6 +105,7 @@ export async function POST(request: Request) {
       // Null while game nights are switched off.
       ...(nightPrizes || nightPrizesError ? { nightPrizes: nightPrizes ?? { error: nightPrizesError } } : {}),
       ...(nightStartPushes || nightStartPushesError ? { nightStartPushes: nightStartPushes ?? { error: nightStartPushesError } } : {}),
+      contestAlerts: contestAlerts ?? { error: contestAlertsError },
     },
     { status: ok ? 200 : 500 },
   );

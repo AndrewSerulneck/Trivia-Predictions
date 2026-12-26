@@ -10,10 +10,12 @@ const resolveRankedPlaceRewards = vi.hoisted(() => vi.fn());
 const isCronAuthorized = vi.hoisted(() => vi.fn(() => true));
 const sendLiveGameStartPushes = vi.hoisted(() => vi.fn());
 const payNightPrizes = vi.hoisted(() => vi.fn());
+const recordFinishedContests = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/liveTriviaWinnerRewards", () => ({ resolveGameWinnerRewards }));
 vi.mock("@/lib/liveTriviaRankedRewards", () => ({ resolveRankedPlaceRewards }));
 vi.mock("@/lib/nightPrizeAwards", () => ({ payNightPrizes }));
+vi.mock("@/lib/partnerAlerts/contestSweep", () => ({ recordFinishedContests }));
 vi.mock("@/lib/cronAuth", () => ({ isCronAuthorized }));
 vi.mock("@/lib/push/gameReminders", () => ({ sendLiveGameStartPushes }));
 
@@ -22,6 +24,7 @@ import { GET, POST } from "@/app/api/cron/resolve-live-trivia-winners/route";
 const gameReport = { occurrencesExamined: 2, campaignsExamined: 1, resolutions: [], belowMinimum: [], errors: [] };
 const rankedReport = { campaignsExamined: 1, weeksDue: 1, weeksSettled: 1, settlements: [], errors: [] };
 const pushReport = { skipped: "not-configured", upcoming: 0, claimed: 0, sent: 0, failed: 0, disabledDevices: 0 };
+const contestReport = { games: 1, written: 1, corrected: 0, errors: [] };
 const request = () => new Request("https://example.test/api/cron/resolve-live-trivia-winners", { method: "POST" });
 
 beforeEach(() => {
@@ -30,6 +33,7 @@ beforeEach(() => {
   resolveRankedPlaceRewards.mockResolvedValue(rankedReport);
   sendLiveGameStartPushes.mockResolvedValue(pushReport);
   payNightPrizes.mockReset().mockResolvedValue(null);
+  recordFinishedContests.mockReset().mockResolvedValue(contestReport);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -58,7 +62,7 @@ describe("resolve-live-trivia-winners cron", () => {
     const res = await POST(request());
     expect([res.status, await res.json()]).toEqual([
       500,
-      { ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport, nightPrizes: { error: "nights down" } },
+      { ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport, contestAlerts: contestReport, nightPrizes: { error: "nights down" } },
     ]);
   });
 
@@ -66,7 +70,7 @@ describe("resolve-live-trivia-winners cron", () => {
     const res = await GET(request());
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toEqual({ ok: true, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport });
+    expect(body).toEqual({ ok: true, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport, contestAlerts: contestReport });
     const gameNow = resolveGameWinnerRewards.mock.calls[0][0];
     // The cron sweeps every venue: no scope argument (Phase R1 adds one only for a partner's change).
     expect(resolveGameWinnerRewards.mock.calls[0]).toEqual([gameNow]);
@@ -75,6 +79,28 @@ describe("resolve-live-trivia-winners cron", () => {
     expect(resolveGameWinnerRewards.mock.invocationCallOrder[0]).toBeLessThan(
       resolveRankedPlaceRewards.mock.invocationCallOrder[0],
     );
+  });
+
+  it("writes the partners' contest alerts last, and says whether every prize was awarded", async () => {
+    await GET(request());
+    expect(recordFinishedContests).toHaveBeenLastCalledWith({ nowMs: resolveGameWinnerRewards.mock.lastCall?.[0], liveTriviaPrizesSettled: true });
+    for (const earlier of [resolveRankedPlaceRewards, payNightPrizes, sendLiveGameStartPushes]) {
+      expect(earlier.mock.invocationCallOrder.at(-1)).toBeLessThan(recordFinishedContests.mock.invocationCallOrder.at(-1) ?? 0);
+    }
+    resolveGameWinnerRewards.mockResolvedValueOnce({ ...gameReport, errors: [{ scope: "x", message: "award failed" }] });
+    await GET(request());
+    expect(recordFinishedContests.mock.lastCall?.[0]).toMatchObject({ liveTriviaPrizesSettled: false });
+    resolveGameWinnerRewards.mockRejectedValueOnce(new Error("down"));
+    await GET(request());
+    expect(recordFinishedContests.mock.lastCall?.[0]).toMatchObject({ liveTriviaPrizesSettled: false });
+  });
+
+  it("a contest-alert failure is reported and changes nothing that was paid or sent", async () => {
+    recordFinishedContests.mockRejectedValue(new Error("alerts down"));
+    const res = await POST(request());
+    expect([res.status, await res.json()]).toEqual([
+      500, { ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: pushReport, contestAlerts: { error: "alerts down" } },
+    ]);
   });
 
   it("still runs the weekly sweep when the game-winner sweep throws", async () => {
@@ -96,7 +122,7 @@ describe("resolve-live-trivia-winners cron", () => {
       ok: false,
       ...gameReport,
       rankedPlaces: { error: "ranked read failed" },
-      gameStartPushes: pushReport,
+      gameStartPushes: pushReport, contestAlerts: contestReport,
     });
   });
 
@@ -105,7 +131,7 @@ describe("resolve-live-trivia-winners cron", () => {
     const res = await POST(request());
     expect(res.status).toBe(500);
     const body = await res.json();
-    expect(body).toEqual({ ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: { error: "fcm down" } });
+    expect(body).toEqual({ ok: false, ...gameReport, rankedPlaces: rankedReport, gameStartPushes: { error: "fcm down" }, contestAlerts: contestReport });
     expect(resolveGameWinnerRewards).toHaveBeenCalled();
     expect(resolveRankedPlaceRewards).toHaveBeenCalled();
   });

@@ -3,8 +3,8 @@ import "server-only";
 import type { NightResult, NightState } from "@/lib/crowdSourced/nights/shapes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
-// A bar's finished game nights, for the Partner Dashboard's Results page (lib/results/adapters/gameNight.ts). Scores and
-// teams only: what anybody answered is in none of these tables.
+// A bar's finished game nights, for the Partner Dashboard's Results page (lib/results/adapters/gameNight.ts) and its
+// "contest won" alerts (lib/partnerAlerts/contestSources.ts). Scores and teams only: what anybody answered is in none of these tables.
 
 export interface PlayedNight {
   id: string;
@@ -62,4 +62,19 @@ export const getPlayedNight = async (venueId: string, nightId: string): Promise<
     .eq("result->>reason", "played").maybeSingle<Row>();
   if (error) throw new Error(error.message || "Failed to load the game night.");
   return data ? toNight(data) : null;
+};
+
+export interface EndedNight extends PlayedNight {
+  venueId: string;
+  endedAt: string;
+  /** Every Prize for it has been decided (lib/nightPrizeAwards.ts). */
+  prizesChecked: boolean;
+}
+
+/** Every bar's nights that were played and ended at or after `since` (ISO). */
+export const listNightsEndedSince = async (since: string): Promise<EndedNight[]> => {
+  const { data, error } = await nights().select(`${COLUMNS}, venue_id, ended_at, prize_checked_at`).gte("ended_at", since)
+    .eq("result->>reason", "played").returns<(Row & { venue_id: string; ended_at: string; prize_checked_at: string | null })[]>();
+  if (error) throw new Error(error.message || "Failed to load game nights.");
+  return (data ?? []).map((row) => ({ ...toNight(row), venueId: row.venue_id, endedAt: row.ended_at, prizesChecked: row.prize_checked_at !== null }));
 };
