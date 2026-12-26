@@ -24,7 +24,7 @@ describe("picture typefaces", () => {
     for (const { licence } of Object.values(PICTURE_FONTS)) {
       expect(readFileSync(join(root, "public", licence), "utf8")).toContain("SIL OPEN FONT LICENSE Version 1.1");
     }
-    expect(readdirSync(join(root, "public/fonts/picture")).map((name) => `/fonts/picture/${name}`).sort()).toEqual([...named].sort());
+    expect(readdirSync(join(root, "public/fonts/picture")).map((name) => `/fonts/picture/${name}`).sort()).toEqual([...new Set(named)].sort());
   });
 
   it("only one file names them: no screen, stylesheet or theme can set text in one", () => {

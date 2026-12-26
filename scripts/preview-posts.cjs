@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * Draws the bars' posts (docs/instagram-growth-plan.md Phase B2) with the REAL code and checks them. No database, no .env.local.
+ *
+ *   npm run posts:preview             → tmp/post-previews/<sheet>.jpg, and every picture full size in tmp/post-previews/pictures/
+ *   npm run posts:preview -- colors   → only that sheet (trivia, whats-on, artwork, words, ready-photos, colors, logos, white-photo)
+ *   npm run posts:preview -- webkit   → the same in Safari's engine, in tmp/post-previews-webkit/
+ *
+ * Fails when a line comes out wider than the layout planned, or when words don't read (4.5:1, or 3:1 for big titles) on the
+ * pixels really behind them. The stand-in bar photos are the mockups'; our ready-made ones are downloaded once from public storage.
+ */
+const { mkdirSync, readFileSync, writeFileSync, existsSync } = require("node:fs");
+const { extname, join } = require("node:path");
+const esbuild = require("esbuild");
+const { chromium, webkit } = require("playwright");
+const sharp = require("sharp");
+
+const ROOT = join(__dirname, "..");
+const WEBKIT = process.argv.includes("webkit");
+const OUT = join(ROOT, "tmp", WEBKIT ? "post-previews-webkit" : "post-previews");
+const READY = join(ROOT, "tmp", "ready-photos");
+const MOCK_PHOTOS = join(ROOT, "docs", "instagram-growth-plan-mockups", "photos");
+const STORAGE = "https://pkmxupsayzshvpirkaav.supabase.co/storage/v1/object/public/venue-brand";
+const ORIGIN = "http://posts.local";
+const PAGES = 6;
+const ONLY = process.argv.slice(2).filter((arg) => arg !== "webkit");
+
+const ENTRY = `
+import { buildPostLayout } from "@/lib/promo/posts/buildPost";
+import { postPhotoChoices } from "@/lib/promo/posts/postPhotos";
+import { renderPost } from "@/lib/promo/posts/postRender";
+import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
+import { POST_FORMATS, POST_STYLE_IDS } from "@/lib/promo/posts/postTypes";
+import { READY_PHOTOS } from "@/lib/promo/readyPhotos";
+import { promoTemplateFor } from "@/lib/promo/promoTemplates";
+import { measurePictureText, pictureFontOf } from "@/lib/socialShare/pictureFonts";
+import { renderStoryImage } from "@/lib/socialShare/storyCanvas";
+import { contrastRatio } from "@/lib/venueBrand";
+import { readLogoLook } from "@/lib/promo/posts/logoLook";
+
+const STYLES = POST_STYLE_IDS;
+const joes = { name: "Joe's Bar and Grill", address: "48 Mill Street · Riverton, NJ", handle: "joesbarandgrill" };
+const long = { name: "The Greater Riverton Valley Brewing Company and Kitchen", address: "11827 Old Riverton Turnpike Suite 204 · Upper Riverton Township, PA", handle: "greaterrivertonbrewingcompany1" };
+const short = { name: "Rex", address: null, handle: null };
+const gift = { headline: "$50 gift card", inSentence: "a $50 gift card", howToWin: "Win the Live Trivia game" };
+const points = { headline: "Free appetizer", inSentence: "a free appetizer", howToWin: "Earn 500 points in Live Trivia" };
+const places = { headline: "20% off your whole order", inSentence: "20% off your whole order", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
+const wordy = { headline: "Two tickets to the New Year's Eve dinner party", inSentence: "two tickets to the New Year's Eve dinner party", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
+const thursday = { days: "Every Thursday", time: "8 PM" };
+const trivia = (when, prizes) => gameSubject(promoTemplateFor("live_trivia"), when, prizes);
+const usual = trivia(thursday, [gift]);
+const row = (day, name, time) => ({ day, name, time });
+const week = whatsOnSubject([row("Wed", "Crowd Sourced", "8 PM"), row("Thu", "Live Trivia", "8 PM"), row("Daily", "Category Blitz", "Any time"), row("Weekly", "NFL Pick 'Em", null)], "this week");
+const month = whatsOnSubject([row("Tue & Thu", "Live Trivia", "8:30 PM"), row("Wednesdays", "Crowd Sourced", "10:30 PM"), row("Sep 16", "Category Blitz", "9 PM"), row("Daily", "Snatchphrase", "Any time"), row("Weekly", "Super Bowl Squares", null), row("Weekly", "Pick 'Em", null)], "in September");
+const mock = (id) => ({ id, own: true, src: "/mock/" + id + ".jpg", focus: { x: 0.5, y: id === "crowd" ? 0.35 : 0.5 } });
+const logo = (id) => "/logos/" + id + ".png";
+const ready = (subject) => postPhotoChoices(subject, [], "");
+const all = [];
+const add = (sheet, name, job, styles = STYLES, formats = POST_FORMATS) => {
+  for (const format of formats) for (const style of styles) all.push({ sheet, name: name + "-" + style + "-" + format, format, style, bar: joes, color: null, logoUrl: null, photos: [], subject: usual, ...job });
+};
+for (const [design, subject] of [["trivia", usual], ["whats-on", week]]) {
+  const own = [mock(design === "trivia" ? "crowd" : "bar")];
+  add(design, "logo-photo", { subject, logoUrl: logo("badge-white"), photos: own });
+  add(design, "logo-only", { subject, logoUrl: logo("badge-white"), photos: ready(subject) });
+  add(design, "photo-only", { subject, photos: own });
+  add(design, "neither", { subject, photos: ready(subject).slice(1) });
+}
+add("artwork", "trivia", {});
+add("artwork", "whats-on", { subject: week });
+add("words", "long-bar", { bar: long, photos: ready(usual), subject: trivia({ days: "Every Mon, Wed, Thu, Fri & Sat", time: "11:30 PM" }, [places]) });
+add("words", "long-bar-logo", { bar: long, logoUrl: logo("wordmark"), photos: ready(usual), subject: trivia({ days: "Wednesday, Sep 30", time: "10:30 AM" }, [wordy]) });
+add("words", "three-prizes", { photos: ready(usual), logoUrl: logo("badge-white"), subject: trivia(thursday, [gift, points, places]) });
+add("words", "five-prizes", { bar: long, photos: ready(usual), subject: trivia(thursday, [wordy, places, points, gift, gift]) });
+add("words", "bare", { bar: short, photos: ready(usual), subject: trivia({ days: "Every day", time: "8 PM" }, []) });
+add("words", "month", { bar: long, subject: month, logoUrl: logo("badge-white"), photos: ready(month) });
+for (const photo of READY_PHOTOS) add("ready-photos", photo.id, { photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES, ["post"]);
+for (const color of ["#0b1f4b", "#c8102e", "#ffd100", "#1f6feb", "#7a7a7a", "#f5f0e1", "#111111", "#00a86b", "#ff6fb5"]) add("colors", color.slice(1), { color, logoUrl: logo("badge-white"), photos: [mock("crowd")] }, STYLES, ["post"]);
+for (const id of ["badge-white", "badge-dark", "badge-boxed", "wordmark", "wordmark-pale", "tiny"]) add("logos", id, { logoUrl: logo(id), photos: [mock("bar")] }, STYLES, ["post"]);
+add("white-photo", "one", { photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
+add("white-photo", "list", { subject: week, color: "#1f6feb", logoUrl: logo("badge-white"), photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
+
+const only = ${JSON.stringify(ONLY)};
+const jobs = all.filter(({ sheet }) => only.length === 0 || only.includes(sheet));
+const toDataUrl = (blob) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+const picture = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+const hex = (r, g, b) => "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+
+const logoOf = async (src) => {
+  const image = await picture(src);
+  const c = document.createElement("canvas"); c.width = image.naturalWidth; c.height = image.naturalHeight;
+  const x = c.getContext("2d"); x.drawImage(image, 0, 0);
+  return { src, width: c.width, height: c.height, look: readLogoLook(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height) };
+};
+
+window.renderPosts = async (part, parts) => {
+  const out = [];
+  const ruler = document.createElement("canvas").getContext("2d");
+  for (let index = part; index < jobs.length; index += parts) {
+    const { sheet, name, ...job } = jobs[index];
+    const { blob, photo } = await renderPost(job);
+    const problems = [];
+    if (job.photos.length > 0 && !photo) problems.push("no photo loaded");
+    const { spec } = buildPostLayout({ ...job, logo: job.logoUrl ? await logoOf(job.logoUrl) : null, photo });
+    // The same picture without its words, to read what is really behind them.
+    const bare = await createImageBitmap(await renderStoryImage({ spec: { ...spec, textBlocks: [] }, outputType: "image/jpeg", quality: 0.95 }));
+    const canvas = document.createElement("canvas"); canvas.width = spec.width; canvas.height = spec.height;
+    const pixels = canvas.getContext("2d", { willReadFrequently: true }); pixels.drawImage(bare, 0, 0);
+    for (const block of spec.textBlocks) {
+      if (block.opacity != null || block.text.length === 1) continue;
+      const { id, weight, px } = pictureFontOf(block.font);
+      ruler.font = block.font;
+      ruler.letterSpacing = (block.letterSpacing ?? 0) + "px";
+      const real = ruler.measureText(block.text).width;
+      const planned = measurePictureText(block.text, id, weight, px, block.letterSpacing) * 1.02;
+      if (real > planned + 1) problems.push("wider than planned: " + block.text + " " + Math.round(real) + " > " + Math.round(planned));
+      if ((block.maxLines ?? 1) === 1 && real > block.maxWidth + 1) problems.push("squeezed: " + block.text);
+      const width = Math.min(block.maxWidth, real);
+      const left = Math.max(0, block.align === "center" ? block.x - width / 2 : block.align === "right" ? block.x - width : block.x);
+      const top = Math.max(0, block.y - px * 0.72);
+      const height = px * 0.72 + (block.lineHeight ?? px) * ((block.maxLines ?? 1) - 1);
+      const { data } = pixels.getImageData(left, top, Math.max(1, width), Math.max(1, height));
+      const ratios = [];
+      for (let i = 0; i < data.length; i += 4 * 97) ratios.push(contrastRatio(block.color.toLowerCase(), hex(data[i], data[i + 1], data[i + 2])));
+      ratios.sort((a, b) => a - b);
+      const low = ratios[Math.floor(ratios.length * 0.02)];
+      if (low < (px >= 84 ? 3 : 4.5)) problems.push("hard to read (" + low.toFixed(1) + "): " + block.text);
+    }
+    out.push({ index, sheet, name, problems, data: await toDataUrl(blob) });
+  }
+  return out;
+};
+`;
+
+const MIME = { ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2" };
+
+/** Stand-in logos: see-through white and dark, one saved on a white box, wide wordmarks, and a tiny one. */
+const makeLogos = async () => {
+  const badge = (color, extra = "") => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-20 -20 240 240">${extra}<g fill="none" stroke="${color}"><circle cx="100" cy="100" r="96" stroke-width="6"/><circle cx="100" cy="100" r="70" stroke-width="3"/></g><text x="100" y="118" font-family="Georgia" font-weight="700" font-size="52" text-anchor="middle" fill="${color}">Joe’s</text></svg>`;
+  const wordmark = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="130" viewBox="0 0 512 130"><text x="256" y="92" font-family="Georgia" font-weight="700" font-size="76" text-anchor="middle" fill="${color}">Riverton Ales</text></svg>`;
+  const svgs = {
+    "badge-white": badge("#ffffff"),
+    "badge-dark": badge("#1c2b4a"),
+    "badge-boxed": badge("#8a1c1c", '<rect x="-20" y="-20" width="240" height="240" fill="#ffffff"/>'),
+    wordmark: wordmark("#c8102e"),
+    "wordmark-pale": wordmark("#f4e3b2"),
+  };
+  const logos = Object.fromEntries(await Promise.all(Object.entries(svgs).map(async ([id, svg]) => [id, await sharp(Buffer.from(svg)).png().toBuffer()])));
+  return { ...logos, tiny: await sharp(Buffer.from(svgs["badge-dark"])).resize(56).png().toBuffer() };
+};
+
+const readyPhoto = async (name) => {
+  const file = join(READY, name);
+  if (!existsSync(file)) {
+    const response = await fetch(`${STORAGE}/_ready/${name}`);
+    if (!response.ok) return null;
+    writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+  }
+  return readFileSync(file);
+};
+
+(async () => {
+  mkdirSync(join(OUT, "pictures"), { recursive: true });
+  mkdirSync(READY, { recursive: true });
+  const [bundle, logos, white] = await Promise.all([
+    esbuild.build({
+      stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" },
+      bundle: true,
+      write: false,
+      format: "iife",
+      platform: "browser",
+      tsconfig: join(ROOT, "tsconfig.json"),
+      define: { "process.env.NEXT_PUBLIC_SUPABASE_URL": '""', "process.env.NODE_ENV": '"production"' },
+      banner: { js: "var process = { env: {} };" },
+      logLevel: "error",
+    }),
+    makeLogos(),
+    sharp({ create: { width: 1600, height: 1600, channels: 3, background: "#ffffff" } }).png().toBuffer(),
+  ]);
+  const browser = await (WEBKIT ? webkit : chromium).launch();
+  try {
+    const openPage = async () => {
+      const page = await browser.newPage();
+      page.on("pageerror", (error) => console.error("page error:", error.message));
+      await page.route(`${ORIGIN}/**`, async (route) => {
+        const path = decodeURIComponent(new URL(route.request().url()).pathname);
+        if (path === "/") return route.fulfill({ contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><script src="/bundle.js"></script>' });
+        if (path === "/bundle.js") return route.fulfill({ contentType: "text/javascript", body: bundle.outputFiles[0].text });
+        if (path === "/white.png") return route.fulfill({ contentType: "image/png", body: white });
+        const name = path.slice(path.lastIndexOf("/") + 1);
+        const body = path.startsWith("/logos/")
+          ? logos[name.replace(".png", "")]
+          : path.startsWith("/mock/")
+            ? readFileSync(join(MOCK_PHOTOS, name))
+            : path.includes("/_ready/")
+              ? await readyPhoto(name)
+              : existsSync(join(ROOT, "public", path)) && readFileSync(join(ROOT, "public", path));
+        return body ? route.fulfill({ contentType: MIME[extname(name)] ?? "application/octet-stream", body }) : route.fulfill({ status: 404, body: "" });
+      });
+      await page.goto(`${ORIGIN}/`);
+      return page;
+    };
+    const pages = await Promise.all(Array.from({ length: PAGES }, openPage));
+    const done = (await Promise.all(pages.map((page, part) => page.evaluate(([a, b]) => window.renderPosts(a, b), [part, PAGES])))).flat();
+    done.sort((a, b) => a.index - b.index);
+    const pictures = done.map((entry) => ({ ...entry, bytes: Buffer.from(entry.data.split(",")[1], "base64") }));
+    for (const { sheet, name, bytes } of pictures) writeFileSync(join(OUT, "pictures", `${sheet}-${name}.jpg`), bytes);
+    const bad = pictures.filter(({ problems }) => problems.length > 0);
+    for (const { sheet, name, problems } of bad) console.log(`BAD ${sheet}-${name}  ${problems.join("; ")}`);
+    await Promise.all(
+      [...new Set(pictures.map(({ sheet }) => sheet))].flatMap((sheet) =>
+        ["post", "story"].map(async (format) => {
+          const list = pictures.filter((entry) => entry.sheet === sheet && entry.name.endsWith(format));
+          if (list.length === 0) return;
+          const [cellW, cellH, columns] = [330, format === "post" ? 413 : 587, Math.min(6, list.length)];
+          const thumbs = await Promise.all(list.map(({ bytes }) => sharp(bytes).resize({ width: cellW }).toBuffer()));
+          await sharp({ create: { width: columns * (cellW + 10), height: Math.ceil(list.length / columns) * (cellH + 10), channels: 3, background: "#808080" } })
+            .composite(thumbs.map((input, index) => ({ input, left: (index % columns) * (cellW + 10), top: Math.floor(index / columns) * (cellH + 10) })))
+            .jpeg({ quality: 88 })
+            .toFile(join(OUT, `${sheet}-${format}.jpg`));
+        }),
+      ),
+    );
+    const largest = Math.max(...pictures.map(({ bytes }) => bytes.length));
+    console.log(`${pictures.length} posts drawn, ${bad.length} with problems, largest ${(largest / 1e6).toFixed(2)} MB → ${OUT}`);
+    if (bad.length > 0) process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

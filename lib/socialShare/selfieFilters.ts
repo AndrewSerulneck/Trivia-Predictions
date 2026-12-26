@@ -8,7 +8,7 @@ import type {
   StoryTransform,
 } from "./contracts";
 import { SHARE_FILTER_NAMES, shareInstagramMention, shareWinWords, type ShareWinWords } from "./copyPresets";
-import { measurePictureText, pictureFont, type PictureFontId } from "./pictureFonts";
+import { fit, fitTitle, heightOf, PICTURE_TEXT_FLOOR_PX as TEXT_FLOOR_PX, setText, stack, widthOf, type FittedText, type TextStyle } from "./pictureText";
 import { storyShareGame } from "./shareGames";
 import { SHARE_LOGO_SRC } from "./storyAssets";
 
@@ -66,7 +66,6 @@ interface FilterInput {
   colors: { primary: string; secondary: string };
 }
 
-const TEXT_FLOOR_PX = 34;
 const MARGIN = 64;
 const WHITE = "#FFFFFF";
 const GOLD = "#FFD24A";
@@ -119,120 +118,6 @@ const treat = (shape: StoryShapeBlock): StoryPhotoLayer => ({ shape });
 /** The approved look's grain, as the even lift it gives the photo: at phone size its dots can't be seen, and they triple the file. */
 const lift = (rect: Rect, extra: Partial<StoryShapeBlock> = {}): StoryPhotoLayer =>
   treat({ ...rect, fill: { kind: "solid", color: "rgba(188, 188, 188, 0.18)" }, composite: "overlay", ...extra });
-
-// ── Words that always fit ──
-
-interface TextStyle {
-  id: PictureFontId;
-  weight: number;
-  color: string;
-  /** Letter spacing, in em. */
-  tracking?: number;
-  /** Line height, in em. */
-  leading: number;
-  opacity?: number;
-  shadow?: { color: string; blur: number };
-}
-
-/** Cap height of the picture faces, in em: capitals are centred on their line by it. */
-const CAP_HEIGHT: Partial<Record<PictureFontId, number>> = { "league-gothic": 0.735, archivo: 0.687 };
-
-/** Real letters may set a hair wider than the widths table (kerning, rounding). */
-const FIT_SAFETY = 1.02;
-
-const widthOf = (text: string, style: TextStyle, px: number): number =>
-  measurePictureText(text, style.id, style.weight, px, (style.tracking ?? 0) * px) * FIT_SAFETY;
-
-/** Breaks words exactly as the renderer does (storyCanvas.ts `wrapWords`). */
-const linesAt = (text: string, style: TextStyle, px: number, width: number): string[] => {
-  const lines: string[] = [];
-  let current = "";
-  for (const word of text.trim().split(/\s+/)) {
-    const next = current ? `${current} ${word}` : word;
-    if (!current || widthOf(next, style, px) <= width) current = next;
-    else {
-      lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-};
-
-/** "On up to `lines` lines, from `from` px down to `to`." */
-interface FitStep {
-  lines: number;
-  from: number;
-  to: number;
-}
-
-interface FittedText {
-  text: string;
-  style: TextStyle;
-  px: number;
-  lines: number;
-  width: number;
-  height: number;
-}
-
-/** The largest setting that fits, trying each step in turn. Past the last one the renderer cuts the text with "...". */
-const fit = (text: string, style: TextStyle, width: number, steps: readonly FitStep[], maxHeight = Infinity): FittedText => {
-  const at = (px: number, lines: number): FittedText => ({ text, style, px, lines, width, height: px * style.leading * lines });
-  for (const step of steps) {
-    for (let px = step.from; px >= step.to; px -= 1) {
-      const lines = linesAt(text, style, px, width);
-      if (lines.length > step.lines || lines.some((line) => widthOf(line, style, px) > width)) continue;
-      const fitted = at(px, lines.length);
-      if (fitted.height <= maxHeight) return fitted;
-    }
-  }
-  const last = steps[steps.length - 1];
-  return at(last.to, last.lines);
-};
-
-/** Sets fitted text with its first line's box starting at `top`. */
-const setText = (fitted: FittedText, x: number, top: number): StoryTextBlock => {
-  const { style, px } = fitted;
-  const lineHeight = px * style.leading;
-  return {
-    text: fitted.text,
-    x,
-    y: top + lineHeight / 2 + (px * (CAP_HEIGHT[style.id] ?? 0.7)) / 2,
-    maxWidth: fitted.width,
-    font: pictureFont(style.id, style.weight, px),
-    fitMinPx: TEXT_FLOOR_PX,
-    lineHeight,
-    maxLines: fitted.lines,
-    color: style.color,
-    align: "left",
-    baseline: "alphabetic",
-    ...(style.tracking ? { letterSpacing: style.tracking * px } : {}),
-    ...(style.opacity != null ? { opacity: style.opacity } : {}),
-    ...(style.shadow ? { shadowColor: style.shadow.color, shadowBlur: style.shadow.blur } : {}),
-  };
-};
-
-/** A title that says where its line breaks go keeps them, all lines at one size; any other wraps where it fits. */
-const fitTitle = (title: string, style: TextStyle, width: number, steps: readonly FitStep[], maxHeight: number): FittedText[] => {
-  const lines = title.split("\n");
-  if (lines.length === 1) return [fit(title, style, width, steps, maxHeight)];
-  const [{ from }, { to }] = [steps[0], steps[steps.length - 1]];
-  const fitted = lines.map((line) => fit(line, style, width, [{ lines: 1, from, to }], maxHeight / lines.length));
-  const px = Math.min(...fitted.map((line) => line.px));
-  return fitted.map((line) => ({ ...line, px, height: px * style.leading }));
-};
-
-const heightOf = (texts: readonly FittedText[]): number => texts.reduce((sum, { height }) => sum + height, 0);
-
-/** Stacks fitted texts, each right under the last. */
-const stack = (texts: readonly FittedText[], x: number, top: number): StoryTextBlock[] => {
-  let y = top;
-  return texts.map((fitted) => {
-    const block = setText(fitted, x, y);
-    y += fitted.height;
-    return block;
-  });
-};
 
 // ── The bar ──
 

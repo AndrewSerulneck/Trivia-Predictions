@@ -277,6 +277,15 @@ export interface StoryImageBlock {
   smoothing?: boolean;
   /** Radians, clockwise, about the image's own centre. */
   rotate?: number;
+  /**
+   * Fills the box without stretching, cropped to keep this point in view: 0–1 from the left and the top, as CSS
+   * `object-fit: cover` with `object-position`. Absent: the picture is stretched to the box.
+   */
+  cover?: { x: number; y: number };
+  /** Draws only this part of the file, in fractions of its size (a logo without its empty margins). Not with `cover`. */
+  crop?: { x: number; y: number; width: number; height: number };
+  /** SVG path data the picture is clipped to, in the picture's own coordinates. */
+  clip?: string;
 }
 
 /** One window onto the selfie: the photo covers it, cropped. A filter may show the photo twice (a blurred backdrop, then the print). */
@@ -300,7 +309,7 @@ export interface StoryPhotoBlock {
 export type StoryPhotoLayer = { photo: StoryPhotoBlock; shape?: never } | { shape: StoryShapeBlock; photo?: never };
 
 /**
- * One picture. Drawn in this order: the photo (or `background`), `effects.behind`, the backdrop,
+ * One picture. Drawn in this order: the photo (or `background` and `underlay`), `effects.behind`, the backdrop,
  * shapes, `effects.middle`, images, text, then `effects.front` — one renderer for every design and size
  * (lib/socialShare/storyCanvas.ts).
  */
@@ -312,6 +321,8 @@ export interface StoryRenderSpec {
   photoLayers?: readonly StoryPhotoLayer[] | null;
   /** Painted when there is no photo (the ready-made designs). */
   background?: StoryFill | null;
+  /** Pictures right on the background, under every shape (a bar's photo in its post, lib/promo/posts/). Not with a selfie. */
+  underlay?: StoryImageBlock[];
   /**
    * Decoration behind everything else (a game theme's spotlights, field, letter tiles): painted after
    * the background, before `shapes`. Not content, so it may run outside the safe zone.

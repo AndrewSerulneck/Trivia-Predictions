@@ -49,6 +49,7 @@
     "share:qr": "node --import tsx scripts/generate-share-qr.cjs",
     "prize-card:render": "node --import tsx scripts/render-prize-card.cjs",
     "share-card:render": "node scripts/render-share-cards.cjs",
+    "posts:preview": "node scripts/preview-posts.cjs",
     "crowd-sourced:build": "node --import tsx scripts/crowd-sourced-build-boards.cjs",
     "crowd-sourced:status": "node --import tsx scripts/crowd-sourced-build-boards.cjs --status",
     "crowd-sourced:suggest": "node --env-file=.env.local --import tsx scripts/crowd-sourced-build-boards.cjs --suggest",
