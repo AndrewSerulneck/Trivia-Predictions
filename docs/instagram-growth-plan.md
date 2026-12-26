@@ -3,7 +3,7 @@
 **Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3**, **A-CR**, **A-CR.1** and **A-CR.2** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
 picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). The review (§6b) found 8 problems to
 fix before shipping: **A-CR.1** and **A-CR.2** fixed seven; **A-CR.3 awaits Andrew's OK**. Then A-Ship. B1 can start meanwhile.
-**Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its database change **waits for Andrew's OK**), start
+**Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its migration `20261226144208` is in production), start
 from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). Next: B1b.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
@@ -58,7 +58,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A-CR.2** (done) | The share sheet stays open when the game moves on; Live Trivia's broken icon (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
 | **A-CR.3** (awaiting Andrew's OK) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
-| **B1** (built) | Bar's logo, photos and color (**built** 2026-12-26; database change waits) | Agent | Opus 5.6 / high | Migration, uploads, access rules |
+| **B1** (built) | Bar's logo, photos and color (**built** 2026-12-26) | Agent | Opus 5.6 / high | Migration, uploads, access rules |
 | **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
 | **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
 | **B3** | All other games, every prize, and the test that proves it | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |

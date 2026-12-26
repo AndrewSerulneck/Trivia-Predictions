@@ -3,23 +3,24 @@
 **For Andrew:** a bar can add its logo, up to three photos, one color and its Instagram @name. It is in Account Settings under "Your
 brand", and in Share to social. If the logo or photos are missing, Share to social says "Your logo and photos make better posts." with
 **Add yours**; it can be dismissed and never blocks sharing. You can remove a bar's picture on the admin venue form.
-**Not live.** Posts don't use the pictures yet: that is B2, and all of part B ships together. **Needs you:** a yes to the database
-change (one new table and one new storage folder; nothing existing changes).
+**Not live.** Posts don't use the pictures yet: that is B2, and all of part B ships together. The database
+change (one new table and one new storage folder) is in production; nothing existing changed. Nothing needs you.
 
 ## For the next agent
 
 ### 1. Next phase
 **B1b, ready-made photos** (Sonnet 5.6 / medium): plan §7 B1b. Out of scope: the new designs (B2), the parked alcohol phases (L1, L2, M3).
-Choosing photos needs nothing. Uploading them needs the bucket, so the migration below must be applied first.
+The bucket for the photos exists.
 
 ### 2. Starting state
 - Branch `feat/partner-posts-v2`, worktree `.claude/worktrees/partner-posts`, from `origin/main` `21c6d6e2` with part A merged in at
   `53b6a9fc` (A-CR.2). **Not pushed, not deployed.** Another session was doing A-CR.3 in `.claude/worktrees/victory-selfie`; don't work there.
 - Part A is included because it holds this plan, a migration already in production (`20261226040000`) and the shared picture renderer. **Merge
   `main` in after A-Ship.** Expect small conflicts in this plan's status lines.
-- **Migration `20261226144208_venue_brand.sql`: NOT applied when this was written.** The dry run listed only this file. The push was
-  stopped by the permission check, not by an error. Check first: `supabase migration list --remote=pkmxupsayzshvpirkaav`. Nothing
-  in production has been read or changed for a bar. Undo is in the file's header.
+- **Migration `20261226144208_venue_brand.sql`: applied to production 2026-12-26** with Andrew's OK. Checked read-only: the server can read
+  the table, the browser role is refused (42501), the bucket is public with a 3 MB limit and PNG/JPEG/WebP only, and both are empty.
+  Undo is in the file's header. Until this branch ships, another branch's `supabase db push` will say production has a migration it
+  lacks. Copy the file over; never "repair" it away.
 
 ### 3. Decisions
 - **A color is suggested, never set by itself:** "Use your logo's color" shows until the bar picks one. No color is fine (`null`).
@@ -52,15 +53,13 @@ Choosing photos needs nothing. Uploading them needs the bucket, so the migration
 - `node tests/browser/venue-brand.mjs [folder]`: Chromium 390 px and WebKit 350 px, with real shrinking, canvas and a cross-origin upload to a
   local stand-in for storage. Screenshots looked at.
 - Production storage allows other sites to read public files and to send signed uploads (checked by reading headers only).
-- **Not checked:** the migration's SQL on a real Postgres, a real upload to Supabase, an iPhone's photo picker (HEIC), and the signed-in pages.
-  Do the first two right after the migration, the rest in B-Ship.
+- **Not checked:** a real upload to Supabase, an iPhone's photo picker (HEIC), and the signed-in pages. All three are for B-Ship.
 
 ### 7. Cost
 One small read per bar per visit to Share to social or the Account Settings row; about 1.5 MB stored per bar (plan §8). Pictures are cached for a year.
 
 ### 8. Waiting on Andrew
-1. OK to apply the database change?
+Nothing for B1b, unless a photo costs money.
 
 ### 9. First steps
-1. Check whether the migration is applied. If not, ask Andrew, then `supabase db push --remote=pkmxupsayzshvpirkaav`.
-2. Read plan §7 B1b and I26, then pick photos and record each licence in `lib/promo/readyPhotos.ts`.
+1. Read plan §7 B1b and I26, then pick photos and record each licence in `lib/promo/readyPhotos.ts`.
