@@ -17,6 +17,8 @@ vi.mock("@/components/owner/OwnerShell", () => ({
     createElement("main", null, createElement("h1", null, title), subtitle ?? null, children),
 }));
 
+const { useRouter } = await import("next/navigation");
+const { ownerAuthRecoveryPath } = await import("@/lib/ownerAuthCodes");
 const { default: OwnerBillingPage } = await import("@/app/owner/billing/page");
 
 const NICKNAME = "Hightop Venues — Graduated Monthly";
@@ -119,5 +121,18 @@ describe("Billing page", () => {
     });
     expect(top).toBe("BillingMonthly SubscriptionActive$90/ month$10010% offNext paymentJan 25, 2027");
     expect(screen.getByText("$100", { selector: "span" }).className).toContain("line-through");
+  });
+});
+
+describe("Billing page, signed out", () => {
+  it.each([
+    ["no_session", "/owner/login?next=%2Fowner%2Fbilling"],
+    ["no_venue", ownerAuthRecoveryPath("no_venue")],
+  ])("%s", async (code, path) => {
+    window.history.replaceState(null, "", "/owner/billing");
+    vi.stubGlobal("fetch", vi.fn(async () => ({ status: 401, ok: false, json: async () => ({ ok: false, code }) })));
+    render(createElement(OwnerBillingPage));
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith(path));
+    window.history.replaceState(null, "", "/");
   });
 });

@@ -30,7 +30,8 @@ export const ResultsGameCard = ({ game, sharesDate, timeZone, onOpenGame }: {
   onOpenGame: () => void;
 }) => {
   const time = sharesDate ? resultsTimeLabel(game.startsAt, timeZone) : null;
-  const name = getResultsCompetition(game.competitionId)?.label ?? game.title;
+  const competition = getResultsCompetition(game.competitionId);
+  const name = (!competition?.usesGameTitle && competition?.label) || game.title || competition?.label;
   return (
     <button type="button" onClick={onOpenGame} className={BARE_BUTTON_CLASS}>
       <div className="flex min-h-16 items-center gap-3 py-3">

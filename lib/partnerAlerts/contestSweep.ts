@@ -93,6 +93,7 @@ const prizeWinners = (contest: FinishedContest, alerts: readonly RecentAlertRow[
 const detailsOf = (contest: FinishedContest, winners: ContestWinners) => ({
   competition_id: contest.competitionId,
   game_key: contest.gameKey,
+  ...(contest.gameTitle ? { game_title: contest.gameTitle } : {}),
   // A night's alert names its teams, so nobody's id is kept.
   winner_ids: winners.teamNames ? [] : winners.userIds,
   ...(winners.teamNames ? { team_names: winners.teamNames } : {}),

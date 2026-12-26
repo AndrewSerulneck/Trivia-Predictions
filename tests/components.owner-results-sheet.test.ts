@@ -147,6 +147,15 @@ describe("ResultsSheet", () => {
     expect(row.textContent).not.toMatch(/1,240|14 players|Friday Night Trivia|PM|Free appetizer/);
   });
 
+  it("tells March Madness brackets apart by their own titles", async () => {
+    const men = { ...GAME, competitionId: "bracket", gameKey: "t1:main", title: "Men's bracket 2027" };
+    const women = { ...GAME, competitionId: "bracket", gameKey: "t2:main", title: "Women's bracket 2027" };
+    vi.stubGlobal("fetch", vi.fn(async () => json({ ok: true, games: [men, women], nextBefore: null, timeZone: "America/New_York" })));
+    render(createElement(Host, { initiallyOpen: true }));
+    expect(await screen.findByRole("button", { name: /Men's bracket 2027/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Women's bracket 2027/ })).toBeTruthy();
+  });
+
   it("says Playing now and Nobody scored, names a tie, and times two games on one date", async () => {
     const early = { ...GAME, gameKey: "early", startsAt: "2026-10-09T23:00:00.000Z", winners: ["bobby_t", "kate99"] };
     const late = { ...GAME, gameKey: "late", startsAt: "2026-10-10T01:30:00.000Z", winners: [] };

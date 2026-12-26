@@ -10,7 +10,7 @@ import { PasswordForm } from "@/components/owner/account/PasswordForm";
 import { TvsPanel } from "@/components/owner/account/TvsPanel";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { OWNER_AUTH_NO_VENUE, ownerAuthRecoveryPath, ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
+import { ownerAuthRecoveryPath, ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
 
 // Account Settings (docs/partner-dashboard-cleanup-plan.md Phase 4): a short list, one row open at a time.
 
@@ -52,12 +52,8 @@ const OwnerAccountPage = () => {
         const { data, signedOut } = await readReply(response);
         if (signedOut) {
           // Signing in comes back to the row a link asked for (emails open `?open=tvs` and `?open=alerts`).
-          const { pathname, search } = window.location;
-          router.push(
-            data.code !== OWNER_AUTH_NO_VENUE && new URLSearchParams(search).has("open")
-              ? ownerLoginWithReturn(`${pathname}${search}`)
-              : ownerAuthRecoveryPath(data.code),
-          );
+          const linked = new URLSearchParams(window.location.search).has("open");
+          router.push(linked ? ownerSignInPathFromHere(data.code) : ownerAuthRecoveryPath(data.code));
           return;
         }
         if (cancelled) return;

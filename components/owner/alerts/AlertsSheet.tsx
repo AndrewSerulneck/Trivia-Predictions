@@ -7,7 +7,7 @@ import { Check, CreditCard, Gift, Trophy, type LucideIcon } from "lucide-react";
 import { Chevron, EMPTY_CLASS, ListError, ShowMore } from "@/components/owner/results/resultsUi";
 import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
 import { alertSentence, formatAlertTime, isPaymentAlert } from "@/lib/partnerAlerts/display";
 import type { PartnerAlert, PartnerAlertKind, PartnerAlertsPage } from "@/lib/partnerAlerts/types";
 import type { UseOwnerSheetResult } from "@/lib/useOwnerSheet";
@@ -114,7 +114,7 @@ const AlertList = ({ onSeen, onOpenBilling }: AlertListProps) => {
     void fetchAlerts(null).then(async (result) => {
       if (cancelled) return;
       if (!result.ok) {
-        if (result.signedOut) router.push(ownerAuthRecoveryPath(result.signedOut.code));
+        if (result.signedOut) router.push(ownerSignInPathFromHere(result.signedOut.code));
         else setState({ status: "error" });
         return;
       }
@@ -131,7 +131,7 @@ const AlertList = ({ onSeen, onOpenBilling }: AlertListProps) => {
   const showMore = (before: string) => {
     setState((prev) => (prev.status === "ready" ? { ...prev, loadingMore: true, moreFailed: false } : prev));
     void fetchAlerts(before).then((result) => {
-      if (!result.ok && result.signedOut) router.push(ownerAuthRecoveryPath(result.signedOut.code));
+      if (!result.ok && result.signedOut) router.push(ownerSignInPathFromHere(result.signedOut.code));
       setState((prev) => {
         if (prev.status !== "ready") return prev;
         if (!result.ok) return { ...prev, loadingMore: false, moreFailed: true };

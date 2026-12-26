@@ -9,7 +9,7 @@ import { HightopLoader } from "@/components/ui/HightopLoader";
 import { showBillVenues } from "@/lib/billAccountView";
 import { effectiveAmountCents } from "@/lib/billingDisplay";
 import { COMPED_VENUE_LABEL, type BillAccount } from "@/lib/multiVenueBilling";
-import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
 
 type Discount = {
   label: string;
@@ -146,7 +146,7 @@ const OwnerBillingPage = () => {
     const response = await fetch("/api/owner/billing");
     if (response.status === 401) {
       const body = (await response.json().catch(() => ({}))) as { code?: string };
-      router.push(ownerAuthRecoveryPath(body.code));
+      router.push(ownerSignInPathFromHere(body.code));
       return;
     }
     const data = (await response.json()) as BillingPayload;
@@ -163,7 +163,7 @@ const OwnerBillingPage = () => {
       if (cancelled) return;
       if (response.status === 401) {
         const body = (await response.json().catch(() => ({}))) as { code?: string };
-        router.push(ownerAuthRecoveryPath(body.code));
+        router.push(ownerSignInPathFromHere(body.code));
         return;
       }
       const data = (await response.json()) as BillingPayload;

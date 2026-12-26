@@ -11,6 +11,7 @@ import type { UseOwnerSheetResult } from "@/lib/useOwnerSheet";
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+const { ownerAuthRecoveryPath } = await import("@/lib/ownerAuthCodes");
 const { AlertsSheet } = await import("@/components/owner/alerts/AlertsSheet");
 
 const alert = (over: Partial<PartnerAlert>): PartnerAlert => ({
@@ -163,5 +164,19 @@ describe("AlertsSheet", () => {
     expect(router.push).not.toHaveBeenCalled();
     view.rerender(createElement(AlertsSheet, { nav: sheetNav({ sheet: null }), onSeen }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/owner/billing"));
+  });
+
+  it("signed out: sign-in comes back to the alerts an email asked for", async () => {
+    window.history.replaceState(null, "", "/owner/dashboard?sheet=alerts");
+    vi.stubGlobal("fetch", vi.fn(async () => json({ ok: false, code: "no_session" }, 401)));
+    show();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/owner/login?next=%2Fowner%2Fdashboard%3Fsheet%3Dalerts"));
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("no venue left still goes to signup", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ ok: false, code: "no_venue" }, 401)));
+    show();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(ownerAuthRecoveryPath("no_venue")));
   });
 });

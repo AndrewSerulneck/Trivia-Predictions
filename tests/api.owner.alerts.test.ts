@@ -1,3 +1,4 @@
+import { alertSentence } from "@/lib/partnerAlerts/display";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // GET /api/owner/alerts and POST /api/owner/alerts/seen (docs/partner-dashboard-cleanup-plan.md Phase 7).
@@ -64,6 +65,13 @@ describe("GET /api/owner/alerts", () => {
     ]);
     // One venue: no name, and no read for one.
     expect([alerts[0].venueName, mocks.listOwnerVenues.mock.calls.length]).toEqual([null, 0]);
+  });
+
+  it("names a March Madness bracket by its own title", async () => {
+    const bracket = (game_title: string) => row({ kind: "contest_won", prize: null, details: { competition_id: "bracket", game_title }, usernames: ["ana"] });
+    mocks.rpc.mockResolvedValue({ data: [bracket("Men's bracket 2027"), bracket("Women's bracket 2027")], error: null });
+    const { alerts } = await list();
+    expect(alerts.map(alertSentence)).toEqual(["ana won Men's bracket 2027.", "ana won Women's bracket 2027."]);
   });
 
   it("sends the day access ends as plain text, so no time zone can move it", async () => {

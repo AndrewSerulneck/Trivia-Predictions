@@ -23,7 +23,7 @@ import { MerchStoreSheet } from "@/components/owner/store/MerchStoreSheet";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { isAddVenueAvailable } from "@/lib/multiVenueBilling";
-import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { ownerAuthRecoveryPath, ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
 import { fetchOwnerVenues } from "@/lib/ownerVenuesClient";
 import { pushSheet } from "@/lib/ownerSheetParams";
 import type { MerchCart, MerchVenueRef } from "@/lib/merchPricing";
@@ -522,7 +522,7 @@ const OwnerDashboardPage = () => {
 
         if (res.status === 401) {
           const body = (await res.json().catch(() => ({}))) as { code?: string };
-          router.push(ownerAuthRecoveryPath(body.code));
+          router.push(ownerSignInPathFromHere(body.code));
           return;
         }
 

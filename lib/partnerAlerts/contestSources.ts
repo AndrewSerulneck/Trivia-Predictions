@@ -10,7 +10,7 @@ import { CROWD_SOURCED_PRIZE_DEFINITION_ID } from "@/lib/crowdSourcedPrizes";
 import { findEndedOccurrences } from "@/lib/liveShowdownEngine";
 import { loadLiveTriviaWeekTotals } from "@/lib/liveTriviaWeekTotals";
 import { rankScorers } from "@/lib/ownerHistoryDisplay";
-import { bracketResultsGameKey } from "@/lib/results/adapters/bracket";
+import { bracketGameTitle, bracketResultsGameKey } from "@/lib/results/adapters/bracket";
 import { liveTriviaGameKey } from "@/lib/results/adapters/liveTrivia";
 import type { ResultsCompetitionId } from "@/lib/results/competitions";
 import { LIVE_TRIVIA_REWARD_DEFINITION_ID } from "@/lib/rewardDefinitions";
@@ -35,6 +35,8 @@ export type FinishedContest = {
   venueId: string;
   /** As on Game Results. */
   gameKey: string;
+  /** Said instead of the competition's label, where its games are told apart by title (`usesGameTitle`). */
+  gameTitle?: string;
   endedMs: number;
   /** Its prizes may not all be awarded yet, so whether P14 applies isn't known. */
   prizesPending: boolean;
@@ -127,7 +129,7 @@ const squares = async ({ nowMs, sinceMs }: ContestSourceContext): Promise<Finish
   );
 };
 
-type BracketRow = { id: string; gender: BracketGender; created_at: string; championship_total: number | null; prizes_settled_at: string };
+type BracketRow = { id: string; gender: BracketGender; created_at: string; championship_total: number | null; season: number; purpose: "live" | "rehearsal"; prizes_settled_at: string };
 type BracketEntryRow = { id: string; venue_id: string; user_id: string; score: number; tiebreaker: number | null; submitted_at: string };
 
 /** One bracket's scoring entries at the venues that have a partner, a page at a time. */
@@ -152,7 +154,7 @@ const bracket = async ({ nowMs, sinceMs, partnerVenueIds }: ContestSourceContext
   if (!isBracketsEnabled() || !(isSeasonalAdminMenuOpen("bracket", new Date(nowMs)) || isBracketsRehearsalEnabled())) return [];
   const { data, error } = await client()
     .from("bracket_tournaments")
-    .select("id, gender, created_at, championship_total, prizes_settled_at")
+    .select("id, gender, season, purpose, created_at, championship_total, prizes_settled_at")
     .gte("prizes_settled_at", iso(sinceMs))
     .returns<BracketRow[]>();
   if (error) throw new Error(error.message || "Failed to load finished brackets.");
@@ -176,6 +178,7 @@ const bracket = async ({ nowMs, sinceMs, partnerVenueIds }: ContestSourceContext
           competitionId: "bracket",
           venueId,
           gameKey: bracketResultsGameKey(tournament.id, kind),
+          gameTitle: bracketGameTitle(tournament, kind),
           endedMs: Date.parse(tournament.prizes_settled_at),
           prizesPending: false,
           prize: { definitionId: BRACKET_PRIZE_DEFINITION_ID, winCondition: "ranked_places", fromMs: cycleMs, toMs: cycleMs },

@@ -1,10 +1,9 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–10, 10.1 and 10.2 done. Phases 3–10.2 are committed locally on `feat/partner-dashboard-cleanup`, nothing
-pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize wins and redemptions are being recorded;
-the contest and payment alerts, the emails and everything on screen wait for the ship. The code review (Phase 10) found six
-bugs, none live-urgent. Four are fixed (10.1, 10.2); the last two are **Phase 10.3, awaiting Andrew's OK**. After it,
-Phase 11 (ship). Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10.2_HANDOFF.md`.
+**Status (2026-12-25):** Phases 1–10.3 done; all six review findings are fixed. Phases 3–10.3 are committed locally on
+`feat/partner-dashboard-cleanup`, nothing pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize
+wins and redemptions are being recorded; the contest and payment alerts, the emails and everything on screen wait for the ship.
+**Next: Phase 11** (ship). Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10.3_HANDOFF.md`.
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -69,7 +68,7 @@ because it prints Stripe's label as is.
 | 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | Done 2026-12-25 |
 | 10.1 | Alert fixes: one win one alert after a corrected Squares score, a deleted winner, repeat "access ends" emails (F1, F2, F4) | Agent | Opus 5.6 / high | The alert engine that decides who gets emailed; a slip means wrong names or repeat emails | Done 2026-12-25 |
 | 10.2 | A paid invoice never turns back to "failed" (F6) | Agent | Opus 5.6 / high | Stripe webhook and payment history | Done 2026-12-25 |
-| 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | **Awaiting Andrew's OK** |
+| 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | Done 2026-12-25 |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
 | 12 | Phone check | Andrew | none | Real phone, real account | |
 | 13 | Cost compare, one week after 11 | Agent | Haiku 5.5 / low | Read counters and report | |
@@ -332,6 +331,8 @@ Write each test first; it must fail before the fix. No migration: production had
   "failed" row. Run the other webhook tests (`tests/api.webhooks.stripe*`), whose mocks may need `neq`.
 
 ## Phase 10.3: email links and bracket names (F3, F5)
+
+*Built 2026-12-25 as written.*
 
 - **F3:** add `ownerSignInPath(code, returnPath)` to `lib/ownerAuthCodes.ts`: for `no_session`,
   `ownerLoginWithReturn(returnPath)`; anything else, `ownerAuthRecoveryPath(code)`. Use it with the current path and search in the

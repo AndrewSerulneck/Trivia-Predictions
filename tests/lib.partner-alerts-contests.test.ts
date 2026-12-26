@@ -44,7 +44,10 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 vi.mock("@/lib/liveShowdownEngine", () => ({ findEndedOccurrences: mocks.ended }));
 vi.mock("@/lib/liveTriviaWeekTotals", () => ({ loadLiveTriviaWeekTotals: mocks.totals }));
 vi.mock("@/lib/results/adapters/liveTrivia", () => ({ liveTriviaGameKey: (schedule: string, date: string) => `${schedule}:${date}` }));
-vi.mock("@/lib/results/adapters/bracket", () => ({ bracketResultsGameKey: (tournament: string, kind: string) => `${tournament}:${kind}` }));
+vi.mock("@/lib/results/adapters/bracket", () => ({
+  bracketResultsGameKey: (tournament: string, kind: string) => `${tournament}:${kind}`,
+  bracketGameTitle: (tournament: { gender: string; season: number }, kind: string) => `${tournament.gender} ${kind} ${tournament.season}`,
+}));
 vi.mock("@/lib/challengeCampaigns", () => ({}));
 vi.mock("@/lib/bracketsStore", () => ({}));
 vi.mock("@/lib/crowdSourced/flags", () => ({ canScheduleCrowdSourced: () => mocks.flags.nights, isCrowdSourcedEnabled: () => true }));
@@ -255,7 +258,7 @@ describe("March Madness", () => {
   const entry = (venue_id: string, user_id: string, score: number, tiebreaker: number) => ({ id: `${venue_id}-${user_id}`, venue_id, user_id, score, tiebreaker, submitted_at: at(9000) });
   beforeEach(() => {
     mocks.flags.bracket = true;
-    state.tables.bracket_tournaments = [{ id: "t1", gender: "men", created_at: "2026-11-01T10:00:30Z", championship_total: 140, prizes_settled_at: at(10) }];
+    state.tables.bracket_tournaments = [{ id: "t1", gender: "men", created_at: "2026-11-01T10:00:30Z", championship_total: 140, season: 2027, purpose: "live", prizes_settled_at: at(10) }];
     state.tables.bracket_entries = [entry("bar", "ana", 90, 200), entry("bar", "ben", 90, 141), entry("second", "cat", 10, 100)];
   });
 
@@ -263,6 +266,13 @@ describe("March Madness", () => {
     await recordFinishedContests({ nowMs: NOW });
     const main = written().filter((row) => String(row.dedupe_key).includes(":main:"));
     expect(main.map((row) => [row.venue_id, (row.details as Row).winner_ids])).toEqual([["bar", ["ben"]], ["second", ["cat"]]]);
+  });
+
+  it("keeps each bracket's own title, so two brackets read differently", async () => {
+    await recordFinishedContests({ nowMs: NOW });
+    const bar = written().filter((row) => row.venue_id === "bar").map((row) => (row.details as Row).game_title);
+    expect(bar).toEqual(["men main 2027", "men second 2027"].slice(0, bar.length));
+    expect(new Set(bar).size).toBe(bar.length);
   });
 
   it("reads no entries once the tournament's alerts are written", async () => {
