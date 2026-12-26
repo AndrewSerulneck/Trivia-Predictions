@@ -1,7 +1,8 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–7 done, committed locally, nothing live. **Next: Phase 8**, the code review.
-Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_7_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–8 done, committed locally, nothing live. The code review (Phase 8) found six things to fix:
+**Phases 8.1 and 8.2, awaiting Andrew's OK.** Phase 9 (ship) waits on them. Phase 4's migration is **not applied yet**
+(Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_8_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -79,7 +80,9 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | 5 | The new screen | Agent | Sonnet 5.6 / high | Well specified by 1–3, but many states | Done 2026-12-26 |
 | 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | Done 2026-12-26 |
 | 7 | Offer the app after a browser player's first pick | Agent | Sonnet 5.6 / medium | Reuses the Crowd Sourced offer | Done 2026-12-26 |
-| 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | **Next** |
+| 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Done 2026-12-26: 6 findings |
+| 8.1 | Countdown matches the code; college picks and the score flash (R1, R2, R3, R6) | Agent | Sonnet 5.6 / medium | Four small fixes in pure functions, each fully specified below with its test | **Awaiting Andrew's OK** |
+| 8.2 | Never a prize that can't be won (R4, R5) | Agent | Opus 5.6 / high | A prize promise: it has to agree with the award code, and adds one read | **Awaiting Andrew's OK** |
 | 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Waits on 8.x |
 | 10 | Real TV and phone check | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Results and cost, two weeks after 9 | Agent | Haiku 5.5 / low | Read counts, compare, report | 9 + 14 days |
@@ -243,10 +246,80 @@ today's general banner also shows there, only one may appear.
 `/code-review high` on the branch. Look hardest at: a name leaving the server before kickoff; an open redirect or an unclean
 value in `/go`; a prize that can't be won; an invitation to a pick the app refuses. Findings become 8.x under CLAUDE.md.
 
+**Findings (2026-12-26).** All six are new on this branch and none is live. Each was reproduced with a test against the
+branch's code. Line numbers are at commit `91ae0f03`.
+
+| # | Finding | Where | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|
+| R1 | The countdown and "Scan to pick" count every open game; the code opens only one of the two Pick 'Em games | `lib/tvPickEmBoard.ts:248` (`pickLockOf`), `:297` (`picksStillOpen`) | Important; the likeliest to be seen | NFL prize and an NBA game tonight on one board: "NYK at MIL locks in 12:40" under a code that opens NFL Pick 'Em, which has no NBA | Count only the games of `pickGame` | 8.1 |
+| R2 | When the spreads can't be read, college games stay open for picks | `lib/tvPickEmReads.ts:173` (`collegeGamesWithoutLine`) | Medium; needs a failed read | "Be the first" on a game with no line yet; the app refuses the pick | Unreadable spreads close the college games (P11) | 8.1 |
+| R3 | One college line saved for another day closes today's college games | `lib/tvPickEmReads.ts:173` | Medium; needs a bar with a college pick window (none today) | Nobody has opened today's games, so none has a line; Saturday's line makes them all look closed | Compare only with games on the same day | 8.1 |
+| R4 | "Most picks right" can show in a week it won't be paid | `lib/tvPickEmPrize.ts:103` (`openNflPrize`) | Medium; only weeks whose stored kickoff is a UTC Thursday (2026: Weeks 1 and 12) | A Wednesday game comes before the stored kickoff. A prize made between the two is advertised, then `campaignWasLiveForContest` refuses it | Use `selectableUntilMs`, the wizard's rule | 8.2 |
+| R5 | "Get N right" stays up when nobody can reach N | `lib/tvPickEmPrize.ts:108`, and the target, tiers and minimum-picks cases of `openPickEmPrize` | Medium; breaks P7 (a known limit in the Phase 3 handoff). No such prize is active today | Monday night, one game left, nobody close: "Get 10 picks right this week" | Hide it when no player can still get there | 8.2 |
+| R6 | A score flash can say "0% here picked KC" | `lib/tvPickEmBoard.ts:367` (`detectScoreFlashes`) | Minor | 12 picks, all on SEA; KC scores | Test the side's number of picks, not its text | 8.1 |
+
+**Checked and found sound:** names before kickoff (one gate, tested from database rows to answer); `/go` (game, bar and return
+come from fixed lists or a strict pattern, so no redirect leaves the site except to our store links); the phone page's escaping;
+the counts table's access rules; `proxy.ts`'s gate; Crowd Sourced's `cs=`. **Not a problem:** the five-letter team codes from the
+Phase 6 note. The feed's 22 codes of five letters or more are all small colleges, outside the games we offer.
+**Plausible, unverified:** on iPhone, Safari may keep its own app banner when a player walks from Venue Home into Pick 'Em
+(Phase 7 note); added to Phase 10.
+
+### Phase 8.1 — Countdown, college picks, score flash (Sonnet 5.6 / medium)
+
+Awaiting Andrew's OK. No migration, read, request or env var. Write each test first and see it fail.
+
+1. **R1**, `lib/tvPickEmBoard.ts` and its two uses in `components/venue-screen/TvPickEmBoard.tsx`. Give `pickLockOf` and
+   `picksStillOpen` the `pickGame`, and keep only its games: `league === "NFL"` for `nfl-pickem`, everything else for `pickem`
+   (the test `scanGameOf` uses; share it). "Different lock times", which decides whether the game is named, also looks only at
+   those. When its last game locks, the title becomes "Scan to play" and the line goes, until the next answer names another
+   game. Remove the "else the rest of the list" fallback and its test: ticker games never carry `locksAt` (`tickerGame`), so it
+   can't run. Tiles don't change.
+   *Test:* an NBA game locking in 12:40 and an NFL game at 4:25 PM; with `nfl-pickem` the line is the NFL game's, with `pickem`
+   it is "Picks lock in 12:40" (one game, so no name); with the NFL game locked and the NBA one open, `picksStillOpen` is false.
+2. **R2 and R3**, `collegeGamesWithoutLine` (`lib/tvPickEmReads.ts`; one caller, `pickEmData` in `lib/venueScreenCarousel.ts`,
+   which has `timeZone`). At a bar with college spreads: `spreads === null` returns every college game. Otherwise a game is
+   closed when it has no line and another college game **in `games`** on the same day (`localPartsOf(...).dayKey`, the bar's
+   time zone) has one. With no line that day, they stay open as now. NFL is unchanged: the app takes NFL picks without a line.
+   Correct the comment above it.
+   *Tests* (`tests/lib.tvPickEm-data.test.ts`, "spreads"): `failing.add("pickem_game_lines")` → `pickable: false`; a line only
+   for a game two days later → today's game stays `pickable: true`. The existing college test must pass unedited.
+3. **R6**, `detectScoreFlashes`: say who picked only when that side's own count (`homePicks` / `awayPicks`) is above 0 and its
+   text isn't "0%".
+   *Test:* 12 picks, all on SEA, KC scores → "KC scores".
+
+### Phase 8.2 — Never a prize that can't be won (Opus 5.6 / high)
+
+Awaiting Andrew's OK. No migration or env var. In `lib/tvPickEmPrize.ts` and `lib/tvPickEmReads.ts`.
+
+1. **R4.** Export `selectableUntilMs` from `lib/nflPickEmRewardWeeks.ts` and compare `createdMs` with
+   `selectableUntilMs(Date.parse(week.thursdayKickoff))`. In the few UTC-Thursday weeks a prize made on the Tuesday or Wednesday
+   is then not advertised that week even though it may be paid. That is the safe direction.
+   *Test:* Week 16 stored as `2026-12-24T01:15Z`, prize created `2026-12-23T23:00Z` → no prize. The existing "made after the
+   week began" and "most picks right" tests must pass unedited.
+2. **R5.** Hide a prize when no player can still get there, and pick tiers the same way (the best tier with a prize left **and**
+   within reach).
+   - Best a player can still do: right picks + pending picks + open games they haven't picked. Someone with no picks: the open
+     games. For tiers, at most `limit − picks used` more. For a minimum number of picks: picks made + open games.
+   - **Only when every remaining game is known.** NFL: the open week, for a weekly or one-week prize, and a season prize only in
+     its last week. Other sports: the TV knows only today's games, so only when the period ends by tonight. Otherwise assume it
+     can be reached.
+   - Count picks as the award code does: `picksForPickEmPrizePeriod` for Pick 'Em Prizes; for NFL, games starting after the
+     prize was made (`lib/nflPickEmRewardAccrual.ts`).
+   - **Cost:** if the open games alone reach N, no read is needed. Otherwise one bounded read of the bar's picks in that week or
+     period, kept 60 s with `createKeptRead`: at most one a minute per bar per server instance, and only late in the period. A
+     failed read hides the prize, as a failed winners read does.
+   *Tests:* one game left and "Get 10 right": hidden with nobody close; shown for a player with 9 right; shown with 9 right and
+   the last pick pending; shown when 10 games are still open, with **no** extra read; a failed read hides it; a season prize
+   mid-season stays; tiers fall back to the best one within reach.
+
 ### Phase 9 — Ship (Sonnet 5.6 / medium)
 
+**First:** merge `origin/main` (it has moved to `6c54a3f6`, PR #127; on 2026-12-26 the merge was clean, with no file in common).
+
 1. Baseline, read only: picks, players and bars per week for the last 4 weeks; state requests a day.
-2. Dry-run and apply the migration, **before the merge**: Phase 4 did not (its handoff §2 has the commands). Add a CLAUDE.md "Feature rules" row pointing here.
+2. Dry-run and apply the migration, **before the merge**: Phase 4 did not (its handoff §2 has the commands). With `main` merged in,
+   only `20261226144208_venue_brand.sql` (worktree `partner-posts`) still has to be copied into the scratch folder. Add a CLAUDE.md "Feature rules" row pointing here.
 3. Push, one PR, CI once, merge. Check live with a read: the screen, `/go` for iPhone, Android and desktop.
 
 ### Phase 10 — Real TV and phones (Andrew + agent)
@@ -256,6 +329,7 @@ value in `/go`; a prize that can't be won; an invitation to a pick the app refus
 3. Scan with a phone that doesn't. Try "Play now": sign up, and check you land in Pick 'Em.
 4. Make a pick. The TV should show it within about 40 seconds.
 5. After kickoff, check the names appear.
+6. On an iPhone in Safari, go from Venue Home into Pick 'Em: is there one offer of the app at most?
 
 ### Phase 11 — Results (Haiku 5.5 / low)
 
