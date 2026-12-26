@@ -1,9 +1,10 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–9 done. Phases 3–9 are committed locally on `feat/partner-dashboard-cleanup`, nothing
+**Status (2026-12-25):** Phases 1–10 done. Phases 3–9 are committed locally on `feat/partner-dashboard-cleanup`, nothing
 pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize wins and redemptions are being recorded;
-the contest and payment alerts, the emails and everything on screen wait for the ship. **Next: Phase 10**, code review
-(`docs/partner-dashboard-cleanup-plan_PHASE_9_HANDOFF.md`).
+the contest and payment alerts, the emails and everything on screen wait for the ship. The code review (Phase 10) found six
+bugs, none live-urgent; the fixes are **Phases 10.1–10.3, awaiting Andrew's OK**. After them, Phase 11 (ship).
+Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10_HANDOFF.md`.
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -65,7 +66,10 @@ because it prints Stripe's label as is.
 | 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | Done 2026-12-25 |
 | 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | Done 2026-12-25 |
 | 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | Done 2026-12-25 |
-| 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | **Next** |
+| 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | Done 2026-12-25 |
+| 10.1 | Alert fixes: one win one alert after a corrected Squares score, a deleted winner, repeat "access ends" emails (F1, F2, F4) | Agent | Opus 5.6 / high | The alert engine that decides who gets emailed; a slip means wrong names or repeat emails | **Awaiting Andrew's OK** |
+| 10.2 | A paid invoice never turns back to "failed" (F6) | Agent | Opus 5.6 / high | Stripe webhook and payment history | **Awaiting Andrew's OK** |
+| 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | **Awaiting Andrew's OK** |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
 | 12 | Phone check | Andrew | none | Real phone, real account | |
 | 13 | Cost compare, one week after 11 | Agent | Haiku 5.5 / low | Read counters and report | |
@@ -273,6 +277,71 @@ gets no "Payment due". Reasons in the Phase 9 handoff.*
 - **Check first:** whether Stripe already emails partners about failed payments (Stripe Dashboard → customer emails). If it
   does, tell Andrew before release so partners don't get two.
 - Never send a real email from a test.
+
+## Phase 10: code review findings (2026-12-25)
+
+`/code-review high` on `a8989756...1502f806`, then each finding checked against the code. F1, F2, F4 and F6 were reproduced
+with throwaway tests that failed; F3 and F5 were confirmed by reading. No security hole, data leak, wrong points or lost picks.
+Line numbers are at `1502f806`.
+
+| # | Finding | Where | Origin | Severity | What goes wrong | Phase |
+|---|---|---|---|---|---|---|
+| F1 | A corrected Squares score can leave two alerts for one win (breaks P14) | `lib/partnerAlerts/contestSweep.ts:105`, `:156` | Phase 7 | Medium | Ana's contest alert exists; a re-grade makes Ben the winner and pays Ben the game's prize. The sweep renames Ana's alert to Ben, beside Ben's prize alert | 10.1 |
+| F2 | A Squares winner who deletes their account is replaced by the runner-up | `lib/partnerAlerts/contestSweep.ts:107` | Phase 7 | Medium | `squares_results.user_id` cascades on delete, so within 6 hours of the game the sweep sees Ben on top and rewrites "Deleted player won" to "ben won", which is false | 10.1 |
+| F3 | Alert email buttons lose their page when the partner is signed out | `app/owner/dashboard/page.tsx:525`, `app/owner/billing/page.tsx:149` and `:166`, `components/owner/alerts/AlertsSheet.tsx` | Phase 9 (the links); the redirects are older | Medium | "Open Billing" from an email leads to sign-in, then the plain dashboard. "See your alerts" lands with Alerts closed | 10.3 |
+| F4 | "Your access ends" can be emailed twice or with the wrong day | `lib/partnerAlerts/paymentAlerts.ts:148` | Phase 9 | Medium | The unique key holds the venue-local day, and `getVenueTimezone` answers New York when its read fails. A Los Angeles bill ending `2027-01-26T07:30Z` is "Jan 25" one day and "Jan 26" the next: old alert deleted, new one emailed | 10.1 |
+| F5 | March Madness brackets can't be told apart | `components/owner/results/ResultsGameCard.tsx:33`, `lib/partnerAlerts/read.ts:72` | Phase 6, 7 | Low (first due March 2027) | Up to four brackets all read "March Madness" in Game Results, and one player winning two gives the same alert twice. Before Phase 6 the row said "Men's bracket 2027" | 10.3 |
+| F6 | A paid invoice can show as failed | `app/api/webhooks/stripe/route.ts:927` | Pre-existing, on the live site | Medium | Stripe can deliver `invoice.payment_failed` after the `invoice.paid` that settled it; the upsert overwrites the row and nothing repairs it. Production on 2026-12-25: 13 invoices, all "paid" | 10.2 |
+
+F6 stays in this plan: no active plan owns invoice recording, and Phase 9 changed the same function.
+
+## Phase 10.1: alert fixes (F1, F2, F4)
+
+Write each test first; it must fail before the fix. No migration: production had 0 alerts on 2026-12-25, so no old keys exist.
+
+- **F1**, `recordFinishedContests` in `contestSweep.ts`: for an existing Squares alert, wait while `prizesPending` (same
+  `PRIZE_WAIT_MS` rule as a new alert) and compute `prizeWinners(contest, alerts)` first. In `correct()`, delete the alert when
+  nobody won **or** any new winner is in that set; otherwise update it. The next run then skips the game through the normal P14
+  path.
+- **F2**, `correct()`: return false, before comparing, when the stored `winner_ids` contain `null`. A real re-grade after a
+  winner deleted their account is then not followed; that is accepted.
+- **F4**, `recordEndingAccess` in `paymentAlerts.ts`: key on
+  `access_ending:<bill id>:<new Date(current_period_end).toISOString()>`; keep the local day only in `details.ends_on`. Replace
+  the per-bill `getVenueTimezone` with one read of `venues (id, timezone)` for the bills' venues that **throws** on an error (the
+  cron already catches it and logs `access-ending-threw`), so a wrong day is never emailed; the next day's run catches up. A
+  venue with no timezone uses `DEFAULT_VENUE_TIMEZONE`. Read nothing when no bill is ending.
+- **Tests:** `tests/lib.partner-alerts-contests.test.ts` (§"Super Bowl Squares"): stored winner Ana, now Ben, Ben has the
+  halftime `squares_challenge` prize alert → one delete, no update; the same with `prize_checked_at: null` → no write; stored
+  `[null]`, now Ben → no write. `tests/lib.partner-alerts-payments.test.ts` (§"access ending"): a Los Angeles bill ending
+  `2027-01-26T07:30:00Z`, then `clearVenueTimezoneCache()` and `db.broken.add("venues")` a day later → the same single alert.
+  Update the cases there that pin the old key.
+
+## Phase 10.2: a paid invoice stays paid (F6)
+
+- `recordInvoice` in `app/api/webhooks/stripe/route.ts`, "failed" only: upsert with `ignoreDuplicates: true` (adds a new
+  invoice), then update the same `stripe_invoice_id` with `.neq("status", "paid")`. "paid" keeps today's upsert. Both writes throw
+  on an error, as now, so Stripe retries. No Stripe call.
+- It must still return the anchor venue, so `followInvoice` runs as before (`stillOwed` guards the alert).
+- **Test** (`tests/lib.partner-alerts-payments.test.ts`; its in-memory database needs `update`): `invoice.paid` then
+  `invoice.payment_failed` for `in_1` → one row, "paid", amount unchanged. Also failed then paid → "paid"; failed twice → one
+  "failed" row. Run the other webhook tests (`tests/api.webhooks.stripe*`), whose mocks may need `neq`.
+
+## Phase 10.3: email links and bracket names (F3, F5)
+
+- **F3:** add `ownerSignInPath(code, returnPath)` to `lib/ownerAuthCodes.ts`: for `no_session`,
+  `ownerLoginWithReturn(returnPath)`; anything else, `ownerAuthRecoveryPath(code)`. Use it with the current path and search in the
+  dashboard's first load, both Billing reads and both `AlertsSheet` reads (the dashboard and the sheet then push the same URL, so
+  their race doesn't matter), and in `app/owner/account/page.tsx` for its `?open=` case. Leave other pages alone. `/owner/login`
+  already honours `?next=` (`OwnerLoginForm.tsx:89`).
+- **F5:** March Madness only; every other game keeps its label, as Phase 6 says. Add `usesGameTitle: boolean` to
+  `ResultsCompetition` (true for `bracket`) and let `ResultsGameCard` show `game.title` when it is set, so nothing branches on an
+  id. For alerts, export the bracket adapter's `gameTitle`, read `season` and `purpose` in `contestSources.ts`, and store the
+  title as `details.game_title`; `read.ts` prefers it over the label ("ana won Men's bracket 2027."). `partner_alerts_page`
+  already returns `details` without the ids: no migration.
+- **Tests that must fail first:** a 401 `no_session` on `/owner/dashboard?sheet=alerts` and on `/owner/billing` pushes
+  `/owner/login?next=…` with that path (`tests/components.owner-alerts.test.ts`, `tests/app.owner-billing-card.test.ts`), while
+  `no_venue` still goes to signup; two brackets give two different rows (`tests/components.owner-results-sheet.test.ts`) and two
+  different sentences (`tests/lib.partner-alerts-contests.test.ts`, `tests/api.owner.alerts.test.ts`).
 
 ## Phase 11: ship
 
