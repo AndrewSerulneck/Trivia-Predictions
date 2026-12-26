@@ -1,8 +1,8 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–8 done, committed locally, nothing live. The code review (Phase 8) found six things to fix:
-**Phases 8.1 and 8.2, awaiting Andrew's OK.** Phase 9 (ship) waits on them. Phase 4's migration is **not applied yet**
-(Phase 9 step 2). Latest note: `docs/tv-pickem-channel-plan_PHASE_8_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–8.1 done, committed locally, nothing live. **Phase 8.2 is awaiting Andrew's OK**;
+Phase 9 (ship) waits on it. Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note:
+`docs/tv-pickem-channel-plan_PHASE_8.1_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -81,7 +81,7 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | 6 | Kickoff countdown | Agent | Sonnet 5.6 / medium | Small, one component and its rules | Done 2026-12-26 |
 | 7 | Offer the app after a browser player's first pick | Agent | Sonnet 5.6 / medium | Reuses the Crowd Sourced offer | Done 2026-12-26 |
 | 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Done 2026-12-26: 6 findings |
-| 8.1 | Countdown matches the code; college picks and the score flash (R1, R2, R3, R6) | Agent | Sonnet 5.6 / medium | Four small fixes in pure functions, each fully specified below with its test | **Awaiting Andrew's OK** |
+| 8.1 | Countdown matches the code; college picks and the score flash (R1, R2, R3, R6) | Agent | Sonnet 5.6 / medium | Four small fixes in pure functions, each fully specified below with its test | Done 2026-12-26 |
 | 8.2 | Never a prize that can't be won (R4, R5) | Agent | Opus 5.6 / high | A prize promise: it has to agree with the award code, and adds one read | **Awaiting Andrew's OK** |
 | 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Waits on 8.x |
 | 10 | Real TV and phone check | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
@@ -267,7 +267,7 @@ Phase 6 note. The feed's 22 codes of five letters or more are all small colleges
 
 ### Phase 8.1 — Countdown, college picks, score flash (Sonnet 5.6 / medium)
 
-Awaiting Andrew's OK. No migration, read, request or env var. Write each test first and see it fail.
+Done 2026-12-26. No migration, read, request or env var.
 
 1. **R1**, `lib/tvPickEmBoard.ts` and its two uses in `components/venue-screen/TvPickEmBoard.tsx`. Give `pickLockOf` and
    `picksStillOpen` the `pickGame`, and keep only its games: `league === "NFL"` for `nfl-pickem`, everything else for `pickem`

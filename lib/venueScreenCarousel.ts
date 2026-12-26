@@ -350,7 +350,7 @@ const pickEmData = (params: {
     todayEndMs: params.todayEndMs,
     nflWeeks,
     pickWindows: settings?.pickWindows ?? null,
-    noLineKeys: collegeGamesWithoutLine(games, settings, spreads),
+    noLineKeys: collegeGamesWithoutLine(games, settings, spreads, timeZone),
   });
   const openPrizes = pickEmPrizes ? openTvPrizes({ ...pickEmPrizes, games, nflWeeks, timeZone, nowMs }) : [];
   const ranked = rankTvSportsGames({

@@ -343,10 +343,10 @@ export const TvPickEmBoard = ({
   const hydrated = useHydrated();
   const boardGames = boardGamesOf(games);
   const board = boardGames.map((game) => ({ view: boardTileOf(game, hydrated ? nowMs : undefined), withDay: tileShowsDay(game, boardGames) }));
-  const canPick = Boolean(pickGame) && (!hydrated || picksStillOpen(games, nowMs));
+  const canPick = pickGame !== null && (!hydrated || picksStillOpen(games, pickGame, nowMs));
   const scanTitle = canPick ? "Scan to pick" : "Scan to play";
   // Times only once the TV's own clock is known: the countdown, or with nothing to pick, when the next picks open.
-  const lock = pickGame && hydrated ? pickLockOf(games, nowMs) : null;
+  const lock = pickGame && hydrated ? pickLockOf(games, pickGame, nowMs) : null;
   const opens = pickGame || !hydrated ? null : picksOpenText(opensAt, nowMs);
 
   // Two four-letter teams would run past the column into the screen's margin.

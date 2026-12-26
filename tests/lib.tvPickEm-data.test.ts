@@ -567,6 +567,29 @@ describe("spreads (P12)", () => {
     expect(gameOf(data, 1)).toMatchObject({ pickable: true, homeSpread: 7 });
     expect(gameOf(data, 2)).toMatchObject({ pickable: false, homeSpread: null });
   });
+
+  it("college: spreads that can't be read close the college games", async () => {
+    db.venue_game_settings = [settings({ cfb_pickem_scoring_mode: "spread" })];
+    db.tv_sports_games = [college(1, KICKOFF)];
+    failing.add("pickem_game_lines");
+    expect(gameOf(await pickEmAt(SUNDAY), 1)?.pickable).toBe(false);
+  });
+
+  it("college: a line saved for another day doesn't close today's games", async () => {
+    // The open NFL week keeps college games on the board only for today, so Saturday's line comes with a later game.
+    const later = "2026-12-29T18:00:00.000Z";
+    db.venue_game_settings = [settings({ cfb_pickem_scoring_mode: "spread" })];
+    db.tv_sports_games = [college(1, KICKOFF), college(2, later)];
+    db.pickem_game_lines = [
+      {
+        ...nflLine(2, 7),
+        game_id: `2__${later}__Away 2__Home 2`,
+        starts_at: later,
+        sport_key: "americanfootball_ncaaf",
+      },
+    ];
+    expect(gameOf(await pickEmAt(SUNDAY), 1)?.pickable).toBe(true);
+  });
 });
 
 describe("cost", () => {

@@ -18,6 +18,7 @@ import {
   TV_PICK_POINTS,
   tileViewOf,
 } from "@/lib/tvPickEmBoard";
+import type { GameScanGame } from "@/lib/gameScan";
 import type { TvPickEmGame } from "@/lib/tvSportsRelevance";
 import { debugCarousel } from "@/lib/venueScreenCarouselShared";
 import { PICKEM_POINTS_PER_CORRECT_PICK } from "@/lib/pickemPoints";
@@ -263,6 +264,12 @@ describe("the flash follows the same counting rule (P2)", () => {
     const [quiet] = detectScoreFlashes(scoreSnapshotOf([nobody]), [{ ...nobody, awayScore: 28 }]);
     expect(quiet?.caption).toBe("KC scores");
   });
+
+  it("never says 0% picked the side that scored", () => {
+    const allSea = game({ picks: 12, homePicks: 12, awayPicks: 0, homePickPct: 100 });
+    const [flash] = detectScoreFlashes(scoreSnapshotOf([allSea]), [{ ...allSea, awayScore: 28 }]);
+    expect(flash?.caption).toBe("KC scores");
+  });
 });
 
 // Phase 6: the countdown under the code.
@@ -273,8 +280,8 @@ describe("the countdown", () => {
   const inMs = (ms: number) => new Date(NOW + ms).toISOString();
   const locking = (ms: number, overrides: Partial<TvPickEmGame> = {}) => open({ locksAt: inMs(ms), ...overrides });
   const other = (ms: number) => locking(ms, { key: "g2", awayAbbr: "BUF", homeAbbr: "MIA" });
-  const line = (games: TvPickEmGame[]) => {
-    const lock = pickLockOf(games, NOW);
+  const line = (games: TvPickEmGame[], pickGame: GameScanGame = "nfl-pickem") => {
+    const lock = pickLockOf(games, pickGame, NOW);
     return lock && `${lock.lead} ${lock.time} (${lock.tone})`;
   };
 
@@ -314,11 +321,13 @@ describe("the countdown", () => {
     expect(line([locking(HOUR, { status: "live" })])).toBeNull();
   });
 
-  it("counts the board's games first, then the rest of the list", () => {
-    const live = (key: string) => game({ key });
-    const offBoard = other(2 * MIN);
-    expect(line([locking(5 * HOUR), live("a"), live("b"), live("c"), offBoard])).toBe("Picks lock in 5h 0m (soon)");
-    expect(line([live("a"), live("b"), live("c"), live("d"), offBoard])).toBe("Picks lock in 2:00 (hot)");
+  it("counts only the games of the Pick 'Em the code opens", () => {
+    const nba = locking(12 * MIN + 40 * SEC, { key: "nba", league: "NBA", awayAbbr: "NYK", homeAbbr: "MIL" });
+    const nfl = locking(5 * HOUR);
+    expect(line([nba, nfl], "nfl-pickem")).toBe("Picks lock in 5h 0m (soon)");
+    // One game, so no name.
+    expect(line([nba, nfl], "pickem")).toBe("Picks lock in 12:40 (soon)");
+    expect(picksStillOpen([locking(0), nba], "nfl-pickem", NOW)).toBe(false);
   });
 
   it("stops a tile inviting picks the moment they lock", () => {
@@ -330,9 +339,9 @@ describe("the countdown", () => {
   });
 
   it("knows when nothing it was told about is still open", () => {
-    expect(picksStillOpen([locking(0)], NOW)).toBe(false);
-    expect(picksStillOpen([locking(0), other(HOUR)], NOW)).toBe(true);
+    expect(picksStillOpen([locking(0)], "nfl-pickem", NOW)).toBe(false);
+    expect(picksStillOpen([locking(0), other(HOUR)], "nfl-pickem", NOW)).toBe(true);
     // An answer with no lock times keeps what the server said.
-    expect(picksStillOpen([open()], NOW)).toBe(true);
+    expect(picksStillOpen([open()], "nfl-pickem", NOW)).toBe(true);
   });
 });

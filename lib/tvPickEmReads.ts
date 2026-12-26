@@ -17,6 +17,7 @@ import { lineShownForGame, readVenueFrozenLines } from "@/lib/pickemFrozenLines"
 import { readPickEmGameLines } from "@/lib/pickemGameLines";
 import { NFL_SPORT_KEY } from "@/lib/pickemSports";
 import type { TvPrizeCampaign } from "@/lib/tvPickEmPrize";
+import { localPartsOf } from "@/lib/tvSportsRelevance";
 import { getVenueGameSettings, type VenueGameSettings } from "@/lib/venueGameSettings";
 
 export const TV_PICKEM_WEEKS_CACHE_MS = 10 * 60_000;
@@ -162,18 +163,24 @@ export const readTvSpreads = (params: {
 };
 
 /**
- * College games the app won't take yet: this bar plays with spreads, other games that day have a line and this one
- * doesn't. No line at all means nobody has opened the day's games yet (that is what fetches them), not that none is out.
+ * College games the app won't take yet, at a bar that plays them with spreads: all of them when the spreads can't be
+ * read; else one with no line while another game that day (the bar's time) has one. A day with no line at all means
+ * nobody has opened its games yet (that is what fetches them), not that none is out.
  */
 export const collegeGamesWithoutLine = (
-  games: ReadonlyArray<{ key: string; sportKey: string }>,
+  games: ReadonlyArray<{ key: string; sportKey: string; startsAt: string }>,
   settings: VenueGameSettings | null,
   spreads: TvSpreads | null,
+  timeZone: string,
 ): Set<string> => {
-  if (settings?.cfbPickEmScoringMode !== "spread" || !spreads || spreads.collegeLineKeys.size === 0) return new Set();
+  if (settings?.cfbPickEmScoringMode !== "spread") return new Set();
+  const college = games.filter((game) => game.sportKey === COLLEGE_FOOTBALL_SPORT_KEY);
+  if (!spreads) return new Set(college.map((game) => game.key));
+  const dayOf = (game: { startsAt: string }) => localPartsOf(Date.parse(game.startsAt), timeZone).dayKey;
+  const daysWithLines = new Set(college.filter((game) => spreads.collegeLineKeys.has(game.key)).map(dayOf));
   return new Set(
-    games
-      .filter((game) => game.sportKey === COLLEGE_FOOTBALL_SPORT_KEY && !spreads.collegeLineKeys.has(game.key))
+    college
+      .filter((game) => !spreads.collegeLineKeys.has(game.key) && daysWithLines.has(dayOf(game)))
       .map((game) => game.key),
   );
 };

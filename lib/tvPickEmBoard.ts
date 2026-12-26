@@ -240,19 +240,27 @@ export type TvPickLock = {
   tone: "plain" | "soon" | "hot";
 };
 
+/** The Pick 'Em a game is picked in. */
+const scanGameForLeague = (league: string | undefined): GameScanGame => (league === "NFL" ? "nfl-pickem" : "pickem");
+
+/** The games the code's Pick 'Em takes; the others on the board can't be picked there. */
+const gamesOfScan = (games: readonly TvPickEmGame[], pickGame: GameScanGame): TvPickEmGame[] =>
+  games.filter((game) => scanGameForLeague(game.league) === pickGame);
+
 /**
- * The countdown under the code: the next lock among the board's open games (else the rest of the list's). A lock that
- * has passed drops out at once. The game is named only in its last hour, and only when the games lock at different
+ * The countdown under the code: the next lock among the board's open games the code opens. A lock that has passed
+ * drops out at once. The game is named only in its last hour, and only when the games lock at different
  * times (the approved mockups). Null: nothing open, or no lock time.
  */
-export const pickLockOf = (games: readonly TvPickEmGame[], nowMs: number): TvPickLock | null => {
-  const openOf = (list: readonly TvPickEmGame[]) =>
-    list.flatMap((game) => {
-      const lockMs = lockMsOf(game);
-      return lockMs !== null && lockMs > nowMs ? [{ game, lockMs }] : [];
-    });
-  const onBoard = openOf(boardGamesOf(games));
-  const open = onBoard.length > 0 ? onBoard : openOf(games);
+export const pickLockOf = (
+  games: readonly TvPickEmGame[],
+  pickGame: GameScanGame,
+  nowMs: number,
+): TvPickLock | null => {
+  const open = gamesOfScan(boardGamesOf(games), pickGame).flatMap((game) => {
+    const lockMs = lockMsOf(game);
+    return lockMs !== null && lockMs > nowMs ? [{ game, lockMs }] : [];
+  });
   if (open.length === 0) return null;
 
   // The first in board order among those locking soonest.
@@ -286,9 +294,9 @@ export const pickLockOf = (games: readonly TvPickEmGame[], nowMs: number): TvPic
   return { lead: "Picks lock", time: `${day} ${formatGameTime(lock.toISOString())}`, tone: "plain" };
 };
 
-/** Whether the screen can still say "pick": false once every open game it was told about has locked. */
-export const picksStillOpen = (games: readonly TvPickEmGame[], nowMs: number): boolean => {
-  const locks = games.flatMap((game) => lockMsOf(game) ?? []);
+/** Whether the screen can still say "pick": false once every open game of the code's Pick 'Em has locked. */
+export const picksStillOpen = (games: readonly TvPickEmGame[], pickGame: GameScanGame, nowMs: number): boolean => {
+  const locks = gamesOfScan(games, pickGame).flatMap((game) => lockMsOf(game) ?? []);
   return locks.length === 0 || locks.some((lockMs) => lockMs > nowMs);
 };
 
@@ -296,7 +304,7 @@ export const picksStillOpen = (games: readonly TvPickEmGame[], nowMs: number): b
 export const scanGameOf = (
   pickGame: GameScanGame | null | undefined,
   games: readonly TvPickEmGame[],
-): GameScanGame => pickGame ?? (games[0]?.league === "NFL" ? "nfl-pickem" : "pickem");
+): GameScanGame => pickGame ?? scanGameForLeague(games[0]?.league);
 
 /** The prize card: the prize and how to win it, or what every right pick pays. */
 export const prizeCardOf = (prize: TvPickEmPrize | null | undefined): TvPickEmPrize & { won: boolean } =>
@@ -357,6 +365,8 @@ export const detectScoreFlashes = (
       const view = tileViewOf(game);
       const label = view[side].label;
       const picked = boardTileOf(game)[side];
+      // By number, not text: from 10 picks an unpicked side reads "0%".
+      const pickers = (side === "away" ? game.awayPicks : game.homePicks) ?? 0;
       flashes.push({
         token: `pickem-score:${game.key}:${game.awayScore ?? "x"}-${game.homeScore ?? "x"}`,
         gameKey: game.key,
@@ -364,7 +374,9 @@ export const detectScoreFlashes = (
         ribbon: `${label} +${now - was}`,
         // Real counts, a percentage only from 10 picks (P2); unknown or nobody says only who scored.
         caption:
-          picked.count && picked.count !== "0" ? `${picked.count} here picked ${label}` : `${label} scores`,
+          pickers > 0 && picked.count && picked.count !== "0%"
+            ? `${picked.count} here picked ${label}`
+            : `${label} scores`,
       });
       break;
     }
