@@ -7,7 +7,7 @@ import type {
   StorySharePlatformAdapter,
   StoryCameraSession,
 } from "../contracts";
-import { requestFrontCameraSession } from "../cameraSession";
+import { hasSecondCamera, requestCameraSession } from "../cameraSession";
 import { detectStoryShareCapabilities, getCameraPermissionState } from "../deviceCapabilities";
 import { getDeepLinkFallbackDelayMs, getStoryDeepLinkOptions } from "../deepLinks";
 import { canShareStoryFile, createStoryShareFile, shareStoryImage } from "../sharePipeline";
@@ -118,7 +118,8 @@ export const webStoryPlatform: StorySharePlatformAdapter<CanvasImageSource, Stor
   id: "web",
   detectCapabilities: detectStoryShareCapabilities,
   getCameraPermissionState,
-  requestFrontCameraSession,
+  requestCameraSession,
+  hasSecondCamera,
   captureFrame: (input: StoryShareFrameCaptureInput<CanvasImageSource>) => renderStoryImage(input),
   renderDesign: (spec) => renderStoryImage({ spec }),
   createShareFile: createStoryShareFile,

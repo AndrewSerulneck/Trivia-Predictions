@@ -1,4 +1,15 @@
-import type { StoryBlocks, StoryEffectLayers, StoryFill, StoryImageBlock, StoryRenderSpec, StoryShapeBlock, StoryTextBlock, StoryTransform } from "./contracts";
+import type {
+  StoryBlocks,
+  StoryEffectLayers,
+  StoryFill,
+  StoryImageBlock,
+  StoryPhotoBlock,
+  StoryRenderSpec,
+  StoryShapeBlock,
+  StoryTextBlock,
+  StoryTransform,
+} from "./contracts";
+import { loadPictureFonts } from "./pictureFonts";
 
 export type StoryCanvasErrorCode =
   | "missing-video-dimensions"
@@ -198,6 +209,64 @@ function drawCoverSource(
     crop.dWidth,
     crop.dHeight
   );
+  context.restore();
+}
+
+/** The blurred backdrop's working size: about 40px of blur once it is back at 1080 wide. */
+const BLUR_STEPS = [120, 24, 72, 240] as const;
+
+/**
+ * The photo out of focus, as a small canvas: shrunk to a couple of dozen pixels, then grown in steps so the pixels never
+ * show as squares. The same few canvases are reused for every live frame.
+ */
+const createBlurrer = () => {
+  const canvases: HTMLCanvasElement[] = [];
+  return (source: CanvasImageSource, crop: { sx: number; sy: number; sWidth: number; sHeight: number }, ratio: number): HTMLCanvasElement => {
+    BLUR_STEPS.forEach((width, index) => {
+      const height = Math.max(1, Math.round(width * ratio));
+      const canvas = canvases[index] ?? createExportCanvas(width, height);
+      canvases[index] = canvas;
+      if (canvas.height !== height) canvas.height = height;
+      const context = getCanvasContext(canvas);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      if (index === 0) context.drawImage(source, crop.sx, crop.sy, crop.sWidth, crop.sHeight, 0, 0, width, height);
+      else context.drawImage(canvases[index - 1], 0, 0, width, height);
+    });
+    return canvases[BLUR_STEPS.length - 1];
+  };
+};
+
+/** One window onto the photo. Mirroring flips the photo inside its window; the window stays where it is. */
+function drawPhotoBlock(
+  context: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  block: StoryPhotoBlock,
+  mirrored: boolean,
+  blur: ReturnType<typeof createBlurrer>
+): void {
+  const { x, y, width, height } = block;
+  const dimensions = getSourceDimensions(source);
+  const crop = calculateCoverCrop(dimensions.width, dimensions.height, width, height);
+  const sy = (dimensions.height - crop.sHeight) * (block.focusY ?? 0.5);
+  context.save();
+  if (block.opacity != null) context.globalAlpha *= block.opacity;
+  if (block.transform) applyTransform(context, block.transform);
+  if (block.clip && canDrawPaths()) {
+    context.clip(new Path2D(block.clip));
+  } else {
+    context.beginPath();
+    context.rect(x, y, width, height);
+    context.clip();
+  }
+  if (mirrored) {
+    context.translate(x * 2 + width, 0);
+    context.scale(-1, 1);
+  }
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  if (block.blur) context.drawImage(blur(source, { ...crop, sy }, height / width), x, y, width, height);
+  else context.drawImage(source, crop.sx, sy, crop.sWidth, crop.sHeight, x, y, width, height);
   context.restore();
 }
 
@@ -433,6 +502,13 @@ function drawShape(context: CanvasRenderingContext2D, shape: StoryShapeBlock): v
 
 function drawImageBlock(context: CanvasRenderingContext2D, block: StoryImageBlock, image: HTMLImageElement): void {
   context.save();
+  if (block.rotate) {
+    const cx = block.x + block.width / 2;
+    const cy = block.y + block.height / 2;
+    context.translate(cx, cy);
+    context.rotate(block.rotate);
+    context.translate(-cx, -cy);
+  }
   if (block.radius) {
     roundedRectPath(context, block.x, block.y, block.width, block.height, block.radius);
     context.clip();
@@ -462,6 +538,10 @@ export function resolveCanvasFont(font: string): string {
 
 /** Waits (bounded) for the webfonts the text needs, so the first picture isn't in a fallback face. */
 export async function loadCanvasFonts(fonts: string[]): Promise<void> {
+  await Promise.all([loadPictureFonts(fonts), loadPageFonts(fonts)]);
+}
+
+async function loadPageFonts(fonts: string[]): Promise<void> {
   const faces = typeof document !== "undefined" ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
   if (!faces || typeof faces.load !== "function") return;
   const timeout = new Promise<void>((resolve) => setTimeout(resolve, 2500));
@@ -481,8 +561,7 @@ const resolveBlocks = (blocks: readonly StoryTextBlock[]): StoryTextBlock[] =>
   blocks.map((block) => ({ ...block, font: resolveCanvasFont(block.font) }));
 
 /**
- * Draws ready-made design blocks onto a canvas you already have, synchronously: no photo, frame or
- * images, fonts already loaded and resolved (`resolveCanvasFont`). The Share to social Reel draws its
+ * Draws ready-made design blocks onto a canvas you already have, synchronously: no photo or images, fonts already loaded and resolved (`resolveCanvasFont`). The Share to social Reel draws its
  * end card with these every frame (lib/promo/promoReelRender.ts), so its last frame is the very
  * layout `renderStoryImage` draws for the Post/Story picture.
  */
@@ -506,12 +585,19 @@ export function paintStoryBlocks(
   for (const block of blocks.textBlocks ?? []) drawTextBlock(context, block);
 }
 
+/** `HTMLMediaElement.HAVE_CURRENT_DATA`: the video has a frame to draw. It knows its size before that. */
+export const VIDEO_HAS_FRAME = 2;
+
 /**
  * A still copy of a camera frame, so the selfie can be redrawn (new effects) after the camera moves on.
  * Same pixels as the video at that moment; `renderStoryImage` crops and mirrors it as it would the video.
  */
 export function snapshotStorySource(source: CanvasImageSource): HTMLCanvasElement {
   const { width, height } = getSourceDimensions(source);
+  // Drawing a video with no frame yet paints nothing and raises no error.
+  if ("readyState" in source && source.readyState < VIDEO_HAS_FRAME) {
+    throw new StoryCanvasRenderError({ code: "missing-video-dimensions", message: "The video does not have a frame yet." });
+  }
   const canvas = createExportCanvas(width, height);
   getCanvasContext(canvas).drawImage(source, 0, 0, width, height);
   return canvas;
@@ -525,9 +611,12 @@ export function snapshotStorySource(source: CanvasImageSource): HTMLCanvasElemen
 export interface StoryPainter {
   width: number;
   height: number;
-  /** The photo (cropped, mirrored if asked) or the spec's background. */
+  /**
+   * The photo with its filter's color treatment (cropped, mirrored if asked), or the spec's background. Reads the source
+   * afresh each time, so a playing video is painted at its current frame (livePicture.ts).
+   */
   paintBase: (context: CanvasRenderingContext2D) => void;
-  /** The frame artwork, the backdrop and the shapes. */
+  /** The backdrop and the shapes. */
   paintDesign: (context: CanvasRenderingContext2D) => void;
   /** The images (QR, logo) and the words. */
   paintContent: (context: CanvasRenderingContext2D) => void;
@@ -539,16 +628,13 @@ export async function prepareStoryPainter({
   spec,
   exportMirrored = false,
 }: Pick<RenderStoryImageInput, "source" | "spec" | "exportMirrored">): Promise<StoryPainter> {
-  const crop = source
-    ? (() => {
-        const dimensions = getSourceDimensions(source);
-        return calculateCoverCrop(dimensions.width, dimensions.height, spec.width, spec.height);
-      })()
-    : null;
+  // Fail here, not in the middle of painting, when the photo has no picture yet.
+  if (source) getSourceDimensions(source);
+  const blur = createBlurrer();
   const textBlocks = resolveBlocks(spec.textBlocks);
   const backdrop = spec.backdrop ? { shapes: spec.backdrop.shapes, textBlocks: resolveBlocks(spec.backdrop.textBlocks) } : null;
   const imageBlocks = spec.images ?? [];
-  const sources = [...new Set([...(spec.frameAssetUrl ? [spec.frameAssetUrl] : []), ...imageBlocks.map((block) => block.src)])];
+  const sources = [...new Set(imageBlocks.map((block) => block.src))];
   const [loaded] = await Promise.all([
     Promise.all(sources.map(async (src) => [src, await loadImageAsset(src)] as const)),
     loadCanvasFonts([...textBlocks, ...(backdrop?.textBlocks ?? [])].map((block) => block.font)),
@@ -559,18 +645,20 @@ export async function prepareStoryPainter({
     width: spec.width,
     height: spec.height,
     paintBase: (context) => {
-      if (source && crop) {
-        drawCoverSource(context, source, crop, exportMirrored);
+      if (source && spec.photoLayers) {
+        for (const layer of spec.photoLayers) {
+          if (layer.photo) drawPhotoBlock(context, source, layer.photo, exportMirrored, blur);
+          else drawShape(context, layer.shape);
+        }
+      } else if (source) {
+        const dimensions = getSourceDimensions(source);
+        drawCoverSource(context, source, calculateCoverCrop(dimensions.width, dimensions.height, spec.width, spec.height), exportMirrored);
       } else if (spec.background) {
         context.fillStyle = fillStyleOf(context, spec.background);
         context.fillRect(0, 0, spec.width, spec.height);
       }
     },
     paintDesign: (context) => {
-      if (spec.frameAssetUrl) {
-        const frameImage = images.get(spec.frameAssetUrl);
-        if (frameImage) context.drawImage(frameImage, 0, 0, spec.width, spec.height);
-      }
       if (backdrop) paintBackdrop(context, backdrop);
       for (const shape of spec.shapes ?? []) drawShape(context, shape);
     },
@@ -590,7 +678,7 @@ export function paintEffectShapes(context: CanvasRenderingContext2D, shapes: rea
 }
 
 /**
- * The one drawing order: photo/background, `effects.behind`, frame + backdrop + shapes, `effects.middle`,
+ * The one drawing order: photo/background, `effects.behind`, backdrop + shapes, `effects.middle`,
  * images + text, `effects.front`.
  */
 export function paintStoryPicture(context: CanvasRenderingContext2D, painter: StoryPainter, effects: StoryEffectLayers | null | undefined): void {

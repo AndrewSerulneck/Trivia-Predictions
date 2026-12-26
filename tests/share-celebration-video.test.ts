@@ -24,12 +24,19 @@ import {
   shareDesignCelebrationStage,
   type StoryShareDesign,
 } from "@/lib/socialShare/shareDesigns";
+import { SELFIE_FILTER_ORDER, type SelfieFilterId } from "@/lib/socialShare/selfieFilters";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 import { buildPrizeStorySharePayload, buildStorySharePayload, prepareStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
 // docs/share-win-celebration-plan.md Phase 2: the animated Story (a silent 5 s MP4 made on the phone).
 
-const DESIGNS: StoryShareDesign[] = ["spotlight", "card", "night", "selfie"];
+/** The ready-made designs, and the selfie with each of its filters. */
+const LOOKS: Array<{ design: StoryShareDesign; filter?: SelfieFilterId }> = [
+  { design: "spotlight" },
+  { design: "card" },
+  { design: "night" },
+  ...SELFIE_FILTER_ORDER.map((filter) => ({ design: "selfie" as const, filter })),
+];
 const ALL = [...CELEBRATION_EFFECT_ORDER];
 const ADDRESS = { street: "1010 Pacific St", locality: "Brooklyn, NY" };
 
@@ -80,13 +87,13 @@ describe("the video's timing", () => {
   });
 
   it("the animated picture is the still picture without effects; from the hero moment on its effects ARE the still's", () => {
-    for (const design of DESIGNS) {
+    for (const { design, filter } of LOOKS) {
       const prepared = prepareStorySharePayload(gamePayload());
-      const still = buildShareDesignSpec(prepared, design, "story", { effects: ALL });
-      const animation = buildShareDesignAnimation(prepared, design, "story", { effects: ALL });
+      const still = buildShareDesignSpec(prepared, design, "story", { filter, effects: ALL });
+      const animation = buildShareDesignAnimation(prepared, design, "story", { filter, effects: ALL });
       expect(animation.spec).toEqual({ ...still, effects: null });
       for (const t of [CELEBRATION_HERO_T, 4, 4.9667, CELEBRATION_VIDEO_SECONDS]) {
-        expect(animation.effectsAt(t), `${design} @ ${t}`).toEqual(still.effects);
+        expect(animation.effectsAt(t), `${filter ?? design} @ ${t}`).toEqual(still.effects);
       }
     }
   });
@@ -114,13 +121,13 @@ describe("moving effects stay off the content (every moving frame)", () => {
     const hits: string[] = [];
     for (const payload of PAYLOADS) {
       const prepared = prepareStorySharePayload(payload);
-      for (const design of DESIGNS) {
-        const stage = shareDesignCelebrationStage(prepared, design, "story");
-        const animation = buildShareDesignAnimation(prepared, design, "story", { effects: ["confetti"] });
+      for (const { design, filter } of LOOKS) {
+        const stage = shareDesignCelebrationStage(prepared, design, "story", filter);
+        const animation = buildShareDesignAnimation(prepared, design, "story", { filter, effects: ["confetti"] });
         for (const t of MOVING_FRAMES) {
           for (const block of animation.effectsAt(t).middle) {
             for (const point of pathPoints(block.path ?? "")) {
-              if (stage.keepOut.some((rect) => inside(point, rect))) hits.push(`${payload.gameType} ${design} @ ${t.toFixed(2)}s`);
+              if (stage.keepOut.some((rect) => inside(point, rect))) hits.push(`${payload.gameType} ${filter ?? design} @ ${t.toFixed(2)}s`);
             }
           }
         }
@@ -133,15 +140,15 @@ describe("moving effects stay off the content (every moving frame)", () => {
     const strays: string[] = [];
     for (const payload of PAYLOADS) {
       const prepared = prepareStorySharePayload(payload);
-      for (const design of DESIGNS) {
-        const plan = planCelebration(shareDesignCelebrationStage(prepared, design, "story"));
+      for (const { design, filter } of LOOKS) {
+        const plan = planCelebration(shareDesignCelebrationStage(prepared, design, "story", filter));
         const circles = celebrationFootprint(plan).fireworks;
-        const animation = buildShareDesignAnimation(prepared, design, "story", { effects: ["fireworks"] });
+        const animation = buildShareDesignAnimation(prepared, design, "story", { filter, effects: ["fireworks"] });
         for (const t of MOVING_FRAMES) {
           for (const block of animation.effectsAt(t).middle) {
             for (const point of pathPoints(block.path ?? "")) {
               const home = circles.some((circle) => Math.hypot(point.x - circle.cx, point.y - circle.cy) <= circle.r + 1);
-              if (!home) strays.push(`${payload.gameType} ${design} @ ${t.toFixed(2)}s`);
+              if (!home) strays.push(`${payload.gameType} ${filter ?? design} @ ${t.toFixed(2)}s`);
             }
           }
         }
@@ -152,10 +159,10 @@ describe("moving effects stay off the content (every moving frame)", () => {
 
   it("over a selfie, a swaying laser has faded out before the face", () => {
     const hits: string[] = [];
-    for (const payload of PAYLOADS) {
+    for (const [payload, filter] of PAYLOADS.flatMap((each) => SELFIE_FILTER_ORDER.map((id) => [each, id] as const))) {
       const prepared = prepareStorySharePayload(payload);
-      const face = shareDesignCelebrationStage(prepared, "selfie", "story").face!;
-      const animation = buildShareDesignAnimation(prepared, "selfie", "story", { effects: ["lasers"] });
+      const face = shareDesignCelebrationStage(prepared, "selfie", "story", filter).face!;
+      const animation = buildShareDesignAnimation(prepared, "selfie", "story", { filter, effects: ["lasers"] });
       for (const t of MOVING_FRAMES) {
         const beams = animation.effectsAt(t).behind.filter((block: StoryShapeBlock) => block.transform);
         for (const beam of beams) {
@@ -164,7 +171,7 @@ describe("moving effects stay off the content (every moving frame)", () => {
           // The light is gone 80% of the way along (LASER_VISIBLE).
           for (let along = 0; along <= length * 0.8; along += 8) {
             const point = { x: x + Math.cos(rotate) * along, y: y + Math.sin(rotate) * along };
-            if (inside(point, face)) hits.push(`${payload.gameType} @ ${t.toFixed(2)}s`);
+            if (inside(point, face)) hits.push(`${payload.gameType} ${filter} @ ${t.toFixed(2)}s`);
           }
         }
       }

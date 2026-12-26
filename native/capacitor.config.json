@@ -10,12 +10,12 @@
     ]
   },
   "ios": {
-    "appendUserAgent": "HightopChallengeApp/2.0.2 (ios)",
+    "appendUserAgent": "HightopChallengeApp/2.0.3 (ios)",
     "contentInset": "never",
     "backgroundColor": "#020617"
   },
   "android": {
-    "appendUserAgent": "HightopChallengeApp/2.0.2 (android)",
+    "appendUserAgent": "HightopChallengeApp/2.0.3 (android)",
     "backgroundColor": "#020617"
   },
   "plugins": {

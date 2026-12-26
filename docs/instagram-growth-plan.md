@@ -1,0 +1,581 @@
+# Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
+
+**Status (2026-12-26):** Part A (**1** to **A-CR.3**) is done. **A-Ship is under way:** iOS 2.0.3 (5) is waiting for Apple's review, and the
+website change waits in one PR from `feat/victory-selfie` until 2.0.3 is live. **Not live yet.** Andrew picked the looks: **keep
+everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). Start from the
+[A-Ship handoff](instagram-growth-plan_PHASE_A-Ship_HANDOFF.md). Part B is on `feat/partner-posts-v2`; its next phase is B1b.
+**The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
+Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
+[2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
+[A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
+[A-CR.3](instagram-growth-plan_PHASE_A-CR.3_HANDOFF.md),
+[A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md), [A-CR.2](instagram-growth-plan_PHASE_A-CR.2_HANDOFF.md).
+
+Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
+**This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
+
+## 1. Summary for Andrew
+
+Four parts, in this order, plus one that is **parked** (**L**):
+
+- **L (parked). Prizes follow each state's alcohol rules.** We look up the bar's state from its address. Where alcohol can't be a
+  prize, we don't offer it, and gift cards say "Not valid for alcohol" where the state requires it.
+- **A. Victory selfie.** A winner taps one button and the camera opens with a Hightop filter already on. The picture says
+  what they won and names the bar. Ready-made designs stay for anyone who doesn't want a photo.
+- **B. Better posts for bars.** New designs where the bar and the game are the stars, using the bar's own logo and photos.
+  Every bar gets all three styles. A bar with no photos can use our ready-made ones. Hightop becomes one small line: "Powered by Hightop Challenge". Every game and every prize is covered.
+- **C. "Connect Instagram once, and we'll advertise your games."** The bar connects one time and picks which games,
+  how often, when and where. We make and post a fresh picture before each game, with the right date and the current prize.
+- **D. Sign up from Instagram.** A bar comments or messages, gets a link, signs up and pays inside Instagram, then connects
+  Instagram as the last step.
+
+**What can't be done, whoever builds it**
+- An app can't tag the bar in a player's Story for them. We copy the bar's @name so they can paste it.
+- Automatic Stories can't have link, poll or location stickers.
+- Payment and the map step stay on our web pages, opened inside Instagram.
+- We can't publish a filter inside Instagram's own camera (Meta closed that program in January 2025). Ours is in our app.
+
+**Cost:** selfies and hand-made posts cost nothing to run, because the phone does the work. Automatic posting is small at
+100 bars (§8). Meta charges nothing to post.
+
+**What needs you:** a look for Meta's free message tool (M1), Meta's app approval (M2), and trying each part on your phone.
+
+## 2. Phases, model and effort
+
+| Phase | What | Who | Model / effort | Why this level |
+|---|---|---|---|---|
+| **M1** | Look for Meta's free comment-to-DM tool (Meta has already verified the business) | Andrew | none | Only the owner can see it |
+| **M3** (parked) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
+| **L1** (parked) | Alcohol rules table (NJ, NY, PA, MO first) and prizes that follow it; ship | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
+| **L2** (parked) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
+| **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
+| **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
+| **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
+| **A2** | Selfie filters: the drawing engine (**done** 2026-12-25) | Agent | Opus 5.6 / high | Shared renderer used by every game, prize and animated Story |
+| **A3** | Selfie first: the new share flow (**done** 2026-12-26) | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
+| **A-CR** (done) | Code review of A; fixes become A-CR.1… (**done** 2026-12-26, §6b) | Agent | Opus 5.6 / high | One review for the batch |
+| **A-CR.1** (done) | Camera and live preview: 4 fixes (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Small and specified, but they are timing bugs in the share sheet every game uses |
+| **A-CR.2** (done) | The share sheet stays open when the game moves on; Live Trivia's broken icon (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
+| **A-CR.3** (done) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
+| **A-Ship** (waiting for Apple) | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
+| **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
+| **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
+| **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
+| **B3** | All other games, every prize, and the test that proves it | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
+| **B4** | Reels in the new look; simpler Share to social screen | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
+| **B-CR** | Code review of B | Agent | Opus 5.6 / high | As above |
+| **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
+| **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
+| **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
+| **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
+| **C3** | Automatic posting engine | Agent | Opus 5.6 / xhigh | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
+| **C4** | "We'll advertise your games" screen | Agent | Sonnet 5.6 / high | Specified UI, with many states |
+| **C-CR** | Code review of C | Agent | Opus 5.6 / high | As above |
+| **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
+| **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
+| **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
+| **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
+| **D-CR / D-Ship** | Review, then ship D | Agent | Opus 5.6 / high, then Sonnet 5.6 / medium | As above |
+| **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
+| **E1** | Compare results and cost, 4 weeks after C-Ship | Agent | Haiku 5.5 / low | Read numbers and report |
+
+**Batches:** A, B, C and D are one branch, one PR and one deploy each: `feat/victory-selfie`, `feat/partner-posts-v2`,
+`feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
+`npx tsc --noEmit` green.
+
+**Order:** A-Ship next. M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
+earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
+designs (B3) should be live by late January 2027 for the February game.
+
+## 3. Decisions
+
+| # | Decision | Source |
+|---|---|---|
+| I1 | A selfie with a Hightop filter is the **main** way a player shares a win, and it advertises the bar. Replaces "ready-made designs first" (`native-app-store-plan.md`, Phase 9). | Andrew, 2026-12-25 |
+| I2 | Bar posts mainly advertise **the business and the games**. "Powered by Hightop Challenge" is present but small and tasteful. | Andrew, 2026-12-25 |
+| I3 | Designs cover **every game and prize combination** and look like a professional designer made them. | Andrew, 2026-12-25 |
+| I4 | "Connect to Instagram once, and we'll advertise your [game] every day/week/month." Takes Phase 7 of `partner-social-promo-plan.md` off hold; C3 and C4 here replace it. | Andrew, 2026-12-25 |
+| I5 | The camera is still **never required**. No, denied or no camera: choose a photo, or use a design. | Planner: a "no" to the camera must not stop a share |
+| I6 | Selfies **never leave the phone** except where the player shares them. No upload, no gallery, no copy to the bar. | Planner: privacy, and no storage cost |
+| I7 | A partner's "On shared pictures" choices still win on player pictures (name, address, @name). | Existing rule, `applyShareVenue` |
+| I8 | Automatic posts are **pictures** (post + Story). Reels stay a tap by the partner. | Planner: our servers can draw a picture cheaply; video there would be a real recurring cost |
+| I9 | Automatic pictures are drawn **when they post**, never saved weeks ahead. | Planner: a saved picture would advertise an old prize or time |
+| I10 | At most **one automatic feed post per bar per day**. A bar with several games gets one "What's on" post. | Planner: reflects well on the bar, avoids looking like spam |
+| I11 | Try Meta's own free comment-to-DM tool before building a bot. | Planner: same result for the first customers, no code or approval |
+| I12 | Bar posts are built around the **bar's own photos and logo**; ready-made photos or color when it has none (was Q1; see I25, I26). | Andrew, 2026-12-25 |
+| I13 | **Claude makes the Phase 1 mockups first.** If none looks professional enough, Andrew hires a designer for 3 master layouts before B2 (was Q2). | Andrew, 2026-12-25 |
+| I14 | Social posts **keep the real event names**: Super Bowl, March Madness, NFL (was Q3). He was told they are trademarks the leagues object to in bar advertising. Don't re-ask. Never add league or team logos, or words like "official". | Andrew, 2026-12-25; the last sentence is the planner's |
+| I15 | Bars **don't approve** each automatic post. They see the next few and can skip or pause (was Q4). | Andrew, 2026-12-25 |
+| I16 | **The bar chooses** its own automatic posting: which games, how often, day before or game day, post or Story, Instagram or Facebook (was Q5). We fill in a sensible start: a post the day before each weekly game and a Story on game day. | Andrew, 2026-12-25; the starting choices are the planner's |
+| I17 | A bar **can't remove** "Powered by Hightop Challenge" (was Q6). | Andrew, 2026-12-25 |
+| I18 | Automatic posting is **included at the current price** "for now" (was Q7). | Andrew, 2026-12-25 |
+| I19 | **Parked by Andrew, 2026-12-25 ("This could get messy").** Alcohol prizes follow **the law where the bar is, by its address** (was Q8). See L1, L2 and §6a. | Andrew, 2026-12-25 |
+| I20 | A state we haven't confirmed counts as "not confirmed", never as "allowed": an alcohol prize there is **never posted automatically**. | Planner: the bar's license is at risk, not ours |
+| I21 | Broken connection: one email, and a "Reconnect" line on the posting screen. Not in the Alerts bell (was Q9). | Andrew, 2026-12-25 |
+| I22 | Meta **has verified** the business (was Q10). App Review (M2) is still needed for bars' accounts. | Andrew, 2026-12-25 |
+| I23 | Skip L1, L2 and M3 for now; do every other part of the plan. | Andrew, 2026-12-25 |
+| I24 | **Keep all three selfie filters**; the camera opens on **House Lights** and players swipe to the others. | Andrew, 2026-12-25 ("I trust your judgement") |
+| I25 | **Keep all three bar post styles** (Full Photo, Bold Color, House Card), **for every bar**, whether or not it gave us a logo or photo. | Andrew, 2026-12-25 |
+| I26 | A bar with no photo still gets the photo styles, using **our ready-made photos**; with no logo, its **name set in type** takes the logo's place. Its own logo and photos replace ours as soon as it adds them. | Andrew wants the look available "no matter what"; ready-made photos are the planner's way to do it |
+| I27 | Tell bars that **adding a logo or photos makes their posts better**, where they make posts. Never block a post for it. | Andrew, 2026-12-25 |
+| I28 | The new free fonts are **OK inside pictures only**. The website stays Nunito. | Andrew, 2026-12-25 |
+| I29 | Style shown first: Full Photo if the bar has its own photo, Bold Color if not. Automatic posts rotate the three styles unless the bar picks one. | First sentence: Andrew accepted it 2026-12-25. Rotation: planner, so weekly posts don't repeat |
+
+## 4. Questions for Andrew
+
+1. **Before C-Ship:** should automatic posts mention alcohol prizes? Until he answers, C3 leaves an alcohol prize out of an
+   automatic post and still advertises the game.
+
+---
+
+# For agents
+
+Read first: `CLAUDE.md`, `SYSTEM_CONTEXT.md`, §9 of `docs/partner-social-promo-plan.md` (its standing rules), and the
+"Standing rules" sections of `docs/share-win-celebration-plan.md`, `docs/game-themes-plan.md`,
+`docs/rewards-system-plan.md`, `docs/navigation-unification-plan.md`, plus `docs/partner-self-serve-signup-plan.md` for D.
+
+**Setup:** the main folder may be on another branch and behind `main`. Work in a worktree from `origin/main`. This file was
+written uncommitted in the main folder; copy it in and commit it with the first phase.
+
+## 5. Where things are (checked 2026-12-25, `origin/main` `a8989756`)
+
+| Thing | Where |
+|---|---|
+| Player share sheet (camera, designs, effects) | `components/social-share/StoryCaptureModal.tsx` (the shell; A3 split out `SelfieCamera`, `SelfieReview`, `ShareDesignsView` and the `use*` hooks beside it); opened by `StoryShareLauncher.tsx` / `ShareWinButton.tsx` |
+| Player designs, including `selfie` and `venuePanel` | `lib/socialShare/shareDesigns.ts` |
+| The one canvas renderer (player and partner) | `lib/socialShare/storyCanvas.ts` |
+| Player game registry | `lib/socialShare/shareGames.ts`. **No Snatchphrase or Speed Trivia entry.** Only Live Trivia and Category Blitz have selfie frames (PNG, Story size only) |
+| Bar's name, address, @name on player pictures | `lib/socialShare/shareVenue.ts` `applyShareVenue`; `lib/venueShareDetails.ts` |
+| Partner designs | `lib/promo/promoTemplates.ts` (8 games), `promoEndCard.ts` (layout), `promoPrizePanel.ts`, `promoPrizes.ts`, `themes/*` |
+| Where Hightop shows on partner posts today | `promoEndCard.ts`: `brandRow` ("HIGHTOP CHALLENGE", top), `ctaRow` ("Play on Hightop Challenge" button), `PROMO_FOLLOW_LINE` |
+| Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` |
+| Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
+| Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
+| Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
+| Render checks, no server or database needed | `scripts/preview-promo-themes.cjs`, `npm run share-card:render -- --sheet` |
+
+**Why the current designs miss I1–I3 (rendered and looked at, 2026-12-25)**
+- Partner posts name Hightop three times, with the button as the brightest thing on the picture. The bar's name is smaller
+  than the game title and the prize. There is no bar logo or photo, and nowhere to upload one.
+- Partner games missing a design: **Speed Trivia, Prop Bingo, Fantasy Sports**. (The coverage test only checks games that can
+  be scheduled or have a prize.)
+- The selfie has six stacked text lines plus a five-line box, covering about half the photo. Eight of the ten share entries
+  have no frame at all, and there is no filter on the photo itself.
+
+**Traps**
+- `native/ios/App/App/Info.plist` `NSCameraUsageDescription` says the camera is used "**only** to scan a venue's QR code".
+  The selfie already breaks that promise. It must be fixed in a released app before A3 ships (A1).
+- `preview-promo-themes.cjs` falls back to Arial without `NUNITO_WOFF2=public/fonts/nunito-latin-v1.woff2`.
+- `social_posts` publishing is heavily fenced (Phases 9–21 of the social plan). C3 creates rows and calls the existing
+  publish step. It never talks to Meta itself.
+- The social plan's rule "never request messaging permissions" is for the **venues** Meta app. D4 needs its own Meta app.
+- `story_share_events` has almost no rows. A1 finds out whether players don't share or we don't record it.
+
+**Rules this plan replaces** (update the old docs in the phase that changes the behavior)
+
+| Old rule | Where | Changed by |
+|---|---|---|
+| Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3, **done** (camera stays optional, I5) |
+| D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 |
+| D13/D33: one design per game, name ticks | social plan §2 | B2 (prizes still ride on the game's design) |
+| D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2, C4 |
+
+## 6. Meta facts (Meta's own pages, read 2026-12-25; check again when building)
+
+- Feed pictures: **JPEG only**, 4:5 to 1.91:1, up to 8 MB, 320–1440 px wide. 3:4 is not allowed. Our 1080×1350 is 4:5.
+- Captions, location and @tags work on feed posts. Stories take @tags but no caption, and
+  "Publishing stickers (i.e., link, poll, location) is not supported".
+- Meta's page gives two daily limits (100 and 50 posts per account). Plan for 50; our own cap is far lower.
+- Our own account needs only Standard Access. Bars' accounts need Advanced Access: App Review **and** Business Verification.
+- A private reply to a comment: one message per comment, within 7 days. Whether it works on our own account without review
+  is implied by the overview page, not stated.
+- Sharing from an app to Stories sends pictures only. No mention or link can be attached.
+
+Pages: [media reference](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media.md) ·
+[publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing.md) ·
+[sharing to Stories](https://developers.facebook.com/documentation/instagram-platform/sharing-to-stories.md) ·
+[access levels](https://developers.facebook.com/documentation/instagram-platform/overview.md) ·
+[private replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md)
+
+## 6a. Alcohol rules read so far (2026-12-25; not legal advice)
+
+| State | Alcohol as a contest prize | Gift cards and money off | Source |
+|---|---|---|---|
+| **NJ** | **Banned** for bars. One exception: sealed bottles in a licensed raffle | A gift certificate given as a prize can't be good for alcohol, and must say so. A free meal prize can't include alcohol | [N.J.A.C. 13:2-23.16](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16) (a)4; [ABC handbook](https://www.nj.gov/oag/abc/downloads/abchandbook.pdf) (2004 edition) pp. 20, 33, 60 |
+| **MO** | **Banned**, directly or indirectly | Cash, gift cards and coupons count as alcohol unless alcohol is expressly excluded | [ATC circular, 2020-12-28](https://atc.dps.mo.gov/IndustryCircular/circular-promotional-games-and-contests.pdf), 11 CSR 70-2.140(9) |
+| **PA** | **Banned** for bars | Not addressed. Also limits prize value ($2,000 an event, $35,000 in 7 days) and requires a prize list kept 2 years | [40 Pa. Code § 5.32](https://law.cornell.edu/regulations/pennsylvania/40-Pa-Code-SS-5-32) |
+| **NY** | **Not settled.** Banned in games of chance. For skill games nothing was found, but free-drink offers are restricted | Not addressed | [ABC Law 117-a](https://www.nysenate.gov/legislation/laws/ABC/117-A); General Municipal Law 195-d (seen in a search result only) |
+| **TX** | **Not settled** for bars. The rule says alcohol "may not be awarded as a prize", in a section mostly about suppliers | Not addressed | [16 TAC § 45.106](https://law.cornell.edu/regulations/texas/16-Tex-Admin-Code-SS-45-106) |
+| **CA** | **Not settled** for bars. The page read covers suppliers' contests | Not addressed | [ABC advisory](https://www.abc.ca.gov/contests-and-sweepstakes) (2018) |
+
+- **NJ also says no contest or prize may be open to anyone under the legal drinking age**, or to the bar's employees and their
+  families (13:2-23.16(b)). Whether that reaches our free games is question 1 in M3. Don't build an age check before the answer.
+- **NJ's handbook calls "SuperBowl pools" gambling**, under a definition where people pay to enter. Our Squares game is free to
+  enter, so it may fall outside; question 2 in M3.
+- Advertising is a separate question from prizes. Virginia and others have limited ads for drink prices; not confirmed yet.
+- A 50-state table exists (NIAAA's APIS, "Drink Specials"), but the site refuses automated reading. Andrew can download it in a
+  browser if L2 needs it. It is a starting point, not the source of record.
+
+## 6b. Findings of the part A review (A-CR, 2026-12-26)
+
+Reviewed: `a8989756...41ac9677`. "Shown" = a throwaway test failed on `41ac9677` (the tests were removed; each phase says what to write).
+Nothing here is a live security hole, a data leak, wrong points or lost picks. No photo leaves the phone.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | A photo still opening replaces a selfie taken meanwhile. Shown | `components/social-share/StoryCaptureModal.tsx:275` | Introduced (A3) | Medium | Pick a large photo, press the shutter while it opens: the photo takes the selfie's place, and Share sends it | Taking a picture cancels the photo being opened | A-CR.1 |
+| F2 | Retake can land on "Camera didn't open". Shown | `components/social-share/useStoryCamera.ts:61`, `:94` | Introduced (A3) | Low | The phone ends the camera while the finished selfie covers it. Retake doesn't reopen it; the player must tap Try again | `wake()` also reopens after that error | A-CR.1 |
+| F3 | One event the database keeps refusing blocks the ones behind it. Shown | `app/api/analytics/events/route.ts:350`, `lib/analytics.ts:565` | Introduced (A1) | Low | An error outside Postgres classes 22 and 23 (a missing column, a missing grant) makes the tab resend the same 25 events every 10 s. No event does this today | Remove what was saved; give up on that one event after 6 tries | A-CR.3 |
+| F4 | The live preview can freeze or lose its filter. Shown | `lib/socialShare/livePicture.ts:65`, `components/social-share/CameraViewport.tsx:94` | Introduced (A2) | Low | If the logo fails to load once, the filter never appears. After a swipe on a slow connection the old frame stays, frozen, while the shutter takes the real view | Try again every 2 s; uncover the camera when the new filter takes over 500 ms | A-CR.1 |
+| F5 | A very quick tap can save a selfie with no photo in it. The missing check is shown; not seen on a phone | `lib/socialShare/storyCanvas.ts:592` | Introduced (A3) | Low | The video knows its size before it has a frame. Drawing it then paints nothing and raises no error | Refuse until there is a frame | A-CR.1 |
+| F6 | Category Blitz closes the share sheet by itself. Found by reading | `components/category-blitz/CategoryBlitzGame.tsx:2954`, `:1157`; `lib/categoryBlitz.ts:536` | Pre-existing; matters more now | Medium | A scheduled game's finish screen lasts 3 minutes. Then the lobby replaces it, and the open sheet and the selfie are gone | Hold the finish screen while the sheet is open, as Snatchphrase does | A-CR.2 |
+| F7 | Live Trivia closes the share sheet by itself. Shown on a model of the two layouts | `app/trivia/live/page.tsx:1500`, `:1617` | Pre-existing; matters more now | Low | 8 min 45 s after the last question the finish screen changes layout. React builds a new share button, so the open sheet closes | The same `key` on both buttons | A-CR.2 |
+| F8 | Broken icon on the Live Trivia finish screen (404) | `app/trivia/live/page.tsx:1362` | Pre-existing, live | Nit | `/brand/live_trivia_icon.png` doesn't exist | Use `/brand/live-trivia-icon.png` | A-CR.2 |
+| F9 | On a very slow connection the preview can keep a plain typeface | `lib/socialShare/pictureFonts.ts:52`, `livePicture.ts:74` | Introduced (A2) | Nit | The words are drawn once, after at most 8 s. If the typeface comes later, only the saved picture has it | None. Words still fit, and the next filter or retake redraws | none |
+| F10 | Many retakes on an older iPhone could use up its canvas memory. **Plausible, unverified** | `lib/socialShare/storyCanvas.ts:686`, `useSelfiePicture.ts` | Introduced (A3) | Unknown | Old full-size canvases wait to be cleaned up; iPhones cap the total. A picture might fail to draw | Check on the phone at A-Ship: 15 retakes, changing filters. Fix only if it fails | A-Ship |
+
+**Checked and fine:** a late "Allow" after closing turns the camera off; an old picture or video is never shared after a filter, size or
+effect change; no request ever holds a photo; the A2 migration matches the code's lists of games and picture kinds;
+Snatchphrase holds its standings; Crowd Sourced moves on only when the player taps; the merge with `origin/main` (`21c6d6e2`, PR #126) has no conflicts.
+
+## 7. Phase details
+
+### L1 — Prizes follow the state's alcohol rules (PARKED, I23)
+- `lib/alcoholRules.ts` (safe for the browser, no imports from the server): one entry per state, with an optional county or city
+  override. Fields: `alcoholPrize` (`banned` / `allowed` / `unconfirmed`), `excludeAlcoholFromCredit` (yes / no / unconfirmed),
+  `alcoholPrizeAds` (same three values as the first), source link, date checked. A missing state reads as `unconfirmed`.
+- Start with §6a. Read each rule again at its source before writing the entry; quote the sentence in a comment.
+- The state comes from `venues.state`, on the server. It is a loose text column: accept only a known two-letter code, else
+  `unconfirmed`. A prize offered at several venues uses the strictest one.
+- **Creating or editing a prize** (`CreateRewardWizard`, checked again in the save route):
+  - `banned`: "Bottle of Wine" isn't offered, and an "Other" prize that names a drink (beer, wine, cocktail, shot, pitcher, …)
+    is refused with "Alcohol can't be a prize in New Jersey."
+  - `unconfirmed`: works as today.
+- **Gift cards, and money off a whole order,** where the state requires it: add **"Not valid for alcohol"** wherever the prize's
+  terms show (prize details, the won coupon in `termsOf` of `lib/prizeCardFace.ts`, the staff redeem screen, bar posts). These words are put
+  together when shown, so existing prizes get them too. **Confirm with Andrew first** that coupons already won should also get the line.
+- Square gift cards can't block an item at the register. The words must still show, and staff have to follow them. Say so in the
+  handoff.
+- If a live prize breaks a `banned` rule, tell Andrew. Never switch off or change a bar's prize silently.
+- **Don't put partner names, or which bars are affected, in this repo.**
+
+**Tests:** each value for each prize kind; no state; a bad state; two venues in different states; the server refuses what the
+screen hides; the line shows on every place a prize's terms appear.
+
+### L2 — The other states and DC (PARKED, I23)
+- Order: states where we have bars, then their neighbors, then the rest. For each, find the rule or the regulator's own guidance and
+  record: does it cover **bars** (many rules cover only suppliers), alcohol prizes, gift cards, advertising, and the date.
+- Law blogs and lists are only for finding the rule. **No official source = `unconfirmed`.** Never guess from a neighboring state.
+- Cities and counties can be stricter. Record an override only when a source shows one; don't try to survey every city.
+- A second pass re-reads every `allowed` entry from its source, because that is the answer that can hurt a bar.
+- A test fails when any entry has no source or was checked more than 18 months ago.
+- Give Andrew the list as a page he can send to a lawyer.
+
+### M3 — Andrew: questions for New Jersey's ABC or a lawyer (PARKED, I23)
+An agent drafts the email; Andrew sends it. The handbook lists the Division's number as (609) 984-2830 (2004 edition; check it).
+1. Does 13:2-23.16(b) mean players under 21 can't join a bar's free trivia game, or can't win its prizes? What about staff?
+2. Is a free Super Bowl squares game, with a prize from the bar, allowed on licensed premises?
+3. Is "Not valid for alcohol" on a prize gift card enough?
+
+### M1 — Andrew, start now
+Business verification is done (I22), so Step 1 of `docs/partner-social-promo-meta-setup-runbook.md` is complete. C2 checks that
+the verified business is the one that owns our Meta app. What's left: in Meta Business Suite on a computer: Inbox → Automations. Is there a "Comment to message" option, and does it offer
+   **Instagram**? (Guides confirm it for Facebook Pages; Instagram is unconfirmed.) This decides D2 or D4.
+
+### Phase 1 — Mockups
+Make one private page with everything at phone size. No app code.
+- **Selfies:** 3 filters, each on 2 stand-in photos (one person, a group; AI-generated or licensed, never a real customer),
+  for a game win and a prize win. A filter is a color treatment **plus** a frame, not only a frame.
+- **Bar posts:** 3 art directions, each as Live Trivia with a prize, NFL Pick 'Em without one, and "What's on this week";
+  each with bar photo + logo, and with neither. Post and Story sizes.
+- **"Powered by Hightop Challenge":** 3 treatments. All small, one color, in a corner or the bottom margin, never on a button.
+- **Design bar:** one focal point; at most two typefaces and three text sizes; real margins; the bar's name or logo readable
+  at grid-thumbnail size (about 120 px wide); nothing that looks like a template or clip art. Text ≥ 34 px at 1080 wide.
+- Show today's designs beside them.
+- Nunito is the only **website** font. A second typeface inside pictures needs an open licence (OFL) and Andrew's yes here.
+
+**Done when** Andrew has the link. He picked in Phase 2: I24–I29.
+
+### A1 — Camera message and sharing counts
+- iPhone text: "Hightop Challenge uses the camera to scan a venue's QR code and to take your victory selfie. Photos stay on
+  your phone unless you share them." Check that the App Store privacy answers and `/privacy` agree. Android has no such text.
+- The iPhone release moved to **A-Ship**: Andrew wants a plan's app releases after its code review. Android's shell only changed a comment.
+- Trace one share from tap to `story_share_events` in a test. If recording is broken, fix it here. Record the event list A3 needs.
+
+**Done when** the wording and counts are fixed. **A-Ship releases the iPhone build first, and waits for it to be live.**
+
+### A2 — Selfie filters
+- Build all three from `docs/instagram-growth-plan-mockups/selfies.js` (sizes, colors and positions at 1080 wide): House Lights
+  (opens first), Champion Card, Bar Print (I24).
+- **Fonts (I28):** self-host the mockups' four fonts with their OFL licence texts. Load one only when a picture that uses it is
+  drawn, and wait for it before drawing. No website text may use them; add a test for that.
+- `lib/socialShare/selfieFilters.ts`: a registry like `shareGames.ts`. Each entry has a color treatment, a frame, and text
+  positions for Story and Post. Colors come from the game's entry. **Never name a game in it.**
+- Do the color treatment with blend layers (`globalCompositeOperation`), not `ctx.filter`, whose Safari support is unreliable.
+  The live preview and the saved picture must use the same code.
+- Frames are drawn shapes, in both sizes. Retire the two PNG frame sets.
+- **Text, at most four items:** the win line, the prize or place, the bar (name biggest; address and @name on one line), and
+  the Hightop logo. No "% correct" line (Crowd Sourced must never show percentages).
+- Text and frame stay outside the face area (`faceSafeZoneHint`), with room for a group.
+- Add **Snatchphrase** to `shareGames.ts` and a button on its win screen. Speed Trivia has no share button today; check whether
+  it has a result worth sharing, else leave it out. Add both cases to `tests/share-win-button.test.ts`.
+- Celebration effects and the animated Story keep working with every filter.
+
+**Tests:** every share game × filter × size: text inside the safe area, off the face, ≥ 34 px; no QR; no redeem code;
+hidden bar details stay hidden; long bar names fit. Render a contact sheet and **look at it**.
+
+### A3 — Selfie first
+- Win screens: main button **"Take a victory selfie"**, with a quiet "Use a design" beside it. Same place on every win screen.
+- The tap opens the camera with the filter live. Swipe or tap to change filter. Controls: flip camera, 3-second timer,
+  capture, retake. After capture: Instagram Story first, then the other destinations.
+- Camera says no, is missing, or fails: **"Choose a photo"** (file picker, same filters) and "Use a design". Never a dead end.
+- Copy the bar's @name as today (`shareTagNudge`): "Copied @bar. Paste it to tag them."
+- Split `StoryCaptureModal.tsx` into camera, review and designs. No behavior change to designs.
+- Record in the existing events: opened, camera allowed or denied, captured, shared, and selfie, photo or design.
+
+**Tests:** the permission paths, the picker, Back on Android, and that no photo is ever sent in a request.
+**Andrew's check:** an iPhone and an Android phone, one game win and one prize win, posted to a real Story.
+
+### A-CR.1 — Camera and live preview (F1, F2, F4, F5)
+**Done 2026-12-26**, as written below. Branch `feat/victory-selfie`. Write each test first and see it fail.
+- **F1,** `StoryCaptureModal.tsx` `takePicture`: after `snapshotStorySource` succeeds, add `photoRequestRef.current += 1`. `onPhotoChosen` already
+  ignores a request that isn't the newest, for success and failure. Leave the shutter enabled.
+  *Test* (`tests/selfie-first.test.ts`, "a photo from the phone"): `loadChosenPhoto` returns a promise you hold; `pickPhoto()`, `takeSelfie()`, then resolve it.
+  Expect "Retake" on screen and the last `captureFrame` source to be the camera's `{ frame: true }`.
+- **F2,** `useStoryCamera.ts` `wake`: also `open(facing)` when `state === "error"`. Don't reopen for `denied` or `unsupported`, and never while
+  `requesting` (a flip is under way).
+  *Test:* `takeSelfie()`, set `tracks[0].readyState = "ended"` **and** dispatch `ended` on it, tap "Retake". Expect 2 camera requests and an enabled shutter.
+  The existing Retake test sets only `readyState`, which is why it missed this. "a camera another app takes away" must still pass.
+- **F4a,** `livePicture.ts` `prepare`: on failure set `preparing = false` and don't start again for 2 s. The test "without trying again every frame"
+  stays as it is.
+  *Test* (`tests/lib.socialShare.livePicture.test.ts`): an `Image` that fails the first time only. Expect `onFirstFrame` once 2 s have passed.
+- **F4b,** `CameraViewport.tsx`: in the effect that starts the live picture, start a 500 ms timer. If the first frame hasn't come by then, hide the
+  canvas, so the plain camera shows. The first frame shows it again; cleanup clears the timer. Don't hide it at once: a normal swipe must not
+  flash (device checklist item 92).
+  *Test:* mock `startLivePicture`, draw the first filter, change `livePicture`. The canvas stays at 499 ms, is hidden at 500 ms, and returns with the first frame.
+- **F5,** `storyCanvas.ts` `snapshotStorySource`: when the source has a `readyState` below 2, throw the same error as for missing dimensions. The modal
+  already shows "That didn't work. Try again." Put it here, not in the modal: jsdom videos always have `readyState` 0.
+  *Test* (`tests/lib.socialShare.storyCanvas.test.ts`): size 1080 × 1920 with `readyState` 1 throws; with 2 it draws.
+
+**Done when** those tests, the full suite, lint, typecheck and `node tests/browser/victory-selfie.mjs` pass.
+
+### A-CR.2 — The share sheet stays open when the game moves on (F6, F7, F8)
+**Done 2026-12-26.** Same branch. Read the "Standing rules" of `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md` first. Client only: no change to the
+engine, the 3 minutes, or polling.
+- **F6,** `CategoryBlitzGame.tsx`: copy the pattern in `components/snatchphrase/SnatchphraseGame.tsx` (`sharing`, `onSharing`). When the sheet opens, keep
+  the props `CompleteScreen` has at that moment in state. While they are held, render `CompleteScreen` from them, and no other phase screen, letter die
+  or round reveal. Clear them when the sheet closes; the screen then shows whatever is current. Pass `onOpenChange` to the `StoryShareLauncher` at line 1157.
+  `CompleteScreen` must stay at the same place in the tree, or React rebuilds it and the sheet closes anyway.
+  *Test* (new `tests/components.category-blitz-share-hold.test.ts`, jsdom; mock `@/lib/categoryBlitzRealtime`): finish a game, open the sheet, move the phase to
+  `idle`, then to `answering`. The sheet stays both times. Close it: the current screen shows.
+- **F7,** `app/trivia/live/page.tsx`: `key="share"` on both `StoryShareLauncher`s (lines 1500 and 1617). Both sit directly in the fragment of the same
+  ternary, so React keeps the button and its open sheet across the change. A new game starting still closes it, which is right: the player is needed.
+  *Test:* the page is too large to mount cheaply. In `tests/share-win-button.test.ts`, check that both launchers in the file have that key.
+- **F8,** line 1362: `/brand/live-trivia-icon.png`. *Test:* in the same file, every `/brand/…` picture the page names exists in `public/`.
+
+**Done when** the tests, full suite, lint and typecheck pass, and Category Blitz is checked in a browser from a clone with mocked routes: the sheet, with a
+selfie in it, survives the move to the lobby.
+
+### A-CR.3 — One bad event can't block the usage counts (F3)
+**Done 2026-12-26.** Same branch. Files: `app/api/analytics/events/route.ts`, `lib/analytics.ts`, `tests/analytics-events-delivery.test.ts`.
+- **Keep the order.** The route must still stop at the first event that fails: a `game_start` saved before its `session_start` breaks a foreign key
+  and would be dropped for good.
+- **Route:** when it stops, still answer 500, and add `failedId` (that event's `requestId`) and `outage`. `outage` is true when the error has no code, or a
+  code in Postgres class 08, 53, 57 or 58, or starts with `PGRST0`: the database is down, not refusing this event.
+- **Client:** on that answer, remove the events before `failedId` from the queue (they are saved). If `outage` is false, add 1 to that event's `tries`, and
+  drop it at 6. An offline send, an answer it can't read, or an outage counts nothing and removes nothing.
+- No new request or timer, so no added cost.
+- *Added while building:* the route's player check now fails when the database read fails. Before, it answered "not a member", so the event was
+  reported saved and lost in an outage.
+
+*Tests:* the first event always fails with `PGRST204`: after 7 sends the second is saved and the queue is empty. With `08006` for 10 sends, then a working
+database: nothing is lost. A failure in the middle: the events before it are sent once only.
+
+### B1 — The bar's logo, photos and color
+- Migration: `venue_brand` (one row per venue: logo path, up to 3 photo paths, one color, timestamps), `service_role` grants
+  only; a storage bucket with public read and no public write. Follow `supabase/SECURE_TABLE_MIGRATION_CHECKLIST.md`.
+- Upload: the browser shrinks the file (logo ≤ 512 px, photo ≤ 1600 px), then sends it straight to storage with a signed
+  upload URL. `requireOwnerAuth` + `ownsVenue`. PNG, JPEG or WebP, checked on the server by content; no SVG. New file = new name.
+- Pictures are drawn on a canvas, so storage must allow our origins (CORS), or export fails.
+- Screen: a "Your brand" row in Account Settings (after the dashboard cleanup ships), and the same panel inside Share to
+  social. Ask for the Instagram @name here too.
+- **The nudge (I27):** beside the finished pictures in Share to social, one line and one button: "Your logo and photos make
+  better posts." **Add yours**. If only one is missing, name only that one. It goes away once both are there, can be
+  dismissed, and never blocks sharing. No email, no pop-up.
+- Suggest a color from the logo; keep text contrast ≥ 4.5:1 whatever they pick.
+- Deleting a venue or replacing a file removes the old file. Admin can remove a picture.
+
+### B1b — Ready-made photos (I26)
+So the photo styles work for a bar that gave us nothing.
+- About 24 photos: a lively room, hands and answer sheets, friends at a table, watching a game, food, the bar itself. Several fit
+  each game, so a bar's weekly posts don't repeat. Each must crop well to Post and Story, with room for the title.
+- **It must not pass for the bar's own place or menu.** No signs, brands, team or league marks, no recognizable faces, and no
+  dish close-ups that look like a menu photo. Don't make alcohol the subject. Captions never say or hint "here at our bar".
+- **Licence:** each must allow commercial use, editing, and use by our customers in their own posts. Read the licence page itself.
+  Prefer real stock photos to AI ones, which Instagram may label as AI. Spending money needs Andrew's yes first.
+- Store them in B1's bucket, **not in this public repo** (many licences forbid passing on the original files). The repo holds
+  `lib/promo/readyPhotos.ts`: id, path, fitting games, focus point, source link, licence, date checked.
+- The mockups' `photos/` are AI stand-ins. Don't ship them.
+
+**Tests:** every game has at least 3 photos; every entry has a source and licence. Render a contact sheet and **look at it**.
+
+### B2 — New design engine
+- **All three styles for every bar (I25):** Full Photo, Bold Color, House Card, from `docs/instagram-growth-plan-mockups/posts.js`.
+- Keep the pure "spec in, picture out" shape (`buildPromoEndCardLayout` → `storyCanvas`), so the browser and the server (C1)
+  draw the same thing.
+- A design = the style + the game's theme + the bar's brand. Order of importance: game and bar, then when, then
+  prize, then address and @name, and last "Powered by Hightop Challenge".
+- Remove the brand row, the "Play on Hightop Challenge" button and the "Follow" line.
+- **Each style works in four cases:** logo and photo, logo only, photo only, neither. Photo: the bar's own, else a ready-made one
+  that fits the game (I26). Logo: the bar's own, else its name set in type. All four must look finished, never like an empty slot.
+- The three styles, and changing photos within them, are what keep weekly posts from repeating. No extra layouts.
+- New **"What's on"** design: up to 5 games with day and time, for a week or a month.
+- Build Live Trivia and "What's on" fully. Get Andrew's OK on real renders before B3.
+
+### B3 — Every game, every prize
+- **Games:** Live Trivia, Speed Trivia, Category Blitz, Pick 'Em, NFL Pick 'Em, Crowd Sourced, Snatchphrase, Prop Bingo,
+  Fantasy Sports, Squares, Bracket. Offer only games that are switched on for that venue.
+- **Prizes:** gift card; each menu item (whole order, appetizer, entree, dessert, bottle of wine, other) as free, $ off or
+  % off; and each way to win (win the game, reach a score, 1st/2nd/3rd, Pick 'Em tiers). None, one, three and more than three.
+  Alcohol prizes: designs cover them as today; L1 is parked (I23).
+- Wording comes only from `promoPrizes.ts` / `rewardDefinitions.ts`. Never write prize text inside a design.
+- Event names stay as they are in the product (I14). Text only: no league or team logos, nothing that implies "official".
+- **The proof:** extend `tests/promo-coverage-contract.test.ts` so every Venue Home game must have a design, and add a matrix
+  test over game × prize × size × style × the four logo/photo cases: no overlap, nothing cut off, sizes and contrast respected.
+  Build it from the registries, so a new game or prize fails until it is covered. Split it into files that run in parallel.
+- Review contact sheets by eye; a passing test doesn't mean it looks good.
+
+### B4 — Reels and the Share to social screen
+- Reels end on the new design, with calmer motion. Same sounds and the same MP4 path.
+- Screen: pick a game → see 3 finished pictures, **one per style** (order: I29) → tap one → Share. Ticks for prize, address and
+  @name go behind "Edit", with "Change photo" (the bar's own first, then ready-made ones). B1's nudge sits here.
+- Offer a caption to copy (`promoCaptions.ts`), rewritten to sound like the bar: what, when, prize, address, at most 3 hashtags.
+
+### C1 — Draw pictures on the server
+- Half-day spike first: run `storyCanvas` specs in a Vercel function with `@napi-rs/canvas` (has `Path2D` and `letterSpacing`;
+  pin an exact version; add to `serverExternalPackages`). Compare with the browser's picture for every design. If it fails,
+  draw the spec as SVG and convert with `sharp`, which is already installed.
+- `lib/promo/server/renderPromoJpeg.ts`: `server-only`; loads the picture fonts, logo and photo (own or ready-made); 1080×1350 and 1080×1920; under 1 MB.
+- Record time and memory per picture; update §8.
+
+### C2 — Connect and Post now, our accounts first
+- Follow the checklist in `partner-social-promo-plan_PHASE_8_HANDOFF.md` to unseal the routes, and D38 for the caption.
+- Connecting saves the bar's @name to share details if it is empty.
+- Finish the runbook's "Phase 5 setup". Test on Hightop's own Instagram and Page: connect, post, Story, disconnect,
+  reconnect, permission refused, personal account, no linked Page.
+- Every connection problem gets one plain sentence and one button.
+- Turning it on for partners waits for M2. Until then only an allow-list of our own venues sees it.
+
+### M2 — Meta App Review
+Agent prepares: one line per permission on why, a shot list for the screen recording, a test partner login for the
+reviewer, and checked privacy and data-deletion links. Andrew records and submits. Expect that it may be sent back once.
+
+### C3 — Automatic posting engine
+**Data (one migration):**
+- `social_autopost_rules`: venue, what (`schedule_id`, a standing game, or `whats_on`), cadence (`every_game`, `weekly`,
+  `monthly`, `daily_story`), timing (`day_before`, `game_day`, `both`), hour, formats, providers, `status` (`active`, `paused`), `next_run_at`,
+  `style` (`mix` by default, or one of the three), `last_style`, `last_photo`.
+- `social_posts` gains `rule_id`, `occurrence_key`, and `publish_sent_at` (closes D39 of the social plan), with a **unique
+  index on (rule_id, occurrence_key, provider, format)**. That index is what stops a double post.
+
+**Job:** `/api/cron/social-autopost`, **hourly** (this phase edits `vercel.json`; I4 and D15 cover it). One indexed read of
+due rules, limit 25. For each: check, draw, store in `social-media`, insert the post row, call the existing publish step,
+set `next_run_at`, delete the file when done. Nothing due = one read.
+
+**Checked right before posting, from fresh data:**
+- the rule is active, and the venue is subscribed and visible (`lib/venueVisibility.ts`, `lib/venueBilling.ts`);
+- the connection works;
+- the game is still scheduled for that date;
+- the prize is still active and not already won (otherwise post without it);
+- alcohol prizes: until Andrew answers §4 question 2, post the game without the prize ("Bottle of Wine", or an "Other" prize
+  that names a drink);
+- no feed post from us today (I10).
+
+A failed check records "skipped" and why. **Late is worse than missing:** never post after the game starts.
+
+- **Times:** the bar's choice (I16). Starting choices: post the day before at 5 PM, Story on game day at noon, in the game's own
+  time zone. Test daylight-saving changes.
+- **Failures:** one retry next hour, only when Meta clearly refused. "May have gone through" is never retried (existing rule).
+  A broken connection pauses the rule and sends one email (I21).
+- **Stop switches:** pause on a bar's rule, a global env flag, and disconnect. Each stops the next post.
+- Deleting a game ends its rule. Editing a game's time moves the next post.
+
+**Tests:** two runs at once make one post; crash after publish; canceled game; expired prize; lapsed venue; the daily cap;
+both clock changes; a rule edited mid-run.
+
+### C4 — "We'll advertise your games"
+- One card on the dashboard: "Connect Instagram once, and we'll advertise your games." Connect → pick games (all weekly games
+  ticked) → preview of the first post → **Turn on**. The starting choices (I16) are already filled in, so a bar can turn it on
+  without deciding anything.
+- **Change** opens the bar's choices, for all games or one game: how often (every game, once a week, once a month, a Story every
+  day), when (day before, game day, both) and the hour, post or Story, Instagram or Facebook, show the prize or not, and the style
+  (a mix, or one of the three; I29). One feed post
+  a day still holds (I10); when choices clash, make one "What's on" post.
+- After that: the next 3 posts as pictures with date and time, each with **Skip**; **Pause all**; recent posts with links.
+- The preview is the real drawing from C1, not a sample. If a logo or photo is missing, show B1's nudge under it.
+- Never on by default. The Turn on button says which account we will post to.
+- After scheduling a game: "Advertise this every week?" if connected.
+
+**C-Ship:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
+
+### D1 — Sign-up inside Instagram's browser
+- Open `/owner/signup` from a real DM on an iPhone and an Android phone. Check: address suggestions, map, password fields,
+  Stripe card and Apple Pay / Google Pay, coming back after paying, staying signed in, and connecting Facebook.
+- Fix what breaks. Where Instagram blocks something, show "Open in browser" and keep what they typed.
+- Remember where they came from: `?ref=instagram`, checked against a fixed list, stored on the venue.
+- Every signup rule stands: an unpaid sign-up is not an account, and `auth.users` is shared with players.
+- Use Stripe test mode off production. Andrew approves any real payment.
+
+### D2 — Comment or DM → link
+Agent writes: the bio line, one pinned post, 3 Reel ideas, the automatic reply and 4 quick answers (price, how it works, what
+the bar needs, talk to a person). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
+between replying by hand, a paid tool, or D4.
+
+### D3 — After paying
+Three short screens, each with Skip: **pick a game night** (existing schedule flow) → **add your logo** (B1) → **connect
+Instagram and turn on posting** (C4). Skipped steps wait as one line on the dashboard.
+
+### D4 — Our own DM bot (only if needed)
+A **separate** Meta app used only by our own account. Public webhook: check Meta's signature, store the event id once, answer
+fast. One private reply with a button to `/owner/signup?ref=instagram`; anything else goes to a person. Never ask for a
+password or card details in a DM. Needs Andrew's OK first.
+
+### E1 — Four weeks later
+Report: shares and how many were selfies; bars connected, posts sent, skipped and failed; sign-ups from Instagram; cost
+against §8. Suggest one change.
+
+## 8. Cost estimate
+
+Assumes each bar gets one feed post and one Story a week, with the feed post on Instagram and Facebook (3 publishes a week).
+
+| Item, per month | 100 bars | 1,000 bars |
+|---|---|---|
+| Selfies and hand-made posts (made on the phone) | $0 | $0 |
+| Hourly job runs | ~730 | ~730 |
+| Pictures drawn (est. 1–2 s each; C1 measures it) | ~870 | ~8,700 |
+| Publishes to Meta (free) | ~1,300 | ~13,000 |
+| Picture downloads by Meta (~0.5 MB each) | ~0.7 GB | ~7 GB |
+| Logos and photos stored (~1.5 MB per bar) | ~0.15 GB | ~1.5 GB |
+| Ready-made photos (one set for everyone, ~10 MB; a bar's screen loads up to 3, then the browser keeps them) | under 1 GB | a few GB |
+| Emails (only when posting breaks) | a few | tens |
+
+Bars now choose how often (I16). If **every** bar picked a Story every day on top of this, add about 3,000 pictures, 3,000–6,000
+publishes and 1.5–3 GB a month per 100 bars. Still pictures only; C1's measured time per picture decides whether that needs a limit.
+The alcohol rules cost nothing to run (a table in the code).
+
+Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on our servers), and a job every 15 minutes
+(4× the runs, no benefit for day-before posts). E1 compares real numbers with this table.
+
+## 9. Proposed standing rules (move to "Standing rules" once built)
+
+- A selfie or chosen photo is never uploaded, logged or stored by us.
+- Bar posts: the bar and the game lead; Hightop appears once, as "Powered by Hightop Challenge".
+- Every bar can use every post style. A missing logo or photo never blocks or hides one.
+- A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded.
+- Fonts other than Nunito appear only inside pictures.
+- A new Venue Home game needs a player share entry **and** a bar design; a new prize kind must pass the matrix test.
+- Prize and schedule facts on an automatic post are read at posting time.
+- Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
+- Nothing posts to a bar's account unless that bar turned it on.
+- (If L1 is ever built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
+  and `unconfirmed` is never posted automatically.

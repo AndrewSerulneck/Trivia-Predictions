@@ -22,12 +22,13 @@ import {
   STORY_SHARE_SIZES,
   type StoryShareDesign,
 } from "@/lib/socialShare/shareDesigns";
+import { SELFIE_FILTER_ORDER, type SelfieFilterId } from "@/lib/socialShare/selfieFilters";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 import { buildPrizeStorySharePayload, buildStorySharePayload, prepareStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
 // docs/share-win-celebration-plan.md Phase 1: Fireworks, Lasers, Confetti and Clapping hands, chosen by the guest.
 
-const DESIGNS: StoryShareDesign[] = ["spotlight", "card", "night", "selfie"];
+const READY_MADE: StoryShareDesign[] = ["spotlight", "card", "night"];
 const ADDRESS = { street: "1010 Pacific St", locality: "Brooklyn, NY" };
 const LONG_BAR = "Seven Sirens Brewing Company of the Greater Lehigh Valley";
 
@@ -62,11 +63,19 @@ const PAYLOADS: StorySharePayload[] = [
 const COMBINATIONS: CelebrationEffect[][] = Array.from({ length: 16 }, (_, mask) =>
   CELEBRATION_EFFECT_ORDER.filter((_, bit) => (mask >> bit) & 1));
 
+/** The ready-made designs, and the selfie with each of its filters. */
+const LOOKS: Array<{ design: StoryShareDesign; filter?: SelfieFilterId }> = [
+  { design: "spotlight" },
+  { design: "card" },
+  { design: "night" },
+  ...SELFIE_FILTER_ORDER.map((filter) => ({ design: "selfie" as const, filter })),
+];
+
 const everyPicture = () =>
   PAYLOADS.flatMap((payload) =>
     STORY_SHARE_SIZE_ORDER.flatMap((size) => {
       const prepared = prepareStorySharePayload(payload, { size });
-      return DESIGNS.map((design) => ({ payload, size, design, prepared }));
+      return LOOKS.map((look) => ({ payload, size, prepared, ...look, look: look.filter ?? look.design }));
     })
   );
 
@@ -101,11 +110,11 @@ describe("the guest's choice", () => {
 
 describe("every combination on every design and size", () => {
   it("draws exactly the chosen effects, each in its layer, and never touches the words, logo or QR", () => {
-    for (const { prepared, design, size } of everyPicture()) {
-      const plain = buildShareDesignSpec(prepared, design, size);
+    for (const { prepared, design, size, filter, look } of everyPicture()) {
+      const plain = buildShareDesignSpec(prepared, design, size, { filter });
       for (const effects of COMBINATIONS) {
-        const label = `${prepared.payload.gameType} ${design} ${size} [${effects.join("+")}]`;
-        const spec = buildShareDesignSpec(prepared, design, size, { effects });
+        const label = `${prepared.payload.gameType} ${look} ${size} [${effects.join("+")}]`;
+        const spec = buildShareDesignSpec(prepared, design, size, { effects, filter });
         expect(spec.textBlocks, label).toEqual(plain.textBlocks);
         expect(spec.images, label).toEqual(plain.images);
         expect(spec.shapes, label).toEqual(plain.shapes);
@@ -122,9 +131,9 @@ describe("every combination on every design and size", () => {
   });
 
   it("every effect finds room on every picture", () => {
-    for (const { prepared, design, size } of everyPicture()) {
-      const label = `${prepared.payload.gameType} ${design} ${size}`;
-      const plan = planCelebration(shareDesignCelebrationStage(prepared, design, size));
+    for (const { prepared, design, size, filter, look } of everyPicture()) {
+      const label = `${prepared.payload.gameType} ${look} ${size}`;
+      const plan = planCelebration(shareDesignCelebrationStage(prepared, design, size, filter));
       expect(plan.bursts.length, `${label} bursts`).toBeGreaterThanOrEqual(1);
       expect(plan.claps.length, `${label} hands`).toBeGreaterThanOrEqual(1);
       expect(plan.pieces.length, `${label} confetti`).toBeGreaterThanOrEqual(20);
@@ -133,9 +142,9 @@ describe("every combination on every design and size", () => {
   });
 
   it("fireworks, confetti and hands stay off the content (and the selfie's face)", () => {
-    for (const { prepared, design, size } of everyPicture()) {
-      const label = `${prepared.payload.gameType} ${design} ${size}`;
-      const stage = shareDesignCelebrationStage(prepared, design, size);
+    for (const { prepared, design, size, filter, look } of everyPicture()) {
+      const label = `${prepared.payload.gameType} ${look} ${size}`;
+      const stage = shareDesignCelebrationStage(prepared, design, size, filter);
       if (design === "selfie") expect(stage.keepOut, label).toContainEqual(stage.face);
       const footprint = celebrationFootprint(planCelebration(stage));
       for (const rect of stage.keepOut) {
@@ -158,7 +167,7 @@ describe("every combination on every design and size", () => {
 
   it("the content boxes cover the headline and the venue panel", () => {
     const prepared = prepareStorySharePayload(gamePayload());
-    for (const design of DESIGNS) {
+    for (const design of READY_MADE) {
       const stage = shareDesignCelebrationStage(prepared, design, "story");
       const spec = buildShareDesignSpec(prepared, design, "story");
       const panel = spec.textBlocks.find((block) => block.text === SHARE_PLAY_LINE)!;
@@ -170,8 +179,8 @@ describe("every combination on every design and size", () => {
   });
 
   it("over a selfie, the bright part of a laser never crosses the face", () => {
-    for (const { prepared, size } of everyPicture().filter(({ design }) => design === "selfie")) {
-      const stage = shareDesignCelebrationStage(prepared, "selfie", size);
+    for (const { prepared, size, filter } of everyPicture().filter(({ design }) => design === "selfie")) {
+      const stage = shareDesignCelebrationStage(prepared, "selfie", size, filter);
       const face = stage.face!;
       for (const beam of planCelebration(stage).beams) {
         for (let along = 0; along <= beam.length * 0.7; along += 12) {
@@ -193,12 +202,12 @@ describe("stable pictures", () => {
 
   it("switching one effect on never moves another", () => {
     const prepared = prepareStorySharePayload(gamePayload());
-    for (const design of DESIGNS) {
-      const all = buildShareDesignSpec(prepared, design, "story", { effects: [...CELEBRATION_EFFECT_ORDER] }).effects!;
-      expect(buildShareDesignSpec(prepared, design, "story", { effects: ["clapping"] }).effects!.front).toEqual(all.front);
-      expect(buildShareDesignSpec(prepared, design, "story", { effects: ["lasers"] }).effects!.behind).toEqual(all.behind);
-      const fireworks = buildShareDesignSpec(prepared, design, "story", { effects: ["fireworks"] }).effects!.middle;
-      const confetti = buildShareDesignSpec(prepared, design, "story", { effects: ["confetti"] }).effects!.middle;
+    for (const { design, filter } of LOOKS) {
+      const all = buildShareDesignSpec(prepared, design, "story", { filter, effects: [...CELEBRATION_EFFECT_ORDER] }).effects!;
+      expect(buildShareDesignSpec(prepared, design, "story", { filter, effects: ["clapping"] }).effects!.front).toEqual(all.front);
+      expect(buildShareDesignSpec(prepared, design, "story", { filter, effects: ["lasers"] }).effects!.behind).toEqual(all.behind);
+      const fireworks = buildShareDesignSpec(prepared, design, "story", { filter, effects: ["fireworks"] }).effects!.middle;
+      const confetti = buildShareDesignSpec(prepared, design, "story", { filter, effects: ["confetti"] }).effects!.middle;
       expect(all.middle).toEqual([...confetti, ...fireworks]);
     }
   });

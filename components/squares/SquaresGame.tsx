@@ -145,7 +145,7 @@ export function SquaresGame({ onBack }: { /** Injected by GameLandingExperience 
             </section>
 
             {myWinPoints > 0 ? (
-              <ShareWinButton gameType="squares" result={{ finalPoints: myWinPoints, isChampion: true }} className="px-1" />
+              <ShareWinButton gameType="squares" result={{ finalPoints: myWinPoints, isChampion: true }} />
             ) : null}
           </>
         )}

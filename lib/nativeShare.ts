@@ -1,4 +1,4 @@
-// Share a link or message (Phase 4a, docs/native-app-store-plan.md): "Invite a friend" and "Share my win".
+// Share a link or message (Phase 4a, docs/native-app-store-plan.md): "Invite a friend" and "Take a victory selfie".
 // In the app → the phone's share sheet (@capacitor/share). On the website → the browser's share sheet
 // (navigator.share), else copy the text to the clipboard. The caller shows the returned outcome.
 

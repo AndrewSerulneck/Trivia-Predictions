@@ -1359,7 +1359,7 @@ function LiveShowdownPageContent() {
                     {/* Section 1 — Game Over banner (viewer's own stats) */}
                     <div className="flex items-center gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-br from-[#1c1400] to-[#2d1f00] px-4 py-4">
                       <img
-                        src="/brand/live_trivia_icon.png"
+                        src="/brand/live-trivia-icon.png"
                         alt=""
                         aria-hidden="true"
                         className="h-12 w-12 shrink-0 rounded-xl object-cover"
@@ -1496,11 +1496,9 @@ function LiveShowdownPageContent() {
                       </div>
                     </div>
 
+                    {/* The same key in both layouts: the screen switches between them a few minutes in, and an open sheet must survive it. */}
                     {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher
-                        payload={liveTriviaStorySharePayload}
-                        buttonLabel="Create story"
-                      />
+                      <StoryShareLauncher key="share" payload={liveTriviaStorySharePayload} />
                     ) : null}
                     {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
 
@@ -1617,11 +1615,7 @@ function LiveShowdownPageContent() {
                     </div>
 
                     {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher
-                        payload={liveTriviaStorySharePayload}
-                        title="Share your trivia run"
-                        buttonLabel="Create story"
-                      />
+                      <StoryShareLauncher key="share" payload={liveTriviaStorySharePayload} />
                     ) : null}
                     {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
 
