@@ -2,7 +2,7 @@
 //
 // PRIVACY: usernames only, never a player id.
 
-/** Mirrors partner_alerts_kind_valid. The two payment kinds are written from Phase 9 on. */
+/** Mirrors partner_alerts_kind_valid. */
 export type PartnerAlertKind = "contest_won" | "prize_won" | "prize_redeemed" | "payment_failed" | "access_ending";
 
 export type PartnerAlert = {
@@ -20,6 +20,10 @@ export type PartnerAlert = {
   game: string | null;
   /** "Free Appetizer", "$20.00 gift card". Prizes only. */
   prize: string | null;
+  /** The day access ends or the next check is due, "2027-01-25", as it reads at the venue. access_ending only. */
+  endsOn: string | null;
+  /** Pays by check, so `endsOn` is a due date: a check account never lapses by itself. */
+  byCheck: boolean;
 };
 
 /** GET /api/owner/alerts. */

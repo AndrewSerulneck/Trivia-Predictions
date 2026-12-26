@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AccountLinkRow, AccountRow } from "@/components/owner/account/AccountRow";
+import { AccountSwitch } from "@/components/owner/account/AccountSwitch";
 import { GENERIC_ERROR, readReply, type OwnerAccount } from "@/components/owner/account/accountUi";
 import { EmailForm } from "@/components/owner/account/EmailForm";
 import { PasswordForm } from "@/components/owner/account/PasswordForm";
@@ -18,6 +19,15 @@ type RowId = (typeof ROWS)[number];
 
 const cardClass = "rounded-2xl border border-ht-hairline bg-ht-surface px-4 shadow-ht-card";
 
+const saveAlertEmails = async (on: boolean): Promise<boolean> => {
+  const response = await fetch("/api/owner/account/alerts", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ on }),
+  });
+  return response.ok;
+};
+
 const OwnerAccountPage = () => {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -25,7 +35,8 @@ const OwnerAccountPage = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [open, setOpen] = useState<RowId | null>(null);
 
-  // `?open=email|password|tvs` opens that row on arrival.
+  // `?open=email|password|tvs` opens that row on arrival. (`?open=alerts`, from the alert emails: the switch is
+  // always in view, so there is nothing to open.)
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("open");
     const row = ROWS.find((id) => id === wanted);
@@ -40,7 +51,7 @@ const OwnerAccountPage = () => {
         const response = await fetch("/api/owner/account", { cache: "no-store" });
         const { data, signedOut } = await readReply(response);
         if (signedOut) {
-          // Signing in comes back to the row a link asked for (emails open `?open=tvs`).
+          // Signing in comes back to the row a link asked for (emails open `?open=tvs` and `?open=alerts`).
           const { pathname, search } = window.location;
           router.push(
             data.code !== OWNER_AUTH_NO_VENUE && new URLSearchParams(search).has("open")
@@ -85,7 +96,7 @@ const OwnerAccountPage = () => {
       ) : (
         <div className={`${cardClass} divide-y divide-ht-hairline`}>
           <AccountRow label="Email" value={owner.email} open={open === "email"} onToggle={toggle("email")}>
-            <EmailForm onSaved={setOwner} />
+            <EmailForm onSaved={(email) => setOwner((current) => current && { ...current, email })} />
           </AccountRow>
           <AccountRow label="Password" open={open === "password"} onToggle={toggle("password")}>
             <PasswordForm />
@@ -94,6 +105,13 @@ const OwnerAccountPage = () => {
           <AccountRow label="TVs" open={open === "tvs"} onToggle={toggle("tvs")}>
             <TvsPanel />
           </AccountRow>
+          <AccountSwitch
+            row
+            label="Alert emails"
+            on={owner.alertEmails}
+            onChange={(alertEmails) => setOwner((current) => current && { ...current, alertEmails })}
+            onSave={saveAlertEmails}
+          />
         </div>
       )}
     </OwnerShell>

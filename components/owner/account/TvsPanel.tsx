@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AccountSwitch } from "@/components/owner/account/AccountSwitch";
 import { textLinkClass } from "@/components/owner/account/accountUi";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
@@ -72,69 +73,13 @@ const TvAddress = ({ venue, named }: { venue: Venue; named: boolean }) => {
 
 // The TV's game sounds (docs/crowd-sourced-tv-display-plan.md Phase 6, D10): off until the partner turns them on.
 // Only Crowd Sourced makes a sound, so the switch shows only where it's on.
-const SoundSwitch = ({
-  venue,
-  named,
-  onChange,
-}: {
-  venue: Venue;
-  named: boolean;
-  onChange: (on: boolean) => void;
-}) => {
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const on = venue.screenSound === true;
-
-  const toggle = async () => {
-    if (saving) return;
-    setSaving(true);
-    setFailed(false);
-    onChange(!on);
-    try {
-      const response = await fetch("/api/owner/venues/sound", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ venueId: venue.id, on: !on }),
-      });
-      if (!response.ok) throw new Error("save failed");
-    } catch {
-      onChange(on);
-      setFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={named ? `Game sounds for ${venue.name}` : undefined}
-        onClick={() => void toggle()}
-        disabled={saving}
-        className="mt-1 block w-full !rounded-none !border-0 text-left [&:not(:disabled)]:!px-0 disabled:opacity-70"
-      >
-        <span className="flex min-h-11 items-center justify-between gap-3">
-          <span className="text-sm font-bold text-ht-primary">Game sounds</span>
-          <span
-            aria-hidden="true"
-            className={`inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors motion-reduce:transition-none ${
-              on ? "bg-ht-cyan-500" : "bg-ht-elevated-2"
-            }`}
-          >
-            <span
-              className={`h-5 w-5 rounded-full bg-white transition-transform motion-reduce:transition-none ${
-                on ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </span>
-        </span>
-      </button>
-      {failed ? <p className="text-sm font-semibold text-ht-rose-300">Couldn&apos;t save. Try again.</p> : null}
-    </>
-  );
+const saveSound = async (venueId: string, on: boolean): Promise<boolean> => {
+  const response = await fetch("/api/owner/venues/sound", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ venueId, on }),
+  });
+  return response.ok;
 };
 
 export const TvsPanel = () => {
@@ -186,12 +131,14 @@ export const TvsPanel = () => {
             {named ? <p className="text-sm font-extrabold text-ht-secondary">{venue.name}</p> : null}
             <TvAddress venue={venue} named={named} />
             {sounds ? (
-              <SoundSwitch
-                venue={venue}
-                named={named}
+              <AccountSwitch
+                label="Game sounds"
+                ariaLabel={named ? `Game sounds for ${venue.name}` : undefined}
+                on={venue.screenSound === true}
                 onChange={(on) =>
                   setVenues((list) => list && list.map((v) => (v.id === venue.id ? { ...v, screenSound: on } : v)))
                 }
+                onSave={(on) => saveSound(venue.id, on)}
               />
             ) : null}
           </li>

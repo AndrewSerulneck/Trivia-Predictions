@@ -66,6 +66,14 @@ describe("GET /api/owner/alerts", () => {
     expect([alerts[0].venueName, mocks.listOwnerVenues.mock.calls.length]).toEqual([null, 0]);
   });
 
+  it("sends the day access ends as plain text, so no time zone can move it", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [row({ kind: "access_ending", prize: null, usernames: [], details: { ends_on: "2027-01-25", by_check: true } }), row()],
+      error: null,
+    });
+    expect((await list()).alerts.map(({ endsOn, byCheck }) => [endsOn, byCheck])).toEqual([["2027-01-25", true], [null, false]]);
+  });
+
   it("names the venue once the partner has two", async () => {
     mocks.requireOwnerAuth.mockResolvedValue({ ownerId: "owner-1", venueIds: ["bar", "second"] });
     mocks.rpc.mockResolvedValue({ data: [row(), row({ venue_id: "second" })], error: null });

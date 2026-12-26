@@ -9,8 +9,17 @@ const names = ([first, second, ...rest]: string[]): string => {
   return rest.length === 0 ? `${first} & ${second}` : `${first}, ${second} & ${rest.length} more`;
 };
 
-/** The one sentence on a row. */
-export const alertSentence = ({ kind, winners, game, prize }: PartnerAlert): string => {
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2027-01-25" → "Jan 25". Read as text: a JS Date would move it to the reader's time zone. */
+const dayLabel = (day: string | null): string | null => {
+  const [, month, date] = /^\d{4}-(\d{2})-(\d{2})$/.exec(day ?? "") ?? [];
+  const name = MONTHS[Number(month) - 1];
+  return name ? `${name} ${Number(date)}` : null;
+};
+
+/** The one sentence on a row, and in the alert email. */
+export const alertSentence = ({ kind, winners, game, prize, endsOn, byCheck }: PartnerAlert): string => {
   switch (kind) {
     case "contest_won":
       return `${names(winners)} won ${game ?? "a game"}.`;
@@ -20,16 +29,16 @@ export const alertSentence = ({ kind, winners, game, prize }: PartnerAlert): str
       return `${names(winners)} redeemed ${prize ?? "a prize"}.`;
     case "payment_failed":
       return "Your payment didn't go through.";
-    case "access_ending":
-      // Phase 9 writes these, and adds their date.
-      return "Your access is ending soon.";
+    case "access_ending": {
+      const day = dayLabel(endsOn);
+      if (byCheck) return day ? `Payment due ${day}.` : "Payment due soon.";
+      return day ? `Your access ends ${day}.` : "Your access is ending soon.";
+    }
   }
 };
 
 /** A payment row opens Billing; the others only tell. */
 export const isPaymentAlert = ({ kind }: PartnerAlert): boolean => kind === "payment_failed" || kind === "access_ending";
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "9:05 AM" today, "Yesterday", then "Dec 18" (with the year once it isn't this one). The reader's own clock. */
 export const formatAlertTime = (createdAt: string, now: Date): string => {

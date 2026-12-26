@@ -22,6 +22,8 @@ const alert = (over: Partial<PartnerAlert>): PartnerAlert => ({
   winners: ["kate99"],
   game: null,
   prize: "Free Appetizer",
+  endsOn: null,
+  byCheck: false,
   ...over,
 });
 
@@ -66,6 +68,9 @@ describe("alert wording", () => {
     expect(alertSentence(alert({}))).toBe("kate99 won Free Appetizer.");
     expect(alertSentence(alert({ kind: "prize_redeemed" }))).toBe("kate99 redeemed Free Appetizer.");
     expect(alertSentence(alert({ kind: "payment_failed", winners: [] }))).toBe("Your payment didn't go through.");
+    expect(alertSentence(alert({ kind: "access_ending", winners: [], endsOn: "2027-01-01" }))).toBe("Your access ends Jan 1.");
+    expect(alertSentence(alert({ kind: "access_ending", winners: [], endsOn: "2027-01-25", byCheck: true }))).toBe("Payment due Jan 25.");
+    expect(alertSentence(alert({ kind: "access_ending", winners: [] }))).toBe("Your access is ending soon.");
   });
 
   it("times a row by the reader's clock", () => {

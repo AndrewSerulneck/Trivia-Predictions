@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Writes the two partner emails to tmp/email-previews/ so their wording can be checked in a
+// Writes the partner emails to tmp/email-previews/ so their wording can be checked in a
 // browser after editing lib/email/partnerEmailCopy.ts. Sample data only — sends nothing,
 // reads no secrets, touches no database.
 //
 //   npm run email:preview
 //
-// Then open tmp/email-previews/welcome.html and venue-added.html (the .txt files are the
+// Then open welcome.html, venue-added.html, alert-prizes.html and alert-payment.html there (the .txt files are the
 // plain-text versions mail apps show when HTML is off).
 const { mkdirSync, writeFileSync } = require("fs");
 const { join } = require("path");
 const { buildWelcomeEmail } = require("../lib/email/welcomeEmail.ts");
 const { buildVenueAddedEmail } = require("../lib/email/venueAddedEmail.ts");
+const { buildPartnerAlertEmail } = require("../lib/email/partnerAlertEmail.ts");
 
 const OUT = join(__dirname, "..", "tmp", "email-previews");
 mkdirSync(OUT, { recursive: true });
@@ -33,9 +34,23 @@ const venueAdded = buildVenueAddedEmail({
   dashboardUrl: "https://play.hightopchallenge.com/owner/dashboard",
 });
 
+const alert = (over) => ({
+  id: "1", kind: "prize_won", createdAt: "2027-01-18T02:00:00Z", isNew: true, venueName: null, winners: ["kate99"],
+  game: null, prize: "Free Appetizer", endsOn: null, byCheck: false, ...over,
+});
+const alertEmail = (alerts) =>
+  buildPartnerAlertEmail({
+    alerts,
+    alertsUrl: "https://hightopchallenge.com/owner/dashboard?sheet=alerts",
+    billingUrl: "https://hightopchallenge.com/owner/billing",
+    turnOffUrl: "https://hightopchallenge.com/owner/account?open=alerts",
+  });
+
 for (const [name, email] of [
   ["welcome", welcome],
   ["venue-added", venueAdded],
+  ["alert-prizes", alertEmail([alert({ venueName: "Pacific Street" }), alert({ winners: ["bobby_t"], prize: "$20.00 gift card", venueName: "Harbor House" })])],
+  ["alert-payment", alertEmail([alert({ kind: "payment_failed", winners: [], prize: null })])],
 ]) {
   // Local images make file:// previews work before the new assets are deployed.
   const previewHtml = email.html.replace(/src="https?:\/\/[^/]+\/brand\/email\//g, 'src="../../public/brand/email/');

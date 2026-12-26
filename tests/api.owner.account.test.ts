@@ -22,6 +22,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: mocks.requireOwnerAuth }));
 
 import { GET } from "@/app/api/owner/account/route";
+import { PATCH as PATCH_ALERTS } from "@/app/api/owner/account/alerts/route";
 import { PATCH as PATCH_EMAIL } from "@/app/api/owner/account/email/route";
 import { PATCH as PATCH_PASSWORD } from "@/app/api/owner/account/password/route";
 import { POST as POST_PASSWORD_RESET_EMAIL } from "@/app/api/owner/account/password-reset-email/route";
@@ -32,6 +33,7 @@ type OwnerRow = {
   auth_id: string | null;
   name: string | null;
   email: string | null;
+  alert_emails_enabled: boolean | null;
 };
 
 type SupabaseError = { message: string };
@@ -42,6 +44,7 @@ const OWNER_ROW: OwnerRow = {
   auth_id: "auth-1",
   name: "Partner One",
   email: "partner@example.com",
+  alert_emails_enabled: true,
 };
 
 const accountRequest = (path: string, body?: Record<string, unknown>) =>
@@ -104,7 +107,7 @@ const mockVenueOwnersChains = (options: {
   const update = vi.fn().mockReturnValue({ eq: updateEq });
 
   const select = vi.fn((columns: string) => {
-    if (columns === "id, auth_id, name, email") {
+    if (columns === "id, auth_id, name, email, alert_emails_enabled") {
       return profileChain;
     }
     if (columns === "id") {
@@ -151,13 +154,13 @@ describe("owner account API", () => {
       const response = await GET(accountRequest("/api/owner/account"));
       const body = (await response.json()) as {
         ok: boolean;
-        owner: { id: string; name: string; email: string };
+        owner: { id: string; name: string; email: string; alertEmails: boolean };
       };
 
       expect(response.status).toBe(200);
       expect(body).toEqual({
         ok: true,
-        owner: { id: "owner-1", name: "Partner One", email: "partner@example.com" },
+        owner: { id: "owner-1", name: "Partner One", email: "partner@example.com", alertEmails: true },
       });
       expect(mocks.requireOwnerAuth).toHaveBeenCalledOnce();
     });
@@ -171,6 +174,32 @@ describe("owner account API", () => {
 
       expect(response.status).toBe(401);
       expect(mocks.from).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("PATCH /api/owner/account/alerts", () => {
+    const patch = (body: Record<string, unknown>) => PATCH_ALERTS(accountRequest("/api/owner/account/alerts", body));
+
+    it("saves the signed-in partner's own switch, whatever id is sent", async () => {
+      const { update, updateEq } = mockVenueOwnersChains({});
+      const response = await patch({ on: false, ownerId: "someone-else" });
+      expect([response.status, await response.json()]).toEqual([200, { ok: true, on: false }]);
+      expect(update).toHaveBeenCalledExactlyOnceWith({ alert_emails_enabled: false });
+      expect(updateEq).toHaveBeenCalledExactlyOnceWith("id", "owner-1");
+    });
+
+    it("refuses anything but true or false, and a signed-out request", async () => {
+      expect((await patch({ on: "false" })).status).toBe(400);
+      mocks.requireOwnerAuth.mockRejectedValue(new Response(null, { status: 401 }));
+      expect((await patch({ on: false })).status).toBe(401);
+      expect(mocks.from).not.toHaveBeenCalled();
+    });
+
+    it("says so when it can't save", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      mockVenueOwnersChains({ ownerUpdateError: { message: "db down" } });
+      const response = await patch({ on: true });
+      expect([response.status, await response.json()]).toEqual([500, { ok: false, error: "Couldn't save. Try again." }]);
     });
   });
 

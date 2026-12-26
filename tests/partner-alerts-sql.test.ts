@@ -3,7 +3,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 // Isolated PostgreSQL only (PGlite). Never contacts Supabase. supabase/migrations/20261226030418_partner_alerts.sql
-// (docs/partner-dashboard-cleanup-plan.md Phase 7) on top of the real prize ledger, award and redeem migrations.
+// (docs/partner-dashboard-cleanup-plan.md Phase 7) on top of the real prize ledger, award and redeem migrations, then
+// 20261226033500_partner_alert_emails.sql (Phase 9).
 const BASE = [
   "20260509024500_add_challenge_campaign_redemptions.sql",
   "20260612000001_add_challenge_prizes.sql",
@@ -21,6 +22,7 @@ const BASE = [
   "20261014010000_live_trivia_ranked_places.sql",
 ];
 const ALERTS = "20261226030418_partner_alerts.sql";
+const EMAILS = "20261226033500_partner_alert_emails.sql";
 const sqlOf = (name: string) => readFileSync(`supabase/migrations/${name}`, "utf8");
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -61,7 +63,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create table users(id uuid primary key, username text); create table venues(id text primary key);
-    create table venue_owners(id uuid primary key);
+    create table venue_owners(id uuid primary key, email text unique not null);
     create table venue_owner_venues(owner_id uuid references venue_owners(id), venue_id text references venues(id));
     create table challenge_campaigns(id uuid primary key, name text, prize_type text, prize_gift_certificate_amount numeric(10,2),
       prize_kind text, prize_menu_item text, prize_menu_item_name text, prize_discount_kind text, prize_discount_value numeric(10,2));
@@ -72,7 +74,7 @@ beforeAll(async () => {
   await db.exec(`alter table challenge_cycle_winners alter column winner_user_id drop not null;`);
   await db.exec(`insert into users values ('${ANA}','ana'),('${BEN}','ben'),('${CAT}','cat');
     insert into venues values ('bar'),('second'),('unmanaged');
-    insert into venue_owners values ('${OWNER}'),('${OTHER_OWNER}');
+    insert into venue_owners values ('${OWNER}','owner@bar.example'),('${OTHER_OWNER}','other@bar.example');
     insert into venue_owner_venues values ('${OWNER}','bar'),('${OWNER}','second'),('${OTHER_OWNER}','bar');
     insert into challenge_campaigns(id, name, win_condition, prize_kind, prize_menu_item, prize_discount_kind, prize_discount_value)
       values ('${GAME_PRIZE}', 'Live Trivia Challenge', 'game_winner', 'menu_item', 'appetizer', 'percent', 100);
@@ -81,6 +83,7 @@ beforeAll(async () => {
   // A win from before the bell existed.
   await award(CAT, { cycle: "2026-12-01T01:00:00Z" });
   await db.exec(`begin; ${sqlOf(ALERTS)} commit;`);
+  await db.exec(`begin; ${sqlOf(EMAILS)} commit;`);
   built = db;
 }, 30_000);
 afterAll(async () => { await built.close(); });
@@ -232,6 +235,53 @@ describe("reading", () => {
   });
 });
 
+describe("alerts to email", () => {
+  type Claim = { owner_id: string; email: string; venue_ids: string[]; alert_ids: string[] };
+  const claim = async () => (await rows<Claim>("select * from partner_alert_emails_claim()")).sort((a, b) => a.owner_id.localeCompare(b.owner_id));
+  const payment = (key: string, kind = "payment_failed", venue = "bar", age = "0 minutes") =>
+    db.query("insert into partner_alerts(venue_id, kind, dedupe_key, created_at) values ($1, $2, $3, clock_timestamp() - $4::interval)", [venue, kind, key, age]);
+
+  it("hands each partner all their new alerts at once, and never again", async () => {
+    await award(ANA);
+    await award(BEN, { venue: "second" });
+    await payment("in_1");
+    await payment("ending", "access_ending", "second");
+    const claims = await claim();
+    expect(claims.map(({ email, venue_ids, alert_ids }) => [email, venue_ids, alert_ids.length])).toEqual([
+      ["owner@bar.example", ["bar", "second"], 4],
+      ["other@bar.example", ["bar"], 2],
+    ]);
+    expect(await claim()).toEqual([]);
+    await award(CAT, { cycle: GAME_2 });
+    expect((await claim()).map((row) => row.alert_ids.length)).toEqual([1, 1]);
+  });
+
+  it("leaves out contests and redemptions, which only the bell shows", async () => {
+    await contest("game", [ANA]);
+    await award(ANA);
+    await claim();
+    await db.exec(`update challenge_campaign_redemptions set prize_redeemed_at = now() where winner_user_id = '${ANA}'`);
+    expect(await claim()).toEqual([]);
+    expect(await rows("select kind from partner_alerts where emailed_at is null order by kind")).toEqual([{ kind: "contest_won" }, { kind: "prize_redeemed" }]);
+  });
+
+  it("skips a partner who turned them off, and doesn't send the old ones when they are turned on again", async () => {
+    await db.exec(`update venue_owners set alert_emails_enabled = false where id = '${OWNER}'`);
+    await payment("in_1");
+    expect((await claim()).map((row) => row.owner_id)).toEqual([OTHER_OWNER]);
+    await payment("in_2", "payment_failed", "second");
+    expect(await claim()).toEqual([]);
+    await db.exec("update venue_owners set alert_emails_enabled = true");
+    expect(await claim()).toEqual([]);
+  });
+
+  it("never emails anything more than an hour old", async () => {
+    await payment("old", "payment_failed", "bar", "61 minutes");
+    await payment("new", "payment_failed", "bar", "59 minutes");
+    expect((await claim()).map((row) => row.alert_ids.length)).toEqual([1, 1]);
+  });
+});
+
 describe("access", () => {
   it("is the server's only: no browser role reads the table or calls a function", async () => {
     await award(ANA, { cycle: GAME_2 });
@@ -241,6 +291,7 @@ describe("access", () => {
       await expect(page()).rejects.toThrow(/permission denied/);
       await expect(unread()).rejects.toThrow(/permission denied/);
       await expect(db.query("select partner_alerts_mark_seen($1, now())", [OWNER])).rejects.toThrow(/permission denied/);
+      await expect(db.query("select * from partner_alert_emails_claim()")).rejects.toThrow(/permission denied/);
     }
     await db.exec("reset role;");
     expect(await rows("select relrowsecurity, relforcerowsecurity from pg_class where relname = 'partner_alerts'")).toEqual([

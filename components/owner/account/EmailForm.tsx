@@ -9,7 +9,6 @@ import {
   readReply,
   saveClass,
   type Feedback,
-  type OwnerAccount,
 } from "@/components/owner/account/accountUi";
 import { FeedbackNote } from "@/components/owner/account/FeedbackNote";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
@@ -19,7 +18,7 @@ const PASSWORD_REQUIRED_ERROR = "Enter your current password to change your emai
 
 const isValidEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-export const EmailForm = ({ onSaved }: { onSaved: (owner: OwnerAccount) => void }) => {
+export const EmailForm = ({ onSaved }: { onSaved: (email: string) => void }) => {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,7 +55,7 @@ export const EmailForm = ({ onSaved }: { onSaved: (owner: OwnerAccount) => void 
         setFeedback({ kind: "error", text: data.error ?? GENERIC_ERROR });
         return;
       }
-      onSaved(data.owner);
+      onSaved(data.owner.email);
       setEmail("");
       setPassword("");
       setFeedback({ kind: "success", text: "Saved." });

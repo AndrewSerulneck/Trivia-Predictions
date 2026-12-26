@@ -3,12 +3,15 @@
  *  PARTNER EMAIL WORDING — edit this file to change what partners are sent.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Every word of the two partner emails lives here, as plain text:
+ * Every word of the partner emails lives here, as plain text:
  *
  *   1. WELCOME_EMAIL      — sent once, when a new partner's subscription starts.
  *   2. VENUE_ADDED_EMAIL  — sent when a partner adds another venue to their bill
  *                           (multi-venue billing; wired up in Phase 3 of
  *                           docs/multi-venue-volume-billing-plan.md).
+ *   3. PARTNER_ALERT_EMAIL — sent when a guest wins a prize or a payment needs attention.
+ *                           Its sentences ("kate99 won Free Appetizer.") are the ones the
+ *                           Alerts bell shows, in lib/partnerAlerts/display.ts.
  *
  * HOW TO EDIT
  *   - Change the text between the quote marks. Keep the quote marks and the comma
@@ -22,14 +25,15 @@
  *       {monthlyTotal}     the partner's new monthly total, e.g. "$175.00"
  *       {venueCount}       how many venues are on the bill, e.g. "2"
  *       {chargedToday}     what was charged today for the rest of this month
+ *       {count}            how many prizes were won (alert email only)
  *   - Apostrophes are fine inside "double quotes" ("you're", "Joe's").
  *   - To preview your changes, run:  npm run email:preview
- *     It writes both emails to tmp/email-previews/ — open the .html files in a browser.
+ *     It writes the emails to tmp/email-previews/ — open the .html files in a browser.
  *   - Nothing here can break billing: the worst a typo can do is make an email look wrong,
- *     and `npm run test` checks both emails still build.
+ *     and `npm run test` checks the emails still build.
  *
- * Layout (colours, spacing, button shapes) is in lib/email/welcomeEmail.ts and
- * lib/email/venueAddedEmail.ts — you should not need to touch those to change wording.
+ * Layout (colours, spacing, button shapes) is in lib/email/welcomeEmail.ts,
+ * lib/email/venueAddedEmail.ts and lib/email/partnerAlertEmail.ts — you should not need to touch those to change wording.
  */
 
 export const WELCOME_EMAIL = {
@@ -191,4 +195,18 @@ export const VENUE_ADDED_EMAIL = {
 
   /** Sign-off at the bottom. Start a new line with \n. */
   signOff: "See you on game night,\nThe Hightop Challenge team",
+};
+
+export const PARTNER_ALERT_EMAIL = {
+  /** One alert uses its own sentence as the subject; a payment problem always does. This is for several prizes. */
+  severalPrizesSubject: "{count} prizes won",
+
+  /** The button: to the Alerts list, or to Billing when a payment needs attention. */
+  alertsButton: "See your alerts",
+  billingButton: "Open Billing",
+
+  signOff: "Hightop Challenge",
+
+  /** The link at the bottom (opens Account Settings). */
+  turnOffLink: "Turn off alert emails",
 };

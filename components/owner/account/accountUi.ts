@@ -2,7 +2,7 @@
 
 export const GENERIC_ERROR = "Something went wrong. Please try again.";
 
-export type OwnerAccount = { id: string; name: string; email: string };
+export type OwnerAccount = { id: string; name: string; email: string; alertEmails: boolean };
 
 export type AccountReply = { ok: boolean; owner?: OwnerAccount; error?: string; code?: string };
 

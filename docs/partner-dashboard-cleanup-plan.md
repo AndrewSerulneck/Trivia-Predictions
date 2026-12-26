@@ -1,9 +1,9 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–8 done. Phases 3–8 are committed locally on `feat/partner-dashboard-cleanup`, nothing
-pushed or live. Phase 7's database change IS in production, so prize wins and redemptions are being recorded; the contest
-alerts, the API and everything on screen wait for the ship. **Next: Phase 9**, payment alerts and emails
-(`docs/partner-dashboard-cleanup-plan_PHASE_8_HANDOFF.md`).
+**Status (2026-12-25):** Phases 1–9 done. Phases 3–9 are committed locally on `feat/partner-dashboard-cleanup`, nothing
+pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize wins and redemptions are being recorded;
+the contest and payment alerts, the emails and everything on screen wait for the ship. **Next: Phase 10**, code review
+(`docs/partner-dashboard-cleanup-plan_PHASE_9_HANDOFF.md`).
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -19,7 +19,8 @@ Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_H
 - **Cost:** no new scheduled job and nothing that checks constantly. Emails are a handful a month today (one prize was won
   in the last 30 days).
 
-**Needs you:** try it on your phone after it ships (Phase 12).
+**Needs you:** before it ships, check whether Stripe already emails partners about failed payments (Phase 9 handoff). After it
+ships, try it on your phone (Phase 12).
 
 **What "Hightop Venues — Graduated Monthly" was:** an internal nickname for the Stripe price that gives a discount to
 partners with several venues. A bill with one venue is a plain monthly subscription. The Billing page shows the nickname
@@ -63,8 +64,8 @@ because it prints Stripe's label as is.
 | 6 | Game Results: new name and list | Agent | Sonnet 5.6 / high | UI, plus a small change to the paging code, where a slip hides games | Done 2026-12-25 |
 | 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | Done 2026-12-25 |
 | 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | Done 2026-12-25 |
-| 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | **Next** |
-| 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | |
+| 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | Done 2026-12-25 |
+| 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | **Next** |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
 | 12 | Phone check | Andrew | none | Real phone, real account | |
 | 13 | Cost compare, one week after 11 | Agent | Haiku 5.5 / low | Read counters and report | |
@@ -253,6 +254,10 @@ harmless. Undo: drop the two triggers, the table and the two columns.
 
 ## Phase 9: payment alerts and emails
 
+*Built 2026-12-25, with three additions to the text below: a payment the partner saw fail on screen (signing up, adding a
+venue) makes no alert; an "ending" alert is taken back if the partner resumes or the check comes; a venue hosted for free
+gets no "Payment due". Reasons in the Phase 9 handoff.*
+
 - **Payment failed:** in the Stripe webhook, after `recordInvoice(…, "failed")` succeeds. `dedupe_key` = the invoice id, so
   Stripe's retries make one alert. `invoice.paid` for the same invoice removes it. Only for invoices on a tracked
   subscription. An alert error is logged and never fails the webhook.
@@ -287,8 +292,8 @@ Production on 2026-12-25: 4 partners, 6 linked venues, 1 prize win and 0 redempt
 | Emails | 1 per prize win, per linked partner | about 1 a month | ≈ 1,300 a month |
 | Game Results list | fewer reads than today | lower | lower |
 
-Worked out from the code, not measured. The Resend plan and its limits are not known; Phase 9 checks them, and Phase 13
-compares real usage. No new cron, no polling, no paid API.
+Worked out from the code, not measured. Resend allows 10 requests a second (read 2026-12-26); its monthly
+plan can only be seen in the Resend dashboard. Phase 13 compares real usage. No new cron, no polling, no paid API.
 
 ## Standing rules (keep after the plan ends)
 
@@ -297,5 +302,8 @@ compares real usage. No new cron, no polling, no paid API.
   database trigger catches them.
 - Every alert trigger function catches its own errors (`tests/partner-alerts-sql.test.ts`).
 - Alerts carry usernames only, never a player id.
+- An alert email is claimed in the database before it is sent (`partner_alert_emails_claim`), so it is never sent twice; one
+  that fails is not retried. Its wording is in `lib/email/partnerEmailCopy.ts` and `lib/partnerAlerts/display.ts`.
+- A date in an alert is stored as a day at the venue ("2027-01-25") and never goes through a JS `Date` on screen.
 - `/owner/display/connect` is permanent: released TV apps open it.
 - Partners never see a Stripe nickname or `plan_type`.

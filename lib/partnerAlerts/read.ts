@@ -39,7 +39,7 @@ type AlertRow = {
   kind: PartnerAlertKind;
   created_at: string;
   is_new: boolean;
-  details: { competition_id?: string; team_names?: string[] } | null;
+  details: { competition_id?: string; team_names?: string[]; ends_on?: string; by_check?: boolean } | null;
   usernames: Array<string | null> | null;
   reward_name: string | null;
   prize: (RewardPrizeSourceRow & { prize_gift_certificate_amount?: number | string | null }) | null;
@@ -71,6 +71,8 @@ const toAlert = (row: AlertRow, venueNames: ReadonlyMap<string, string>): Partne
   winners: row.details?.team_names ?? (row.usernames ?? []).map((name) => name ?? "Deleted player"),
   game: row.kind === "contest_won" ? getResultsCompetition(row.details?.competition_id ?? "")?.label ?? null : null,
   prize: prizeText(row),
+  endsOn: row.details?.ends_on ?? null,
+  byCheck: row.details?.by_check === true,
 });
 
 /** One page of the partner's alerts, newest first. */

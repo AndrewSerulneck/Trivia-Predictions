@@ -20,7 +20,7 @@ vi.mock("@/components/owner/OwnerShell", () => ({
 const { ownerAuthRecoveryPath } = await import("@/lib/ownerAuthCodes");
 const { default: OwnerAccountPage } = await import("@/app/owner/account/page");
 
-const OWNER = { id: "owner-1", name: "Sam", email: "sam@coppertap.example" };
+const OWNER = { id: "owner-1", name: "Sam", email: "sam@coppertap.example", alertEmails: true };
 const TAP = { id: "venue-1", name: "The Copper Tap", displayCode: "K7QM", screenSound: false };
 const HARBOR = { id: "venue-2", name: "Harbor House", displayCode: "P3XD", screenSound: true };
 
@@ -228,6 +228,47 @@ describe("Account Settings: Password", () => {
   });
 });
 
+describe("Account Settings: Alert emails", () => {
+  const toggle = () => screen.getByRole("switch", { name: "Alert emails" });
+  const on = () => toggle().getAttribute("aria-checked");
+
+  it("turns off and on with one tap", async () => {
+    await open();
+    expect(on()).toBe("true");
+    fireEvent.click(toggle());
+    await waitFor(() => expect((toggle() as HTMLButtonElement).disabled).toBe(false));
+    expect(sent("PATCH")).toMatchObject([{ url: "/api/owner/account/alerts", body: { on: false } }]);
+    expect(on()).toBe("false");
+  });
+
+  it("goes back if the save fails", async () => {
+    replies["PATCH /api/owner/account/alerts"] = { status: 500, body: { ok: false } };
+    await open();
+    fireEvent.click(toggle());
+    await screen.findByText("Couldn't save. Try again.");
+    expect(on()).toBe("true");
+  });
+
+  it("stays as it was when the email address is changed", async () => {
+    replies["GET /api/owner/account"] = { status: 200, body: { ok: true, owner: { ...OWNER, alertEmails: false } } };
+    replies["PATCH /api/owner/account/email"] = { status: 200, body: { ok: true, owner: { id: "owner-1", name: "Sam", email: "new@coppertap.example" } } };
+    await open("?open=email");
+    type("New email", "new@coppertap.example");
+    type("Current password", "old-secret");
+    save();
+    await screen.findByText("Saved.");
+    expect(on()).toBe("false");
+  });
+
+  // "Turn off alert emails" at the bottom of each alert email.
+  it("the email's link comes back here after signing in", async () => {
+    replies["GET /api/owner/account"] = { status: 401, body: { error: "Unauthorized", code: "no_session" } };
+    window.history.replaceState(null, "", "/owner/account?open=alerts");
+    render(createElement(OwnerAccountPage));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/owner/login?next=${encodeURIComponent("/owner/account?open=alerts")}`));
+  });
+});
+
 describe("Account Settings: TVs", () => {
   const openTvs = async () => {
     await open("?open=tvs");
@@ -258,7 +299,7 @@ describe("Account Settings: TVs", () => {
   it("Game sounds is absent while Crowd Sourced is off", async () => {
     vi.stubEnv("NEXT_PUBLIC_CROWD_SOURCED_ENABLED", "");
     await openTvs();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Game sounds" })).toBeNull();
   });
 
   it("Game sounds saves", async () => {
