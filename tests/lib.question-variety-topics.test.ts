@@ -13,7 +13,7 @@ describe("cleanTopic", () => {
   });
 
   it("refuses what can't be a topic", () => {
-    for (const value of [null, 7, "", " a ", "?!", "東京", "x".repeat(81), "&".repeat(80)]) expect(cleanTopic(value)).toBeNull();
+    for (const value of [null, 7, "", " a ", "?!", "C++", "The X", "東京", "x".repeat(81), "&".repeat(80)]) expect(cleanTopic(value)).toBeNull();
     expect(cleanTopic("x".repeat(80))).not.toBeNull();
   });
 });
@@ -52,6 +52,13 @@ describe("matchesTopic: subject and answer", () => {
     expect(matchesTopic("1984", { subject: "Los Angeles Olympics", answer: "1984", question: "In what year were they held?" })).toBe(false);
     expect(inQuestion("Apollo 1", "Which mission followed Apollo 11?")).toBe(false);
     expect(inQuestion("Apollo 11", "Who commanded Apollo 11?")).toBe(true);
+  });
+
+  it("matches a number only as the whole subject", () => {
+    expect(inSubject("1984", "1984")).toBe(true);
+    expect(inSubject("1984", "1984 Summer Olympics")).toBe(false);
+    expect(inSubject("24", "24 Hours of Le Mans")).toBe(false);
+    expect(inSubject("1984 Summer Olympics", "1984 Summer Olympics medals")).toBe(true);
   });
 
   it("copes with missing fields", () => {
@@ -99,5 +106,22 @@ describe("matchesTopic: the question's words", () => {
       // The first word is always capitalised, so it proves nothing; the subject and answer still count.
       ["Queen", "Queen bees live how long?"],
     ]) expect([topic, question, inQuestion(topic, question)]).toEqual([topic, question, false]);
+  });
+
+  it("doesn't take the first word of a later sentence or a quotation for a name", () => {
+    for (const [topic, question] of [
+      ["The Who", "This painter cut off part of his ear. Who is he?"],
+      ["The Who", "He said 'I am your father.' Who is he?"],
+      ["It", "Which novelist opened a book with the line, 'It was the best of times'?"],
+      ["It", "Who leads the NFL in scoring? Hint: It was a kicker."],
+      ["It", "Which novelist opened a book with the line, “It was the best of times”?"],
+    ]) expect([topic, question, inQuestion(topic, question)]).toEqual([topic, question, false]);
+    for (const [topic, question] of [
+      ["The Who", "Which drummer played with The Who?"],
+      ["It", "In Stephen King's 'It,' what name does the evil clown use?"],
+      ["Queen", "Who won the 1985 charity match of Genesis vs. Queen?"],
+      ["Turkey", "Which country is larger: Turkey or Pakistan?"],
+      ["Queen", "They played Live Aid. What is Queen's longest hit?"],
+    ]) expect([topic, question, inQuestion(topic, question)]).toEqual([topic, question, true]);
   });
 });
