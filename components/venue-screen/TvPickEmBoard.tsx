@@ -13,12 +13,15 @@ import {
   formatKickoff,
   formatLeaderRecord,
   pickEmTitle,
+  pickLockOf,
   picksOpenText,
+  picksStillOpen,
   prizeCardOf,
   scanGameOf,
   tileShowsDay,
   type TvBoardSide,
   type TvBoardTile,
+  type TvPickLock,
   type TvScoreFlash,
 } from "@/lib/tvPickEmBoard";
 import type { TvPickEmGame, TvPickEmLeader } from "@/lib/tvSportsRelevance";
@@ -73,6 +76,12 @@ const COLORS = {
   live: SCREEN_COLORS.emerald300,
   gold: SCREEN_COLORS.amber300,
   cyan: SCREEN_COLORS.cyan300,
+};
+
+const LOCK_TONES: Record<TvPickLock["tone"], string> = {
+  plain: COLORS.soft,
+  soon: SCREEN_COLORS.amber400,
+  hot: SCREEN_COLORS.rose400,
 };
 
 const ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
@@ -333,9 +342,15 @@ export const TvPickEmBoard = ({
   const reduceMotion = Boolean(useReducedMotion());
   const hydrated = useHydrated();
   const boardGames = boardGamesOf(games);
-  const board = boardGames.map((game) => ({ view: boardTileOf(game), withDay: tileShowsDay(game, boardGames) }));
-  const scanTitle = pickGame ? "Scan to pick" : "Scan to play";
+  const board = boardGames.map((game) => ({ view: boardTileOf(game, hydrated ? nowMs : undefined), withDay: tileShowsDay(game, boardGames) }));
+  const canPick = Boolean(pickGame) && (!hydrated || picksStillOpen(games, nowMs));
+  const scanTitle = canPick ? "Scan to pick" : "Scan to play";
+  // Times only once the TV's own clock is known: the countdown, or with nothing to pick, when the next picks open.
+  const lock = pickGame && hydrated ? pickLockOf(games, nowMs) : null;
   const opens = pickGame || !hydrated ? null : picksOpenText(opensAt, nowMs);
+
+  // Two four-letter teams would run past the column into the screen's margin.
+  const lockSize = lock && lock.lead.length + lock.time.length > 24 ? 30 : 34;
 
   // The flash plays once, only if it happens while the room is watching, and only on a game that is on the board.
   const onBoard = flash !== null && board.some(({ view }) => view.key === flash.gameKey);
@@ -404,9 +419,23 @@ export const TvPickEmBoard = ({
             </div>
             <div
               data-testid="pickem-under-qr"
-              style={{ marginTop: 8, height: 44, fontSize: 34, fontWeight: 900, color: COLORS.soft, whiteSpace: "nowrap" }}
+              style={{
+                marginTop: 8,
+                height: 44,
+                fontSize: lockSize,
+                fontWeight: 900,
+                color: COLORS.soft,
+                whiteSpace: "nowrap",
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
-              {opens}
+              {lock ? (
+                <>
+                  {lock.lead} <span style={{ color: LOCK_TONES[lock.tone] }}>{lock.time}</span>
+                </>
+              ) : (
+                opens
+              )}
             </div>
           </div>
         </div>

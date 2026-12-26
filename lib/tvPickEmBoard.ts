@@ -15,6 +15,11 @@ import {
 } from "@/lib/tvSportsRelevance";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_SECONDS = 60 * 60;
+/** The countdown turns its stronger colour from here. */
+const LOCK_HOT_SECONDS = 10 * 60;
+/** A team label longer than this is a full name (no short code): too long to put in the countdown line. */
+const LOCK_CODE_MAX = 5;
 /** From this many picks on one game the sides show as percentages (P2). */
 export const TV_PICK_PERCENT_FROM = 10;
 /** A player's name is cut past this, so "and 3 more" stays on its line (P18). */
@@ -152,8 +157,18 @@ export type TvBoardTile = Omit<TvTileView, "away" | "home"> & {
   home: TvBoardSide;
 };
 
-export const boardTileOf = (game: TvPickEmGame): TvBoardTile => {
+/** A pickable game's lock time; null when it isn't open or the time can't be read. */
+const lockMsOf = (game: TvPickEmGame): number | null => {
+  if (game.status !== "scheduled" || game.pickable !== true) return null;
+  const ms = Date.parse(game.locksAt ?? "");
+  return Number.isFinite(ms) ? ms : null;
+};
+
+/** `nowMs` closes a tile the moment its picks lock, before the next answer; leave it out before the clock is known. */
+export const boardTileOf = (game: TvPickEmGame, nowMs?: number): TvBoardTile => {
   const view = tileViewOf(game);
+  const lockMs = lockMsOf(game);
+  const locked = nowMs !== undefined && lockMs !== null && lockMs <= nowMs;
   const showsPicks = view.status === "scheduled";
   const counts = { away: game.awayPicks ?? null, home: game.homePicks ?? null };
   const total = counts.away === null || counts.home === null ? null : counts.away + counts.home;
@@ -182,8 +197,8 @@ export const boardTileOf = (game: TvPickEmGame): TvBoardTile => {
   return {
     ...view,
     showsPicks,
-    note: showsPicks && game.picksClosed ? "Picks closed" : showsPicks && percent ? `${total} picks` : null,
-    ask: showsPicks && game.pickable === true && total === 0,
+    note: showsPicks && (game.picksClosed || locked) ? "Picks closed" : showsPicks && percent ? `${total} picks` : null,
+    ask: showsPicks && !locked && game.pickable === true && total === 0,
     away: sideOf("away"),
     home: sideOf("home"),
   };
@@ -214,6 +229,67 @@ export const picksOpenText = (opensAt: string | null | undefined, nowMs: number)
   if (days === 1) return "Picks open tomorrow";
   if (days < 7) return `Picks open ${opens.toLocaleDateString("en-US", { weekday: "long" })}`;
   return `Picks open ${opens.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+};
+
+export type TvPickLock = {
+  /** "Picks lock in", "Picks lock" or "KC at SEA locks in". */
+  lead: string;
+  /** "12:40", "5h 20m" or "Thu 8:15 PM". */
+  time: string;
+  /** Under a day: "soon"; the last ten minutes: "hot". */
+  tone: "plain" | "soon" | "hot";
+};
+
+/**
+ * The countdown under the code: the next lock among the board's open games (else the rest of the list's). A lock that
+ * has passed drops out at once. The game is named only in its last hour, and only when the games lock at different
+ * times (the approved mockups). Null: nothing open, or no lock time.
+ */
+export const pickLockOf = (games: readonly TvPickEmGame[], nowMs: number): TvPickLock | null => {
+  const openOf = (list: readonly TvPickEmGame[]) =>
+    list.flatMap((game) => {
+      const lockMs = lockMsOf(game);
+      return lockMs !== null && lockMs > nowMs ? [{ game, lockMs }] : [];
+    });
+  const onBoard = openOf(boardGamesOf(games));
+  const open = onBoard.length > 0 ? onBoard : openOf(games);
+  if (open.length === 0) return null;
+
+  // The first in board order among those locking soonest.
+  const next = open.reduce((best, entry) => (entry.lockMs < best.lockMs ? entry : best));
+  const seconds = Math.ceil((next.lockMs - nowMs) / 1000);
+
+  if (seconds < HOUR_SECONDS) {
+    const away = teamLabel(next.game.awayAbbr, next.game.awayTeam);
+    const home = teamLabel(next.game.homeAbbr, next.game.homeTeam);
+    const named =
+      away.length <= LOCK_CODE_MAX &&
+      home.length <= LOCK_CODE_MAX &&
+      open.some((entry) => entry.lockMs !== next.lockMs);
+    return {
+      lead: named ? `${away} at ${home} locks in` : "Picks lock in",
+      time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
+      tone: seconds <= LOCK_HOT_SECONDS ? "hot" : "soon",
+    };
+  }
+  if (next.lockMs - nowMs <= DAY_MS) {
+    return {
+      lead: "Picks lock in",
+      time: `${Math.floor(seconds / HOUR_SECONDS)}h ${Math.floor((seconds % HOUR_SECONDS) / 60)}m`,
+      tone: "soon",
+    };
+  }
+  const lock = new Date(next.lockMs);
+  const days = Math.round((new Date(next.lockMs).setHours(0, 0, 0, 0) - new Date(nowMs).setHours(0, 0, 0, 0)) / DAY_MS);
+  // A week or more out, a weekday would read as this week's.
+  const day = lock.toLocaleDateString("en-US", days < 7 ? { weekday: "short" } : { month: "short", day: "numeric" });
+  return { lead: "Picks lock", time: `${day} ${formatGameTime(lock.toISOString())}`, tone: "plain" };
+};
+
+/** Whether the screen can still say "pick": false once every open game it was told about has locked. */
+export const picksStillOpen = (games: readonly TvPickEmGame[], nowMs: number): boolean => {
+  const locks = games.flatMap((game) => lockMsOf(game) ?? []);
+  return locks.length === 0 || locks.some((lockMs) => lockMs > nowMs);
 };
 
 /** The game the code opens: the server's choice, else the first board game's (nothing to pick still opens Pick 'Em). */

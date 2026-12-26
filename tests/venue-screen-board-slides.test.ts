@@ -98,6 +98,12 @@ describe("Pick 'Em slide (docs/tv-pickem-channel-plan.md Phase 5)", () => {
     expect(frame("closed")).toContain("Picks closed");
   });
 
+  // Server markup is the screen before its clock is known (useHydrated), so no time may be in it.
+  it("shows no countdown before the TV's clock is known", () => {
+    expect(frame("finals")).not.toContain("locks in");
+    expect(frame("sunday")).not.toContain("Picks lock");
+  });
+
   it("shows no flash on the first render", () => {
     expect(board()).not.toContain("pickem-ribbon");
   });
