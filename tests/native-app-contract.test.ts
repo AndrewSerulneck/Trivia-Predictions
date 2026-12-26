@@ -343,6 +343,14 @@ describe("native shell: Phase 3 production pieces", () => {
     expect(plist).not.toContain("<string>armv7</string>");
   });
 
+  it("the camera message names both uses: the QR code and the victory selfie", () => {
+    const camera = read("native/ios/App/App/Info.plist").match(/NSCameraUsageDescription<\/key>\s*<string>([^<]+)/)?.[1];
+    expect(camera).toContain("QR code");
+    expect(camera).toContain("victory selfie");
+    // The camera has two uses, so a promise that it is "only" for one of them would be false.
+    expect(camera).not.toMatch(/\bonly\b/);
+  });
+
   it("the iOS debug probe is compiled out of Release builds", () => {
     const swift = read("native/ios/App/App/HightopBridgeViewController.swift");
     const probe = swift.indexOf('environment["HIGHTOP_PROBE_STEPS"]');

@@ -31,7 +31,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Hightop Challenge uses the camera only to scan a venue's QR code. Nothing is recorded or saved.</string>
+	<string>Hightop Challenge uses the camera to scan a venue's QR code and to take your victory selfie. Photos stay on your phone unless you share them.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to sign in to Hightop Challenge without typing your PIN.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

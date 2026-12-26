@@ -51,8 +51,8 @@ export default function PrivacyPage() {
             <>
               <strong>Usage and device data.</strong> Session start and end times, which games you open, ad views and
               taps, your IP address and your browser or device type. If you use the share-to-story feature we record
-              that you opened it and whether camera permission was granted; photos you take stay on your phone and are
-              not uploaded to us.
+              that you opened it, whether camera permission was granted and whether you shared; photos you take or choose
+              stay on your phone and are not uploaded to us.
             </>,
             <>
               <strong>Notifications.</strong> In-app notifications about prizes and games are saved to your account. If
@@ -62,8 +62,9 @@ export default function PrivacyPage() {
               the app&apos;s menu or in your phone&apos;s settings.
             </>,
             <>
-              <strong>Camera.</strong> If a version of the app offers a QR scanner, the camera is used only to read the
-              code you point it at. Nothing is recorded or stored.
+              <strong>Camera.</strong> The camera is used only when you ask: to take a victory selfie or, if a version of
+              the app offers it, to scan a venue&apos;s QR code. We never receive or store what it sees. A selfie stays on
+              your phone unless you share it.
             </>,
           ]}
         />
