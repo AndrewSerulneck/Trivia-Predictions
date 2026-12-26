@@ -174,8 +174,8 @@ describe("access ending", () => {
     expect(await sweep(bills)).toEqual({ ending: 2, written: 2, withdrawn: 0 });
     expect(alerts().map(({ venue_id, dedupe_key, details }) => ({ venue_id, dedupe_key, details }))).toEqual([
       // 3 AM UTC on the 26th is still the 25th in New York.
-      { venue_id: "bar", dedupe_key: "access_ending:card:2027-01-25", details: { ends_on: "2027-01-25", by_check: false } },
-      { venue_id: "second", dedupe_key: "access_ending:check:2027-01-25", details: { ends_on: "2027-01-25", by_check: true } },
+      { venue_id: "bar", dedupe_key: "access_ending:card:2027-01-26T03:00:00.000Z", details: { ends_on: "2027-01-25", by_check: false } },
+      { venue_id: "second", dedupe_key: "access_ending:check:2027-01-25T23:59:59.000Z", details: { ends_on: "2027-01-25", by_check: true } },
     ]);
     expect(await sweep(bills, NOW + 24 * 3_600_000)).toEqual({ ending: 2, written: 0, withdrawn: 0 });
   });
@@ -203,12 +203,38 @@ describe("access ending", () => {
     expect(alerts()).toHaveLength(1);
   });
 
+  it("keeps the one alert, with the right day, when the venue's timezone can't be read", async () => {
+    // 11:30 PM on the 25th in Los Angeles, already the 26th in New York.
+    const bill = card({ venue_id: "second", current_period_end: "2027-01-26T07:30:00Z" });
+    await sweep([bill]);
+    const before = structuredClone(alerts());
+    expect(before).toMatchObject([{ details: { ends_on: "2027-01-25" } }]);
+
+    clearVenueTimezoneCache();
+    db.broken.add("venues");
+    await expect(sweep([bill], NOW + 24 * 3_600_000)).rejects.toThrow("venues is down");
+    expect(alerts()).toEqual(before);
+
+    db.broken.clear();
+    expect(await sweep([bill], NOW + 48 * 3_600_000)).toEqual({ ending: 1, written: 0, withdrawn: 0 });
+    expect(alerts()).toEqual(before);
+  });
+
+  it("reads no timezones when no bill is ending, and uses New York for a venue with none set", async () => {
+    db.broken.add("venues");
+    expect(await sweep([])).toEqual({ ending: 0, written: 0, withdrawn: 0 });
+    db.broken.clear();
+    db.tables.venues = [{ id: "second", timezone: " " }];
+    await sweep([card({ venue_id: "second", current_period_end: "2027-01-26T07:30:00Z" })]);
+    expect(alerts()).toMatchObject([{ details: { ends_on: "2027-01-26" } }]);
+  });
+
   it("changes nothing on a dry run, or when the bills can't be read", async () => {
     await sweep([card()]);
     db.tables.billing_subscriptions = [check()];
     expect(await recordEndingAccess({ dryRun: true, nowMs: NOW })).toEqual({ ending: 1, written: 0, withdrawn: 0 });
     db.broken.add("billing_subscriptions");
     await expect(recordEndingAccess({ nowMs: NOW })).rejects.toThrow("billing_subscriptions is down");
-    expect(alerts().map((row) => row.dedupe_key)).toEqual(["access_ending:card:2027-01-25"]);
+    expect(alerts().map((row) => row.dedupe_key)).toEqual(["access_ending:card:2027-01-25T17:00:00.000Z"]);
   });
 });

@@ -56,7 +56,7 @@ export function zonedStartOfDayToUtc(year: number, month: number, day: number, t
   return new Date(utcMs);
 }
 
-const DEFAULT_VENUE_TIMEZONE = "America/New_York";
+export const DEFAULT_VENUE_TIMEZONE = "America/New_York";
 
 /**
  * How long a server instance trusts a venue's timezone it has already read. The

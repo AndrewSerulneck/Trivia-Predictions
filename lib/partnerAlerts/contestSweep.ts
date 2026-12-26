@@ -101,14 +101,21 @@ const detailsOf = (contest: FinishedContest, winners: ContestWinners) => ({
 const sameWinners = (before: ReadonlyArray<string | null>, now: readonly string[]): boolean =>
   before.length === now.length && now.every((id) => before.includes(id));
 
-/** A re-graded Squares score can change who won: the alert follows it (nobody any more = no alert). */
-const correct = async (alert: RecentAlertRow, contest: FinishedContest): Promise<boolean> => {
+/**
+ * A re-graded Squares score can change who won: the alert follows it. It goes when nobody won any more, or when the winner
+ * has this game's prize alert (P14). `paid`: prizeWinners of this game.
+ */
+const correct = async (alert: RecentAlertRow, contest: FinishedContest, paid: ReadonlySet<string>): Promise<boolean> => {
+  const before = alert.details.winner_ids ?? [];
+  // A winner deleted their account, and their squares went with it: whoever is on top now didn't win.
+  if (before.includes(null)) return false;
   const winners = await contest.winners();
-  if (sameWinners(alert.details.winner_ids ?? [], winners.userIds)) return false;
+  const gone = winners.userIds.length === 0 || winners.userIds.some((id) => paid.has(id));
+  if (!gone && sameWinners(before, winners.userIds)) return false;
   const alerts = client().from("partner_alerts");
-  const { error } = winners.userIds.length > 0
-    ? await alerts.update({ details: detailsOf(contest, winners) }).eq("id", alert.id)
-    : await alerts.delete().eq("id", alert.id);
+  const { error } = gone
+    ? await alerts.delete().eq("id", alert.id)
+    : await alerts.update({ details: detailsOf(contest, winners) }).eq("id", alert.id);
   if (error) throw new Error(error.message || "Failed to correct an alert.");
   return true;
 };
@@ -152,12 +159,13 @@ export const recordFinishedContests = async ({
       const dedupeKey = contestDedupeKey(contest);
       try {
         const alert = written.get(dedupeKey);
-        if (alert) {
-          if (contest.competitionId === "squares" && (await correct(alert, contest))) report.corrected += 1;
-          continue;
-        }
+        if (alert && contest.competitionId !== "squares") continue;
         if (contest.prizesPending && nowMs - contest.endedMs < PRIZE_WAIT_MS) continue;
         const paid = prizeWinners(contest, alerts);
+        if (alert) {
+          if (await correct(alert, contest, paid)) report.corrected += 1;
+          continue;
+        }
         if (contest.prizeGoesToWinner && paid.size > 0) continue;
         const winners = await contest.winners();
         if ((winners.teamNames ?? winners.userIds).length === 0 || winners.userIds.some((id) => paid.has(id))) continue;

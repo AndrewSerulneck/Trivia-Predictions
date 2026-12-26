@@ -1,10 +1,10 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–10 done. Phases 3–9 are committed locally on `feat/partner-dashboard-cleanup`, nothing
+**Status (2026-12-25):** Phases 1–10 and 10.1 done. Phases 3–10.1 are committed locally on `feat/partner-dashboard-cleanup`, nothing
 pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize wins and redemptions are being recorded;
 the contest and payment alerts, the emails and everything on screen wait for the ship. The code review (Phase 10) found six
-bugs, none live-urgent; the fixes are **Phases 10.1–10.3, awaiting Andrew's OK**. After them, Phase 11 (ship).
-Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10_HANDOFF.md`.
+bugs, none live-urgent. Three are fixed (10.1); the rest are **Phases 10.2 and 10.3, awaiting Andrew's OK**. After them,
+Phase 11 (ship). Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10.1_HANDOFF.md`.
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -67,7 +67,7 @@ because it prints Stripe's label as is.
 | 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | Done 2026-12-25 |
 | 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | Done 2026-12-25 |
 | 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | Done 2026-12-25 |
-| 10.1 | Alert fixes: one win one alert after a corrected Squares score, a deleted winner, repeat "access ends" emails (F1, F2, F4) | Agent | Opus 5.6 / high | The alert engine that decides who gets emailed; a slip means wrong names or repeat emails | **Awaiting Andrew's OK** |
+| 10.1 | Alert fixes: one win one alert after a corrected Squares score, a deleted winner, repeat "access ends" emails (F1, F2, F4) | Agent | Opus 5.6 / high | The alert engine that decides who gets emailed; a slip means wrong names or repeat emails | Done 2026-12-25 |
 | 10.2 | A paid invoice never turns back to "failed" (F6) | Agent | Opus 5.6 / high | Stripe webhook and payment history | **Awaiting Andrew's OK** |
 | 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | **Awaiting Andrew's OK** |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
@@ -296,6 +296,9 @@ Line numbers are at `1502f806`.
 F6 stays in this plan: no active plan owns invoice recording, and Phase 9 changed the same function.
 
 ## Phase 10.1: alert fixes (F1, F2, F4)
+
+*Built 2026-12-25 as written, with one addition: an alert whose winner has not changed is also removed if that winner's prize
+alert arrives after the one-hour wait.*
 
 Write each test first; it must fail before the fix. No migration: production had 0 alerts on 2026-12-25, so no old keys exist.
 

@@ -199,6 +199,50 @@ describe("Super Bowl Squares", () => {
     expect(state.writes[0].op).toBe("delete");
   });
 
+  describe("a corrected score that changes the winner", () => {
+    const HALFTIME = "2026-12-19T23:30:02.001Z";
+    const alertFor = (...winner_ids: Array<string | null>) => ({
+      id: "a1", kind: "contest_won", venue_id: "bar", dedupe_key: "contest_won:squares:e1:bar", details: { winner_ids }, win: null,
+    });
+
+    it("leaves the win to the new winner's prize alert (P14)", async () => {
+      state.tables.partner_alerts = [alertFor("ana"), prizeAlert("ben", HALFTIME, "squares_challenge")];
+      state.tables.squares_events = event([square("ben", 100)]);
+      expect((await recordFinishedContests({ nowMs: NOW })).corrected).toBe(1);
+      expect(state.writes.map((write) => write.op)).toEqual(["delete"]);
+    });
+
+    it("still follows it when the prize went to somebody else", async () => {
+      state.tables.partner_alerts = [alertFor("ana"), prizeAlert("cat", HALFTIME, "squares_challenge")];
+      state.tables.squares_events = event([square("ben", 100), square("cat", 20)]);
+      await recordFinishedContests({ nowMs: NOW });
+      expect(state.writes).toMatchObject([{ op: "update", value: { details: { winner_ids: ["ben"] } } }]);
+    });
+
+    it("waits up to an hour for the new winner's prizes, and goes if one lands later still", async () => {
+      state.tables.partner_alerts = [alertFor("ana")];
+      state.tables.squares_events = event([square("ben", 100, { prize_checked_at: null })]);
+      await recordFinishedContests({ nowMs: NOW });
+      expect(state.writes).toEqual([]);
+      await recordFinishedContests({ nowMs: NOW + 60 * MINUTE });
+      expect(state.writes.map((write) => write.op)).toEqual(["update"]);
+
+      state.writes = [];
+      state.tables.partner_alerts = [alertFor("ben"), prizeAlert("ben", HALFTIME, "squares_challenge")];
+      state.tables.squares_events = event([square("ben", 100)]);
+      await recordFinishedContests({ nowMs: NOW + 65 * MINUTE });
+      expect(state.writes.map((write) => write.op)).toEqual(["delete"]);
+    });
+
+    // squares_results.user_id cascades: a deleted player's squares are gone, so the runner-up looks like the winner.
+    it.each([[[null]], [[null, "ben"]]])("never replaces a winner who deleted their account (%j)", async (stored) => {
+      state.tables.partner_alerts = [alertFor(...stored)];
+      state.tables.squares_events = event([square("ben", 60)]);
+      expect((await recordFinishedContests({ nowMs: NOW })).corrected).toBe(0);
+      expect(state.writes).toEqual([]);
+    });
+  });
+
   it("failing doesn't stop Live Trivia", async () => {
     state.errors.squares_events = "squares down";
     mocks.ended.mockResolvedValue([trivia()]);

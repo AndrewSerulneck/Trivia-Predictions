@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import { effectiveAmountCents } from "@/lib/billingDisplay";
 import { OFFLINE_BILLING_METHOD, stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { getLocalDateKey, getVenueTimezone } from "@/lib/timezone";
+import { DEFAULT_VENUE_TIMEZONE, getLocalDateKey } from "@/lib/timezone";
 
 // The two payment alerts (docs/partner-dashboard-cleanup-plan.md Phase 9).
 //
@@ -120,13 +120,29 @@ const owes = (bill: EndingBill): boolean =>
     },
   }) > 0;
 
+/**
+ * Each venue's timezone, in one read that THROWS. Not getVenueTimezone: it answers New York when its read fails, and a wrong
+ * day here is emailed. The cron logs the error and the next day's run catches up.
+ */
+const readTimezones = async (venueIds: string[]): Promise<ReadonlyMap<string, string>> => {
+  if (venueIds.length === 0) return new Map();
+  const { data, error } = await client()
+    .from("venues")
+    .select("id, timezone")
+    .in("id", venueIds)
+    .returns<Array<{ id: string; timezone: string | null }>>();
+  if (error) throw new Error(error.message || "Failed to load venue timezones.");
+  return new Map((data ?? []).map((venue) => [venue.id, (venue.timezone ?? "").trim() || DEFAULT_VENUE_TIMEZONE]));
+};
+
 export type AccessEndingReport = { ending: number; written: number; withdrawn: number };
 
 /**
  * One alert per bill and end date. One that no longer holds (the partner resumed, or the check came) is taken back while its
  * date is still ahead; once the date has passed it is history and stays.
  *
- * COST: once a day. One read of the bills ending within a week, one of last week's alerts; a write only when there is news.
+ * COST: once a day. One read of the bills ending within a week, one of their venues' timezones if there are any, one of last
+ * week's alerts; a write only when there is news.
  */
 export const recordEndingAccess = async ({ dryRun = false, nowMs = Date.now() }: { dryRun?: boolean; nowMs?: number } = {}): Promise<AccessEndingReport> => {
   const { data, error } = await client()
@@ -139,21 +155,21 @@ export const recordEndingAccess = async ({ dryRun = false, nowMs = Date.now() }:
     .returns<EndingBill[]>();
   if (error) throw new Error(error.message || "Failed to load ending bills.");
 
-  const rows = await Promise.all(
-    (data ?? [])
-      .map((bill) => ({ bill, byCheck: bill.billing_method === OFFLINE_BILLING_METHOD }))
-      .filter(({ bill, byCheck }) => !byCheck || owes(bill))
-      .map(async ({ bill, byCheck }): Promise<PaymentAlertRow> => {
-        // The day the partner's Billing page shows: the venue's, not the server's.
-        const endsOn = getLocalDateKey(new Date(bill.current_period_end), await getVenueTimezone(bill.venue_id));
-        return {
-          venue_id: bill.venue_id,
-          kind: "access_ending",
-          dedupe_key: `access_ending:${bill.id}:${endsOn}`,
-          details: { ends_on: endsOn, by_check: byCheck },
-        };
-      }),
-  );
+  const bills = (data ?? [])
+    .map((bill) => ({ bill, byCheck: bill.billing_method === OFFLINE_BILLING_METHOD }))
+    .filter(({ bill, byCheck }) => !byCheck || owes(bill));
+  const timezones = await readTimezones([...new Set(bills.map(({ bill }) => bill.venue_id))]);
+  const rows = bills.map(({ bill, byCheck }): PaymentAlertRow => {
+    const endsAt = new Date(bill.current_period_end);
+    return {
+      venue_id: bill.venue_id,
+      kind: "access_ending",
+      // The instant, not the day: the day depends on the venue's timezone, and a second key is a second email.
+      dedupe_key: `access_ending:${bill.id}:${endsAt.toISOString()}`,
+      // The day the partner's Billing page shows: the venue's, not the server's.
+      details: { ends_on: getLocalDateKey(endsAt, timezones.get(bill.venue_id) ?? DEFAULT_VENUE_TIMEZONE), by_check: byCheck },
+    };
+  });
 
   const holds = new Set(rows.map((row) => row.dedupe_key));
   const recent = await client()
