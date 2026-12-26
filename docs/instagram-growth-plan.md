@@ -1,14 +1,15 @@
 # Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
 
-**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3**, **A-CR**, **A-CR.1**, **A-CR.2** and **A-CR.3** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
-picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). The review (§6b) found 8 problems to
-fix before shipping: **A-CR.1** to **A-CR.3** fixed eight (F9 needs no fix; check F10 at A-Ship). Next: A-Ship. B1 can run alongside.
+**Status (2026-12-26):** Part A (**1** to **A-CR.3**) is done. **A-Ship is under way:** iOS 2.0.3 (5) is waiting for Apple's review, and the
+website change waits in one PR from `feat/victory-selfie` until 2.0.3 is live. **Not live yet.** Andrew picked the looks: **keep
+everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). Start from the
+[A-Ship handoff](instagram-growth-plan_PHASE_A-Ship_HANDOFF.md). Part B is on `feat/partner-posts-v2`; its next phase is B1b.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
 [A-CR.3](instagram-growth-plan_PHASE_A-CR.3_HANDOFF.md),
-[A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md), [A-CR.2](instagram-growth-plan_PHASE_A-CR.2_HANDOFF.md) (start here).
+[A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md), [A-CR.2](instagram-growth-plan_PHASE_A-CR.2_HANDOFF.md).
 
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
@@ -56,7 +57,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A-CR.1** (done) | Camera and live preview: 4 fixes (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Small and specified, but they are timing bugs in the share sheet every game uses |
 | **A-CR.2** (done) | The share sheet stays open when the game moves on; Live Trivia's broken icon (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
 | **A-CR.3** (done) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
-| **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
+| **A-Ship** (waiting for Apple) | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
 | **B1b** | Ready-made photos for bars that have none | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
 | **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
