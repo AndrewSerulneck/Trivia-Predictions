@@ -1,7 +1,8 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
 **Status (2026-12-26):** Phases 1–9 done; the migration is applied and the branch ships in one PR. **Next: Phase 10
-(real TV and phones, Andrew)**. Latest note: `docs/tv-pickem-channel-plan_PHASE_9_HANDOFF.md`.
+(real TV and phones, Andrew)**. The four-letter team name overflow
+found at ship is fixed. Latest note: `docs/tv-pickem-channel-plan_PHASE_9_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing

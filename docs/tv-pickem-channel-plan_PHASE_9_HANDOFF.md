@@ -5,6 +5,8 @@
 The new Pick 'Em TV screen and "Scan to pick" ship with this PR. Once it is merged and deployed, TVs and phones get it with no
 store release. The live database now has the table that counts scans.
 
+**Found on the live screen and fixed the same day:** a four-letter team name ("MRSH") was wider than its box.
+
 **Needs you:** Phase 10, on a real TV and a phone (checklist in the plan).
 
 **Still open, not urgent:** Apple only counts installs from the TV if the link carries our "provider ID" (the `pt=` number on
@@ -25,6 +27,20 @@ Fix only what the check turns up. Out of scope: playoffs (P15), the dashboard pr
   `20261226144208_venue_brand.sql` (worktree `partner-posts`, already applied, not yet on `main`). Dry run listed only ours.
   Checked read-only: RLS on and forced; `anon` and `authenticated` can't read the table or call `count_tv_scan`; 0 rows.
   Undo is in the file's header. No other data change, no env var.
+
+### Live check (2026-12-26, after the merge `3415d8d9`)
+
+- Production deploy succeeded (`hightop-challenge`; the paused `trivia-predictions` status "blocked" is expected).
+- `/venue/brunswick-grove/screen?view=pickem` at 1920×1080: live scores, "No picks yet. Be the first.", "10 points for every
+  right pick", countdown, QR. No page errors. QR decodes to `https://play.hightopchallenge.com/go/pickem?v=brunswick-grove`.
+- `/go/nfl-pickem` with a made-up bar id: iPhone and Android get the page with both buttons; desktop and "Play now" go to
+  `/?v=…&go=nfl-pickem`; "Get the app" goes to Google Play with the TV tag; signed-out `/nfl-pickem` carries `go=`; an unknown
+  game goes to `/`. `tv_scan_counts` still has 0 rows.
+- **Fixed 2026-12-26** (branch `fix/tv-pickem-team-overflow`): `MRSH` overflowed its pick box, as did any four-letter
+  code at full size and some three-letter codes beside a spread. `fitTeamCode` (`lib/tvPickEmBoard.ts`) now sizes a code
+  from Nunito's letter widths, and puts the spread under it when beside it would be under 56 px. Checked in Chromium at
+  1920×1080 and 1280×720 with wide codes, with and without spreads and counts. Not seen on a real TV (Phase 10).
+- This section was written after the merge, so it ships with the overflow fix's PR.
 
 ### 3. Baseline for Phase 11 (production, read 2026-12-26)
 

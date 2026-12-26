@@ -10,6 +10,7 @@ import { gameScanUrl, type GameScanGame } from "@/lib/gameScan";
 import {
   boardGamesOf,
   boardTileOf,
+  fitTeamCode,
   formatKickoff,
   formatLeaderRecord,
   pickEmTitle,
@@ -19,6 +20,8 @@ import {
   prizeCardOf,
   scanGameOf,
   tileShowsDay,
+  TV_SPREAD_GAP,
+  TV_SPREAD_SIZE,
   type TvBoardSide,
   type TvBoardTile,
   type TvPickLock,
@@ -88,29 +91,44 @@ const ONE_LINE = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", wh
 const lines = (count: number) =>
   ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: count, overflow: "hidden" }) as const;
 
-/** A team's size: smaller beside a spread ("MTSU +13.5"), and for a team with no short code, so its name fits. */
+/** The room for a team in one pick box, and beside the score on a started tile (design px). */
+const PICK_SIDE_WIDTH = 252;
+const SCORE_ROW_WIDTH = 390;
+
+/** A team's largest size: smaller beside a spread ("MTSU +13.5"), and for a team with no short code, so its name fits. */
 const teamSize = (side: TvBoardSide, size: number): number => {
   if (side.label.length > 5) return Math.round(size * 0.6);
   if (!side.spread || side.label.length < 3) return size;
   return Math.round(size * (side.label.length === 3 ? 0.86 : 0.72));
 };
 
-/** The team and its spread. A short code is never cut; a full name (no code) may be. */
-const Team = ({ side, size }: { side: TvBoardSide; size: number }) => (
-  <div className="flex items-baseline justify-center" style={{ gap: 10, maxWidth: "100%", lineHeight: 1 }}>
-    <span
-      style={{
-        ...(side.label.length > 5 ? ONE_LINE : { flex: "none", whiteSpace: "nowrap" }),
-        fontSize: teamSize(side, size),
-        fontWeight: 900,
-        letterSpacing: "0.02em",
-      }}
+/** The team and its spread. A short code is set to fit and never cut; a full name (no code) may be. */
+const Team = ({ side, size, width }: { side: TvBoardSide; size: number; width: number }) => {
+  const named = side.label.length > 5;
+  const fitted = named ? { size: teamSize(side, size), stack: false } : fitTeamCode(side.label, side.spread, teamSize(side, size), width);
+  return (
+    <div
+      className={fitted.stack ? "flex flex-col items-center" : "flex items-baseline justify-center"}
+      style={{ gap: fitted.stack ? 2 : TV_SPREAD_GAP, maxWidth: "100%", lineHeight: 1 }}
     >
-      {side.label}
-    </span>
-    {side.spread ? <span style={{ flex: "none", fontSize: 34, fontWeight: 800, color: COLORS.soft }}>{side.spread}</span> : null}
-  </div>
-);
+      <span
+        data-testid="pickem-team"
+        style={{
+          ...(named ? ONE_LINE : { flex: "none", whiteSpace: "nowrap" }),
+          maxWidth: "100%",
+          fontSize: fitted.size,
+          fontWeight: 900,
+          letterSpacing: "0.02em",
+        }}
+      >
+        {side.label}
+      </span>
+      {side.spread ? (
+        <span style={{ flex: "none", fontSize: TV_SPREAD_SIZE, fontWeight: 800, color: COLORS.soft }}>{side.spread}</span>
+      ) : null}
+    </div>
+  );
+};
 
 /** Before kickoff: the two choices side by side, so a pick count never looks like a score. */
 const PickSides = ({ view }: { view: TvBoardTile }) => (
@@ -130,7 +148,7 @@ const PickSides = ({ view }: { view: TvBoardTile }) => (
           background: side.more ? "rgba(34,211,238,0.12)" : "rgba(2,6,23,0.45)",
         }}
       >
-        <Team side={side} size={side.count === null ? 96 : 70} />
+        <Team side={side} size={side.count === null ? 96 : 70} width={PICK_SIDE_WIDTH} />
         {side.count === null ? null : (
           <div className="flex items-baseline" style={{ gap: 12, lineHeight: 1, whiteSpace: "nowrap" }}>
             <b style={{ fontSize: 76, fontWeight: 900, fontVariantNumeric: "tabular-nums", color: side.more ? COLORS.cyan : undefined }}>
@@ -148,7 +166,7 @@ const PickSides = ({ view }: { view: TvBoardTile }) => (
 const ScoreRow = ({ side }: { side: TvBoardSide }) => (
   <div className="grid items-center" style={{ gridTemplateColumns: "minmax(0,1fr) auto", columnGap: 20 }}>
     <div style={{ minWidth: 0, justifySelf: "start", maxWidth: "100%" }}>
-      <Team side={side} size={58} />
+      <Team side={side} size={58} width={SCORE_ROW_WIDTH} />
     </div>
     <span
       style={{ fontSize: 76, lineHeight: 1, fontWeight: 900, fontVariantNumeric: "tabular-nums", color: side.lead ? COLORS.gold : undefined }}
