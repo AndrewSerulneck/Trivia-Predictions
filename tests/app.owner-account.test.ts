@@ -17,6 +17,7 @@ vi.mock("@/components/owner/OwnerShell", () => ({
     createElement("main", { "data-back": backTo?.href }, children),
 }));
 
+const { ownerAuthRecoveryPath } = await import("@/lib/ownerAuthCodes");
 const { default: OwnerAccountPage } = await import("@/app/owner/account/page");
 
 const OWNER = { id: "owner-1", name: "Sam", email: "sam@coppertap.example" };
@@ -114,6 +115,31 @@ describe("Account Settings list", () => {
   it("ignores an unknown ?open", async () => {
     await open("?open=billing");
     expect(document.querySelector('[aria-expanded="true"]')).toBeNull();
+  });
+});
+
+describe("Account Settings: signed out", () => {
+  const arrive = async (search: string, code: string) => {
+    replies["GET /api/owner/account"] = { status: 401, body: { error: "Unauthorized", code } };
+    window.history.replaceState(null, "", `/owner/account${search}`);
+    render(createElement(OwnerAccountPage));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+  };
+
+  // The old /owner/display links in sent emails land here; signing in must still reach the TVs row.
+  it("comes back to the row a link asked for", async () => {
+    await arrive("?open=tvs", "no_session");
+    expect(push).toHaveBeenCalledWith(`/owner/login?next=${encodeURIComponent("/owner/account?open=tvs")}`);
+  });
+
+  it("goes to plain sign-in without one", async () => {
+    await arrive("", "no_session");
+    expect(push).toHaveBeenCalledWith("/owner/login");
+  });
+
+  it("still sends an account with no venue to signup", async () => {
+    await arrive("?open=tvs", "no_venue");
+    expect(push).toHaveBeenCalledWith(ownerAuthRecoveryPath("no_venue"));
   });
 });
 

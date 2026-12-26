@@ -88,7 +88,7 @@ describe("the old Catchphrase name stays gone", () => {
 
 describe("old addresses (D5) — removed at Phase R", () => {
   it("/catchphrase redirects for good to /snatchphrase", async () => {
-    expect(await nextConfig.redirects?.()).toEqual([{ source: "/catchphrase", destination: "/snatchphrase", permanent: true }]);
+    expect(await nextConfig.redirects?.()).toContainEqual({ source: "/catchphrase", destination: "/snatchphrase", permanent: true });
   });
 
   it("/api/catchphrase/* is a rewrite (a POST body survives), not a redirect", async () => {

@@ -10,7 +10,7 @@ const baseInput = {
   thisVenueCents: 7500,
   newMonthlyTotalCents: 17500,
   chargedTodayCents: 3750,
-  tvSetupUrl: "https://hightopchallenge.com/owner/display",
+  tvSetupUrl: "https://hightopchallenge.com/owner/account?open=tvs",
   dashboardUrl: "https://play.hightopchallenge.com/owner/dashboard",
 };
 

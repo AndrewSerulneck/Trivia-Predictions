@@ -9,7 +9,7 @@ import { PasswordForm } from "@/components/owner/account/PasswordForm";
 import { TvsPanel } from "@/components/owner/account/TvsPanel";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { HightopLoader } from "@/components/ui/HightopLoader";
-import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { OWNER_AUTH_NO_VENUE, ownerAuthRecoveryPath, ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
 
 // Account Settings (docs/partner-dashboard-cleanup-plan.md Phase 4): a short list, one row open at a time.
 
@@ -40,7 +40,13 @@ const OwnerAccountPage = () => {
         const response = await fetch("/api/owner/account", { cache: "no-store" });
         const { data, signedOut } = await readReply(response);
         if (signedOut) {
-          router.push(ownerAuthRecoveryPath(data.code));
+          // Signing in comes back to the row a link asked for (emails open `?open=tvs`).
+          const { pathname, search } = window.location;
+          router.push(
+            data.code !== OWNER_AUTH_NO_VENUE && new URLSearchParams(search).has("open")
+              ? ownerLoginWithReturn(`${pathname}${search}`)
+              : ownerAuthRecoveryPath(data.code),
+          );
           return;
         }
         if (cancelled) return;

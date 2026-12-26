@@ -70,24 +70,19 @@ describe("venues.display_code migration", () => {
   });
 });
 
-describe("Display page (app/owner/display/page.tsx)", () => {
-  const page = read("app/owner/display/page.tsx");
+// The Venue Display page is gone; the codes and addresses live on Account Settings' TVs row
+// (docs/partner-dashboard-cleanup-plan.md Phase 5).
+describe("Account Settings: TVs (components/owner/account/TvsPanel.tsx)", () => {
+  const panel = read("components/owner/account/TvsPanel.tsx");
 
   it("has no pairing and no Manual setup", () => {
-    expect(page).not.toMatch(/Link a TV|Manual setup|tv-pair|normalizePairingCode|tvPairing/i);
+    expect(panel).not.toMatch(/Link a TV|Manual setup|tv-pair|normalizePairingCode|tvPairing/i);
   });
 
-  it("shows the Display URL with both steps and the Fire Stick steps", () => {
-    expect(page).toContain(">Display URL<");
-    expect(page).toContain("Step 1: Copy the display URL into your device&apos;s web browser.");
-    expect(page).toContain("Step 2: Screen mirror your device with a TV or projector.");
-    expect(page).toContain("Amazon Fire Stick");
-    expect(page).toContain('{copied ? "Copied" : "Copy"}');
-  });
-
-  it("asks for the display codes and copies the short link", () => {
-    expect(page).toContain('fetch("/api/owner/venues?with=displayCode")');
-    expect(page).toMatch(/displayShortUrl\(displayCode\)/);
+  it("asks for the display codes, shows the code and copies the short link", () => {
+    expect(panel).toContain('fetch("/api/owner/venues?with=displayCode")');
+    expect(panel).toMatch(/displayShortUrl\(code\)/);
+    expect(panel).toContain('{copied ? "Copied" : "Copy"}');
   });
 });
 
@@ -99,9 +94,9 @@ describe("bare /tv", () => {
     expect(res.headers.get("location")).toBe(marketingUrl("/info"));
   });
 
-  it("emails point at the Display page, not /tv", () => {
+  it("emails point at Account Settings' TVs row, not /tv", () => {
     const sender = read("lib/email/sendVenueAddedEmail.ts");
-    expect(sender).toContain('tvSetupUrl: marketingUrl("/owner/display")');
+    expect(sender).toContain('tvSetupUrl: marketingUrl("/owner/account?open=tvs")');
     expect(read("lib/email/partnerEmailCopy.ts")).not.toMatch(/link a TV|Pair the TVs|pairing/i);
   });
 });

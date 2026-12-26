@@ -3,7 +3,7 @@
 import { Suspense, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
 import { SignOutButton } from "@/components/navigation/SignOutButton";
 import { OwnerMenuDrawer } from "@/components/owner/menu/OwnerMenuDrawer";
 import { visibleOwnerMenuItems } from "@/components/owner/menu/ownerMenuItems";
@@ -110,8 +110,12 @@ const HeaderStoreButton = () => (
   </Suspense>
 );
 
+// The `!` utilities undo app/globals.css's bare `button` styles, so button rows match link rows.
 const MENU_ROW_CLASS =
-  "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ht-cyan-300";
+  "flex min-h-14 w-full items-center gap-3 rounded-xl !border-0 px-3 py-2 text-left [&:not(:disabled)]:!px-3 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ht-cyan-300";
+
+const MANUAL_LINK_CLASS =
+  "flex min-h-11 items-center gap-1.5 !border-0 !rounded-none text-left text-footnote !font-extrabold text-ht-primary underline underline-offset-[3px] [&:not(:disabled)]:!px-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ht-cyan-300";
 
 export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarProps) => {
   const router = useRouter();
@@ -198,10 +202,7 @@ export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarPr
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ht-canvas text-ht-cyan-300">
                       <Icon aria-hidden="true" className="h-5 w-5" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-black text-ht-primary">{item.label}</span>
-                      <span className="block truncate text-xs font-semibold text-ht-muted">{item.hint}</span>
-                    </span>
+                    <span className="min-w-0 flex-1 font-black text-ht-primary">{item.label}</span>
                     <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
                   </>
                 );
@@ -222,20 +223,7 @@ export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarPr
                     </button>
                   );
                 }
-                return item.id === "manual" ? (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setManualOpen(true);
-                    }}
-                    className={MENU_ROW_CLASS}
-                  >
-                    {body}
-                  </button>
-                ) : (
+                return (
                   <Link
                     key={item.id}
                     href={item.href}
@@ -252,7 +240,21 @@ export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarPr
                 );
               })}
             </nav>
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-2 text-footnote font-semibold text-ht-muted">
+            <div className="mt-3 px-4">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setManualOpen(true);
+                }}
+                className={MANUAL_LINK_CLASS}
+              >
+                <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" />
+                Partner Manual
+              </button>
+            </div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 text-footnote font-semibold text-ht-muted">
               {LEGAL_LINKS.map((link) => (
                 <li key={link.href}>
                   <a href={link.href} className="underline underline-offset-2 hover:text-ht-primary">

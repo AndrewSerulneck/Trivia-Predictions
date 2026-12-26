@@ -161,7 +161,6 @@ export const checkPartnerMessage = (raw: string): PartnerMessageCheck => {
 /** Words on screen for the compose box (partners) and the message sheet (players). Edit copy here. */
 export const PARTNER_MESSAGE_COPY = {
   menuLabel: "Message Your Players",
-  menuHint: "A short note to their phones",
   sheetTitle: "Message your players",
   intro: "Goes to the players of {bar} who have the Hightop Challenge app with “News from your bars” on.",
   placeholder: "Half-price wings during trivia tonight!",

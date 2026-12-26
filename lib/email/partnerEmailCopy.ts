@@ -75,7 +75,7 @@ export const WELCOME_EMAIL = {
     },
     {
       title: "Put it on your TVs",
-      body: "Let other guests follow the games on your TVs by heading to your Partner Dashboard and clicking 'Venue Display.' Then open your Display URL on a TV so other guests can follow along even if they are not playing on their phones.",
+      body: "Let other guests follow the games on your TVs, even if they aren't playing on their phones. Get the Hightop Challenge app on a Fire TV, then find your TV code in your Partner Dashboard under Account Settings, then TVs. No Fire TV? The web address shown there works in a TV's browser.",
     },
     {
       title: "Get guests straight to the games with QR merch",
@@ -171,7 +171,7 @@ export const VENUE_ADDED_EMAIL = {
   nextSteps: [
     {
       title: "Put it on the TVs",
-      body: "Open the Display URL for {venueName} on its TVs. It's on your Partner Dashboard's Venue Display page.",
+      body: "Get the Hightop Challenge app on a Fire TV at {venueName}. Its TV code is in your Partner Dashboard under Account Settings, then TVs.",
     },
     {
       title: "Schedule Group Games",
@@ -183,7 +183,7 @@ export const VENUE_ADDED_EMAIL = {
     },
   ],
 
-  /** The main button (opens the Venue Display page). */
+  /** The main button (opens Account Settings at TVs). */
   tvButton: "Set up your TVs",
 
   /** The smaller link under it (opens the Partner Dashboard). */

@@ -99,8 +99,8 @@ export const PARTNER_MANUAL: {
       ],
     },
     {
-      heading: "Venue Display",
-      body: "A Hightop Challenge subscription includes the ability to display group games like Live Trivia and Category Blitz on your TV screens so people who aren't playing on their phones can still follow along. Just tap the arrow in the top-left corner to open the menu, then tap Venue Display, and follow the instructions on your TV (or device connected to the TV).",
+      heading: "Your TVs",
+      body: "A Hightop Challenge subscription puts group games like Live Trivia and Category Blitz on your TVs, so people who aren't playing on their phones can follow along. On a Fire TV, get the Hightop Challenge app, then scan the code on the TV with your phone or type in your TV code. On any other TV, open your TV address in its web browser. To find your code and address, tap the arrow in the top-left corner to open the menu, then tap Account Settings, then TVs.",
     },
     {
       heading: "Billing",

@@ -31,7 +31,8 @@ describe("buildWelcomeEmail", () => {
       expect(body).toContain(baseInput.dashboardUrl);
       expect(body).not.toContain("Set up your TVs");
       expect(body).not.toContain("/owner/billing");
-      expect(body).toContain("'Venue Display.'");
+      expect(body).not.toContain("Venue Display");
+      expect(body).toContain("Account Settings, then TVs");
     }
   });
 

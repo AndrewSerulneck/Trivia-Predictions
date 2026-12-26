@@ -1,43 +1,39 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OWNER_MENU_ITEMS, visibleOwnerMenuItems } from "@/components/owner/menu/ownerMenuItems";
+import nextConfig from "@/next.config";
 
 /**
  * Partner Dashboard menu tripwire (docs/partner-dashboard-app-redesign-plan.md §4b, §4g).
- * Six rows (Order Join Merch added by docs/join-merch-store-plan.md), fixed order,
- * then Sign Out last with no arrow. Point of Sale sits after Billing only while
- * NEXT_PUBLIC_POS_INTEGRATIONS_ENABLED is on (docs/pos-rewards-integration-plan.md), and Message
- * Your Players after Results only while NEXT_PUBLIC_PARTNER_MESSAGES_ENABLED is on (native app plan 5.5).
+ * One line per row, no subtitles, fixed order; then the Partner Manual as a small link, the legal
+ * links, and Sign Out last with no arrow (docs/partner-dashboard-cleanup-plan.md Phase 5). Point of
+ * Sale sits after Billing only while NEXT_PUBLIC_POS_INTEGRATIONS_ENABLED is on
+ * (docs/pos-rewards-integration-plan.md), and Message Your Players after Order Join Merch only while
+ * NEXT_PUBLIC_PARTNER_MESSAGES_ENABLED is on (native app plan 5.5).
  */
 
 const read = (path: string): string => readFileSync(join(__dirname, "..", path), "utf8");
 
 describe("owner menu contract", () => {
-  it("lists the eight rows in the specified order (POS and messages flags off, the default)", () => {
+  it("lists the five rows in the specified order (POS and messages flags off, the default)", () => {
     expect(visibleOwnerMenuItems(false, false).map((item) => item.label)).toEqual([
-      "Venue Display",
+      "Game Results",
       "Order Join Merch",
-      "Results",
       "Billing",
-      "Partner Manual",
       "Game Settings",
-      "Venue Location",
       "Account Settings",
     ]);
   });
 
-  it("adds Point of Sale after Billing and Message Your Players after Results only when their flags are on", () => {
+  it("adds Point of Sale after Billing and Message Your Players after Order Join Merch only when their flags are on", () => {
     expect(OWNER_MENU_ITEMS.map((item) => item.label)).toEqual([
-      "Venue Display",
+      "Game Results",
       "Order Join Merch",
-      "Results",
       "Message Your Players",
       "Billing",
       "Point of Sale",
-      "Partner Manual",
       "Game Settings",
-      "Venue Location",
       "Account Settings",
     ]);
     expect(visibleOwnerMenuItems(true, true)).toEqual(OWNER_MENU_ITEMS);
@@ -45,35 +41,47 @@ describe("owner menu contract", () => {
     expect(OWNER_MENU_ITEMS.find((item) => item.id === "pos")?.sheet).toBe("pos");
   });
 
-  it("points each link row at its page; the store and the Partner Manual open sheets", () => {
+  it("points each link row at its page; the others open sheets; no row has a subtitle", () => {
     expect(visibleOwnerMenuItems(false, false).map((item) => item.href ?? null)).toEqual([
-      "/owner/display",
       null,
       null,
       "/owner/billing",
-      null,
       "/owner/game-settings",
-      "/owner/venue-location",
       "/owner/account",
     ]);
+    for (const item of OWNER_MENU_ITEMS) expect(item).not.toHaveProperty("hint");
+  });
+
+  it("the Partner Manual is a link under the rows, above the legal links, opening the same sheet", () => {
+    const src = read("components/owner/OwnerAppBar.tsx");
+    const link = src.indexOf("className={MANUAL_LINK_CLASS}");
+    expect(link).toBeGreaterThan(src.indexOf("</nav>"));
+    expect(link).toBeLessThan(src.indexOf("LEGAL_LINKS.map"));
+    expect(src).toContain("<PartnerManual showTrigger={false} open={manualOpen} onOpenChange={setManualOpen} returnFocusRef={logoRef} />");
+  });
+
+  it("the old Venue Display address permanently redirects to the TVs row; the TV connect page never does", async () => {
+    const redirects = await nextConfig.redirects!();
+    expect(redirects).toContainEqual({ source: "/owner/display", destination: "/owner/account?open=tvs", permanent: true });
+    expect(redirects.filter((r) => r.source.startsWith("/owner/"))).toHaveLength(1);
+    expect(existsSync(join(__dirname, "..", "app/owner/display/page.tsx"))).toBe(false);
+    expect(existsSync(join(__dirname, "..", "app/owner/display/connect/page.tsx"))).toBe(true);
   });
 
   it("Order Join Merch opens the URL-mirrored store sheet, never a page or router.push", () => {
     const store = OWNER_MENU_ITEMS.find((item) => item.id === "store");
     expect(store?.sheet).toBe("store");
-    expect(store?.hint).toBe("QR coasters, tents & table cards");
-    expect(OWNER_MENU_ITEMS.filter((item) => item.sheet).map((item) => item.id)).toEqual(["store", "history", "messages", "pos"]);
+    expect(OWNER_MENU_ITEMS.filter((item) => item.sheet).map((item) => item.id)).toEqual(["history", "store", "messages", "pos"]);
     const src = read("components/owner/OwnerAppBar.tsx");
     expect(src).toContain("pushSheet(window.history, window.location, sheet)");
     expect(src).not.toMatch(/router\.push\([^)]*sheet=/);
   });
 
-  // docs/live-trivia-weekly-places-reward-plan.md §5f (Phase 8): after Order Join Merch, a dark
+  // docs/live-trivia-weekly-places-reward-plan.md §5f (Phase 8): a dark
   // URL-mirrored sheet hosted by the dashboard page, never a page of its own.
-  it("Results opens the URL-mirrored history sheet, hosted by the dashboard page", () => {
+  it("Game Results opens the URL-mirrored history sheet, hosted by the dashboard page", () => {
     const history = OWNER_MENU_ITEMS.find((item) => item.id === "history");
-    expect(history?.label).toBe("Results");
-    expect(history?.hint).toBe("Games, winners & prizes");
+    expect(history?.label).toBe("Game Results");
     expect(history?.sheet).toBe("history");
     expect(history?.href).toBeUndefined();
     const page = read("app/owner/dashboard/page.tsx");
