@@ -1,9 +1,8 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–10.3 done; all six review findings are fixed. Phases 3–10.3 are committed locally on
-`feat/partner-dashboard-cleanup`, nothing pushed or live. The database changes of Phases 7 and 9 ARE in production, so prize
-wins and redemptions are being recorded; the contest and payment alerts, the emails and everything on screen wait for the ship.
-**Next: Phase 11** (ship). Handoff: `docs/partner-dashboard-cleanup-plan_PHASE_10.3_HANDOFF.md`.
+**Status (2026-12-25):** Phases 1–11 done; shipped in one pull request from `feat/partner-dashboard-cleanup`.
+**Next: Phase 12** (Andrew's phone check), then Phase 13 (cost compare, on or after 2027-01-01). Handoff:
+`docs/partner-dashboard-cleanup-plan_PHASE_11_HANDOFF.md`.
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -19,8 +18,9 @@ Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_H
 - **Cost:** no new scheduled job and nothing that checks constantly. Emails are a handful a month today (one prize was won
   in the last 30 days).
 
-**Needs you:** before it ships, check whether Stripe already emails partners about failed payments (Phase 9 handoff). After it
-ships, try it on your phone (Phase 12).
+**Stripe check (2026-12-25):** "Send emails when card payments fail" is off (Andrew), so partners get only our email.
+
+**Needs you:** after it ships, try it on your phone (Phase 12; section O of the device checklist).
 
 **What "Hightop Venues — Graduated Monthly" was:** an internal nickname for the Stripe price that gives a discount to
 partners with several venues. A bill with one venue is a plain monthly subscription. The Billing page shows the nickname
@@ -69,7 +69,7 @@ because it prints Stripe's label as is.
 | 10.1 | Alert fixes: one win one alert after a corrected Squares score, a deleted winner, repeat "access ends" emails (F1, F2, F4) | Agent | Opus 5.6 / high | The alert engine that decides who gets emailed; a slip means wrong names or repeat emails | Done 2026-12-25 |
 | 10.2 | A paid invoice never turns back to "failed" (F6) | Agent | Opus 5.6 / high | Stripe webhook and payment history | Done 2026-12-25 |
 | 10.3 | Email links survive signing in; March Madness brackets are named (F3, F5) | Agent | Sonnet 5.6 / medium | Specified UI and wording, no data change | Done 2026-12-25 |
-| 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
+| 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | Done 2026-12-25 |
 | 12 | Phone check | Andrew | none | Real phone, real account | |
 | 13 | Cost compare, one week after 11 | Agent | Haiku 5.5 / low | Read counters and report | |
 
