@@ -15,6 +15,7 @@ import { WeeklySummary } from "@/components/nfl-pickem/WeeklySummary";
 import { NFLPickEmLeaderboard } from "@/components/nfl-pickem/NFLPickEmLeaderboard";
 import { NFLPickEmRewardBanner } from "@/components/nfl-pickem/NFLPickEmRewardBanner";
 import { NFLTiebreakerCard } from "@/components/nfl-pickem/NFLTiebreakerCard";
+import { PickEmAppOffer } from "@/components/native/AppStorePromotion";
 
 type NFLPickEmScoringMode = "standard" | "spread";
 
@@ -122,6 +123,7 @@ export function NFLPickEmGameList({
   const pendingGamesRef = useRef(new Set<string>());
   const [pendingGames, setPendingGames] = useState<Set<string>>(new Set());
   const [saveMessage, setSaveMessage] = useState("");
+  const [savedThisVisit, setSavedThisVisit] = useState(false);
   const [error, setError] = useState<string>("");
   const [userId, setUserId] = useState<string>("");
   const [venueId, setVenueId] = useState<string>("");
@@ -329,6 +331,7 @@ export function NFLPickEmGameList({
       if (!data.ok) throw new Error(data.error);
 
       setSaveMessage("Pick saved");
+      if (!isDeselect) setSavedThisVisit(true);
       setLeaderboardRefreshKey((value) => value + 1);
     } catch (err) {
       // A newer request for this game has since started — it owns the
@@ -569,6 +572,8 @@ export function NFLPickEmGameList({
             ))}
           </div>
         )}
+
+        <PickEmAppOffer pickSaved={savedThisVisit || Boolean(weekData?.games.some((game) => game.userPickTeam))} />
 
         {/* Tiebreaker */}
         {weekData && venueId && selectedWeekId && (

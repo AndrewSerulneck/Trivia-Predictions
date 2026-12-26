@@ -84,6 +84,30 @@ describe("status", () => {
     expect(classifyTvGame(finalAt(61 * MIN), now, TZ)).toBeNull();
     expect(classifyTvGame(g("nba", now - 3 * HOUR, { isFinal: true, finalSeenAt: null }), now, TZ)).toBeNull();
   });
+  it("a later NFL day is `upcoming` only inside the open week; no other league is (P9)", () => {
+    const now = sundayAfternoon;
+    const until = now + 48 * HOUR;
+    const monday = now + 29 * HOUR;
+    expect(classifyTvGame(g("americanfootball_nfl", monday), now, TZ, until)).toEqual({ status: "scheduled", bucket: "upcoming" });
+    expect(classifyTvGame(g("americanfootball_nfl", monday), now, TZ)).toBeNull();
+    expect(classifyTvGame(g("americanfootball_nfl", until), now, TZ, until)).toBeNull();
+    expect(classifyTvGame(g("basketball_nba", monday), now, TZ, until)).toBeNull();
+    expect(classifyTvGame(g("americanfootball_ncaaf", monday), now, TZ, until)).toBeNull();
+  });
+  it("a coming NFL day never reaches the ticker, on or off the board", () => {
+    const now = sundayAfternoon;
+    const games = Array.from({ length: 6 }, (_, i) => g("americanfootball_nfl", now + (29 + i) * HOUR));
+    const ranked = rankTvSportsGames({
+      games: [...games, g("basketball_nba", now + 3 * HOUR)],
+      pickCounts: new Map(),
+      timeZone: TZ,
+      nowMs: now,
+      upcomingNflUntilMs: now + 72 * HOUR,
+    });
+    expect(ranked.filter((game) => game.upcoming).length).toBeLessThanOrEqual(TV_PICKEM_BOARD_SIZE);
+    expect(tvTickerGames(ranked, false).every((game) => game.league === "basketball_nba")).toBe(true);
+    expect(tvTickerGames(ranked, false)).toHaveLength(1);
+  });
   it("trusts the feed's own state over the clock when it gives one", () => {
     const now = sundayAfternoon;
     // Feed says live before the listed start (an early puck drop): live.

@@ -7,7 +7,9 @@ export type StoreDevice = "ios" | "android" | "desktop";
 export const APP_STORE_PROMOTION_DISMISSED_KEY = "htc:app-store-promotion-dismissed";
 // `crowd-sourced`: nothing slows a player joining a lobby or a game; the result screen offers the app instead
 // (`PlayerAppOffer`, docs/crowd-sourced-tv-display-plan.md Phase 7).
-export const PLAYER_PROMOTION_PATH_PATTERN = "^/(?:owner|admin|tv|tv-app|info|faqs|advertise|app|api|ask|in-app-notice|crowd-sourced)(?:/|$)";
+// `pickem`, `nfl-pickem`: nothing asks before the first pick; the screen offers the app after it
+// (`PickEmAppOffer`, docs/tv-pickem-channel-plan.md Phase 7).
+export const PLAYER_PROMOTION_PATH_PATTERN = "^/(?:owner|admin|tv|tv-app|info|faqs|advertise|app|api|ask|in-app-notice|crowd-sourced|pickem|nfl-pickem)(?:/|$)";
 
 /** Build-time public switch. Keep off until both listings are approved and live. */
 export const isAppStorePromotionEnabled = (): boolean =>
@@ -62,6 +64,11 @@ export const appOfferStore = (ua: string, touchPoints: number, dismissed: boolea
   if (device === "android") return dismissed ? null : "android";
   return isSafariStoreBrowser(ua, touchPoints) ? "ios" : null;
 };
+
+/** Pick 'Em's offer: only once a pick is saved, and never again once dismissed (on iOS too: it is ours, not Safari's). */
+export const pickEmOfferStore = (
+  ua: string, touchPoints: number, { pickSaved, dismissed }: { pickSaved: boolean; dismissed: boolean },
+): "ios" | "android" | null => (pickSaved && !dismissed ? appOfferStore(ua, touchPoints, dismissed) : null);
 
 /** Runs in <head> before hydration. Host/UA checks keep the root layout static. */
 export const smartAppBannerScript = (stores: StoreUrls = STORE_URLS, enabled = isAppStorePromotionEnabled()): string | null => {

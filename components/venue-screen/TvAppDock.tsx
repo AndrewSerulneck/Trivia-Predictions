@@ -7,7 +7,8 @@ import { TvDesignFrame } from "@/components/venue-screen/TvSlideCanvas";
  * here has motion at all. Drawn in the mockups' 1920×1080 design pixels (`TvAppDock`), or alone over a full canvas
  * (`TvAppCorner`).
  *
- * Where it goes: every carousel slide but "Get the app" (that one has a big QR), the Live Trivia pre-game (its step 1
+ * Where it goes: every carousel slide but those with a big code of their own (`carouselHasOwnQr`: "Get the app", "Play
+ * Crowd Sourced", the Pick 'Em screen), the Live Trivia pre-game (its step 1
  * is the QR), the Live Trivia round break and final standings, and every Snatchphrase screen (puzzle, answer card,
  * standings: docs/snatchphrase-plan.md Phase 4.2), and Category Blitz's results and next-round breaks (R2a). Never on a
  * question, an answer reveal, a Category Blitz round or the Connect screen. Squares and Bracket get it in reserved

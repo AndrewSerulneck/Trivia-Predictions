@@ -1,6 +1,7 @@
 import { tvPollMs } from "@/lib/crowdSourced/tv";
 import { isTvCarouselSlideId, type TvCarouselSlideId } from "@/lib/tvCarousel";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { TV_PICKEM_FRAMES, type TvPickEmFrame } from "@/lib/venueScreenCarouselShared";
 
 /**
  * `?mode=` fixtures (lib/venueScreenDebug.ts). The state modes, plus (docs/fire-tv-app-plan.md Phase 9 step 7):
@@ -52,7 +53,8 @@ export type VenueScreenDebugMode =
   | "pregame-hour"
   | "carousel"
   | "carousel-weeknight"
-  | "carousel-empty";
+  | "carousel-empty"
+  | `carousel-pickem-${TvPickEmFrame}`;
 
 /** `?slide=` with a `carousel*` debug mode pins one idle carousel slide (`lib/tvCarousel.ts`): preview and screenshots. */
 export type VenueScreenPreviewSlide = TvCarouselSlideId;
@@ -85,6 +87,8 @@ export const VENUE_SCREEN_DEBUG_MODES: VenueScreenDebugMode[] = [
   "carousel",
   "carousel-weeknight",
   "carousel-empty",
+  // The Pick 'Em screen's states (docs/tv-pickem-channel-plan.md Phase 5); add &slide=pick-em to hold the screen.
+  ...TV_PICKEM_FRAMES.map((frame) => `carousel-pickem-${frame}` as const),
 ];
 
 /**

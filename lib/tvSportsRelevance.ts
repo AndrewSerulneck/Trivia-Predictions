@@ -5,8 +5,12 @@
 // The Pick 'Em board shows the first TV_PICKEM_BOARD_SIZE; the ticker carries the rest (and all of them on slides
 // other than the board). Game ranking lives only here (plan Phase 15 standing rule).
 //
-// Score = venue interest + league weight (by the game's local day and time) + status + big game.
-// A league with no games today never shows, so seasons need no calendar.
+// Score = venue interest + league weight (by the game's local day and time) + status + big game + prize.
+// A league with no games today never shows, so seasons need no calendar. One exception
+// (docs/tv-pickem-channel-plan.md P9): the open NFL week's coming games show all week, on the board only.
+//
+// The board always has something to pick when anything can be picked (P10), and a player's name is attached to a pick
+// only here, only for a board game that has started (P3): `startedBoardNames` is the one place a name gets out.
 
 export type TvSportsGameStatus = "scheduled" | "live" | "final";
 
@@ -48,13 +52,40 @@ export type TvPickEmGame = {
   picks: number | null;
   /** Share of this venue's picks on the home side, 0–100; null with no picks (or unknown). */
   homePickPct: number | null;
+  // ── docs/tv-pickem-channel-plan.md Phase 3. Board games only (a ticker game, and an answer from before it, have none) ──
+  /** Picks at this venue on each side; null when the pick read failed. */
+  homePicks?: number | null;
+  awayPicks?: number | null;
+  /** Up to TV_PICK_NAMES_PER_SIDE players who picked each side. Present ONLY on a board game that has started (P3). */
+  homeNames?: string[];
+  awayNames?: string[];
+  /** The app would take a pick on this game now (P11). */
+  pickable?: boolean;
+  /** When a pickable game stops taking picks: kickoff, or the bar's pick window closing if sooner. Null otherwise. */
+  locksAt?: string | null;
+  /** The home side's spread where this bar plays the game with spreads (P12): -3.5 = home favored. Null otherwise. */
+  homeSpread?: number | null;
+  /** A coming NFL game on a later day (P9): board only, never the ticker. */
+  upcoming?: boolean;
+  /** Set only when picking on a game not yet started is over (the bar's pick window shut). Not "not open yet". */
+  picksClosed?: boolean;
+  /** A final's side whose picks were graded won (by the app's own grading, so a spread counts); absent until graded. */
+  rightSide?: "home" | "away";
 };
 
-export type TvVenuePickCount = { home: number; away: number };
+/** Picks at this venue on one game. `homeNames` / `awayNames`: earliest pick first; they stay on the server until kickoff. */
+export type TvVenuePickCount = { home: number; away: number; homeNames?: readonly string[]; awayNames?: readonly string[] };
+
+/** What lib/tvPickEmPickable.ts decided about one game. */
+export type TvPickState = { pickable: boolean; locksAt: string | null; closed?: boolean };
 
 export type TvPickEmLeader = { rank: number; username: string; wins: number; losses: number };
 
 export const TV_PICKEM_BOARD_SIZE = 4;
+/** The board has at least this many games to pick, when that many can be picked (P10). */
+export const TV_BOARD_MIN_PICKABLE = 2;
+/** Names shown per side of a started game ("Maya and Dre, and 3 more"). */
+export const TV_PICK_NAMES_PER_SIDE = 2;
 export const TV_TICKER_MAX_GAMES = 12;
 /** Board + ticker: the most games one idle response carries. */
 export const TV_SPORTS_MAX_GAMES = TV_PICKEM_BOARD_SIZE + TV_TICKER_MAX_GAMES;
@@ -112,8 +143,20 @@ export const TV_LEAGUE_WEIGHTS: Record<LeagueFamily, LeagueWeights> = {
   other: { base: 2, slots: [] },
 };
 
-const STATUS_POINTS: Record<"live" | "soon" | "final" | "later", number> = { live: 6, soon: 4, final: 2, later: 0 };
+// `upcoming` (a coming NFL day, P9) is the lowest: the same game ranks below any of today's of its league.
+const STATUS_POINTS: Record<"live" | "soon" | "final" | "later" | "upcoming", number> = {
+  live: 6,
+  soon: 4,
+  final: 2,
+  later: 0,
+  upcoming: -2,
+};
 const BIG_GAME_POINTS = 3;
+/**
+ * A game a prize on offer counts (P10): enough to pass another league's games about to start (four soccer kickoffs on a
+ * Saturday morning hid the NFL prize at 3), not enough to push a live game off by itself (`chooseBoard` makes the room).
+ */
+const PRIZE_POINTS = 5;
 /** Venue interest: 1 pick ≈ +4, 3 ≈ +8, 7 ≈ +12, 15 ≈ +16 (diminishing, and the strongest signal). */
 const interestPoints = (picks: number): number => (picks > 0 ? 4 * Math.log2(1 + picks) : 0);
 
@@ -169,8 +212,16 @@ const finiteScore = (value: number | null): number | null =>
 
 type Classified = { status: TvSportsGameStatus; bucket: keyof typeof STATUS_POINTS } | null;
 
-/** Live, starting soon, a recent final, later today, or null (not shown: tomorrow, an old final, stale). */
-export const classifyTvGame = (game: TvSportsGameInput, nowMs: number, timeZone: string): Classified => {
+/**
+ * Live, starting soon, a recent final, later today, or null (not shown: tomorrow, an old final, stale). An NFL game on
+ * a later day is `upcoming` when it starts before `upcomingNflUntilMs`, the end of the open NFL week (P9).
+ */
+export const classifyTvGame = (
+  game: TvSportsGameInput,
+  nowMs: number,
+  timeZone: string,
+  upcomingNflUntilMs: number | null = null,
+): Classified => {
   const startMs = Date.parse(game.startsAt);
   if (!Number.isFinite(startMs)) return null;
   if (game.isFinal) {
@@ -186,14 +237,73 @@ export const classifyTvGame = (game: TvSportsGameInput, nowMs: number, timeZone:
   if (startMs <= nowMs) return { status: "scheduled", bucket: "soon" };
   if (startMs - nowMs <= TV_STARTS_SOON_MS) return { status: "scheduled", bucket: "soon" };
   // Later: only games on the venue's own today.
-  return localPartsOf(startMs, timeZone).dayKey === localPartsOf(nowMs, timeZone).dayKey
-    ? { status: "scheduled", bucket: "later" }
+  if (localPartsOf(startMs, timeZone).dayKey === localPartsOf(nowMs, timeZone).dayKey) {
+    return { status: "scheduled", bucket: "later" };
+  }
+  return upcomingNflUntilMs !== null && startMs < upcomingNflUntilMs && leagueFamilyOf(game.sportKey) === "nfl"
+    ? { status: "scheduled", bucket: "upcoming" }
     : null;
 };
 
 /**
- * Today's games in the order the TV shows them, at most `limit`. `pickCounts` null = the pick read failed (pick
- * numbers unknown, not zero); a game missing from a known map has 0 picks here.
+ * The names on a board game's picks, or nothing at all. THE privacy gate (P3): a name leaves only when the game shows as
+ * live or final AND its start time has passed on this server's clock. The app takes and changes picks until the listed
+ * start, so a feed that says "live" early doesn't open it; a delayed game (feed: not begun) keeps it shut; an
+ * unreadable start time counts as not started.
+ */
+export const startedBoardNames = (
+  game: Pick<TvPickEmGame, "status" | "startsAt">,
+  count: TvVenuePickCount | null | undefined,
+  nowMs: number,
+): { homeNames: string[]; awayNames: string[] } | null => {
+  const startMs = Date.parse(game.startsAt);
+  if (game.status === "scheduled" || !Number.isFinite(startMs) || nowMs < startMs || !count) return null;
+  return {
+    homeNames: (count.homeNames ?? []).slice(0, TV_PICK_NAMES_PER_SIDE),
+    awayNames: (count.awayNames ?? []).slice(0, TV_PICK_NAMES_PER_SIDE),
+  };
+};
+
+/**
+ * The board: the best games, but at least TV_BOARD_MIN_PICKABLE that can be picked when that many exist (P10). The
+ * lowest games that can't be picked make way for the best that can.
+ */
+const chooseBoard = <T extends { game: TvPickEmGame }>(sorted: readonly T[]): T[] => {
+  const board = sorted.slice(0, TV_PICKEM_BOARD_SIZE);
+  const spare = sorted.slice(TV_PICKEM_BOARD_SIZE).filter((entry) => entry.game.pickable);
+  let missing = TV_BOARD_MIN_PICKABLE - board.filter((entry) => entry.game.pickable).length;
+  while (missing > 0 && spare.length > 0) {
+    let out = board.length - 1;
+    while (out >= 0 && board[out].game.pickable) out -= 1;
+    if (out < 0) break;
+    board.splice(out, 1);
+    board.push(spare.shift() as T);
+    missing -= 1;
+  }
+  return board;
+};
+
+/** The ticker shows none of the board's fields: leaving them out keeps every answer about 1 KB smaller. */
+const tickerGame = (game: TvPickEmGame): TvPickEmGame => ({
+  key: game.key,
+  league: game.league,
+  homeTeam: game.homeTeam,
+  awayTeam: game.awayTeam,
+  homeAbbr: game.homeAbbr,
+  awayAbbr: game.awayAbbr,
+  startsAt: game.startsAt,
+  status: game.status,
+  homeScore: game.homeScore,
+  awayScore: game.awayScore,
+  periodLabel: game.periodLabel,
+  picks: game.picks,
+  homePickPct: game.homePickPct,
+});
+
+/**
+ * The games in the order the TV shows them, at most `limit`: the board first (`chooseBoard`), then today's other games
+ * for the ticker (a coming NFL day is board only). `pickCounts` null = the pick read failed (pick numbers unknown, not
+ * zero); a game missing from a known map has 0 picks here. A game missing from `pickStates` can't be picked.
  */
 export const rankTvSportsGames = (params: {
   games: readonly TvSportsGameInput[];
@@ -201,6 +311,14 @@ export const rankTvSportsGames = (params: {
   timeZone: string;
   nowMs: number;
   limit?: number;
+  /** End of the open NFL week (P9); null = only today's games. */
+  upcomingNflUntilMs?: number | null;
+  pickStates?: ReadonlyMap<string, TvPickState>;
+  /** Games a prize on offer counts: ranked higher (P10). */
+  prizeGameKeys?: ReadonlySet<string>;
+  homeSpreads?: ReadonlyMap<string, number>;
+  /** Per game, the side whose picks were graded won (`gradedRightSides`). */
+  rightSides?: ReadonlyMap<string, "home" | "away">;
 }): TvPickEmGame[] => {
   const { games, pickCounts, timeZone, nowMs } = params;
   const limit = Math.max(0, Math.floor(params.limit ?? TV_SPORTS_MAX_GAMES));
@@ -210,7 +328,7 @@ export const rankTvSportsGames = (params: {
   for (const game of games) {
     if (!game.key || seen.has(game.key)) continue;
     seen.add(game.key);
-    const classified = classifyTvGame(game, nowMs, timeZone);
+    const classified = classifyTvGame(game, nowMs, timeZone, params.upcomingNflUntilMs ?? null);
     if (!classified) continue;
     const startMs = Date.parse(game.startsAt);
     const count = pickCounts ? pickCounts.get(game.key) ?? { home: 0, away: 0 } : null;
@@ -219,8 +337,10 @@ export const rankTvSportsGames = (params: {
       interestPoints(picks ?? 0) +
       leagueWeightAt(game.sportKey, startMs, timeZone) +
       STATUS_POINTS[classified.bucket] +
-      (game.isPostseason === true ? BIG_GAME_POINTS : 0);
+      (game.isPostseason === true ? BIG_GAME_POINTS : 0) +
+      (params.prizeGameKeys?.has(game.key) ? PRIZE_POINTS : 0);
     const started = classified.status !== "scheduled";
+    const pickState = params.pickStates?.get(game.key);
     scored.push({
       score,
       startMs,
@@ -239,17 +359,40 @@ export const rankTvSportsGames = (params: {
         periodLabel: started ? game.periodLabel : null,
         picks,
         homePickPct: count && picks ? Math.round((count.home / picks) * 100) : null,
+        homePicks: count ? count.home : null,
+        awayPicks: count ? count.away : null,
+        pickable: pickState?.pickable ?? false,
+        locksAt: pickState?.locksAt ?? null,
+        homeSpread: params.homeSpreads?.get(game.key) ?? null,
+        upcoming: classified.bucket === "upcoming",
+        ...(pickState?.closed && !started ? { picksClosed: true } : {}),
       },
     });
   }
 
   scored.sort((a, b) => b.score - a.score || a.startMs - b.startMs || a.game.key.localeCompare(b.game.key));
-  return scored.slice(0, limit).map((entry) => entry.game);
+  const board = chooseBoard(scored);
+  const onBoard = new Set(board.map((entry) => entry.game.key));
+  const others = scored.filter((entry) => !onBoard.has(entry.game.key) && !entry.game.upcoming);
+  return [
+    ...board.map(({ game }) => {
+      const names = startedBoardNames(game, pickCounts?.get(game.key), nowMs);
+      const rightSide = names && game.status === "final" ? params.rightSides?.get(game.key) : undefined;
+      return { ...game, ...(names ?? {}), ...(rightSide ? { rightSide } : {}) };
+    }),
+    ...others.map((entry) => tickerGame(entry.game)),
+  ].slice(0, limit);
 };
 
-/** The ticker's games (at most 12): the top ones, skipping the board's while the Pick 'Em board is on screen (D15). */
+/**
+ * The ticker's games (at most 12): the top ones, skipping the board's while the Pick 'Em board is on screen (D15).
+ * Today's only: a coming NFL day stays on the board (P9).
+ */
 export const tvTickerGames = (ranked: readonly TvPickEmGame[], boardOnScreen: boolean): TvPickEmGame[] =>
-  ranked.slice(boardOnScreen ? TV_PICKEM_BOARD_SIZE : 0).slice(0, TV_TICKER_MAX_GAMES);
+  ranked
+    .slice(boardOnScreen ? TV_PICKEM_BOARD_SIZE : 0)
+    .filter((game) => !game.upcoming)
+    .slice(0, TV_TICKER_MAX_GAMES);
 
 /** Today's Pick 'Em top 5 at the venue by record (wins, then fewest losses). Null when nobody has a settled pick. */
 export const rankTvPickEmLeaders = (

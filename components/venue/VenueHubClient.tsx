@@ -10,7 +10,7 @@ import { browserSupportsWebAuthn, startRegistration, WebAuthnError } from "@simp
 import type { Venue, LeaderboardEntry } from "@/types";
 import { AccountDrawer } from "@/components/navigation/AccountDrawer";
 import { PartnerMessageSheet } from "@/components/push/PartnerMessageSheet";
-import { CrowdSourcedReturnFromUrl } from "@/components/venue/CrowdSourcedReturnFromUrl";
+import { ScanReturnFromUrl } from "@/components/venue/ScanReturnFromUrl";
 import { VenuePanelFromUrl } from "@/components/venue/VenuePanelFromUrl";
 import { signInListPath } from "@/lib/pushLanding";
 import { PushWelcomeScreen } from "@/components/push/PushWelcomeScreen";
@@ -1788,7 +1788,7 @@ function VenueHubClientInner({
       </Suspense>
 
       {/* A Crowd Sourced QR scanned before signing in opens the game once this has arrived (?cs=, TV display plan Phase 7). */}
-      <CrowdSourcedReturnFromUrl ready={contentReady} />
+      <ScanReturnFromUrl ready={contentReady} />
 
       <AccountDrawer open={isMenuOpen} onClose={() => setIsMenuOpen(false)} scrollLockId="venue-hub-menu">
         <div className="mb-5 rounded-ht-lg border border-ht-accent/45 bg-ht-accent/10 px-4 py-3.5">

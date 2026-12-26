@@ -10,16 +10,21 @@ import "server-only";
 // Intervals: 2 min while a league has a game live or starting within 2 h (MMA and tennis 10 min: their feeds take
 // more requests), 15 min with games later (within 18 h), 6 h with none (off-season leagues cost ~nothing), 30 min
 // when a feed request failed (the old rows stay). An empty answer is "no games", not a failure (CR1.4, F15).
+//
+// The NFL is copied 8 days ahead, so the TV can show the whole open NFL week (docs/tv-pickem-channel-plan.md P9). Its days
+// go in ONE feed request (checked 2026-12-26: the same 27 games as nine one-day requests), so it costs less than the
+// 2 or 3 it took for today alone, and games days away don't change its pace (TV_SPORTS_LATER_HORIZON_MS).
 
 import { after } from "next/server";
 import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 import { listPickEmTvFeedGames, type PickEmTvFeedGame } from "@/lib/pickem";
+import { NFL_SPORT_KEY } from "@/lib/pickemSports";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { TV_LIVE_STALE_MS, TV_STARTS_SOON_MS, type TvSportsGameInput } from "@/lib/tvSportsRelevance";
 
 /** Every Pick 'Em league the TV can show. College basketball is out of this plan (D19). */
 export const TV_SPORT_KEYS: readonly string[] = [
-  "americanfootball_nfl",
+  NFL_SPORT_KEY,
   COLLEGE_FOOTBALL_SPORT_KEY,
   "basketball_nba",
   "basketball_wnba",
@@ -53,10 +58,15 @@ const CLAIM_CHECK_MS = 30_000;
 
 const SLOW_FEEDS = new Set(["mma_ufc", "tennis_atp", "tennis_wta"]);
 
-/** The feed window: covers "today" in any US time zone, plus live games that started last night. */
-const feedWindow = (nowMs: number): { fromIso: string; toIso: string } => ({
-  fromIso: new Date(nowMs - 12 * 60 * MINUTE_MS).toISOString(),
-  toIso: new Date(nowMs + 30 * 60 * MINUTE_MS).toISOString(),
+const FEED_BACK_MS = 12 * 60 * MINUTE_MS;
+const FEED_AHEAD_MS = 30 * 60 * MINUTE_MS;
+/** An NFL week opens for picks 7 days before it ends; a day more, so a slow refresh still has all of it. */
+export const TV_NFL_AHEAD_MS = 8 * 24 * 60 * MINUTE_MS;
+
+/** The feed window: covers "today" in any US time zone, plus live games that started last night. The NFL: 8 days ahead. */
+export const tvFeedWindow = (sportKey: string, nowMs: number): { fromIso: string; toIso: string } => ({
+  fromIso: new Date(nowMs - FEED_BACK_MS).toISOString(),
+  toIso: new Date(nowMs + (sportKey === NFL_SPORT_KEY ? TV_NFL_AHEAD_MS : FEED_AHEAD_MS)).toISOString(),
 });
 
 /** When this league is next due, from what the feed just said. Pure; exported for tests. */
@@ -104,16 +114,25 @@ const GAME_COLUMNS =
 const KEEP_MS = 36 * 60 * MINUTE_MS;
 
 /**
- * The games a TV may show now: started in the last 8 hours, or starting before `untilMs`. One bounded read.
+ * The games a TV may show now: started in the last 8 hours, or starting before `untilMs` (the NFL: before
+ * `nflUntilMs`, the end of its open week). One bounded read. Ordered by league, so football comes first and the
+ * 300-row limit can never cut an NFL game; the ranking puts them in screen order.
  * Null when the read fails (unknown, so the slide is skipped, never shown empty-as-zero).
  */
-export async function readTvSportsGames(nowMs: number, untilMs: number): Promise<TvSportsGameInput[] | null> {
+export async function readTvSportsGames(
+  nowMs: number,
+  untilMs: number,
+  nflUntilMs: number = untilMs,
+): Promise<TvSportsGameInput[] | null> {
   if (!supabaseAdmin) return null;
+  const until = new Date(untilMs).toISOString();
+  const nflUntil = new Date(Math.max(untilMs, nflUntilMs)).toISOString();
   const { data, error } = await supabaseAdmin
     .from("tv_sports_games")
     .select(GAME_COLUMNS)
     .gte("starts_at", new Date(nowMs - TV_LIVE_STALE_MS).toISOString())
-    .lt("starts_at", new Date(untilMs).toISOString())
+    .or(`starts_at.lt.${until},and(sport_key.eq.${NFL_SPORT_KEY},starts_at.lt.${nflUntil})`)
+    .order("sport_key", { ascending: true })
     .order("starts_at", { ascending: true })
     .limit(300)
     .returns<TvSportsGameRow[]>();
@@ -160,9 +179,11 @@ export async function refreshTvSportsIfDue(nowMs: number = Date.now()): Promise<
     if (keys.length === 0) return report;
 
     const runIso = new Date(nowMs).toISOString();
-    const { fromIso, toIso } = feedWindow(nowMs);
     const results = await Promise.all(
-      keys.map(async (sportKey) => ({ sportKey, ...(await listPickEmTvFeedGames(sportKey, fromIso, toIso)) })),
+      keys.map(async (sportKey) => {
+        const { fromIso, toIso } = tvFeedWindow(sportKey, nowMs);
+        return { sportKey, ...(await listPickEmTvFeedGames(sportKey, fromIso, toIso)) };
+      }),
     );
     const okKeys = results.filter((result) => result.ok).map((result) => result.sportKey);
     report.failed = results.filter((result) => !result.ok).map((result) => result.sportKey);

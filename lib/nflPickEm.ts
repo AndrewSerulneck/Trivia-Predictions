@@ -783,6 +783,29 @@ export async function listNFLSeasonWeekDates(season: number): Promise<NFLWeekDat
     }));
 }
 
+/** How far either side of now `listNFLWeeksNear` looks: this week, the one before, and the next two. */
+const NEAR_WEEKS_BACK_MS = 9 * DAY_MS;
+const NEAR_WEEKS_AHEAD_MS = 16 * DAY_MS;
+
+/**
+ * The stored weeks around now, for the venue TV (docs/tv-pickem-channel-plan.md P11): about four rows, one small read.
+ * Read only: unlike listNFLWeeks it never fires the update_nfl_week_status RPC. Throws when the read fails, so a
+ * caller never mistakes that for "no weeks" (which means no NFL picks: the off-season and the playoffs).
+ */
+export async function listNFLWeeksNear(nowMs: number): Promise<NFLWeek[]> {
+  if (!supabaseAdmin) throw new Error("Supabase admin client not configured");
+  const { data, error } = await supabaseAdmin
+    .from("nfl_pickem_weeks")
+    .select("*")
+    .gte("week_start_date", new Date(nowMs - NEAR_WEEKS_BACK_MS).toISOString().slice(0, 10))
+    .lte("week_start_date", new Date(nowMs + NEAR_WEEKS_AHEAD_MS).toISOString().slice(0, 10))
+    .order("week_start_date", { ascending: true })
+    .limit(10)
+    .returns<NFLWeekRow[]>();
+  if (error || !data) throw new Error(error?.message ?? "Failed to load NFL weeks.");
+  return data.map(mapNFLWeekRow);
+}
+
 /**
  * Get a specific NFL week by ID
  */
@@ -984,6 +1007,23 @@ async function fetchNFLSpreadLinesFromBDL(params: {
     );
   }
   return bestSpreadLinesByGame(rows, params.providerGameIds);
+}
+
+/**
+ * The saved lines of games starting in [fromIso, toIso], for the venue TV. Read only: never asks the provider and never
+ * writes a line (the games list does). Throws when the read fails.
+ */
+export async function readNFLPickEmGameLines(fromIso: string, toIso: string): Promise<NFLPickEmGameLine[]> {
+  if (!supabaseAdmin) throw new Error("Supabase admin client is not configured.");
+  const { data, error } = await supabaseAdmin
+    .from("nfl_pickem_game_lines")
+    .select("game_id, starts_at, home_team, away_team, home_spread, away_spread, provider, fetched_at, locked_at")
+    .gte("starts_at", fromIso)
+    .lte("starts_at", toIso)
+    .limit(200)
+    .returns<NFLPickEmGameLineRow[]>();
+  if (error || !data) throw new Error(error?.message ?? "Failed to load NFL Pick 'Em game lines.");
+  return data.map(mapGameLineRow);
 }
 
 export async function getNFLPickEmGameLine(gameId: string): Promise<NFLPickEmGameLine | null> {

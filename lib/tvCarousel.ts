@@ -65,8 +65,12 @@ export const nextCarouselSlide = (
   return { slide: slides[(at + steps) % slides.length], shownAtMs: shownAtMs + steps * TV_CAROUSEL_SLIDE_MS };
 };
 
-/** Slides with a big QR of their own: "Get the app", and "Play Crowd Sourced" (its D11). */
-export const carouselHasOwnQr = (slide: TvCarouselSlideId): boolean => slide === "app" || slide === "crowd-sourced";
+/**
+ * Slides with a big QR of their own: "Get the app", "Play Crowd Sourced" (its D11) and the Pick 'Em board's "Scan to
+ * pick" (docs/tv-pickem-channel-plan.md P8).
+ */
+export const carouselHasOwnQr = (slide: TvCarouselSlideId): boolean =>
+  slide === "app" || slide === "crowd-sourced" || slide === "pick-em";
 
 /** D16: the corner QR shows on every carousel slide but those with a big one (one QR per screen). */
 export const carouselShowsCornerQr = (slide: TvCarouselSlideId): boolean => !carouselHasOwnQr(slide);
