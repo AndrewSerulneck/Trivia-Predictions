@@ -36,6 +36,19 @@ describe("Phase 9c — sharing a win", () => {
     expect(read("components/category-blitz/CategoryBlitzGame.tsx")).toContain("StoryShareLauncher");
   });
 
+  // Its finish screen changes layout a few minutes in. The same key keeps the open sheet, and the selfie in it (A-CR.2, F7).
+  it("Live Trivia's two finish layouts share one launcher", () => {
+    const launchers = read("app/trivia/live/page.tsx").match(/<StoryShareLauncher\b[^>]*>/g) ?? [];
+    expect(launchers).toHaveLength(2);
+    for (const launcher of launchers) expect(launcher).toContain('key="share"');
+  });
+
+  it("every brand picture Live Trivia names exists", () => {
+    const pictures = [...read("app/trivia/live/page.tsx").matchAll(/["'`](\/brand\/[^"'`?]+)/g)].map((match) => match[1]);
+    expect(pictures.length).toBeGreaterThan(0);
+    expect(pictures.filter((picture) => !fs.existsSync(path.join(root, "public", picture)))).toEqual([]);
+  });
+
   // Speed Trivia is played alone: a round ends with your own score, with no winner and no place, several times an hour.
   // There is nothing to say on a victory picture. Add it here only if it gets a leaderboard finish.
   it("Speed Trivia has no button: a round has no winner", () => {

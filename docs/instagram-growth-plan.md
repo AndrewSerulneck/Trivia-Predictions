@@ -1,13 +1,13 @@
 # Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
 
-**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3**, **A-CR** and **A-CR.1** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
+**Status (2026-12-26):** Phases **1**, **2**, **A1**, **A2**, **A3**, **A-CR**, **A-CR.1** and **A-CR.2** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
 picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). The review (§6b) found 8 problems to
-fix before shipping: **A-CR.1** fixed four; **A-CR.2 and A-CR.3 await Andrew's OK**. Then A-Ship. B1 can start meanwhile.
+fix before shipping: **A-CR.1** and **A-CR.2** fixed seven; **A-CR.3 awaits Andrew's OK**. Then A-Ship. B1 can start meanwhile.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
-[A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md) (start here).
+[A-CR.1](instagram-growth-plan_PHASE_A-CR.1_HANDOFF.md), [A-CR.2](instagram-growth-plan_PHASE_A-CR.2_HANDOFF.md) (start here).
 
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
@@ -53,7 +53,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A3** | Selfie first: the new share flow (**done** 2026-12-26) | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
 | **A-CR** (done) | Code review of A; fixes become A-CR.1… (**done** 2026-12-26, §6b) | Agent | Opus 5.6 / high | One review for the batch |
 | **A-CR.1** (done) | Camera and live preview: 4 fixes (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Small and specified, but they are timing bugs in the share sheet every game uses |
-| **A-CR.2** (awaiting Andrew's OK) | The share sheet stays open when the game moves on; Live Trivia's broken icon | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
+| **A-CR.2** (done) | The share sheet stays open when the game moves on; Live Trivia's broken icon (**done** 2026-12-26) | Agent | Opus 5.6 / medium | Touches two live game screens; the fix is specified |
 | **A-CR.3** (awaiting Andrew's OK) | One bad event can't block the usage counts | Agent | Sonnet 5.6 / medium | Two files and their test; no migration |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** | Bar's logo, photos and color | Agent | Opus 5.6 / high | Migration, uploads, access rules |
@@ -81,7 +81,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** A-CR.2 and A-CR.3 once Andrew says yes, then A-Ship. M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** A-CR.3 once Andrew says yes, then A-Ship. M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 
@@ -358,7 +358,7 @@ hidden bar details stay hidden; long bar names fit. Render a contact sheet and *
 **Done when** those tests, the full suite, lint, typecheck and `node tests/browser/victory-selfie.mjs` pass.
 
 ### A-CR.2 — The share sheet stays open when the game moves on (F6, F7, F8)
-**Awaiting Andrew's OK.** Same branch. Read the "Standing rules" of `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md` first. Client only: no change to the
+**Done 2026-12-26.** Same branch. Read the "Standing rules" of `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md` first. Client only: no change to the
 engine, the 3 minutes, or polling.
 - **F6,** `CategoryBlitzGame.tsx`: copy the pattern in `components/snatchphrase/SnatchphraseGame.tsx` (`sharing`, `onSharing`). When the sheet opens, keep
   the props `CompleteScreen` has at that moment in state. While they are held, render `CompleteScreen` from them, and no other phase screen, letter die
