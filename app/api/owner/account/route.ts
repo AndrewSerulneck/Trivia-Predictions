@@ -36,6 +36,7 @@ export async function GET(request: Request) {
       id: owner.id,
       name: owner.name,
       email: owner.email,
+      alertEmails: owner.alertEmailsEnabled,
     },
   });
 }

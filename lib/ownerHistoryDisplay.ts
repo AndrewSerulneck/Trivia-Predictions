@@ -172,38 +172,3 @@ export const rankScorers = <T extends { points: number; reachedAt: string | null
 export const playerCountLabel = (count: number): string => `${count} player${count === 1 ? "" : "s"}`;
 
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-export const dayMs = (date: string): number => {
-  const [year, month, day] = date.split("-").map(Number);
-  return Date.UTC(year, month - 1, day);
-};
-export const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
-export const DAY = 24 * 60 * 60 * 1000;
-
-/** The Monday on or before `date`. */
-export const mondayOf = (date: string): string => {
-  const ms = dayMs(date);
-  const weekday = new Date(ms).getUTCDay(); // 0 = Sunday
-  return isoOf(ms - ((weekday + 6) % 7) * DAY);
-};
-
-export const lastDayOfMonth = (year: number, month: number): string => isoOf(Date.UTC(year, month, 0));
-
-/** "Oct 12 – 18", "Sep 29 – 30", or "Oct 1" for a one-day stretch. */
-export const weekRangeLabel = (start: string, end: string): string => {
-  const [, startMonth, startDay] = start.split("-").map(Number);
-  const [, , endDay] = end.split("-").map(Number);
-  const month = MONTHS[startMonth - 1];
-  return start === end ? `${month} ${startDay}` : `${month} ${startDay} – ${endDay}`;
-};
-
-/**
- * True when the venue's first game was more than a year before `today` (both YYYY-MM-DD). A null
- * or malformed first date is never "over a year".
- */
-export const groupsByYear = (firstGameDate: string | null | undefined, today: string): boolean => {
-  if (!firstGameDate || !DATE_PATTERN.test(firstGameDate) || !DATE_PATTERN.test(today)) return false;
-  const [year, month, day] = today.split("-").map(Number);
-  const yearAgo = `${year - 1}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  return firstGameDate < yearAgo;
-};

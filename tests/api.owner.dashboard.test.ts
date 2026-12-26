@@ -17,7 +17,9 @@ const mocks = vi.hoisted(() => ({
   listOwnerSchedules: vi.fn(),
   listOwnerCompetitions: vi.fn(),
   venuesNeedingPosAttention: vi.fn(),
+  countUnreadPartnerAlerts: vi.fn(),
 }));
+vi.mock("@/lib/partnerAlerts/read", () => ({ countUnreadPartnerAlerts: mocks.countUnreadPartnerAlerts }));
 vi.mock("@/lib/pos/connections", () => ({ venuesNeedingPosAttention: mocks.venuesNeedingPosAttention }));
 
 vi.mock("@/lib/requireOwnerAuth", () => ({ requireOwnerAuth: mocks.requireOwnerAuth }));
@@ -63,6 +65,7 @@ type Body = {
   schedules?: { ok: boolean; items?: unknown[]; error?: string } | null;
   competitions?: { ok: boolean; items?: unknown[]; error?: string } | null;
   posAttentionVenueIds?: string[];
+  unreadAlerts?: number;
 };
 
 beforeEach(() => {
@@ -76,6 +79,24 @@ beforeEach(() => {
   mocks.listOwnerSchedules.mockResolvedValue([schedule("sched-1")]);
   mocks.listOwnerCompetitions.mockResolvedValue([{ id: "camp-1" }]);
   mocks.venuesNeedingPosAttention.mockReset().mockResolvedValue([]);
+  mocks.countUnreadPartnerAlerts.mockReset().mockResolvedValue(0);
+});
+
+describe("unread alerts (partner-dashboard-cleanup Phase 7)", () => {
+  it("rides the same call, counted across ALL the owner's venues whichever one is open", async () => {
+    mocks.countUnreadPartnerAlerts.mockResolvedValue(3);
+    const body = (await (await get("?venueId=venue-2")).json()) as Body;
+    expect(body.unreadAlerts).toBe(3);
+    expect(mocks.countUnreadPartnerAlerts).toHaveBeenCalledExactlyOnceWith(OWNER);
+  });
+
+  it("never fails the dashboard: a broken count is just 'none'", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    mocks.countUnreadPartnerAlerts.mockRejectedValue(new Error("boom"));
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect((await res.json()) as Body).toMatchObject({ unreadAlerts: 0, schedules: { ok: true } });
+  });
 });
 
 describe("POS nudge (POS plan Phase 2c)", () => {

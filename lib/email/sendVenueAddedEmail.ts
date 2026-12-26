@@ -23,8 +23,8 @@ export async function sendVenueAddedEmail(input: SendVenueAddedEmailInput): Prom
     const { toEmail, ...content } = input;
     const { subject, html, text } = buildVenueAddedEmail({
       ...content,
-      // The Venue Display page (its Display URL card). /owner/* lives on the apex.
-      tvSetupUrl: marketingUrl("/owner/display"),
+      // Account Settings with the TVs row open (TV codes and addresses). /owner/* lives on the apex.
+      tvSetupUrl: marketingUrl("/owner/account?open=tvs"),
       dashboardUrl: gameUrl("/owner/dashboard"),
     });
 

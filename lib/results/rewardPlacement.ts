@@ -1,4 +1,5 @@
-// Where each reward cycle sits on the Results timeline (docs/partner-results-page-plan.md §5b).
+// Which game, day or week each reward cycle belongs to (docs/partner-results-page-plan.md §5b). A game's
+// Results screen lists the ones placed on it.
 //
 // Pure and client-safe: one function from (ledger rows + settlements + campaign terms + venue
 // timezone + the page's games) to ResultsRewardItem[]. lib/results/rewardSource.ts does the reads.
@@ -27,7 +28,7 @@
 // the earlier of its rule's date and the day it was finalized (a weekly points reward reached on
 // Saturday is dated Saturday, not the cycle's last day).
 //
-// THE PAGING CONTRACT (lib/results/rewardSource.ts relies on it): an item's date is either within
+// THE WINDOW CONTRACT (lib/results/rewardSource.ts relies on it): an item's date is either within
 // [cycle date − 1 day, cycle date + 7 days], or it is its finalized/settled date. Keep it that way
 // when adding a rule, or the window reads in rewardSource.ts miss rows.
 //

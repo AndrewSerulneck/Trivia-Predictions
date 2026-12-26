@@ -220,7 +220,7 @@ const OwnerVenueLocationPage = () => {
       flushHeader
       maxWidth="lg"
       variant="dark"
-      backTo={{ href: "/owner/dashboard", label: "Dashboard", preferHref: true }}
+      backTo={{ href: "/owner/account", label: "Account Settings", preferHref: true }}
     >
       <div className="space-y-4 rounded-b-2xl border border-t-0 border-ht-hairline bg-ht-surface p-4 shadow-ht-card">
         {selectedVenue ? (

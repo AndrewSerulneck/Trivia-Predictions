@@ -13,6 +13,7 @@ import {
 } from "@/lib/billingDiscounts";
 import { isBillingLapsed, isVenueRehideEnabled } from "@/lib/venueVisibility";
 import { subscriptionMonthlyCents } from "@/lib/venuePricing";
+import { followInvoice } from "@/lib/partnerAlerts/paymentAlerts";
 import { completeVenueAdditionForInvoice } from "@/lib/venueAddition";
 import { bringAnchorHome } from "@/lib/venueBilling";
 
@@ -118,13 +119,17 @@ export async function POST(request: Request) {
       case "invoice.paid":
       case "invoice.payment_failed": {
         const invoice = event.data.object as Stripe.Invoice;
-        await recordInvoice(invoice, event.type === "invoice.paid" ? "paid" : "failed");
+        const result = event.type === "invoice.paid" ? "paid" : "failed";
+        const billVenueId = await recordInvoice(invoice, result);
         // Multi-venue billing Phase 3: an "Add a venue" whose prorated invoice needed 3-D Secure is
         // finished here once it is paid (venue onto the bill, live to players, "Venue added"
         // email). Idempotent with the add route, which may get there first. Deliberately NOT
         // behind the add-a-venue flag: money that has moved must always land. Throws on a DB
         // failure so Stripe retries.
         if (event.type === "invoice.paid") await completeVenueAdditionForInvoice(invoice);
+        // The partner's "payment didn't go through" alert (Partner Dashboard Alerts). Last, only for a bill we
+        // track, and it never throws: an alert must not fail or repeat a billing event.
+        if (billVenueId) await followInvoice(invoice, result, billVenueId);
         break;
       }
       default:
@@ -892,14 +897,20 @@ async function backfillSubscriptionInvoices(sub: Stripe.Subscription): Promise<v
 
 /**
  * Record a Stripe invoice into billing_invoices, deduped by stripe_invoice_id.
- * Resolves the owning subscription row by its Stripe subscription id.
+ * Resolves the owning subscription row by its Stripe subscription id. Returns that
+ * bill's anchor venue, or null when nothing was recorded.
+ *
+ * A paid invoice stays paid. Stripe doesn't promise its events in order, so a "failed" can
+ * arrive after the "paid" that settled it, and nothing would repair the row afterwards. So
+ * "failed" only adds a new invoice or changes one that isn't paid. The status is checked inside
+ * the update itself, not read first: a "paid" landing at the same moment still wins.
  */
-async function recordInvoice(invoice: Stripe.Invoice, status: "paid" | "failed"): Promise<void> {
-  if (!supabaseAdmin) return;
-  if (!invoice.id) return;
+async function recordInvoice(invoice: Stripe.Invoice, status: "paid" | "failed"): Promise<string | null> {
+  if (!supabaseAdmin) return null;
+  if (!invoice.id) return null;
 
   const subscriptionId = invoiceSubscriptionId(invoice);
-  if (!subscriptionId) return;
+  if (!subscriptionId) return null;
 
   const { data: row } = await supabaseAdmin
     .from("billing_subscriptions")
@@ -913,24 +924,35 @@ async function recordInvoice(invoice: Stripe.Invoice, status: "paid" | "failed")
   // second — backfillSubscriptionInvoices re-reads it from Stripe the moment
   // the row comes into existence. Returning 500 to force a Stripe retry would
   // make the genuinely-untracked case retry for three days.
-  if (!row) return;
+  if (!row) return null;
 
   const amountCents = status === "paid" ? invoice.amount_paid : invoice.amount_due;
   const chargedAtUnix = invoice.status_transitions?.paid_at ?? invoice.created;
 
-  const { error } = await supabaseAdmin.from("billing_invoices").upsert(
-    {
-      subscription_id: row.id,
-      venue_id: row.venue_id,
-      description: invoice.description ?? "Subscription",
-      amount_cents: amountCents ?? 0,
-      status,
-      stripe_invoice_id: invoice.id,
-      charged_at: chargedAtUnix ? new Date(chargedAtUnix * 1000).toISOString() : new Date().toISOString(),
-    },
-    { onConflict: "stripe_invoice_id" }
-  );
+  const record = {
+    subscription_id: row.id,
+    venue_id: row.venue_id,
+    description: invoice.description ?? "Subscription",
+    amount_cents: amountCents ?? 0,
+    status,
+    stripe_invoice_id: invoice.id,
+    charged_at: chargedAtUnix ? new Date(chargedAtUnix * 1000).toISOString() : new Date().toISOString(),
+  };
+
+  const { error } = await supabaseAdmin
+    .from("billing_invoices")
+    .upsert(record, { onConflict: "stripe_invoice_id", ignoreDuplicates: status === "failed" });
   if (error) throw new Error(`recordInvoice failed: ${error.message}`);
+
+  if (status === "failed") {
+    const { error: updateError } = await supabaseAdmin
+      .from("billing_invoices")
+      .update(record)
+      .eq("stripe_invoice_id", invoice.id)
+      .neq("status", "paid");
+    if (updateError) throw new Error(`recordInvoice failed: ${updateError.message}`);
+  }
+  return row.venue_id;
 }
 
 /**

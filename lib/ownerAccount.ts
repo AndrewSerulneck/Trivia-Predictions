@@ -16,6 +16,8 @@ export type OwnerAccountProfile = {
   authId: string;
   name: string;
   email: string;
+  /** The "Alert emails" switch. */
+  alertEmailsEnabled: boolean;
 };
 
 type OwnerAccountRow = {
@@ -23,6 +25,7 @@ type OwnerAccountRow = {
   auth_id: string | null;
   name: string | null;
   email: string | null;
+  alert_emails_enabled: boolean | null;
 };
 
 export type OwnerPasswordReauthResult =
@@ -40,7 +43,7 @@ export async function loadOwnerAccountProfile(ownerId: string): Promise<OwnerAcc
 
   const { data, error } = await supabaseAdmin
     .from("venue_owners")
-    .select("id, auth_id, name, email")
+    .select("id, auth_id, name, email, alert_emails_enabled")
     .eq("id", ownerId)
     .maybeSingle<OwnerAccountRow>();
 
@@ -70,6 +73,7 @@ export async function loadOwnerAccountProfile(ownerId: string): Promise<OwnerAcc
     authId,
     name,
     email,
+    alertEmailsEnabled: data.alert_emails_enabled !== false,
   };
 }
 

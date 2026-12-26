@@ -1,5 +1,3 @@
-import { ChevronRight } from "lucide-react";
-
 // Small pieces shared by the Results screens (docs/partner-results-page-plan.md §4). Same look as the
 // rest of the dark Partner Dashboard sheets; nothing here knows about a competition.
 
@@ -35,39 +33,8 @@ export const ListError = ({ message, onRetry }: { message: string; onRetry: () =
 
 export const ShowMore = ({ busy, onClick }: { busy: boolean; onClick: () => void }) => (
   <div className="flex justify-center">
-    <button type="button" onClick={onClick} disabled={busy} className={`${LINK_CLASS} disabled:opacity-60`}>
+    <button type="button" onClick={onClick} disabled={busy} className={`${LINK_CLASS} !border-0 !bg-transparent disabled:opacity-60`}>
       {busy ? "Loading…" : "Show more"}
     </button>
   </div>
-);
-
-const GROUP_HEADER_CLASS: Record<"year" | "month" | "week", string> = {
-  year: "min-h-11 px-1 text-lg font-black text-ht-primary",
-  month: "min-h-11 rounded-xl border border-ht-hairline bg-ht-elevated/60 px-3 font-black text-ht-primary",
-  week: "min-h-11 px-2 text-sm font-black text-ht-secondary",
-};
-
-export const GroupHeader = ({
-  level,
-  label,
-  count,
-  open,
-  onToggle,
-}: {
-  level: "year" | "month" | "week";
-  label: string;
-  count: string;
-  open: boolean;
-  onToggle: () => void;
-}) => (
-  <button
-    type="button"
-    aria-expanded={open}
-    onClick={onToggle}
-    className={`flex w-full items-center gap-2 text-left transition active:translate-y-px ${GROUP_HEADER_CLASS[level]}`}
-  >
-    <ChevronRight className={`h-4 w-4 shrink-0 text-ht-muted transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
-    <span className="min-w-0 flex-1 truncate">{label}</span>
-    <span className="shrink-0 text-footnote font-semibold text-ht-muted">{count}</span>
-  </button>
 );

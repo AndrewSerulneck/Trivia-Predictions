@@ -29,6 +29,9 @@ vi.mock("@/lib/stripe", async (importActual) => {
 // invoice RECORDING; the add-completion path has its own tests (tests/api.owner.venues-add.test.ts).
 vi.mock("@/lib/venueAddition", () => ({ completeVenueAdditionForInvoice: vi.fn(async () => undefined) }));
 
+// Payment alerts have their own tests (tests/lib.partner-alerts-payments.test.ts).
+vi.mock("@/lib/partnerAlerts/paymentAlerts", () => ({ followInvoice: vi.fn(async () => undefined) }));
+
 vi.mock("@/lib/email/sendWelcomeEmail", () => ({
   sendWelcomeEmail: vi.fn(async () => true),
 }));

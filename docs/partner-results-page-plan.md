@@ -406,15 +406,15 @@ None blocking. Phase 2 may surface reward rows that don't fit §5b. If so, the a
 > These rules were in the project `CLAUDE.md` until 2026-11-03 and still apply. CLAUDE.md now keeps a
 > one-line pointer here. Keep this section current when the feature changes.
 
-### Partner Results page (Partner Dashboard menu → Results; built 2026-10-16)
+### Game Results (Partner Dashboard menu → Game Results; built 2026-10-16, list simplified 2026-12-25)
 
 Plan + decisions: `docs/partner-results-page-plan.md` (phases 1–5, handoffs `…_PHASE_<N>_HANDOFF.md`).
-One timeline of a venue's games, newest first under plain month/year headings (Andrew, 2026-11-12).
-No nested year/week/day toggles, repeated competition prefix, emoji or bordered timeline cards. Each game
-shows its date, title, winner and one muted prize summary; multiple prize cycles show a count. Standalone
-prizes retain their dated placement and show their name, date/range and winner count, including single-night
-weekly prizes. Tap a game for scores, player counts, full prize details and the FULL standings with a "Find a player" search; tap a player for each question
-(right/wrong, points, question text). Read-only, no tabs, no CSV, usernames and points only.
+**The list is games only** (P9 and P10 of `partner-dashboard-cleanup-plan.md`, Andrew, 2026-12-25): month headings,
+then date, game (the competition's label) and winner, newest first. Two games on one date also show the start time.
+No prizes, scores, player counts or schedule titles on the list, and no toggles, tabs, emoji or cards. Weekly prizes
+belong to Alerts, not here. Tap a game for its own title, player count, the FULL standings ("Find a player" only above
+10 scorers), the prizes won at it, and per player each question (right/wrong, points, question text). Read-only, no
+CSV, usernames and points only.
 - **A competition is a registry entry, not a screen.** `lib/results/competitions.ts` (labels, score unit,
   `hasBreakdown`) + one adapter under `lib/results/adapters/` + one line in `adapters/index.ts` (+ a placement
   rule in `lib/results/rewardPlacement.ts` if it has rewards). Nothing under `components/owner/results/` or
@@ -423,7 +423,7 @@ weekly prizes. Tap a game for scores, player counts, full prize details and the 
   2026-10-19, no breakdown, inert while its flag is off), March Madness and
   Crowd Sourced game nights (`crowd_sourced`, no breakdown, inert while game nights are off); Category Blitz stays out unless Andrew says otherwise.
 - **Routes** (all through `withOwnerVenue`, `lib/ownerHistoryRoute.ts`: owner auth + the venue is theirs BEFORE
-  any read; `no-store`): `GET /api/owner/results` (timeline page), `…/results/games/[competition]/[gameKey]`
+  any read; `no-store`): `GET /api/owner/results` (a page of games + the venue's `timeZone`; no prizes), `…/results/games/[competition]/[gameKey]`
   (standings), `…/breakdown?entry=`. The reward detail keeps `GET /api/owner/history/rewards/[rewardId]`
   (`getOwnerRewardDetail`, `lib/ownerHistory.ts`). The old `kind=games|rewards` and `/history/games/…` routes and
   `GameResultsSheet` were deleted in Phase 5; the sheet id is still `history` (URL `?sheet=history`).
@@ -431,10 +431,12 @@ weekly prizes. Tap a game for scores, player counts, full prize details and the 
   `SESSION_SECRET`, bound to venue + competition + game); no secret → `entry: null` and the breakdown route 503s. The
   breakdown never selects `submitted_answer`/`normalized_answer`. Pinned by `tests/results-privacy-contract.test.ts` —
   do not weaken it.
-- **Reward placement is one pure function** (`lib/results/rewardPlacement.ts`): game_winner → its game card; daily →
-  the day's only game card, else a day row; weekly / ranked_places / NFL → a week row; anything else → a day row on the
-  day it was finalized. Nothing is ever dropped. Keep the paging contract in that file's header when adding a rule.
-- **Cost:** on demand only (no cron/polling). First page ≈ 6–7 bounded reads in one request; a game ≈ 3–5; a player ≈ 3.
+- **Reward placement is one pure function** (`lib/results/rewardPlacement.ts`): which game, day or week a cycle belongs
+  to. Only a game's screen shows prizes (those placed on that game). Keep the date-window contract in that file's header
+  when adding a rule, or `rewardSource.ts` misses rows.
+- **Paging** (`lib/results/timeline.ts`) is games only: a page never splits a date, and only the page size ends it.
+  Never bound a page by a prize read.
+- **Cost:** on demand only (no cron/polling). A list page is the games reads only; a game ≈ 3–5; a player ≈ 3.
 - UI: `components/owner/results/` (`ResultsSheet` owns steps `game`/`player`/`reward`, mirrored in the URL; the router
   is never used for a step). A bare `<button>` inside a bordered card needs `BARE_BUTTON_CLASS` (`resultsUi.tsx`).
   Phone pass: section J of `docs/partner-dashboard-app-redesign-device-checklist.md`.

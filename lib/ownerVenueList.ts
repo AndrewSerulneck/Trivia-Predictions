@@ -44,7 +44,7 @@ export async function listOwnerVenues(
   let { data, error } = await read(options.withDisplayCode ? "id, name, display_name, display_code, screen_sound_enabled" : "id, name, display_name");
   // Deploy skew: code that asks for display_code can run before its migration
   // (20261114190044_venue_display_code.sql) is pushed. Postgres 42703 = undefined
-  // column; fall back to no codes (the Display page then shows the long URL).
+  // column; fall back to no codes (Account Settings then shows the long URL).
   if (error?.code === "42703" && options.withDisplayCode) {
     ({ data, error } = await read("id, name, display_name"));
   }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatCycleLabel,
-  groupsByYear,
   formatOccurrenceDate,
   parseGamesCursor,
   rankScorers,
@@ -97,14 +96,5 @@ describe("rankedNightsForVenue (Andrew, 2026-10-14: offered even with a single g
     expect(rankedNightsForVenue({ gameSlots: [], scheduleDays: ["mon"] })).toEqual(["mon"]);
     expect(rankedNightsForVenue({ gameSlots: [], scheduleDays: [] })).toEqual([]);
     expect(rankedNightsForVenue({ gameSlots: [] })).toEqual([]);
-  });
-});
-
-describe("groupsByYear", () => {
-  it("groups by year only once the first game is more than a year old", () => {
-    expect(groupsByYear("2026-08-05", "2027-08-05")).toBe(false); // exactly a year
-    expect(groupsByYear("2026-08-04", "2027-08-05")).toBe(true);
-    expect(groupsByYear(null, "2027-08-05")).toBe(false);
-    expect(groupsByYear("not-a-date", "2027-08-05")).toBe(false);
   });
 });

@@ -390,11 +390,25 @@ describe("player breakdown", () => {
   });
 });
 
-describe("the timeline carries no player id either", () => {
+describe("the games list carries no player id either", () => {
   it("scans a whole page", async () => {
     const page = await getResultsTimelinePage(venueA);
     expect(page.games.length).toBeGreaterThan(0);
-    expect(page.rewards.length).toBeGreaterThan(0);
     expectNoPlayerData(page);
+  });
+
+  it("reads no prize table: the list shows games only", async () => {
+    db.reads = [];
+    const page = await getResultsTimelinePage(venueA);
+    expect(page).not.toHaveProperty("rewards");
+    expect(db.reads.filter((read) => read.startsWith("challenge_"))).toEqual([]);
+    expect(fns.listChallengeCampaignsByIds).not.toHaveBeenCalled();
+  });
+
+  it("is empty, with nothing more to show, for a venue with prizes but no games", async () => {
+    db.answers = [];
+    const page = await getResultsTimelinePage(venueA);
+    expect(page.games).toEqual([]);
+    expect(page.nextBefore).toBeNull();
   });
 });
