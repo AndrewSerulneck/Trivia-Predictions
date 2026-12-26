@@ -15,6 +15,9 @@ export const inputClass =
 // padding; only the `:not(:disabled)` form is specific enough to beat that last one.
 export const saveClass =
   "inline-flex min-h-11 items-center justify-center rounded-xl !border-0 bg-ht-cyan-500 px-6 [&:not(:disabled)]:!px-6 text-sm !font-black text-slate-950 shadow-ht-glow-cyan transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
+/** "Change email" / "Change password": opens the form, so it stays quieter than Save. */
+export const openFormClass =
+  "inline-flex min-h-11 items-center justify-center self-start rounded-xl !border !border-ht-elevated-2 bg-ht-elevated px-5 [&:not(:disabled)]:!px-5 text-sm !font-black text-ht-primary transition active:translate-y-px";
 export const textLinkClass =
   "min-h-11 self-start !border-0 [&:not(:disabled)]:!px-0 text-sm !font-black text-ht-cyan-300 underline underline-offset-4 disabled:opacity-60";
 

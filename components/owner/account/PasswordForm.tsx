@@ -6,6 +6,7 @@ import {
   GENERIC_ERROR,
   inputClass,
   labelClass,
+  openFormClass,
   readReply,
   saveClass,
   textLinkClass,
@@ -21,8 +22,10 @@ const RESET_EMAIL_SUCCESS = "Password reset email sent. Check your inbox.";
 const RESET_EMAIL_ERROR = "We couldn't send that email right now. Please try again.";
 const MIN_PASSWORD_LENGTH = 8;
 
+// The form opens only from its button, so opening the Password row never looks like a change in progress.
 export const PasswordForm = () => {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -67,6 +70,7 @@ export const PasswordForm = () => {
       setCurrent("");
       setNext("");
       setConfirm("");
+      setEditing(false);
       setFeedback({ kind: "success", text: "Saved." });
     } catch {
       setFeedback({ kind: "error", text: GENERIC_ERROR });
@@ -110,6 +114,24 @@ export const PasswordForm = () => {
       />
     </label>
   );
+
+  if (!editing) {
+    return (
+      <div className="flex flex-col gap-3">
+        <FeedbackNote feedback={feedback} />
+        <button
+          type="button"
+          onClick={() => {
+            setFeedback(null);
+            setEditing(true);
+          }}
+          className={openFormClass}
+        >
+          Change password
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">

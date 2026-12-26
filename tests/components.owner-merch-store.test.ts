@@ -228,6 +228,17 @@ describe("MerchStoreSheet Shop", () => {
     expect(screen.getByText(/2 items · Subtotal/).nextElementSibling?.textContent).toBe("$124.00");
   });
 
+  it("links to Amazon for a Fire TV Stick: a link out, not a product", () => {
+    openShop();
+    const card = document.querySelector("[data-fire-tv-stick]") as HTMLElement;
+    const link = within(card).getByRole("link", { name: "Shop on Amazon" });
+    expect(link.getAttribute("href")).toBe("https://www.amazon.com/firetv");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(MERCH_CATALOG.some((product) => /fire tv/i.test(product.name))).toBe(false);
+  });
+
   it("offers the join QR code as a free PNG and SVG download", () => {
     openShop();
     const card = document.querySelector<HTMLElement>("[data-free-qr]");

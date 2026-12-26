@@ -52,6 +52,7 @@ const open = async (search = "") => {
 const row = (name: RegExp) => screen.getByRole("button", { name });
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save" }));
+const change = (what: "email" | "password") => fireEvent.click(screen.getByRole("button", { name: `Change ${what}` }));
 const sent = (method: string) => calls.filter((call) => call.method === method);
 
 beforeEach(() => {
@@ -81,16 +82,38 @@ describe("Account Settings list", () => {
   it("opens one row at a time", async () => {
     await open();
     fireEvent.click(row(/^Email(?! me)/));
+    expect(screen.getByRole("button", { name: "Change email" })).toBeTruthy();
+    fireEvent.click(row(/^Password/));
+    expect(screen.queryByRole("button", { name: "Change email" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Change password" })).toBeTruthy();
+    expect(row(/^Email(?! me)/).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  // Andrew, 2026-12-26: opening a row isn't asking to change anything.
+  it("Email and Password show no fields until their button is tapped", async () => {
+    await open();
+    fireEvent.click(row(/^Email(?! me)/));
+    expect(document.querySelectorAll("input")).toHaveLength(0);
+    change("email");
     expect(screen.getByLabelText("New email")).toBeTruthy();
     fireEvent.click(row(/^Password/));
-    expect(screen.queryByLabelText("New email")).toBeNull();
+    expect(document.querySelectorAll("input")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Email me a reset link" })).toBeNull();
+    change("password");
     expect(screen.getByLabelText("Confirm new password")).toBeTruthy();
-    expect(row(/^Email(?! me)/).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says Add email when the account has none", async () => {
+    replies["GET /api/owner/account"] = { status: 200, body: { ok: true, owner: { ...OWNER, email: "" } } };
+    window.history.replaceState(null, "", "/owner/account?open=email");
+    render(createElement(OwnerAccountPage));
+    expect(await screen.findByRole("button", { name: "Add email" })).toBeTruthy();
   });
 
   it("closing a row clears what was typed and the message", async () => {
     await open();
     fireEvent.click(row(/^Password/));
+    change("password");
     type("Current password", "old-secret");
     type("New password", "short");
     save();
@@ -98,6 +121,8 @@ describe("Account Settings list", () => {
 
     fireEvent.click(row(/^Password/));
     fireEvent.click(row(/^Password/));
+    expect(screen.queryByText("Password must be at least 8 characters.")).toBeNull();
+    change("password");
     expect((screen.getByLabelText("Current password") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("New password") as HTMLInputElement).value).toBe("");
     expect(screen.queryByText("Password must be at least 8 characters.")).toBeNull();
@@ -146,6 +171,7 @@ describe("Account Settings: signed out", () => {
 describe("Account Settings: Email", () => {
   it("keeps the validation messages and sends nothing until both fields are good", async () => {
     await open("?open=email");
+    change("email");
     save();
     expect(screen.getByText("Enter a valid email address.")).toBeTruthy();
     type("New email", "new@coppertap.example");
@@ -157,12 +183,16 @@ describe("Account Settings: Email", () => {
   it("saves and shows the new address on the row", async () => {
     replies["PATCH /api/owner/account/email"] = { status: 200, body: { ok: true, owner: { ...OWNER, email: "new@coppertap.example" } } };
     await open("?open=email");
+    change("email");
     type("New email", " New@CopperTap.example ");
     type("Current password", "old-secret");
     save();
     await screen.findByText("Saved.");
     expect(sent("PATCH")[0].body).toEqual({ email: "new@coppertap.example", currentPassword: "old-secret" });
     expect(row(/^Email(?! me)/).textContent).toContain("new@coppertap.example");
+    expect(document.querySelectorAll("input")).toHaveLength(0);
+    change("email");
+    expect(screen.queryByText("Saved.")).toBeNull();
     expect((screen.getByLabelText("Current password") as HTMLInputElement).value).toBe("");
   });
 
@@ -170,6 +200,7 @@ describe("Account Settings: Email", () => {
   it("a wrong password says so and stays on the page", async () => {
     replies["PATCH /api/owner/account/email"] = { status: 401, body: { ok: false, error: "Current password is incorrect." } };
     await open("?open=email");
+    change("email");
     type("New email", "new@coppertap.example");
     type("Current password", "wrong");
     save();
@@ -180,6 +211,7 @@ describe("Account Settings: Email", () => {
   it("an ended session still goes to sign-in", async () => {
     replies["PATCH /api/owner/account/email"] = { status: 401, body: { error: "Unauthorized", code: "no_session" } };
     await open("?open=email");
+    change("email");
     type("New email", "new@coppertap.example");
     type("Current password", "old-secret");
     save();
@@ -197,6 +229,7 @@ describe("Account Settings: Password", () => {
 
   it("keeps the validation messages", async () => {
     await open("?open=password");
+    change("password");
     save();
     expect(screen.getByText("Enter your current password to change your password.")).toBeTruthy();
     fill("new-secret-1", "new-secret-2");
@@ -206,15 +239,19 @@ describe("Account Settings: Password", () => {
 
   it("saves and empties the fields", async () => {
     await open("?open=password");
+    change("password");
     fill("new-secret-1", "new-secret-1");
     await screen.findByText("Saved.");
     expect(sent("PATCH")[0].body).toEqual({ currentPassword: "old-secret", newPassword: "new-secret-1" });
+    expect(document.querySelectorAll("input")).toHaveLength(0);
+    change("password");
     expect((screen.getByLabelText("New password") as HTMLInputElement).value).toBe("");
   });
 
   it("a wrong password says so and stays on the page", async () => {
     replies["PATCH /api/owner/account/password"] = { status: 401, body: { ok: false, error: "Current password is incorrect." } };
     await open("?open=password");
+    change("password");
     fill("new-secret-1", "new-secret-1");
     await screen.findByText("Current password is incorrect.");
     expect(push).not.toHaveBeenCalled();
@@ -222,6 +259,7 @@ describe("Account Settings: Password", () => {
 
   it("emails a reset link", async () => {
     await open("?open=password");
+    change("password");
     fireEvent.click(screen.getByRole("button", { name: "Email me a reset link" }));
     await screen.findByText("Password reset email sent. Check your inbox.");
     expect(sent("POST")[0].url).toBe("/api/owner/account/password-reset-email");
@@ -253,6 +291,7 @@ describe("Account Settings: Alert emails", () => {
     replies["GET /api/owner/account"] = { status: 200, body: { ok: true, owner: { ...OWNER, alertEmails: false } } };
     replies["PATCH /api/owner/account/email"] = { status: 200, body: { ok: true, owner: { id: "owner-1", name: "Sam", email: "new@coppertap.example" } } };
     await open("?open=email");
+    change("email");
     type("New email", "new@coppertap.example");
     type("Current password", "old-secret");
     save();
@@ -272,8 +311,14 @@ describe("Account Settings: Alert emails", () => {
 describe("Account Settings: TVs", () => {
   const openTvs = async () => {
     await open("?open=tvs");
-    await screen.findByRole("link", { name: "Get the Fire TV app" });
+    await screen.findByText("K7QM");
   };
+
+  // The app goes on the TV's Fire TV Stick, never on the phone this page is open on (Andrew, 2026-12-26).
+  it("has no link to the Fire TV app", async () => {
+    await openTvs();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Venue Location"]);
+  });
 
   it("one venue: code, short address and Copy, without the venue name", async () => {
     const writeText = vi.fn(async () => undefined);

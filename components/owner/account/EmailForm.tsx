@@ -6,6 +6,7 @@ import {
   GENERIC_ERROR,
   inputClass,
   labelClass,
+  openFormClass,
   readReply,
   saveClass,
   type Feedback,
@@ -18,8 +19,10 @@ const PASSWORD_REQUIRED_ERROR = "Enter your current password to change your emai
 
 const isValidEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-export const EmailForm = ({ onSaved }: { onSaved: (email: string) => void }) => {
+// The form opens only from its button, so opening the Email row never looks like a change in progress.
+export const EmailForm = ({ email: savedEmail, onSaved }: { email: string; onSaved: (email: string) => void }) => {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
@@ -58,6 +61,7 @@ export const EmailForm = ({ onSaved }: { onSaved: (email: string) => void }) => 
       onSaved(data.owner.email);
       setEmail("");
       setPassword("");
+      setEditing(false);
       setFeedback({ kind: "success", text: "Saved." });
     } catch {
       setFeedback({ kind: "error", text: GENERIC_ERROR });
@@ -65,6 +69,24 @@ export const EmailForm = ({ onSaved }: { onSaved: (email: string) => void }) => 
       setSaving(false);
     }
   };
+
+  if (!editing) {
+    return (
+      <div className="flex flex-col gap-3">
+        <FeedbackNote feedback={feedback} />
+        <button
+          type="button"
+          onClick={() => {
+            setFeedback(null);
+            setEditing(true);
+          }}
+          className={openFormClass}
+        >
+          {savedEmail ? "Change email" : "Add email"}
+        </button>
+      </div>
+    );
+  }
 
   // noValidate: the page's own messages answer, the same on every browser.
   return (

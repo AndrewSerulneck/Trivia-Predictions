@@ -9,7 +9,6 @@ import { isCrowdSourcedEnabled } from "@/lib/crowdSourced/flags";
 import { displayCodePath, displayShortUrl, displayShortUrlLabel } from "@/lib/displayCode";
 import { gameUrl } from "@/lib/domainSplit";
 import { ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
-import { FIRE_TV_APPSTORE_URL } from "@/lib/tvApp";
 
 // What a partner needs to put their venue on a TV: the code the Hightop Challenge TV app asks for
 // (docs/fire-tv-app-plan.md), and the short link for a TV's web browser
@@ -124,34 +123,24 @@ export const TvsPanel = () => {
   const sounds = isCrowdSourcedEnabled();
 
   return (
-    <div>
-      <ul className="divide-y divide-ht-hairline">
-        {venues.map((venue) => (
-          <li key={venue.id} className="py-3 first:pt-0">
-            {named ? <p className="text-sm font-extrabold text-ht-secondary">{venue.name}</p> : null}
-            <TvAddress venue={venue} named={named} />
-            {sounds ? (
-              <AccountSwitch
-                label="Game sounds"
-                ariaLabel={named ? `Game sounds for ${venue.name}` : undefined}
-                on={venue.screenSound === true}
-                onChange={(on) =>
-                  setVenues((list) => list && list.map((v) => (v.id === venue.id ? { ...v, screenSound: on } : v)))
-                }
-                onSave={(on) => saveSound(venue.id, on)}
-              />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <a
-        href={FIRE_TV_APPSTORE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center text-sm font-black text-ht-cyan-300 underline underline-offset-4"
-      >
-        Get the Fire TV app
-      </a>
-    </div>
+    <ul className="divide-y divide-ht-hairline">
+      {venues.map((venue) => (
+        <li key={venue.id} className="py-3 first:pt-0">
+          {named ? <p className="text-sm font-extrabold text-ht-secondary">{venue.name}</p> : null}
+          <TvAddress venue={venue} named={named} />
+          {sounds ? (
+            <AccountSwitch
+              label="Game sounds"
+              ariaLabel={named ? `Game sounds for ${venue.name}` : undefined}
+              on={venue.screenSound === true}
+              onChange={(on) =>
+                setVenues((list) => list && list.map((v) => (v.id === venue.id ? { ...v, screenSound: on } : v)))
+              }
+              onSave={(on) => saveSound(venue.id, on)}
+            />
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 };

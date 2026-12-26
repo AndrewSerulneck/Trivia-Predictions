@@ -263,3 +263,9 @@ export const FIRE_TV_APP_NAME = "Hightop Challenge TV";
 
 /** The TV app's Amazon Appstore page (ASIN B0HSPFY1VD). */
 export const FIRE_TV_APPSTORE_URL = "https://www.amazon.com/dp/B0HSPFY1VD";
+
+/**
+ * Amazon's own page for its current Fire TV Sticks. Not one model's page: Amazon retires models, and
+ * amazon.com/firetvstick already lands on a discontinued one (checked 2026-12-26).
+ */
+export const FIRE_TV_STICK_SHOP_URL = "https://www.amazon.com/firetv";
