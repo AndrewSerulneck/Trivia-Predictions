@@ -13,11 +13,11 @@ const mocks = vi.hoisted(() => ({ constructEvent: vi.fn(), retrieve: vi.fn(), co
 vi.mock("@/lib/supabaseAdmin", () => {
   const from = (table: string) => {
     const keep: Array<(row: Row) => boolean> = [];
-    let op: "select" | "upsert" | "delete" = "select";
+    let op: "select" | "upsert" | "update" | "delete" = "select";
     let value: Row[] = [];
     let options: { onConflict?: string; ignoreDuplicates?: boolean } = {};
     const run = () => {
-      if (db.broken.has(table)) return { data: null, error: { message: `${table} is down` } };
+      if (db.broken.has(table) || db.broken.has(`${table}.${op}`)) return { data: null, error: { message: `${table} is down` } };
       const rows = (db.tables[table] ??= []);
       if (op === "upsert") {
         const key = options.onConflict ?? "id";
@@ -35,6 +35,7 @@ vi.mock("@/lib/supabaseAdmin", () => {
         return { data: added, error: null };
       }
       const matched = rows.filter((row) => keep.every((test) => test(row)));
+      if (op === "update") matched.forEach((row) => Object.assign(row, value[0]));
       if (op === "delete") db.tables[table] = rows.filter((row) => !matched.includes(row));
       return { data: matched, error: null };
     };
@@ -55,6 +56,10 @@ vi.mock("@/lib/supabaseAdmin", () => {
       },
       upsert: (rows: Row | Row[], opts: typeof options) => {
         [op, value, options] = ["upsert", Array.isArray(rows) ? rows : [rows], opts];
+        return builder;
+      },
+      update: (row: Row) => {
+        [op, value] = ["update", [row]];
         return builder;
       },
       delete: () => ((op = "delete"), builder),
@@ -149,6 +154,46 @@ describe("payment didn't go through", () => {
     db.broken.add("billing_invoices");
     expect(await send("invoice.payment_failed")).toBe(500);
     expect(alerts()).toEqual([]);
+  });
+});
+
+// Stripe doesn't promise its events in order, and it sends one again when we answer 500.
+describe("payment history", () => {
+  const invoices = () => db.tables.billing_invoices ?? [];
+
+  it("keeps a paid invoice paid, untouched, when an older 'failed' arrives after it", async () => {
+    await send("invoice.paid", { status_transitions: { paid_at: 1_800_000_500 } });
+    const settled = structuredClone(invoices());
+    expect(settled).toMatchObject([{ stripe_invoice_id: "in_1", status: "paid", amount_cents: 10000 }]);
+    expect(await send("invoice.payment_failed", { amount_due: 12345 })).toBe(200);
+    expect(invoices()).toEqual(settled);
+  });
+
+  it("turns a failed invoice into a paid one", async () => {
+    await send("invoice.payment_failed");
+    await send("invoice.paid", { amount_paid: 9000 });
+    expect(invoices()).toMatchObject([{ stripe_invoice_id: "in_1", status: "paid", amount_cents: 9000 }]);
+    expect(invoices()).toHaveLength(1);
+  });
+
+  it("is one failed row, with the latest amount, however often the card fails, and leaves other invoices alone", async () => {
+    await send("invoice.payment_failed", { id: "in_0", amount_due: 5000 });
+    await send("invoice.payment_failed");
+    await send("invoice.payment_failed", { amount_due: 12345 });
+    expect(invoices().map(({ stripe_invoice_id, status, amount_cents }) => [stripe_invoice_id, status, amount_cents])).toEqual([
+      ["in_0", "failed", 5000],
+      ["in_1", "failed", 12345],
+    ]);
+  });
+
+  it.each(["upsert", "update"])("asks Stripe to send a failed invoice again when the %s doesn't work", async (write) => {
+    db.broken.add(`billing_invoices.${write}`);
+    expect(await send("invoice.payment_failed")).toBe(500);
+    expect(alerts()).toEqual([]);
+    db.broken.clear();
+    expect(await send("invoice.payment_failed")).toBe(200);
+    expect(invoices()).toMatchObject([{ stripe_invoice_id: "in_1", status: "failed" }]);
+    expect(alerts()).toHaveLength(1);
   });
 });
 

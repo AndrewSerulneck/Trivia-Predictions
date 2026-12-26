@@ -899,6 +899,11 @@ async function backfillSubscriptionInvoices(sub: Stripe.Subscription): Promise<v
  * Record a Stripe invoice into billing_invoices, deduped by stripe_invoice_id.
  * Resolves the owning subscription row by its Stripe subscription id. Returns that
  * bill's anchor venue, or null when nothing was recorded.
+ *
+ * A paid invoice stays paid. Stripe doesn't promise its events in order, so a "failed" can
+ * arrive after the "paid" that settled it, and nothing would repair the row afterwards. So
+ * "failed" only adds a new invoice or changes one that isn't paid. The status is checked inside
+ * the update itself, not read first: a "paid" landing at the same moment still wins.
  */
 async function recordInvoice(invoice: Stripe.Invoice, status: "paid" | "failed"): Promise<string | null> {
   if (!supabaseAdmin) return null;
@@ -924,19 +929,29 @@ async function recordInvoice(invoice: Stripe.Invoice, status: "paid" | "failed")
   const amountCents = status === "paid" ? invoice.amount_paid : invoice.amount_due;
   const chargedAtUnix = invoice.status_transitions?.paid_at ?? invoice.created;
 
-  const { error } = await supabaseAdmin.from("billing_invoices").upsert(
-    {
-      subscription_id: row.id,
-      venue_id: row.venue_id,
-      description: invoice.description ?? "Subscription",
-      amount_cents: amountCents ?? 0,
-      status,
-      stripe_invoice_id: invoice.id,
-      charged_at: chargedAtUnix ? new Date(chargedAtUnix * 1000).toISOString() : new Date().toISOString(),
-    },
-    { onConflict: "stripe_invoice_id" }
-  );
+  const record = {
+    subscription_id: row.id,
+    venue_id: row.venue_id,
+    description: invoice.description ?? "Subscription",
+    amount_cents: amountCents ?? 0,
+    status,
+    stripe_invoice_id: invoice.id,
+    charged_at: chargedAtUnix ? new Date(chargedAtUnix * 1000).toISOString() : new Date().toISOString(),
+  };
+
+  const { error } = await supabaseAdmin
+    .from("billing_invoices")
+    .upsert(record, { onConflict: "stripe_invoice_id", ignoreDuplicates: status === "failed" });
   if (error) throw new Error(`recordInvoice failed: ${error.message}`);
+
+  if (status === "failed") {
+    const { error: updateError } = await supabaseAdmin
+      .from("billing_invoices")
+      .update(record)
+      .eq("stripe_invoice_id", invoice.id)
+      .neq("status", "paid");
+    if (updateError) throw new Error(`recordInvoice failed: ${updateError.message}`);
+  }
   return row.venue_id;
 }
 
