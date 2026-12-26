@@ -19,12 +19,13 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getVenueTimezone } from "@/lib/timezone";
 import { nflWeekOfKickoff, openNflWeekEndMs, tvPickGameOf, tvPickStates } from "@/lib/tvPickEmPickable";
 import { getNFLWeekDisplayLabel } from "@/lib/nflPickEm";
-import { openTvPrizes, tvPrizeForBoard, tvPrizeHeadlineOf } from "@/lib/tvPickEmPrize";
+import { openTvPrizes, tvPrizeCandidates, tvPrizeForBoard, tvPrizeHeadlineOf, tvPrizePicksSpan } from "@/lib/tvPickEmPrize";
 import {
   collegeGamesWithoutLine,
   readTvNflWeeks,
   readTvPickEmPrizes,
   readTvPickEmSettings,
+  readTvPrizePicks,
   readTvSpreads,
 } from "@/lib/tvPickEmReads";
 import {
@@ -294,7 +295,8 @@ export async function getVenueScreenCarousel(venueId: string, nowMs: number): Pr
   const summary = picks ? summarizeVenuePicks(picks, today) : null;
   return {
     pickEm: games
-      ? pickEmData({
+      ? await pickEmData({
+          venueId,
           games,
           pickCounts: summary?.counts ?? null,
           rightSides: picks ? gradedRightSides(picks) : undefined,
@@ -329,7 +331,8 @@ const nflWeekLabelOf = (
 };
 
 /** The Pick 'Em screen from what was read; null with no game to show. */
-const pickEmData = (params: {
+const pickEmData = async (params: {
+  venueId: string;
   games: TvSportsGameInput[];
   pickCounts: ReadonlyMap<string, TvVenuePickCount> | null;
   rightSides: ReadonlyMap<string, "home" | "away"> | undefined;
@@ -342,7 +345,7 @@ const pickEmData = (params: {
   settings: Awaited<ReturnType<typeof readTvPickEmSettings>>;
   pickEmPrizes: Awaited<ReturnType<typeof readTvPickEmPrizes>>;
   spreads: Awaited<ReturnType<typeof readTvSpreads>>;
-}): TvPickEmData | null => {
+}): Promise<TvPickEmData | null> => {
   const { games, timeZone, nowMs, nflWeeks, settings, spreads, pickEmPrizes } = params;
   const { states, opensAt } = tvPickStates(games, {
     nowMs,
@@ -352,7 +355,21 @@ const pickEmData = (params: {
     pickWindows: settings?.pickWindows ?? null,
     noLineKeys: collegeGamesWithoutLine(games, settings, spreads, timeZone),
   });
-  const openPrizes = pickEmPrizes ? openTvPrizes({ ...pickEmPrizes, games, nflWeeks, timeZone, nowMs }) : [];
+  const candidates = pickEmPrizes
+    ? tvPrizeCandidates({
+        ...pickEmPrizes,
+        games,
+        closedKeys: new Set([...states].flatMap(([key, state]) => (state.closed ? [key] : []))),
+        nflWeeks,
+        timeZone,
+        todayEndMs: params.todayEndMs,
+        nowMs,
+      })
+    : [];
+  // Only near the end of a week or period, when the games left can't win a prize by themselves.
+  const picksSpan = tvPrizePicksSpan(candidates);
+  const prizePicks = picksSpan ? await readTvPrizePicks(params.venueId, picksSpan, nowMs) : null;
+  const openPrizes = openTvPrizes(candidates, prizePicks);
   const ranked = rankTvSportsGames({
     games,
     pickCounts: params.pickCounts,

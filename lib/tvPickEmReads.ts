@@ -5,7 +5,8 @@ import "server-only";
 //
 // Read only: nothing here closes a prize period, asks a provider for a line, saves one, or freezes one.
 // Kept per server instance: the weeks 10 minutes (the same for every bar), the rest 60 s per bar, so the TV's state
-// requests add at most about six small reads a minute per bar, however many TVs it has. Requests that arrive together
+// requests add at most about seven small reads a minute per bar, however many TVs it has (the seventh, the picks behind a
+// prize, only near the end of its week or period). Requests that arrive together
 // share one read. A failed read is null (unknown) and is asked again next time. The last weeks and settings are used
 // meanwhile; a prize or a spread is not, because an old one could be wrong.
 
@@ -16,7 +17,8 @@ import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 import { lineShownForGame, readVenueFrozenLines } from "@/lib/pickemFrozenLines";
 import { readPickEmGameLines } from "@/lib/pickemGameLines";
 import { NFL_SPORT_KEY } from "@/lib/pickemSports";
-import type { TvPrizeCampaign } from "@/lib/tvPickEmPrize";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import type { TvPrizeCampaign, TvPrizePick, TvPrizePicksSpan } from "@/lib/tvPickEmPrize";
 import { localPartsOf } from "@/lib/tvSportsRelevance";
 import { getVenueGameSettings, type VenueGameSettings } from "@/lib/venueGameSettings";
 
@@ -64,10 +66,11 @@ const weeksRead = createKeptRead<NFLWeek[]>("weeks", TV_PICKEM_WEEKS_CACHE_MS, {
 const settingsRead = createKeptRead<VenueGameSettings>("settings", TV_PICKEM_VENUE_CACHE_MS, { lastGood: true });
 const prizesRead = createKeptRead<PrizeReads>("prizes", TV_PICKEM_VENUE_CACHE_MS, { lastGood: false });
 const spreadsRead = createKeptRead<TvSpreads>("spreads", TV_PICKEM_VENUE_CACHE_MS, { lastGood: false });
+const prizePicksRead = createKeptRead<TvPrizePick[]>("prize-picks", TV_PICKEM_VENUE_CACHE_MS, { lastGood: false });
 
 /** For tests. */
 export const clearTvPickEmReads = (): void => {
-  for (const read of [weeksRead, settingsRead, prizesRead, spreadsRead]) read.clear();
+  for (const read of [weeksRead, settingsRead, prizesRead, spreadsRead, prizePicksRead]) read.clear();
 };
 
 export const readTvNflWeeks = (nowMs: number): Promise<NFLWeek[] | null> =>
@@ -81,6 +84,61 @@ export const readTvPickEmPrizes = (venueId: string, nowMs: number): Promise<Priz
   prizesRead.get(venueId, nowMs, async () => {
     const campaigns = await listActivePickEmGamePrizes(venueId);
     return { campaigns, wins: await listPrizeCycleWins(campaigns.map((campaign) => campaign.id)) };
+  });
+
+type PrizePickRow = {
+  id: string;
+  user_id: string;
+  status: TvPrizePick["status"];
+  created_at: string;
+  starts_at: string;
+  resolved_at: string | null;
+  sport_slug: string;
+  sport_key: string;
+  game_id: string;
+};
+
+/** The database answers at most this many rows at once, whatever `limit` says. */
+const PRIZE_PICKS_PAGE = 1000;
+const PRIZE_PICKS_MAX_PAGES = 5;
+
+/**
+ * The bar's picks that say whether a prize can still be won (`tvPrizePicksSpan`). No names. Null when the read fails or
+ * there are more than we read: a prize is never judged on part of its picks.
+ */
+export const readTvPrizePicks = (venueId: string, span: TvPrizePicksSpan, nowMs: number): Promise<TvPrizePick[] | null> =>
+  prizePicksRead.get(`${venueId}|${span.fromMs}|${span.toMs}`, nowMs, async () => {
+    if (!supabaseAdmin) throw new Error("Supabase admin client not configured");
+    const picks: TvPrizePick[] = [];
+    for (let page = 0; page < PRIZE_PICKS_MAX_PAGES; page += 1) {
+      const { data, error } = await supabaseAdmin
+        .from("pickem_picks")
+        .select("id, user_id, status, created_at, starts_at, resolved_at, sport_slug, sport_key, game_id")
+        .eq("venue_id", venueId)
+        .gte("starts_at", new Date(span.fromMs).toISOString())
+        .lt("starts_at", new Date(span.toMs).toISOString())
+        .neq("status", "canceled")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(page * PRIZE_PICKS_PAGE, (page + 1) * PRIZE_PICKS_PAGE - 1)
+        .returns<PrizePickRow[]>();
+      if (error || !data) throw new Error(error?.message ?? "Failed to load the picks behind a prize.");
+      picks.push(
+        ...data.map((row) => ({
+          id: row.id,
+          userId: row.user_id,
+          status: row.status,
+          createdAt: row.created_at,
+          startsAt: row.starts_at,
+          resolvedAt: row.resolved_at,
+          sportSlug: row.sport_slug,
+          sportKey: row.sport_key,
+          gameKey: pickEmFeedGameKey(row.sport_key, row.game_id),
+        })),
+      );
+      if (data.length < PRIZE_PICKS_PAGE) return picks;
+    }
+    throw new Error(`More than ${PRIZE_PICKS_MAX_PAGES * PRIZE_PICKS_PAGE} picks behind a prize.`);
   });
 
 type SpreadLine = { homeSpread: number; awaySpread: number };

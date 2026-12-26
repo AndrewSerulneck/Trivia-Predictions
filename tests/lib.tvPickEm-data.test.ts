@@ -135,6 +135,21 @@ const pick = (name: string | null, id: number, side: "home" | "away", over: Row 
   ...over,
 });
 
+/** A pick as the award code reads it: made, graded, on a game of its own. */
+const madePick = (name: string, id: number, status: string, startsAt: string, over: Row = {}): Row =>
+  pick(name, id, "home", {
+    id: `${name}-${id}`,
+    sport_slug: "nfl",
+    game_id: `${id}__${startsAt}__Away ${id}__Home ${id}`,
+    status,
+    starts_at: startsAt,
+    created_at: "2026-12-22T12:00:00.000Z",
+    resolved_at: status === "pending" ? null : startsAt,
+    ...over,
+  });
+const nbaPick = (name: string, id: number, status: string, startsAt: string, over: Row = {}): Row =>
+  madePick(name, id, status, startsAt, { sport_slug: "nba", sport_key: "basketball_nba", ...over });
+
 const prize = (over: Row = {}): Row => ({
   id: "prize-1",
   created_at: "2026-11-01T00:00:00.000Z",
@@ -172,6 +187,21 @@ const pickemPrize = (over: Row = {}): Row =>
     pickem_min_picks: null,
     ...over,
   });
+
+/** One tier of an "X out of N" prize: a gift card. */
+const tier = (place: number, correct: number, amount: number) => ({
+  place,
+  correct,
+  quantity: 1,
+  prizeKind: "gift_card" as const,
+  prizeMenuItem: null,
+  prizeMenuItemName: null,
+  prizeDiscountKind: null,
+  prizeDiscountValue: null,
+  prizeGiftCertificateAmount: amount,
+  prizePosValueCents: null,
+  prizePosDelivery: null,
+});
 
 const settings = (over: Row = {}): Row => ({
   venue_id: BAR,
@@ -451,6 +481,7 @@ describe("the prize (P7)", () => {
         end_date: "2026-12-28",
       });
     db.challenge_campaigns = [only(16, "sixteen")];
+    db.pickem_picks = [madePick("Maya", 1, "pending", "2026-12-29T01:15:00.000Z")];
     expect((await pickEmAt(at("2026-12-29T03:00:00.000Z")))?.prize?.how).toBe("Most picks right in Week 16");
     db.challenge_campaigns = [prize()];
     db.challenge_cycle_winners = [
@@ -483,6 +514,7 @@ describe("the prize (P7)", () => {
   it("a Pick 'Em Prize follows its sport, and the code opens Pick 'Em", async () => {
     db.tv_sports_games = [game(1, KICKOFF), nba(5, "2026-12-28T00:00:00.000Z")];
     db.challenge_campaigns = [pickemPrize({ win_condition: "points_threshold", points_required_to_win: 5 })];
+    db.pickem_picks = [11, 12, 13, 14].map((id) => nbaPick("Maya", id, "won", "2026-12-23T00:00:00.000Z"));
     expect(await pickEmAt(SUNDAY)).toMatchObject({
       prize: { headline: "Free Appetizer", how: "Get 5 picks right this week" },
       pickGame: "pickem",
@@ -490,25 +522,14 @@ describe("the prize (P7)", () => {
   });
 
   it("tiers: the best one with a prize left, with what it takes", async () => {
-    db.tv_sports_games = [nba(5, "2026-12-28T00:00:00.000Z")];
-    const tier = (place: number, correct: number, amount: number) => ({
-      place,
-      correct,
-      quantity: 1,
-      prizeKind: "gift_card" as const,
-      prizeMenuItem: null,
-      prizeMenuItemName: null,
-      prizeDiscountKind: null,
-      prizeDiscountValue: null,
-      prizeGiftCertificateAmount: amount,
-      prizePosValueCents: null,
-      prizePosDelivery: null,
-    });
+    // Saturday: Sunday's games are still to come, and the TV doesn't know them yet.
+    const saturday = at("2026-12-26T16:00:00.000Z");
+    db.tv_sports_games = [nba(5, "2026-12-27T00:00:00.000Z")];
     const tiers = serializePickEmPrizeTiers([tier(1, 12, 10), tier(2, 15, 25), tier(3, 18, 50)]);
     db.challenge_campaigns = [
       pickemPrize({ win_condition: "points_threshold", pickem_pick_limit: 20, pickem_tiers: tiers }),
     ];
-    expect((await pickEmAt(SUNDAY))?.prize).toEqual({ headline: "$50 Gift Card", how: "Get 18 of 20 right this week" });
+    expect((await pickEmAt(saturday))?.prize).toEqual({ headline: "$50 Gift Card", how: "Get 18 of 20 right this week" });
 
     const period = pickemPrizePeriodForDate({ kind: "week" }, "2026-12-27", "America/New_York");
     const won = (place: number) => ({
@@ -516,9 +537,245 @@ describe("the prize (P7)", () => {
       cycle_start: pickemPrizeCycleStart(period!, place)!.toISOString(),
     });
     db.challenge_cycle_winners = [won(3)];
-    expect((await pickEmAt(SUNDAY))?.prize).toEqual({ headline: "$25 Gift Card", how: "Get 15 of 20 right this week" });
+    expect((await pickEmAt(saturday))?.prize).toEqual({ headline: "$25 Gift Card", how: "Get 15 of 20 right this week" });
     db.challenge_cycle_winners = [won(1), won(2), won(3)];
-    expect((await pickEmAt(SUNDAY))?.prize).toBeNull();
+    expect((await pickEmAt(saturday))?.prize).toBeNull();
+  });
+});
+
+describe("a prize that can't be won isn't shown (P7, review R4 and R5)", () => {
+  const SATURDAY_GAME = "2026-12-26T21:30:00.000Z";
+  const MONDAY_GAME = "2026-12-29T01:15:00.000Z";
+  // Monday of Week 16, 4 PM New York: one game left.
+  const MONDAY = at("2026-12-28T21:00:00.000Z");
+  const FREE = "Free Appetizer";
+  const pickReads = () => reads.filter((name) => name === "pickem_picks").length;
+  /** The picks read the board's own counts always make. */
+  const BOARD_READS = 1;
+
+  const nflTarget = (target: number, over: Row = {}): Row =>
+    prize({ win_condition: "points_threshold", points_required_to_win: target, game_types: ["nfl-pickem"], ...over });
+  const right = (name: string, count: number, startsAt = SATURDAY_GAME): Row[] =>
+    Array.from({ length: count }, (_, index) => madePick(name, 100 + index, "won", startsAt));
+  const shownAt = async (nowMs: number) => {
+    reads.length = 0;
+    return (await pickEmAt(nowMs))?.prize ?? null;
+  };
+
+  it("R4: a week that may have a game before its stored kickoff: a prize made that Wednesday isn't shown", async () => {
+    db.nfl_pickem_weeks = [week(16, "2026-12-24", "2026-12-28", "2026-12-24T01:15:00.000Z"), WEEK_17];
+    db.challenge_campaigns = [prize({ created_at: "2026-12-23T23:00:00.000Z" })];
+    expect(await shownAt(SUNDAY)).toBeNull();
+    // Made before the week's own Tuesday, it is.
+    db.challenge_campaigns = [prize({ created_at: "2026-12-22T04:00:00.000Z" })];
+    expect((await shownAt(SUNDAY))?.headline).toBe(FREE);
+  });
+
+  describe("NFL, get N right", () => {
+    beforeEach(() => {
+      db.tv_sports_games = [game(1, MONDAY_GAME)];
+      db.challenge_campaigns = [nflTarget(10)];
+    });
+
+    it("one game left: hidden with nobody close, shown for a player with 9 right", async () => {
+      expect(await shownAt(MONDAY)).toBeNull();
+      db.pickem_picks = right("Maya", 8);
+      expect(await shownAt(MONDAY)).toBeNull();
+      db.pickem_picks = right("Maya", 9);
+      expect(await shownAt(MONDAY)).toEqual({ headline: FREE, how: "Get 10 picks right this week" });
+    });
+
+    it("9 right and the last pick made: shown while it's open and while it's played, hidden once it's lost", async () => {
+      const last = (status: string) => madePick("Maya", 1, status, MONDAY_GAME);
+      db.pickem_picks = [...right("Maya", 9), last("pending")];
+      expect(await shownAt(MONDAY)).not.toBeNull();
+      db.tv_sports_games = [game(1, MONDAY_GAME, live)];
+      expect(await shownAt(at(MONDAY_GAME) + 60_000)).not.toBeNull();
+      db.pickem_picks = [...right("Maya", 9), last("lost")];
+      expect(await shownAt(at(MONDAY_GAME) + 60_000)).toBeNull();
+    });
+
+    it("a pick on the open game isn't counted twice", async () => {
+      db.pickem_picks = [...right("Maya", 8), madePick("Maya", 1, "pending", MONDAY_GAME)];
+      expect(await shownAt(MONDAY)).toBeNull();
+    });
+
+    it("two players' picks are never added together, nor another bar's", async () => {
+      db.pickem_picks = [
+        ...right("Maya", 5),
+        ...right("Dre", 5),
+        ...right("Jess", 9).map((row) => ({ ...row, venue_id: "bar-2" })),
+      ];
+      expect(await shownAt(MONDAY)).toBeNull();
+    });
+
+    it("a player who already has 10 has the prize: they don't keep it up for the rest", async () => {
+      db.challenge_campaigns = [nflTarget(10, { winner_quota: 3 })];
+      db.pickem_picks = right("Maya", 10);
+      expect(await shownAt(MONDAY)).toBeNull();
+    });
+
+    it("counts as the award does: only games that began after the prize was made", async () => {
+      db.challenge_campaigns = [nflTarget(10, { created_at: "2026-12-26T22:00:00.000Z" })];
+      db.pickem_picks = right("Maya", 9);
+      expect(await shownAt(MONDAY)).toBeNull();
+    });
+
+    it("enough open games: shown, with no extra read", async () => {
+      db.tv_sports_games = Array.from({ length: 10 }, (_, index) => game(index + 1, KICKOFF));
+      expect(await shownAt(SUNDAY)).not.toBeNull();
+      expect(pickReads()).toBe(BOARD_READS);
+      db.tv_sports_games.pop();
+      expect(await shownAt(SUNDAY)).toBeNull();
+      expect(pickReads()).toBe(BOARD_READS + 1);
+    });
+
+    it("a game whose pick window has shut is no longer open", async () => {
+      db.challenge_campaigns = [nflTarget(1)];
+      expect(await shownAt(MONDAY)).not.toBeNull();
+      db.venue_game_settings = [
+        settings({
+          pickem_pick_windows: { nfl: { open_day: "tue", open_time: "12:00", close_day: "sun", close_time: "12:00" } },
+        }),
+      ];
+      expect(await shownAt(MONDAY)).toBeNull();
+    });
+
+    it("a failed picks read hides it, and is asked again next time", async () => {
+      db.pickem_picks = right("Maya", 9);
+      failing.add("pickem_picks");
+      clearTvPickEmReads();
+      expect((await getVenueScreenCarousel(BAR, MONDAY)).pickEm).toMatchObject({ prize: null, games: [{ pickable: true }] });
+      failing.clear();
+      expect((await getVenueScreenCarousel(BAR, MONDAY)).pickEm?.prize).not.toBeNull();
+    });
+
+    it("the picks are read once a minute", async () => {
+      db.pickem_picks = right("Maya", 9);
+      db.challenge_campaigns = [nflTarget(10), nflTarget(9, { id: "prize-3" })];
+      clearTvPickEmReads();
+      reads.length = 0;
+      await Promise.all([getVenueScreenCarousel(BAR, MONDAY), getVenueScreenCarousel(BAR, MONDAY)]);
+      await getVenueScreenCarousel(BAR, MONDAY + 20_000);
+      expect(pickReads()).toBe(3 * BOARD_READS + 1);
+      await getVenueScreenCarousel(BAR, MONDAY + TV_PICKEM_VENUE_CACHE_MS);
+      expect(pickReads()).toBe(4 * BOARD_READS + 2);
+    });
+
+    it("a one-week prize is judged on its week", async () => {
+      db.challenge_campaigns = [
+        nflTarget(10, {
+          recurring_type: "none",
+          nfl_week_scope: { kind: "single_week", season: 2026, week: 16 },
+          start_date: "2026-12-24",
+          end_date: "2026-12-28",
+        }),
+      ];
+      db.pickem_picks = right("Maya", 9, "2026-12-20T18:00:00.000Z");
+      expect(await shownAt(MONDAY)).toBeNull();
+      db.pickem_picks = right("Maya", 9);
+      expect((await shownAt(MONDAY))?.how).toBe("Get 10 picks right in Week 16");
+    });
+
+    it("a season prize stays up mid-season, with no extra read; in its last week it is judged", async () => {
+      db.challenge_campaigns = [
+        nflTarget(60, {
+          recurring_type: "none",
+          nfl_week_scope: { kind: "season", season: 2026, fromWeek: 9 },
+          start_date: "2026-11-05",
+          end_date: "2027-01-11",
+        }),
+      ];
+      expect((await shownAt(MONDAY))?.how).toBe("Get 60 picks right this season");
+      expect(pickReads()).toBe(BOARD_READS);
+      db.nfl_pickem_weeks = [WEEK_16];
+      expect(await shownAt(MONDAY)).toBeNull();
+      db.pickem_picks = right("Maya", 59, "2026-11-15T18:00:00.000Z");
+      expect(await shownAt(MONDAY)).not.toBeNull();
+    });
+  });
+
+  it("NFL, most right: nothing left to pick and nobody with a pick that can win", async () => {
+    const during = at(MONDAY_GAME) + 60_000;
+    db.tv_sports_games = [game(1, MONDAY_GAME, live)];
+    db.challenge_campaigns = [prize()];
+    expect(await shownAt(during)).toBeNull();
+    db.pickem_picks = [madePick("Maya", 2, "lost", SATURDAY_GAME)];
+    expect(await shownAt(during)).toBeNull();
+    db.pickem_picks = [madePick("Maya", 1, "pending", MONDAY_GAME)];
+    expect(await shownAt(during)).not.toBeNull();
+    // The partner's minimum players, as the award step counts them.
+    db.challenge_campaigns = [prize({ min_players: 2 })];
+    expect(await shownAt(during)).toBeNull();
+  });
+
+  describe("Pick 'Em Prizes", () => {
+    const TONIGHT = "2026-12-28T00:00:00.000Z";
+    const EARLIER = "2026-12-23T00:00:00.000Z";
+    const target = (over: Row = {}): Row =>
+      pickemPrize({ win_condition: "points_threshold", points_required_to_win: 3, ...over });
+    const made = (name: string, status: string, count: number, from = 100): Row[] =>
+      Array.from({ length: count }, (_, index) =>
+        nbaPick(name, from + index, status, EARLIER, { created_at: `2026-12-22T12:00:${String(index).padStart(2, "0")}.000Z` }),
+      );
+    beforeEach(() => {
+      db.tv_sports_games = [nba(5, TONIGHT)];
+    });
+
+    it("judged only when the period ends tonight: before that the TV doesn't know the games left", async () => {
+      db.challenge_campaigns = [target()];
+      expect(await shownAt(SUNDAY)).toBeNull();
+      db.tv_sports_games = [nba(5, "2026-12-27T00:00:00.000Z")];
+      expect(await shownAt(at("2026-12-26T16:00:00.000Z"))).not.toBeNull();
+      expect(pickReads()).toBe(BOARD_READS);
+    });
+
+    it("only the prize's own games and period count", async () => {
+      db.challenge_campaigns = [target()];
+      db.pickem_picks = [
+        ...made("Maya", "won", 1),
+        ...[1, 2, 3].map((id) => madePick("Maya", id, "won", EARLIER)),
+        ...[7, 8].map((id) => nbaPick("Maya", id, "won", "2026-12-19T00:00:00.000Z")),
+      ];
+      expect(await shownAt(SUNDAY)).toBeNull();
+      db.pickem_picks = made("Maya", "won", 2);
+      expect(await shownAt(SUNDAY)).not.toBeNull();
+    });
+
+    it("a sport whose games the TV may not all have is never judged", async () => {
+      db.challenge_campaigns = [target({ pickem_scope: { sports: ["nba", "mma"], leagues: [] } })];
+      expect(await shownAt(SUNDAY)).not.toBeNull();
+    });
+
+    it("tiers: the best one still within reach, inside each player's picks", async () => {
+      const tiers = serializePickEmPrizeTiers([tier(1, 2, 10), tier(2, 3, 25), tier(3, 4, 50)]);
+      db.challenge_campaigns = [
+        pickemPrize({ win_condition: "points_threshold", pickem_pick_limit: 4, pickem_tiers: tiers }),
+      ];
+      const headline = async () => (await shownAt(SUNDAY))?.headline ?? null;
+      expect(await headline()).toBeNull();
+      db.pickem_picks = [...made("Maya", "won", 1)];
+      expect(await headline()).toBe("$10 Gift Card");
+      db.pickem_picks = [...made("Maya", "won", 2), ...made("Maya", "lost", 1, 200)];
+      expect(await headline()).toBe("$25 Gift Card");
+      db.pickem_picks = made("Maya", "won", 3);
+      expect(await headline()).toBe("$50 Gift Card");
+      // All four picks used and graded: Maya is done, and one game is not enough for anyone else.
+      db.pickem_picks = [...made("Maya", "won", 3), ...made("Maya", "lost", 1, 200)];
+      expect(await headline()).toBeNull();
+    });
+
+    it("most right with a minimum number of picks: hidden when nobody can still make that many", async () => {
+      db.challenge_campaigns = [pickemPrize({ pickem_min_picks: 3 })];
+      db.pickem_picks = made("Maya", "won", 1);
+      expect(await shownAt(SUNDAY)).toBeNull();
+      db.pickem_picks = made("Maya", "won", 2);
+      expect((await shownAt(SUNDAY))?.headline).toBe(FREE);
+      db.challenge_campaigns = [pickemPrize({ pickem_min_picks: 1 })];
+      db.pickem_picks = [];
+      expect(await shownAt(SUNDAY)).not.toBeNull();
+      expect(pickReads()).toBe(BOARD_READS);
+    });
   });
 });
 

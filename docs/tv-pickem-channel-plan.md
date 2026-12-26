@@ -1,8 +1,8 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–8.1 done, committed locally, nothing live. **Phase 8.2 is awaiting Andrew's OK**;
-Phase 9 (ship) waits on it. Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note:
-`docs/tv-pickem-channel-plan_PHASE_8.1_HANDOFF.md`.
+**Status (2026-12-26):** Phases 1–8.2 done, committed locally, nothing live. **Next: Phase 9 (ship)**; nothing blocks
+it. Phase 4's migration is **not applied yet** (Phase 9 step 2). Latest note:
+`docs/tv-pickem-channel-plan_PHASE_8.2_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -82,8 +82,8 @@ one big NFL week out of this. Playoffs are approved as a separate plan (P15).
 | 7 | Offer the app after a browser player's first pick | Agent | Sonnet 5.6 / medium | Reuses the Crowd Sourced offer | Done 2026-12-26 |
 | 8 | Code review of 3–7 (`/code-review high`); findings become 8.x | Agent | Opus 5.6 / high | One review per plan; sign-in and privacy are in it | Done 2026-12-26: 6 findings |
 | 8.1 | Countdown matches the code; college picks and the score flash (R1, R2, R3, R6) | Agent | Sonnet 5.6 / medium | Four small fixes in pure functions, each fully specified below with its test | Done 2026-12-26 |
-| 8.2 | Never a prize that can't be won (R4, R5) | Agent | Opus 5.6 / high | A prize promise: it has to agree with the award code, and adds one read | **Awaiting Andrew's OK** |
-| 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Waits on 8.x |
+| 8.2 | Never a prize that can't be won (R4, R5) | Agent | Opus 5.6 / high | A prize promise: it has to agree with the award code, and adds one read | Done 2026-12-26 |
+| 9 | Ship: baseline, docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but the live check needs care | Next |
 | 10 | Real TV and phone check | Andrew + agent | Sonnet 5.6 / medium | Checklist and small fixes | Waits on 9 |
 | 11 | Results and cost, two weeks after 9 | Agent | Haiku 5.5 / low | Read counts, compare, report | 9 + 14 days |
 
@@ -99,7 +99,7 @@ TVs at that bar.
 | | Added |
 |---|---|
 | Requests from TVs | None |
-| Database reads per answer | Up to about 6 small ones a minute per bar per server instance (settings, prizes, winners, spreads where used), kept 60 s in memory. NFL weeks once in 10 minutes |
+| Database reads per answer | Up to about 6 small ones a minute per bar per server instance (settings, prizes, winners, spreads where used), kept 60 s in memory. One more, the picks behind a prize, only when the games left can't win it by themselves (8.2). NFL weeks once in 10 minutes |
 | Size of each answer | About 0.5 KB, measured in Phase 3. Per TV about 0.9 MB a day; 100 TVs, about 2.7 GB a month |
 | Sports feed | Flat subscription. The NFL's 8 days take 1 request per refresh; it was 2 or 3 for today alone (Phase 3, checked live) |
 | Scan counts | Two small writes per scan (the hourly limit, then the count), after the answer is sent. The phone page reads the bar's name, kept 10 minutes |
@@ -290,7 +290,10 @@ Done 2026-12-26. No migration, read, request or env var.
 
 ### Phase 8.2 — Never a prize that can't be won (Opus 5.6 / high)
 
-Awaiting Andrew's OK. No migration or env var. In `lib/tvPickEmPrize.ts` and `lib/tvPickEmReads.ts`.
+Done 2026-12-26 (Andrew's OK the same day). No migration or env var. In `lib/tvPickEmPrize.ts` and `lib/tvPickEmReads.ts`.
+Built as below, plus four points it left open (reasons in the Phase 8.2 handoff): a player who already has N right doesn't
+keep the prize up; "most right" also needs someone with a pick that can be right, and the partner's minimum players, once
+nothing is left to pick; MMA and tennis prizes are never judged; a season "most right" prize is never judged.
 
 1. **R4.** Export `selectableUntilMs` from `lib/nflPickEmRewardWeeks.ts` and compare `createdMs` with
    `selectableUntilMs(Date.parse(week.thursdayKickoff))`. In the few UTC-Thursday weeks a prize made on the Tuesday or Wednesday
@@ -350,6 +353,8 @@ Both approved by Andrew 2026-12-26; neither is planned yet.
 - No player's name appears next to a pick before that game starts, and the server never sends it.
 - Pick numbers are real counts at that bar; unknown is never shown as zero; percentages only at 10 or more.
 - The TV never invites a pick the app would refuse, and never shows a prize nobody can still win.
+- Whether a prize can still be won is decided only in `lib/tvPickEmPrize.ts`, by the award steps' own functions for which
+  picks count. Games left not all known: it can be won. A failed picks read: the prize is hidden.
 - One QR on the screen. Links to a game are built only in `lib/gameScan.ts`, on `play.`, from an allowlist.
 - A scan's return rides sign-in only as `?cs=` or `?go=`, through `lib/scanReturn.ts`; each value comes from its own list.
 - A scan always opens something: the count, its limit and the bar's name can each fail without stopping it.
