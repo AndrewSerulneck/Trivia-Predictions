@@ -4,12 +4,22 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SnatchphraseGame } from "@/components/snatchphrase/SnatchphraseGame";
 import { createDevTransport } from "@/components/snatchphrase/devTransport";
+import { saveUserId, saveUsername, saveVenueId } from "@/lib/storage";
 import { INPUT_SENTINEL as S } from "@/lib/snatchphraseBoard";
 import { ANSWER, fakeTransport, puzzle, room, solved, T0 } from "./helpers/snatchphrasePhone";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/snatchphrase",
+}));
+
+// The sheet itself is tested with the share tests; here, only that it opens and stays.
+vi.mock("@/components/social-share/StoryCaptureModal", () => ({
+  StoryCaptureModal: ({ onClose }: { onClose: () => void }) =>
+    createElement("div", { "data-testid": "share-sheet" }, createElement("button", { type: "button", onClick: onClose }, "Close sheet")),
+}));
+vi.mock("@/components/social-share/useShareVenue", () => ({
+  useShareVenue: () => ({ venue: { name: null, address: null, instagram: null, show: { name: true, address: true, instagram: true } }, ready: true }),
 }));
 
 const capturePresenceFailure = vi.fn();
@@ -192,6 +202,52 @@ describe("the other screens", () => {
     expect(screen.getByRole("heading", { name: "Standings" })).toBeTruthy();
     expect(screen.getByText("You")).toBeTruthy();
     expect(screen.getByText("Next match in 30s")).toBeTruthy();
+  });
+
+  describe("the share buttons", () => {
+    const finished = (isMe: boolean) =>
+      room({
+        phase: "standings",
+        phaseEndsAtMs: T0 + 30_000,
+        puzzle: solved(isMe, { index: 5 }),
+        standings: [
+          { name: "Robin", solves: 2, points: 40, isMe },
+          { name: "Sam", solves: 1, points: 18, isMe: !isMe },
+        ],
+      });
+    beforeEach(() => {
+      saveUserId("user-1");
+      saveUsername("Robin");
+      saveVenueId("venue-1");
+    });
+
+    it("is offered to the match winner only", async () => {
+      await open(finished(false));
+      await settle(1);
+      expect(screen.queryByRole("button", { name: "Take a victory selfie" })).toBeNull();
+      cleanup();
+      await open(finished(true));
+      await settle(1);
+      expect(screen.getByRole("button", { name: "Take a victory selfie" })).toBeTruthy();
+    });
+
+    it("keeps the standings while the sheet is open, though the next match has started", async () => {
+      const game = await open(finished(true));
+      await settle(1);
+      fireEvent.click(screen.getByRole("button", { name: "Take a victory selfie" }));
+      expect(screen.getByTestId("share-sheet")).toBeTruthy();
+
+      game.box.state = room({ matchId: "match-2", puzzle: puzzle([], { id: "puzzle-9" }), serverNowMs: T0 + 31_000, snapshotAtMs: T0 + 31_000, phaseEndsAtMs: T0 + 41_000 });
+      await settle(33_000);
+      expect(screen.getByTestId("share-sheet")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
+      expect(game.input.disabled).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close sheet" }));
+      expect(screen.queryByTestId("share-sheet")).toBeNull();
+      expect(screen.getByRole("button", { name: "Submit" })).toBeTruthy();
+      expect(game.input.disabled).toBe(false);
+    });
   });
 
   it("waiting for a puzzle", async () => {

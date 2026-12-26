@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { STORY_SHARE_PICTURE_KINDS } from "@/lib/socialShare/contracts";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
 type AnalyticsEvent = {
@@ -25,6 +26,7 @@ type AnalyticsEvent = {
   country?: string | null;
   dataSource?: string | null;
   storyShareId?: string;
+  pictureKind?: string | null;
   templateVariant?: string | null;
   fallbackMode?: string | null;
   externalAppTarget?: string | null;
@@ -112,6 +114,17 @@ function markRequestId(requestId: string): boolean {
   return true;
 }
 
+type WriteFailure = Error & { code?: string };
+
+function writeFailed(error: { message: string; code?: string }): WriteFailure {
+  return Object.assign(new Error(error.message), { code: error.code });
+}
+
+/** Bad data (Postgres class 22) or a broken constraint (class 23): sending it again can never work. */
+function isPermanentFailure(error: unknown): boolean {
+  return /^2[23]/.test((error as WriteFailure | null)?.code ?? "");
+}
+
 function eventTimestamp(value: unknown): string {
   const parsed = new Date(trim(value));
   if (Number.isFinite(parsed.getTime())) return parsed.toISOString();
@@ -176,7 +189,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       },
       { onConflict: "session_id" }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -187,7 +200,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       .from("user_sessions")
       .update({ session_end_at: occurredAt })
       .eq("session_id", sessionId);
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -207,7 +220,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       },
       { onConflict: "session_id" }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -222,7 +235,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
         game_outcome: outcome === "won" || outcome === "lost" || outcome === "abandoned" ? outcome : "abandoned",
       })
       .eq("session_id", sessionId);
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -247,7 +260,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       },
       { onConflict: "interaction_id" }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -265,7 +278,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       },
       { onConflict: "user_id" }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
     return;
   }
 
@@ -298,6 +311,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
         game_type: gameType,
         event_type: type,
         event_at: occurredAt,
+        picture_kind: nullableEnum(event.pictureKind, STORY_SHARE_PICTURE_KINDS),
         template_variant: nullableEnum(event.templateVariant, STORY_TEMPLATE_VARIANTS),
         fallback_mode: nullableEnum(event.fallbackMode, STORY_FALLBACK_MODES),
         external_app_target: nullableEnum(event.externalAppTarget, STORY_EXTERNAL_APP_TARGETS),
@@ -316,7 +330,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
       },
       { onConflict: "event_id" }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw writeFailed(error);
   }
 }
 
@@ -330,7 +344,16 @@ export async function POST(request: Request) {
     };
 
     for (const event of events) {
-      await handleEvent(event, request, fallback);
+      try {
+        await handleEvent(event, request, fallback);
+      } catch (error) {
+        if (!isPermanentFailure(error)) {
+          // Not saved, so the retry must not be taken for a repeat.
+          seenRequestIds.delete(trim(event.requestId));
+          throw error;
+        }
+        console.error("[analytics] event dropped", { type: trim(event.type), reason: (error as Error).message });
+      }
     }
 
     return NextResponse.json({ ok: true, accepted: events.length });

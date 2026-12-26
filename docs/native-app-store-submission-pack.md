@@ -190,7 +190,7 @@ Required sizes change; check the console first. Draft sizes to VERIFY: iPhone 6.
 2–8 phone screenshots (≥ 1080 px short side) and a **1024×500 feature graphic**.
 Suggested five frames (take on a God Mode account at the demo venue so nothing real shows):
 1. Venue home (games grid) 2. Speed Trivia question 3. Bingo board 4. Leaderboard / points 5. Prize coupon (use a demo
-prize). Optional 6. "Share my win" picture. Use a clean demo username. No real bar names unless the owner agreed.
+prize). Optional 6. Victory selfie or share picture. Use a clean demo username. No real bar names unless the owner agreed.
 The 5 ready-made share pictures (`npm run share-card:render -- --sheet`) can also serve as marketing frames.
 
 **Apple header and search results creative assets ready (2026-10-26):**

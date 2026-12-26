@@ -19,13 +19,13 @@ type ShareWinButtonProps = {
   /** From the screen's own data. Null → the picture drops " at …" and the modal looks the venue up. */
   venueName?: string | null;
   className?: string;
+  /** See `StoryShareLauncher`: for a win screen that would move on by itself. */
+  onOpenChange?: (open: boolean) => void;
 } & (
   | { gameType: Exclude<StoryShareGameType, "prize">; result: ShareWinResult; prize?: never }
   // The prize NAME only (`prizeCardFace`): never a coupon code, QR or gift card number.
   | { prize: StorySharePrize; gameType?: never; result?: never }
 );
-
-export const SHARE_WIN_LABEL = "Share my win";
 
 const IDENTITY_SEPARATOR = "\u0000";
 const noSubscribe = (): (() => void) => () => undefined;
@@ -44,7 +44,7 @@ const createIdentityReader = (): (() => string) => {
 };
 
 /**
- * Phase 9c: the one "Share my win" button, on every win screen (tripwire:
+ * Phase 9c: the share buttons (`StoryShareLauncher`) on every win screen (tripwire:
  * `tests/share-win-button.test.ts`). It builds the payload from data the screen already holds and reads
  * the player's identity from storage, so it adds no request and no polling. No signed-in player → nothing.
  */
@@ -56,7 +56,7 @@ export function ShareWinButton(props: ShareWinButtonProps) {
     return userId && username && venueId ? { userId, username, venueId } : null;
   }, [identityKey]);
 
-  const { gameType, result, prize, venueName = null, className } = props;
+  const { gameType, result, prize, venueName = null, className, onOpenChange } = props;
   // Primitive dependencies: callers pass fresh objects every render and the payload must not rebuild for that.
   const finalRank = result?.finalRank ?? null;
   const finalPoints = result?.finalPoints ?? null;
@@ -79,5 +79,7 @@ export function ShareWinButton(props: ShareWinButtonProps) {
   }, [identity, venueName, prizeHeadline, prizeKind, prizeLabel, gameType, finalRank, finalPoints, correctRate, isChampion]);
 
   if (!payload) return null;
-  return <StoryShareLauncher variant="button" payload={payload} buttonLabel={SHARE_WIN_LABEL} className={className} />;
+  return (
+    <StoryShareLauncher payload={payload} className={className} onOpenChange={onOpenChange} />
+  );
 }

@@ -1,9 +1,10 @@
+import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import { BRACKET_GAME_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
 
 /**
  * Every game a player can share a win from (docs/native-app-store-plan.md Phase 9b).
  *
- * A game is a registry entry, not a branch: its name, colours, selfie frames and the result
+ * A game is a registry entry, not a branch: its name, colours and the result
  * fields its picture shows. Adding a game to sharing = one entry here; nothing under
  * components/social-share/ or the layout code (shareDesigns.ts) may name a game id.
  * Live Trivia and Category Blitz keep the values they had before the registry.
@@ -25,18 +26,13 @@ export interface StoryShareGameEntry {
   /** The payload title for a winner / everyone else. */
   championTitle: string;
   runTitle: string;
-  /** Small label on the camera preview. */
-  badgeLabel: string;
-  championBadgeLabel: string;
-  ctaLabel: string;
   colors: StoryShareGameColors;
   /** The ready-made background, top-left → bottom-right. Dark enough for white text. */
   gradient: readonly [string, string, string];
-  /** Camera-preview CSS theme (app/globals.css `.tp-story-theme-*`). */
-  previewClassName: string;
-  faceSafeZoneHint: { x: number; y: number; width: number; height: number };
-  /** Selfie frame artwork (1080×1920, Story size only); null = the selfie has no frame. */
-  frames: { default: string; champion: string } | null;
+  /** The title on a champion's card: "Live Trivia Champion". */
+  winnerTitle: string;
+  /** What the selfie filters recolor themselves with. `primary` sits under white words. */
+  selfie: { primary: string; secondary: string };
   resultFields: readonly StoryShareResultField[];
   /** "120 pts" / "9 picks right". */
   pointsUnit: string;
@@ -45,21 +41,16 @@ export interface StoryShareGameEntry {
 }
 
 const CHAMPION_GOLD = "#F59E0B";
-const DEFAULT_FACE_ZONE = { x: 240, y: 560, width: 600, height: 800 };
 
 export const STORY_SHARE_GAMES = {
   "live-trivia": {
     label: "Live Trivia",
     championTitle: "Trivia Champion",
     runTitle: "Live Trivia Victory",
-    badgeLabel: "Live Trivia",
-    championBadgeLabel: "Trivia Champion",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#8B5CF6", secondary: "#06B6D4", textSecondary: "#E9D5FF", champion: CHAMPION_GOLD },
     gradient: ["#4C1D95", "#6D28D9", "#0E7490"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: { default: "/story-frames/live-trivia/default.png", champion: "/story-frames/live-trivia/champion.png" },
+    winnerTitle: "Live Trivia Champion",
+    selfie: { primary: "#8B5CF6", secondary: "#22D3EE" },
     resultFields: ["rank", "points", "correct"],
     pointsUnit: "pts",
     fileSlug: "live-trivia",
@@ -68,14 +59,10 @@ export const STORY_SHARE_GAMES = {
     label: "Category Blitz",
     championTitle: "Blitz Champion",
     runTitle: "Category Blitz Run",
-    badgeLabel: "Category Blitz",
-    championBadgeLabel: "Blitz Champion",
-    ctaLabel: "Play Category Blitz",
     colors: { primary: "#EC4899", secondary: "#84CC16", textSecondary: "#FCE7F3", champion: CHAMPION_GOLD },
     gradient: ["#065F46", "#047857", "#0F766E"],
-    previewClassName: "tp-story-theme-blitz",
-    faceSafeZoneHint: { x: 240, y: 430, width: 600, height: 700 },
-    frames: { default: "/story-frames/category-blitz/default.png", champion: "/story-frames/category-blitz/champion.png" },
+    winnerTitle: "Category Blitz Champion",
+    selfie: { primary: "#DB2777", secondary: "#84CC16" },
     resultFields: ["rank", "points", "correct"],
     pointsUnit: "pts",
     fileSlug: "category-blitz",
@@ -84,14 +71,10 @@ export const STORY_SHARE_GAMES = {
     label: "Prop Bingo",
     championTitle: "Bingo!",
     runTitle: "Prop Bingo",
-    badgeLabel: "Prop Bingo",
-    championBadgeLabel: "Bingo!",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#F97316", secondary: "#EC4899", textSecondary: "#FFEDD5", champion: CHAMPION_GOLD },
     gradient: ["#9A3412", "#B91C1C", "#9D174D"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "Prop Bingo Winner",
+    selfie: { primary: "#EA580C", secondary: "#EC4899" },
     resultFields: [],
     pointsUnit: "pts",
     fileSlug: "bingo",
@@ -100,14 +83,10 @@ export const STORY_SHARE_GAMES = {
     label: "Pick 'Em",
     championTitle: "Pick 'Em Champion",
     runTitle: "Pick 'Em",
-    badgeLabel: "Pick 'Em",
-    championBadgeLabel: "Pick 'Em Champion",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#818CF8", secondary: "#22D3EE", textSecondary: "#E0E7FF", champion: CHAMPION_GOLD },
     gradient: ["#1E40AF", "#5B21B6", "#9D174D"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "Pick 'Em Champion",
+    selfie: { primary: "#6366F1", secondary: "#22D3EE" },
     resultFields: ["rank", "points"],
     pointsUnit: "pts",
     fileSlug: "pickem",
@@ -116,14 +95,10 @@ export const STORY_SHARE_GAMES = {
     label: "NFL Pick 'Em",
     championTitle: "NFL Pick 'Em Champion",
     runTitle: "NFL Pick 'Em",
-    badgeLabel: "NFL Pick 'Em",
-    championBadgeLabel: "NFL Pick 'Em Champion",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#60A5FA", secondary: "#F87171", textSecondary: "#DBEAFE", champion: CHAMPION_GOLD },
     gradient: ["#172554", "#1D4ED8", "#991B1B"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "NFL Pick 'Em Champion",
+    selfie: { primary: "#2563EB", secondary: "#F87171" },
     resultFields: ["rank", "points"],
     pointsUnit: "picks right",
     fileSlug: "nfl-pickem",
@@ -132,14 +107,10 @@ export const STORY_SHARE_GAMES = {
     label: "Fantasy Sports",
     championTitle: "Fantasy Champion",
     runTitle: "Fantasy Sports",
-    badgeLabel: "Fantasy Sports",
-    championBadgeLabel: "Fantasy Champion",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#A78BFA", secondary: "#22D3EE", textSecondary: "#EDE9FE", champion: CHAMPION_GOLD },
     gradient: ["#4C1D95", "#1D4ED8", "#0E7490"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "Fantasy Sports Champion",
+    selfie: { primary: "#9333EA", secondary: "#22D3EE" },
     resultFields: ["rank", "points"],
     pointsUnit: "pts",
     fileSlug: "fantasy",
@@ -148,14 +119,10 @@ export const STORY_SHARE_GAMES = {
     label: SQUARES_GAME_NAME,
     championTitle: "Squares Winner",
     runTitle: SQUARES_GAME_NAME,
-    badgeLabel: SQUARES_GAME_NAME,
-    championBadgeLabel: "Squares Winner",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#4ADE80", secondary: "#FACC15", textSecondary: "#DCFCE7", champion: CHAMPION_GOLD },
     gradient: ["#14532D", "#166534", "#115E59"],
-    previewClassName: "tp-story-theme-blitz",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: `${SQUARES_GAME_NAME} Winner`,
+    selfie: { primary: "#15803D", secondary: "#FACC15" },
     resultFields: ["points"],
     pointsUnit: "pts",
     fileSlug: "squares",
@@ -164,14 +131,10 @@ export const STORY_SHARE_GAMES = {
     label: BRACKET_GAME_NAME,
     championTitle: "Bracket Champion",
     runTitle: BRACKET_GAME_NAME,
-    badgeLabel: BRACKET_GAME_NAME,
-    championBadgeLabel: "Bracket Champion",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#FB923C", secondary: "#60A5FA", textSecondary: "#FFEDD5", champion: CHAMPION_GOLD },
     gradient: ["#7C2D12", "#C2410C", "#1E3A8A"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: `${BRACKET_GAME_NAME} Champion`,
+    selfie: { primary: "#C2410C", secondary: "#60A5FA" },
     resultFields: ["rank", "points"],
     pointsUnit: "pts",
     fileSlug: "bracket",
@@ -180,31 +143,35 @@ export const STORY_SHARE_GAMES = {
     label: "Crowd Sourced",
     championTitle: "Crowd Favorite",
     runTitle: "Crowd Sourced",
-    badgeLabel: "Crowd Sourced",
-    championBadgeLabel: "Crowd Favorite",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#BEF264", secondary: "#F472B6", textSecondary: "#FCE7F3", champion: CHAMPION_GOLD },
     gradient: ["#4A0D2B", "#7A1B4A", "#3B0A45"],
-    previewClassName: "tp-story-theme-blitz",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "Crowd Sourced Winner",
+    selfie: { primary: "#BE185D", secondary: "#BEF264" },
     // The team's score. A team has no rank, and nobody gets a percentage right.
     resultFields: ["points"],
     pointsUnit: "pts",
     fileSlug: "crowd-sourced",
   },
+  snatchphrase: {
+    label: SNATCHPHRASE_NAME,
+    championTitle: `${SNATCHPHRASE_NAME} Champion`,
+    runTitle: SNATCHPHRASE_NAME,
+    colors: { primary: "#FBBF24", secondary: "#818CF8", textSecondary: "#FEF3C7", champion: CHAMPION_GOLD },
+    gradient: ["#1E1B4B", "#3730A3", "#92400E"],
+    winnerTitle: `${SNATCHPHRASE_NAME} Champion`,
+    selfie: { primary: "#4F46E5", secondary: "#FBBF24" },
+    resultFields: ["points"],
+    pointsUnit: "pts",
+    fileSlug: "snatchphrase",
+  },
   prize: {
     label: "Prize",
     championTitle: "Prize Won",
     runTitle: "Prize Won",
-    badgeLabel: "Prize",
-    championBadgeLabel: "Prize Won",
-    ctaLabel: "Play at Hightop",
     colors: { primary: "#22D3EE", secondary: "#A78BFA", textSecondary: "#CFFAFE", champion: CHAMPION_GOLD },
     gradient: ["#0F172A", "#3730A3", "#0E7490"],
-    previewClassName: "tp-story-theme-live",
-    faceSafeZoneHint: DEFAULT_FACE_ZONE,
-    frames: null,
+    winnerTitle: "Prize Winner",
+    selfie: { primary: "#0D9488", secondary: "#F59E0B" },
     resultFields: [],
     pointsUnit: "pts",
     fileSlug: "prize",

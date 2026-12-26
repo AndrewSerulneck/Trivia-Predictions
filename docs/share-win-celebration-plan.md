@@ -100,7 +100,8 @@ There's no new request, cron, table or paid API. A 5 s animated Story is about 4
   are no redraw loops; see the 9f.3 rules in `docs/native-app-store-plan.md`).
   Optionally remember the last choice in localStorage (wrapped in try/catch, zero requests).
 - The selfie frame: effects draw over the photo at Story and Post size. The existing PNG frames in
-  `public/story-frames/*` stay.
+  `public/story-frames/*` stay. *(2026-12-25: replaced by the drawn filters in `lib/socialShare/selfieFilters.ts`,
+  `docs/instagram-growth-plan.md` A2; `faceSafeZoneHint` is now each filter's `face`.)*
 - Copy: chip labels only ("Fireworks", "Lasers", "Confetti", "Clapping"). No helper text (CLAUDE.md copy rule).
 - Visual check: extend `npm run share-card:render -- --sheet` to render each effect alone, plus all four, for every
   design and size.
@@ -387,7 +388,7 @@ caches by name), e.g. `Subscribe and Setup Guide/Guest Share Celebration clip 16
   (`tests/share-celebration-effects.test.ts`, all 16 combinations × every design × both sizes).
 - **The plan places all four effects every time**, so switching one on never moves another; tests pin it.
 - **Effects are part of the picture's key** (`useSharePictures` `effectsKey`); a picture drawn with other effects
-  may stay on screen while the redraw lands, but is never shared (`designReady` / `capturedEffectsKey`).
+  may stay on screen while the redraw lands, but is never shared (`designReady`, or `ready` from `useSelfiePicture`).
 - **Drawn vector paths only** — no emoji, no images, no text in an effect (test).
 - **No QR code on any share picture** (Andrew, 2026-11-11: people seeing a post aren't at the bar). The venue panel is
   text only (`venuePanel`, `shareDesigns.ts`); `tests/share-card-qr.test.ts` and `npm run share-card:render` fail on a QR.

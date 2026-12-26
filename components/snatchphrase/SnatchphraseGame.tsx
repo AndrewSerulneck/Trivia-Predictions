@@ -25,6 +25,7 @@ import { useSnatchphraseGame } from "@/lib/snatchphraseRealtime";
 import { SNATCHPHRASE_NAME } from "@/lib/snatchphraseShared";
 import type { SnatchphraseTransport } from "@/lib/snatchphraseTransport";
 import { GAME_THEME } from "@/lib/themeTokens";
+import type { SnatchphraseStanding } from "@/types";
 import { extractVenuePresenceFailure } from "@/lib/venuePresenceClient";
 
 const THEME = GAME_THEME.snatchphrase;
@@ -46,7 +47,10 @@ export const SnatchphraseGame = ({ transport }: { transport: SnatchphraseTranspo
   const puzzle = state?.puzzle ?? null;
   const phase = state?.phase ?? null;
   const eliminated = Boolean(state?.viewer?.eliminated);
-  const playing = phase === "open" && puzzle?.status === "open";
+  // Standings the winner is sharing. The next match starts by itself; these stay up until they close the sheet.
+  const [sharing, setSharing] = useState<SnatchphraseStanding[] | null>(null);
+  const standings = sharing ?? (phase === "standings" && state ? state.standings : null);
+  const playing = phase === "open" && puzzle?.status === "open" && !sharing;
   const editing = playing && !eliminated;
 
   // What the player has typed, kept per puzzle. The server's letters are laid over it on every render.
@@ -84,7 +88,7 @@ export const SnatchphraseGame = ({ transport }: { transport: SnatchphraseTranspo
     }
   };
 
-  const showBoard = Boolean(puzzle) && (phase === "open" || phase === "hold");
+  const showBoard = Boolean(puzzle) && !standings && (phase === "open" || phase === "hold");
   const status = offline ? "Reconnecting" : noticeText;
 
   return (
@@ -124,7 +128,7 @@ export const SnatchphraseGame = ({ transport }: { transport: SnatchphraseTranspo
         <TileKeyboardInput
           ref={keyboard}
           // Kept open between puzzles, closed for a player who is out or looking at the standings.
-          disabled={(eliminated && phase === "open") || phase === "standings"}
+          disabled={(eliminated && phase === "open") || standings !== null}
           onChange={(before, after) => edit((current) => applyInput(current, before, after))}
           onPasteText={(text) => edit((current) => typeText(current, text))}
           onEnter={() => void send()}
@@ -148,8 +152,13 @@ export const SnatchphraseGame = ({ transport }: { transport: SnatchphraseTranspo
                 />
                 {puzzle.status !== "open" ? <SolvedCard winner={puzzle.winner} /> : null}
               </>
-            ) : phase === "standings" && state ? (
-              <MatchStandings standings={state.standings} nextAtMs={state.phaseEndsAtMs} offsetMs={offsetMs} />
+            ) : standings ? (
+              <MatchStandings
+                standings={standings}
+                nextAtMs={phase === "standings" ? (state?.phaseEndsAtMs ?? null) : null}
+                offsetMs={offsetMs}
+                onSharing={(open) => setSharing(open ? standings : null)}
+              />
             ) : (
               <HightopLoader
                 label={phase === "idle" ? "Waiting for the next puzzle" : "Loading"}

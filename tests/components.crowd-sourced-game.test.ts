@@ -389,11 +389,11 @@ describe("the long haul", () => {
     expect(rows()).toEqual(["Your points+20 points", "Best answer“HIDDEN b1 2”, You"]);
     expect(s.r1.phone.calls.filter((c) => c === "view").length).toBe(views + 1);
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(button(s.r1, "Share my win")).toBeTruthy();
+    expect(button(s.r1, "Take a victory selfie")).toBeTruthy();
     s.w1.phone.online = true;
     await wait(15_000);
     expect(text(s.w1)).toContain("Your team left");
-    expect(within(s.w1.el).queryByRole("button", { name: "Share my win" })).toBeNull();
+    expect(within(s.w1.el).queryByRole("button", { name: "Take a victory selfie" })).toBeNull();
     window.removeEventListener("tp:points-updated", heard);
   });
 

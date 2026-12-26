@@ -1,5 +1,4 @@
-import type { StoryShareGameType, StorySharePayload, StoryShareTemplateVariant } from "./contracts";
-import { storyShareGame } from "./shareGames";
+import type { StorySharePayload, StoryShareTemplateVariant } from "./contracts";
 
 export const DEFAULT_STORY_TEMPLATE_VARIANT: StoryShareTemplateVariant = "default";
 
@@ -19,12 +18,5 @@ export function resolveStoryShareTemplateVariant(
   return DEFAULT_STORY_TEMPLATE_VARIANT;
 }
 
-/** The selfie frame for a game (its registry entry); null when the game has none. */
-export function getStoryFrameAssetUrl(
-  gameType: StoryShareGameType,
-  variant: StoryShareTemplateVariant = DEFAULT_STORY_TEMPLATE_VARIANT
-): string | null {
-  const frames = storyShareGame(gameType).frames;
-  if (!frames) return null;
-  return variant === "champion" ? frames.champion : frames.default;
-}
+/** The Hightop logo on every share picture. */
+export const SHARE_LOGO_SRC = "/brand/web/htc-logo-192.webp";

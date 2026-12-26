@@ -51,10 +51,12 @@ type ShareDestinationRowProps = {
   disabled?: boolean;
   /** "Tag <bar> in your post" — text only, no lookup (Andrew, 2026-10-22). */
   nudge?: string | null;
+  /** The one that stands out: a selfie is made for a Story. */
+  lead?: ShareDestination;
 };
 
 /** One row of apps: one tap each (Phase 9d). Scrolls sideways on a narrow phone. */
-export function ShareDestinationRow({ onPick, disabled = false, nudge }: ShareDestinationRowProps) {
+export function ShareDestinationRow({ onPick, disabled = false, nudge, lead }: ShareDestinationRowProps) {
   return (
     <div>
       <div className="-mx-4 flex overflow-x-auto px-3 pb-1" role="group" aria-label="Share to">
@@ -69,7 +71,7 @@ export function ShareDestinationRow({ onPick, disabled = false, nudge }: ShareDe
               disabled={disabled}
               className="tp-player-pressable flex w-[5.25rem] shrink-0 flex-col items-center gap-1 rounded-xl !border-0 !bg-transparent [&:not(:disabled)]:!min-h-0 [&:not(:disabled)]:!p-1 transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.10] text-white">
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full ${destination === lead ? "bg-cyan-300 text-slate-950" : "bg-white/[0.10] text-white"}`}>
                 {Icon ? <Icon className="h-5 w-5" aria-hidden /> : <span className="text-lg font-black leading-none" aria-hidden="true">X</span>}
               </span>
               <span className="text-center text-caption font-black leading-tight text-slate-200">{label}</span>

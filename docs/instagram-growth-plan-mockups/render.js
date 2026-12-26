@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');
+const fs=require('fs'),path=require('path');const only=process.argv[2];
+fs.mkdirSync(path.join(__dirname,'out'),{recursive:true});fs.copyFileSync(path.join(__dirname,'../../public/brand/web/htc-logo-512.webp'),path.join(__dirname,'htc-logo-512.webp'));
+(async()=>{const jobs=[];
+ if(!only||only==='posts'){const {S,styles}=require('./posts');for(const a in styles)for(const k in S)for(const br of [1,0])for(const f of ['post','story'])jobs.push([`${a}-${k}-${br?'brand':'plain'}-${f}`,styles[a](k,!!br,f),f]);}
+ if(!only||only==='selfies'){const {all}=require('./selfies');jobs.push(...all());}
+ const b=await chromium.launch();let i=0;const bad=[];
+ await Promise.all([0,1,2,3].map(async()=>{const p=await b.newPage();while(i<jobs.length){const [n,h,f]=jobs[i++];const file=path.join(__dirname,`_${n}.html`);fs.writeFileSync(file,`<!doctype html><meta charset=utf8><body>${h}`);await p.setViewportSize({width:1080,height:f==='story'?1920:1350});await p.goto('file://'+file);await p.evaluate(()=>document.fonts.ready);
+  const o=await p.evaluate(()=>{const c=document.querySelector('.c').getBoundingClientRect(),r=[];for(const e of document.querySelectorAll('.in,.in *,.top *')){if(e.closest('svg'))continue;const b=e.getBoundingClientRect();if(b.right>c.right+1||b.left<c.left-1||b.bottom>c.bottom+1)r.push('out:'+e.className+e.tagName);const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(own&&parseFloat(getComputedStyle(e).fontSize)<34)r.push('small:'+e.tagName+getComputedStyle(e).fontSize)}const l=document.querySelector('.in');if(l){let m=0;for(const e of l.children)m=Math.max(m,e.getBoundingClientRect().bottom);if(l.scrollHeight>l.clientHeight+2)r.push('overflow '+(l.scrollHeight-l.clientHeight));const f=l.querySelector('.f');if(f&&getComputedStyle(f).position==='absolute'){const t=f.getBoundingClientRect().top;for(const e of l.children)if(e!==f&&e.getBoundingClientRect().bottom>t)r.push('hits footer '+Math.round(e.getBoundingClientRect().bottom-t))}}return r});
+  if(o.length)bad.push(n+': '+[...new Set(o)].join(', '));await p.screenshot({path:path.join(__dirname,'out',n+'.png')});fs.unlinkSync(file)}}));
+ await b.close();console.log(jobs.length+' drawn');console.log(bad.join('\n')||'no layout problems')})()

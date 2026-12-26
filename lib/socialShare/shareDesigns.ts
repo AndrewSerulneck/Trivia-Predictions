@@ -13,12 +13,15 @@ import type {
   StoryEffectLayers,
   StoryFill,
   StoryImageBlock,
+  StoryPhotoLayer,
   StoryRenderSpec,
   StoryShapeBlock,
   StoryTextBlock,
 } from "./contracts";
 import { storyShareGame } from "./shareGames";
-import { getStoryFrameAssetUrl } from "./storyAssets";
+import { measurePictureText, pictureFontOf } from "./pictureFonts";
+import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieFilterId } from "./selfieFilters";
+import { SHARE_LOGO_SRC } from "./storyAssets";
 import type { PreparedStorySharePayload as PreparedPayload } from "./storyPayloads";
 
 /** What a layout reads: everything prepared except the picture it is building. */
@@ -26,10 +29,10 @@ type PreparedStorySharePayload = Omit<PreparedPayload, "renderSpec">;
 
 /**
  * The share pictures' layouts (docs/native-app-store-plan.md Phase 9b): three ready-made
- * designs that need no camera, plus the optional selfie, each at Story (1080×1920) and feed
+ * designs that need no camera, plus the selfie and its filters (selfieFilters.ts), each at Story (1080×1920) and feed
  * post (1080×1350) size. One spec builder, drawn by the one renderer (storyCanvas.ts).
  *
- * Every design carries the bar (name + @handle + street + city, each as the venue chose —
+ * Every ready-made design carries the bar (name + @handle + street + city, each as the venue chose —
  * applyShareVenue, Phase 9e; never directions) and the app ("Play on Hightop Challenge" +
  * `hightopchallenge.com/app`). No QR code (Andrew, 2026-11-11: people seeing a post aren't at
  * the bar, so there is nothing for them to scan). On a Story the venue panel stays inside
@@ -62,7 +65,6 @@ export const STORY_SHARE_SIZE_ORDER: readonly StoryShareSize[] = ["story", "post
  */
 export const STORY_TEXT_FLOOR_PX = 34;
 
-const LOGO_SRC = "/brand/web/htc-logo-192.webp";
 const MARGIN = 64;
 const PANEL_PAD = 48;
 const WHITE = "#FFFFFF";
@@ -90,12 +92,15 @@ const withAlpha = (hex: string, alpha: number): string => {
 
 interface DesignParts {
   background: StoryFill | null;
-  frameAssetUrl: string | null;
+  /** The selfie's photo windows and color treatment. */
+  photoLayers?: readonly StoryPhotoLayer[];
   shapes: StoryShapeBlock[];
   images: StoryImageBlock[];
   textBlocks: StoryTextBlock[];
   /** Content drawn as shapes (the venue panel, the gift card): celebration effects stay off it. */
   contentShapes: EffectRect[];
+  /** Where the faces are on a selfie: celebration effects stay off them. */
+  face?: EffectRect;
 }
 
 interface Frame {
@@ -123,7 +128,7 @@ interface VenuePanel extends Pick<DesignParts, "shapes" | "images" | "textBlocks
 const venuePanel = (
   prepared: PreparedStorySharePayload,
   frame: Frame,
-  options: { panelFill: string; accent: string; stroke?: boolean }
+  options: { panelFill: string; accent: string }
 ): VenuePanel => {
   const venueName = prepared.payload.venueName?.trim() || null;
   const address = prepared.payload.venueAddress ?? null;
@@ -153,9 +158,6 @@ const venuePanel = (
   const textTop = top;
   const textX = x + PANEL_PAD;
   const textWidth = width - PANEL_PAD * 2;
-  const readable = options.stroke
-    ? { shadowColor: "rgba(0, 0, 0, 0.4)", shadowBlur: 6, shadowOffsetY: 2 }
-    : {};
 
   const textBlocks: StoryTextBlock[] = [];
   if (venueName) {
@@ -167,7 +169,6 @@ const venuePanel = (
       font: displayFont(54),
       fitMinPx: 38,
       color: WHITE,
-      ...readable,
     }));
   }
   detailLines.forEach((line, index) => {
@@ -179,7 +180,6 @@ const venuePanel = (
       font: bodyFont(line.accent ? 800 : 600, 38),
       fitMinPx: STORY_TEXT_FLOOR_PX,
       color: line.accent ? options.accent : SOFT_WHITE,
-      ...readable,
     }));
   });
   textBlocks.push(
@@ -191,7 +191,6 @@ const venuePanel = (
       font: bodyFont(800, 38),
       fitMinPx: STORY_TEXT_FLOOR_PX,
       color: options.accent,
-      ...readable,
     }),
     text({
       text: APP_DOWNLOAD_DISPLAY_URL,
@@ -201,7 +200,6 @@ const venuePanel = (
       font: bodyFont(700, 36),
       fitMinPx: STORY_TEXT_FLOOR_PX,
       color: SOFT_WHITE,
-      ...readable,
     })
   );
 
@@ -276,7 +274,6 @@ const spotlight = (prepared: PreparedStorySharePayload, frame: Frame): DesignPar
         { offset: 1, color: game.gradient[2] },
       ],
     },
-    frameAssetUrl: null,
     shapes: [
       {
         x: 0,
@@ -296,7 +293,7 @@ const spotlight = (prepared: PreparedStorySharePayload, frame: Frame): DesignPar
       },
       ...panel.shapes,
     ],
-    images: [{ src: LOGO_SRC, x: (frame.width - logoSize) / 2, y: logoY, width: logoSize, height: logoSize }, ...panel.images],
+    images: [{ src: SHARE_LOGO_SRC, x: (frame.width - logoSize) / 2, y: logoY, width: logoSize, height: logoSize }, ...panel.images],
     textBlocks: [
       text({
         text: prepared.winLine,
@@ -381,7 +378,6 @@ const card = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =>
         { offset: 1, color: CARD_BACKGROUND[1] },
       ],
     },
-    frameAssetUrl: null,
     shapes: [
       {
         x: 0,
@@ -441,7 +437,7 @@ const card = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =>
       ...panel.shapes,
     ],
     images: [
-      { src: LOGO_SRC, x: cardX + 40 * s, y: cardY + 36 * s, width: 120 * s, height: 120 * s },
+      { src: SHARE_LOGO_SRC, x: cardX + 40 * s, y: cardY + 36 * s, width: 120 * s, height: 120 * s },
       ...panel.images,
     ],
     textBlocks: [
@@ -498,7 +494,6 @@ const night = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =
 
   return {
     background: { kind: "solid", color: NIGHT_BACKGROUND },
-    frameAssetUrl: null,
     shapes: [
       {
         x: 0,
@@ -553,113 +548,10 @@ const night = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =
   };
 };
 
-/** Selfie: the photo, the game's frame (Story size only), Andrew's line on top, the panel below. */
-const selfie = (prepared: PreparedStorySharePayload, frame: Frame, size: StoryShareSize): DesignParts => {
-  const game = storyShareGame(prepared.payload.gameType);
-  const panel = venuePanel(prepared, frame, { panelFill: "rgba(2, 6, 23, 0.55)", accent: game.colors.textSecondary, stroke: true });
-  const readable = {
-    strokeColor: "rgba(2, 6, 23, 0.72)",
-    strokeWidth: 7,
-    shadowColor: "rgba(0, 0, 0, 0.44)",
-    shadowBlur: 8,
-    shadowOffsetY: 3,
-  };
-  const stats = statsLine(prepared);
-  const caption = prepared.caption;
-  const usernameY = panel.top - 44;
-  const statsY = usernameY - 58;
-  const captionCenter = (stats ? statsY : usernameY) - 92;
-
-  return {
-    background: null,
-    frameAssetUrl: size === "story" ? getStoryFrameAssetUrl(prepared.payload.gameType, prepared.templateVariant) : null,
-    shapes: [
-      {
-        x: 0,
-        y: 0,
-        width: frame.width,
-        height: frame.top + 460,
-        fill: {
-          kind: "linear",
-          x0: 0,
-          y0: 0,
-          x1: 0,
-          y1: frame.top + 460,
-          stops: [
-            { offset: 0, color: "rgba(2, 6, 23, 0.7)" },
-            { offset: 1, color: "rgba(2, 6, 23, 0)" },
-          ],
-        },
-      },
-      {
-        x: 0,
-        y: panel.top - 360,
-        width: frame.width,
-        height: frame.height - (panel.top - 360),
-        fill: {
-          kind: "linear",
-          x0: 0,
-          y0: panel.top - 360,
-          x1: 0,
-          y1: frame.height,
-          stops: [
-            { offset: 0, color: "rgba(2, 6, 23, 0)" },
-            { offset: 0.45, color: "rgba(2, 6, 23, 0.6)" },
-            { offset: 1, color: "rgba(2, 6, 23, 0.8)" },
-          ],
-        },
-      },
-      ...panel.shapes,
-    ],
-    images: panel.images,
-    textBlocks: [
-      text({
-        text: prepared.winLine,
-        x: frame.width / 2,
-        y: 0,
-        centerY: frame.top + 140,
-        maxWidth: frame.width - MARGIN * 2 - 32,
-        font: displayFont(76),
-        fitMinPx: 52,
-        lineHeight: 88,
-        maxLines: 3,
-        color: WHITE,
-        align: "center",
-        ...readable,
-      }),
-      ...(caption
-        ? [text({
-            text: caption,
-            x: frame.width / 2,
-            y: 0,
-            centerY: captionCenter,
-            maxWidth: frame.width - MARGIN * 2 - 32,
-            font: bodyFont(700, 40),
-            lineHeight: 50,
-            maxLines: 2,
-            color: WHITE,
-            align: "center",
-            ...readable,
-          })]
-        : []),
-      ...(stats
-        ? [text({
-            text: stats,
-            x: frame.width / 2,
-            y: statsY,
-            maxWidth: frame.width - MARGIN * 2,
-            font: bodyFont(800, 42),
-            fitMinPx: STORY_TEXT_FLOOR_PX,
-            color: game.colors.textSecondary,
-            align: "center",
-            ...readable,
-          })]
-        : []),
-      usernameBlock(prepared, frame, usernameY, readable),
-      ...panel.textBlocks,
-    ],
-    contentShapes: [panel.rect],
-  };
+/** Selfie: the photo under one of the filters (selfieFilters.ts), which own its whole look. */
+const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieFilterId): DesignParts => {
+  const { photo, people: _people, ...layout } = buildSelfieLayout(prepared.payload, filter, frame);
+  return { background: null, photoLayers: photo, ...layout };
 };
 
 /** The ready-made designs a win offers, best first: a prize leads with its gift card. */
@@ -679,8 +571,11 @@ const blockPx = (font: string): number => Number(/(\d+(?:\.\d+)?)px/.exec(font)?
  */
 export const estimateTextBox = (block: StoryTextBlock): EffectRect => {
   const px = blockPx(block.font);
-  const charWidth = px * ESTIMATED_EM_PER_CHAR + (block.letterSpacing ?? 0);
-  const measure = (line: string) => Math.min(block.maxWidth, line.length * charWidth);
+  const picture = pictureFontOf(block.font);
+  const lineWidth = (line: string) => picture
+    ? measurePictureText(line, picture.id, picture.weight, px, block.letterSpacing)
+    : line.length * (px * ESTIMATED_EM_PER_CHAR + (block.letterSpacing ?? 0));
+  const measure = (line: string) => Math.min(block.maxWidth, lineWidth(line));
   const maxLines = block.maxLines ?? 1;
   const lines: string[] = [];
   if (maxLines <= 1) {
@@ -689,7 +584,7 @@ export const estimateTextBox = (block: StoryTextBlock): EffectRect => {
     let current = "";
     for (const word of block.text.trim().split(/\s+/)) {
       const next = current ? `${current} ${word}` : word;
-      if (!current || next.length * charWidth <= block.maxWidth) current = next;
+      if (!current || lineWidth(next) <= block.maxWidth) current = next;
       else {
         lines.push(current);
         current = word;
@@ -709,8 +604,24 @@ export const estimateTextBox = (block: StoryTextBlock): EffectRect => {
   const bottom = firstBaseline + lineHeight * (shown.length - 1) + px * 0.3;
   const align = block.align ?? "left";
   const left = align === "center" ? block.x - width / 2 : align === "right" || align === "end" ? block.x - width : block.x;
-  return { x: left, y: top, width, height: bottom - top };
+  if (!block.rotate) return { x: left, y: top, width, height: bottom - top };
+  // Tilted about (x, centerY ?? y), as the renderer does: the upright box around it.
+  const pivotY = block.centerY ?? block.y;
+  const [cos, sin] = [Math.cos(block.rotate), Math.sin(block.rotate)];
+  const corners = [[left, top], [left + width, top], [left, bottom], [left + width, bottom]].map(([x, y]) => ({
+    x: block.x + (x - block.x) * cos - (y - pivotY) * sin,
+    y: pivotY + (x - block.x) * sin + (y - pivotY) * cos,
+  }));
+  const [minX, minY] = [Math.min(...corners.map(({ x }) => x)), Math.min(...corners.map(({ y }) => y))];
+  return { x: minX, y: minY, width: Math.max(...corners.map(({ x }) => x)) - minX, height: Math.max(...corners.map(({ y }) => y)) - minY };
 };
+
+const roundRect = ({ x, y, width, height }: EffectRect): EffectRect => ({
+  x: Math.round(x),
+  y: Math.round(y),
+  width: Math.round(width),
+  height: Math.round(height),
+});
 
 /** What the effects must keep clear of on this picture, and the colours they take from the game. */
 const celebrationStage = (
@@ -721,11 +632,7 @@ const celebrationStage = (
 ): CelebrationStage => {
   const sizeSpec = STORY_SHARE_SIZES[size];
   const game = storyShareGame(prepared.payload.gameType);
-  // The face zone is drawn for a Story; a Post crops the same photo around its centre.
-  const hint = prepared.visual.faceSafeZoneHint;
-  const face = design === "selfie"
-    ? { x: hint.x, y: hint.y + (sizeSpec.height - STORY_SHARE_SIZES.story.height) / 2, width: hint.width, height: hint.height }
-    : null;
+  const face = parts.face ?? null;
   return {
     width: sizeSpec.width,
     height: sizeSpec.height,
@@ -736,14 +643,19 @@ const celebrationStage = (
       ...parts.images.map(({ x, y, width, height }) => ({ x, y, width, height })),
       ...parts.contentShapes,
       ...(face ? [face] : []),
-    ].map(({ x, y, width, height }) => ({ x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) })),
-    face,
+    ].map(roundRect),
+    face: face && roundRect(face),
     palette: { primary: game.colors.primary, secondary: game.colors.secondary, light: game.colors.textSecondary, gold: game.colors.champion },
     seed: `${design}:${size}:${prepared.winLine}`,
   };
 };
 
-const designParts = (prepared: PreparedStorySharePayload, design: StoryShareDesign, size: StoryShareSize): DesignParts => {
+const designParts = (
+  prepared: PreparedStorySharePayload,
+  design: StoryShareDesign,
+  size: StoryShareSize,
+  filter: SelfieFilterId = DEFAULT_SELFIE_FILTER
+): DesignParts => {
   const frame = frameOf(size);
   return design === "spotlight"
     ? spotlight(prepared, frame)
@@ -751,24 +663,31 @@ const designParts = (prepared: PreparedStorySharePayload, design: StoryShareDesi
     ? card(prepared, frame)
     : design === "night"
     ? night(prepared, frame)
-    : selfie(prepared, frame, size);
+    : selfie(prepared, frame, filter);
 };
+
+export interface ShareDesignOptions {
+  mirrorPreview?: boolean;
+  effects?: readonly CelebrationEffect[];
+  /** The selfie's filter; the ready-made designs have none. */
+  filter?: SelfieFilterId;
+}
 
 /** THE picture for a design and size, with the celebration effects the guest switched on. */
 export const buildShareDesignSpec = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  options: { mirrorPreview?: boolean; effects?: readonly CelebrationEffect[] } = {}
+  options: ShareDesignOptions = {}
 ): StoryRenderSpec => {
-  const parts = designParts(prepared, design, size);
+  const parts = designParts(prepared, design, size, options.filter);
   const effects = normalizeCelebrationEffects(options.effects);
   return {
     width: STORY_SHARE_SIZES[size].width,
     height: STORY_SHARE_SIZES[size].height,
     mirrorPreview: options.mirrorPreview ?? true,
     background: parts.background,
-    frameAssetUrl: parts.frameAssetUrl,
+    photoLayers: parts.photoLayers ?? null,
     shapes: parts.shapes,
     images: parts.images,
     textBlocks: parts.textBlocks,
@@ -780,8 +699,9 @@ export const buildShareDesignSpec = (
 export const shareDesignCelebrationStage = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
-  size: StoryShareSize
-): CelebrationStage => celebrationStage(prepared, design, size, designParts(prepared, design, size));
+  size: StoryShareSize,
+  filter?: SelfieFilterId
+): CelebrationStage => celebrationStage(prepared, design, size, designParts(prepared, design, size, filter));
 
 /**
  * An animated Story (docs/share-win-celebration-plan.md Phase 2): the picture without effects, plus the
@@ -792,9 +712,9 @@ export const buildShareDesignAnimation = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  options: { mirrorPreview?: boolean; effects?: readonly CelebrationEffect[] } = {}
+  options: ShareDesignOptions = {}
 ): { spec: StoryRenderSpec; effectsAt: (t: number) => StoryEffectLayers } => {
-  const parts = designParts(prepared, design, size);
+  const parts = designParts(prepared, design, size, options.filter);
   const effects = normalizeCelebrationEffects(options.effects);
   const plan = planCelebration(celebrationStage(prepared, design, size, parts));
   return {
@@ -803,7 +723,7 @@ export const buildShareDesignAnimation = (
       height: STORY_SHARE_SIZES[size].height,
       mirrorPreview: options.mirrorPreview ?? true,
       background: parts.background,
-      frameAssetUrl: parts.frameAssetUrl,
+      photoLayers: parts.photoLayers ?? null,
       shapes: parts.shapes,
       images: parts.images,
       textBlocks: parts.textBlocks,

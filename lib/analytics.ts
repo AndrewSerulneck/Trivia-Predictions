@@ -9,6 +9,7 @@ import type {
   StoryExternalAppTarget,
   StoryShareFallbackMode,
   StoryShareGameType,
+  StorySharePictureKind,
   StorySharePipelineStatus,
   StoryShareTemplateVariant,
 } from "@/lib/socialShare/contracts";
@@ -40,6 +41,8 @@ export type StoryShareAnalyticsEventName =
 export interface StoryShareAnalyticsContext {
   storyShareId: string;
   gameType: StoryShareGameType;
+  /** A selfie, a photo from the phone, or a ready-made design; never the picture itself. */
+  pictureKind?: StorySharePictureKind | null;
   templateVariant?: StoryShareTemplateVariant | null;
   finalRank?: number | null;
   finalPoints?: number | null;
@@ -87,6 +90,7 @@ type QueuedEvent = {
   country?: string | null;
   dataSource?: "geolocation" | "signup";
   storyShareId?: string;
+  pictureKind?: StorySharePictureKind | null;
   templateVariant?: StoryShareTemplateVariant | null;
   fallbackMode?: StoryShareFallbackMode | null;
   externalAppTarget?: StoryExternalAppTarget | null;
@@ -242,6 +246,12 @@ function readQueue(): QueuedEvent[] {
 
 function writeQueue(queue: QueuedEvent[]) {
   sessionSet(QUEUE_KEY, JSON.stringify(queue.slice(-MAX_QUEUE_LENGTH)));
+}
+
+/** Takes sent events out of the queue as it is now: events recorded while a send was under way stay in it. */
+function removeFromQueue(sent: QueuedEvent[]) {
+  const sentIds = new Set(sent.map((event) => event.requestId));
+  writeQueue(readQueue().filter((event) => !sentIds.has(event.requestId)));
 }
 
 function enqueue(event: Omit<QueuedEvent, "requestId" | "occurredAt" | "userId" | "venueId"> & Partial<QueuedEvent>) {
@@ -454,6 +464,7 @@ function enqueueStoryShareEvent(input: StoryShareAnalyticsEventInput) {
     userId: input.userId,
     venueId: input.venueId,
     storyShareId,
+    pictureKind: input.pictureKind ?? null,
     templateVariant: input.templateVariant ?? null,
     fallbackMode: input.fallbackMode ?? null,
     externalAppTarget: input.externalAppTarget ?? null,
@@ -533,13 +544,12 @@ export function flushAnalytics(useBeacon = false): Promise<void> | void {
   const queue = readQueue();
   if (queue.length === 0) return Promise.resolve();
   const batch = queue.slice(0, MAX_BATCH_SIZE);
-  const rest = queue.slice(MAX_BATCH_SIZE);
   const body = JSON.stringify({ events: batch });
 
   if (useBeacon && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
     const sent = navigator.sendBeacon("/api/analytics/events", new Blob([body], { type: "application/json" }));
     if (sent) {
-      writeQueue(rest);
+      removeFromQueue(batch);
     }
     return;
   }
@@ -552,10 +562,10 @@ export function flushAnalytics(useBeacon = false): Promise<void> | void {
     keepalive: true,
   })
     .then((response) => {
-      if (response.ok) writeQueue(rest);
+      if (response.ok) removeFromQueue(batch);
     })
     .catch(() => {
-      writeQueue([...batch, ...rest]);
+      // Offline: the batch is still in the queue and goes with the next send.
     })
     .finally(() => {
       flushInFlight = false;

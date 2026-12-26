@@ -6,10 +6,10 @@ import type {
   StoryShareTemplateVariant,
   StoryShareVenueAddress,
 } from "./contracts";
-import { resolveStoryCaptionPreset, shareWinHeadline, shareWinText, truncateStoryCaption } from "./copyPresets";
+import { shareWinHeadline, shareWinText } from "./copyPresets";
 import { buildShareDesignSpec, type StoryShareSize } from "./shareDesigns";
 import { storyShareGame, type StoryShareResultField } from "./shareGames";
-import { getStoryFrameAssetUrl, resolveStoryShareTemplateVariant } from "./storyAssets";
+import { resolveStoryShareTemplateVariant } from "./storyAssets";
 
 export interface BuildGameStorySharePayloadInput {
   venueId: string;
@@ -23,7 +23,6 @@ export interface BuildGameStorySharePayloadInput {
   isChampion?: boolean;
   achievedAtIso?: string;
   subtitle?: string | null;
-  funnyCaption?: string | null;
 }
 
 export interface BuildPrizeStorySharePayloadInput {
@@ -40,8 +39,6 @@ export interface BuildPrizeStorySharePayloadInput {
 export interface PreparedStorySharePayload {
   payload: StorySharePayload;
   templateVariant: StoryShareTemplateVariant;
-  /** The selfie frame (Story size); null when the game has none. */
-  frameAssetUrl: string | null;
   gameLabel: string;
   headline: string;
   subheadline: string;
@@ -51,10 +48,8 @@ export interface PreparedStorySharePayload {
   shareText: string;
   /** "@ace". */
   displayUsername: string;
-  caption: string | null;
   stats: StoryShareStat[];
-  visual: StoryShareVisualTheme;
-  /** The selfie picture at the prepared size (the camera flow captures into it). */
+  /** The selfie picture at the prepared size, with the filter the camera opens on. */
   renderSpec: StoryRenderSpec;
 }
 
@@ -62,23 +57,6 @@ export interface StoryShareStat {
   field: StoryShareResultField;
   label: string;
   value: string;
-}
-
-export interface StoryShareVisualTheme {
-  gameType: StoryShareGameType;
-  primaryColor: string;
-  secondaryColor: string;
-  textSecondaryColor: string;
-  championColor: string;
-  previewClassName: string;
-  badgeLabel: string;
-  ctaLabel: string;
-  faceSafeZoneHint: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
 }
 
 export interface PrepareStorySharePayloadOptions {
@@ -172,33 +150,6 @@ function buildStats(payload: StorySharePayload): StoryShareStat[] {
   return stats;
 }
 
-function buildCaption(payload: StorySharePayload): string | null {
-  const funnyCaption = normalizeString(payload.funnyCaption);
-  if (funnyCaption) {
-    return truncateStoryCaption(funnyCaption);
-  }
-  return resolveStoryCaptionPreset(payload);
-}
-
-function getVisualTheme(
-  gameType: StoryShareGameType,
-  variant: StoryShareTemplateVariant
-): StoryShareVisualTheme {
-  const isChampion = variant === "champion";
-  const game = storyShareGame(gameType);
-  return {
-    gameType,
-    primaryColor: game.colors.primary,
-    secondaryColor: game.colors.secondary,
-    textSecondaryColor: game.colors.textSecondary,
-    championColor: game.colors.champion,
-    previewClassName: isChampion ? `${game.previewClassName} tp-story-theme-champion` : game.previewClassName,
-    badgeLabel: isChampion ? game.championBadgeLabel : game.badgeLabel,
-    ctaLabel: game.ctaLabel,
-    faceSafeZoneHint: game.faceSafeZoneHint,
-  };
-}
-
 /** A game's share payload. Every game in the registry builds through this one function. */
 export function buildStorySharePayload(
   gameType: StoryShareGameType,
@@ -216,7 +167,6 @@ export function buildStorySharePayload(
     username: input.username,
     title: getDefaultTitle(gameType, isChampion),
     subtitle: input.subtitle ?? getDefaultSubtitle(gameType, venueName),
-    funnyCaption: input.funnyCaption ?? null,
     finalRank: input.finalRank ?? null,
     finalPoints: input.finalPoints ?? null,
     correctRate: input.correctRate ?? null,
@@ -246,7 +196,6 @@ export function buildPrizeStorySharePayload(input: BuildPrizeStorySharePayloadIn
     username: input.username,
     title: getDefaultTitle("prize", true),
     subtitle: getDefaultSubtitle("prize", venueName),
-    funnyCaption: null,
     finalRank: null,
     finalPoints: null,
     correctRate: null,
@@ -264,16 +213,13 @@ export function prepareStorySharePayload(
   const prepared: Omit<PreparedStorySharePayload, "renderSpec"> = {
     payload,
     templateVariant,
-    frameAssetUrl: getStoryFrameAssetUrl(payload.gameType, templateVariant),
     gameLabel: storyShareGame(payload.gameType).label,
     headline: normalizeString(payload.title) ?? getDefaultTitle(payload.gameType, payload.isChampion),
     subheadline: normalizeString(payload.subtitle) ?? getDefaultSubtitle(payload.gameType, payload.venueName),
     winLine,
     shareText: shareWinText(winLine, payload.venueInstagram),
     displayUsername: displayUsername(payload.username),
-    caption: buildCaption(payload),
     stats: buildStats(payload),
-    visual: getVisualTheme(payload.gameType, templateVariant),
   };
   return {
     ...prepared,

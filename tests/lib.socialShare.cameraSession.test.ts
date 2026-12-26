@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   normalizeCameraSessionError,
-  requestFrontCameraSession,
+  hasSecondCamera,
+  requestCameraSession,
   stopCameraStream,
 } from "@/lib/socialShare/cameraSession";
 
@@ -52,7 +53,7 @@ describe("social share camera session", () => {
     });
     installWindow({ isSecureContext: true } as Partial<Window>);
 
-    const session = await requestFrontCameraSession();
+    const session = await requestCameraSession("user");
 
     expect(session.stream).toBe(stream);
     expect(session.usedFallback).toBe(false);
@@ -78,7 +79,7 @@ describe("social share camera session", () => {
     });
     installWindow({ isSecureContext: true } as Partial<Window>);
 
-    const session = await requestFrontCameraSession();
+    const session = await requestCameraSession("user");
 
     expect(session.stream).toBe(stream);
     expect(session.usedFallback).toBe(true);
@@ -93,6 +94,36 @@ describe("social share camera session", () => {
     });
   });
 
+  it.each([
+    // [asked, what the track says, exact constraint accepted, the camera that opened]
+    ["environment", "environment", true, "environment"],
+    ["environment", undefined, true, "environment"],
+    ["environment", "user", false, "user"],
+    ["environment", undefined, false, "user"],
+    ["user", undefined, true, "user"],
+  ] as const)("asked for %s, track says %s, exact %s: the %s camera", async (asked, reported, exact, facing) => {
+    const stream = { getTracks: () => [], getVideoTracks: () => [{ getSettings: () => ({ facingMode: reported }) }] } as unknown as MediaStream;
+    const getUserMedia = vi.fn().mockResolvedValue(stream);
+    if (!exact) getUserMedia.mockRejectedValueOnce(namedError("OverconstrainedError"));
+    installNavigator({ mediaDevices: { getUserMedia } as unknown as MediaDevices });
+    installWindow({ isSecureContext: true } as Partial<Window>);
+    const session = await requestCameraSession(asked);
+    expect(session.facing).toBe(facing);
+    expect(session.usedFallback).toBe(!exact);
+  });
+
+  it("knows a second camera from a microphone, and says no when the browser won't tell", async () => {
+    const list = (...kinds: string[]) => ({ mediaDevices: { enumerateDevices: async () => kinds.map((kind) => ({ kind })) } as unknown as MediaDevices });
+    installNavigator(list("videoinput", "audioinput", "videoinput"));
+    expect(await hasSecondCamera()).toBe(true);
+    installNavigator(list("videoinput", "audioinput"));
+    expect(await hasSecondCamera()).toBe(false);
+    installNavigator({ mediaDevices: { enumerateDevices: async () => Promise.reject(new Error("blocked")) } as unknown as MediaDevices });
+    expect(await hasSecondCamera()).toBe(false);
+    installNavigator({});
+    expect(await hasSecondCamera()).toBe(false);
+  });
+
   it("does not retry when permission is denied", async () => {
     const getUserMedia = vi.fn().mockRejectedValue(namedError("NotAllowedError"));
     installNavigator({
@@ -100,7 +131,7 @@ describe("social share camera session", () => {
     });
     installWindow({ isSecureContext: true } as Partial<Window>);
 
-    await expect(requestFrontCameraSession()).rejects.toMatchObject({
+    await expect(requestCameraSession("user")).rejects.toMatchObject({
       code: "permission-denied",
       name: "NotAllowedError",
     });
@@ -111,7 +142,7 @@ describe("social share camera session", () => {
     installNavigator({});
     installWindow({ isSecureContext: true } as Partial<Window>);
 
-    await expect(requestFrontCameraSession()).rejects.toMatchObject({
+    await expect(requestCameraSession("user")).rejects.toMatchObject({
       code: "unsupported-browser",
     });
   });
@@ -120,7 +151,7 @@ describe("social share camera session", () => {
     installNavigator({});
     installWindow({ isSecureContext: false } as Partial<Window>);
 
-    await expect(requestFrontCameraSession()).rejects.toMatchObject({
+    await expect(requestCameraSession("user")).rejects.toMatchObject({
       code: "insecure-context",
     });
   });
@@ -160,7 +191,7 @@ describe("social share camera session", () => {
     });
     installWindow({ isSecureContext: true } as Partial<Window>);
 
-    const session = await requestFrontCameraSession();
+    const session = await requestCameraSession("user");
     session.stop();
 
     expect(track.stop).toHaveBeenCalledTimes(1);

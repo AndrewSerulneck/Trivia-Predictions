@@ -30,7 +30,7 @@ describe("web story platform adapter", () => {
   it("exposes the current web implementation behind one adapter", () => {
     expect(webStoryPlatform.id).toBe("web");
     expect(typeof webStoryPlatform.detectCapabilities).toBe("function");
-    expect(typeof webStoryPlatform.requestFrontCameraSession).toBe("function");
+    expect(typeof webStoryPlatform.requestCameraSession).toBe("function");
     expect(typeof webStoryPlatform.captureFrame).toBe("function");
     expect(typeof webStoryPlatform.shareImage).toBe("function");
     expect(typeof webStoryPlatform.saveImage).toBe("function");

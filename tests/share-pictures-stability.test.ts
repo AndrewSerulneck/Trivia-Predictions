@@ -137,7 +137,7 @@ const settle = async () => {
 describe("R5 — an equal-but-new payload does not restart the pictures", () => {
   it("re-rendering the open launcher with a new achievedAtIso draws nothing again", async () => {
     const { rerender } = render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await settle();
     const drawn = mocks.renderDesign.mock.calls.length;
     expect(drawn).toBeGreaterThan(0);
@@ -150,7 +150,7 @@ describe("R5 — an equal-but-new payload does not restart the pictures", () => 
 
   it("a real change (new score) does redraw", async () => {
     const { rerender } = render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await settle();
     const drawn = mocks.renderDesign.mock.calls.length;
     rerender(createElement(StoryShareLauncher, { payload: { ...payloadAt("2026-10-22T10:00:00.000Z"), finalPoints: 999 } }));
@@ -196,7 +196,7 @@ describe("R7 — a closed share button does no work", () => {
 
   it("opening it mounts the sheet; closing unmounts it again", async () => {
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" })).toBeTruthy());
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Facebook" })).toBeNull());
@@ -212,7 +212,7 @@ describe("R7 — a closed share button does no work", () => {
   it("ShareWinButton reads the player's storage once, however often it re-renders", () => {
     const props = { gameType: "bingo" as const, result: { finalRank: 1 } };
     const { rerender } = render(createElement(ShareWinButton, props));
-    expect(screen.getByRole("button", { name: "Share my win" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take a victory selfie" })).toBeTruthy();
     const reads = mocks.getUserId.mock.calls.length;
     for (let i = 0; i < 5; i += 1) rerender(createElement(ShareWinButton, { ...props, result: { finalRank: 1 } }));
     expect(mocks.getUserId.mock.calls.length).toBe(reads);
@@ -222,7 +222,7 @@ describe("R7 — a closed share button does no work", () => {
   it("ShareWinButton shows nothing with no signed-in player", () => {
     mocks.getUserId.mockReturnValue(null);
     render(createElement(ShareWinButton, { gameType: "bingo", result: { finalRank: 1 } }));
-    expect(screen.queryByRole("button", { name: "Share my win" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take a victory selfie" })).toBeNull();
   });
 });
 
@@ -243,7 +243,7 @@ describe("9f.4 — a deep-link share waits for the venue read", () => {
       () => new Promise((resolve) => { finish = resolve as typeof finish; }) as never,
     );
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await settle();
 
     expect(mocks.renderDesign).toHaveBeenCalled();
@@ -269,7 +269,7 @@ describe("9f.4 — a deep-link share waits for the venue read", () => {
       venue: { id: "venue-1", name: "The High Top", address: null, instagram: null, show: { name: true, address: true, instagram: true } },
     } as never);
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled")).toBe(false));
     expect(mocks.fetchVenueById).not.toHaveBeenCalled();
     // The positive control for the "no bar" checks above and below.
@@ -278,7 +278,7 @@ describe("9f.4 — a deep-link share waits for the venue read", () => {
 
   it("a failed read with nothing remembered: shares with no bar", async () => {
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled")).toBe(false));
     expect(screen.queryByText(/The High Top/)).toBeNull();
   });
@@ -289,7 +289,7 @@ describe("celebration effects (docs/share-win-celebration-plan.md Phase 1)", () 
   const lastSpec = (): Spec => mocks.renderDesign.mock.calls.at(-1)?.[0 as never] as unknown as Spec;
   const openSheet = async () => {
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled")).toBe(false));
   };
 
@@ -339,7 +339,7 @@ describe("celebration effects (docs/share-win-celebration-plan.md Phase 1)", () 
 describe("animated Story (docs/share-win-celebration-plan.md Phase 2)", () => {
   const openSheet = async () => {
     render(createElement(StoryShareLauncher, { payload: payloadAt("2026-10-22T10:00:00.000Z") }));
-    fireEvent.click(screen.getByRole("button", { name: "Create story" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled")).toBe(false));
   };
   const facebookDisabled = () => screen.getByRole("button", { name: "Facebook" }).hasAttribute("disabled");

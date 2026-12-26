@@ -1,5 +1,6 @@
 import type {
   StoryCameraErrorCode,
+  StoryCameraFacing,
   StoryCameraSession,
   StoryCameraSessionError,
 } from "./contracts";
@@ -10,25 +11,15 @@ export type {
   StoryCameraSessionError,
 } from "./contracts";
 
-const FRONT_CAMERA_EXACT_CONSTRAINTS: MediaStreamConstraints = {
+const cameraConstraints = (facingMode: ConstrainDOMString): MediaStreamConstraints => ({
   audio: false,
   video: {
-    facingMode: { exact: "user" },
+    facingMode,
     width: { ideal: 1080 },
     height: { ideal: 1920 },
     aspectRatio: { ideal: 9 / 16 },
   },
-};
-
-const FRONT_CAMERA_FALLBACK_CONSTRAINTS: MediaStreamConstraints = {
-  audio: false,
-  video: {
-    facingMode: "user",
-    width: { ideal: 1080 },
-    height: { ideal: 1920 },
-    aspectRatio: { ideal: 9 / 16 },
-  },
-};
+});
 
 function getNavigator(): Navigator | null {
   if (typeof navigator === "undefined") {
@@ -120,7 +111,7 @@ export function normalizeCameraSessionError(error: unknown): StoryCameraSessionE
     case "ConstraintNotSatisfiedError":
       return createCameraSessionError(
         "no-camera",
-        "No compatible front-facing camera was found.",
+        "No camera was found.",
         error
       );
     case "NotSupportedError":
@@ -157,17 +148,29 @@ export function stopCameraStream(stream: MediaStream | null | undefined): void {
   }
 }
 
-export async function requestFrontCameraSession(): Promise<StoryCameraSession> {
-  const nav = assertCameraSupported();
+/** Which camera a stream comes from. A laptop's doesn't say: it faces the player, whatever was asked for. */
+function streamFacing(stream: MediaStream, asked: StoryCameraFacing, exact: boolean): StoryCameraFacing {
+  const reported = stream.getVideoTracks?.()[0]?.getSettings?.().facingMode;
+  if (reported === "user" || reported === "environment") return reported;
+  return exact ? asked : "user";
+}
 
-  try {
-    const stream = await nav.mediaDevices.getUserMedia(FRONT_CAMERA_EXACT_CONSTRAINTS);
+/** Opens the front or back camera; where the phone can't promise that one, whichever camera it has. */
+export async function requestCameraSession(facing: StoryCameraFacing): Promise<StoryCameraSession> {
+  const nav = assertCameraSupported();
+  const open = async (constraints: MediaStreamConstraints, exact: boolean): Promise<StoryCameraSession> => {
+    const stream = await nav.mediaDevices.getUserMedia(constraints);
     return {
       stream,
-      constraints: FRONT_CAMERA_EXACT_CONSTRAINTS,
-      usedFallback: false,
+      constraints,
+      usedFallback: !exact,
+      facing: streamFacing(stream, facing, exact),
       stop: () => stopCameraStream(stream),
     };
+  };
+
+  try {
+    return await open(cameraConstraints({ exact: facing }), true);
   } catch (error) {
     if (!isConstraintRejection(error)) {
       throw normalizeCameraSessionError(error);
@@ -175,14 +178,17 @@ export async function requestFrontCameraSession(): Promise<StoryCameraSession> {
   }
 
   try {
-    const stream = await nav.mediaDevices.getUserMedia(FRONT_CAMERA_FALLBACK_CONSTRAINTS);
-    return {
-      stream,
-      constraints: FRONT_CAMERA_FALLBACK_CONSTRAINTS,
-      usedFallback: true,
-      stop: () => stopCameraStream(stream),
-    };
+    return await open(cameraConstraints(facing), false);
   } catch (error) {
     throw normalizeCameraSessionError(error);
+  }
+}
+
+export async function hasSecondCamera(): Promise<boolean> {
+  try {
+    const devices = (await getNavigator()?.mediaDevices?.enumerateDevices?.()) ?? [];
+    return devices.filter((device) => device.kind === "videoinput").length > 1;
+  } catch {
+    return false;
   }
 }

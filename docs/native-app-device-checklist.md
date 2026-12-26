@@ -117,7 +117,7 @@ deploy for the in-app Instagram Story (9d) and the 9f.2 fix.
 Change → enter your own Instagram handle, leave all three on → Save. Win something there (a Category Blitz round,
 a Pick 'Em pick, or a prize in `/redeem-prizes`).
 
-27. **No camera needed:** tap "Share my win" → the sheet opens on ready-made designs (Spotlight / Card / Night),
+27. **No camera needed:** tap "Use a design" → the sheet opens on ready-made designs (Spotlight / Card / Night),
     no camera question. Switch Story ↔ Post → the pictures redraw at the new shape.
 28. **The picture:** headline is "I just won … at <bar>!", the bar's name, street + city, your @handle under the
     name, a QR, and "hightopchallenge.com/app". Nothing is cut off on a small phone (iPhone SE if you have one).
@@ -141,13 +141,12 @@ a Pick 'Em pick, or a prize in `/redeem-prizes`).
 34. **In-app Instagram Story, Instagram NOT installed:** the button falls back to the share sheet (or, after
     9f.1, says "Instagram didn't open. Tap More…"). Nothing freezes.
 35. **Double-tap Instagram Story quickly (fixed in 9f.1):** Instagram should open once.
-36. **Selfie (optional extra):** "Take a selfie instead" → camera question → take one → the same destinations
-    share it. Refuse the camera → the ready-made designs still share.
-37. **Back:** Android Back (app) from the selfie → back to the designs; again → the sheet closes.
+36. **Selfie:** see §R below (A3 made it the main button).
+37. **Back:** Android Back (app) from the designs → the sheet closes.
 38. **Category Blitz finish screen (fixed in 9f.3):** open the sheet while the points count up → the
-    designs draw once and stay (no endless grey placeholders); Share becomes tappable. Also: pick "Take a selfie
-    instead", then "Designs" again → the thumbnails show (not broken pictures).
-39. **Prize:** `/redeem-prizes` → "Share my win" on a won prize → "I just won $15 off my tab at <bar>!" (or "a
+    designs draw once and stay (no endless grey placeholders); Share becomes tappable. Also: "Take a victory selfie", then "Design" →
+    the thumbnails show (not broken pictures).
+39. **Prize:** `/redeem-prizes` → "Use a design" on a won prize → "I just won $15 off my tab at <bar>!" (or "a
     Free Appetizer"). The picture shows the prize NAME only — no code, no QR to redeem, no card number.
 40. **What a share shows (9e):** on the Partner Dashboard switch each choice and re-share, one at a time:
     name off → the headline has no " at <bar>" and no bar line; address off → no street/city; handle off → no
@@ -266,7 +265,7 @@ Handoffs: `docs/native-app-store-plan_PHASE_4C_HANDOFF.md`, `docs/native-app-sto
 
 ## P. Share Your Win — effects and Animated Story (web deploy only; no rebuild; added 2026-11-11)
 
-Plan: `docs/share-win-celebration-plan.md` (Phases 1–2). Win any game (or open a won prize) → **Share my win**. Do
+Plan: `docs/share-win-celebration-plan.md` (Phases 1–2). Win any game (or open a won prize) → **Use a design**. Do
 this in Safari / Chrome on the phone AND in the app. Note the phone model and how long step 79 takes.
 
 76. **Effects:** the four chips (Fireworks, Lasers, Confetti, Clapping) start off. Tap each: the big picture and the
@@ -280,7 +279,7 @@ this in Safari / Chrome on the phone AND in the app. Note the phone model and ho
     there. (In the app the one-tap Instagram button sends pictures only; a video uses the share sheet, Phase 3.)
 81. **Save:** Safari/Chrome downloads `hightop-…mp4` ("Video saved."); in the app the share sheet → **Save Video**
     puts it in Photos / Gallery. It plays there.
-82. **Selfie:** Take a selfie instead → Capture → turn on Confetti → Animated → the video shows your photo still
+82. **Selfie:** Take a victory selfie → take it → turn on Confetti → Animated → the video shows your photo still
     with the confetti moving over it, never over your face.
 83. **Old phone:** on an older phone (or iOS below 16.4) Still / Animated doesn't appear at all — that's correct.
 
@@ -294,7 +293,7 @@ Plan: `docs/share-win-celebration-plan.md` Phases 3–3.2. Only a NEW app build 
 installed, item 80 above still applies. Do §P first. Install the new build from TestFlight / Play internal testing.
 Instagram must be installed and signed in.
 
-84. **Video, one tap:** in the app, Share my win → Fireworks → **Animated** → wait for the video → **Instagram Story**.
+84. **Video, one tap:** in the app, Use a design → Fireworks → **Animated** → wait for the video → **Instagram Story**.
     Instagram opens straight in the Story editor with the video playing as the background (no share sheet). It is
     5 s and silent. Note whether Instagram stretches or crops it.
 85. **The link still pastes (iPhone):** in that Story editor, add a **Link** sticker → Paste. The caption + link from
@@ -314,3 +313,28 @@ Instagram must be installed and signed in.
 |---|---|---|---|
 | 84–88 | | | |
 | 89–90 | n/a | | |
+
+## R. Victory selfie (web deploy; the iPhone's camera wording needs the A-Ship app build; added 2026-12-26)
+
+Plan: `docs/instagram-growth-plan.md` A3. Use a bar whose @name is on its shared pictures. Do 91–97 after one game win and
+once after a prize win, in the app and in Safari / Chrome.
+
+91. **Take a victory selfie:** the camera opens with the filter already on it. First time only: the phone asks to use the
+    camera. Write down how long it takes to open, and whether it moves smoothly.
+92. **Filters:** swipe the picture, then tap the names → House Lights, Champion Card, Bar Print. It never flashes black.
+93. **Flip** to the back camera and back. The front one acts like a mirror; the back one doesn't.
+94. **3 sec** → the big button → 3, 2, 1, picture. Press again while it counts → it stops.
+95. **The picture:** same as the camera showed, words the right way round. Change filter and size; **Retake** → live camera.
+96. **Instagram Story** (first, in blue) → post a real Story. The hint says "Copied @bar and the link"; pasting tags the bar.
+97. **Photo** → pick one from the phone (try a sideways one and a HEIC from an iPhone) → same filters, right way up.
+98. **Refuse the camera** → "Camera is off", with "Choose a photo" and "Use a design" both working. Turn it back on in
+    settings → the camera opens.
+99. **Leave and come back:** open the camera, go to the home screen, return → the picture is moving again. Close the sheet →
+    the phone's camera light goes off.
+100. **Back (Android):** during the count → stops it. From the picture → the camera. From the camera → the sheet closes.
+
+| # | iPhone app | Android app | Safari | Chrome | Notes |
+|---|---|---|---|---|---|
+| 91–97, game win | | | | | |
+| 91–97, prize win | | | | | |
+| 98–100 | | | | | |
