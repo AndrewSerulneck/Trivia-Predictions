@@ -3,8 +3,8 @@
 Created 2026-12-26. Owner: Andrew Serulneck.
 
 **Status: Phases 1–3 built and reviewed (CR1) 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not
-applied). The review found 8 things to fix, in CR1.1–CR1.4, which await Andrew's OK. Phase 4 must not ship before CR1.1: the
-button can't work without it. Handoff: `docs/question-topic-stop-plan_PHASE_CR1_HANDOFF.md` (earlier phases are beside it).**
+applied). The review found 8 things to fix. CR1.1 (F1–F3) is done 2026-12-26; CR1.2–CR1.4 await Andrew's OK.
+Handoff: `docs/question-topic-stop-plan_PHASE_CR1.1_HANDOFF.md` (earlier phases are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -45,7 +45,7 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | done 2026-12-26 |
 | 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | done 2026-12-26 |
 | CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | done 2026-12-26 |
-| CR1.1 | The box loads on the real database, can be retried, and never locks a list (F1, F2, F3) | **Sonnet 5.6** | medium | Small, exact fixes, each with a test already written out; F1's was tried on production | Awaiting Andrew's OK |
+| CR1.1 | The box loads on the real database, can be retried, and never locks a list (F1, F2, F3) | **Sonnet 5.6** | medium | Small, exact fixes, each with a test already written out; F1's was tried on production | done 2026-12-26 |
 | CR1.2 | Matching: numbers, second sentences, quotations, one-letter topics (F4, F5, F6) | **Opus 5.6** | medium | Shared rule that throws questions out unseen; medium because the fix is written and was tried on the whole bank | Awaiting Andrew's OK |
 | CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | Awaiting Andrew's OK |
 | CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Awaiting Andrew's OK |

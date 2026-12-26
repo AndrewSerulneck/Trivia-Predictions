@@ -80,6 +80,7 @@ export const SpeedReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: L
       const page = await fetchPage(null);
       if (mine !== seq.current) return;
       setItems(page.items);
+      setDraft((prev) => (prev && page.items.some((item) => item.id === prev.id) ? prev : null));
       setTotal(page.total);
       setMore(page.items.length >= PAGE_SIZE);
       if (!category) onTotal(page.total);
@@ -99,6 +100,7 @@ export const SpeedReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: L
     const gone = new Set(rejected);
     setItems((prev) => prev.filter((item) => !gone.has(item.id)));
     setSelected((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id))));
+    setDraft((prev) => (prev && gone.has(prev.id) ? null : prev));
     void reload(true);
   });
 

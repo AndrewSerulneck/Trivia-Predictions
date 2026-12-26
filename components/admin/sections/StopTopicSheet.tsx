@@ -32,6 +32,7 @@ export const StopTopicSheet = ({ target, onClose, onStopped }: {
   onStopped: (result: TopicStopResult) => void;
 }) => {
   const [term, setTerm] = useState("");
+  const [attempt, setAttempt] = useState(0); // each pick asks again, so a failed count can be retried
   const [preview, setPreview] = useState<{ term: string; questions: TopicMatch[] } | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,7 +50,7 @@ export const StopTopicSheet = ({ target, onClose, onStopped }: {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [term, target.game, target.id]);
+  }, [term, attempt, target.game, target.id]);
 
   // Nothing is stopped before the count for this exact term is on screen.
   const ready = preview !== null && preview.term === term;
@@ -70,6 +71,7 @@ export const StopTopicSheet = ({ target, onClose, onStopped }: {
 
   const pick = (value: string) => {
     setTerm(value);
+    setAttempt((prev) => prev + 1);
     setError("");
   };
   const chips = chipsFor(target);

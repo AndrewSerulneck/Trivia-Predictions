@@ -85,8 +85,9 @@ const readSpeedSubjects = async (ids: string[]) => {
 };
 
 const readSpeedWaiting = async (): Promise<Waiting[]> => {
+  // The marks table has two foreign keys to trivia_questions, so the embed must name one.
   const rows = await readAll<SpeedRow>((from, to) => admin().from("trivia_questions")
-    .select("id, question, options, correct_answer, speed_trivia_review_marks(decision, outcome)")
+    .select("id, question, options, correct_answer, speed_trivia_review_marks!speed_trivia_review_marks_row_id_fkey(decision, outcome)")
     .eq("question_pool", "anytime_blitz").eq("answer_format", "multiple_choice").eq("status", "pending_review")
     .order("id", { ascending: true }).range(from, to));
   const subjects = await readSpeedSubjects(rows.map((row) => row.id));

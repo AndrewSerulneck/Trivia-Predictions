@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   tables: {} as Record<string, Row[]>,
   reads: [] as { table: string; from?: number; ids?: number }[],
   readError: false,
+  selects: {} as Record<string, string>,
 }));
 vi.mock("@/lib/adminAuth", () => ({ requireAdminAuth: mocks.auth }));
 vi.mock("@/lib/supabaseAdmin", () => ({
@@ -20,7 +21,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
       let rows = mocks.tables[table] ?? [];
       const read: (typeof mocks.reads)[number] = { table };
       const q = {
-        select: () => q,
+        select: (columns: string) => { mocks.selects[table] = columns; return q; },
         eq: () => q,
         is: () => q,
         order: () => q,
@@ -81,6 +82,12 @@ describe("stopped topics route", () => {
     expect((await post({ action: "stop", term: "Octopus", game: "live", id: id(1) })).status).toBe(401);
     expect(mocks.reads).toHaveLength(0);
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  // CR1 F1: the marks table has two foreign keys to trivia_questions, so the real database refuses an unnamed embed.
+  it("names the foreign key when it embeds a Speed question's mark", async () => {
+    await post({ action: "preview", term: "Octopus", game: "live", id: id(1) });
+    expect(mocks.selects.trivia_questions).toContain("speed_trivia_review_marks!speed_trivia_review_marks_row_id_fkey(");
   });
 
   it("lists the active stops", async () => {

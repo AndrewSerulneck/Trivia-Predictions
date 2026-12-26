@@ -69,6 +69,7 @@ export const LiveReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: Li
       if (mine !== seq.current) return;
       const loaded = payload.items ?? [];
       setItems(loaded);
+      setDraft((prev) => (prev && loaded.some((item) => item.id === prev.id) ? prev : null));
       setTotal(payload.total ?? loaded.length);
       setKept(payload.kept ?? 0);
       setWaiting(payload.waiting ?? { waiting: 0, prUrl: "" });
@@ -90,6 +91,7 @@ export const LiveReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: Li
     const gone = new Set(rejected);
     setItems((prev) => prev.filter((item) => !gone.has(item.id)));
     setSelected((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id))));
+    setDraft((prev) => (prev && gone.has(prev.id) ? null : prev));
     void reload(true);
   });
 
