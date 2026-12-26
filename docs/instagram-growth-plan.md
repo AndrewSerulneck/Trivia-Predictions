@@ -13,7 +13,9 @@ Andrew OK'd the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc)
 [its handoff](instagram-growth-plan_PHASE_B3_HANDOFF.md).
 **B4** built the same day (the new Share to social screen, calmer Reels, captions; the old designs are deleted; committed, not pushed),
 start from [its handoff](instagram-growth-plan_PHASE_B4_HANDOFF.md).
-**Next: B-CR.**
+**B-CR** (code review of part B) done the same day: 9 findings, none of them a security, points or data problem (§6c). They are planned as
+**B-CR.1 and B-CR.2, awaiting Andrew's OK**; start from [its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md).
+**Next: B-CR.1, B-CR.2, then B-Ship.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -73,7 +75,9 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B2** (built) | New design engine, in all 3 styles, with Live Trivia and "What's on" (**built** 2026-12-26; pictures OK'd) | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
 | **B3** (built) | All other games, every prize, and the test that proves it (**built** 2026-12-26) | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
 | **B4** (built) | Reels in the new look; simpler Share to social screen (**built** 2026-12-26) | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
-| **B-CR** | Code review of B | Agent | Opus 5.6 / high | As above |
+| **B-CR** (done) | Code review of B; fixes become B-CR.1… (**done** 2026-12-26, §6c) | Agent | Opus 5.6 / high | One review for the batch |
+| **B-CR.1** | The bar's own logo and photos always make it onto the picture: 4 fixes (**awaiting Andrew's OK**) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
+| **B-CR.2** | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**awaiting Andrew's OK**) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
 | **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
 | **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
@@ -93,7 +97,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-CR next. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-CR.1, B-CR.2, B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -249,6 +253,29 @@ Nothing here is a live security hole, a data leak, wrong points or lost picks. N
 **Checked and fine:** a late "Allow" after closing turns the camera off; an old picture or video is never shared after a filter, size or
 effect change; no request ever holds a photo; the A2 migration matches the code's lists of games and picture kinds;
 Snatchphrase holds its standings; Crowd Sourced moves on only when the player taps; the merge with `origin/main` (`21c6d6e2`, PR #126) has no conflicts.
+
+## 6c. Findings of the part B review (B-CR, 2026-12-26)
+
+Reviewed: `6c54a3f6...b4967b33` (116 files). "Shown" = a throwaway test or picture showed it on `b4967b33`; they were removed, and §7 says what to write.
+Nothing here is a live security hole, a data leak, wrong points or lost picks. Nothing of part B is live except its empty table, bucket and ready-made photos.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F11 | A logo with a full background gets a thick colored frame. Shown in all three styles | `lib/promo/posts/logoLook.ts:58` | Introduced (B2) | Medium | A square logo with a gradient or two-color background is common. Its corners differ, so the first corner's color is used as a plate, though the comment above says "no plate color". The logo shrinks inside a purple or beige box | No plate for such a logo | B-CR.1 |
+| F12 | The bar's logo, photos or @name can be missing with no message. Shown for a failed read | `components/owner/social/ShareToSocialSheet.tsx:174`; `lib/promo/posts/postRender.ts:51` | Introduced (B4) | Medium | One failed read of the brand, or one failed logo download, on bar Wi-Fi: the three pictures use our photo and plain type, Share works, and the only hint is inside the closed "Your brand" row. A failed logo isn't tried again until something else changes | Say so above Share, with Try again; draw again on retry | B-CR.1 |
+| F13 | A photo just added may not show. Shown | `components/owner/social/ShareToSocialSheet.tsx:183` | Introduced (B4) | Low | Tap Change photo once, then add your first photo: all three pictures skip it and show a ready-made one | Start from the first photo again when the bar's photos change | B-CR.1 |
+| F14 | A picture that never finishes loading blocks all three posts. Found by reading | `lib/promo/posts/postRender.ts:19` | Introduced (B2) | Low | There is no time limit, and pictures are drawn one after another. The file promises "a picture that can't be loaded never blocks a post" | Give up after 10 s and use the next photo | B-CR.1 |
+| F15 | A style that couldn't be drawn spins forever. Shown | `components/owner/social/ShareToSocialSheet.tsx:387` | Introduced (B4) | Low | If one of the two unpicked styles fails, its small picture is a loader that never ends. The message appears only after tapping it | Stop the loader; tapping shows today's message and Try again | B-CR.2 |
+| F16 | Accented letters vanish from the bar's hashtag. Shown: "Café Peña" → `#cafpea` | `lib/promo/promoCaptions.ts:48` | Pre-existing, kept by B4 | Low | A misspelled bar name in its own caption. Also, "at 48 Mill Street · Riverton, NJ" reads oddly in a sentence | Turn é into e first; a comma instead of the dot | B-CR.2 |
+| F17 | Very long names and prizes are cut with "…". Shown | `lib/promo/posts/postLayout.ts:131`, `styles/*`; `components/rewards/CreateRewardWizard.tsx:2448` | Introduced (B2); the box never had a limit | Low | A bar name from 68 letters (Full Photo with a logo; 91 or more elsewhere) or a custom prize from 104 loses the end of **each** line. Real names today are 41 letters at most | A third line for the name; at most 60 letters in the custom prize box | B-CR.2 |
+| F18 | Only 100 files are removed with a venue, and upload addresses aren't counted | `lib/venueBrandStore.ts:109`, `:184` | Introduced (B1) | Nit | A signed-in partner who asks for many addresses first can then store more than the 12-file cap. Files on no brand, and only pictures up to 3 MB | Remove until the folder is empty. The cap itself: none, it would need a counter for no real gain | B-CR.2 |
+| F19 | Leftovers | `lib/venueBrandStore.ts:179`; `lib/promo/posts/buildPost.ts:15` | Introduced | Nit | A comment names `tests/venue-brand-contract.test.ts`, which doesn't exist (it is `tests/venue-brand.test.ts`). `POST_STYLES` holds style names nothing reads | Correct one, drop the other | B-CR.2 |
+
+**Checked and fine:** another partner, a signed-out visitor or another bar's file is refused; the server opens every file before it is used, and a used file can't be
+overwritten; two saves at once are both kept; an admin can only remove; every place that deletes a venue removes its files; prizes come only from the prize
+code and always say how to win; seasonal games stop on time; today's real bar names all fit; 120 posts in 40 random bar colors, and photos of
+checkerboards, white sky and lamps, stay readable (one small line measured a hair under 4.5:1); a changed picture, music or size cancels a Reel being made; production storage takes our kind of
+upload without an extra key (it refused a made-up address for the address only, and nothing was written); `origin/main` (`3415d8d9`, PR #128) merges with no conflicts.
 
 ## 7. Phase details
 
@@ -472,6 +499,49 @@ StockSnap were not used: their sites turn automated visitors away. `npm run read
 **Built 2026-12-26.** As above. The game list is two columns; "What's on" (this week, the month) is two entries in it. A Reel is
 the picked picture's Story: photo and bar stay put while game, time, prize and address arrive; same length and sounds. A Story
 has no caption. Checks: `npm run posts:preview -- reel`, `node tests/browser/share-to-social.mjs`.
+
+### B-CR.1 — The bar's own logo and photos always make it (F11–F14)
+**Awaiting Andrew's OK.** Branch `feat/partner-posts-v2`. Write each test first and see it fail. No migration, server change or new request in normal use.
+- **F11,** `logoLook.ts`: give `LogoLook` an optional `edgeToEdge?: true`. For such a logo return `background: null` and that flag; `logoPlate` answers `null` for
+  it on every surface. A logo with one solid background color keeps its plate (approved look).
+  *Test* (`tests/posts-parts.test.ts`, "draws an edge-to-edge picture and an empty file whole"): `logoPlate(look, …)` is null on `#0c0618`, `#ffd100` and
+  `#ffffff`. Add a `gradient` logo (a full 512 px square, two colors) to `makeLogos` and the `logos` sheet of `scripts/preview-posts.cjs`, and **look at it**.
+- **F12,** `postRender.ts`: `renderPost` also returns `missing: boolean`, true when `logoUrl` was given but no logo loaded, or `photos[0].own` and that photo isn't the
+  one used. `useSharePictures.ts`: keep `missing` on the `SharePicture`; a changed `attempt` redraws those as well as failed ones.
+  Sheet: one line above Share, never blocking it: "Couldn't load your logo or photos." with Try again, when `brandState.failed` or the picked picture has
+  `missing`. Try again calls `brandState.retry()` and/or raises `renderAttempt`. Show `COPY.detailsLoadFailed` with its Try again in the same place, not under Edit,
+  and move that test ("a failed details load still draws, says so under Edit", `tests/components.share-to-social-sheet.test.ts`). Words go in `promoCopy.ts`.
+  *Tests* (same file): the brand read answers 500 → an alert is on screen without opening anything, Share still works, and Try again asks again. `renderPost`
+  answers `missing: true` once → alert; Try again draws again and it goes. In `tests/posts-render.test.ts`: a logo that fails gives `missing: true`.
+- **F13,** `ShareToSocialSheet.tsx`: set `photoStep` to 0 when the list of the bar's own photo paths changes (adjust during render, as `wasOpen` does). Loading the
+  brand for the first time must not count as a change.
+  *Test:* mock `@/lib/venueBrandImage` (`shrinkBrandPicture`, `logoColor`), Change photo, then add a photo through "Add yours". All three styles' `photos[0].own` is true.
+- **F14,** `loadPicture`: reject after 10 s and clear the timer when it settles. `loadStoryImage` then loads the same address again from the browser's copy.
+  *Test* (`tests/posts-render.test.ts`, fake timers): the first photo never answers; after 10 s the second is used.
+
+**Done when** those tests, the full suite, lint, typecheck, `npm run posts:preview` (0 problems) and `node tests/browser/share-to-social.mjs` pass.
+
+### B-CR.2 — Five small fixes (F15–F19)
+**Awaiting Andrew's OK.** Same branch.
+- **F15,** `ShareToSocialSheet.tsx`: when a style's key is in `failedKeys` and it has no picture, draw the empty tile with a small static icon, not the loader. The button
+  stays, and tapping it shows the message and Try again that exist today.
+  *Test:* `renderPost` rejects only for `house-card`; its button holds no loader once the others are drawn.
+- **F16,** `promoCaptions.ts`: `hashtagOf` does `.normalize("NFD")` and drops `\u0300-\u036f` before the letters filter; the address in the sentence has `" · "` replaced by `", "`.
+  *Test* (`tests/lib.promo.test.ts`): "Café Peña" → `#cafepena`; "at 48 Mill Street, Riverton, NJ.". The picture keeps its dot.
+- **F17:** `maxLength={60}` on "Item name" in `CreateRewardWizard.tsx` (read the Standing rules of `docs/rewards-system-plan.md` first; no server check, older prizes stay). For the bar's name,
+  add a last step `{ lines: 3, from: FLOOR, to: FLOOR }` in the three styles, and `{ lines: 4, from: 50, to: 50 }` for Full Photo's name in type.
+  *Test* (`tests/helpers/postRules.ts` cases): a 90-letter name follows every rule in every style, size and logo case. If the photo's room breaks the rules, drop the
+  extra step for that style and say so in the handoff; don't change approved sizes.
+- **F18,** `removeVenueBrandFiles`: list and remove until the list is empty, at most 20 times, and stop at the first failure. *Test* (`tests/api.venue-brand.test.ts`): 150 files all go.
+- **F19:** correct the comment; `POST_STYLES` becomes style → layout. The names on screen are `SHARE_SOCIAL_COPY.styles`.
+
+**Done when** the tests, full suite, lint, typecheck and `npm run posts:preview` pass.
+
+### B-Ship — Ship part B
+Merge `origin/main`, then `npm run build`, the full suite and both browser checks (`share-to-social.mjs`, `venue-brand.mjs`). Push once, one PR, CI, merge, live check.
+- After it is live, on a real phone: add a logo and a photo (iPhone: one from the camera roll) in Account Settings, then make and share a Post, a Story and a Reel.
+- Delete the 8 unused ready-made photos in `venue-brand/_ready/` (25 files there, 17 in `readyPhotos.ts`): list them against the file first.
+- Add the phone checks to `docs/native-app-device-checklist.md` only if they concern the app; the dashboard is a website.
 
 ### C1 — Draw pictures on the server
 - Half-day spike first: run `storyCanvas` specs in a Vercel function with `@napi-rs/canvas` (has `Path2D` and `letterSpacing`;
