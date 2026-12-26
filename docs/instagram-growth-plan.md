@@ -1,10 +1,10 @@
 # Instagram and Facebook: victory selfies, better bar posts, automatic posting, sign-up from Instagram
 
-**Status (2026-12-25):** Phases **1**, **2** and **A1** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
-picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). **Next: A2.** B1 can also start.
+**Status (2026-12-25):** Phases **1**, **2**, **A1** and **A2** done on `feat/victory-selfie` (committed, not pushed, nothing live). Andrew
+picked the looks: **keep everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private). **Next: A3.** B1 can also start.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
-[2](instagram-growth-plan_PHASE_2_HANDOFF.md) (start here).
+[2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md) (start here).
 
 Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue in this plan or its handoffs.
@@ -46,7 +46,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
 | **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
-| **A2** | Selfie filters: the drawing engine | Agent | Opus 5.6 / high | Shared renderer used by every game, prize and animated Story |
+| **A2** | Selfie filters: the drawing engine (**done** 2026-12-25) | Agent | Opus 5.6 / high | Shared renderer used by every game, prize and animated Story |
 | **A3** | Selfie first: the new share flow | Agent | Opus 5.6 / high | Camera, permissions and sharing across web, iPhone and Android |
 | **A-CR** | Code review of A; fixes become A-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **A-Ship** | iPhone release, push, PR, CI, merge, live check | Agent | Opus 5.6 / medium | Includes a store release |
@@ -75,7 +75,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** A2 and M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** A3 and M1 now. B1 can start any time, then B1b, then B2. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 

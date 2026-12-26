@@ -17,7 +17,11 @@
  *                                               (Playwright's Chromium has no H.264), decoded back and
  *                                               checked (5 s, 30 fps, 1080×1920, H.264, no sound, no QR
  *                                               in the held frame), plus tmp/share-cards/video-strip.png
- * The selfie has no photo here, so it is drawn on a grey stand-in.
+ *   npm run share-card:render -- --selfies    → every selfie filter (docs/instagram-growth-plan.md A2) on stand-in photos:
+ *                                               tmp/share-cards/selfies-<filter>.png (awkward names, prizes and places),
+ *                                               selfies-games.png (every game) and selfies-effects.png. Fails when a
+ *                                               line comes out wider than the layout planned for.
+ * Otherwise the selfie is drawn on a stand-in photo with the filter the camera opens on.
  * Effect pictures are named <case>-<design>-<size>-fx-<effects>.png (docs/share-win-celebration-plan.md).
  */
 const { mkdirSync, readFileSync, writeFileSync, existsSync } = require("fs");
@@ -31,6 +35,10 @@ const ROOT = process.cwd();
 const OUT = join(ROOT, "tmp", "share-cards");
 const SHEET = process.argv.includes("--sheet");
 const VIDEO = process.argv.includes("--video");
+const SELFIES = process.argv.includes("--selfies");
+// AI-made people, for checking only (docs/instagram-growth-plan-mockups/README.md). Never served by the app.
+const PHOTOS = join(ROOT, "docs", "instagram-growth-plan-mockups", "photos");
+const loadPhoto = `const loadPhoto = (name) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = "/test-photos/" + name + ".jpg"; });`;
 // WebCodecs (the video encoder) runs only on a secure page; every request is answered by page.route.
 const ORIGIN = VIDEO ? "https://share-cards.local" : "http://share-cards.local";
 const EFFECT_SETS_COUNT = 5;
@@ -57,24 +65,23 @@ const CASES = {
 const EFFECT_CASES = ["trivia-champion", "prize-gift-card", "handle-all"];
 const EFFECT_SETS = [["fireworks"], ["lasers"], ["confetti"], ["clapping"], ["fireworks", "lasers", "confetti", "clapping"]];
 
+${loadPhoto}
 const toDataUrl = (blob) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
 
 window.renderAll = async () => {
-  const grey = document.createElement("canvas");
-  grey.width = 720; grey.height = 1280;
-  const g = grey.getContext("2d"); g.fillStyle = "#6b7280"; g.fillRect(0, 0, 720, 1280);
+  const photo = await loadPhoto("solo");
   const out = [];
   for (const [name, payload] of Object.entries(CASES)) {
     for (const size of STORY_SHARE_SIZE_ORDER) {
       const prepared = prepareStorySharePayload(payload, { size });
       for (const design of ["spotlight", "card", "night", "selfie"]) {
         const spec = buildShareDesignSpec(prepared, design, size);
-        const blob = await renderStoryImage({ spec, source: design === "selfie" ? grey : null });
+        const blob = await renderStoryImage({ spec, source: design === "selfie" ? photo : null });
         out.push({ file: name + "-" + design + "-" + size + ".png", data: await toDataUrl(blob) });
         if (!EFFECT_CASES.includes(name)) continue;
         for (const effects of EFFECT_SETS) {
           const fxSpec = buildShareDesignSpec(prepared, design, size, { effects });
-          const fxBlob = await renderStoryImage({ spec: fxSpec, source: design === "selfie" ? grey : null });
+          const fxBlob = await renderStoryImage({ spec: fxSpec, source: design === "selfie" ? photo : null });
           out.push({ file: name + "-" + design + "-" + size + "-fx-" + effects.join("+") + ".png", effect: true, data: await toDataUrl(fxBlob) });
         }
       }
@@ -89,6 +96,7 @@ const VIDEO_ENTRY = `
 import { ALL_FORMATS, BlobSource, CanvasSink, Input } from "mediabunny";
 import { buildShareDesignAnimation, buildShareDesignSpec } from "@/lib/socialShare/shareDesigns";
 import { canMakeCelebrationVideo, encodeCelebrationVideo } from "@/lib/socialShare/celebrationVideo";
+import { SELFIE_FILTER_ORDER } from "@/lib/socialShare/selfieFilters";
 import { renderStoryImage } from "@/lib/socialShare/storyCanvas";
 import { buildPrizeStorySharePayload, buildStorySharePayload, prepareStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
@@ -100,26 +108,25 @@ const VIDEOS = [
   { name: "trivia-spotlight-all", payload: trivia, design: "spotlight", effects: ALL },
   { name: "trivia-night-fireworks", payload: trivia, design: "night", effects: ["fireworks"] },
   { name: "prize-card-confetti-clapping", payload: prize, design: "card", effects: ["confetti", "clapping"] },
-  { name: "trivia-selfie-all", payload: trivia, design: "selfie", effects: ALL },
+  ...SELFIE_FILTER_ORDER.map((filter) => ({ name: "trivia-selfie-" + filter, payload: trivia, design: "selfie", filter, effects: ALL })),
 ];
 const STRIP_TIMES = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4.95];
 
+${loadPhoto}
 const toDataUrl = (blob) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
 const canvasUrl = (canvas) => new Promise((resolve) => canvas.toBlob(async (blob) => resolve(await toDataUrl(blob)), "image/png"));
 
 window.renderVideos = async () => {
   if (!(await canMakeCelebrationVideo())) throw new Error("This browser can't make the video.");
-  const grey = document.createElement("canvas");
-  grey.width = 720; grey.height = 1280;
-  const g = grey.getContext("2d"); g.fillStyle = "#6b7280"; g.fillRect(0, 0, 720, 1280);
+  const photo = await loadPhoto("solo");
   const out = [];
-  for (const { name, payload, design, effects } of VIDEOS) {
+  for (const { name, payload, design, filter, effects } of VIDEOS) {
     const prepared = prepareStorySharePayload(payload, { size: "story" });
-    const source = design === "selfie" ? grey : null;
+    const source = design === "selfie" ? photo : null;
     const started = performance.now();
-    const blob = await encodeCelebrationVideo({ ...buildShareDesignAnimation(prepared, design, "story", { effects }), source });
+    const blob = await encodeCelebrationVideo({ ...buildShareDesignAnimation(prepared, design, "story", { effects, filter }), source });
     const encodeMs = Math.round(performance.now() - started);
-    const still = await renderStoryImage({ spec: buildShareDesignSpec(prepared, design, "story", { effects }), source });
+    const still = await renderStoryImage({ spec: buildShareDesignSpec(prepared, design, "story", { effects, filter }), source });
 
     const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
     const track = await input.getPrimaryVideoTrack();
@@ -150,7 +157,63 @@ window.renderVideos = async () => {
 };
 `;
 
-const MIME = { ".png": "image/png", ".webp": "image/webp", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
+// Every selfie filter. `part` / `parts` split the work between pages.
+const SELFIE_ENTRY = `
+import { measurePictureText, pictureFontOf } from "@/lib/socialShare/pictureFonts";
+import { SELFIE_FILTER_ORDER } from "@/lib/socialShare/selfieFilters";
+import { buildShareDesignSpec, STORY_SHARE_SIZE_ORDER } from "@/lib/socialShare/shareDesigns";
+import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
+import { renderStoryImage } from "@/lib/socialShare/storyCanvas";
+import { buildPrizeStorySharePayload, buildStorySharePayload, prepareStorySharePayload } from "@/lib/socialShare/storyPayloads";
+
+${loadPhoto}
+const base = { venueId: "v", userId: "u", username: "ace" };
+const joes = { ...base, venueName: "Joe\u2019s Bar and Grill", venueAddress: { street: "48 Mill Street", locality: "Riverton, NJ" } };
+const longBar = { ...base, venueName: "Seven Sirens Brewing Company of the Greater Lehigh Valley", venueAddress: { street: "11827 Old Bethlehem Turnpike Suite 204", locality: "Upper Saucon Township, PA" } };
+const at = (payload, venueInstagram) => ({ ...payload, venueInstagram });
+const prize = (where, headline, headlineKind = "phrase", label = "PRIZE") => buildPrizeStorySharePayload({ ...where, prize: { headline, headlineKind, label } });
+const CASES = [
+  ["win", "solo", at(buildStorySharePayload("live-trivia", { ...joes, finalRank: 1 }), "joesbarandgrill")],
+  ["gift-card", "group", at(prize(joes, "$50", "amount", "GIFT CARD"), "joesbarandgrill")],
+  ["third-place", "group", buildStorySharePayload("category-blitz", { ...joes, finalRank: 3, isChampion: false })],
+  ["long-everything", "group", at(buildStorySharePayload("bracket", { ...longBar, finalRank: 1 }), "sevensirensbrewingcompany_lv")],
+  ["long-prize", "solo", at(prize(longBar, "50% Off Two Tickets To The New Year\u2019s Eve Dinner Party"), "sevensirensbrewingcompany_lv")],
+  ["entree", "solo", prize({ ...joes, venueAddress: null }, "$10 Off Entr\u00e9e")],
+  ["no-bar", "solo", buildStorySharePayload("squares", { ...base, venueName: null, isChampion: true })],
+  ["handle-only", "group", at(buildStorySharePayload("nfl-pickem", { ...base, venueName: null, finalRank: 12, isChampion: false }), "joesbarandgrill")],
+];
+const ALL = ["fireworks", "lasers", "confetti", "clapping"];
+const JOBS = SELFIE_FILTER_ORDER.flatMap((filter) => [
+  ...STORY_SHARE_SIZE_ORDER.flatMap((size) => CASES.map(([name, photo, payload]) => ({ sheet: filter, name, photo, payload, size, filter }))),
+  ...STORY_SHARE_GAME_TYPES.filter((game) => game !== "prize").map((game) => ({ sheet: "games", name: game, photo: "group", payload: at(buildStorySharePayload(game, { ...joes, isChampion: true }), "joesbarandgrill"), size: "post", filter })),
+  ...STORY_SHARE_SIZE_ORDER.flatMap((size) => ["solo", "group"].map((photo) => ({ sheet: "effects", name: "fx-" + photo, photo, payload: CASES[0][2], size, filter, effects: ALL }))),
+]);
+const toDataUrl = (blob) => new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+
+window.renderSelfies = async (part, parts) => {
+  const photos = { solo: await loadPhoto("solo"), group: await loadPhoto("group") };
+  const context = document.createElement("canvas").getContext("2d");
+  const out = [];
+  for (let index = part; index < JOBS.length; index += parts) {
+    const { sheet, name, photo, payload, size, filter, effects } = JOBS[index];
+    const spec = buildShareDesignSpec(prepareStorySharePayload(payload, { size }), "selfie", size, { filter, effects });
+    const blob = await renderStoryImage({ spec, source: photos[photo], outputType: "image/jpeg", quality: 0.92 });
+    const problems = [];
+    for (const block of spec.textBlocks) {
+      const { id, weight, px } = pictureFontOf(block.font);
+      context.font = block.font;
+      context.letterSpacing = (block.letterSpacing ?? 0) + "px";
+      const real = context.measureText(block.text).width;
+      const planned = measurePictureText(block.text, id, weight, px, block.letterSpacing) * 1.02;
+      if (real > planned + 1) problems.push("wider than planned: " + block.text + " " + Math.round(real) + " > " + Math.round(planned));
+    }
+    out.push({ index, sheet, file: filter + "-" + name + "-" + size + ".jpg", problems, data: await toDataUrl(blob) });
+  }
+  return out;
+};
+`;
+
+const MIME = { ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 
 const renderVideos = async (page) => {
   const videos = await page.evaluate(() => window.renderVideos());
@@ -193,10 +256,31 @@ const renderVideos = async (page) => {
   }
 };
 
+const renderSelfies = async (openPage, sheet) => {
+  const parts = 4;
+  const pages = await Promise.all(Array.from({ length: parts }, openPage));
+  const done = (await Promise.all(pages.map((page, part) => page.evaluate(([a, b]) => window.renderSelfies(a, b), [part, parts])))).flat();
+  done.sort((a, b) => a.index - b.index);
+  let failures = 0;
+  for (const { file, data, problems } of done) {
+    writeFileSync(join(OUT, `selfie-${file}`), Buffer.from(data.split(",")[1], "base64"));
+    if (problems.length === 0) continue;
+    failures += 1;
+    console.log(`BAD selfie-${file}  ${problems.join("; ")}`);
+  }
+  const names = [...new Set(done.map((picture) => picture.sheet))];
+  await Promise.all(names.map((name) => {
+    const list = done.filter((picture) => picture.sheet === name);
+    return sheet(list, name === "effects" ? 4 : name === "games" ? list.length / 3 : 8, `selfies-${name}.png`);
+  }));
+  console.log(`${done.length} selfies drawn, ${failures} with problems`);
+  if (failures > 0) process.exitCode = 1;
+};
+
 (async () => {
   mkdirSync(OUT, { recursive: true });
   const bundle = await esbuild.build({
-    stdin: { contents: VIDEO ? VIDEO_ENTRY : ENTRY, resolveDir: ROOT, loader: "ts" },
+    stdin: { contents: VIDEO ? VIDEO_ENTRY : SELFIES ? SELFIE_ENTRY : ENTRY, resolveDir: ROOT, loader: "ts" },
     bundle: true,
     write: false,
     format: "iife",
@@ -213,33 +297,19 @@ const renderVideos = async (page) => {
   // H.264 needs Google Chrome; the pictures draw in Playwright's own Chromium.
   const browser = await chromium.launch(VIDEO ? { channel: "chrome" } : {});
   try {
-    const page = await browser.newPage();
-    await page.route(`${ORIGIN}/**`, (route) => {
-      const path = new URL(route.request().url()).pathname;
-      if (path === "/") return route.fulfill({ contentType: "text/html", body: html });
-      if (path === "/bundle.js") return route.fulfill({ contentType: "text/javascript", body: script });
-      const file = join(ROOT, "public", path);
-      if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
-      return route.fulfill({ contentType: MIME[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
-    });
-    await page.goto(`${ORIGIN}/`, { waitUntil: "networkidle" });
-    if (VIDEO) {
-      await renderVideos(page);
-      return;
-    }
-    const pictures = await page.evaluate(() => window.renderAll());
-
-    let failures = 0;
-    for (const { file, data } of pictures) {
-      const buffer = Buffer.from(data.split(",")[1], "base64");
-      writeFileSync(join(OUT, file), buffer);
-      const { data: raw, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      const decoded = jsQR(new Uint8ClampedArray(raw), info.width, info.height)?.data ?? null;
-      const ok = decoded === null;
-      if (!ok) failures += 1;
-      console.log(`${ok ? "ok " : "BAD"} ${file}  ${info.width}x${info.height}  QR=${decoded}`);
-    }
-
+    const openPage = async () => {
+      const page = await browser.newPage();
+      await page.route(`${ORIGIN}/**`, (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/") return route.fulfill({ contentType: "text/html", body: html });
+        if (path === "/bundle.js") return route.fulfill({ contentType: "text/javascript", body: script });
+        const file = path.startsWith("/test-photos/") ? join(PHOTOS, path.slice("/test-photos/".length)) : join(ROOT, "public", path);
+        if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
+        return route.fulfill({ contentType: MIME[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
+      });
+      await page.goto(`${ORIGIN}/`, { waitUntil: "load" });
+      return page;
+    };
     const sheet = async (list, columns, file) => {
       const thumbs = await Promise.all(list.map(({ data }) =>
         sharp(Buffer.from(data.split(",")[1], "base64")).resize({ height: 480 }).png().toBuffer()));
@@ -257,6 +327,28 @@ const renderVideos = async (page) => {
         .toFile(join(OUT, file));
       console.log(`sheet → tmp/share-cards/${file}`);
     };
+    if (SELFIES) {
+      await renderSelfies(openPage, sheet);
+      return;
+    }
+    const page = await openPage();
+    if (VIDEO) {
+      await renderVideos(page);
+      return;
+    }
+    const pictures = await page.evaluate(() => window.renderAll());
+
+    let failures = 0;
+    for (const { file, data } of pictures) {
+      const buffer = Buffer.from(data.split(",")[1], "base64");
+      writeFileSync(join(OUT, file), buffer);
+      const { data: raw, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const decoded = jsQR(new Uint8ClampedArray(raw), info.width, info.height)?.data ?? null;
+      const ok = decoded === null;
+      if (!ok) failures += 1;
+      console.log(`${ok ? "ok " : "BAD"} ${file}  ${info.width}x${info.height}  QR=${decoded}`);
+    }
+
     if (SHEET) {
       await sheet(pictures.filter((picture) => !picture.effect), 8, "contact-sheet.png");
       // One row per case × design × size: each effect alone, then all four.

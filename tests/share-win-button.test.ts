@@ -20,6 +20,7 @@ const WIN_SCREENS: Array<{ file: string; match: RegExp }> = [
   { file: "components/fantasy/FantasyHome.tsx", match: /gameType="fantasy"/ },
   { file: "components/squares/SquaresGame.tsx", match: /<ShareWinButton gameType="squares"/ },
   { file: "components/crowd-sourced/phases/FinishPhase.tsx", match: /wonBy\(game\) \? \(\s*<ShareWinButton\s+gameType="crowd-sourced"/ },
+  { file: "components/snatchphrase/MatchStandings.tsx", match: /winner \? \(\s*<ShareWinButton\s+gameType="snatchphrase"/ },
   { file: "components/bracket/BracketStandings.tsx", match: /<ShareWinButton gameType="bracket"/ },
 ];
 
@@ -33,6 +34,13 @@ describe("Phase 9c — Share my win", () => {
   it("Live Trivia and Category Blitz keep their own launcher", () => {
     expect(read("app/trivia/live/page.tsx")).toContain("StoryShareLauncher");
     expect(read("components/category-blitz/CategoryBlitzGame.tsx")).toContain("StoryShareLauncher");
+  });
+
+  // Speed Trivia is played alone: a round ends with your own score, with no winner and no place, several times an hour.
+  // There is nothing to say on a victory picture. Add it here only if it gets a leaderboard finish.
+  it("Speed Trivia has no button: a round has no winner", () => {
+    expect(read("components/trivia/TriviaGame.tsx")).not.toMatch(/ShareWinButton|StoryShareLauncher/);
+    expect(STORY_SHARE_GAME_TYPES).not.toContain("speed-trivia");
   });
 
   it("the button makes no request of its own and holds no redeemable thing", () => {

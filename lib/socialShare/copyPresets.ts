@@ -6,91 +6,6 @@ import { storyShareGame } from "./shareGames";
 // All words on a share picture live in this file (docs/native-app-store-plan.md Phase 9b).
 // On screen it is always "Prize", never "Reward".
 
-export type StoryCaptionCategory = "funny" | "confident" | "polished";
-
-export const STORY_CAPTION_PRESETS: Record<StoryCaptionCategory, readonly string[]> = {
-  funny: [
-    "My brain is 90% trivia and 10% remembering tabs",
-    "Last call for answers. I said hold my beer",
-    "IQ test came back positive for bar food",
-    "Spent $40 to win $10 and I'd do it again",
-    "My trivia score gave me the validation I needed",
-    "Currently accepting apologies from doubters",
-    "Brain cells depleted. Victory intact.",
-    "I came, I saw, I vaguely remembered",
-    "Useless knowledge finally paid for nachos",
-    "Teams of six? I heard me against the world",
-    "Came for the wings, left a legend at [Venue Name]",
-  ],
-  confident: [
-    "Undisputed. Unbothered. Unstoppable.",
-    "Not lucky, just inevitable.",
-    "Someone's gotta set the standard",
-    "The leaderboard has entered my era",
-    "Built different, proven tonight",
-    "Knew it before the question finished",
-    "This isn't even my final form",
-    "Legendary status unlocked",
-    "Second place had worse WiFi",
-    "Started at the bar, ended on top",
-    "Undefeated at [Venue Name]",
-  ],
-  polished: [
-    "Champion at [Venue Name]",
-    "Another unforgettable trivia night",
-    "Knowledge met good times tonight",
-    "Proof that showing up pays off",
-    "Great questions, better people",
-    "Trivia night done right at [Venue Name]",
-    "Small wins, big memories",
-    "Good food, good drinks, great trivia",
-    "The best way to spend a night out",
-    "Challenging questions, rewarding results",
-  ],
-} as const;
-
-const MAX_CAPTION_LENGTH = 60;
-const FALLBACK_VENUE_NAME = "Hightop";
-
-function normalizeCaption(value: string): string {
-  return value.trim().replace(/\s+/g, " ");
-}
-
-function stableCaptionIndex(payload: StorySharePayload, captionCount: number): number {
-  const seed = `${payload.gameType}:${payload.venueId}:${payload.userId}:${payload.finalRank ?? "rank"}:${payload.finalPoints ?? "points"}`;
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return captionCount > 0 ? hash % captionCount : 0;
-}
-
-export function truncateStoryCaption(value: string, maxLength = MAX_CAPTION_LENGTH): string {
-  const normalized = normalizeCaption(value);
-  if (normalized.length <= maxLength) return normalized;
-  const clipped = normalized.slice(0, maxLength + 1);
-  const lastSpace = clipped.lastIndexOf(" ");
-  return `${clipped.slice(0, lastSpace > 32 ? lastSpace : maxLength).trimEnd()}...`;
-}
-
-export function selectStoryCaptionCategory(payload: StorySharePayload): StoryCaptionCategory {
-  if (payload.isChampion || (payload.finalRank != null && payload.finalRank >= 1 && payload.finalRank <= 3)) {
-    return "confident";
-  }
-  if (payload.venueName) {
-    return "polished";
-  }
-  return "funny";
-}
-
-export function resolveStoryCaptionPreset(payload: StorySharePayload): string {
-  const category = selectStoryCaptionCategory(payload);
-  const options = STORY_CAPTION_PRESETS[category];
-  const selected = options[stableCaptionIndex(payload, options.length)] ?? "";
-  const venueName = payload.venueName?.trim() || FALLBACK_VENUE_NAME;
-  return truncateStoryCaption(selected.replaceAll("[Venue Name]", venueName));
-}
-
 // ── The headline on every share picture (Andrew, 2026-10-22, plan Phases 9a–9f decision 4) ──
 
 /** The app line on every picture (no QR code since 2026-11-11). */
@@ -144,6 +59,45 @@ export const shareWinHeadline = (
   return `I just played ${game}${at}!`;
 };
 
+/** "an $8 Gift Card", "a $15 Gift Card": the article by how the amount is said (eight, eleven, eighteen, eighty). */
+const moneyArticle = (amount: string): "a" | "an" => (/^\$(8|1[18](?!\d|,))/.test(amount) ? "an" : "a");
+
+export interface ShareWinWords {
+  /** "I just won a": the small line. */
+  lead: string;
+  /** "$50 Gift Card" / "Live Trivia": what it leads up to, set huge. */
+  hero: string;
+  /** The same win as a title: "$50 Gift Card Winner", "Live Trivia Champion", "3rd Place\nLive Trivia" (a line break it must keep). */
+  title: string;
+}
+
+/**
+ * The win on a selfie, split so a filter can set its two halves in different sizes. The bar isn't in it: a filter names
+ * the bar on its own line. (`shareWinHeadline` stays the sentence of the ready-made designs and of the caption.)
+ */
+export const shareWinWords = (
+  payload: Pick<StorySharePayload, "gameType" | "prize" | "isChampion" | "finalRank">,
+): ShareWinWords => {
+  const { prize } = payload;
+  if (prize) {
+    const headline = prize.headline.trim();
+    if (prize.label === "GIFT CARD" && prize.headlineKind === "amount") {
+      const hero = `${headline} Gift Card`;
+      return { lead: `I just won ${moneyArticle(headline)}`, hero, title: `${hero} Winner` };
+    }
+    const [, article, name] = /^(an?) (.+)$/i.exec(withIndefiniteArticle(headline)) ?? [null, null, headline];
+    return { lead: article ? `I just won ${article.toLowerCase()}` : "I just won", hero: name, title: `${name} Winner` };
+  }
+  const game = storyShareGame(payload.gameType);
+  if (payload.isChampion) return { lead: "I just won", hero: game.label, title: game.winnerTitle };
+  const rank = payload.finalRank;
+  if (rank != null && Number.isFinite(rank) && rank >= 1) {
+    const place = ordinal(Math.trunc(rank));
+    return { lead: `I finished ${place} in`, hero: game.label, title: `${place} Place\n${game.label}` };
+  }
+  return { lead: "I just played", hero: game.label, title: game.label };
+};
+
 /** "@thepourhouse" — a handle as the picture and the caption print it. */
 export const shareInstagramMention = (handle: string): string => `@${handle.replace(/^@+/, "")}`;
 
@@ -163,6 +117,13 @@ export const SHARE_DESIGN_NAMES = {
   card: "Card",
   night: "Night",
   selfie: "Selfie",
+} as const;
+
+/** The selfie filters (docs/instagram-growth-plan.md I24). */
+export const SHARE_FILTER_NAMES = {
+  "house-lights": "House Lights",
+  "champion-card": "Champion Card",
+  "bar-print": "Bar Print",
 } as const;
 
 /** The size toggle. */

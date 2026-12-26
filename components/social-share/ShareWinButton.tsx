@@ -19,6 +19,8 @@ type ShareWinButtonProps = {
   /** From the screen's own data. Null → the picture drops " at …" and the modal looks the venue up. */
   venueName?: string | null;
   className?: string;
+  /** See `StoryShareLauncher`: for a win screen that would move on by itself. */
+  onOpenChange?: (open: boolean) => void;
 } & (
   | { gameType: Exclude<StoryShareGameType, "prize">; result: ShareWinResult; prize?: never }
   // The prize NAME only (`prizeCardFace`): never a coupon code, QR or gift card number.
@@ -56,7 +58,7 @@ export function ShareWinButton(props: ShareWinButtonProps) {
     return userId && username && venueId ? { userId, username, venueId } : null;
   }, [identityKey]);
 
-  const { gameType, result, prize, venueName = null, className } = props;
+  const { gameType, result, prize, venueName = null, className, onOpenChange } = props;
   // Primitive dependencies: callers pass fresh objects every render and the payload must not rebuild for that.
   const finalRank = result?.finalRank ?? null;
   const finalPoints = result?.finalPoints ?? null;
@@ -79,5 +81,13 @@ export function ShareWinButton(props: ShareWinButtonProps) {
   }, [identity, venueName, prizeHeadline, prizeKind, prizeLabel, gameType, finalRank, finalPoints, correctRate, isChampion]);
 
   if (!payload) return null;
-  return <StoryShareLauncher variant="button" payload={payload} buttonLabel={SHARE_WIN_LABEL} className={className} />;
+  return (
+    <StoryShareLauncher
+      variant="button"
+      payload={payload}
+      buttonLabel={SHARE_WIN_LABEL}
+      className={className}
+      onOpenChange={onOpenChange}
+    />
+  );
 }

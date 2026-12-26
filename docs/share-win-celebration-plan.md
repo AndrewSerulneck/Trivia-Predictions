@@ -100,7 +100,8 @@ There's no new request, cron, table or paid API. A 5 s animated Story is about 4
   are no redraw loops; see the 9f.3 rules in `docs/native-app-store-plan.md`).
   Optionally remember the last choice in localStorage (wrapped in try/catch, zero requests).
 - The selfie frame: effects draw over the photo at Story and Post size. The existing PNG frames in
-  `public/story-frames/*` stay.
+  `public/story-frames/*` stay. *(2026-12-25: replaced by the drawn filters in `lib/socialShare/selfieFilters.ts`,
+  `docs/instagram-growth-plan.md` A2; `faceSafeZoneHint` is now each filter's `face`.)*
 - Copy: chip labels only ("Fireworks", "Lasers", "Confetti", "Clapping"). No helper text (CLAUDE.md copy rule).
 - Visual check: extend `npm run share-card:render -- --sheet` to render each effect alone, plus all four, for every
   design and size.

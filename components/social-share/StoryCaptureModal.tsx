@@ -74,7 +74,6 @@ import { CameraViewport, type CameraViewportState } from "./CameraViewport";
 import { useNativeBackHandler } from "@/components/navigation/nativeBackButton";
 import { ShareActionsSheet } from "./ShareActionsSheet";
 import { ShareCaption, ShareDestinationRow } from "./ShareDestinations";
-import { StoryOverlayEditor, StoryOverlayPreview } from "./StoryOverlayEditor";
 import { StoryShareStatusToast, type StoryShareStatusTone } from "./StoryShareStatusToast";
 import { useSharePictures } from "./useSharePictures";
 
@@ -208,7 +207,6 @@ export function StoryCaptureModal({
   const [state, setState] = useState<CameraViewportState>("idle");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState<StoryCameraSessionError | null>(null);
-  const [captionState, setCaptionState] = useState<{ key: string; value: string } | null>(null);
   const [captureState, setCaptureState] = useState<StoryCaptureState>("idle");
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [capturedImageUrl, setCapturedImageUrl] = useState<string | null>(null);
@@ -263,19 +261,11 @@ export function StoryCaptureModal({
   }), [subtitle, title]);
 
   const basePreparedStory = preparedStory ?? fallbackPreparedStory;
-  const preparedStoryKey = `${basePreparedStory.payload.gameType}:${basePreparedStory.payload.venueId}:${basePreparedStory.payload.userId}:${basePreparedStory.payload.achievedAtIso}:${basePreparedStory.templateVariant}`;
-  const caption = captionState?.key === preparedStoryKey ? captionState.value : basePreparedStory.caption ?? "";
-  const activePreparedStory = useMemo(() => prepareStorySharePayload(
-    {
-      ...basePreparedStory.payload,
-      funnyCaption: caption.trim() ? caption : basePreparedStory.payload.funnyCaption ?? null,
-    },
-    {
-      templateVariant: basePreparedStory.templateVariant,
-      size,
-      mirrorPreview: basePreparedStory.renderSpec.mirrorPreview,
-    }
-  ), [basePreparedStory, caption, size]);
+  const activePreparedStory = useMemo(() => prepareStorySharePayload(basePreparedStory.payload, {
+    templateVariant: basePreparedStory.templateVariant,
+    size,
+    mirrorPreview: basePreparedStory.renderSpec.mirrorPreview,
+  }), [basePreparedStory, size]);
   const readyMadeDesigns = readyMadeDesignsFor(basePreparedStory);
   const design = chosenDesign && readyMadeDesigns.includes(chosenDesign) ? chosenDesign : readyMadeDesigns[0];
   const effectsKey = celebrationEffectsKey(effects);
@@ -358,11 +348,6 @@ export function StoryCaptureModal({
     setShareResult(null);
     setFallbackOpen(false);
   }, []);
-
-  const handleCaptionChange = useCallback((nextCaption: string) => {
-    setCaptionState({ key: preparedStoryKey, value: nextCaption });
-    resetCapturedImage();
-  }, [preparedStoryKey, resetCapturedImage]);
 
   const startCamera = useCallback(async () => {
     if (startCameraPendingRef.current) return;
@@ -955,14 +940,10 @@ export function StoryCaptureModal({
                 <CameraViewport
                   stream={stream}
                   state={state}
-                  title={activePreparedStory.headline}
-                  subtitle={activePreparedStory.subheadline}
                   errorMessage={error?.message}
-                  className={activePreparedStory.visual.previewClassName}
                   videoRef={videoRef}
-                >
-                  <StoryOverlayPreview preparedStory={activePreparedStory} caption={caption} />
-                </CameraViewport>
+                  livePicture={capturedImageUrl ? null : activePreparedStory.renderSpec}
+                />
                 {capturedImageUrl ? (
                   <div className="absolute inset-0 z-[5] overflow-hidden rounded-[32px] border border-emerald-200/40 bg-slate-950">
                     {animated && readyVideo ? (
@@ -997,12 +978,6 @@ export function StoryCaptureModal({
                 {motionToggle}
               </div>
               {capturedImageUrl ? effectChips : null}
-              <StoryOverlayEditor
-                preparedStory={activePreparedStory}
-                caption={caption}
-                onCaptionChange={handleCaptionChange}
-                disabled={captureState === "capturing" || nativeShareState === "sharing"}
-              />
             </>
           ) : (
             <>

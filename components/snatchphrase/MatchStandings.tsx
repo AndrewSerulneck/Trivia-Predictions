@@ -1,5 +1,6 @@
 "use client";
 
+import { ShareWinButton } from "@/components/social-share/ShareWinButton";
 import { useSecondsUntil } from "@/components/snatchphrase/useSecondsUntil";
 import { GAME_THEME } from "@/lib/themeTokens";
 import type { SnatchphraseStanding } from "@/types";
@@ -11,11 +12,15 @@ export const MatchStandings = ({
   standings,
   nextAtMs,
   offsetMs,
+  onSharing,
 }: {
   standings: SnatchphraseStanding[];
   nextAtMs: number | null;
   offsetMs: number;
+  /** The winner opened or closed the share sheet; the next match must not take it away. */
+  onSharing: (open: boolean) => void;
 }) => {
+  const winner = standings[0]?.isMe && standings[0].points > 0 ? standings[0] : null;
   const seconds = useSecondsUntil(nextAtMs ?? 0, offsetMs);
   return (
     <div className="flex w-full flex-col gap-3">
@@ -37,6 +42,14 @@ export const MatchStandings = ({
           ))}
         </ol>
       )}
+      {winner ? (
+        <ShareWinButton
+          gameType="snatchphrase"
+          result={{ finalRank: 1, finalPoints: winner.points }}
+          className="flex justify-center"
+          onOpenChange={onSharing}
+        />
+      ) : null}
       {nextAtMs !== null && seconds > 0 ? (
         <p className={`text-center text-footnote font-bold tabular-nums ${THEME.sub}`}>Next match in {seconds}s</p>
       ) : null}

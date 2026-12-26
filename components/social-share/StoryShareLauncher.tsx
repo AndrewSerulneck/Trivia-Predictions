@@ -16,6 +16,8 @@ interface StoryShareLauncherProps {
   className?: string;
   /** "card" is the full panel; "button" is the one pill (Phase 9c `ShareWinButton`). */
   variant?: "card" | "button";
+  /** For a win screen that would move on by itself: hold it while the sheet is open, or the sheet goes with it. */
+  onOpenChange?: (open: boolean) => void;
 }
 
 function getDefaultLauncherTitle(payload: StorySharePayload): string {
@@ -26,7 +28,7 @@ function getDefaultLauncherTitle(payload: StorySharePayload): string {
  * The open share sheet. Mounted only while open, so a closed button costs nothing (9f.3, R7) and every
  * open starts fresh. It holds the payload steady: the same content keeps the same prepared story however
  * often the host re-renders with a new object or a new `achievedAtIso`, so the pictures are drawn once and
- * an edited caption survives (R5). `achievedAtIso` is pinned to the moment the sheet opened.
+ * a captured selfie survives (R5). `achievedAtIso` is pinned to the moment the sheet opened.
  */
 function StoryShareSheet({ payload, onClose }: { payload: StorySharePayload; onClose: () => void }) {
   const { venue, ready: venueReady } = useShareVenue(payload.venueId, true);
@@ -55,14 +57,19 @@ export function StoryShareLauncher({
   title,
   className = "",
   variant = "card",
+  onOpenChange,
 }: StoryShareLauncherProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const changeOpen = (open: boolean) => {
+    setIsOpen(open);
+    onOpenChange?.(open);
+  };
   const launcherTitle = title ?? getDefaultLauncherTitle(payload);
 
   const openButton = (
     <button
       type="button"
-      onClick={() => setIsOpen(true)}
+      onClick={() => changeOpen(true)}
       className="tp-player-hit-target tp-player-pressable tp-clean-button inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-cyan-200/40 bg-cyan-300 px-4 text-sm font-black text-slate-950 shadow-[0_12px_28px_rgba(34,211,238,0.18)] transition hover:bg-cyan-200 "
     >
       <Share2 className="h-4 w-4" aria-hidden="true" />
@@ -89,7 +96,7 @@ export function StoryShareLauncher({
       </section>
       )}
 
-      {isOpen ? <StoryShareSheet payload={payload} onClose={() => setIsOpen(false)} /> : null}
+      {isOpen ? <StoryShareSheet payload={payload} onClose={() => changeOpen(false)} /> : null}
     </>
   );
 }

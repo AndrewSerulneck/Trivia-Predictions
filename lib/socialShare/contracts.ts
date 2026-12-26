@@ -129,7 +129,6 @@ export interface StorySharePayload {
   username: string;
   title: string;
   subtitle?: string | null;
-  funnyCaption?: string | null;
   finalRank?: number | null;
   finalPoints?: number | null;
   correctRate?: number | null;
@@ -239,8 +238,11 @@ export interface StoryShapeBlock {
   opacity?: number;
   /** SVG path data the shape is clipped to, in the shape's own coordinates. */
   clip?: string;
-  /** How it mixes with what is under it: "lighter" adds light (a laser's glow). Absent: painted over. */
-  composite?: "lighter" | "screen";
+  /**
+   * How it mixes with what is under it: "lighter" adds light (a laser's glow); the others are a selfie filter's
+   * color treatment, which only works in `photoLayers` (the photo has to be on the same canvas). Absent: painted over.
+   */
+  composite?: "lighter" | "screen" | "soft-light" | "multiply" | "overlay";
 }
 
 /**
@@ -264,10 +266,32 @@ export interface StoryImageBlock {
   radius?: number;
   /** false for the QR code: whole-module scaling, never blurred. */
   smoothing?: boolean;
+  /** Radians, clockwise, about the image's own centre. */
+  rotate?: number;
 }
 
+/** One window onto the selfie: the photo covers it, cropped. A filter may show the photo twice (a blurred backdrop, then the print). */
+export interface StoryPhotoBlock {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Which part a tall photo keeps when it is cropped: 0 = its top, 0.5 = its middle (the default), 1 = its bottom. */
+  focusY?: number;
+  /** SVG path data the photo is clipped to; absent = the window itself. */
+  clip?: string;
+  transform?: StoryTransform;
+  /** 0–1. */
+  opacity?: number;
+  /** Out of focus. Drawn very small and scaled up: canvas `filter` can't be relied on in Safari. */
+  blur?: boolean;
+}
+
+/** The photo and its color treatment, in paint order. Both blend on one canvas, before any effect. */
+export type StoryPhotoLayer = { photo: StoryPhotoBlock; shape?: never } | { shape: StoryShapeBlock; photo?: never };
+
 /**
- * One picture. Drawn in this order: the photo (or `background`), `effects.behind`, the frame, the backdrop,
+ * One picture. Drawn in this order: the photo (or `background`), `effects.behind`, the backdrop,
  * shapes, `effects.middle`, images, text, then `effects.front` — one renderer for every design and size
  * (lib/socialShare/storyCanvas.ts).
  */
@@ -275,13 +299,13 @@ export interface StoryRenderSpec {
   width: number;
   height: number;
   mirrorPreview: boolean;
-  /** The selfie frame artwork; null on the ready-made designs. */
-  frameAssetUrl: string | null;
+  /** A selfie filter's photo windows and color treatment; absent = the photo fills the picture untouched. */
+  photoLayers?: readonly StoryPhotoLayer[] | null;
   /** Painted when there is no photo (the ready-made designs). */
   background?: StoryFill | null;
   /**
    * Decoration behind everything else (a game theme's spotlights, field, letter tiles): painted after
-   * the background and frame, before `shapes`. Not content, so it may run outside the safe zone.
+   * the background, before `shapes`. Not content, so it may run outside the safe zone.
    */
   backdrop?: StoryBlocks | null;
   shapes?: StoryShapeBlock[];
