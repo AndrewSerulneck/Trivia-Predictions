@@ -29,8 +29,7 @@ type BarProps = ComponentProps<typeof OwnerAppBar>;
 const bar = (props: Partial<BarProps>, title: string) => createElement(OwnerAppBar, props as BarProps, title);
 
 const drawer = () => screen.queryByRole("dialog", { name: "Menu" });
-const headerStoreButton = (container: HTMLElement) =>
-  container.querySelector<HTMLButtonElement>("[data-header-store-button]");
+const bell = (container: HTMLElement) => container.querySelector<HTMLButtonElement>("[data-alerts-bell]");
 
 describe("OwnerAppBar", () => {
   beforeEach(() => {
@@ -142,37 +141,46 @@ describe("OwnerAppBar", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("dashboard header store button: pushes ?sheet=store in place, takes focus, and has dialog semantics (merch-button Phase 1)", () => {
+  it("the Alerts bell pushes ?sheet=alerts in place, takes focus, and has dialog semantics", () => {
     window.history.replaceState(null, "", "/owner/dashboard?venueId=v1");
-    const { container } = render(bar({}, "Dashboard"));
-    const button = headerStoreButton(container);
-    expect(button).not.toBeNull();
+    const { container } = render(bar({ unreadAlerts: 3 }, "Dashboard"));
+    const button = bell(container);
     expect(button?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(button?.getAttribute("aria-expanded")).toBe("false");
-    expect(button?.getAttribute("aria-label")).toBe("Order Join Merch");
-    expect(button?.textContent).toBe("Shop");
-    expect(container.querySelector("img")).toBeNull(); // the bouncing logo is gone
+    expect(button?.getAttribute("aria-label")).toBe("Alerts, 3 new");
+    expect(button?.textContent).toBe("3");
+    expect(screen.queryByText("Shop")).toBeNull();
 
     fireEvent.click(button as HTMLButtonElement);
     expect(drawer()).toBeNull(); // no drawer round trip
-    expect(window.location.search).toBe("?venueId=v1&sheet=store");
+    expect(window.location.search).toBe("?venueId=v1&sheet=alerts");
     expect((window.history.state as Record<string, unknown>)[SHEET_DEPTH_KEY]).toBe(1);
     expect(push).not.toHaveBeenCalled();
-    // Focus sits on the button, so the store sheet's opener capture returns focus here on close.
     expect(document.activeElement).toBe(button);
     window.history.replaceState(null, "", "/");
   });
 
-  it("header store button shows aria-expanded while the store sheet is in the URL", () => {
-    window.history.replaceState(null, "", "/owner/dashboard?sheet=store");
+  it("the bell's badge stops at 9+, and none means no badge", () => {
+    const { container } = render(bar({ unreadAlerts: 100 }, "Dashboard"));
+    expect(bell(container)?.textContent).toBe("9+");
+    expect(bell(container)?.getAttribute("aria-label")).toBe("Alerts, 9+ new");
+    cleanup();
+
+    const none = render(bar({}, "Dashboard")).container;
+    expect(bell(none)?.textContent).toBe("");
+    expect(bell(none)?.getAttribute("aria-label")).toBe("Alerts");
+  });
+
+  it("the bell shows aria-expanded while the Alerts sheet is in the URL", () => {
+    window.history.replaceState(null, "", "/owner/dashboard?sheet=alerts");
     const { container } = render(bar({}, "Dashboard"));
-    expect(headerStoreButton(container)?.getAttribute("aria-expanded")).toBe("true");
+    expect(bell(container)?.getAttribute("aria-expanded")).toBe("true");
     window.history.replaceState(null, "", "/");
   });
 
-  it("sub-pages (with `leading`) get no store button, just the centring spacer", () => {
+  it("sub-pages (with `leading`) get no bell, just the centring spacer", () => {
     const { container } = render(bar({ leading: createElement("span", null, "Back") }, "Billing"));
-    expect(headerStoreButton(container)).toBeNull();
+    expect(bell(container)).toBeNull();
     expect(container.querySelector("span.h-10.w-10.shrink-0[aria-hidden='true']")).not.toBeNull();
   });
 });

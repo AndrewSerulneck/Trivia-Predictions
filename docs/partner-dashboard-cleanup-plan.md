@@ -1,9 +1,9 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–7 done. Phases 3–7 are committed locally on `feat/partner-dashboard-cleanup`, nothing
+**Status (2026-12-25):** Phases 1–8 done. Phases 3–8 are committed locally on `feat/partner-dashboard-cleanup`, nothing
 pushed or live. Phase 7's database change IS in production, so prize wins and redemptions are being recorded; the contest
-alerts, the API and everything on screen wait for the ship. **Next: Phase 8**, the bell
-(`docs/partner-dashboard-cleanup-plan_PHASE_7_HANDOFF.md`).
+alerts, the API and everything on screen wait for the ship. **Next: Phase 9**, payment alerts and emails
+(`docs/partner-dashboard-cleanup-plan_PHASE_8_HANDOFF.md`).
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -62,8 +62,8 @@ because it prints Stripe's label as is.
 | 5 | Menu cleanup; Venue Display page removed; emails and manual updated | Agent | Sonnet 5.6 / medium | Specified moves and copy; the traps are listed below | Done 2026-12-25 |
 | 6 | Game Results: new name and list | Agent | Sonnet 5.6 / high | UI, plus a small change to the paging code, where a slip hides games | Done 2026-12-25 |
 | 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | Done 2026-12-25 |
-| 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | **Next** |
-| 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | |
+| 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | Done 2026-12-25 |
+| 9 | Payment alerts, alert emails, the off switch | Agent | Opus 5.6 / high | Touches the Stripe webhook; a slip means lost billing events or duplicate emails | **Next** |
 | 10 | Code review of 3–9 (`/code-review high`); findings become 10.x | Agent | Opus 5.6 / high | One review of the whole batch | |
 | 11 | Ship: docs, push, one PR, CI, merge, live check | Agent | Sonnet 5.6 / medium | Scripted, but CI and the live check need care | |
 | 12 | Phone check | Andrew | none | Real phone, real account | |

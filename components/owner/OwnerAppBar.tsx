@@ -3,7 +3,7 @@
 import { Suspense, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookOpen, ChevronLeft, ChevronRight, ShoppingBag } from "lucide-react";
+import { Bell, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { SignOutButton } from "@/components/navigation/SignOutButton";
 import { OwnerMenuDrawer } from "@/components/owner/menu/OwnerMenuDrawer";
 import { visibleOwnerMenuItems } from "@/components/owner/menu/ownerMenuItems";
@@ -19,10 +19,9 @@ import { parseSheetParam, pushSheet, SHEET_PARAM, type OwnerSheetId } from "@/li
 // Leading slot: the logo menu button (opens the left drawer) — or, when a page
 // passes `leading` (the dark sub-pages pass ExitBackButton), that instead. There
 // is exactly one control top-left, so the drawer only exists on the dashboard.
-// Centre: the title / venue switcher. Trailing: on the dashboard, the "Order Join
-// Merch" button (opens the store sheet in place, like the menu row); on sub-pages an
-// empty spacer so the title stays centred
-// (docs/partner-dashboard-merch-button-loader-speed-plan.md Phase 1).
+// Centre: the title / venue switcher. Trailing: on the dashboard, the Alerts bell
+// (opens its sheet in place; docs/partner-dashboard-cleanup-plan.md Phase 8); on
+// sub-pages an empty spacer so the title stays centred.
 //
 // Menu rows that open a dashboard sheet (Order Join Merch) wait for the drawer's
 // exit like the link rows, then push `?sheet=` with the native history driver
@@ -42,6 +41,8 @@ type OwnerAppBarProps = {
   /** The bar's centre: a title, or the venue switcher on the dashboard. */
   children: ReactNode;
   className?: string;
+  /** The bell's number: alerts not seen yet. */
+  unreadAlerts?: number;
 };
 
 const subscribeNothing = () => () => {};
@@ -67,46 +68,51 @@ const openDashboardSheet = (sheet: OwnerSheetId): void => {
   pushSheet(window.history, window.location, sheet);
 };
 
-const STORE_BUTTON_CLASS =
-  "flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-ht-cyan-300 px-3 text-base font-black text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ht-cyan-300";
+// The `!` utilities undo app/globals.css's bare `button` styles (and its narrow-phone side padding).
+const BELL_BUTTON_CLASS =
+  "relative flex h-[44px] w-[44px] shrink-0 items-center justify-center !rounded-full bg-ht-surface text-ht-primary [&:not(:disabled)]:!p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ht-cyan-300";
 
-type HeaderStoreButtonProps = { expanded: boolean };
+type AlertsBellProps = { unread: number; expanded: boolean };
 
 /**
- * The dashboard's header way into the Join Merch store (the menu row stays too).
- * Pushes `?sheet=store` in place — never router.push. Focus goes to the button
- * first (Safari doesn't focus a tapped button), so the sheet's opener capture in
- * useModalOverlay hands focus back here when the store closes.
+ * The dashboard's way into Alerts (docs/partner-dashboard-cleanup-plan.md Phase 8). Pushes `?sheet=alerts` in
+ * place, never router.push. Focus goes to the button first (Safari doesn't focus a tapped button), so closing
+ * the sheet hands it back here.
  */
-const HeaderStoreButtonView = ({ expanded }: HeaderStoreButtonProps) => (
+const AlertsBellView = ({ unread, expanded }: AlertsBellProps) => (
   <button
     type="button"
-    data-header-store-button
+    data-alerts-bell
     aria-haspopup="dialog"
     aria-expanded={expanded}
-    aria-label="Order Join Merch"
+    aria-label={unread > 0 ? `Alerts, ${unread > 9 ? "9+" : unread} new` : "Alerts"}
     onClick={(event) => {
       event.currentTarget.focus({ preventScroll: true });
-      openDashboardSheet("store");
+      openDashboardSheet("alerts");
     }}
-    className={STORE_BUTTON_CLASS}
+    className={BELL_BUTTON_CLASS}
   >
-    <ShoppingBag aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-    <span aria-hidden="true" className="font-[1000]">
-      Shop
-    </span>
+    <Bell aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} />
+    {unread > 0 ? (
+      <span
+        aria-hidden="true"
+        className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-ht-canvas bg-ht-cyan-300 px-1 text-caption font-black leading-none text-slate-950"
+      >
+        {unread > 9 ? "9+" : unread}
+      </span>
+    ) : null}
   </button>
 );
 
 // useSearchParams needs a Suspense boundary (Next 16); the fallback is the same button, closed.
-const HeaderStoreButtonLive = () => {
-  const open = parseSheetParam(useSearchParams().get(SHEET_PARAM)) === "store";
-  return <HeaderStoreButtonView expanded={open} />;
+const AlertsBellLive = ({ unread }: { unread: number }) => {
+  const open = parseSheetParam(useSearchParams().get(SHEET_PARAM)) === "alerts";
+  return <AlertsBellView unread={unread} expanded={open} />;
 };
 
-const HeaderStoreButton = () => (
-  <Suspense fallback={<HeaderStoreButtonView expanded={false} />}>
-    <HeaderStoreButtonLive />
+const AlertsBell = ({ unread }: { unread: number }) => (
+  <Suspense fallback={<AlertsBellView unread={unread} expanded={false} />}>
+    <AlertsBellLive unread={unread} />
   </Suspense>
 );
 
@@ -117,7 +123,7 @@ const MENU_ROW_CLASS =
 const MANUAL_LINK_CLASS =
   "flex min-h-11 items-center gap-1.5 !border-0 !rounded-none text-left text-footnote !font-extrabold text-ht-primary underline underline-offset-[3px] [&:not(:disabled)]:!px-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ht-cyan-300";
 
-export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarProps) => {
+export const OwnerAppBar = ({ leading, children, className = "", unreadAlerts = 0 }: OwnerAppBarProps) => {
   const router = useRouter();
   const logoRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -162,8 +168,8 @@ export const OwnerAppBar = ({ leading, children, className = "" }: OwnerAppBarPr
           </button>
         )}
         <div className="flex min-w-0 flex-1 items-center">{children}</div>
-        {/* Trailing slot: the store button on the dashboard; a spacer on sub-pages keeps the title centred. */}
-        {leading ? <span aria-hidden="true" className="h-10 w-10 shrink-0" /> : <HeaderStoreButton />}
+        {/* Trailing slot: the Alerts bell on the dashboard; a spacer on sub-pages keeps the title centred. */}
+        {leading ? <span aria-hidden="true" className="h-10 w-10 shrink-0" /> : <AlertsBell unread={unreadAlerts} />}
       </div>
 
       {leading ? null : (

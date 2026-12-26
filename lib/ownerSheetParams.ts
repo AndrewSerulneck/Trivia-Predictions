@@ -25,7 +25,8 @@
 // "prizes" = Prizes, the sheet once called "rewards" (docs/rewards-to-prizes-rename-plan.md Phase 3).
 // "messages" = Message your players (docs/native-app-store-plan.md Phase 5.5), one screen.
 // "social" = Share to social (docs/partner-social-promo-plan.md Phase 1), one screen.
-export const OWNER_SHEET_IDS = ["schedule", "prizes", "store", "pos", "add-venue", "history", "messages", "social"] as const;
+// "alerts" = the bell (docs/partner-dashboard-cleanup-plan.md Phase 8), one screen.
+export const OWNER_SHEET_IDS = ["schedule", "prizes", "store", "pos", "add-venue", "history", "messages", "social", "alerts"] as const;
 
 export type OwnerSheetId = (typeof OWNER_SHEET_IDS)[number];
 

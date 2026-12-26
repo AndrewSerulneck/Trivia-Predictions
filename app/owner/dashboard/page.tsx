@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AlertsSheet } from "@/components/owner/alerts/AlertsSheet";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { DashboardNotice } from "@/components/owner/dashboard/DashboardNotice";
 import { DashboardToast } from "@/components/owner/dashboard/DashboardToast";
@@ -94,6 +95,8 @@ type DashboardPayload = {
   competitions?: WireList<OwnerCompetition>;
   /** Venues whose register connection needs reconnecting (POS plan Phase 2c). Absent = none. */
   posAttentionVenueIds?: string[];
+  /** Alerts not seen yet, at all the partner's venues. Absent = none. */
+  unreadAlerts?: number;
 };
 
 /** The first load's answers, fetched with the page, handed to `DashboardBody` as its seed. */
@@ -449,6 +452,12 @@ const HistorySheetHost = ({ venue }: { venue: Venue | null }) => {
   return <ResultsSheet nav={sheet} venue={venue} />;
 };
 
+// Alerts (?sheet=alerts), the bell. Hosted by the page like the store; it covers every venue, so no key.
+const AlertsSheetHost = ({ onSeen }: { onSeen: () => void }) => {
+  const sheet = useOwnerSheet();
+  return <AlertsSheet nav={sheet} onSeen={onSeen} />;
+};
+
 // Add a venue (?sheet=add-venue), hosted by the page like the store: it acts on the page's venue list
 // (docs/multi-venue-volume-billing-plan.md Phase 4). Mounted only while "+ Add a venue" is available, and
 // keyed per open so each add starts from a blank form.
@@ -483,6 +492,11 @@ const OwnerDashboardPage = () => {
   const [initialLists, setInitialLists] = useState<InitialLists | null>(null);
   // From the same first-load call; covers every venue, so a venue switch needs no request.
   const [posAttentionVenueIds, setPosAttentionVenueIds] = useState<string[]>([]);
+  // The bell's number, from the same first-load call. Once the sheet has shown the alerts it stays gone, even if
+  // that call answers afterwards (a ?sheet=alerts link).
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [alertsSeen, setAlertsSeen] = useState(false);
+  const handleAlertsSeen = useCallback(() => setAlertsSeen(true), []);
   const handleBodyReady = useCallback(() => {
     setBodyReady(true);
     // CONSUME the seed. It describes one venue at one moment — the venue this page
@@ -518,6 +532,7 @@ const OwnerDashboardPage = () => {
         const venueId = data.venueId ?? loadedVenues[0]?.id ?? "";
         setSelectedVenueId((prev) => prev || venueId);
         setPosAttentionVenueIds(Array.isArray(data.posAttentionVenueIds) ? data.posAttentionVenueIds : []);
+        setUnreadAlerts(typeof data.unreadAlerts === "number" ? data.unreadAlerts : 0);
         // Both lists or neither: a partial seed would leave one section stuck on
         // "loading" with nothing on the way, because its effect is suppressed.
         if (venueId && data.schedules && data.competitions) {
@@ -612,6 +627,7 @@ const OwnerDashboardPage = () => {
       maxWidth="lg"
       variant="dark"
       barCenter={venueSwitcher}
+      unreadAlerts={alertsSeen ? 0 : unreadAlerts}
     >
       {showLoader ? <HightopLoader size="lg" delayMs={0} className="py-14" /> : null}
       {revealed && !selectedVenueId ? (
@@ -647,6 +663,9 @@ const OwnerDashboardPage = () => {
       </Suspense>
       <Suspense fallback={null}>
         <HistorySheetHost key={selectedVenue?.id ?? "none"} venue={selectedVenue ?? null} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AlertsSheetHost onSeen={handleAlertsSeen} />
       </Suspense>
       {isPosIntegrationsEnabled() ? (
         <Suspense fallback={null}>
