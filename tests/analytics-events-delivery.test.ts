@@ -35,6 +35,7 @@ type WriteError = { message: string; code?: string };
 
 let saved: SavedRow[];
 let nextError: (row: SavedRow) => WriteError | null;
+let memberError: WriteError | null;
 
 const queued = (): Array<{ requestId: string; type: string }> =>
   JSON.parse(window.sessionStorage.getItem(QUEUE_KEY) ?? "[]") as Array<{ requestId: string; type: string }>;
@@ -48,6 +49,7 @@ const send = async (_url: string, init: RequestInit): Promise<Response> =>
 beforeEach(() => {
   saved = [];
   nextError = () => null;
+  memberError = null;
   const localStorage = createStorage();
   vi.stubGlobal("window", { localStorage, sessionStorage: createStorage() });
   localStorage.setItem("tp:user-id", USER_ID);
@@ -58,7 +60,7 @@ beforeEach(() => {
   mocks.from.mockReset();
   mocks.from.mockImplementation((table: string) => {
     if (table === "users") {
-      const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { id: USER_ID }, error: null }) };
+      const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: memberError ? null : { id: USER_ID }, error: memberError }) };
       return query;
     }
     return {
@@ -131,6 +133,69 @@ describe("share events reach the database", () => {
     trackStoryShareCompleted({ ...share("a"), shareStatus: "shared" });
     await flushAnalytics();
     expect(saved.map((row) => row.event_type)).toEqual(["story_share_completed"]);
+    expect(queued()).toEqual([]);
+  });
+
+  const sendTimes = async (times: number) => {
+    for (let send = 0; send < times; send += 1) await flushAnalytics();
+  };
+  const refuseOpened = (row: SavedRow) =>
+    row.event_type === "story_share_opened" ? { message: "column does not exist", code: "PGRST204" } : null;
+
+  it("gives up on an event the database keeps refusing, so the ones behind it are saved", async () => {
+    nextError = refuseOpened;
+    trackStoryShareOpened(share("a"));
+    trackStoryShareCompleted({ ...share("a"), shareStatus: "shared" });
+    await sendTimes(5);
+    expect(queued()).toHaveLength(2);
+    await sendTimes(2);
+    expect(saved.map((row) => row.event_type)).toEqual(["story_share_completed"]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("loses nothing while the database is down, however long", async () => {
+    nextError = () => ({ message: "connection failure", code: "08006" });
+    trackStoryShareOpened(share("a"));
+    trackStoryShareCompleted({ ...share("a"), shareStatus: "shared" });
+    await sendTimes(10);
+    nextError = () => null;
+    await flushAnalytics();
+    expect(saved.map((row) => row.event_type)).toEqual(["story_share_opened", "story_share_completed"]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("sends the events saved before a failure only once", async () => {
+    nextError = (row) => (row.event_type === "story_share_completed" ? { message: "permission denied", code: "42501" } : null);
+    trackStoryShareOpened(share("a"));
+    trackStoryShareCompleted({ ...share("a"), shareStatus: "shared" });
+    await flushAnalytics();
+    expect(queued().map((event) => event.type)).toEqual(["story_share_completed"]);
+    nextError = () => null;
+    await flushAnalytics();
+    expect(saved.map((row) => row.event_type)).toEqual(["story_share_opened", "story_share_completed"]);
+  });
+
+  it("keeps a game start when the player check itself cannot reach the database", async () => {
+    memberError = { message: "connection failure", code: "08006" };
+    window.sessionStorage.setItem(
+      QUEUE_KEY,
+      JSON.stringify([
+        {
+          requestId: "00000000-0000-4000-8000-0000000000aa",
+          type: "game_start",
+          gameSessionId: "00000000-0000-4000-8000-0000000000bb",
+          gameType: "bingo",
+          userId: USER_ID,
+          venueId: "venue-a",
+          event_type: "game_start",
+        },
+      ])
+    );
+    await sendTimes(10);
+    expect(queued()).toHaveLength(1);
+    memberError = null;
+    await flushAnalytics();
+    expect(saved).toHaveLength(1);
     expect(queued()).toEqual([]);
   });
 });
