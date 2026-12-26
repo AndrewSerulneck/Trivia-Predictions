@@ -2,8 +2,9 @@
 
 Created 2026-12-26. Owner: Andrew Serulneck.
 
-**Status: Phases 1–3 built 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not applied). Next: CR1.
-Nothing waits on Andrew. Handoff: `docs/question-topic-stop-plan_PHASE_3_HANDOFF.md` (Phases 1 and 2 are beside it).**
+**Status: Phases 1–3 built and reviewed (CR1) 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not
+applied). The review found 8 things to fix, in CR1.1–CR1.4, which await Andrew's OK. Phase 4 must not ship before CR1.1: the
+button can't work without it. Handoff: `docs/question-topic-stop-plan_PHASE_CR1_HANDOFF.md` (earlier phases are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -43,11 +44,15 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | 1 | Storage and matching: the stopped-topics table, the writer's memory read, the matching rule | **Opus 5.6** | high | Migration that also rejects and restores questions; every later phase depends on it | done 2026-12-26 |
 | 2 | The writer obeys: nightly brief, prompt, nightly checks | **Opus 5.6** | high | Shared engine for both games; a mistake silently starves or floods the review page | done 2026-12-26 |
 | 3 | The button, the box, the Stopped list | **Sonnet 5.6** | medium | Well-specified UI over a finished API, with existing patterns to copy | done 2026-12-26 |
-| CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | next |
+| CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | done 2026-12-26 |
+| CR1.1 | The box loads on the real database, can be retried, and never locks a list (F1, F2, F3) | **Sonnet 5.6** | medium | Small, exact fixes, each with a test already written out; F1's was tried on production | Awaiting Andrew's OK |
+| CR1.2 | Matching: numbers, second sentences, quotations, one-letter topics (F4, F5, F6) | **Opus 5.6** | medium | Shared rule that throws questions out unseen; medium because the fix is written and was tried on the whole bank | Awaiting Andrew's OK |
+| CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | Awaiting Andrew's OK |
+| CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Awaiting Andrew's OK |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
 
-Phases 1–4 are one batch: one branch, local commits per phase, **one push and one PR in Phase 4**.
+Phases 1–4, with CR1.1–CR1.4, are one batch: one branch, local commits per phase, **one push and one PR in Phase 4**.
 
 ## 3. Facts found (read-only production queries, 2026-12-26)
 
@@ -211,13 +216,117 @@ matching); Undo restoring something it shouldn't; one-word topics; a memory read
 topic while the nightly runs; categories short of slots or subjects. Verified findings become phases CR1.x here,
 "Awaiting Andrew's OK".
 
+**Done 2026-12-26** ([handoff](question-topic-stop-plan_PHASE_CR1_HANDOFF.md)) over `6c54a3f6...c48d7d88`. Nothing is live, so
+nothing is urgent. No kept or published question can be rejected, and Undo restores only rows that still carry the stop's note.
+
+#### CR1 findings
+
+| # | Finding | file:line | Kind | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | The Speed read is refused by the real database: `speed_trivia_review_marks` has two foreign keys to `trivia_questions` (`row_id`, `matched_row_id`), so the embed is ambiguous. The test's fake can't see it | `lib/questionTopicStops.ts:89` | introduced | **high, blocks shipping** | Every preview answers 503, the count never loads, Stop never enables, in both games. Confirmed read-only on production: `PGRST201` | Name the key in the select | CR1.1 |
+| F2 | A stop can take the row being edited on the other tab. Its `draft` stays set, so the list stays locked with no Save or Cancel on screen | `components/admin/sections/SpeedReviewList.tsx:98`, `LiveReviewList.tsx:89` | introduced | medium | Edit a Speed question, switch to Live, stop its topic: Keep, Reject, Edit, category and Export are all disabled on Speed. Reproduced | Drop the draft when its row leaves the list | CR1.1 |
+| F3 | After a failed count, tapping the same chip again clears the error but sends nothing | `components/admin/sections/StopTopicSheet.tsx:40` | introduced | medium | One network blip, and Stop stays disabled until the text is changed or the box reopened. Reproduced | An attempt counter in the effect | CR1.1 |
+| F4 | A title that is only a number matches any subject containing that number | `lib/question-variety/topics.cjs:70` | introduced | medium | Stopping "1984" also rejects "1984 Summer Olympics", now and every night. Reproduced; also "24" and "1917" | A number matches a subject only when it is the whole subject | CR1.2 |
+| F5 | A word opening a second sentence or a quotation counts as a name | `lib/question-variety/topics.cjs:70` | introduced | medium | Stopping The Who matches "…cut off his ear. Who is he?". Over the 8,361 bank questions The Who matches 12, 7 wrongly; "It" 32, 19 wrongly | Treat both like a first word | CR1.2 |
+| F6 | A term can shrink to one letter: "C++" becomes "c" | `lib/question-variety/topics.cjs:23` | introduced | nit | Stopping "C++" matches the subject "vitamin C". Reproduced | The key needs 2 characters too | CR1.2 |
+| F7 | If the reply to Stop is lost after the database saved it, pressing Stop again returns no ids, so Undo restores nothing | `supabase/migrations/20261226151622_question_topic_stops.sql:53`; `StopTopicSheet.tsx:65` | introduced | medium, rare | Weak signal: 9 rejected, "Stopped Octopus. Rejected 0.", and Undo leaves all 9 rejected and the topic stopped. Reproduced | The box picks the stop's id, so a retry is recognised | CR1.3 |
+| F8 | The nightly reads only the newest 1,000 Live questions in review for the star cap and the repeat check | `lib/question-writer/liveProcess.cjs:80` | pre-existing, made likelier by this plan | medium | 629 now. At 52–150 more a night with none decided, it passes 1,000 in 3–7 nights; older waiting questions are then forgotten and repeats of them reach Andrew | Read every page | CR1.4 |
+
+Not worth a phase:
+
+- **Stopping a topic while the nightly runs:** the nightly read its stops before the paid checks, so a question it is already
+  checking can still arrive. Pressing the button again clears it. A fix needs a read per question or a second pass.
+- After a stop, the Speed list goes back to its first 50 rows, so ticks further down are lost. Nit.
+- "It" still matches "Single Ladies (Put a Ring on It)" after CR1.2: a name inside a longer title. The box lists the matches first.
+
+#### Phase details — CR1.1: the box works (F1, F2, F3)
+
+Goal: the count loads on the real database, a failed count can be retried, and a stop never locks a list.
+
+1. **F1**, `readSpeedWaiting` in `lib/questionTopicStops.ts`: select
+   `id, question, options, correct_answer, speed_trivia_review_marks!speed_trivia_review_marks_row_id_fkey(decision, outcome)`.
+   Tried read-only on production 2026-12-26: 200, one object (or null) per row under the same `speed_trivia_review_marks` name,
+   so nothing else changes. Test first, in `tests/api.admin.stopped-topics.test.ts`: make the fake's `select` record its string
+   for `trivia_questions` and expect it to contain `speed_trivia_review_marks!speed_trivia_review_marks_row_id_fkey(`.
+2. **F2**, both lists: in the `useTopicChange` callback, `setDraft((prev) => (prev && gone.has(prev.id) ? null : prev))`. In
+   `reload`, after `setItems(page.items)`, also drop the draft when the page doesn't hold its row (the Speed list shrinks to 50).
+   Test first, in `tests/components.question-review-lists.test.ts`, once per list: press Edit on the Speed row, press "Too much of
+   this" on the Live row, choose Queen, Stop, open the Speed tab, and expect its Category select to be enabled.
+3. **F3**, `StopTopicSheet.tsx`: `const [attempt, setAttempt] = useState(0)`, raise it in `pick`, add it to the preview effect's
+   dependencies. Test first: the first preview answers 503; tap the chip, wait for the alert, tap it again, expect a second
+   preview and Stop enabled.
+
+Out of scope: matching, SQL. Run the three Question Review component tests, `api.admin.stopped-topics`, lint and typecheck.
+
+#### Phase details — CR1.2: matching (F4, F5, F6)
+
+Only `lib/question-variety/topics.cjs` and `tests/lib.question-variety-topics.test.ts`. Add the failing cases first:
+
+| Topic | Question | Expect |
+|---|---|---|
+| 1984 | subject "1984 Summer Olympics" | no |
+| 1984 | subject "1984" | yes |
+| 24 | subject "24 Hours of Le Mans" | no |
+| The Who | "This painter cut off part of his ear. Who is he?" | no |
+| The Who | "Which drummer played with The Who?" | yes |
+| It | "Which novelist opened a book with the line, 'It was the best of times'?" | no |
+| It | "In Stephen King's 'It,' what name does the evil clown use?" | yes |
+| C++ | `cleanTopic("C++")` | null |
+
+The fix tried in CR1 (existing 10 tests pass; Octopus, Dune, Queen, Prince, Titanic, Mercury, Eagles, The Beatles and 10 more keep
+the same counts over the bank; The Who 12 → 5, It 32 → 13; "Friends" loses only "Friends in Low Places", which was wrong):
+
+```js
+// in standsAlone, before `return words.some(...)`; then use `opensSentence(i)` in place of `i === 0`
+// A word that opens a later sentence, or a quotation of several words, is capitalised whatever it means.
+const opensSentence = i => i === 0 || (/[.?!:]["'”)]*\s+["'“(]*$/.test(words[i].before) && !joined(i))
+  || (/["'“]$/.test(words[i].before) && i + 1 < words.length && /^[\s-]+$/.test(words[i + 1].before));
+
+// in matchesTopic, just before the last line
+if (/^\d+$/.test(key)) return false;
+```
+
+F6: `cleanTopic` also needs `key.length >= MIN_TERM_CHARS`. Keep an initial working ("Dr. Dre", "B. Jordan": `joined`). Then rerun
+the counts over `data/live-trivia/categories` and `data/trivia/categories` for the same names and read what each lost.
+
+#### Phase details — CR1.3: a lost reply can still be undone (F7)
+
+The migration isn't applied, so **edit `20261226151622_question_topic_stops.sql` itself**. First confirm with
+`supabase migration list` that it still isn't; if it is, write a new migration.
+
+1. SQL: `question_topic_stop` takes a first argument `p_id uuid` (not null) and inserts the stop with it, instead of
+   `gen_random_uuid()`. `existed` stays `s.id <> p_id`. When `s.id = p_id`, `live` and `speed` return **every** row carrying this
+   stop's note (Live `status = 'reject' and reason = 'topic:' || p_id`; Speed marks `decision = 'reject'` with that note), so a
+   repeat of the same press returns the first result. When the stop already existed, return only the rows rejected now, as today.
+   Update the revoke and grant signatures and the header.
+2. API and `stopTopic`: `stop` also needs `stopId`, checked with `isTopicStopId`. It only names a new row; the server still
+   chooses the questions.
+3. `StopTopicSheet`: one `crypto.randomUUID()` per term for as long as the box is open (a `useRef` record keyed by term). One id
+   for the whole box would fail with a duplicate key if he changed the term after a lost reply.
+4. Tests first: in `tests/question-topic-stops-sql.test.ts`, stop twice with the same id, expect `existed: false` and the same
+   ids, then Undo restores all and lifts the stop; a second press with another id keeps today's result. In the component test,
+   a failed Stop pressed again sends the same `stopId`, and another term sends a different one.
+
+Accepted: if the topic was already stopped **and** the reply is lost, that press can't be undone.
+
+#### Phase details — CR1.4: every waiting question counts (F8)
+
+`readInReview` in `lib/question-writer/liveProcess.cjs`: read pages of 1,000 with `.range()`, ordered by `created_at` descending
+then `id`, until a short page; remove `IN_REVIEW_LIMIT`. (Production returns at most 1,000 rows whatever `limit` says; checked.)
+Once a night, so the cost is one more small read per extra 1,000 questions. Test first, in
+`tests/scripts.live-question-candidates.test.ts` (its fake needs `range`): 1,001 in review, the oldest about the candidate's
+subject and written yesterday; expect `star-cap`. Leave the star cap and repeat rules alone.
+
 ### Phase 4 — ship
+
+0. CR1.1 must be in. CR1.3 is far simpler before step 2 applies the migration.
 
 1. `npm run test`, `npm run lint`, `npx tsc --noEmit`, then `npm run build` (never at the same time as the typecheck).
 2. `supabase migration list` and `supabase db push --dry-run` show **only** this plan's migration. Push it **before** the
    merge: the merged nightly throws without `question_writer_memory`, which stops both games' processing. Allowed without asking by CLAUDE.md §Database changes: it only adds objects.
 3. Push the branch, open one PR, `gh pr checks <n> --watch`, merge when green.
-4. On production, without writing: `question_writer_memory` answers for both games; the Stopped list loads.
+4. On production, without writing: `question_writer_memory` answers for both games; the Stopped list loads; **Too much of
+   this** on a Live and a Speed question loads a count (F1), then Cancel.
    Don't stop a real topic as a test. Tell Andrew it's live and let him do the first one.
 5. After the next Trivia Nightly (scheduled 02:15 UTC, often hours late): both games ran, the new reject reasons
    appear only where right, and both games still delivered questions.
