@@ -1,7 +1,8 @@
 # Partner Dashboard cleanup and Alerts
 
-**Status (2026-12-25):** Phases 1–3 done; Phase 3 (Billing) is committed locally on `feat/partner-dashboard-cleanup`,
-nothing pushed or live. **Next: Phase 4**, Account Settings (`docs/partner-dashboard-cleanup-plan_PHASE_3_HANDOFF.md`).
+**Status (2026-12-25):** Phases 1–4 done; Phases 3 (Billing) and 4 (Account Settings) are committed locally on
+`feat/partner-dashboard-cleanup`, nothing pushed or live. **Next: Phase 5**, menu and Venue Display
+(`docs/partner-dashboard-cleanup-plan_PHASE_4_HANDOFF.md`).
 
 Each phase ends with a handoff, `docs/partner-dashboard-cleanup-plan_PHASE_<N>_HANDOFF.md`, and an update to this line.
 
@@ -56,8 +57,8 @@ because it prints Stripe's label as is.
 | 1 | Mockups of every changed screen, phone size | Agent | Sonnet 5.6 / high | Design work; layout quality is the point of the project | Done 2026-12-25 |
 | 2 | Mockup review | Andrew | none | His call | Done 2026-12-25 |
 | 3 | Billing: simpler top | Agent | Sonnet 5.6 / medium | Display only, well specified; no payment code changes | Done 2026-12-25 |
-| 4 | Account Settings: tap-to-open rows, Venue Location, TVs | Agent | Sonnet 5.6 / high | Several forms and states on one page, including password entry | **Next** |
-| 5 | Menu cleanup; Venue Display page removed; emails and manual updated | Agent | Sonnet 5.6 / medium | Specified moves and copy; the traps are listed below | |
+| 4 | Account Settings: tap-to-open rows, Venue Location, TVs | Agent | Sonnet 5.6 / high | Several forms and states on one page, including password entry | Done 2026-12-25 |
+| 5 | Menu cleanup; Venue Display page removed; emails and manual updated | Agent | Sonnet 5.6 / medium | Specified moves and copy; the traps are listed below | **Next** |
 | 6 | Game Results: new name and list | Agent | Sonnet 5.6 / high | UI, plus a small change to the paging code, where a slip hides games | |
 | 7 | Alerts engine: table, capture of wins and redemptions, API | Agent | Opus 5.6 / high | Migration, and database triggers beside the code that awards prizes | |
 | 8 | The bell and Alerts sheet; "Shop" removed | Agent | Sonnet 5.6 / medium | Specified UI on Phase 7's API | |
