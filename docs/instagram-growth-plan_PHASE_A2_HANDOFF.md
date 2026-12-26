@@ -4,7 +4,7 @@
 camera shows the picture live, as it will be saved. Today's screen uses House Lights only; choosing between the three comes in
 A3. Snatchphrase winners get a "Share my win" button. Speed Trivia doesn't: you play it alone, so nobody wins a round. The old
 box for typing your own words on the selfie is gone, because the new looks have no place for it. **Not live yet:** it ships with
-the rest of part A. One small database change is written but not in production yet; it must go in before part A ships.
+the rest of part A. One small database change is already in production; it changes nothing people see.
 
 ## For the next agent
 
@@ -15,9 +15,8 @@ new filters, and any change to the ready-made designs.
 
 ### 2. Starting state
 - Branch `feat/victory-selfie` (worktree `.claude/worktrees/victory-selfie`), committed, **not pushed or deployed**.
-- **Migration `20261226040000_story_share_events_snatchphrase_picture_kind.sql`: written, NOT applied to production** (the
-  permission check stopped `supabase db push`). Apply it before A ships, or Snatchphrase share events are dropped; how: §5, last
-  trap. The dry run on 2026-12-25 listed only this file. It adds `snatchphrase` to the game check and a nullable `picture_kind` column (`selfie`, `photo`, `design`). No rows change, and it
+- **Migration `20261226040000_story_share_events_snatchphrase_picture_kind.sql`: applied to production
+  2026-12-25** with Andrew's OK. Checked read-only: it is in the migration list, and the new column exists and is empty. It adds `snatchphrase` to the game check and a nullable `picture_kind` column (`selfie`, `photo`, `design`). No rows changed, and it
   works with the code that is live now. Undo: a new migration that drops `picture_kind` and restores the check from `20261130210500_story_share_events_crowd_sourced.sql`.
 - Nothing writes `picture_kind` yet. A3 adds it to `lib/analytics.ts` and `app/api/analytics/events/route.ts`.
 
