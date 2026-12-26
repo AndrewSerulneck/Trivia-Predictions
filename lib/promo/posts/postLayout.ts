@@ -1,4 +1,4 @@
-import type { StoryImageBlock, StoryShapeBlock, StoryTextBlock } from "@/lib/socialShare/contracts";
+import type { StoryBeat, StoryImageBlock, StoryShapeBlock, StoryTextBlock } from "@/lib/socialShare/contracts";
 import { fit, heightOf, PICTURE_TEXT_FLOOR_PX, setText, splitLines, stack, widthOf, type FitStep, type FittedText, type TextStyle } from "@/lib/socialShare/pictureText";
 import { rectShape, solid } from "@/lib/promo/promoArt";
 import { logoPlate } from "@/lib/promo/posts/logoLook";
@@ -14,6 +14,17 @@ export type Align = "left" | "center";
 export type Piece = { height: number; draw: (top: number) => { shapes: StoryShapeBlock[]; text: StoryTextBlock[] } };
 
 export const NOTHING: Piece = { height: 0, draw: () => ({ shapes: [], text: [] }) };
+
+export const onBeat = <T extends { beat?: StoryBeat }>(beat: StoryBeat, blocks: readonly T[]): T[] => blocks.map((block) => ({ ...block, beat }));
+
+/** The same piece, arriving in the Reel on `beat`. */
+export const beatPiece = (beat: StoryBeat, piece: Piece): Piece => ({
+  height: piece.height,
+  draw: (top) => {
+    const { shapes, text } = piece.draw(top);
+    return { shapes: onBeat(beat, shapes), text: onBeat(beat, text) };
+  },
+});
 
 /** Fitted texts, one under the other. `x` is their left edge, or their middle when centred. */
 export const textPiece = (texts: readonly FittedText[], x: number, align: Align = "left"): Piece => {

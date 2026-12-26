@@ -1195,14 +1195,11 @@ After launch: compare actual invocations and egress with this table.
 
 ## 9. Proposed standing rules (move to a "Standing rules" section once built)
 
-- **Coverage (D12):** every `SUPPORTED_OWNER_SCHEDULE_GAME_TYPES` entry and every `REWARD_DEFINITIONS` entry's game
-  has a design in `lib/promo/promoTemplates.ts`. Pinned by `tests/promo-coverage-contract.test.ts`. Prizes are
-  shown by the shared prize panel through `lib/prizeCardFace.ts`, so a new prize kind or menu item needs no design.
-- **Game + prize together (D13):** a design never hard-codes a prize. Prizes come only through the prize panel,
-  from `prizesForGame`.
-- A new design = one entry in `lib/promo/promoTemplates.ts` plus its game theme in `lib/promo/promoThemes.ts`
-  (`docs/game-themes-plan.md` Standing rules), including its Reel motion (`reel` in the theme). A new sound = one entry in `lib/promo/promoSounds.ts`
-  with an allowed licence and a `contentIdChecked` date. New artwork or audio = a new file name.
+- **Coverage (D12):** every Venue Home game has a bar post. Pinned by `tests/promo-coverage-contract.test.ts`.
+- **Game + prize together (D13):** a design never hard-codes a prize. Prizes come only from `prizesForGame`.
+- A new game = one entry in `PROMO_TEMPLATES` (`lib/promo/promoTemplates.ts`) and one in `lib/promo/posts/postThemes.ts`
+  (`docs/instagram-growth-plan.md` §9, which replaced the game-themed designs on 2026-12-26). A new sound = one entry in
+  `lib/promo/promoSounds.ts` with an allowed licence and a `contentIdChecked` date. New artwork or audio = a new file name.
 - Social tokens are stored only encrypted via `lib/social/crypto.ts`; no route returns or logs one.
 - Rendered media lives in the private `social-media` bucket only while a post needs it.
 - Promos never contain player names, ids or photos. Only the venue, the game, the prize and our artwork.

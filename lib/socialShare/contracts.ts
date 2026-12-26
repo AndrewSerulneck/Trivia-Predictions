@@ -157,7 +157,14 @@ export interface StoryShareCapabilitySnapshot {
   facebookDeepLinkLikely: boolean;
 }
 
+/**
+ * When a block of a bar's post arrives in its Reel (lib/promo/promoReelRender.ts); without one it is there from the start. The
+ * still picture ignores it.
+ */
+export type StoryBeat = "title" | "when" | "prize" | "details";
+
 export interface StoryTextBlock {
+  beat?: StoryBeat;
   text: string;
   x: number;
   y: number;
@@ -229,6 +236,7 @@ export interface StoryTransform {
  * rasterised SVG, so no font trap and nothing to load before a Reel frame is painted.
  */
 export interface StoryShapeBlock {
+  beat?: StoryBeat;
   x: number;
   y: number;
   width: number;

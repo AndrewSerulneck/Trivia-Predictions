@@ -11,7 +11,9 @@ in all three styles; committed, not pushed), start from [its handoff](instagram-
 Andrew OK'd the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc) (private) the same day, except the concert photos, which were replaced (I30).
 **B3** built the same day (all 11 games, every prize, and the tests that prove it; committed, not pushed), start from
 [its handoff](instagram-growth-plan_PHASE_B3_HANDOFF.md).
-**Next: B4.**
+**B4** built the same day (the new Share to social screen, calmer Reels, captions; the old designs are deleted; committed, not pushed),
+start from [its handoff](instagram-growth-plan_PHASE_B4_HANDOFF.md).
+**Next: B-CR.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -70,7 +72,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B1b** (built) | Ready-made photos for bars that have none (**built** 2026-12-26) | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
 | **B2** (built) | New design engine, in all 3 styles, with Live Trivia and "What's on" (**built** 2026-12-26; pictures OK'd) | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
 | **B3** (built) | All other games, every prize, and the test that proves it (**built** 2026-12-26) | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
-| **B4** | Reels in the new look; simpler Share to social screen | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
+| **B4** (built) | Reels in the new look; simpler Share to social screen (**built** 2026-12-26) | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
 | **B-CR** | Code review of B | Agent | Opus 5.6 / high | As above |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
 | **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
@@ -91,7 +93,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B4 next. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-CR next. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -155,18 +157,17 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | The one canvas renderer (player and partner) | `lib/socialShare/storyCanvas.ts` |
 | Player game registry | `lib/socialShare/shareGames.ts`. **No Snatchphrase or Speed Trivia entry.** Only Live Trivia and Category Blitz have selfie frames (PNG, Story size only) |
 | Bar's name, address, @name on player pictures | `lib/socialShare/shareVenue.ts` `applyShareVenue`; `lib/venueShareDetails.ts` |
-| Partner designs | `lib/promo/promoTemplates.ts` (8 games), `promoEndCard.ts` (layout), `promoPrizePanel.ts`, `promoPrizes.ts`, `themes/*` |
-| Where Hightop shows on partner posts today | `promoEndCard.ts`: `brandRow` ("HIGHTOP CHALLENGE", top), `ctaRow` ("Play on Hightop Challenge" button), `PROMO_FOLLOW_LINE` |
-| Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` |
+| Partner games | `lib/promo/promoTemplates.ts`: one list of all 11 games (B4). The old designs (`promoEndCard.ts`, `themes/*`) are deleted |
+| Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` and the `Share*` / `useShare*` files beside it |
 | Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
 | Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
 | Ready-made photos (B1b) | `lib/promo/readyPhotos.ts` (the list, `readyPhotosFor`, `readyPhotoUrl`), `scripts/sync-ready-photos.cjs`; `venue-brand/_ready/` |
 | Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
-| New bar post designs (B2) | `lib/promo/posts/*`: `buildPost.ts` (entry), `styles/*`, `postThemes.ts` (one entry per game), `whatsOn.ts`, `postRender.ts` (browser). Not used by any screen until B4 |
+| New bar post designs (B2) | `lib/promo/posts/*`: `buildPost.ts` (entry), `styles/*`, `postThemes.ts` (one entry per game), `whatsOn.ts`, `postRender.ts` (browser). Reels: `lib/promo/promoReel.ts`, `promoReelRender.ts`. Captions: `promoCaptions.ts` |
 | Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
-| Render checks, no server or database needed | `npm run posts:preview` (B2), `scripts/preview-promo-themes.cjs`, `npm run share-card:render -- --sheet` |
+| Render checks, no server or database needed | `npm run posts:preview` (add `-- reel` for Reels), `node tests/browser/share-to-social.mjs`, `npm run share-card:render -- --sheet` |
 
-**Why the current designs miss I1–I3 (rendered and looked at, 2026-12-25)**
+**Why the designs live today miss I1–I3 (rendered and looked at, 2026-12-25)**
 - Partner posts name Hightop three times, with the button as the brightest thing on the picture. The bar's name is smaller
   than the game title and the prize. There is no bar logo or photo, and nowhere to upload one.
 - Partner games missing a design: **Speed Trivia, Prop Bingo, Fantasy Sports**. (The coverage test only checks games that can
@@ -177,7 +178,6 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 **Traps**
 - `native/ios/App/App/Info.plist` `NSCameraUsageDescription` says the camera is used "**only** to scan a venue's QR code".
   The selfie already breaks that promise. It must be fixed in a released app before A3 ships (A1).
-- `preview-promo-themes.cjs` falls back to Arial without `NUNITO_WOFF2=public/fonts/nunito-latin-v1.woff2`.
 - `social_posts` publishing is heavily fenced (Phases 9–21 of the social plan). C3 creates rows and calls the existing
   publish step. It never talks to Meta itself.
 - The social plan's rule "never request messaging permissions" is for the **venues** Meta app. D4 needs its own Meta app.
@@ -188,8 +188,8 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Old rule | Where | Changed by |
 |---|---|---|
 | Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3, **done** (camera stays optional, I5) |
-| D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 designs have neither; the live sheet drops them in B4 |
-| D13/D33: one design per game, name ticks | social plan §2 | B2 designs, live in B4 (prizes still ride on the game's design) |
+| D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 designs have neither; B4 took them off the sheet (live at B-Ship) |
+| D13/D33: one design per game, name ticks | social plan §2 | B2 designs, on the sheet since B4; D33's ticks kept, without a bar-name tick |
 | D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2, C4 |
 
 ## 6. Meta facts (Meta's own pages, read 2026-12-25; check again when building)
@@ -461,13 +461,17 @@ StockSnap were not used: their sites turn automated visitors away. `npm run read
   Build it from the registries, so a new game or prize fails until it is covered. Split it into files that run in parallel.
 - Review contact sheets by eye; a passing test doesn't mean it looks good.
 
-**Built 2026-12-26.** Games are listed in `lib/promo/posts/postGames.ts`; `postOptions.ts` decides which a bar is offered. Ready-made photos: 17 now.
+**Built 2026-12-26.** Games are listed in `lib/promo/promoTemplates.ts` (since B4); `postOptions.ts` decides which a bar is offered. Ready-made photos: 17 now.
 
 ### B4 — Reels and the Share to social screen
 - Reels end on the new design, with calmer motion. Same sounds and the same MP4 path.
 - Screen: pick a game → see 3 finished pictures, **one per style** (order: I29) → tap one → Share. Ticks for prize, address and
   @name go behind "Edit", with "Change photo" (the bar's own first, then ready-made ones). B1's nudge sits here.
 - Offer a caption to copy (`promoCaptions.ts`), rewritten to sound like the bar: what, when, prize, address, at most 3 hashtags.
+
+**Built 2026-12-26.** As above. The game list is two columns; "What's on" (this week, the month) is two entries in it. A Reel is
+the picked picture's Story: photo and bar stay put while game, time, prize and address arrive; same length and sounds. A Story
+has no caption. Checks: `npm run posts:preview -- reel`, `node tests/browser/share-to-social.mjs`.
 
 ### C1 — Draw pictures on the server
 - Half-day spike first: run `storyCanvas` specs in a Vercel function with `@napi-rs/canvas` (has `Path2D` and `letterSpacing`;
@@ -589,7 +593,8 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - A selfie or chosen photo is never uploaded, logged or stored by us.
 - Bar posts: the bar and the game lead; Hightop appears once, as "Powered by Hightop Challenge".
 - A bar post is built only by `buildPostLayout` (`lib/promo/posts/`): plain data in, a spec out, no canvas. A style never names a game; a game is one
-  entry in `postGames.ts` and one in `postThemes.ts`. Which games a bar is offered is decided only by `postOptions.ts`. Change a design, then run `npm run posts:preview` and look at the sheets.
+  entry in `promoTemplates.ts` and one in `postThemes.ts`. Which games a bar is offered is decided only by `postOptions.ts`. Change a design, then run `npm run posts:preview` and look at the sheets.
+- A Reel is the post's Story in motion and ends on exactly that picture. A new block in a style says which `beat` it arrives on.
 - A prize shown on a post always says how to win it. Prize words come from `promoPrizes.ts`.
 - Every bar can use every post style. A missing logo or photo never blocks or hides one.
 - A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded. It shows a place like our

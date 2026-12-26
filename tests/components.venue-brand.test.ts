@@ -13,6 +13,10 @@ vi.mock("@/lib/venueBrandImage", () => image);
 const { ShareBrandSection } = await import("@/components/owner/social/ShareBrandSection");
 const { VenueBrandPanel } = await import("@/components/owner/brand/VenueBrandPanel");
 const { VenueBrandPictures } = await import("@/components/admin/sections/VenueBrandPictures");
+const { useVenueBrand } = await import("@/components/owner/brand/useVenueBrand");
+
+/** The row as Share to social holds it: the sheet loads the brand. */
+const ShareRow = ({ venueId: id }: { venueId: string }) => createElement(ShareBrandSection, { venueId: id, state: useVenueBrand(id) });
 
 const LOGO = { path: "v/logo-1.png", url: "https://files.test/v/logo-1.png" };
 const PHOTO = { path: "v/photo-1.jpg", url: "https://files.test/v/photo-1.jpg" };
@@ -54,7 +58,7 @@ afterEach(() => {
 const choose = (label: string) => fireEvent.change(screen.getByLabelText(label, { selector: "input" }), { target: { files: [new File(["x"], "a.png", { type: "image/png" })] } });
 
 describe("the nudge in Share to social", () => {
-  const show = () => render(createElement(ShareBrandSection, { venueId }));
+  const show = () => render(createElement(ShareRow, { venueId }));
 
   it("is one line; Add yours opens the panel, without a second Instagram box", async () => {
     show();

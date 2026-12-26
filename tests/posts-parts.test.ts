@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FULL_BOUNDS, logoPlate, logoReadsOn, readLogoLook } from "@/lib/promo/posts/logoLook";
 import { lightestIn, readPhotoLook, shadeFor } from "@/lib/promo/posts/photoLook";
 import { boldColors, fullColors, houseColors, quiet } from "@/lib/promo/posts/postColors";
-import { POST_GAMES, postGameFor } from "@/lib/promo/posts/postGames";
+import { PROMO_TEMPLATES, promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { postPhotoChoices } from "@/lib/promo/posts/postPhotos";
 import { POST_DESIGN_IDS, postThemeFor } from "@/lib/promo/posts/postThemes";
 import { gameSubject, moreGames, prizeEntries, typeset, whatsOnSubject, whenLine } from "@/lib/promo/posts/postWords";
@@ -140,8 +140,8 @@ describe("words", () => {
   });
 
   it("breaks a game's name where its big title does, in its on-screen spelling", () => {
-    expect(gameSubject(postGameFor("live_trivia"), { days: "", time: null }, []).title).toEqual(["Live", "Trivia"]);
-    for (const template of POST_GAMES) expect(gameSubject(template, { days: "", time: null }, []).title.join(" ")).toBe(template.name);
+    expect(gameSubject(promoTemplateFor("live_trivia"), { days: "", time: null }, []).title).toEqual(["Live", "Trivia"]);
+    for (const template of PROMO_TEMPLATES) expect(gameSubject(template, { days: "", time: null }, []).title.join(" ")).toBe(template.name);
   });
 
   it("one prize is a sentence; several are listed with how to win each, and the rest are counted", () => {
@@ -162,7 +162,7 @@ describe("words", () => {
 
 describe("which photos a post can use", () => {
   const own = [{ url: "https://x.test/1.jpg", path: "v1/photo-1.jpg" }];
-  const trivia = gameSubject(postGameFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
+  const trivia = gameSubject(promoTemplateFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
 
   it("the bar's own first, then ready-made ones that fit the game, each once", () => {
     const choices = postPhotoChoices(trivia, "full-photo", own, "https://db.test");
@@ -180,7 +180,7 @@ describe("which photos a post can use", () => {
   });
 
   it("keeps a photo too pale for words out of Full Photo, and still has 3 for every game", () => {
-    for (const game of POST_GAMES) {
+    for (const game of PROMO_TEMPLATES) {
       const ids = postPhotoChoices(gameSubject(game, { days: "", time: null }, []), "full-photo", []).map(({ id }) => id);
       expect(ids.length, game.game).toBeGreaterThanOrEqual(3);
       expect(ids, game.game).not.toContain("sliders-to-share");

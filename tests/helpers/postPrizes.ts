@@ -1,4 +1,5 @@
-import type { PostGameId, PostPrize } from "@/lib/promo/posts/postTypes";
+import type { PostPrize } from "@/lib/promo/posts/postTypes";
+import type { PromoGameId } from "@/lib/promo/promoTemplates";
 import { prizesForGame, promoGameOfPrize, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
 import { REWARD_DEFINITIONS, type RewardDefinition, type RewardPrizeSummaryInput } from "@/lib/rewardDefinitions";
 import type { RewardDiscountKind, RewardMenuItem, RewardPlacePrize, RewardPrizeKind } from "@/types";
@@ -74,7 +75,7 @@ export const PRIZE_SOURCES: readonly PromoPrizeSource[] = REWARD_DEFINITIONS.fla
 );
 
 /** Every prize that can ride on this game's post, in the prize system's own words. */
-export const prizesOf = (game: PostGameId): PostPrize[] => {
+export const prizesOf = (game: PromoGameId): PostPrize[] => {
   const mine = PRIZE_SOURCES.filter((source) => promoGameOfPrize(source) === game);
   return mine.length === 0 ? [] : prizesForGame(mine, promoGameOfPrize(mine[0])!, null);
 };

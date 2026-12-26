@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   if (provider !== "instagram" && provider !== "facebook") return socialJsonError(400, "Pick Instagram or Facebook.");
   if (!isSocialPostFormat(format)) return socialJsonError(400, "Pick Post, Story or Reel.");
   if (!providerSupportsFormat(provider, format)) return socialJsonError(400, "Facebook Stories can't be posted from here. Pick Post or Reel.", "format");
-  if (!PROMO_TEMPLATES.some((template) => template.game === templateId)) return socialJsonError(400, "Unknown design.");
+  if (templateId !== "whats_on" && !PROMO_TEMPLATES.some((template) => template.game === templateId)) return socialJsonError(400, "Unknown design.");
   const captionProblem = socialCaptionProblem(caption, provider);
   if (captionProblem) return socialJsonError(400, captionProblem, "caption");
   if (!(byteSize > 0 && byteSize <= socialMaxBytes(format))) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { firstPostStyle } from "@/lib/promo/posts/buildPost";
-import { postGameFor } from "@/lib/promo/posts/postGames";
+import { promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { POST_FORMATS, POST_STYLE_IDS, type PostSubject } from "@/lib/promo/posts/postTypes";
 import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
 import { BARE, itFollowsTheRules, JOES, LOGOS, LONG, PHOTO, type Case } from "./helpers/postRules";
@@ -11,7 +11,7 @@ import { BARE, itFollowsTheRules, JOES, LOGOS, LONG, PHOTO, type Case } from "./
 const GIFT = { headline: "$50 gift card", inSentence: "a $50 gift card", howToWin: "Win the Live Trivia game" };
 const PLACES = { headline: "20% off your whole order", inSentence: "20% off your whole order", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
 const WORDY = { ...PLACES, headline: "Two tickets to the New Year's Eve dinner party", inSentence: "two tickets to the New Year's Eve dinner party" };
-const trivia = (prizes: Parameters<typeof gameSubject>[2], days = "Every Thursday", time = "8 PM") => gameSubject(postGameFor("live_trivia"), { days, time }, prizes);
+const trivia = (prizes: Parameters<typeof gameSubject>[2], days = "Every Thursday", time = "8 PM") => gameSubject(promoTemplateFor("live_trivia"), { days, time }, prizes);
 const row = (day: string, name: string, time: string | null) => ({ day, name, time });
 const SUBJECTS: Record<string, PostSubject> = {
   usual: trivia([GIFT]),

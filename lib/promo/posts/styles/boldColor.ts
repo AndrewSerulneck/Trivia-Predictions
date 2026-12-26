@@ -1,7 +1,7 @@
 import { fit, fitTitle, setText, widthOf, type TextStyle } from "@/lib/socialShare/pictureText";
 import { pathShape, rectShape, solid } from "@/lib/promo/promoArt";
 import { boldColors } from "@/lib/promo/posts/postColors";
-import { barDetails, column, FLOOR, NOTHING, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText, type Piece } from "@/lib/promo/posts/postLayout";
+import { barDetails, beatPiece, column, FLOOR, NOTHING, onBeat, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText, type Piece } from "@/lib/promo/posts/postLayout";
 import type { PostStyle, Rect } from "@/lib/promo/posts/postTypes";
 import { POWERED_BY, prizeEntries, typeset } from "@/lib/promo/posts/postWords";
 
@@ -49,12 +49,15 @@ export const boldColor: PostStyle = ({ frame, subject, bar, color, logo, photo, 
           const labelWidth = widthOf(label.text, labelStyle, label.px) + 52;
           const x = MARGIN + width - labelWidth;
           return {
-            shapes: [rectShape(x, top, labelWidth, 76, 12, { fill: solid(colors.pop) })],
-            text: [setText(date[0], MARGIN, top + 38 - date[0].height / 2), setText(label, x + 26, top + 38 - label.height / 2)],
+            shapes: onBeat("prize", [rectShape(x, top, labelWidth, 76, 12, { fill: solid(colors.pop) })]),
+            text: [
+              ...onBeat("when", [setText(date[0], MARGIN, top + 38 - date[0].height / 2)]),
+              ...onBeat("prize", [setText(label, x + 26, top + 38 - label.height / 2)]),
+            ],
           };
         },
       }
-    : textPiece(date, MARGIN);
+    : beatPiece("when", textPiece(date, MARGIN));
   const panel = (listed: number): Piece => {
     if (label || prizes.length === 0) return NOTHING;
     const [padX, padY] = [30, 24];
@@ -77,10 +80,10 @@ export const boldColor: PostStyle = ({ frame, subject, bar, color, logo, photo, 
         ? [fit(typeset(subject.title.join(" ")), heavy, width, [oneLine(94, 64)])]
         : fitTitle(subject.title.map(typeset).join("\n"), heavy, width, [oneLine(at(172), 70)], Infinity);
       return column([
-        { piece: textPiece(title, MARGIN), gap: 0 },
+        { piece: beatPiece("title", textPiece(title, MARGIN)), gap: 0 },
         { piece: dateRow, gap: 26 },
-        { piece: panel(level.listed), gap: 24 },
-        { piece: rowsPiece(subject, { x: MARGIN, width }, { day: { ...strong, color: colors.day }, name: strong, time: small }, { from: 47, row: 22 }), gap: 34 },
+        { piece: beatPiece("prize", panel(level.listed)), gap: 24 },
+        { piece: beatPiece("when", rowsPiece(subject, { x: MARGIN, width }, { day: { ...strong, color: colors.day }, name: strong, time: small }, { from: 47, row: 22 })), gap: 34 },
       ]);
     },
     (built) => footTop - 40 - built.height - 26 - windowTop,

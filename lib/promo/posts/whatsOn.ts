@@ -1,6 +1,6 @@
 import { getTimeZoneParts, listScheduleWindowOccurrences, zonedDateTimeToUtcMs } from "@/lib/categoryBlitzScheduleTime";
 import { WEEKDAY_OPTIONS } from "@/lib/ownerScheduleDisplay";
-import { postGameFor } from "@/lib/promo/posts/postGames";
+import { promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { DAY_MS, postOptions, type Span as Days } from "@/lib/promo/posts/postOptions";
 import type { PostRow, WhatsOnSubject } from "@/lib/promo/posts/postTypes";
 import { whatsOnSubject } from "@/lib/promo/posts/postWords";
@@ -63,7 +63,7 @@ const rowOf = (schedule: OwnerSchedule, span: Span, range: WhatsOnRange): (PostR
         : weekdays.length === 1
           ? FULL_DAYS[weekdays[0]]
           : daysLabel(weekdays);
-  return { day, name: postGameFor(game).name, time: promoTimeLabel(first.toISOString(), schedule.timezone) || null, startMs: first.getTime() };
+  return { day, name: promoTemplateFor(game).name, time: promoTimeLabel(first.toISOString(), schedule.timezone) || null, startMs: first.getTime() };
 };
 
 export type WhatsOnInput = {
@@ -86,7 +86,7 @@ export const whatsOn = ({ schedules, prizes, nowMs, range }: WhatsOnInput): What
     .map(({ day, name, time }): PostRow => ({ day, name, time }));
   // Only the schedules listed above: a game set for next month is still open every day this week.
   const standing = postOptions({ schedules: shown.map(({ schedule }) => schedule), prizes, nowMs, span }).flatMap(({ game, scheduleId }): PostRow[] => {
-    const { listed, name } = postGameFor(game);
+    const { listed, name } = promoTemplateFor(game);
     return listed && !scheduleId ? [{ ...listed, name }] : [];
   });
   const rows = [...scheduled, ...standing];

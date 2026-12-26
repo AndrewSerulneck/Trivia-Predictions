@@ -99,7 +99,7 @@ export const promoOptions = ({ schedules, prizes, nowMs }: PromoOptionsInput): P
     if (!template.standingWhen) return [];
     if (template.scheduleGameType && scheduledGames.has(template.game)) return [];
     const offer = template.standingOffer;
-    const offered = offer === "always" ? true : offer === "with-prize" ? prizeGames.has(template.game) : offer();
+    const offered = offer === "always" ? true : offer === "with-prize" ? prizeGames.has(template.game) : offer(nowMs);
     if (!offered) return [];
     const when: PromoWhen = { days: template.standingWhen, time: null };
     return [{ key: `game:${template.game}`, game: template.game, scheduleId: null, label: template.name, when }];

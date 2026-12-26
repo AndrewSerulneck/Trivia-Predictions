@@ -1,7 +1,7 @@
 import { fit, type TextStyle } from "@/lib/socialShare/pictureText";
 import { pathShape, polygonPath, solid, strokeOf, withAlpha } from "@/lib/promo/promoArt";
 import { houseColors } from "@/lib/promo/posts/postColors";
-import { barDetails, column, FLOOR, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText } from "@/lib/promo/posts/postLayout";
+import { barDetails, beatPiece, column, FLOOR, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText } from "@/lib/promo/posts/postLayout";
 import type { PostStyle, Rect } from "@/lib/promo/posts/postTypes";
 import { POWERED_BY, typeset } from "@/lib/promo/posts/postWords";
 
@@ -49,7 +49,7 @@ export const houseCard: PostStyle = ({ frame, subject, bar, color, logo, photo, 
   const placed = mark?.at(middle - mark.width / 2, top) ?? { shapes: [], images: [] };
 
   // Bottom: the bar's details, then Hightop small.
-  const foot = textPiece(
+  const foot = beatPiece("details", textPiece(
     [
       ...(mark ? [fit(typeset(bar.name), serif, width, [oneLine(38, FLOOR), { lines: 2, from: FLOOR, to: FLOOR }])] : []),
       ...barDetails(bar, small, width),
@@ -57,7 +57,7 @@ export const houseCard: PostStyle = ({ frame, subject, bar, color, logo, photo, 
     ],
     middle,
     "center",
-  );
+  ));
   const footTop = bottom - foot.height;
 
   const list = subject.design === "whats_on";
@@ -66,14 +66,14 @@ export const houseCard: PostStyle = ({ frame, subject, bar, color, logo, photo, 
       const at = (px: number) => Math.round(px * level.title);
       const title = typeset(subject.title.join(" "));
       return column([
-        { piece: textPiece([fit(title, display, width, list ? [oneLine(104, 70)] : [oneLine(at(172), at(112)), { lines: 2, from: at(124), to: 64 }])], middle, "center"), gap: 0 },
-        { piece: textPiece(whenText(subject, serif, width, 52), middle, "center"), gap: 18 },
+        { piece: beatPiece("title", textPiece([fit(title, display, width, list ? [oneLine(104, 70)] : [oneLine(at(172), at(112)), { lines: 2, from: at(124), to: 64 }])], middle, "center")), gap: 0 },
+        { piece: beatPiece("when", textPiece(whenText(subject, serif, width, 52), middle, "center")), gap: 18 },
         {
-          piece: prizePiece(subject, level.listed, { x: middle, width, align: "center" }, { win: { ...serif, color: colors.gold }, how: small }, { win: 46, how: 36 }),
+          piece: beatPiece("prize", prizePiece(subject, level.listed, { x: middle, width, align: "center" }, { win: { ...serif, color: colors.gold }, how: small }, { win: 46, how: 36 })),
           gap: 10,
         },
         {
-          piece: rowsPiece(subject, { x: PADDING + 24, width: width - 48 }, { day: { ...serif, color: colors.gold }, name: serif, time: small }, { from: 47, row: story ? 28 : 20 }),
+          piece: beatPiece("when", rowsPiece(subject, { x: PADDING + 24, width: width - 48 }, { day: { ...serif, color: colors.gold }, name: serif, time: small }, { from: 47, row: story ? 28 : 20 })),
           gap: 28,
         },
       ]);

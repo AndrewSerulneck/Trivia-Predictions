@@ -4,6 +4,7 @@
  *
  *   npm run posts:preview             → tmp/post-previews/<sheet>.jpg, and every picture full size in tmp/post-previews/pictures/
  *   npm run posts:preview -- colors   → only that sheet (trivia, whats-on, games, artwork, prizes, words, ready-photos, colors, logos, white-photo)
+ *   npm run posts:preview -- reel     → the Reels: frames of each style, and (Chrome installed) one MP4 per style
  *   npm run posts:preview -- webkit   → the same in Safari's engine, in tmp/post-previews-webkit/
  *
  * Fails when a line comes out wider than the layout planned, or when words don't read (4.5:1, or 3:1 for big titles) on the
@@ -21,18 +22,21 @@ const OUT = join(ROOT, "tmp", WEBKIT ? "post-previews-webkit" : "post-previews")
 const READY = join(ROOT, "tmp", "ready-photos");
 const MOCK_PHOTOS = join(ROOT, "docs", "instagram-growth-plan-mockups", "photos");
 const STORAGE = "https://pkmxupsayzshvpirkaav.supabase.co/storage/v1/object/public/venue-brand";
-const ORIGIN = "http://posts.local";
+// https: the browser only encodes video on a secure page.
+const ORIGIN = "https://posts.local";
 const PAGES = 6;
 const ONLY = process.argv.slice(2).filter((arg) => arg !== "webkit");
 
 const ENTRY = `
 import { buildPostLayout } from "@/lib/promo/posts/buildPost";
 import { postPhotoChoices } from "@/lib/promo/posts/postPhotos";
+import { encodeReel, prepareReel } from "@/lib/promo/promoReelRender";
+import { reelHoldStartS } from "@/lib/promo/promoReel";
 import { renderPost } from "@/lib/promo/posts/postRender";
 import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
 import { POST_FORMATS, POST_STYLE_IDS } from "@/lib/promo/posts/postTypes";
 import { READY_PHOTOS } from "@/lib/promo/readyPhotos";
-import { POST_GAMES, postGameFor } from "@/lib/promo/posts/postGames";
+import { PROMO_TEMPLATES, promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { prizesOf } from "@/tests/helpers/postPrizes";
 import { measurePictureText, pictureFontOf } from "@/lib/socialShare/pictureFonts";
 import { renderStoryImage } from "@/lib/socialShare/storyCanvas";
@@ -48,7 +52,7 @@ const points = { headline: "Free appetizer", inSentence: "a free appetizer", how
 const places = { headline: "20% off your whole order", inSentence: "20% off your whole order", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
 const wordy = { headline: "Two tickets to the New Year's Eve dinner party", inSentence: "two tickets to the New Year's Eve dinner party", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
 const thursday = { days: "Every Thursday", time: "8 PM" };
-const trivia = (when, prizes) => gameSubject(postGameFor("live_trivia"), when, prizes);
+const trivia = (when, prizes) => gameSubject(promoTemplateFor("live_trivia"), when, prizes);
 /** Any game with its own "when" and up to \`count\` of its real prizes, from the prize registry. */
 const about = (game, count = 1, skip = 0) => gameSubject(game, game.standingWhen ? { days: game.standingWhen, time: null } : thursday, prizesOf(game.game).slice(skip, skip + count));
 const usual = trivia(thursday, [gift]);
@@ -70,7 +74,7 @@ for (const [design, subject] of [["trivia", usual], ["whats-on", week]]) {
   add(design, "photo-only", { subject, photos: own });
   add(design, "neither", { subject, photos: ready(subject, 1) });
 }
-for (const game of POST_GAMES) {
+for (const game of PROMO_TEMPLATES) {
   const subject = about(game);
   add("games", game.game, { subject, logoUrl: logo("badge-white"), photos: ready(subject) });
   if (game.game !== "live_trivia") add("artwork", game.game, { subject });
@@ -87,7 +91,7 @@ add("words", "three-prizes", { photos: ready(usual), logoUrl: logo("badge-white"
 add("words", "five-prizes", { bar: long, photos: ready(usual), subject: trivia(thursday, [wordy, places, points, gift, gift]) });
 add("words", "bare", { bar: short, photos: ready(usual), subject: trivia({ days: "Every day", time: "8 PM" }, []) });
 add("words", "month", { bar: long, subject: month, logoUrl: logo("badge-white"), photos: ready(month) });
-for (const photo of READY_PHOTOS) for (const game of POST_GAMES.filter(({ venueKey }) => photo.games.includes(venueKey))) add("ready-photos", photo.id + "-" + game.game, { subject: about(game, 0), photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES.filter((style) => style !== "full-photo" || !photo.windowOnly), ["post"]);
+for (const photo of READY_PHOTOS) for (const game of PROMO_TEMPLATES.filter(({ venueKey }) => photo.games.includes(venueKey))) add("ready-photos", photo.id + "-" + game.game, { subject: about(game, 0), photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES.filter((style) => style !== "full-photo" || !photo.windowOnly), ["post"]);
 for (const color of ["#0b1f4b", "#c8102e", "#ffd100", "#1f6feb", "#7a7a7a", "#f5f0e1", "#111111", "#00a86b", "#ff6fb5"]) add("colors", color.slice(1), { color, logoUrl: logo("badge-white"), photos: [mock("crowd")] }, STYLES, ["post"]);
 for (const id of ["badge-white", "badge-dark", "badge-boxed", "wordmark", "wordmark-pale", "tiny"]) add("logos", id, { logoUrl: logo(id), photos: [mock("bar")] }, STYLES, ["post"]);
 add("white-photo", "one", { photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
@@ -143,6 +147,60 @@ window.renderPosts = async (part, parts) => {
   }
   return out;
 };
+
+/**
+ * One Reel per style and kind of post: its frames as a contact sheet; how far the held frame is from the Story post (0 = the same
+ * picture) and the last moving frame from the held one (mean difference per color channel, 0-255); and, once per style, the MP4.
+ */
+window.renderReels = async (encode) => {
+  const out = [];
+  for (const [id, subject, extra] of [["prize", usual, {}], ["whats-on", week, { logoUrl: logo("badge-white") }], ["no-photo", about(promoTemplateFor("prop_bingo"), 0), { photos: () => [] }]]) {
+    for (const style of STYLES) {
+      const post = { style, subject, bar: joes, color: null, logoUrl: null, ...extra, photos: extra.photos ? [] : ready(subject)(style) };
+      const scene = await prepareReel({ post, musicId: "game-night-beat" });
+      const { plan } = scene;
+      const hold = reelHoldStartS(plan);
+      const frame = (t, width = 270) => {
+        const c = document.createElement("canvas"); c.width = width; c.height = (width * 16) / 9;
+        const x = c.getContext("2d", { willReadFrequently: true }); x.setTransform(width / 1080, 0, 0, width / 1080, 0, 0); scene.draw(x, t);
+        return c;
+      };
+      const difference = (a, b) => {
+        const [p, q] = [a, b].map((c) => c.getContext("2d").getImageData(0, 0, c.width, c.height).data);
+        let sum = 0;
+        for (let i = 0; i < p.length; i += 4) sum += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]);
+        return sum / ((p.length / 4) * 3);
+      };
+      const still = await createImageBitmap((await renderPost({ ...post, format: "story" })).blob);
+      const reference = document.createElement("canvas"); reference.width = 270; reference.height = 480;
+      reference.getContext("2d").drawImage(still, 0, 0, 270, 480);
+
+      const times = [0, 0.5, 1.2, 3.3, ...(plan.prize ? [plan.prize[0] + 0.25, plan.prize[0] + 1] : []), plan.end[0] + 0.2, plan.durationS - 0.05];
+      const sheet = document.createElement("canvas"); sheet.width = times.length * 280; sheet.height = 480;
+      const context = sheet.getContext("2d");
+      times.forEach((t, index) => context.drawImage(frame(t), index * 280, 0));
+
+      const sound = await scene.mix();
+      const result = { name: id + "-" + style, sheet: sheet.toDataURL("image/jpeg", 0.88), held: difference(frame(hold), reference), seam: difference(frame(hold - 1 / 30), frame(hold)), seconds: sound.duration };
+      const full = document.createElement("canvas"); full.width = 1080; full.height = 1920;
+      const fullContext = full.getContext("2d");
+      const started = performance.now();
+      for (let i = 0; i < 90; i += 1) scene.draw(fullContext, i / 10);
+      fullContext.getImageData(0, 0, 1, 1);
+      result.frameMs = (performance.now() - started) / 90;
+      if (encode && id === "prize") {
+        try {
+          const blob = await encodeReel(scene);
+          result.mp4 = await toDataUrl(blob);
+        } catch (error) {
+          result.mp4Error = String(error && error.message);
+        }
+      }
+      out.push(result);
+    }
+  }
+  return out;
+};
 `;
 
 const MIME = { ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2" };
@@ -190,7 +248,9 @@ const readyPhoto = async (name) => {
     makeLogos(),
     sharp({ create: { width: 1600, height: 1600, channels: 3, background: "#ffffff" } }).png().toBuffer(),
   ]);
-  const browser = await (WEBKIT ? webkit : chromium).launch();
+  // Google Chrome when it is installed: the bundled Chromium can't encode H.264, so no MP4 could be checked.
+  const chrome = WEBKIT ? null : await chromium.launch({ channel: "chrome" }).catch(() => null);
+  const browser = chrome ?? (await (WEBKIT ? webkit : chromium).launch());
   try {
     const openPage = async () => {
       const page = await browser.newPage();
@@ -234,9 +294,25 @@ const readyPhoto = async (name) => {
         }),
       ),
     );
-    const largest = Math.max(...pictures.map(({ bytes }) => bytes.length));
+    const largest = Math.max(0, ...pictures.map(({ bytes }) => bytes.length));
     console.log(`${pictures.length} posts drawn, ${bad.length} with problems, largest ${(largest / 1e6).toFixed(2)} MB → ${OUT}`);
     if (bad.length > 0) process.exitCode = 1;
+
+    if (ONLY.length === 0 || ONLY.includes("reel")) {
+      const reels = await pages[0].evaluate((encode) => window.renderReels(encode), Boolean(chrome) || WEBKIT);
+      const bytesOf = (url) => Buffer.from(url.split(",")[1], "base64");
+      for (const reel of reels) {
+        writeFileSync(join(OUT, `reel-${reel.name}.jpg`), bytesOf(reel.sheet));
+        if (reel.mp4) writeFileSync(join(OUT, `reel-${reel.name}.mp4`), bytesOf(reel.mp4));
+        const mp4 = reel.mp4 ? `, MP4 ${(bytesOf(reel.mp4).length / 1e6).toFixed(2)} MB` : reel.mp4Error ? `, no MP4: ${reel.mp4Error}` : "";
+        console.log(`reel ${reel.name}: held frame vs Story post ${reel.held.toFixed(2)}, seam ${reel.seam.toFixed(2)}, ${reel.seconds} s, ${reel.frameMs.toFixed(1)} ms a frame${mp4}`);
+        // The held frame is a lossless copy of the post; the reference went through JPEG and was shrunk once.
+        if (reel.held > 4 || reel.seam > 4) {
+          console.log(`BAD reel-${reel.name}: the Reel doesn't end on the post`);
+          process.exitCode = 1;
+        }
+      }
+    }
   } finally {
     await browser.close();
   }

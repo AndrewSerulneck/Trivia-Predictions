@@ -17,11 +17,8 @@ export const POST_FORMATS: readonly PostFormat[] = ["post", "story"];
 export type PostStyleId = "full-photo" | "bold-color" | "house-card";
 export const POST_STYLE_IDS: readonly PostStyleId[] = ["full-photo", "bold-color", "house-card"];
 
-/** Share to social's games, and the three it never had (postGames.ts). */
-export type PostGameId = PromoGameId | "speed_trivia" | "prop_bingo" | "fantasy";
-
 /** What a post is about: one game, or the list of what's on. */
-export type PostDesignId = PostGameId | "whats_on";
+export type PostDesignId = PromoGameId | "whats_on";
 
 /** `focus` is the part to keep in view, 0–1 from the left and the top. Without a `look` the photo is taken to be white. */
 export type PostPhoto = { src: string; focus: { x: number; y: number }; look?: PhotoLook };
@@ -34,7 +31,7 @@ export type PostPrize = Pick<PromoPrize, "headline" | "inSentence" | "howToWin">
 export type PostRow = { day: string; name: string; time: string | null };
 
 export type GameSubject = {
-  design: PostGameId;
+  design: PromoGameId;
   /** The game's name on one or two lines, as it is written on screen: ["Live", "Trivia"]. */
   title: readonly string[];
   when: PromoWhen;

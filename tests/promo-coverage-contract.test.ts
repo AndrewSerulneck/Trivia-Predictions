@@ -6,7 +6,6 @@ import { PROMO_SYNTHS } from "@/lib/promo/promoSynth";
 import { supportedOwnerScheduleGameTypes } from "@/lib/ownerSchedule";
 import { PROMO_TEMPLATES, promoGameForPrizeGameType, promoGameForSchedule } from "@/lib/promo/promoTemplates";
 import { REWARD_DEFINITIONS } from "@/lib/rewardDefinitions";
-import { POST_GAMES } from "@/lib/promo/posts/postGames";
 import { POST_DESIGN_IDS, postThemeFor } from "@/lib/promo/posts/postThemes";
 import { VENUE_HOME_GAME_KEYS } from "@/lib/venueGameCards";
 import { EVERY_PRIZE, prizesOf } from "./helpers/postPrizes";
@@ -50,15 +49,15 @@ describe("Share to social design coverage", () => {
   });
 });
 
-// The bars' posts (docs/instagram-growth-plan.md Phase B3). If this fails: add the game to lib/promo/posts/postGames.ts and
-// postThemes.ts, then run `npm run posts:preview` and look at it. tests/posts-matrix-*.test.ts lays every one of these out.
+// The bars' posts (docs/instagram-growth-plan.md Phase B3). If this fails: add the game to lib/promo/promoTemplates.ts and
+// lib/promo/posts/postThemes.ts, then run `npm run posts:preview` and look at it. tests/posts-matrix-*.test.ts lays every one of these out.
 describe("bar post coverage", () => {
   it("every Venue Home game has a bar post, once", () => {
-    expect(POST_GAMES.map(({ venueKey }) => venueKey).sort()).toEqual([...VENUE_HOME_GAME_KEYS].sort());
+    expect(PROMO_TEMPLATES.map(({ venueKey }) => venueKey).sort()).toEqual([...VENUE_HOME_GAME_KEYS].sort());
   });
 
   it("every game, and What's on, has its own colors", () => {
-    expect([...POST_DESIGN_IDS].sort()).toEqual([...POST_GAMES.map(({ game }) => game), "whats_on"].sort());
+    expect([...POST_DESIGN_IDS].sort()).toEqual([...PROMO_TEMPLATES.map(({ game }) => game), "whats_on"].sort());
     for (const style of ["full", "bold", "house"] as const) {
       expect(new Set(POST_DESIGN_IDS.map((design) => postThemeFor(design)[style].ground)).size, style).toBe(POST_DESIGN_IDS.length);
     }
@@ -73,7 +72,7 @@ describe("bar post coverage", () => {
   it("the styles never name a game", () => {
     for (const file of ["fullPhoto", "boldColor", "houseCard"]) {
       const source = readFileSync(path.join(process.cwd(), `lib/promo/posts/styles/${file}.ts`), "utf8");
-      for (const { game } of POST_GAMES) expect(source, file).not.toContain(`"${game}"`);
+      for (const { game } of PROMO_TEMPLATES) expect(source, file).not.toContain(`"${game}"`);
     }
   });
 });

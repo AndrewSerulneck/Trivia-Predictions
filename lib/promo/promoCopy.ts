@@ -1,8 +1,8 @@
-import type { PromoFormat } from "@/lib/promo/promoEndCard";
+import type { PostFormat, PostStyleId } from "@/lib/promo/posts/postTypes";
 import type { SocialConnectResult } from "@/lib/social/socialTypes";
 
 /** What the partner picks under Size: a picture (Post / Story) or a Reel with sound. */
-export type PromoSize = PromoFormat | "reel";
+export type PromoSize = PostFormat | "reel";
 
 export const PROMO_SIZES: readonly PromoSize[] = ["post", "story", "reel"];
 
@@ -15,22 +15,23 @@ export const SHARE_SOCIAL_COPY = {
   entryHint: "Posts for Instagram & Facebook",
   /** The confirmation toast's follow-up after a new game or prize (plan §4.5). */
   afterCreateAction: "Share to social →",
-  intro: "Pick a game. We make the picture; you post it.",
+  intro: "Pick a game, then a picture.",
   gameHeading: "Game",
-  /** Prizes, the bar's name, address and Instagram handle: each ticked on or off for this post only. */
-  pictureHeading: "On the picture",
+  formatHeading: "Size",
+  formats: { post: "Post", story: "Story", reel: "Reel" } satisfies Record<PromoSize, string>,
+  formatHints: { post: "4:5", story: "9:16", reel: "Video with sound" } satisfies Record<PromoSize, string>,
+  picturesHeading: "Picture",
+  styles: { "full-photo": "Full Photo", "bold-color": "Bold Color", "house-card": "House Card" } satisfies Record<PostStyleId, string>,
+  /** Prizes, the address, the Instagram handle and the photo, for this post only. */
+  edit: "Edit",
   prizeLabel: "Prize",
-  nameLabel: "Bar name",
   addressLabel: "Address",
   instagramHandle: "Instagram handle",
+  changePhoto: "Change photo",
   detailsLoadFailed: "Couldn't load your address and Instagram handle.",
   detailsRetry: "Try again",
   saveHandle: "Save",
   savingHandle: "Saving…",
-  formatHeading: "Size",
-  previewHeading: "Preview",
-  formats: { post: "Post", story: "Story", reel: "Reel" } satisfies Record<PromoSize, string>,
-  formatHints: { post: "Feed post, 4:5", story: "Story, 9:16", reel: "Video with sound" } satisfies Record<PromoSize, string>,
   musicHeading: "Music",
   noMusic: "No music",
   musicHint: "Applause, a drumroll and a crowd cheer are built in.",
@@ -40,9 +41,13 @@ export const SHARE_SOCIAL_COPY = {
   makingReel: "Making your Reel…",
   reelFailed: "Couldn't make the Reel. Try again.",
   reelUnsupported: "This browser can't make video. Try Chrome or Safari, or share a Post or Story.",
+  captionHeading: "Caption",
+  copyCaption: "Copy caption",
+  captionCopied: "Copied.",
+  captionCopyFailed: "Couldn't copy. Press and hold the caption to copy it.",
   share: "Share",
   download: "Download",
-  making: "Making your picture…",
+  making: "Making your pictures…",
   renderFailed: "Couldn't make the picture. Try again.",
   retry: "Try again",
   loading: "Loading your games…",

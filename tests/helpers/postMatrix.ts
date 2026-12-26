@@ -1,4 +1,4 @@
-import { POST_GAMES } from "@/lib/promo/posts/postGames";
+import { PROMO_TEMPLATES } from "@/lib/promo/promoTemplates";
 import { POST_FORMATS, type PostPrize, type PostStyleId } from "@/lib/promo/posts/postTypes";
 import { gameSubject } from "@/lib/promo/posts/postWords";
 import { prizesOf } from "./postPrizes";
@@ -11,7 +11,7 @@ const longest = (prizes: readonly PostPrize[]): PostPrize[] =>
   [...prizes].sort((a, b) => b.headline.length + b.howToWin.length - a.headline.length - a.howToWin.length);
 
 export const matrixFor = (style: PostStyleId): Case[] =>
-  POST_GAMES.flatMap((game) => {
+  PROMO_TEMPLATES.flatMap((game) => {
     const prizes = prizesOf(game.game);
     const worst = longest(prizes);
     // None; each one alone; three and more than three, ordinary and as long as they get.

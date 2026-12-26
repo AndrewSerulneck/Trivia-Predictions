@@ -1,7 +1,7 @@
 import { fit, fitTitle, setText, widthOf, type TextStyle } from "@/lib/socialShare/pictureText";
 import { linear, radial, rectShape, solid, withAlpha } from "@/lib/promo/promoArt";
 import { fullColors, mix } from "@/lib/promo/posts/postColors";
-import { barDetails, column, FLOOR, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText, type Piece } from "@/lib/promo/posts/postLayout";
+import { barDetails, beatPiece, column, FLOOR, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText, type Piece } from "@/lib/promo/posts/postLayout";
 import { lightestIn, shadeFor } from "@/lib/promo/posts/photoLook";
 import type { PostStyle } from "@/lib/promo/posts/postTypes";
 import { POWERED_BY, typeset } from "@/lib/promo/posts/postWords";
@@ -66,12 +66,12 @@ export const fullPhoto: PostStyle = ({ frame, subject, bar, color, logo, photo, 
       return {
         title: titlePiece,
         stack: column([
-          { piece: titlePiece, gap: 0 },
-          { piece: textPiece(whenText(subject, when, width, 56), MARGIN), gap: 24 },
-          { piece: prizePiece(subject, level.listed, { x: MARGIN, width }, { win, how: small }, { win: 44, how: 36 }), gap: 16 },
-          { piece: rowsPiece(subject, { x: MARGIN, width }, { day: when, name: { ...strong, leading: 1 }, time: small }, { from: 48, row: 26 }), gap: 40 },
-          { piece: rule, gap: 36 },
-          { piece: footPiece, gap: 26 },
+          { piece: beatPiece("title", titlePiece), gap: 0 },
+          { piece: beatPiece("when", textPiece(whenText(subject, when, width, 56), MARGIN)), gap: 24 },
+          { piece: beatPiece("prize", prizePiece(subject, level.listed, { x: MARGIN, width }, { win, how: small }, { win: 44, how: 36 })), gap: 16 },
+          { piece: beatPiece("when", rowsPiece(subject, { x: MARGIN, width }, { day: when, name: { ...strong, leading: 1 }, time: small }, { from: 48, row: 26 })), gap: 40 },
+          { piece: beatPiece("details", rule), gap: 36 },
+          { piece: beatPiece("details", footPiece), gap: 26 },
         ]),
       };
     },

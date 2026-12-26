@@ -1,12 +1,9 @@
-import { UNSHARED_GAMES } from "@/lib/promo/posts/postGames";
-import type { PostGameId } from "@/lib/promo/posts/postTypes";
 import { promoOptions, type PromoOption, type PromoOptionsInput } from "@/lib/promo/promoSubjects";
-import { SEASONAL_GAME_WINDOWS, seasonalCalendarDate, venueHomeCardState } from "@/lib/seasonalGames";
+import type { PromoGameId } from "@/lib/promo/promoTemplates";
+import { SEASONAL_GAME_WINDOWS, seasonalCalendarDate } from "@/lib/seasonalGames";
 
-// What a bar can post about right now (docs/instagram-growth-plan.md Phase B3): Share to social's list, less the games that are out
-// of season, plus the three games it never had. Built from lists the dashboard has already loaded: no extra read.
-
-export type PostOption = Omit<PromoOption, "game"> & { game: PostGameId };
+// What a bar can post about right now (docs/instagram-growth-plan.md Phase B3): the upcoming scheduled games and the standing
+// ones, less those out of season. Built from lists the dashboard has already loaded: no extra read.
 
 export const DAY_MS = 86_400_000;
 
@@ -23,7 +20,7 @@ export const inNflSeason = ({ from, to }: Span): boolean => {
   });
 };
 
-const inSeason = (game: PostGameId, span: Span): boolean => {
+const inSeason = (game: PromoGameId, span: Span): boolean => {
   if (game === "nfl_pickem") return inNflSeason(span);
   // A prize left on after the big game must not advertise it.
   if (game === "squares" || game === "bracket") return seasonalCalendarDate(new Date(span.from)) <= SEASONAL_GAME_WINDOWS[game].closesAfter;
@@ -31,10 +28,7 @@ const inSeason = (game: PostGameId, span: Span): boolean => {
 };
 
 /** `span`: the days the post is about; the next 7 when it isn't given. */
-export const postOptions = ({ span, ...input }: PromoOptionsInput & { span?: Span }): PostOption[] => {
+export const postOptions = ({ span, ...input }: PromoOptionsInput & { span?: Span }): PromoOption[] => {
   const days = span ?? { from: input.nowMs, to: input.nowMs + 7 * DAY_MS };
-  const unshared = UNSHARED_GAMES.filter(({ venueKey }) => venueHomeCardState(venueKey, new Date(input.nowMs)) === "open").map(
-    ({ game, name, standingWhen }): PostOption => ({ key: `game:${game}`, game, scheduleId: null, label: name, when: { days: standingWhen ?? "", time: null } }),
-  );
-  return [...promoOptions(input).filter(({ game }) => inSeason(game, days)), ...unshared];
+  return promoOptions(input).filter(({ game }) => inSeason(game, days));
 };

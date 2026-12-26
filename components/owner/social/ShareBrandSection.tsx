@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { useVenueBrand } from "@/components/owner/brand/useVenueBrand";
+import type { useVenueBrand } from "@/components/owner/brand/useVenueBrand";
 import { VenueBrandLoader } from "@/components/owner/brand/VenueBrandLoader";
 import { brandNudge, VENUE_BRAND_COPY as COPY } from "@/lib/venueBrand";
 
@@ -20,9 +20,8 @@ const readDismissed = (venueId: string): boolean => {
   }
 };
 
-/** Mounted only while the sheet is open, and keyed by venue. */
-export const ShareBrandSection = ({ venueId }: { venueId: string }) => {
-  const state = useVenueBrand(venueId);
+/** Mounted only while the sheet is open, and keyed by venue. `state` is the sheet's, so a change redraws its pictures. */
+export const ShareBrandSection = ({ venueId, state }: { venueId: string; state: ReturnType<typeof useVenueBrand> }) => {
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(() => readDismissed(venueId));
   const nudge = state.brand && !open && !dismissed ? brandNudge(state.brand) : null;

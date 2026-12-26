@@ -73,8 +73,14 @@ export type RenderPostInput = Omit<PostInput, "logo" | "photo"> & {
   photos: readonly PostPhotoChoice[];
 };
 
-export const renderPost = async ({ logoUrl, photos, ...rest }: RenderPostInput): Promise<{ blob: Blob; photo: PostPhotoChoice | null }> => {
+/** The post's pictures loaded and looked at: what the layout needs, and which photo won. */
+export const readPost = async ({ logoUrl, photos, ...rest }: RenderPostInput): Promise<{ input: PostInput; photo: PostPhotoChoice | null }> => {
   const [logo, photo] = await Promise.all([logoUrl ? logoFor(logoUrl) : null, firstThatLoads(photos)]);
-  const { spec } = buildPostLayout({ ...rest, logo, photo });
+  return { input: { ...rest, logo, photo }, photo };
+};
+
+export const renderPost = async (post: RenderPostInput): Promise<{ blob: Blob; photo: PostPhotoChoice | null }> => {
+  const { input, photo } = await readPost(post);
+  const { spec } = buildPostLayout(input);
   return { blob: await renderStoryImage({ spec, outputType: "image/jpeg", quality: JPEG_QUALITY }), photo };
 };

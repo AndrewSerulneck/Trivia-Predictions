@@ -167,7 +167,7 @@ function getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
-function loadImageAsset(src: string): Promise<HTMLImageElement> {
+export function loadStoryImage(src: string): Promise<HTMLImageElement> {
   if (typeof Image === "undefined") {
     return Promise.reject(new StoryCanvasRenderError({
       code: "asset-load-failed",
@@ -520,7 +520,7 @@ const cropPart = (width: number, height: number, crop: ImagePart = { x: 0, y: 0,
   height: crop.height * height,
 });
 
-function drawImageBlock(context: CanvasRenderingContext2D, block: StoryImageBlock, image: HTMLImageElement): void {
+export function paintStoryImage(context: CanvasRenderingContext2D, block: StoryImageBlock, image: HTMLImageElement): void {
   context.save();
   if (block.rotate) {
     const cx = block.x + block.width / 2;
@@ -665,14 +665,14 @@ export async function prepareStoryPainter({
   const underlay = spec.underlay ?? [];
   const sources = [...new Set([...underlay, ...imageBlocks].map((block) => block.src))];
   const [loaded] = await Promise.all([
-    Promise.all(sources.map(async (src) => [src, await loadImageAsset(src)] as const)),
+    Promise.all(sources.map(async (src) => [src, await loadStoryImage(src)] as const)),
     loadCanvasFonts([...textBlocks, ...(backdrop?.textBlocks ?? [])].map((block) => block.font)),
   ]);
   const images = new Map(loaded);
   const paintImages = (context: CanvasRenderingContext2D, blocks: readonly StoryImageBlock[]) => {
     for (const block of blocks) {
       const image = images.get(block.src);
-      if (image) drawImageBlock(context, block, image);
+      if (image) paintStoryImage(context, block, image);
     }
   };
 

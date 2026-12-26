@@ -18,11 +18,13 @@ const Account = () => {
   );
 };
 
+const Share = () => <ShareBrandSection venueId="bar-1" state={useVenueBrand("bar-1")} />;
+
 const view = new URLSearchParams(window.location.search).get("view");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main className="p-4">
-      {view === "share" ? <ShareBrandSection venueId="bar-1" /> : view === "admin" ? <VenueBrandPictures venueId="bar-1" /> : <Account />}
+      {view === "share" ? <Share /> : view === "admin" ? <VenueBrandPictures venueId="bar-1" /> : <Account />}
     </main>
   </StrictMode>,
 );
