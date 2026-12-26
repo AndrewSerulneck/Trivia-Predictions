@@ -3,7 +3,9 @@
 //
 // Rules for adding one: a real photo whose licence allows commercial use, editing and use by our customers in their own posts
 // (read on the source page); no signs, brands, team or league marks, recognizable faces or menu-like dish close-ups; alcohol is
-// never the subject. It must not pass for the bar's own place, and no words beside it may say or hint that it is.
+// never the subject. It must look like where our customers are: a bar, restaurant, hotel or social club (or the sport, for a
+// sports game). Never a concert, stage or festival (Andrew, 2026-12-26). It must not pass for the bar's own place, and no words
+// beside it may say or hint that it is.
 // Changed artwork gets a new id (pictures are cached for a year).
 
 import { VENUE_BRAND_BUCKET } from "@/lib/venueBrand";
@@ -39,52 +41,36 @@ const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Restaurant_1_%28Unsplash%29.jpg/3840px-Restaurant_1_%28Unsplash%29.jpg",
   },
   {
+    id: "stained-glass-lamp",
+    games: ["live_trivia", "speed-trivia", "snatchphrase", "crowd-sourced"],
+    focus: { x: 52, y: 50 },
+    creator: "Ehud Neuhaus paramir",
+    source: "https://commons.wikimedia.org/wiki/File:Stained_glass_lamp_over_table_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Stained_glass_lamp_over_table_%28Unsplash%29.jpg/3840px-Stained_glass_lamp_over_table_%28Unsplash%29.jpg",
+  },
+  {
+    id: "dining-room-at-dusk",
+    games: ["crowd-sourced", "live_trivia", "category-blitz"],
+    focus: { x: 45, y: 60 },
+    creator: "Patryk Sobczak patryksobczak",
+    source: "https://commons.wikimedia.org/wiki/File:Restaurant_at_dusk_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Restaurant_at_dusk_%28Unsplash%29.jpg/3840px-Restaurant_at_dusk_%28Unsplash%29.jpg",
+  },
+  {
+    id: "corner-table",
+    games: ["live_trivia", "category-blitz", "snatchphrase"],
+    focus: { x: 45, y: 55 },
+    creator: "Alex Jones alexjones",
+    source: "https://commons.wikimedia.org/wiki/File:Alex_Jones_2014-11-23_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Alex_Jones_2014-11-23_%28Unsplash%29.jpg/3840px-Alex_Jones_2014-11-23_%28Unsplash%29.jpg",
+  },
+  {
     id: "patio-from-above",
     games: ["crowd-sourced", "category-blitz", "speed-trivia"],
     focus: { x: 40, y: 55 },
     creator: "Abdullah Öğük abdullahoguk",
     source: "https://commons.wikimedia.org/wiki/File:Waterside_restaurant_(Unsplash).jpg",
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Waterside_restaurant_%28Unsplash%29.jpg/3840px-Waterside_restaurant_%28Unsplash%29.jpg",
-  },
-  {
-    id: "crowd-red-light",
-    games: ["live_trivia", "crowd-sourced", "speed-trivia"],
-    focus: { x: 50, y: 60 },
-    creator: "Arkady Lifshits overdriv3",
-    source: "https://commons.wikimedia.org/wiki/File:Put_your_hands_in_the_air_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Put_your_hands_in_the_air_%28Unsplash%29.jpg/3840px-Put_your_hands_in_the_air_%28Unsplash%29.jpg",
-  },
-  {
-    id: "friends-at-dusk",
-    games: ["crowd-sourced", "category-blitz"],
-    focus: { x: 30, y: 55 },
-    creator: "Marcos Paixão marcosjtpx",
-    source: "https://commons.wikimedia.org/wiki/File:Leiria_sunset_crowd_silhouette_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Leiria_sunset_crowd_silhouette_%28Unsplash%29.jpg/3840px-Leiria_sunset_crowd_silhouette_%28Unsplash%29.jpg",
-  },
-  {
-    id: "raised-hands",
-    games: ["crowd-sourced", "live_trivia"],
-    focus: { x: 55, y: 55 },
-    creator: "Hannah Rodrigo hannahrodrigo",
-    source: "https://commons.wikimedia.org/wiki/File:Concert_crowd_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/b/bb/Concert_crowd_%28Unsplash%29.jpg",
-  },
-  {
-    id: "stage-lights",
-    games: ["crowd-sourced", "speed-trivia"],
-    focus: { x: 50, y: 60 },
-    creator: "Daniel Robert danielrobertdinu",
-    source: "https://commons.wikimedia.org/wiki/File:Smoke_and_light_beams_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Smoke_and_light_beams_%28Unsplash%29.jpg/3840px-Smoke_and_light_beams_%28Unsplash%29.jpg",
-  },
-  {
-    id: "big-night-out",
-    games: ["crowd-sourced"],
-    focus: { x: 40, y: 60 },
-    creator: "Boga Rín boga_rin",
-    source: "https://commons.wikimedia.org/wiki/File:Boga_R%C3%ADn_2016_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/0/02/Boga_R%C3%ADn_2016_%28Unsplash%29.jpg",
   },
   {
     id: "fans-in-the-stands",
@@ -173,22 +159,6 @@ const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
     creator: "Tom Sodoge tomsdg",
     source: "https://commons.wikimedia.org/wiki/File:Burgers_for_Dinner_(Unsplash).jpg",
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Burgers_for_Dinner_%28Unsplash%29.jpg/3840px-Burgers_for_Dinner_%28Unsplash%29.jpg",
-  },
-  {
-    id: "red-stage",
-    games: ["crowd-sourced", "live_trivia", "speed-trivia"],
-    focus: { x: 50, y: 70 },
-    creator: "Aaron Paul aaronpaulos",
-    source: "https://commons.wikimedia.org/wiki/File:Young_The_Giant_Home_of_the_Strange_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/9/93/Young_The_Giant_Home_of_the_Strange_%28Unsplash%29.jpg",
-  },
-  {
-    id: "sunset-crowd",
-    games: ["crowd-sourced", "category-blitz"],
-    focus: { x: 50, y: 50 },
-    creator: "Mario Purisic mariopurisic",
-    source: "https://commons.wikimedia.org/wiki/File:Crowd_at_a_party_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/f/f7/Crowd_at_a_party_%28Unsplash%29.jpg",
   },
   {
     id: "open-stadium",

@@ -5,10 +5,11 @@ for Apple's review: Andrew chose not to wait for it. Left for part A: his phone 
 confirming 2.0.3 is approved. See the [A-Ship handoff](instagram-growth-plan_PHASE_A-Ship_HANDOFF.md). Andrew picked the looks: **keep
 everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private).
 **Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its migration `20261226144208` is in production), start
-from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). **B1b** built the same day (22 ready-made photos, in
+from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). **B1b** built the same day (ready-made photos, now 18, in
 storage), start from [its handoff](instagram-growth-plan_PHASE_B1b_HANDOFF.md). **B2** built the same day (new design engine; Live Trivia and "What's on"
 in all three styles; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B2_HANDOFF.md).
-**Next: B3, once Andrew OKs the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc)** (private).
+Andrew OK'd the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc) (private) the same day, except the concert photos, which were replaced (I30).
+**Next: B3.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -88,7 +89,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B3 next, after Andrew OKs the B2 pictures. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B3 next (Andrew OK'd the B2 pictures 2026-12-26). M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3) should be live by late January 2027 for the February game.
 
@@ -125,6 +126,7 @@ designs (B3) should be live by late January 2027 for the February game.
 | I27 | Tell bars that **adding a logo or photos makes their posts better**, where they make posts. Never block a post for it. | Andrew, 2026-12-25 |
 | I28 | The new free fonts are **OK inside pictures only**. The website stays Nunito. | Andrew, 2026-12-25 |
 | I29 | Style shown first: Full Photo if the bar has its own photo, Bold Color if not. Automatic posts rotate the three styles unless the bar picks one. | First sentence: Andrew accepted it 2026-12-25. Rotation: planner, so weekly posts don't repeat |
+| I30 | Ready-made photos show **places like our customers': bars, restaurants, hotels and social clubs** (or the sport, for a sports game). Never a concert, stage or festival. | Andrew, 2026-12-26, on seeing a concert behind Live Trivia |
 
 ## 4. Questions for Andrew
 
@@ -427,6 +429,7 @@ So the photo styles work for a bar that gave us nothing.
 
 **Built 2026-12-26:** 22 real photos, all CC0 from Wikimedia Commons, in `venue-brand/_ready/` (7.7 MB). Unsplash, Pexels and
 StockSnap were not used: their sites turn automated visitors away. `npm run ready-photos:sync` adds new ones.
+**Changed the same day (I30):** the five concert and two beach-crowd photos came out, and three bar and restaurant photos went in: 18 in all.
 
 **Tests:** every game has at least 3 photos; every entry has a source and licence. Render a contact sheet and **look at it**.
 
@@ -585,7 +588,8 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
   entry in `postThemes.ts`. Change a design, then run `npm run posts:preview` and look at the sheets.
 - A prize shown on a post always says how to win it. Prize words come from `promoPrizes.ts`.
 - Every bar can use every post style. A missing logo or photo never blocks or hides one.
-- A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded.
+- A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded. It shows a place like our
+  customers' (or the sport), never a concert (I30).
 - Fonts other than Nunito appear only inside pictures.
 - A new Venue Home game needs a player share entry **and** a bar design; a new prize kind must pass the matrix test.
 - `lib/venueBrandStore.ts` is the only code that reads or writes `venue_brand` and its bucket. A picture goes on a bar's brand only after

@@ -33,6 +33,10 @@ describe("ready-made photos", () => {
     }
   });
 
+  it("never shows a concert: these are for bars, restaurants, hotels and social clubs", () => {
+    for (const { id, source } of READY_PHOTOS) expect(`${id} ${source}`, id).not.toMatch(/concert|stage|festival|party|crowd|hands_in_the_air/i);
+  });
+
   it("lives in a folder that is no venue's own", () => {
     const [photo] = READY_PHOTOS;
     expect(readyPhotoPath(photo)).toBe(`_ready/${photo.id}.jpg`);
