@@ -15,8 +15,8 @@ The bucket for the photos exists.
 ### 2. Starting state
 - Branch `feat/partner-posts-v2`, worktree `.claude/worktrees/partner-posts`, from `origin/main` `21c6d6e2` with part A merged in at
   `53b6a9fc` (A-CR.2). **Not pushed, not deployed.** Another session was doing A-CR.3 in `.claude/worktrees/victory-selfie`; don't work there.
-- Part A is included because it holds this plan, a migration already in production (`20261226040000`) and the shared picture renderer. **Merge
-  `main` in after A-Ship.** Expect small conflicts in this plan's status lines.
+- Part A is included because it holds this plan, a migration already in production (`20261226040000`) and the shared picture renderer. `main`
+  (`6c54a3f6`, part A live) was merged in on 2026-12-26.
 - **Migration `20261226144208_venue_brand.sql`: applied to production 2026-12-26** with Andrew's OK. Checked read-only: the server can read
   the table, the browser role is refused (42501), the bucket is public with a 3 MB limit and PNG/JPEG/WebP only, and both are empty.
   Undo is in the file's header. Until this branch ships, another branch's `supabase db push` will say production has a migration it

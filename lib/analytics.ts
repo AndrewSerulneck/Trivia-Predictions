@@ -106,6 +106,8 @@ type QueuedEvent = {
   imageWidth?: number | null;
   imageHeight?: number | null;
   usedCameraFallback?: boolean | null;
+  /** How many sends the database has refused this event on. */
+  tries?: number;
 };
 
 type StoredSiteSession = {
@@ -133,6 +135,7 @@ const HEARTBEAT_INTERVAL_MS = 60_000;
 const GEO_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_QUEUE_LENGTH = 200;
 const MAX_BATCH_SIZE = 25;
+const MAX_REFUSED_TRIES = 6;
 
 let flushTimer: number | null = null;
 let heartbeatTimer: number | null = null;
@@ -252,6 +255,19 @@ function writeQueue(queue: QueuedEvent[]) {
 function removeFromQueue(sent: QueuedEvent[]) {
   const sentIds = new Set(sent.map((event) => event.requestId));
   writeQueue(readQueue().filter((event) => !sentIds.has(event.requestId)));
+}
+
+/** A send that stopped part way: what came before the failed event is saved; an event refused too often is given up. */
+function settleFailedSend(sent: QueuedEvent[], answer: { failedId?: unknown; outage?: unknown } | null) {
+  const failedAt = sent.findIndex((event) => event.requestId === answer?.failedId);
+  if (failedAt < 0) return;
+  removeFromQueue(sent.slice(0, failedAt));
+  if (answer?.outage !== false) return;
+
+  const queue = readQueue().map((event) =>
+    event.requestId === answer.failedId ? { ...event, tries: (event.tries ?? 0) + 1 } : event
+  );
+  writeQueue(queue.filter((event) => (event.tries ?? 0) < MAX_REFUSED_TRIES));
 }
 
 function enqueue(event: Omit<QueuedEvent, "requestId" | "occurredAt" | "userId" | "venueId"> & Partial<QueuedEvent>) {
@@ -561,11 +577,12 @@ export function flushAnalytics(useBeacon = false): Promise<void> | void {
     body,
     keepalive: true,
   })
-    .then((response) => {
+    .then(async (response) => {
       if (response.ok) removeFromQueue(batch);
+      else settleFailedSend(batch, await response.json());
     })
     .catch(() => {
-      // Offline: the batch is still in the queue and goes with the next send.
+      // Offline, or an answer that can't be read: the batch is still in the queue and goes with the next send.
     })
     .finally(() => {
       flushInFlight = false;

@@ -125,6 +125,12 @@ function isPermanentFailure(error: unknown): boolean {
   return /^2[23]/.test((error as WriteFailure | null)?.code ?? "");
 }
 
+/** No answer from the database (connection, resources, shutdown, system): it is down, not refusing this event. */
+function isOutage(error: unknown): boolean {
+  const code = (error as WriteFailure | null)?.code ?? "";
+  return !code || /^(08|53|57|58|PGRST0)/.test(code);
+}
+
 function eventTimestamp(value: unknown): string {
   const parsed = new Date(trim(value));
   if (Number.isFinite(parsed.getTime())) return parsed.toISOString();
@@ -161,7 +167,9 @@ async function userBelongsToVenue(userId: string, venueId: string): Promise<bool
     .eq("id", userId)
     .eq("venue_id", venueId)
     .maybeSingle();
-  return Boolean(!error && data?.id);
+  // A read that failed is not a "no": saying so would report the event as saved, and the phone would delete it.
+  if (error) throw writeFailed(error);
+  return Boolean(data?.id);
 }
 
 async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { userId: string; venueId: string }) {
@@ -350,7 +358,16 @@ export async function POST(request: Request) {
         if (!isPermanentFailure(error)) {
           // Not saved, so the retry must not be taken for a repeat.
           seenRequestIds.delete(trim(event.requestId));
-          throw error;
+          // Stop here: a later event can depend on this one (a game on its site session).
+          return NextResponse.json(
+            {
+              ok: false,
+              error: (error as Error).message,
+              failedId: trim(event.requestId),
+              outage: isOutage(error),
+            },
+            { status: 500 }
+          );
         }
         console.error("[analytics] event dropped", { type: trim(event.type), reason: (error as Error).message });
       }

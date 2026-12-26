@@ -332,9 +332,12 @@ once after a prize win, in the app and in Safari / Chrome.
 99. **Leave and come back:** open the camera, go to the home screen, return → the picture is moving again. Close the sheet →
     the phone's camera light goes off.
 100. **Back (Android):** during the count → stops it. From the picture → the camera. From the camera → the sheet closes.
+101. **Many retakes (an older iPhone if you have one):** take the picture and tap **Retake** 15 times, changing the filter each
+     time. Every picture still draws. If one is blank or says "That didn't work", write down which one (plan finding F10).
 
 | # | iPhone app | Android app | Safari | Chrome | Notes |
 |---|---|---|---|---|---|
 | 91–97, game win | | | | | |
 | 91–97, prize win | | | | | |
 | 98–100 | | | | | |
+| 101 | | n/a | | n/a | |

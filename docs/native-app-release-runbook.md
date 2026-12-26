@@ -6,8 +6,10 @@ current status and latest phase handoff before running release commands.
 
 ## Current launch state
 
-**2026-12-22:** iOS 2.0.1 (3) and Google Play 2.0.1 (code 3) are live. iOS **2.0.2 (4)** is in review: same app, new age rating.
-Source says 2.0.2 for both platforms, but no Android 2.0.2 was built; the next Android build needs code 4. Older notes follow.
+**2026-12-26:** iOS 2.0.2 (4) and Google Play 2.0.1 (code 3) are live. iOS **2.0.3 (5)** is submitted for review: the camera message
+now names the victory selfie; it goes live by itself when Apple approves it. Source says 2.0.3 for both platforms, but no Android
+2.0.2 or 2.0.3 was built (only a comment changed there); the next Android build needs code 4. In a new worktree, run `npm ci` and
+`npx cap sync ios` in `native/` before archiving. Older notes follow.
 
 - Bundle/package: `com.hightopchallenge.app`; Apple team `2U7HMXGQM3` (Hightop Challenge LLC).
 - Google: Andrew reports Production **In review**, version `1.0.0`, code **2**. Codes 1 and 2
