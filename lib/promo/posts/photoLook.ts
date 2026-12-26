@@ -7,24 +7,35 @@ export type PhotoLook = { width: number; height: number; columns: number; rows: 
 
 const COLUMNS = 24;
 
+/** Small highlights are averaged away in a square; allow for them. */
+const HIGHLIGHTS = 0.12;
+/** The lightest grey white words still read on: 4.5:1, with a little to spare; and 3:1, which is enough over a small bright spot. */
+const READABLE_GREY = 0.44;
+const READABLE_SPOT = 0.58;
+/** A lamp this much of its square (an eighth) counts, however dark the rest. */
+const SPOT = 8;
+
+/** A square's average, or more when it holds a small bright lamp. */
+const lightOf = (values: readonly number[]): number => {
+  if (values.length === 0) return 1;
+  const mean = (list: readonly number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
+  const brightest = mean([...values].sort((a, b) => b - a).slice(0, Math.ceil(values.length / SPOT)));
+  return Math.max(mean(values), brightest * (READABLE_GREY / READABLE_SPOT) - HIGHLIGHTS);
+};
+
 /** `rgba` is the photo at any small size (`columnsPx` × `rowsPx`); `width` and `height` are its real ones. */
 export const readPhotoLook = (rgba: ArrayLike<number>, columnsPx: number, rowsPx: number, width: number, height: number): PhotoLook => {
   const [columns, rows] = [Math.min(COLUMNS, columnsPx), Math.min(COLUMNS, rowsPx)];
-  const sums = Array<number>(columns * rows).fill(0);
-  const counts = Array<number>(columns * rows).fill(0);
+  const cells = Array.from({ length: columns * rows }, (): number[] => []);
   for (let y = 0; y < rowsPx; y += 1) {
     for (let x = 0; x < columnsPx; x += 1) {
       const at = (y * columnsPx + x) * 4;
       const cell = Math.floor((y * rows) / rowsPx) * columns + Math.floor((x * columns) / columnsPx);
-      sums[cell] += Math.sqrt(0.2126 * rgba[at] ** 2 + 0.7152 * rgba[at + 1] ** 2 + 0.0722 * rgba[at + 2] ** 2) / 255;
-      counts[cell] += 1;
+      cells[cell].push(Math.sqrt(0.2126 * rgba[at] ** 2 + 0.7152 * rgba[at + 1] ** 2 + 0.0722 * rgba[at + 2] ** 2) / 255);
     }
   }
-  return { width, height, columns, rows, light: sums.map((sum, cell) => (counts[cell] ? sum / counts[cell] : 1)) };
+  return { width, height, columns, rows, light: cells.map(lightOf) };
 };
-
-/** Small highlights are averaged away in a square; allow for them. */
-const HIGHLIGHTS = 0.12;
 
 /** The lightest the photo gets inside `area` of the `box` it fills. No look = it may be white. */
 export const lightestIn = (look: PhotoLook | undefined, focus: { x: number; y: number }, box: Rect, area: Rect): number => {
@@ -38,9 +49,6 @@ export const lightestIn = (look: PhotoLook | undefined, focus: { x: number; y: n
   for (let row = y0; row <= y1; row += 1) for (let column = x0; column <= x1; column += 1) lightest = Math.max(lightest, look.light[row * look.columns + column]);
   return Math.min(1, lightest + HIGHLIGHTS);
 };
-
-/** The lightest grey white words still read on: 4.5:1, with a little to spare. */
-const READABLE_GREY = 0.44;
 
 /** How strong a near-black layer must be for white words over something this light. */
 export const shadeFor = (light: number): number => Math.max(0, 1 - READABLE_GREY / Math.max(light, 0.01));

@@ -92,11 +92,11 @@ export const boldColor: PostStyle = ({ frame, subject, bar, color, logo, photo, 
   const window: Rect = { x: WINDOW_MARGIN, y: windowTop, width: frame.width - WINDOW_MARGIN * 2, height: wordsTop - 26 - windowTop };
   const path = theme.window(window);
   const body = theme.windowBody?.(window) ?? window.height;
-  const art = theme.emblem({
+  const art = (theme.windowEmblem ?? theme.emblem)({
     cx: frame.width / 2,
     cy: window.y + body / 2,
     size: body * 0.66,
-    color: color ? colors.ground : colors.pop,
+    color: colors.art,
     cut: colors.ink,
     face: "archivo-wide",
   });

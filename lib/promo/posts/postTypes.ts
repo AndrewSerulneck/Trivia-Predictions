@@ -17,8 +17,11 @@ export const POST_FORMATS: readonly PostFormat[] = ["post", "story"];
 export type PostStyleId = "full-photo" | "bold-color" | "house-card";
 export const POST_STYLE_IDS: readonly PostStyleId[] = ["full-photo", "bold-color", "house-card"];
 
+/** Share to social's games, and the three it never had (postGames.ts). */
+export type PostGameId = PromoGameId | "speed_trivia" | "prop_bingo" | "fantasy";
+
 /** What a post is about: one game, or the list of what's on. */
-export type PostDesignId = PromoGameId | "whats_on";
+export type PostDesignId = PostGameId | "whats_on";
 
 /** `focus` is the part to keep in view, 0–1 from the left and the top. Without a `look` the photo is taken to be white. */
 export type PostPhoto = { src: string; focus: { x: number; y: number }; look?: PhotoLook };
@@ -31,7 +34,7 @@ export type PostPrize = Pick<PromoPrize, "headline" | "inSentence" | "howToWin">
 export type PostRow = { day: string; name: string; time: string | null };
 
 export type GameSubject = {
-  design: PromoGameId;
+  design: PostGameId;
   /** The game's name on one or two lines, as it is written on screen: ["Live", "Trivia"]. */
   title: readonly string[];
   when: PromoWhen;
@@ -77,7 +80,7 @@ export type PostFrame = { width: number; height: number; top: number; bottom: nu
 export type PostTheme = {
   /** Full Photo: the date's color, and the two background colors behind the drawn artwork. */
   full: { accent: string; glow: string; ground: string };
-  /** Bold Color: `pop` is the prize label's color (words on it are `ink`); `day` the days in a "What's on" list. */
+  /** Bold Color: `pop` is the prize label's color (words on it are `ink`, or `ground` where that reads better); `day` the days in a "What's on" list. */
   bold: { ground: string; ink: string; pop: string; day: string };
   /** House Card: `gold` is the frame, the prize and the days. */
   house: { ground: string; ink: string; gold: string };
@@ -87,6 +90,8 @@ export type PostTheme = {
   window: (rect: Rect) => string;
   /** How much of the window's height the emblem is centred in (a speech bubble's tail isn't part of it). Default 1. */
   windowBody?: (rect: Rect) => number;
+  /** The sign to draw in the window, when the window's own shape already says half of it. Default `emblem`. */
+  windowEmblem?: PostTheme["emblem"];
 };
 
 export type PostStyleInput = {

@@ -1,6 +1,6 @@
 import { fit, fitTitle, setText, widthOf, type TextStyle } from "@/lib/socialShare/pictureText";
 import { linear, radial, rectShape, solid, withAlpha } from "@/lib/promo/promoArt";
-import { fullColors } from "@/lib/promo/posts/postColors";
+import { fullColors, mix } from "@/lib/promo/posts/postColors";
 import { barDetails, column, FLOOR, oneLine, photoBlock, pickLevel, placeLogo, prizePiece, rowsPiece, textPiece, whenText, type Piece } from "@/lib/promo/posts/postLayout";
 import { lightestIn, shadeFor } from "@/lib/promo/posts/photoLook";
 import type { PostStyle } from "@/lib/promo/posts/postTypes";
@@ -90,12 +90,14 @@ export const fullPhoto: PostStyle = ({ frame, subject, bar, color, logo, photo, 
     photo ? Math.max(least, shadeFor(lightestIn(photo.look, photo.focus, full, { x: 0, y, width: frame.width, height: bottom - y }))) : 0;
   const topShade = shadeOver(0, markBottom, LEAST_SHADE.top);
   const titleShade = shadeOver(stackTop, titleBottom, LEAST_SHADE.title);
-  const art = theme.emblem({ cx: frame.width * 0.68, cy: stackTop * 0.62, size: 860, color: WHITE, cut: scrim, face: "league-gothic" });
+  // The sign is a faint tint of the background, in solid color: see-through parts would show where they overlap.
+  const behind = mix(theme.full.glow, theme.full.ground, 0.55);
+  const art = theme.emblem({ cx: frame.width * 0.68, cy: stackTop * 0.62, size: 860, color: mix(WHITE, behind, 0.12), cut: behind, face: "league-gothic" });
   return {
     background: radial(frame.width * 0.78, height * 0.18, Math.hypot(frame.width, height) * 0.75, [[0, theme.full.glow], [1, theme.full.ground]]),
     underlay: photoBlock(photo, full),
     shapes: [
-      ...(photo ? [] : art.shapes.map((shape) => ({ ...shape, opacity: 0.12 }))),
+      ...(photo ? [] : art.shapes),
       ...(photo
         ? [
             rectShape(0, 0, frame.width, height, 0, {
@@ -122,7 +124,7 @@ export const fullPhoto: PostStyle = ({ frame, subject, bar, color, logo, photo, 
     ],
     images: placed.images,
     textBlocks: [
-      ...(photo ? [] : art.text.map((block) => ({ ...block, opacity: 0.12 }))),
+      ...(photo ? [] : art.text),
       ...(name ? textPiece([name], MARGIN).draw(frame.top).text : []),
       ...drawn.text,
     ],

@@ -3,7 +3,7 @@
  * Draws the bars' posts (docs/instagram-growth-plan.md Phase B2) with the REAL code and checks them. No database, no .env.local.
  *
  *   npm run posts:preview             → tmp/post-previews/<sheet>.jpg, and every picture full size in tmp/post-previews/pictures/
- *   npm run posts:preview -- colors   → only that sheet (trivia, whats-on, artwork, words, ready-photos, colors, logos, white-photo)
+ *   npm run posts:preview -- colors   → only that sheet (trivia, whats-on, games, artwork, prizes, words, ready-photos, colors, logos, white-photo)
  *   npm run posts:preview -- webkit   → the same in Safari's engine, in tmp/post-previews-webkit/
  *
  * Fails when a line comes out wider than the layout planned, or when words don't read (4.5:1, or 3:1 for big titles) on the
@@ -32,7 +32,8 @@ import { renderPost } from "@/lib/promo/posts/postRender";
 import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
 import { POST_FORMATS, POST_STYLE_IDS } from "@/lib/promo/posts/postTypes";
 import { READY_PHOTOS } from "@/lib/promo/readyPhotos";
-import { promoTemplateFor } from "@/lib/promo/promoTemplates";
+import { POST_GAMES, postGameFor } from "@/lib/promo/posts/postGames";
+import { prizesOf } from "@/tests/helpers/postPrizes";
 import { measurePictureText, pictureFontOf } from "@/lib/socialShare/pictureFonts";
 import { renderStoryImage } from "@/lib/socialShare/storyCanvas";
 import { contrastRatio } from "@/lib/venueBrand";
@@ -47,24 +48,36 @@ const points = { headline: "Free appetizer", inSentence: "a free appetizer", how
 const places = { headline: "20% off your whole order", inSentence: "20% off your whole order", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
 const wordy = { headline: "Two tickets to the New Year's Eve dinner party", inSentence: "two tickets to the New Year's Eve dinner party", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" };
 const thursday = { days: "Every Thursday", time: "8 PM" };
-const trivia = (when, prizes) => gameSubject(promoTemplateFor("live_trivia"), when, prizes);
+const trivia = (when, prizes) => gameSubject(postGameFor("live_trivia"), when, prizes);
+/** Any game with its own "when" and up to \`count\` of its real prizes, from the prize registry. */
+const about = (game, count = 1, skip = 0) => gameSubject(game, game.standingWhen ? { days: game.standingWhen, time: null } : thursday, prizesOf(game.game).slice(skip, skip + count));
 const usual = trivia(thursday, [gift]);
 const row = (day, name, time) => ({ day, name, time });
 const week = whatsOnSubject([row("Wed", "Crowd Sourced", "8 PM"), row("Thu", "Live Trivia", "8 PM"), row("Daily", "Category Blitz", "Any time"), row("Weekly", "NFL Pick 'Em", null)], "this week");
 const month = whatsOnSubject([row("Tue & Thu", "Live Trivia", "8:30 PM"), row("Wednesdays", "Crowd Sourced", "10:30 PM"), row("Sep 16", "Category Blitz", "9 PM"), row("Daily", "Snatchphrase", "Any time"), row("Weekly", "Super Bowl Squares", null), row("Weekly", "Pick 'Em", null)], "in September");
 const mock = (id) => ({ id, own: true, src: "/mock/" + id + ".jpg", focus: { x: 0.5, y: id === "crowd" ? 0.35 : 0.5 } });
 const logo = (id) => "/logos/" + id + ".png";
-const ready = (subject) => postPhotoChoices(subject, [], "");
+/** Ready-made photos from number "skip" on; add() picks them for each style. */
+const ready = (subject, skip = 0) => (style) => postPhotoChoices(subject, style, [], "").slice(skip);
 const all = [];
 const add = (sheet, name, job, styles = STYLES, formats = POST_FORMATS) => {
-  for (const format of formats) for (const style of styles) all.push({ sheet, name: name + "-" + style + "-" + format, format, style, bar: joes, color: null, logoUrl: null, photos: [], subject: usual, ...job });
+  for (const format of formats) for (const style of styles) all.push({ sheet, name: name + "-" + style + "-" + format, format, style, bar: joes, color: null, logoUrl: null, photos: [], subject: usual, ...job, ...(typeof job.photos === "function" ? { photos: job.photos(style) } : {}) });
 };
 for (const [design, subject] of [["trivia", usual], ["whats-on", week]]) {
   const own = [mock(design === "trivia" ? "crowd" : "bar")];
   add(design, "logo-photo", { subject, logoUrl: logo("badge-white"), photos: own });
   add(design, "logo-only", { subject, logoUrl: logo("badge-white"), photos: ready(subject) });
   add(design, "photo-only", { subject, photos: own });
-  add(design, "neither", { subject, photos: ready(subject).slice(1) });
+  add(design, "neither", { subject, photos: ready(subject, 1) });
+}
+for (const game of POST_GAMES) {
+  const subject = about(game);
+  add("games", game.game, { subject, logoUrl: logo("badge-white"), photos: ready(subject) });
+  if (game.game !== "live_trivia") add("artwork", game.game, { subject });
+  const prizes = prizesOf(game.game);
+  if (prizes.length === 0) continue;
+  add("prizes", game.game + "-3", { subject: about(game, 3, 7), photos: ready(subject, 1), color: "#1f6feb" });
+  add("prizes", game.game + "-all", { bar: long, subject: about(game, 6, 12), photos: ready(subject, 2), logoUrl: logo("wordmark") });
 }
 add("artwork", "trivia", {});
 add("artwork", "whats-on", { subject: week });
@@ -74,7 +87,7 @@ add("words", "three-prizes", { photos: ready(usual), logoUrl: logo("badge-white"
 add("words", "five-prizes", { bar: long, photos: ready(usual), subject: trivia(thursday, [wordy, places, points, gift, gift]) });
 add("words", "bare", { bar: short, photos: ready(usual), subject: trivia({ days: "Every day", time: "8 PM" }, []) });
 add("words", "month", { bar: long, subject: month, logoUrl: logo("badge-white"), photos: ready(month) });
-for (const photo of READY_PHOTOS) add("ready-photos", photo.id, { photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES, ["post"]);
+for (const photo of READY_PHOTOS) for (const game of POST_GAMES.filter(({ venueKey }) => photo.games.includes(venueKey))) add("ready-photos", photo.id + "-" + game.game, { subject: about(game, 0), photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES.filter((style) => style !== "full-photo" || !photo.windowOnly), ["post"]);
 for (const color of ["#0b1f4b", "#c8102e", "#ffd100", "#1f6feb", "#7a7a7a", "#f5f0e1", "#111111", "#00a86b", "#ff6fb5"]) add("colors", color.slice(1), { color, logoUrl: logo("badge-white"), photos: [mock("crowd")] }, STYLES, ["post"]);
 for (const id of ["badge-white", "badge-dark", "badge-boxed", "wordmark", "wordmark-pale", "tiny"]) add("logos", id, { logoUrl: logo(id), photos: [mock("bar")] }, STYLES, ["post"]);
 add("white-photo", "one", { photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
@@ -212,7 +225,7 @@ const readyPhoto = async (name) => {
         ["post", "story"].map(async (format) => {
           const list = pictures.filter((entry) => entry.sheet === sheet && entry.name.endsWith(format));
           if (list.length === 0) return;
-          const [cellW, cellH, columns] = [330, format === "post" ? 413 : 587, Math.min(6, list.length)];
+          const [cellW, cellH, columns] = [330, format === "post" ? 413 : 587, Math.min(list.length > 120 ? 12 : 6, list.length)];
           const thumbs = await Promise.all(list.map(({ bytes }) => sharp(bytes).resize({ width: cellW }).toBuffer()));
           await sharp({ create: { width: columns * (cellW + 10), height: Math.ceil(list.length / columns) * (cellH + 10), channels: 3, background: "#808080" } })
             .composite(thumbs.map((input, index) => ({ input, left: (index % columns) * (cellW + 10), top: Math.floor(index / columns) * (cellH + 10) })))

@@ -1,6 +1,6 @@
+import type { PostGame } from "@/lib/promo/posts/postGames";
 import type { GameSubject, PostPrize, PostRow, WhatsOnSubject } from "@/lib/promo/posts/postTypes";
 import type { PromoWhen } from "@/lib/promo/promoSubjects";
-import type { PromoTemplate } from "@/lib/promo/promoTemplates";
 
 // The words on a bar's post (docs/instagram-growth-plan.md Phase B2). Prize wording comes from promoPrizes.ts and is only placed
 // here, never written here.
@@ -22,14 +22,14 @@ export const typeset = (text: string): string =>
 export const whenLine = ({ days, time }: PromoWhen): string => (time ? `${days}${days.includes(",") ? " at " : ", "}${time}` : days);
 
 /** The game's name broken where its big title is ("LIVE" / "TRIVIA"), in its on-screen spelling. */
-const titleOf = ({ name, titleLines }: Pick<PromoTemplate, "name" | "titleLines">): string[] => {
+const titleOf = ({ name, titleLines }: Pick<PostGame, "name" | "titleLines">): string[] => {
   const words = name.split(" ");
   const first = titleLines[0].split(" ").length;
   return [words.slice(0, first), words.slice(first)].map((line) => line.join(" ")).filter(Boolean);
 };
 
 export const gameSubject = (
-  template: Pick<PromoTemplate, "game" | "name" | "titleLines">,
+  template: Pick<PostGame, "game" | "name" | "titleLines">,
   when: PromoWhen,
   prizes: readonly PostPrize[],
 ): GameSubject => ({ design: template.game, title: titleOf(template), when, prizes });

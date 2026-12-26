@@ -20,6 +20,8 @@ export type ReadyPhoto = {
   id: string;
   /** The games it suits. */
   games: readonly VenueGameKey[];
+  /** Too pale to put words on: only for the styles that show it in a window. */
+  windowOnly?: true;
   /** The part to keep in view when cropping, in percent from the left and the top. */
   focus: { x: number; y: number };
   creator: string;
@@ -31,6 +33,7 @@ export type ReadyPhoto = {
   checked: string;
 };
 
+/** In the order a game uses them: rooms before tabletops, the sport itself before the stands. */
 const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
   {
     id: "tables-from-above",
@@ -73,12 +76,52 @@ const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Waterside_restaurant_%28Unsplash%29.jpg/3840px-Waterside_restaurant_%28Unsplash%29.jpg",
   },
   {
-    id: "fans-in-the-stands",
-    games: ["fantasy", "pickem", "squares", "bingo"],
+    id: "notes-and-coffee",
+    games: ["live_trivia", "category-blitz", "snatchphrase", "speed-trivia"],
     focus: { x: 50, y: 50 },
-    creator: "Robbie Noble rbbnbl",
-    source: "https://commons.wikimedia.org/wiki/File:Spectator_in_bobble_hat_at_the_Yankee_stadium_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Spectator_in_bobble_hat_at_the_Yankee_stadium_%28Unsplash%29.jpg/1920px-Spectator_in_bobble_hat_at_the_Yankee_stadium_%28Unsplash%29.jpg",
+    creator: "Freddy Castro readysetfreddy",
+    source: "https://commons.wikimedia.org/wiki/File:Coffee,_notebooks_and_pen_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Coffee%2C_notebooks_and_pen_%28Unsplash%29.jpg/3840px-Coffee%2C_notebooks_and_pen_%28Unsplash%29.jpg",
+  },
+  {
+    id: "pen-and-notebook",
+    games: ["category-blitz", "snatchphrase", "speed-trivia"],
+    focus: { x: 62, y: 45 },
+    creator: "Thomas Martinsen faceline",
+    source: "https://commons.wikimedia.org/wiki/File:Pen_on_a_notebook_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Pen_on_a_notebook_%28Unsplash%29.jpg/3840px-Pen_on_a_notebook_%28Unsplash%29.jpg",
+  },
+  {
+    id: "sunlit-table",
+    games: ["live_trivia", "category-blitz", "snatchphrase"],
+    focus: { x: 60, y: 55 },
+    creator: "Paweł Wojciechowski pawelwojciechowski",
+    source: "https://commons.wikimedia.org/wiki/File:Dinner_at_a_bistro_(Unsplash).jpg",
+    download: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Dinner_at_a_bistro_%28Unsplash%29.jpg",
+  },
+  {
+    id: "hoop-and-sky",
+    games: ["bracket", "bingo"],
+    focus: { x: 55, y: 45 },
+    creator: "MarkBuckawicki",
+    source: "https://commons.wikimedia.org/wiki/File:Angular_Basketball_Hoop.jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Angular_Basketball_Hoop.jpg/3840px-Angular_Basketball_Hoop.jpg",
+  },
+  {
+    id: "hoop-and-net",
+    games: ["bracket", "fantasy", "bingo"],
+    focus: { x: 38, y: 45 },
+    creator: "Mark Solarski marksolarski",
+    source: "https://commons.wikimedia.org/wiki/File:Hoop_Dream_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Hoop_Dream_%28Unsplash%29.jpg/3840px-Hoop_Dream_%28Unsplash%29.jpg",
+  },
+  {
+    id: "hoop-from-below",
+    games: ["bracket", "pickem"],
+    focus: { x: 50, y: 55 },
+    creator: "MarkBuckawicki",
+    source: "https://commons.wikimedia.org/wiki/File:A_Basketball_Hoop.jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/A_Basketball_Hoop.jpg/3840px-A_Basketball_Hoop.jpg",
   },
   {
     id: "packed-stand",
@@ -97,70 +140,6 @@ const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Drone_aerial_view_of_the_soccer_stadium_%28Unsplash%29.jpg/3840px-Drone_aerial_view_of_the_soccer_stadium_%28Unsplash%29.jpg",
   },
   {
-    id: "empty-seats",
-    games: ["pickem", "fantasy", "squares"],
-    focus: { x: 50, y: 55 },
-    creator: "Paul Bergmeir paulbrgmr",
-    source: "https://commons.wikimedia.org/wiki/File:Munich_Olympic_Stadium,_M%C3%BCnchen,_Germany_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Munich_Olympic_Stadium%2C_M%C3%BCnchen%2C_Germany_%28Unsplash%29.jpg/3840px-Munich_Olympic_Stadium%2C_M%C3%BCnchen%2C_Germany_%28Unsplash%29.jpg",
-  },
-  {
-    id: "hoop-and-net",
-    games: ["bracket", "squares", "bingo", "fantasy"],
-    focus: { x: 38, y: 45 },
-    creator: "Mark Solarski marksolarski",
-    source: "https://commons.wikimedia.org/wiki/File:Hoop_Dream_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Hoop_Dream_%28Unsplash%29.jpg/3840px-Hoop_Dream_%28Unsplash%29.jpg",
-  },
-  {
-    id: "hoop-and-sky",
-    games: ["bracket", "bingo"],
-    focus: { x: 55, y: 45 },
-    creator: "MarkBuckawicki",
-    source: "https://commons.wikimedia.org/wiki/File:Angular_Basketball_Hoop.jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Angular_Basketball_Hoop.jpg/3840px-Angular_Basketball_Hoop.jpg",
-  },
-  {
-    id: "hoop-from-below",
-    games: ["bracket", "pickem"],
-    focus: { x: 50, y: 55 },
-    creator: "MarkBuckawicki",
-    source: "https://commons.wikimedia.org/wiki/File:A_Basketball_Hoop.jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/A_Basketball_Hoop.jpg/3840px-A_Basketball_Hoop.jpg",
-  },
-  {
-    id: "notes-and-coffee",
-    games: ["live_trivia", "category-blitz", "snatchphrase", "speed-trivia"],
-    focus: { x: 50, y: 50 },
-    creator: "Freddy Castro readysetfreddy",
-    source: "https://commons.wikimedia.org/wiki/File:Coffee,_notebooks_and_pen_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Coffee%2C_notebooks_and_pen_%28Unsplash%29.jpg/3840px-Coffee%2C_notebooks_and_pen_%28Unsplash%29.jpg",
-  },
-  {
-    id: "pen-and-notebook",
-    games: ["category-blitz", "snatchphrase", "speed-trivia"],
-    focus: { x: 62, y: 45 },
-    creator: "Thomas Martinsen faceline",
-    source: "https://commons.wikimedia.org/wiki/File:Pen_on_a_notebook_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Pen_on_a_notebook_%28Unsplash%29.jpg/3840px-Pen_on_a_notebook_%28Unsplash%29.jpg",
-  },
-  {
-    id: "desk-notebook",
-    games: ["category-blitz", "snatchphrase"],
-    focus: { x: 50, y: 60 },
-    creator: "FloorTwelve floortwelve",
-    source: "https://commons.wikimedia.org/wiki/File:Working_From_Home_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/9/9c/Working_From_Home_%28Unsplash%29.jpg",
-  },
-  {
-    id: "sliders-to-share",
-    games: ["nfl-pickem", "squares", "bracket"],
-    focus: { x: 40, y: 50 },
-    creator: "Tom Sodoge tomsdg",
-    source: "https://commons.wikimedia.org/wiki/File:Burgers_for_Dinner_(Unsplash).jpg",
-    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Burgers_for_Dinner_%28Unsplash%29.jpg/3840px-Burgers_for_Dinner_%28Unsplash%29.jpg",
-  },
-  {
     id: "open-stadium",
     games: ["pickem", "nfl-pickem", "fantasy", "squares"],
     focus: { x: 50, y: 60 },
@@ -169,12 +148,29 @@ const PHOTOS: readonly Omit<ReadyPhoto, "licence" | "checked">[] = [
     download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Cape_Town_Stadium%2C_Cape_Town%2C_South_Africa_%28Unsplash%29.jpg/3840px-Cape_Town_Stadium%2C_Cape_Town%2C_South_Africa_%28Unsplash%29.jpg",
   },
   {
-    id: "sunlit-table",
-    games: ["live_trivia", "category-blitz", "snatchphrase"],
-    focus: { x: 60, y: 55 },
-    creator: "Paweł Wojciechowski pawelwojciechowski",
-    source: "https://commons.wikimedia.org/wiki/File:Dinner_at_a_bistro_(Unsplash).jpg",
-    download: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Dinner_at_a_bistro_%28Unsplash%29.jpg",
+    id: "sliders-to-share",
+    games: ["nfl-pickem", "squares", "bracket"],
+    windowOnly: true,
+    focus: { x: 40, y: 50 },
+    creator: "Tom Sodoge tomsdg",
+    source: "https://commons.wikimedia.org/wiki/File:Burgers_for_Dinner_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Burgers_for_Dinner_%28Unsplash%29.jpg/3840px-Burgers_for_Dinner_%28Unsplash%29.jpg",
+  },
+  {
+    id: "empty-seats",
+    games: ["pickem", "fantasy", "squares", "nfl-pickem"],
+    focus: { x: 50, y: 55 },
+    creator: "Paul Bergmeir paulbrgmr",
+    source: "https://commons.wikimedia.org/wiki/File:Munich_Olympic_Stadium,_M%C3%BCnchen,_Germany_(Unsplash).jpg",
+    download: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Munich_Olympic_Stadium%2C_M%C3%BCnchen%2C_Germany_%28Unsplash%29.jpg/3840px-Munich_Olympic_Stadium%2C_M%C3%BCnchen%2C_Germany_%28Unsplash%29.jpg",
+  },
+  {
+    id: "fans-in-the-stands",
+    games: ["pickem", "squares", "bingo", "fantasy"],
+    focus: { x: 50, y: 28 },
+    creator: "Robbie Noble rbbnbl",
+    source: "https://commons.wikimedia.org/wiki/File:Spectator_in_bobble_hat_at_the_Yankee_stadium_(Unsplash).jpg",
+    download: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Spectator_in_bobble_hat_at_the_Yankee_stadium_%28Unsplash%29.jpg/1920px-Spectator_in_bobble_hat_at_the_Yankee_stadium_%28Unsplash%29.jpg",
   },
 ];
 

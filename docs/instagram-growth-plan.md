@@ -9,7 +9,9 @@ from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). **B1b** built the
 storage), start from [its handoff](instagram-growth-plan_PHASE_B1b_HANDOFF.md). **B2** built the same day (new design engine; Live Trivia and "What's on"
 in all three styles; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B2_HANDOFF.md).
 Andrew OK'd the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc) (private) the same day, except the concert photos, which were replaced (I30).
-**Next: B3.**
+**B3** built the same day (all 11 games, every prize, and the tests that prove it; committed, not pushed), start from
+[its handoff](instagram-growth-plan_PHASE_B3_HANDOFF.md).
+**Next: B4.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -66,8 +68,8 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **A-Ship** (done) | iPhone release, push, PR, CI, merge, live check (**website live** 2026-12-26; Apple's review still open) | Agent | Opus 5.6 / medium | Includes a store release |
 | **B1** (built) | Bar's logo, photos and color (**built** 2026-12-26) | Agent | Opus 5.6 / high | Migration, uploads, access rules |
 | **B1b** (built) | Ready-made photos for bars that have none (**built** 2026-12-26) | Agent | Sonnet 5.6 / medium | Clear brief, no new engine; the care is in licences and picking good photos |
-| **B2** | New design engine, in all 3 styles, with Live Trivia and "What's on" (**built; pictures await Andrew's OK**) | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
-| **B3** | All other games, every prize, and the test that proves it | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
+| **B2** (built) | New design engine, in all 3 styles, with Live Trivia and "What's on" (**built** 2026-12-26; pictures OK'd) | Agent | Opus 5.6 / high | Shared renderer for posts, Stories and Reels |
+| **B3** (built) | All other games, every prize, and the test that proves it (**built** 2026-12-26) | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
 | **B4** | Reels in the new look; simpler Share to social screen | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
 | **B-CR** | Code review of B | Agent | Opus 5.6 / high | As above |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
@@ -89,9 +91,9 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B3 next (Andrew OK'd the B2 pictures 2026-12-26). M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B4 next. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
-designs (B3) should be live by late January 2027 for the February game.
+designs (B3, built) should be live by late January 2027 for the February game.
 
 ## 3. Decisions
 
@@ -459,6 +461,8 @@ StockSnap were not used: their sites turn automated visitors away. `npm run read
   Build it from the registries, so a new game or prize fails until it is covered. Split it into files that run in parallel.
 - Review contact sheets by eye; a passing test doesn't mean it looks good.
 
+**Built 2026-12-26.** Games are listed in `lib/promo/posts/postGames.ts`; `postOptions.ts` decides which a bar is offered. Ready-made photos: 17 now.
+
 ### B4 — Reels and the Share to social screen
 - Reels end on the new design, with calmer motion. Same sounds and the same MP4 path.
 - Screen: pick a game → see 3 finished pictures, **one per style** (order: I29) → tap one → Share. Ticks for prize, address and
@@ -585,7 +589,7 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - A selfie or chosen photo is never uploaded, logged or stored by us.
 - Bar posts: the bar and the game lead; Hightop appears once, as "Powered by Hightop Challenge".
 - A bar post is built only by `buildPostLayout` (`lib/promo/posts/`): plain data in, a spec out, no canvas. A style never names a game; a game is one
-  entry in `postThemes.ts`. Change a design, then run `npm run posts:preview` and look at the sheets.
+  entry in `postGames.ts` and one in `postThemes.ts`. Which games a bar is offered is decided only by `postOptions.ts`. Change a design, then run `npm run posts:preview` and look at the sheets.
 - A prize shown on a post always says how to win it. Prize words come from `promoPrizes.ts`.
 - Every bar can use every post style. A missing logo or photo never blocks or hides one.
 - A ready-made photo never passes for the bar's own place or menu, and its source and licence are recorded. It shows a place like our

@@ -34,13 +34,17 @@ export const fullColors = (theme: PostTheme, color: string | null): { accent: st
   return { accent: contrastRatio(color, scrim) >= 7 ? color : theme.full.accent, scrim };
 };
 
-export type BoldColors = PostTheme["bold"] & { quiet: string; onPop: string };
+/** `art` is the drawn sign's color on the window, which is `ink`. */
+export type BoldColors = PostTheme["bold"] & { quiet: string; onPop: string; art: string };
 
 /** The bar's color fills the picture; everything on it is black or white, whichever reads. */
 export const boldColors = (theme: PostTheme, color: string | null): BoldColors => {
-  if (!color) return { ...theme.bold, quiet: quiet(theme.bold.ink, theme.bold.ground, 0.32), onPop: theme.bold.ink };
+  if (!color) {
+    const { ground, ink, pop } = theme.bold;
+    return { ...theme.bold, quiet: quiet(ink, ground, 0.32), onPop: contrastRatio(ink, pop) >= READS ? ink : ground, art: contrastRatio(pop, ink) >= 3 ? pop : ground };
+  }
   const ink = brandInk(color);
-  return { ground: color, ink, pop: ink, day: ink, quiet: quiet(ink, color, 0.32), onPop: color };
+  return { ground: color, ink, pop: ink, day: ink, quiet: quiet(ink, color, 0.32), onPop: color, art: color };
 };
 
 export type HouseColors = PostTheme["house"] & { quiet: string };

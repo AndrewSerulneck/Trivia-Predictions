@@ -82,8 +82,8 @@ describe("What's on out of season", () => {
     expect([nfl("2026-12-28T15:00:00Z", "month"), nfl("2027-01-28T15:00:00Z", "month")]).toEqual([true, false]);
   });
 
-  it("is no list at all with fewer than two games", () => {
-    expect(list([], "2027-06-10T15:00:00Z")).toBeNull();
+  it("counts the games that are always open, so a bar with nothing scheduled still has a list", () => {
+    expect(list([], "2027-06-10T15:00:00Z")!.rows.map(({ name }) => name)).toEqual(["Pick 'Em", "Speed Trivia", "Prop Bingo", "Fantasy Sports"]);
   });
 });
 

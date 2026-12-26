@@ -6,6 +6,10 @@ import { PROMO_SYNTHS } from "@/lib/promo/promoSynth";
 import { supportedOwnerScheduleGameTypes } from "@/lib/ownerSchedule";
 import { PROMO_TEMPLATES, promoGameForPrizeGameType, promoGameForSchedule } from "@/lib/promo/promoTemplates";
 import { REWARD_DEFINITIONS } from "@/lib/rewardDefinitions";
+import { POST_GAMES } from "@/lib/promo/posts/postGames";
+import { POST_DESIGN_IDS, postThemeFor } from "@/lib/promo/posts/postThemes";
+import { VENUE_HOME_GAME_KEYS } from "@/lib/venueGameCards";
+import { EVERY_PRIZE, prizesOf } from "./helpers/postPrizes";
 
 // Share to social coverage (docs/partner-social-promo-plan.md D12, §9): every game a partner can
 // schedule, and every game a prize can be offered for, has a design — so the "Share to social" step
@@ -42,6 +46,34 @@ describe("Share to social design coverage", () => {
   it("designs never say Reward (wording rule)", () => {
     for (const template of PROMO_TEMPLATES) {
       expect(JSON.stringify(template)).not.toMatch(/reward/i);
+    }
+  });
+});
+
+// The bars' posts (docs/instagram-growth-plan.md Phase B3). If this fails: add the game to lib/promo/posts/postGames.ts and
+// postThemes.ts, then run `npm run posts:preview` and look at it. tests/posts-matrix-*.test.ts lays every one of these out.
+describe("bar post coverage", () => {
+  it("every Venue Home game has a bar post, once", () => {
+    expect(POST_GAMES.map(({ venueKey }) => venueKey).sort()).toEqual([...VENUE_HOME_GAME_KEYS].sort());
+  });
+
+  it("every game, and What's on, has its own colors", () => {
+    expect([...POST_DESIGN_IDS].sort()).toEqual([...POST_GAMES.map(({ game }) => game), "whats_on"].sort());
+    for (const style of ["full", "bold", "house"] as const) {
+      expect(new Set(POST_DESIGN_IDS.map((design) => postThemeFor(design)[style].ground)).size, style).toBe(POST_DESIGN_IDS.length);
+    }
+  });
+
+  it("every prize a bar can offer reaches its game's post", () => {
+    for (const { gameType, id } of REWARD_DEFINITIONS) {
+      expect(prizesOf(promoGameForPrizeGameType(gameType)!).length, id).toBeGreaterThanOrEqual(EVERY_PRIZE.length);
+    }
+  });
+
+  it("the styles never name a game", () => {
+    for (const file of ["fullPhoto", "boldColor", "houseCard"]) {
+      const source = readFileSync(path.join(process.cwd(), `lib/promo/posts/styles/${file}.ts`), "utf8");
+      for (const { game } of POST_GAMES) expect(source, file).not.toContain(`"${game}"`);
     }
   });
 });

@@ -70,7 +70,7 @@ const howToWinOf = (campaign: PromoPrizeSource): string | null => {
     return `${tidyRequirement(definition.rankedPlacesRequirement)}${tail}`;
   }
   if (campaign.winCondition === "game_winner") return tidyRequirement(definition.gameWinnerRequirement);
-  return tidyRequirement(definition.requirementTemplate.replace("{threshold}", String(campaign.pointsRequiredToWin)));
+  return tidyRequirement(definition.requirementTemplate.replace("{threshold}", Number(campaign.pointsRequiredToWin).toLocaleString("en-US")));
 };
 
 /** The game a prize belongs to, by its definition. Pre-Rewards campaigns (no definition) are not promoted. */

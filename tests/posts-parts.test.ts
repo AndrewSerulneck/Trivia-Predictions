@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { FULL_BOUNDS, logoPlate, logoReadsOn, readLogoLook } from "@/lib/promo/posts/logoLook";
 import { lightestIn, readPhotoLook, shadeFor } from "@/lib/promo/posts/photoLook";
 import { boldColors, fullColors, houseColors, quiet } from "@/lib/promo/posts/postColors";
-import { postPhotoChoices, VENUE_GAME_OF } from "@/lib/promo/posts/postPhotos";
+import { POST_GAMES, postGameFor } from "@/lib/promo/posts/postGames";
+import { postPhotoChoices } from "@/lib/promo/posts/postPhotos";
 import { POST_DESIGN_IDS, postThemeFor } from "@/lib/promo/posts/postThemes";
 import { gameSubject, moreGames, prizeEntries, typeset, whatsOnSubject, whenLine } from "@/lib/promo/posts/postWords";
-import { PROMO_TEMPLATES, promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { READY_PHOTOS, readyPhotosFor } from "@/lib/promo/readyPhotos";
 import { contrastRatio } from "@/lib/venueBrand";
-import { VENUE_HOME_GAME_KEYS } from "@/lib/venueGameCards";
 
 // The parts of a bar's post (docs/instagram-growth-plan.md Phase B2): reading logos and photos, colors, words, photo choice.
 
@@ -73,6 +72,14 @@ describe("shading a photo", () => {
     expect(lightestIn(look, { x: 0.5, y: 0 }, wide, wide)).toBe(1);
   });
 
+  it("sees a small bright lamp in a dark room", () => {
+    // A lamp 3 px across in 128: its square's average stays dark, but it would hide part of a letter.
+    const lamp = readPhotoLook(pixels(128, [12, 12, 12, 255], WHITE, 50, 53), 128, 128, 2000, 2000);
+    const shade = shadeFor(lightestIn(lamp, { x: 0.5, y: 0.5 }, box, box));
+    const grey = Math.round(255 * (1 - shade)).toString(16).padStart(2, "0");
+    expect(contrastRatio("#ffffff", `#${grey.repeat(3)}`)).toBeGreaterThanOrEqual(3);
+  });
+
   it("darkens white enough for white words, a dim photo not at all, and takes an unread photo as white", () => {
     const grey = Math.round(255 * (1 - shadeFor(1))).toString(16).padStart(2, "0");
     expect(contrastRatio("#ffffff", `#${grey.repeat(3)}`)).toBeGreaterThanOrEqual(4.5);
@@ -133,8 +140,8 @@ describe("words", () => {
   });
 
   it("breaks a game's name where its big title does, in its on-screen spelling", () => {
-    expect(gameSubject(promoTemplateFor("live_trivia"), { days: "", time: null }, []).title).toEqual(["Live", "Trivia"]);
-    for (const template of PROMO_TEMPLATES) expect(gameSubject(template, { days: "", time: null }, []).title.join(" ")).toBe(template.name);
+    expect(gameSubject(postGameFor("live_trivia"), { days: "", time: null }, []).title).toEqual(["Live", "Trivia"]);
+    for (const template of POST_GAMES) expect(gameSubject(template, { days: "", time: null }, []).title.join(" ")).toBe(template.name);
   });
 
   it("one prize is a sentence; several are listed with how to win each, and the rest are counted", () => {
@@ -155,15 +162,10 @@ describe("words", () => {
 
 describe("which photos a post can use", () => {
   const own = [{ url: "https://x.test/1.jpg", path: "v1/photo-1.jpg" }];
-  const trivia = gameSubject(promoTemplateFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
-
-  it("knows every game's ready-made photos", () => {
-    expect(new Set(Object.values(VENUE_GAME_OF)).size).toBe(PROMO_TEMPLATES.length);
-    for (const { game } of PROMO_TEMPLATES) expect(VENUE_HOME_GAME_KEYS, game).toContain(VENUE_GAME_OF[game]);
-  });
+  const trivia = gameSubject(postGameFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
 
   it("the bar's own first, then ready-made ones that fit the game, each once", () => {
-    const choices = postPhotoChoices(trivia, own, "https://db.test");
+    const choices = postPhotoChoices(trivia, "full-photo", own, "https://db.test");
     expect(choices[0]).toMatchObject({ own: true, src: "https://x.test/1.jpg" });
     expect(choices.slice(1).map(({ id }) => id)).toEqual(readyPhotosFor("live_trivia").map(({ id }) => id));
     expect(choices.slice(1).every(({ own: mine, focus }) => !mine && focus.x <= 1 && focus.y <= 1)).toBe(true);
@@ -171,9 +173,17 @@ describe("which photos a post can use", () => {
 
   it("a What's on list draws on its games' photos in turn, without repeats, and is never empty", () => {
     const rows = ["Live Trivia", "Crowd Sourced"].map((name) => ({ day: "Thu", name, time: null }));
-    const choices = postPhotoChoices(whatsOnSubject(rows, "this week"), [], "https://db.test");
+    const choices = postPhotoChoices(whatsOnSubject(rows, "this week"), "bold-color", [], "https://db.test");
     expect(choices[0].id).toBe(readyPhotosFor("live_trivia")[0].id);
     expect(new Set(choices.map(({ id }) => id)).size).toBe(choices.length);
-    expect(postPhotoChoices(whatsOnSubject([{ day: "Thu", name: "Something new", time: null }], "this week"), []).length).toBe(READY_PHOTOS.length);
+    expect(postPhotoChoices(whatsOnSubject([{ day: "Thu", name: "Something new", time: null }], "this week"), "bold-color", []).length).toBe(READY_PHOTOS.length);
+  });
+
+  it("keeps a photo too pale for words out of Full Photo, and still has 3 for every game", () => {
+    for (const game of POST_GAMES) {
+      const ids = postPhotoChoices(gameSubject(game, { days: "", time: null }, []), "full-photo", []).map(({ id }) => id);
+      expect(ids.length, game.game).toBeGreaterThanOrEqual(3);
+      expect(ids, game.game).not.toContain("sliders-to-share");
+    }
   });
 });

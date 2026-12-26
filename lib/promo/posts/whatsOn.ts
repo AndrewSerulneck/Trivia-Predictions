@@ -1,10 +1,12 @@
 import { getTimeZoneParts, listScheduleWindowOccurrences, zonedDateTimeToUtcMs } from "@/lib/categoryBlitzScheduleTime";
 import { WEEKDAY_OPTIONS } from "@/lib/ownerScheduleDisplay";
+import { postGameFor } from "@/lib/promo/posts/postGames";
+import { DAY_MS, postOptions, type Span as Days } from "@/lib/promo/posts/postOptions";
 import type { PostRow, WhatsOnSubject } from "@/lib/promo/posts/postTypes";
 import { whatsOnSubject } from "@/lib/promo/posts/postWords";
 import type { PromoPrizeSource } from "@/lib/promo/promoPrizes";
-import { promoOptions, promoTimeLabel } from "@/lib/promo/promoSubjects";
-import { promoGameForSchedule, promoTemplateFor, type PromoGameId } from "@/lib/promo/promoTemplates";
+import { promoTimeLabel } from "@/lib/promo/promoSubjects";
+import { promoGameForSchedule } from "@/lib/promo/promoTemplates";
 import type { OwnerSchedule } from "@/types";
 
 // The "What's on" post (docs/instagram-growth-plan.md Phase B2): a bar's games for the next 7 days, or for a month. Built from the
@@ -12,20 +14,11 @@ import type { OwnerSchedule } from "@/types";
 
 export type WhatsOnRange = "week" | "month";
 
-/** Games with no schedule. A seasonal one (Squares, the Bracket) has no day to give, so it isn't listed. */
-const STANDING_ROWS: Partial<Record<PromoGameId, Omit<PostRow, "name">>> = {
-  category_blitz: { day: "Daily", time: "Any time" },
-  snatchphrase: { day: "Daily", time: "Any time" },
-  pickem: { day: "Weekly", time: null },
-  nfl_pickem: { day: "Weekly", time: null },
-};
-
-const DAY_MS = 86_400_000;
 const FALLBACK_TIME_ZONE = "America/New_York";
 /** With less than this left of a month, "in January" is the month people plan for. */
 const MONTH_NEARLY_OVER_MS = 7 * DAY_MS;
 
-type Span = { from: number; to: number; period: string };
+type Span = Days & { period: string };
 
 const spanOf = (range: WhatsOnRange, nowMs: number, timeZone: string): Span => {
   if (range === "week") return { from: nowMs, to: nowMs + 7 * DAY_MS, period: "this week" };
@@ -34,16 +27,6 @@ const spanOf = (range: WhatsOnRange, nowMs: number, timeZone: string): Span => {
   const next = startOf(1);
   const [from, to] = next - nowMs < MONTH_NEARLY_OVER_MS ? [next, startOf(2)] : [nowMs, next];
   return { from, to, period: `in ${new Date(from).toLocaleString("en-US", { timeZone, month: "long" })}` };
-};
-
-/** NFL Pick 'Em is the 18 weeks of the regular season, from the Thursday after Labor Day. (lib/nflWeekUtils.ts is server-only.) */
-const inNflSeason = ({ from, to }: Span): boolean => {
-  const year = new Date(from).getUTCFullYear();
-  return [year - 1, year].some((season) => {
-    const firstOfSeptember = new Date(Date.UTC(season, 8, 1)).getUTCDay();
-    const kickoff = Date.UTC(season, 8, 1 + ((8 - firstOfSeptember) % 7) + 3);
-    return kickoff < to && from < kickoff + (17 * 7 + 5) * DAY_MS;
-  });
 };
 
 const ORDER = WEEKDAY_OPTIONS.map(({ key }) => key);
@@ -80,7 +63,7 @@ const rowOf = (schedule: OwnerSchedule, span: Span, range: WhatsOnRange): (PostR
         : weekdays.length === 1
           ? FULL_DAYS[weekdays[0]]
           : daysLabel(weekdays);
-  return { day, name: promoTemplateFor(game).name, time: promoTimeLabel(first.toISOString(), schedule.timezone) || null, startMs: first.getTime() };
+  return { day, name: postGameFor(game).name, time: promoTimeLabel(first.toISOString(), schedule.timezone) || null, startMs: first.getTime() };
 };
 
 export type WhatsOnInput = {
@@ -102,9 +85,9 @@ export const whatsOn = ({ schedules, prizes, nowMs, range }: WhatsOnInput): What
     .sort((a, b) => a.startMs - b.startMs)
     .map(({ day, name, time }): PostRow => ({ day, name, time }));
   // Only the schedules listed above: a game set for next month is still open every day this week.
-  const standing = promoOptions({ schedules: shown.map(({ schedule }) => schedule), prizes, nowMs }).flatMap(({ game, scheduleId }): PostRow[] => {
-    const row = scheduleId || (game === "nfl_pickem" && !inNflSeason(span)) ? undefined : STANDING_ROWS[game];
-    return row ? [{ ...row, name: promoTemplateFor(game).name }] : [];
+  const standing = postOptions({ schedules: shown.map(({ schedule }) => schedule), prizes, nowMs, span }).flatMap(({ game, scheduleId }): PostRow[] => {
+    const { listed, name } = postGameFor(game);
+    return listed && !scheduleId ? [{ ...listed, name }] : [];
   });
   const rows = [...scheduled, ...standing];
   return rows.length < 2 ? null : whatsOnSubject(rows, span.period);
