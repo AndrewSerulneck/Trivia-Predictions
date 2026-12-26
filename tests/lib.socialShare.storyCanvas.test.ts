@@ -4,6 +4,7 @@ import {
   StoryCanvasRenderError,
   calculateCoverCrop,
   renderStoryImage,
+  snapshotStorySource,
 } from "@/lib/socialShare/storyCanvas";
 
 type MockCanvasContext = CanvasRenderingContext2D & {
@@ -214,5 +215,15 @@ describe("story canvas renderer", () => {
     await expect(renderStoryImage({ source: videoSource(1080, 1920), spec: renderSpec })).rejects.toMatchObject({
       code: "asset-load-failed",
     });
+  });
+
+  it("refuses a camera frame before the video has one, though it already knows its size", () => {
+    const { context } = installCanvasStub();
+    const video = (readyState: number) => ({ videoWidth: 1080, videoHeight: 1920, readyState }) as unknown as CanvasImageSource;
+
+    expect(() => snapshotStorySource(video(1))).toThrow(expect.objectContaining({ code: "missing-video-dimensions" }));
+    expect(context.drawImage).not.toHaveBeenCalled();
+    snapshotStorySource(video(2));
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
   });
 });

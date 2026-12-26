@@ -89,10 +89,13 @@ export const useStoryCamera = (active: boolean, onResult: (result: StoryCameraRe
     if (result && !result.opened) await open(facing);
   }, [facing, open]);
 
-  /** Before going back to the live view: the phone may have ended the camera while a picture covered it. */
+  /**
+   * Before going back to the live view: the phone may have ended the camera while a picture covered it. Heard about
+   * ("error") or not, it reopens. A "no" from the player, or no camera at all, is left alone.
+   */
   const wake = useCallback(() => {
-    if (sessionRef.current && hasEnded(sessionRef.current)) void open(facing);
-  }, [facing, open]);
+    if (state === "error" || (sessionRef.current && hasEnded(sessionRef.current))) void open(facing);
+  }, [facing, open, state]);
 
   useEffect(() => {
     if (!active) return;

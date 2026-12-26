@@ -1,5 +1,5 @@
 import type { StoryRenderSpec } from "./contracts";
-import { paintStoryPicture, prepareStoryPainter, type StoryPainter } from "./storyCanvas";
+import { paintStoryPicture, prepareStoryPainter, VIDEO_HAS_FRAME, type StoryPainter } from "./storyCanvas";
 
 /**
  * The selfie as it will be saved, drawn live over the camera. It uses the very painter that draws the saved picture
@@ -19,10 +19,10 @@ export interface LivePictureInput {
 /** Drawing width: sharp on a phone, and well under half the pixels of the saved picture. */
 export const LIVE_PICTURE_WIDTH = 720;
 
-/** `HTMLMediaElement.HAVE_CURRENT_DATA`: the video has a frame to draw. */
-const HAS_FRAME = 2;
+/** After a font or the logo didn't load. */
+const RETRY_MS = 2000;
 
-const hasFrame = (video: HTMLVideoElement): boolean => video.readyState >= HAS_FRAME && video.videoWidth > 0 && video.videoHeight > 0;
+const hasFrame = (video: HTMLVideoElement): boolean => video.readyState >= VIDEO_HAS_FRAME && video.videoWidth > 0 && video.videoHeight > 0;
 
 /** Calls `onFrame` for each new camera frame (where the browser can't say, for each screen refresh with a new one). */
 const watchFrames = (video: HTMLVideoElement, onFrame: () => void): (() => void) => {
@@ -57,6 +57,7 @@ export const startLivePicture = ({ video, canvas, spec, mirrored, onFirstFrame }
   const height = Math.round(spec.height * scale);
   let stopped = false;
   let preparing = false;
+  let retryAt = 0;
   let painter: StoryPainter | null = null;
   // The frame, words and logo don't change between camera frames, so they are drawn once.
   let still: HTMLCanvasElement | null = null;
@@ -81,8 +82,13 @@ export const startLivePicture = ({ video, canvas, spec, mirrored, onFirstFrame }
   const paint = (): void => {
     if (!hasFrame(video)) return;
     if (!painter || !still) {
-      // Rejected = a font or the logo didn't load: leave the plain camera up; Capture reports the reason.
-      if (!preparing) void prepare().catch(() => undefined);
+      // Rejected = a font or the logo didn't load: leave the plain camera up and try again a little later.
+      if (!preparing && performance.now() >= retryAt) {
+        void prepare().catch(() => {
+          preparing = false;
+          retryAt = performance.now() + RETRY_MS;
+        });
+      }
       return;
     }
     const context = canvas.getContext("2d");

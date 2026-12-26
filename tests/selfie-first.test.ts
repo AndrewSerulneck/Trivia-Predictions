@@ -267,6 +267,17 @@ describe("the camera", () => {
     expect(named("Take the picture").hasAttribute("disabled")).toBe(false);
   });
 
+  it("Retake reopens a camera whose end the page heard about while the picture covered it", async () => {
+    await openSelfie();
+    await takeSelfie();
+    tracks[0].readyState = "ended";
+    act(() => void tracks[0].dispatchEvent(new Event("ended")));
+    tap("Retake");
+    await settle();
+    expect(mocks.requestCameraSession).toHaveBeenCalledTimes(2);
+    expect(named("Take the picture").hasAttribute("disabled")).toBe(false);
+  });
+
   it("flips to the back camera and back; a camera that won't open returns to the one that did", async () => {
     await openSelfie();
     tap("Flip camera");
@@ -430,6 +441,22 @@ describe("a photo from the phone", () => {
     await act(async () => open({ photo: true } as unknown as HTMLCanvasElement));
     expect(mocks.captureFrame).not.toHaveBeenCalled();
     expect(named("Take a selfie instead")).toBeTruthy();
+  });
+
+  it.each([
+    ["opens", (settlePhoto: { open: (canvas: HTMLCanvasElement) => void }) => settlePhoto.open({ photo: true } as unknown as HTMLCanvasElement)],
+    ["fails", (settlePhoto: { fail: (error: Error) => void }) => settlePhoto.fail(new Error("not a picture"))],
+  ])("a selfie taken while a photo is opening stays when the photo %s", async (_name, finish) => {
+    const photo = { open: (_canvas: HTMLCanvasElement): void => undefined, fail: (_error: Error): void => undefined };
+    mocks.loadChosenPhoto.mockImplementation(() => new Promise((resolve, reject) => Object.assign(photo, { open: resolve, fail: reject })));
+    await openSelfie();
+    await pickPhoto();
+    await takeSelfie();
+    await act(async () => finish(photo));
+    await settle();
+    expect(maybe("Retake")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.captureFrame.mock.calls.at(-1)?.[0].source).toEqual({ frame: true });
   });
 
   it.each([

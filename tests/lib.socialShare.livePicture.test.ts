@@ -144,6 +144,38 @@ describe("the live picture", () => {
   });
 });
 
+describe("a logo that fails to load once", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is tried again after 2 s, and the filter appears", async () => {
+    const asked = vi.fn();
+    vi.stubGlobal("Image", class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        asked();
+        const works = asked.mock.calls.length > 1;
+        queueMicrotask(() => (works ? this.onload?.() : this.onerror?.()));
+      }
+    });
+    let now = 10_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const { video } = camera();
+    const onFirstFrame = vi.fn();
+    const withLogo = { ...spec, images: [{ src: "/logo.png", x: 0, y: 0, width: 10, height: 10 }] };
+    startLivePicture({ video, canvas: document.createElement("canvas"), spec: withLogo, mirrored: true, onFirstFrame });
+    await nextFrame();
+    now += 1999;
+    await nextFrame();
+    expect(asked).toHaveBeenCalledTimes(1);
+    now += 1;
+    await nextFrame(); // loads
+    await nextFrame();
+    expect(asked).toHaveBeenCalledTimes(2);
+    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("a tilted picture", () => {
   it("turns the logo and the words about their own place", async () => {
     vi.stubGlobal("Image", class {

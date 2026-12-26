@@ -585,12 +585,19 @@ export function paintStoryBlocks(
   for (const block of blocks.textBlocks ?? []) drawTextBlock(context, block);
 }
 
+/** `HTMLMediaElement.HAVE_CURRENT_DATA`: the video has a frame to draw. It knows its size before that. */
+export const VIDEO_HAS_FRAME = 2;
+
 /**
  * A still copy of a camera frame, so the selfie can be redrawn (new effects) after the camera moves on.
  * Same pixels as the video at that moment; `renderStoryImage` crops and mirrors it as it would the video.
  */
 export function snapshotStorySource(source: CanvasImageSource): HTMLCanvasElement {
   const { width, height } = getSourceDimensions(source);
+  // Drawing a video with no frame yet paints nothing and raises no error.
+  if ("readyState" in source && source.readyState < VIDEO_HAS_FRAME) {
+    throw new StoryCanvasRenderError({ code: "missing-video-dimensions", message: "The video does not have a frame yet." });
+  }
   const canvas = createExportCanvas(width, height);
   getCanvasContext(canvas).drawImage(source, 0, 0, width, height);
   return canvas;

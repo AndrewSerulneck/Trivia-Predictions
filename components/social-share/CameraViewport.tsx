@@ -14,6 +14,9 @@ export type CameraViewportState =
   | "unsupported"
   | "error";
 
+/** How long the last filter may stay on screen while the next one loads. A normal swipe takes far less. */
+const SLOW_FILTER_MS = 500;
+
 interface CameraViewportProps {
   stream: MediaStream | null;
   state: CameraViewportState;
@@ -66,13 +69,22 @@ export function CameraViewport({
     const video = activeVideoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !isActive || !livePicture) return;
-    return startLivePicture({
+    // The canvas keeps its last frame until the new filter draws: too long, and the view looks frozen.
+    const uncover = setTimeout(() => setDrawnStream(null), SLOW_FILTER_MS);
+    const stop = startLivePicture({
       video,
       canvas,
       spec: livePicture,
       mirrored: mirror,
-      onFirstFrame: () => setDrawnStream(stream),
+      onFirstFrame: () => {
+        clearTimeout(uncover);
+        setDrawnStream(stream);
+      },
     });
+    return () => {
+      clearTimeout(uncover);
+      stop();
+    };
   }, [activeVideoRef, isActive, livePicture, mirror, stream]);
 
   return (

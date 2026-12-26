@@ -276,6 +276,8 @@ export function StoryCaptureModal({
     if (!videoRef.current || camera.state !== "active") return;
     try {
       setSource({ kind: "selfie", canvas: snapshotStorySource(videoRef.current) });
+      // A photo still being opened must not take this selfie's place.
+      photoRequestRef.current += 1;
       setPhotoProblem(null);
       haptic("commit");
     } catch {
