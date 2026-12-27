@@ -30,6 +30,7 @@ import {
 import { PICKEM_PRIZE_ENDED_CARD_MS, pickemPrizeCardPeriod } from "@/lib/pickemPrizeStandings";
 import { prizeCardEndState } from "@/lib/prizeCardEndState";
 import { normalizePickEmPrizeTiers, serializePickEmPrizeTiers } from "@/lib/pickemPrizeTiers";
+import type { RewardDefinitionId } from "@/lib/rewardDefinitions";
 import type { SquaresMoment } from "@/lib/seasonalPoints";
 import type {
   ChallengeCampaign,
@@ -2375,6 +2376,58 @@ export async function listActivePickEmPrizeCampaigns(venueId: string): Promise<A
  */
 export async function listAllActivePickEmPrizeCampaigns(): Promise<Array<ChallengeCampaign & PickEmPrizeTerms>> {
   return queryActivePickEmPrizeCampaigns(null);
+}
+
+const NFL_PICKEM_PRIZE_DEFINITION_ID: RewardDefinitionId = "nfl_pickem_challenge";
+
+/**
+ * The Pick 'Em and NFL Pick 'Em prizes on at this venue, in the partner's order, for the venue TV
+ * (lib/tvPickEmPrize.ts). One read. READ ONLY: unlike listChallengeCampaigns it never closes a finished period, which a
+ * TV poll must never do. `pickemTerms` is null on an NFL prize, and on a Pick 'Em Prize whose terms can't be read.
+ * Throws on a read error, so a failed read is never "no prize".
+ */
+export async function listActivePickEmGamePrizes(
+  venueId: string,
+): Promise<Array<ChallengeCampaign & { pickemTerms: PickEmPrizeTerms | null }>> {
+  const vid = String(venueId ?? "").trim();
+  if (!vid) return [];
+  assertConfigured();
+  const { data, error } = await supabaseAdmin!
+    .from("challenge_campaigns")
+    .select(`${CAMPAIGN_SELECT_COLUMNS}, ${PICKEM_PRIZE_COLUMNS}`)
+    .in("reward_definition_id", [NFL_PICKEM_PRIZE_DEFINITION_ID, PICKEM_PRIZE_DEFINITION_ID])
+    .eq("is_active", true)
+    .is("winner_user_id", null)
+    .contains("venue_ids", [vid])
+    .order("display_order", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(50)
+    .returns<PickEmPrizeCampaignRow[]>();
+  if (error || !data) throw new Error(error?.message ?? "Failed to load Pick 'Em prizes.");
+  return data.map((row) => ({
+    ...mapCampaignRow(row),
+    pickemTerms: row.reward_definition_id === PICKEM_PRIZE_DEFINITION_ID ? mapPickEmPrizeTerms(row) : null,
+  }));
+}
+
+/** One prize win on the ledger: which prize, which period or week (its cycle key). */
+export type PrizeCycleWin = { challengeId: string; cycleStart: string };
+
+const PRIZE_CYCLE_WINS_CAP = 1000;
+
+/** The newest wins of these prizes, one bounded read, no names. Throws on a read error (never "nobody has won"). */
+export async function listPrizeCycleWins(campaignIds: readonly string[]): Promise<PrizeCycleWin[]> {
+  if (campaignIds.length === 0) return [];
+  assertConfigured();
+  const { data, error } = await supabaseAdmin!
+    .from("challenge_cycle_winners")
+    .select("challenge_id, cycle_start")
+    .in("challenge_id", [...campaignIds])
+    .order("cycle_start", { ascending: false })
+    .limit(PRIZE_CYCLE_WINS_CAP)
+    .returns<Array<{ challenge_id: string; cycle_start: string }>>();
+  if (error || !data) throw new Error(error?.message ?? "Failed to load prize winners.");
+  return data.map((row) => ({ challengeId: row.challenge_id, cycleStart: row.cycle_start }));
 }
 
 const PICKEM_PRIZE_LIST_CAP = 500;

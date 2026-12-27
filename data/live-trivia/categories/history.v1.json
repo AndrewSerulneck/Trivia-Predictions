@@ -6343,6 +6343,30 @@
       "category": "History & Government",
       "difficulty": "medium",
       "subcategory": "presidents-and-first-ladies"
+    },
+    {
+      "slug": "who-won-four-us-presidential-elections-the-last-in-1944",
+      "question": "Who won four U.S. presidential elections, the last in 1944?",
+      "answer": "Franklin Roosevelt",
+      "acceptableAnswers": [
+        "Roosevelt",
+        "Franklin D. Roosevelt",
+        "FDR"
+      ],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "easy",
+      "subcategory": "presidents-and-first-ladies"
+    },
+    {
+      "slug": "julius-caesar-was-assassinated-on-the-ides-of-what-month",
+      "question": "Julius Caesar was assassinated on the Ides of what month?",
+      "answer": "March",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "History & Government",
+      "difficulty": "medium",
+      "subcategory": "royalty-and-empires"
     }
   ]
 }

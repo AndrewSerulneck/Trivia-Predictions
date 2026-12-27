@@ -132,11 +132,11 @@ export const pickemPrizeCardPeriod = (
 };
 
 /** The picks that count for a prize in a period: in scope, game inside the period, not cancelled. */
-export const picksForPickEmPrizePeriod = (
-  picks: readonly PickEmPrizePick[],
+export const picksForPickEmPrizePeriod = <Pick extends PickEmPrizePick>(
+  picks: readonly Pick[],
   scope: PickEmPrizeScope,
-  period: Pick<PickEmPrizePeriod, "startMs" | "endMsExclusive">,
-): PickEmPrizePick[] =>
+  period: { startMs: number; endMsExclusive: number },
+): Pick[] =>
   picks.filter((pick) => {
     if (pick.status === "canceled") return false;
     const startsMs = parseMs(pick.startsAt);

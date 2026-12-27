@@ -92,7 +92,8 @@ import { homeHref } from "@/lib/domainSplit";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { SWIPE_PANEL_VARIANTS, SWIPE_TWEEN } from "@/lib/swipeTransition";
 import { playerPanelForPushPanel, withVenuePanel, type VenuePushPanel } from "@/lib/pushLanding";
-import { withCrowdSourcedReturn } from "@/lib/crowdSourced/joinReturn";
+import { withScanReturn, type ScanReturn } from "@/lib/scanReturn";
+import type { GameScanGame } from "@/lib/gameScan";
 import { savePlayerPanel } from "@/lib/playerViewState";
 import { awayAutoOpenAllowed, awayAutoOpenTarget, markAwayAutoOpen } from "@/lib/venueAwayMode";
 
@@ -781,17 +782,17 @@ function PasskeyEnrollmentPrompt({ onSetUp, onSkip }: PasskeyEnrollmentPromptPro
 export function JoinFlow({
   initialVenueId,
   initialPanel = null,
-  initialCrowdSourcedReturn = null,
+  initialScanReturn = null,
   nativeAppRequest = false,
 }: {
   initialVenueId: string;
   /** The Venue Home screen a push asked for (`?panel=`), carried onto the bar `?v=` names (away-mode plan R3). */
   initialPanel?: VenuePushPanel | null;
   /**
-   * A Crowd Sourced QR scanned signed out (`?cs=`, cleaned by the page): carried onto whichever bar the player opens, so
-   * Venue Home can open the game (TV display plan Phase 7).
+   * A TV's QR scanned signed out (`?cs=` or `?go=`, cleaned by the page): carried onto whichever bar the player opens, so
+   * Venue Home can open the game (lib/scanReturn.ts).
    */
-  initialCrowdSourcedReturn?: string | null;
+  initialScanReturn?: ScanReturn | null;
   /** The server saw the app's User-Agent, so even the first paint leaves out the website's Home link. */
   nativeAppRequest?: boolean;
 }) {
@@ -813,8 +814,8 @@ export function JoinFlow({
   const { refresh: refreshAuthSession, state: authState } = useAuthSession();
   const godMode = (authState.phase === "authenticated" ? authState.godMode : false) || getGodMode();
   const venueParam = initialVenueId.trim();
-  // Fixed for this visit; a ref keeps it out of the sign-in callbacks' dependency lists.
-  const crowdSourcedReturnRef = useRef(initialCrowdSourcedReturn);
+  // A ref keeps it out of the sign-in callbacks' dependency lists. Only a game's QR scanned on the venue list changes it.
+  const scanReturnRef = useRef(initialScanReturn);
 
   const [status, setStatus] = useState<Status>("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -1103,13 +1104,13 @@ export function JoinFlow({
         return;
       }
       const target = `/venue/${encodeURIComponent(safeVenueId)}`;
-      const targetWithEntry = withCrowdSourcedReturn(
+      const targetWithEntry = withScanReturn(
         userId
           ? `${target}?entryUser=${encodeURIComponent(userId)}&entryVenue=${encodeURIComponent(
               safeVenueId
             )}&entryAt=${Date.now()}`
           : target,
-        crowdSourcedReturnRef.current
+        scanReturnRef.current
       );
 
       setSelectedVenueLock(safeVenueId);
@@ -1485,12 +1486,12 @@ export function JoinFlow({
       refreshAuthSession();
       setVenueHomeRouteIntent({ venueId: selectedVenue.id });
       setVenueHomeEntryHandoff({ venueId: selectedVenue.id, userId: user.id });
-      const hardTarget = withCrowdSourcedReturn(
+      const hardTarget = withScanReturn(
         withVenuePanel(
           `/venue/${encodeURIComponent(selectedVenue.id)}?entryUser=${encodeURIComponent(user.id)}&entryVenue=${encodeURIComponent(selectedVenue.id)}&entryAt=${Date.now()}`,
           panel
         ),
-        crowdSourcedReturnRef.current
+        scanReturnRef.current
       );
       void signInAnonymously().catch(() => {});
       setAuthLoginState("navigating");
@@ -1766,9 +1767,10 @@ export function JoinFlow({
   // only when it is in the list this sign-in built: a QR never bypasses the geofence. listVenues() is the
   // cached list the build just read, so this normally costs no request. No geolocation, no list reset.
   const handleVenueListQrScanned = useCallback(
-    async (scannedVenueId: string): Promise<string | void> => {
+    async (scannedVenueId: string, _path: string, game: GameScanGame | null): Promise<string | void> => {
       const decision = decideScannedVenue(scannedVenueId, venueListState, await listVenues());
       if (decision.kind === "select") {
+        if (game) scanReturnRef.current = { go: game };
         handleSelectVenue(decision.venue);
         return;
       }
@@ -1940,11 +1942,11 @@ export function JoinFlow({
         setStatus("saving");
         setIsTransitioning(true);
         setIsOptimisticallyEntering(true);
-        const hardTarget = withCrowdSourcedReturn(
+        const hardTarget = withScanReturn(
           `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
             verifyPayload.user.id
           )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`,
-          crowdSourcedReturnRef.current
+          scanReturnRef.current
         );
         void signInAnonymously().catch(() => {});
         window.location.assign(hardTarget);
@@ -2815,11 +2817,11 @@ export function JoinFlow({
         setVenueHomeRouteIntent({ venueId: venue.id });
         setVenueHomeEntryHandoff({ venueId: venue.id, userId: user.id });
 
-        const hardTarget = withCrowdSourcedReturn(
+        const hardTarget = withScanReturn(
           `/venue/${encodeURIComponent(venue.id)}?entryUser=${encodeURIComponent(
             user.id
           )}&entryVenue=${encodeURIComponent(venue.id)}&entryAt=${Date.now()}`,
-          crowdSourcedReturnRef.current
+          scanReturnRef.current
         );
         logAuthIncident("join-flow", "redirect-to-venue", {
           traceId,

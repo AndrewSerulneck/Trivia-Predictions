@@ -28,16 +28,37 @@ export type PickEmGamePrize = {
 const listOr = (values: readonly number[]): string =>
   values.length <= 1 ? values.join("") : `${values.slice(0, -1).join(", ")} or ${values[values.length - 1]}`;
 
+type PrizeTask = Pick<PickEmGamePrize, "kind" | "target" | "minPicks" | "limit" | "tierCorrects">;
+
+const TASK = { mostRight: "most picks right" } as const;
+const targetTask = (prize: PrizeTask): string => `get ${prize.target ?? 0} picks right`;
+const tiersTask = (prize: PrizeTask): string => `${listOr(prize.tierCorrects)} of ${prize.limit ?? 0} right`;
+/** "make 5 or more to qualify", or "" when one pick is enough. */
+const minPicksTask = (prize: PrizeTask): string =>
+  prize.minPicks && prize.minPicks > 1 ? `make ${prize.minPicks} or more to qualify` : "";
+
 /** "Prize today: 12, 15 or 18 of 20 right · 14 picks left". */
 export const pickemPrizeLineText = (prize: PickEmGamePrize): string => {
   const lead = `Prize ${prize.when}:`;
   if (prize.kind === "most_right") {
-    return prize.minPicks && prize.minPicks > 1
-      ? `${lead} most picks right · make ${prize.minPicks} or more to qualify`
-      : `${lead} most picks right`;
+    const minimum = minPicksTask(prize);
+    return minimum ? `${lead} ${TASK.mostRight} · ${minimum}` : `${lead} ${TASK.mostRight}`;
   }
-  if (prize.kind === "target") return `${lead} get ${prize.target ?? 0} picks right`;
+  if (prize.kind === "target") return `${lead} ${targetTask(prize)}`;
   const left =
     prize.picksLeft === null ? "" : ` · ${prize.picksLeft} ${prize.picksLeft === 1 ? "pick" : "picks"} left`;
-  return `${lead} ${listOr(prize.tierCorrects)} of ${prize.limit ?? 0} right${left}`;
+  return `${lead} ${tiersTask(prize)}${left}`;
+};
+
+const sentence = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
+
+/**
+ * How to win, on the venue TV under the prize (docs/tv-pickem-channel-plan.md P7): the same words as the games list,
+ * task first. "Most picks right this week", "Get 10 picks right this week", "Get 15 of 20 right today".
+ */
+export const pickemPrizeTvText = (prize: PrizeTask & Pick<PickEmGamePrize, "when">): string => {
+  if (prize.kind === "target") return sentence(`${targetTask(prize)} ${prize.when}`);
+  if (prize.kind === "tiers") return `Get ${tiersTask(prize)} ${prize.when}`;
+  const minimum = minPicksTask(prize);
+  return `${sentence(TASK.mostRight)} ${prize.when}${minimum ? `. ${sentence(minimum)}` : ""}`;
 };

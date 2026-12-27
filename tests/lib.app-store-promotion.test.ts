@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { STORE_URLS } from "@/lib/appDownloadLink";
 import { playHost } from "@/lib/domainSplit";
 import {
-  appOfferStore, appStorePromotionReady, isAppStorePromotionEnabled, isPlayerPromotionPath, isPromotionHost, promotionHosts,
-  smartAppBannerScript, storeDevice,
+  appOfferStore, appStorePromotionReady, isAppStorePromotionEnabled, isPlayerPromotionPath, isPromotionHost, pickEmOfferStore,
+  promotionHosts, smartAppBannerScript, storeDevice,
 } from "@/lib/appStorePromotion";
 
 const stores = { ios: "https://apps.apple.com/us/app/hightop-challenge/id6826962606", android: "https://play.google.com/store/apps/details?id=com.hightopchallenge.app" };
@@ -66,6 +66,34 @@ describe("Crowd Sourced (TV display plan Phase 7)", () => {
     const component = readFileSync("components/native/AppStorePromotion.tsx", "utf8");
     expect(component).toMatch(/export function PlayerAppOffer[\s\S]{0,400}useStoreBrowser\(\)[\s\S]{0,300}isPromotionHost/);
     expect(readFileSync("components/crowd-sourced/phases/FinishPhase.tsx", "utf8")).toContain("<PlayerAppOffer");
+  });
+});
+
+describe("Pick 'Em (TV channel plan Phase 7)", () => {
+  const android = "Mozilla/5.0 (Linux; Android 15) Chrome/140.0 Mobile Safari/537.36";
+
+  it("no general banner on either Pick 'Em screen, so only the screen's own offer can appear", () => {
+    for (const path of ["/pickem", "/pickem/nba", "/nfl-pickem"]) expect(isPlayerPromotionPath(path)).toBe(false);
+    for (const path of ["/pickemx", "/nfl-pickemx"]) expect(isPlayerPromotionPath(path)).toBe(true);
+  });
+
+  it("offers one store only after a saved pick, and never once dismissed, on iOS too", () => {
+    for (const ua of [iphone, android]) {
+      expect(pickEmOfferStore(ua, 5, { pickSaved: false, dismissed: false })).toBeNull();
+      expect(pickEmOfferStore(ua, 5, { pickSaved: true, dismissed: true })).toBeNull();
+    }
+    expect(pickEmOfferStore(iphone, 5, { pickSaved: true, dismissed: false })).toBe("ios");
+    expect(pickEmOfferStore(android, 5, { pickSaved: true, dismissed: false })).toBe("android");
+    expect(pickEmOfferStore(`${iphone} CriOS/140`, 5, { pickSaved: true, dismissed: false })).toBeNull();
+  });
+
+  it("both screens offer it, keyed to a pick the server has", () => {
+    expect(readFileSync("components/nfl-pickem/NFLPickEmGameList.tsx", "utf8"))
+      .toContain("<PickEmAppOffer pickSaved={savedThisVisit || Boolean(weekData?.games.some((game) => game.userPickTeam))} />");
+    expect(readFileSync("components/pickem/PickEmGameList.tsx", "utf8"))
+      .toContain("<PickEmAppOffer pickSaved={savedThisVisit || pickHistory.length > 0} />");
+    const component = readFileSync("components/native/AppStorePromotion.tsx", "utf8");
+    expect(component).toMatch(/export function PickEmAppOffer[\s\S]{0,400}useStoreBrowser\(\)[\s\S]{0,300}isPromotionHost/);
   });
 });
 

@@ -2,8 +2,8 @@
 //
 // Two jobs, both pure of React:
 //  1. `parseHightopQr(text)` decides whether a scanned code is OURS. Only an https link on
-//     play.hightopchallenge.com / hightopchallenge.com, pointing at the join page (`/` or `/join`),
-//     passes. Everything else (another site, a partner or admin page, a look-alike host, plain text)
+//     play.hightopchallenge.com / hightopchallenge.com, pointing at the join page (`/` or `/join`)
+//     or a TV's "Scan to pick" link (`/go/<game>`, lib/gameScan.ts), passes. Everything else (another site, a partner or admin page, a look-alike host, plain text)
 //     is "not a Hightop code". The scanned text is NEVER navigated to: the caller builds its own
 //     in-app path from the validated venue id (`joinPathForScan`).
 //  2. `scanQr()` opens the phone's scanner through @capacitor/barcode-scanner and returns one outcome.
@@ -11,6 +11,7 @@
 //
 // The scanned text is never logged, stored or sent anywhere.
 
+import { gameScanFromLink, type GameScanGame } from "@/lib/gameScan";
 import { callNative, hasNativeCapability } from "@/lib/nativeApp";
 
 /** Hosts a scanned link may point at. The permanent join QR is the first (lib/joinQr.ts). */
@@ -25,8 +26,8 @@ const MAX_SCAN_LENGTH = 2048;
 /** Shown for a code that isn't ours — and for a venue id we can't find, so a scan never reveals a hidden venue. */
 export const NOT_A_HIGHTOP_CODE_MESSAGE = "That's not a Hightop code.";
 
-/** What a valid Hightop code asks for: a specific venue (`?v=`), or just "join" (the printed QR). */
-export type HightopQrTarget = { venueId: string | null };
+/** What a valid Hightop code asks for: a specific venue (`?v=`), or just "join" (the printed QR), and the game to open there. */
+export type HightopQrTarget = { venueId: string | null; game?: GameScanGame };
 
 /** An https link on one of our hosts, with its path tidied; null for anything else. */
 const hightopLink = (scanned: string): { url: URL; path: string } | null => {
@@ -45,7 +46,10 @@ const hightopLink = (scanned: string): { url: URL; path: string } | null => {
 
 export const parseHightopQr = (scanned: string): HightopQrTarget | null => {
   const link = hightopLink(scanned);
-  if (!link || !JOIN_PATHS.includes(link.path)) return null;
+  if (!link) return null;
+  const scan = gameScanFromLink(link.path, link.url.searchParams);
+  if (scan) return scan;
+  if (!JOIN_PATHS.includes(link.path)) return null;
   const venue = link.url.searchParams.get("v");
   if (venue === null) return { venueId: null };
   return VENUE_ID_PATTERN.test(venue) ? { venueId: venue } : null;

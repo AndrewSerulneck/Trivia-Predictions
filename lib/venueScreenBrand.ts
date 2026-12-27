@@ -55,6 +55,7 @@ export const SCREEN_COLORS = {
   violet500: "#8b5cf6",
   violet600: "#7c3aed",
   emerald300: "#6ee7b7",
+  rose400: "#fb7185",
   white: "#ffffff",
 } as const;
 

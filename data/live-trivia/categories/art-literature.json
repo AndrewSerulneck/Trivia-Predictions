@@ -5027,6 +5027,30 @@
       "category": "Art, Literature and Comics",
       "difficulty": "easy",
       "subcategory": "childrens-books"
+    },
+    {
+      "slug": "what-scientist-transforms-into-marvels-hulk-when-his-anger-takes-over",
+      "question": "What scientist transforms into Marvel's Hulk when his anger takes over?",
+      "answer": "Bruce Banner",
+      "acceptableAnswers": [
+        "Banner"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "medium",
+      "subcategory": "marvel-heroes-and-villains"
+    },
+    {
+      "slug": "in-stephenie-meyers-twilight-what-kind-of-supernatural-creature-is-edward-cullen",
+      "question": "In Stephenie Meyer's Twilight, what kind of supernatural creature is Edward Cullen?",
+      "answer": "Vampire",
+      "acceptableAnswers": [
+        "A vampire"
+      ],
+      "answer_format": "write_in",
+      "category": "Art, Literature and Comics",
+      "difficulty": "easy",
+      "subcategory": "young-adult-and-fantasy-series"
     }
   ]
 }

@@ -188,6 +188,12 @@ export const SIGNUP_RATE_LIMITS = {
   crowdSurveyStartIpDay: { windowSeconds: 86_400, max: 60 },
   crowdSurveyAnswerIpDay: { windowSeconds: 86_400, max: 2_000 },
   crowdSurveyNextIp: { windowSeconds: 60, max: 20 },
+  /**
+   * GET /go/<game>, the TV's "Scan to pick" link (docs/tv-pickem-channel-plan.md Phase 4). Public, per IP, and it limits
+   * only the COUNT: a scan over the limit still opens the game. A bar's guests share one address and a phone without the
+   * app counts twice (the scan, then a button), so 300 an hour is a full bar.
+   */
+  tvScanIp: { windowSeconds: 3600, max: 300 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitBucket = keyof typeof SIGNUP_RATE_LIMITS;

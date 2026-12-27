@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pick 'Em TV mockups</title>
+<meta name="claude:search" content="Review page of TV screen mockups for a bar's Pick 'Em channel: who the bar is picking, the prize, a scan-to-pick QR code and a countdown, plus the phone page a scan opens. Each frame has Keep or Change choices and a note box.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* layout: one column of review sections, each a scaled 1920x1080 TV frame with its choices under it */
+:root {
+  --bg: #060b18; --panel: #0c1426; --line: rgba(148,163,184,.22); --fg: #e8eefc; --muted: #94a3b8; --cyan: #22d3ee;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) calc(80px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1 { font-size: clamp(28px, 5vw, 44px); font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin: 0; }
+h2 { font-size: 24px; font-weight: 900; margin: 0; }
+p { margin: 0; max-width: 70ch; }
+.muted { color: var(--muted); }
+header, section { display: flex; flex-direction: column; gap: 14px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+figcaption { font-size: 14px; font-weight: 800; color: var(--muted); }
+.frame { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #000; width: 100%; aspect-ratio: 16 / 9; }
+.decide { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 12px; }
+.decide b { font-weight: 900; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg label { cursor: pointer; font-weight: 800; font-size: 14px; position: relative; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; padding: 6px 16px; }
+.seg input:checked + span { background: var(--cyan); color: #04202a; }
+.seg input:focus-visible + span { outline: 2px solid #fbbf24; outline-offset: -2px; }
+input[type="text"], textarea { font: inherit; color: var(--fg); background: #091022; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.decide input[type="text"] { flex: 1 1 220px; min-width: 0; }
+textarea { width: 100%; min-height: 180px; resize: vertical; font-size: 14px; }
+.copy { align-self: flex-start; font: inherit; font-weight: 900; color: #04202a; background: var(--cyan); border: 0; border-radius: 10px; padding: 10px 24px; cursor: pointer; }
+.phones { display: flex; flex-wrap: wrap; gap: 24px; }
+
+/* ===== TV frames: design px, 1920x1080. Nothing on the TV is under 28px. ===== */
+.tv { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; color: #f8fafc; line-height: 1.2;
+  background: radial-gradient(120% 90% at 8% 0%, rgba(16,185,129,.22), transparent 46%), radial-gradient(120% 90% at 100% 100%, rgba(245,158,11,.16), transparent 44%), linear-gradient(135deg, #020617 0%, #06182a 50%, #040b18 100%); }
+.rule { position: absolute; left: 0; right: 0; top: 0; height: 6px; opacity: .5; background: linear-gradient(90deg, #06b6d4, #f59e0b 85%); }
+.hd { position: absolute; left: 78px; right: 78px; top: 50px; }
+.hd .t { font-size: 80px; font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+.hd .v { font-size: 40px; font-weight: 800; color: #94a3b8; margin-top: 8px; }
+.body { position: absolute; left: 78px; right: 78px; top: 206px; bottom: 150px; display: grid; grid-template-columns: minmax(0,1fr) 440px; gap: 44px; }
+.left { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: repeat(2, minmax(0,1fr)); gap: 24px; }
+.grid.feature { grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 1.45fr 1fr; }
+.grid.feature .tile:first-child { grid-column: 1 / -1; }
+.tile { position: relative; min-height: 0; border-radius: 28px; padding: 18px 28px 18px; border: 3px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.top { display: flex; justify-content: space-between; gap: 16px; font-size: 32px; font-weight: 800; color: #94a3b8; white-space: nowrap; }
+.top .lg { color: #e2e8f0; font-weight: 900; margin-right: 14px; }
+.live { color: #6ee7b7; }
+
+/* open to pick: two choices side by side, so a count never looks like a score */
+.sides { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+.side { min-width: 0; border-radius: 20px; background: rgba(2,6,23,.45); border: 3px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.side.more { border-color: rgba(103,232,249,.75); background: rgba(34,211,238,.12); }
+.ab { font-size: 70px; font-weight: 900; letter-spacing: .02em; line-height: 1; display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+.ab i { font-style: normal; font-size: 34px; font-weight: 800; color: #cbd5e1; letter-spacing: 0; }
+.ct { display: flex; align-items: baseline; gap: 12px; line-height: 1; white-space: nowrap; }
+.ct b { font-size: 76px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ct span { font-size: 34px; font-weight: 800; color: #cbd5e1; }
+.side.more .ct b { color: #67e8f9; }
+.sides.none .ab { font-size: 96px; }
+.sides.none .ab i { font-size: 40px; }
+.foot { font-size: 32px; font-weight: 800; color: #cbd5e1; text-align: center; min-height: 38px; white-space: nowrap; overflow: hidden; }
+.foot.ask { color: #f8fafc; }
+.foot.ask em { font-style: normal; color: #67e8f9; font-weight: 900; }
+
+/* started: score rows with the names under each team */
+.rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
+.tr { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 20px; align-items: center; }
+.tr .ab { font-size: 58px; }
+.tr .sc { grid-column: 2; grid-row: 1; font-size: 80px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.tr .sc.lead { color: #fcd34d; }
+.tr .who { grid-column: 1 / -1; font-size: 30px; font-weight: 700; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 36px; }
+.tr .who.right { color: #fcd34d; font-weight: 900; }
+.flash { border-color: #fcd34d; background: rgba(252,211,77,.12); box-shadow: 0 0 48px rgba(252,211,77,.45); }
+.ribbon { position: absolute; top: -28px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #fcd34d; color: #1b1203; font-size: 32px; font-weight: 900; letter-spacing: .08em; padding: 4px 22px; border-radius: 999px; }
+
+/* feature (B) */
+.feature .tile:first-child .ab { font-size: 110px; }
+.feature .tile:first-child .ab i { font-size: 46px; }
+.feature .tile:first-child .ct b { font-size: 120px; }
+.feature .tile:first-child .ct span { font-size: 46px; }
+.feature .tile:first-child .top, .feature .tile:first-child .foot { font-size: 40px; }
+.feature .tile:not(:first-child) { padding: 14px 18px; }
+.feature .tile:not(:first-child) .top { font-size: 28px; }
+.feature .tile:not(:first-child) .ab { font-size: 50px; }
+.feature .tile:not(:first-child) .ct b { font-size: 48px; }
+.feature .tile:not(:first-child) .ct span { font-size: 28px; }
+.feature .tile:not(:first-child) .sides { gap: 12px; }
+.feature .tile:not(:first-child) .foot { font-size: 28px; }
+
+/* today's top five */
+.today { height: 70px; flex: none; display: flex; align-items: center; gap: 14px; }
+.today > b { font-size: 30px; font-weight: 900; letter-spacing: .18em; color: #fcd34d; margin-right: 6px; }
+.chip { flex: 1; min-width: 0; height: 70px; border-radius: 18px; background: rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 30px; font-weight: 800; white-space: nowrap; }
+.chip.first { background: rgba(252,211,77,.18); border: 2px solid rgba(252,211,77,.6); }
+.chip i { font-style: normal; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip u { text-decoration: none; color: #fcd34d; font-weight: 900; }
+
+/* right column: prize, then the QR. Same place in every state. */
+.col { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.prize { height: 200px; border-radius: 28px; padding: 0 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 8px; background: linear-gradient(135deg, rgba(252,211,77,.26), rgba(245,158,11,.08)); border: 3px solid rgba(252,211,77,.6); }
+.prize b { font-size: 44px; font-weight: 900; color: #fde68a; line-height: 1.08; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.prize span { font-size: 28px; font-weight: 800; line-height: 1.15; }
+.prize.points { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); gap: 0; }
+.prize.points b { font-size: 84px; color: #f8fafc; }
+.prize.points span { font-size: 34px; }
+.scan { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.scan h4 { margin: 0 0 8px; font-size: 54px; font-weight: 900; line-height: 1.1; }
+.plate { width: 384px; height: 384px; padding: 42px; border-radius: 28px; background: #fff; }
+.plate svg { display: block; width: 300px; height: 300px; }
+.lock { margin-top: 8px; height: 44px; font-size: 34px; font-weight: 900; color: #cbd5e1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lock em { font-style: normal; color: #fbbf24; }
+.lock em.hot { color: #fb7185; }
+
+/* dots and ticker */
+.dots { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; justify-content: center; gap: 18px; }
+.dots i { width: 18px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.25); }
+.dots i.on { background: #67e8f9; box-shadow: 0 0 16px rgba(34,211,238,.8); }
+.ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; display: flex; align-items: center; background: rgba(2,6,23,.92); border-top: 2px solid rgba(103,232,249,.28); font-size: 36px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.ticker .tag { flex: none; height: 100%; display: flex; align-items: center; padding: 0 34px; background: #0e7490; font-size: 30px; font-weight: 900; letter-spacing: .14em; }
+.ticker .run { flex: 1; min-width: 0; overflow: hidden; color: #e2e8f0; padding-left: 30px; }
+.ticker .run span { margin-right: 70px; }
+.ticker .run i { font-style: normal; font-size: 28px; font-weight: 900; color: #67e8f9; letter-spacing: .08em; margin-right: 14px; }
+.ticker .run b { color: #fcd34d; margin: 0 8px; }
+.ticker .run em { font-style: normal; color: #94a3b8; font-size: 30px; margin-left: 10px; }
+.ticker .nx { flex: none; height: 100%; display: flex; align-items: center; padding: 0 40px; border-left: 2px solid rgba(255,255,255,.12); color: #fcd34d; font-weight: 900; }
+
+/* phone page */
+.phone { width: 300px; max-width: 100%; aspect-ratio: 390 / 760; border-radius: 36px; border: 6px solid #1e293b; background: #020617; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 18px; text-align: center; }
+.phone img { width: 76px; height: 76px; }
+.phone .where { font-size: 14px; font-weight: 700; color: #94a3b8; }
+.phone .what { font-size: 26px; font-weight: 900; line-height: 1.15; }
+.phone .get, .phone .play { width: 100%; border-radius: 12px; padding: 13px 16px; font-weight: 900; }
+.phone .get { background: #38bdf8; color: #020617; font-size: 17px; margin-top: 14px; }
+.phone .play { color: #cbd5e1; font-size: 15px; border: 1px solid rgba(148,163,184,.3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Pick 'Em TV mockups</h1>
+  <p class="muted">The Pick 'Em channel in every state, with made-up players and games. The QR code is the real size; it doesn't work yet. Pick under each frame, then copy your answers.</p>
+</header>
+
+<section>
+  <h2>1. Sunday morning, prize on</h2>
+  <p class="muted">Picks of 0, 1, 2 and 14 on the four games. Percentages start at 10 picks.</p>
+  <figure><figcaption>A · Four equal games (recommended: every game reads from the back of the room)</figcaption><div class="frame"><div class="tv" id="f1a"></div></div></figure>
+  <figure><figcaption>B · One featured game, three small</figcaption><div class="frame"><div class="tv" id="f1b"></div></div></figure>
+  <div class="decide"><b>Layout</b>
+    <span class="seg"><label><input type="radio" name="d1" id="d1a" value="A, four equal"><span>A, four equal</span></label><label><input type="radio" name="d1" id="d1b" value="B, one featured"><span>B, one featured</span></label><label><input type="radio" name="d1" id="d1c" value="Change"><span>Change</span></label></span>
+    <input type="text" id="n1" placeholder="Note" aria-label="Note on frame 1">
+  </div>
+</section>
+
+<section>
+  <h2>2. Wednesday</h2>
+  <p class="muted">Nothing is on today, so the screen sells Sunday.</p>
+  <figure><div class="frame"><div class="tv" id="f2"></div></div></figure>
+  <div class="decide" data-kc="2"><b>Wednesday</b></div>
+</section>
+
+<section>
+  <h2>3. Mid-game</h2>
+  <p class="muted">Two live with names, two still open. A score just changed on the first game. Today's top three is a strip under the games, so the prize and QR never move.</p>
+  <figure><div class="frame"><div class="tv" id="f3"></div></div></figure>
+  <div class="decide" data-kc="3"><b>Mid-game</b></div>
+  <p class="muted">Final games on the same screen look like this: the winner in gold and who got it right. The countdown turns red in the last ten minutes.</p>
+  <figure><div class="frame"><div class="tv" id="f3f"></div></div></figure>
+  <div class="decide" data-kc="4"><b>Finals</b></div>
+</section>
+
+<section>
+  <h2>4. No picks, no prize</h2>
+  <p class="muted">What most bars will see most of the time.</p>
+  <figure><div class="frame"><div class="tv" id="f4"></div></div></figure>
+  <div class="decide" data-kc="5"><b>Empty</b></div>
+</section>
+
+<section>
+  <h2>5. Point spreads and long names</h2>
+  <p class="muted">For bars that pick against the spread.</p>
+  <figure><div class="frame"><div class="tv" id="f5"></div></div></figure>
+  <div class="decide" data-kc="6"><b>Spreads</b></div>
+</section>
+
+<section>
+  <h2>6. Nothing left to pick</h2>
+  <p class="muted">Every game has started or closed, and next week's picks aren't open yet. The last game closed early under the bar's own cut-off.</p>
+  <figure><div class="frame"><div class="tv" id="f6"></div></div></figure>
+  <div class="decide" data-kc="7"><b>Waiting</b></div>
+</section>
+
+<section>
+  <h2>7. After a scan, without the app</h2>
+  <p class="muted">Phones with the app skip this and open Pick 'Em at your bar.</p>
+  <div class="phones">
+    <div class="phone">
+      <img alt="" src="data:image/webp;base64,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">
+      <div class="where">The Corner Tap</div>
+      <div class="what">NFL Pick 'Em</div>
+      <div class="get">Get the app</div>
+      <div class="play">Play now</div>
+    </div>
+  </div>
+  <div class="decide" data-kc="8"><b>Phone page</b></div>
+</section>
+
+<section>
+  <h2>Your answers</h2>
+  <textarea id="out" readonly aria-label="Your answers"></textarea>
+  <button type="button" class="copy" id="copy">Copy answers</button>
+</section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const QR = '<svg height="300" width="300" viewBox="0 0 37 37" role="img"><path fill="#ffffff" d="M0,0 h37v37H0z" shape-rendering="crispEdges"></path><path fill="#020617" d="M0 0h7v1H0zM9 0h1v1H9zM11 0h2v1H11zM14 0h1v1H14zM16 0h2v1H16zM22 0h2v1H22zM28 0h1v1H28zM30,0 h7v1H30zM0 1h1v1H0zM6 1h1v1H6zM9 1h2v1H9zM12 1h1v1H12zM16 1h2v1H16zM20 1h3v1H20zM25 1h3v1H25zM30 1h1v1H30zM36,1 h1v1H36zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM8 2h1v1H8zM13 2h1v1H13zM15 2h1v1H15zM21 2h1v1H21zM26 2h2v1H26zM30 2h1v1H30zM32 2h3v1H32zM36,2 h1v1H36zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h2v1H8zM12 3h1v1H12zM14 3h1v1H14zM16 3h2v1H16zM22 3h5v1H22zM30 3h1v1H30zM32 3h3v1H32zM36,3 h1v1H36zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM8 4h2v1H8zM11 4h1v1H11zM14 4h1v1H14zM16 4h4v1H16zM21 4h1v1H21zM23 4h1v1H23zM28 4h1v1H28zM30 4h1v1H30zM32 4h3v1H32zM36,4 h1v1H36zM0 5h1v1H0zM6 5h1v1H6zM8 5h2v1H8zM11 5h3v1H11zM16 5h2v1H16zM20 5h3v1H20zM24 5h1v1H24zM26 5h3v1H26zM30 5h1v1H30zM36,5 h1v1H36zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22 6h1v1H22zM24 6h1v1H24zM26 6h1v1H26zM28 6h1v1H28zM30,6 h7v1H30zM8 7h1v1H8zM15 7h1v1H15zM17 7h2v1H17zM20 7h2v1H20zM26 7h2v1H26zM0 8h1v1H0zM2 8h5v1H2zM9 8h1v1H9zM11 8h1v1H11zM14 8h1v1H14zM16 8h1v1H16zM19 8h1v1H19zM22 8h4v1H22zM30 8h5v1H30zM1 9h3v1H1zM8 9h1v1H8zM11 9h1v1H11zM13 9h1v1H13zM15 9h1v1H15zM18 9h1v1H18zM20 9h2v1H20zM23 9h3v1H23zM28 9h1v1H28zM31 9h1v1H31zM33 9h3v1H33zM6 10h1v1H6zM8 10h1v1H8zM12 10h2v1H12zM15 10h3v1H15zM19 10h1v1H19zM21 10h2v1H21zM24 10h1v1H24zM27 10h1v1H27zM30 10h1v1H30zM32 10h1v1H32zM34,10 h3v1H34zM1 11h3v1H1zM7 11h1v1H7zM10 11h2v1H10zM14 11h2v1H14zM19 11h6v1H19zM27 11h2v1H27zM30 11h2v1H30zM36,11 h1v1H36zM2 12h8v1H2zM13 12h5v1H13zM19 12h1v1H19zM22 12h1v1H22zM24 12h4v1H24zM29,12 h8v1H29zM1 13h3v1H1zM5 13h1v1H5zM7 13h2v1H7zM16 13h1v1H16zM18 13h4v1H18zM23 13h1v1H23zM25 13h2v1H25zM28 13h1v1H28zM31 13h1v1H31zM0 14h1v1H0zM2 14h1v1H2zM5 14h3v1H5zM11 14h3v1H11zM15 14h2v1H15zM18 14h1v1H18zM20 14h2v1H20zM26 14h2v1H26zM29 14h5v1H29zM35,14 h2v1H35zM0 15h1v1H0zM2 15h2v1H2zM7 15h1v1H7zM10 15h1v1H10zM13 15h1v1H13zM15 15h2v1H15zM19 15h4v1H19zM24 15h1v1H24zM26 15h2v1H26zM29 15h4v1H29zM35 15h1v1H35zM0 16h1v1H0zM4 16h1v1H4zM6 16h2v1H6zM11 16h2v1H11zM18 16h3v1H18zM22 16h1v1H22zM25 16h2v1H25zM28 16h5v1H28zM34 16h1v1H34zM36,16 h1v1H36zM4 17h1v1H4zM9 17h1v1H9zM11 17h7v1H11zM22 17h2v1H22zM28 17h1v1H28zM31 17h1v1H31zM35 17h1v1H35zM0 18h1v1H0zM6 18h6v1H6zM13 18h1v1H13zM17 18h1v1H17zM20 18h1v1H20zM22 18h1v1H22zM26 18h4v1H26zM31 18h1v1H31zM35,18 h2v1H35zM1 19h1v1H1zM3 19h1v1H3zM8 19h2v1H8zM11 19h1v1H11zM16 19h1v1H16zM21 19h1v1H21zM27 19h2v1H27zM30 19h3v1H30zM36,19 h1v1H36zM1 20h1v1H1zM3 20h1v1H3zM5 20h2v1H5zM11 20h1v1H11zM13 20h1v1H13zM17 20h2v1H17zM22 20h1v1H22zM24 20h3v1H24zM29 20h2v1H29zM32 20h3v1H32zM1 21h1v1H1zM3 21h1v1H3zM7 21h1v1H7zM9 21h2v1H9zM17 21h5v1H17zM23 21h1v1H23zM28 21h1v1H28zM33 21h1v1H33zM1 22h2v1H1zM5 22h2v1H5zM11 22h1v1H11zM15 22h1v1H15zM17 22h1v1H17zM20 22h2v1H20zM24 22h2v1H24zM27 22h1v1H27zM29 22h1v1H29zM31 22h3v1H31zM35,22 h2v1H35zM4 23h1v1H4zM7 23h1v1H7zM11 23h1v1H11zM14 23h6v1H14zM21 23h1v1H21zM24 23h1v1H24zM26 23h1v1H26zM28 23h1v1H28zM31 23h2v1H31zM35,23 h2v1H35zM2 24h3v1H2zM6 24h1v1H6zM8 24h3v1H8zM14 24h1v1H14zM16 24h1v1H16zM21 24h1v1H21zM23 24h4v1H23zM29 24h4v1H29zM34 24h1v1H34zM0 25h2v1H0zM3 25h1v1H3zM7 25h1v1H7zM9 25h2v1H9zM12 25h2v1H12zM15 25h1v1H15zM17 25h2v1H17zM20 25h2v1H20zM23 25h1v1H23zM25 25h1v1H25zM29 25h1v1H29zM34 25h1v1H34zM0 26h1v1H0zM2 26h1v1H2zM4 26h5v1H4zM10 26h3v1H10zM15 26h3v1H15zM19 26h1v1H19zM22 26h1v1H22zM24 26h5v1H24zM30 26h1v1H30zM32 26h1v1H32zM35,26 h2v1H35zM0 27h1v1H0zM2 27h1v1H2zM7 27h2v1H7zM11 27h1v1H11zM14 27h2v1H14zM19 27h5v1H19zM26 27h6v1H26zM33 27h1v1H33zM0 28h1v1H0zM3 28h4v1H3zM8 28h1v1H8zM10 28h1v1H10zM15 28h1v1H15zM17 28h1v1H17zM19 28h1v1H19zM22 28h11v1H22zM34,28 h3v1H34zM8 29h1v1H8zM10 29h4v1H10zM16 29h1v1H16zM18 29h3v1H18zM23 29h1v1H23zM25 29h4v1H25zM32 29h2v1H32zM0 30h7v1H0zM9 30h1v1H9zM13 30h1v1H13zM15 30h1v1H15zM18 30h1v1H18zM22 30h1v1H22zM25 30h2v1H25zM28 30h1v1H28zM30 30h1v1H30zM32 30h1v1H32zM34,30 h3v1H34zM0 31h1v1H0zM6 31h1v1H6zM8 31h1v1H8zM11 31h2v1H11zM16 31h1v1H16zM19 31h2v1H19zM23 31h2v1H23zM26 31h3v1H26zM32 31h2v1H32zM36,31 h1v1H36zM0 32h1v1H0zM2 32h3v1H2zM6 32h1v1H6zM8 32h2v1H8zM12 32h1v1H12zM14 32h2v1H14zM18 32h5v1H18zM24 32h9v1H24zM34 32h1v1H34zM36,32 h1v1H36zM0 33h1v1H0zM2 33h3v1H2zM6 33h1v1H6zM8 33h3v1H8zM12 33h1v1H12zM14 33h4v1H14zM21 33h1v1H21zM23 33h1v1H23zM26 33h1v1H26zM29 33h2v1H29zM32 33h1v1H32zM34 33h1v1H34zM36,33 h1v1H36zM0 34h1v1H0zM2 34h3v1H2zM6 34h1v1H6zM8 34h1v1H8zM17 34h1v1H17zM20 34h3v1H20zM24 34h1v1H24zM27 34h3v1H27zM34,34 h3v1H34zM0 35h1v1H0zM6 35h1v1H6zM11 35h2v1H11zM14 35h1v1H14zM16 35h1v1H16zM18 35h1v1H18zM21 35h4v1H21zM27 35h4v1H27zM32 35h1v1H32zM36,35 h1v1H36zM0 36h7v1H0zM8 36h1v1H8zM12 36h3v1H12zM17 36h1v1H17zM24 36h3v1H24zM29 36h2v1H29zM32 36h1v1H32zM34,36 h3v1H34z" shape-rendering="crispEdges"></path></svg>';
+
+  /* ---------- tiles ---------- */
+  const top = (time, right, lg) => '<div class="top"><span><span class="lg">' + (lg || "NFL") + "</span>" + time + "</span><span>" + (right || "") + "</span></div>";
+  /* open(time, away, home, awayPicks, homePicks, {spread:[a,h], right}) */
+  const open = (time, away, home, a, h, o = {}) => {
+    const total = a + h;
+    const pct = total >= 10;
+    const side = (team, n, other, spread) =>
+      '<div class="side' + (total && n > other ? " more" : "") + '"><div class="ab">' + team + (spread ? "<i>" + spread + "</i>" : "") + "</div>" +
+      (total ? '<div class="ct"><b>' + (pct ? Math.round((n / total) * 100) + "%</b></div>" : n + "</b><span>picked</span></div>") : "") + "</div>";
+    const foot = total === 0 ? '<div class="foot ask">No picks yet. <em>Be the first.</em></div>' : "";
+    const right = o.right || (pct ? total + " picks" : "");
+    return '<div class="tile">' + top(time, right) + '<div class="sides' + (total ? "" : " none") + '">' +
+      side(away, a, h, o.spread && o.spread[0]) + side(home, h, a, o.spread && o.spread[1]) + "</div>" + foot + "</div>";
+  };
+  /* started(clock, [team, score, names], [team, score, names], {final, ribbon, caption}) */
+  const started = (clock, away, home, o = {}) => {
+    const row = ([team, score, who, spread], other) => {
+      const won = o.final && score > other;
+      return '<div class="tr"><div class="ab">' + team + (spread ? "<i>" + spread + "</i>" : "") + '</div><div class="who' + (won && who ? " right" : "") + '">' + (who || "") +
+        '</div><div class="sc' + (score > other ? " lead" : "") + '">' + score + "</div></div>";
+    };
+    return '<div class="tile' + (o.ribbon ? " flash" : "") + '">' + (o.ribbon ? '<div class="ribbon">' + o.ribbon + "</div>" : "") +
+      top(o.final ? "Final" : '<span class="live">● ' + clock + "</span>", o.caption ? '<span style="color:#f8fafc;font-weight:900">' + o.caption + "</span>" : "") +
+      '<div class="rows">' + row(away, home[1]) + row(home, away[1]) + "</div></div>";
+  };
+
+  /* ---------- column ---------- */
+  const prize = (p) => p
+    ? '<div class="prize"><b>' + p[0] + "</b><span>" + p[1] + "</span></div>"
+    : '<div class="prize points"><b>10 points</b><span>for every right pick</span></div>';
+  const column = (p, head, lock) => '<div class="col">' + prize(p) + '<div class="scan"><h4>' + head + '</h4><div class="plate">' + QR + '</div><div class="lock">' + (lock || "") + "</div></div></div>";
+  const PIZZA = ["Win a Free Pizza", "Most picks right this week"];
+
+  /* ---------- screen ---------- */
+  const ticker = (items, tag) =>
+    '<div class="ticker"><div class="tag">' + tag + '</div><div class="run">' + items.join("") + '</div><div class="nx">Live Trivia 7 PM</div></div>';
+  const tg = (a, h, when, lg) => "<span><i>" + (lg || "NFL") + "</i>" + a + " " + h + "<em>" + when + "</em></span>";
+  const screen = (s) =>
+    '<div class="rule"></div><div class="hd"><div class="t">NFL Pick \'Em · Week 17</div><div class="v">The Corner Tap</div></div>' +
+    '<div class="body"><div class="left"><div class="grid' + (s.feature ? " feature" : "") + '">' + s.tiles.join("") + "</div>" +
+    (s.today ? '<div class="today"><b>TODAY</b>' + s.today.slice(0, 3).map((r, i) => '<div class="chip' + (i ? "" : " first") + '"><span>' + (i + 1) + "</span><i>" + r[0] + "</i><u>" + r[1] + "</u></div>").join("") + "</div>" : "") +
+    "</div>" + s.col + "</div>" +
+    '<div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>' + ticker(s.ticker, s.tag || "TODAY");
+
+  const sunTicker = [tg("NE", "NYJ", "1:00 PM"), tg("CHI", "DET", "1:00 PM"), tg("LV", "DEN", "4:25 PM"), tg("LAR", "ARI", "4:25 PM")];
+  const sunday = [
+    open("Sun 1:00 PM", "KC", "SEA", 9, 5),
+    open("Sun 1:00 PM", "BUF", "MIA", 2, 0),
+    open("Sun 4:25 PM", "DAL", "PHI", 0, 1),
+    open("Sun 8:20 PM", "GB", "MIN", 0, 0),
+  ];
+  const lock1 = "KC at SEA locks in <em>12:40</em>";
+
+  $("f1a").innerHTML = screen({ tiles: sunday, col: column(PIZZA, "Scan to pick", lock1), ticker: sunTicker });
+  $("f1b").innerHTML = screen({ feature: true, tiles: sunday, col: column(PIZZA, "Scan to pick", lock1), ticker: sunTicker });
+
+  $("f2").innerHTML = screen({
+    tiles: [
+      open("Thu 8:15 PM", "BAL", "CIN", 1, 2),
+      open("Sun 1:00 PM", "KC", "SEA", 2, 1),
+      open("Sun 4:25 PM", "DAL", "PHI", 0, 0),
+      open("Mon 8:15 PM", "SF", "LAC", 0, 0),
+    ],
+    col: column(PIZZA, "Scan to pick", "Picks lock Thu 8:15 PM"),
+    ticker: [tg("PHX", "BOS", "7:30 PM", "NBA"), tg("LAL", "DEN", "10:00 PM", "NBA")],
+  });
+
+  const TODAY = [["Maya", "3–0"], ["Dre", "2–1"], ["Sam", "2–1"], ["Priya", "1–1"], ["Big Mike", "1–2"]];
+  $("f3").innerHTML = screen({
+    tiles: [
+      started("Q3 4:12", ["KC", 21, "Maya and Dre picked KC"], ["SEA", 17, "Sam picked SEA"], { ribbon: "KC +7", caption: "2 here picked KC" }),
+      started("Q2 0:48", ["BUF", 10, "Priya picked BUF"], ["MIA", 13, ""]),
+      open("4:25 PM", "DAL", "PHI", 2, 3),
+      open("8:20 PM", "GB", "MIN", 1, 0),
+    ],
+    today: TODAY,
+    col: column(PIZZA, "Scan to pick", "DAL at PHI locks in <em>48:05</em>"),
+    ticker: [tg("NE <b>24</b>", "NYJ <b>9</b>", "Q4 2:10"), tg("CHI <b>14</b>", "DET <b>20</b>", "Half"), tg("LV", "DEN", "4:25 PM")],
+    tag: "LIVE",
+  });
+
+  $("f3f").innerHTML = screen({
+    tiles: [
+      started("", ["KC", 28, "Maya and Dre got it right"], ["SEA", 24, "Sam picked SEA"], { final: true }),
+      started("", ["BUF", 17, "Priya picked BUF"], ["MIA", 23, "Jess and Tony got it right"], { final: true }),
+      open("4:25 PM", "DAL", "PHI", 2, 3),
+      open("8:20 PM", "GB", "MIN", 1, 0),
+    ],
+    today: TODAY,
+    col: column(PIZZA, "Scan to pick", 'DAL at PHI locks in <em class="hot">9:31</em>'),
+    ticker: [tg("NE <b>31</b>", "NYJ <b>9</b>", "Final"), tg("CHI <b>20</b>", "DET <b>27</b>", "Final"), tg("LV", "DEN", "4:25 PM")],
+  });
+
+  $("f4").innerHTML = screen({
+    tiles: [
+      open("Sun 1:00 PM", "KC", "SEA", 0, 0),
+      open("Sun 1:00 PM", "BUF", "MIA", 0, 0),
+      open("Sun 4:25 PM", "DAL", "PHI", 0, 0),
+      open("Sun 8:20 PM", "GB", "MIN", 0, 0),
+    ],
+    col: column(null, "Scan to pick", "Picks lock in <em>5h 20m</em>"),
+    ticker: sunTicker,
+  });
+
+  $("f5").innerHTML = screen({
+    tiles: [
+      open("Sun 1:00 PM", "KC", "SEA", 2, 1, { spread: ["−3.5", "+3.5"] }),
+      open("Sun 1:00 PM", "BUF", "MIA", 0, 0, { spread: ["−7", "+7"] }),
+      started("Q2 6:30", ["DAL", 7, "Christophe…, Maximilian… and 3 more", "+2.5"], ["PHI", 10, "Bartholome… and Alexandria…", "−2.5"]),
+      open("Sun 8:20 PM", "GB", "MIN", 6, 8, { spread: ["+1", "−1"] }),
+    ],
+    today: [["ChristopherRobinson", "3–0"], ["BartholomewTheGreat", "2–1"], ["Alexandria_Q", "2–1"], ["SirQuizzalot1987", "1–1"], ["Mo", "1–2"]],
+    col: column(["Free Large Two-Topping Pizza", "Get 10 NFL picks right this week"], "Scan to pick", "Picks lock in <em>5h 20m</em>"),
+    ticker: sunTicker,
+  });
+
+  $("f6").innerHTML = screen({
+    tiles: [
+      started("Q4 1:55", ["GB", 24, "Maya and Dre picked GB"], ["MIN", 27, "Sam picked MIN"]),
+      started("", ["KC", 28, "Maya and Dre got it right"], ["SEA", 24, "Sam picked SEA"], { final: true }),
+      started("", ["DAL", 13, "Priya picked DAL"], ["PHI", 30, "Jess and Tony got it right"], { final: true }),
+      open("Mon 8:15 PM", "SF", "LAC", 2, 1, { right: "Picks closed" }),
+    ],
+    today: TODAY,
+    col: column(PIZZA, "Scan to play", "Picks open Tuesday"),
+    ticker: [tg("NE <b>31</b>", "NYJ <b>9</b>", "Final"), tg("CHI <b>20</b>", "DET <b>27</b>", "Final"), tg("LV <b>16</b>", "DEN <b>19</b>", "Final")],
+    tag: "LIVE",
+  });
+
+  /* ---------- choices ---------- */
+  const rows = [["1 Layout", "d1", "n1"]];
+  document.querySelectorAll(".decide[data-kc]").forEach((box) => {
+    const k = box.dataset.kc;
+    const name = box.querySelector("b").textContent;
+    box.insertAdjacentHTML("beforeend",
+      '<span class="seg"><label><input type="radio" name="d' + k + '" id="d' + k + 'a" value="Keep"><span>Keep</span></label><label><input type="radio" name="d' + k + '" id="d' + k + 'b" value="Change"><span>Change</span></label></span>' +
+      '<input type="text" id="n' + k + '" placeholder="Note" aria-label="Note on ' + name + '">');
+    rows.push([k + " " + name, "d" + k, "n" + k]);
+  });
+
+  /* ---------- scale the frames ---------- */
+  const fit = (frame) => { frame.firstElementChild.style.transform = "scale(" + frame.clientWidth / 1920 + ")"; };
+  const ro = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target)));
+  document.querySelectorAll(".frame").forEach((f) => { ro.observe(f); fit(f); });
+
+  /* ---------- answers ---------- */
+  const answers = () => {
+    $("out").value = rows.map(([label, group, note]) => {
+      const picked = document.querySelector('input[name="' + group + '"]:checked');
+      const text = $(note).value.trim();
+      return label + ": " + (picked ? picked.value : "-") + (text ? " (" + text + ")" : "");
+    }).join("\n");
+  };
+  document.addEventListener("input", answers);
+  document.addEventListener("change", answers);
+  $("copy").addEventListener("click", () => {
+    answers();
+    const done = () => { $("copy").textContent = "Copied"; setTimeout(() => { $("copy").textContent = "Copy answers"; }, 1500); };
+    navigator.clipboard.writeText($("out").value).then(done).catch(() => { $("out").select(); });
+  });
+  answers();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

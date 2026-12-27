@@ -9,7 +9,7 @@ import { isNativeApp } from "@/lib/nativeApp";
 import { isRunningAsInstalledPwa } from "@/lib/pwa";
 import {
   APP_STORE_PROMOTION_DISMISSED_KEY, appOfferStore, appStorePromotionReady, isPlayerPromotionPath,
-  iosStoreAppId, isPromotionHost, isSafariStoreBrowser, storeDevice, type StoreDevice,
+  iosStoreAppId, isPromotionHost, isSafariStoreBrowser, pickEmOfferStore, storeDevice, type StoreDevice,
 } from "@/lib/appStorePromotion";
 
 // Build-time constants: parse the store URLs once, not in every getSnapshot (10.3 F10).
@@ -44,6 +44,10 @@ const subscribeDismissed = (onChange: () => void): (() => void) => {
   if (!PROMOTION_READY) return () => {};
   window.addEventListener("storage", onChange);
   return () => window.removeEventListener("storage", onChange);
+};
+
+const rememberDismissed = (): void => {
+  try { localStorage.setItem(APP_STORE_PROMOTION_DISMISSED_KEY, "true"); } catch { /* Dismissed for this visit. */ }
 };
 
 function StoreBadges({ device }: { device: StoreDevice }) {
@@ -112,6 +116,31 @@ export function PlayerAppOffer({ className = "" }: { className?: string }) {
   return store ? <div className={className} aria-label="Get the app"><StoreBadges device={store} /></div> : null;
 }
 
+/**
+ * The app, offered on both Pick 'Em screens once a browser player has a saved pick (the banner skips those pages).
+ * It sits in the page under the games, so it covers nothing and moves no game.
+ */
+export function PickEmAppOffer({ pickSaved }: { pickSaved: boolean }) {
+  const browser = useStoreBrowser();
+  const storedDismissed = useSyncExternalStore(subscribeDismissed, readDismissed, () => true);
+  const [dismissed, setDismissed] = useState(false);
+  if (!browser || !isPromotionHost(browser.hostname)) return null;
+  const store = pickEmOfferStore(navigator.userAgent, navigator.maxTouchPoints, {
+    pickSaved, dismissed: dismissed || storedDismissed,
+  });
+  if (!store) return null;
+  return (
+    <aside aria-label="Get the app" className="flex items-center justify-center gap-1">
+      <span className="text-footnote font-bold text-ht-fg-muted">Get the app</span>
+      <StoreBadges device={store} />
+      <button type="button" aria-label="Dismiss app offer" className="min-h-11 min-w-11 text-footnote text-ht-fg-muted" onClick={() => {
+        setDismissed(true);
+        rememberDismissed();
+      }}>×</button>
+    </aside>
+  );
+}
+
 /** Android's small dismissible bar, only on player pages on the game host (and the apex while the split is off). Safari owns its native banner. */
 export function PlayerAppStoreBanner() {
   const pathname = usePathname() ?? "/";
@@ -142,7 +171,7 @@ export function PlayerAppStoreBanner() {
       <a href={STORE_URLS.android} className="font-semibold underline underline-offset-4">Get the app</a>
       <button type="button" aria-label="Dismiss app download banner" className="min-h-11 px-3" onClick={() => {
         setDismissed(true);
-        try { localStorage.setItem(APP_STORE_PROMOTION_DISMISSED_KEY, "true"); } catch { /* Dismissed for this visit. */ }
+        rememberDismissed();
       }}>×</button>
     </aside>
   );
