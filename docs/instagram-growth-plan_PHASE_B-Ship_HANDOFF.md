@@ -18,4 +18,13 @@ and a photo in Account Settings (on iPhone, one from the camera roll), then make
 
 ### 3. Still open
 - Andrew's real-phone check above (also covers what was never tested: a real upload, an iPhone HEIC photo, the signed-in pages).
-- The live-check result and the ready-photo clean-up: recorded in an update to this note, made after the merge.
+
+### 4. After the merge (2026-12-27)
+- PR #133 merged, `03ef4c39`; production deploy succeeded.
+- Live, no data written: the brand routes refuse a signed-out visitor (401; upload is POST only, 405); the dashboard,
+  account, schedule and competitions pages answer 200; the live scripts hold the new share screen and "Your brand"; all
+  17 ready-made photos answer 200.
+- Removed the 8 unused photos from `venue-brand/_ready/` (25 → 17; none was in the code's list and no `venue_brand` row
+  existed). Undo: they are free Commons pictures; their source pages are in git history of `lib/promo/readyPhotos.ts`.
+- `/owner/...` pages are on `hightopchallenge.com`; `play.` redirects there.
+- This update is a local commit on `feat/partner-posts-v2`: take it along in the next PR (no docs-only PR).
