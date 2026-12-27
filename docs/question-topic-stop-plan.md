@@ -3,8 +3,8 @@
 Created 2026-12-26. Owner: Andrew Serulneck.
 
 **Status: Phases 1–3 built and reviewed (CR1) 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not
-applied). The review found 8 things to fix. CR1.1 (F1–F3) and CR1.2 (F4–F6) are done 2026-12-26, CR1.3 (F7) 2026-12-27; CR1.4
-awaits Andrew's OK. Handoff: `docs/question-topic-stop-plan_PHASE_CR1.3_HANDOFF.md` (earlier phases are beside it).**
+applied). The review found 8 things to fix. CR1.1 (F1–F3) and CR1.2 (F4–F6) are done 2026-12-26, CR1.3 (F7) and CR1.4
+(F8) 2026-12-27. Next: Phase 4, ship. Handoff: `docs/question-topic-stop-plan_PHASE_CR1.4_HANDOFF.md` (earlier phases are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -48,7 +48,7 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | CR1.1 | The box loads on the real database, can be retried, and never locks a list (F1, F2, F3) | **Sonnet 5.6** | medium | Small, exact fixes, each with a test already written out; F1's was tried on production | done 2026-12-26 |
 | CR1.2 | Matching: numbers, second sentences, quotations, one-letter topics (F4, F5, F6) | **Opus 5.6** | medium | Shared rule that throws questions out unseen; medium because the fix is written and was tried on the whole bank | done 2026-12-26 |
 | CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | done 2026-12-27 |
-| CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Awaiting Andrew's OK |
+| CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Done 2026-12-27 |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
 
@@ -318,6 +318,8 @@ then "the queen" is still the same stop. Also accepted: closing the box after a 
 undone either (the topic is on the Stopped list; its questions stay rejected).
 
 #### Phase details — CR1.4: every waiting question counts (F8)
+
+**Done 2026-12-27** ([handoff](question-topic-stop-plan_PHASE_CR1.4_HANDOFF.md)).
 
 `readInReview` in `lib/question-writer/liveProcess.cjs`: read pages of 1,000 with `.range()`, ordered by `created_at` descending
 then `id`, until a short page; remove `IN_REVIEW_LIMIT`. (Production returns at most 1,000 rows whatever `limit` says; checked.)

@@ -42,7 +42,17 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
     touched.add(table);
     if (!tables[table]) throw new Error(`unexpected table ${table}`);
     const filters: ((r: Row) => boolean)[] = [];
+    const orders: { k: string; dir: number }[] = [];
     let patch: Row | null = null;
+    // Production's row cap: at most 1,000 rows a reply, whatever `limit` or `range` asks for. Rows that tie on every
+    // `order` come back in a different order on each page, as Postgres may do.
+    const page = (from: number, count: number) => [...rows().slice(from), ...rows().slice(0, from)].sort((a, b) => {
+      for (const { k, dir } of orders) {
+        const [x, y] = [String(get(a, k) ?? ""), String(get(b, k) ?? "")];
+        if (x !== y) return x < y ? -dir : dir;
+      }
+      return 0;
+    }).slice(from, from + Math.min(count, 1000));
     const rows = () => tables[table].filter((r) => filters.every((f) => f(r)));
     // PostgREST JSON paths ("slot->>kind") as well as plain columns.
     const get = (r: Row, k: string) => {
@@ -55,8 +65,9 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
       is: (k: string, v: null) => { filters.push((r) => get(r, k) === v); return builder; },
       lte: (k: string, v: string) => { filters.push((r) => String(get(r, k)) <= v); return builder; },
       in: (k: string, v: unknown[]) => { filters.push((r) => v.includes(get(r, k))); return builder; },
-      order: () => builder,
-      limit: async () => ({ data: rows(), error: null }),
+      order: (k: string, { ascending = true }: { ascending?: boolean } = {}) => { orders.push({ k, dir: ascending ? 1 : -1 }); return builder; },
+      limit: async (n: number) => ({ data: page(0, n), error: null }),
+      range: async (from: number, to: number) => ({ data: page(from, to - from + 1), error: null }),
       maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
       update: (p: Row) => {
         if (table === "trivia_questions") throw new Error("Live processing wrote trivia_questions");
@@ -215,6 +226,22 @@ describe("processLiveDay", () => {
     const report = await run(client);
     expect(report.rejected).toEqual({ "star-cap": 1 });
     expect(statusOf(client, "c1").reason).toBe("star-cap:cap");
+  });
+
+  it("counts every question in review, past the first 1,000, in the star cap and the repeat corpus (question-topic-stop F8)", async () => {
+    // All written at once, as a nightly batch can be, so only the id orders them: the Zeppelin one is last.
+    const inReview = Array.from({ length: 1001 }, (_, i) => ({ id: `r${String(i).padStart(4, "0")}`, status: "pending_review", question_ref: `old-${i}`,
+      created_at: "2026-11-15T00:00:00Z", payload: payload({ question: `Older question ${i}?` }), tag: { subjectKey: i === 1000 ? "led zeppelin" : `other ${i}` } }));
+    const capped = memoryClient({ list: [candidate("c1", 1, payload())], inReview });
+    expect((await run(capped)).rejected).toEqual({ "star-cap": 1 });
+
+    const slugs: string[] = [];
+    const client = memoryClient({ list: [candidate("c1", 1, payload())], inReview: inReview.map((r) => ({ ...r, tag: null })) });
+    await run(client, { createChecker: ({ corpus }: { corpus: { list: { slug: string }[] } }) => {
+      slugs.push(...corpus.list.map((e) => e.slug));
+      return { check: async () => ({ verdict: "distinct", how: "free" }) };
+    } });
+    expect(slugs.filter((s) => s.startsWith("old-")).sort()).toEqual(inReview.map((r) => r.question_ref).sort());
   });
 
   it("sees a question in a Publish PR that isn't merged (pr_open) in the star cap and the repeat corpus (Phase 4c.2)", async () => {
