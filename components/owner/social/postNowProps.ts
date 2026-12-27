@@ -4,10 +4,9 @@ import type { PostFormat, PostSubject } from "@/lib/promo/posts/postTypes";
 import type { PromoPrize } from "@/lib/promo/promoPrizes";
 
 // What the Share to social sheet hands the Post now panel (docs/partner-social-promo-plan.md §5.13, Phase 19).
-// Pure, so the wiring is tested while the panel stays unrendered (SOCIAL_POST_NOW_ON_SHEET is off). The sheet
-// renders `<SocialPostNowPanel {...postNowProps(…)} />` when it comes back. The trap it closes: the sheet's
-// picture is in the STORY size while a Reel is picked (a Reel ends on it), but the panel needs "reel" then, or a
-// Reel MP4 goes out as a Story picture; music only with a Reel.
+// Pure, so the wiring is unit-tested. The sheet renders the panel only as `<SocialPostNowPanel {...postNowProps(…)} … />`.
+// The trap it closes: the sheet's picture is in the STORY size while a Reel is picked (a Reel ends on it), but the panel
+// needs "reel" then, or a Reel MP4 goes out as a Story picture; music only with a Reel.
 
 export type PostNowSheetState = {
   open: boolean;

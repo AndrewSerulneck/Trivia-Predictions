@@ -518,7 +518,9 @@ const OwnerDashboardPage = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch("/api/owner/dashboard", { cache: "no-store" });
+        // Back from connecting Instagram: open on the venue it was for, not on the first one.
+        const socialVenue = new URLSearchParams(window.location.search).get("socialVenue");
+        const res = await fetch(`/api/owner/dashboard${socialVenue ? `?venueId=${encodeURIComponent(socialVenue)}` : ""}`, { cache: "no-store" });
 
         if (res.status === 401) {
           const body = (await res.json().catch(() => ({}))) as { code?: string };

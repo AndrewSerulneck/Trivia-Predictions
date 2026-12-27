@@ -6,15 +6,15 @@ import { isSocialPostNowLive } from "@/lib/social/flags";
 type OwnerAuth = { ownerId: string; venueIds: string[] };
 
 /**
- * The gate every JSON `/api/owner/social/**` route shares, in this order: Post now not live (isSocialPostNowLive) → 404, no owner
- * session → requireOwnerAuth's 401, no `venueId` → 400, a venue the owner doesn't hold → 403.
+ * The gate every JSON `/api/owner/social/**` route shares, in this order: Post now not live for this venue, or no `venueId`
+ * (isSocialPostNowLive) → 404, no owner session → requireOwnerAuth's 401, a venue the owner doesn't hold → 403.
  * The connect / callback routes redirect instead, so they don't use this.
  */
 export const guardOwnerSocialVenue = async (
   request: Request,
   venueId: string,
 ): Promise<{ auth: OwnerAuth } | { response: Response }> => {
-  if (!isSocialPostNowLive()) {
+  if (!isSocialPostNowLive(venueId)) {
     return { response: NextResponse.json({ ok: false, error: "Not found." }, { status: 404 }) };
   }
   let auth: OwnerAuth;
@@ -23,7 +23,6 @@ export const guardOwnerSocialVenue = async (
   } catch (response) {
     return { response: response as Response };
   }
-  if (!venueId) return { response: NextResponse.json({ ok: false, error: "venueId is required." }, { status: 400 }) };
   if (!auth.venueIds.includes(venueId)) {
     return { response: NextResponse.json({ ok: false, error: "You do not have access to this venue." }, { status: 403 }) };
   }

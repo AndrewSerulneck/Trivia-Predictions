@@ -26,6 +26,7 @@ import type {
   SocialProvider,
 } from "@/lib/social/socialTypes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { fillInstagramHandle } from "@/lib/venueShareDetailsStore";
 
 // social_connections (docs/partner-social-promo-plan.md Phases 5–6): one 'instagram' and one 'facebook'
 // row per venue, both made by the same Facebook login. The ONLY code that reads or writes
@@ -274,11 +275,22 @@ export const pendingChoiceRow = <P extends SocialProvider>(
 /**
  * Save rows built above in ONE upsert. PostgREST runs one request as one statement in one transaction,
  * so every row lands or none does; each replaces whatever row that venue + provider had.
+ *
+ * A connected Instagram account's @name then becomes the venue's share handle, if it has none (instagram-growth-plan C2).
+ * Every way of connecting saves here. Best effort: it never fails the connection.
  */
 export const saveSocialConnections = async (rows: SocialConnectionRow[]): Promise<void> => {
   if (rows.length === 0) return;
   const { error } = await db().from(TABLE).upsert(rows, { onConflict: "venue_id,provider" });
   if (error) throw new Error(`Failed to save the social connections: ${error.message}`);
+  for (const row of rows) {
+    if (row.provider !== "instagram" || row.status !== "active" || !row.display_name) continue;
+    try {
+      await fillInstagramHandle(row.venue_id, row.display_name);
+    } catch (failure) {
+      console.warn(`${LOG} handle-fill-failed`, { venueId: row.venue_id, error: failure instanceof Error ? failure.message : "unknown" });
+    }
+  }
 };
 
 export type ChooseResult = "connected" | "not_found" | "expired" | "reconnect" | "error";

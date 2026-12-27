@@ -45,7 +45,7 @@ describe("social publishing contract", () => {
       const source = read(route);
       const gated =
         source.includes("guardOwnerSocialVenue(") ||
-        (source.includes("isSocialPostNowLive()") && source.includes("requireOwnerAuth(")) ||
+        (source.includes("isSocialPostNowLive(venueId)") && source.includes("requireOwnerAuth(")) ||
         shared.test(source);
       expect(gated, route).toBe(true);
     }
@@ -90,24 +90,24 @@ describe("social publishing contract", () => {
     expect(migration).not.toMatch(/create policy/i);
   });
 
-  it("the Post now routes are live only while the sheet renders the Post now box (Phase 8, D32/D35)", () => {
-    const flags = code("lib/social/flags.ts");
-    const switchOn = /export const SOCIAL_POST_NOW_ON_SHEET = (true|false);/.exec(flags)?.[1];
-    expect(switchOn, "SOCIAL_POST_NOW_ON_SHEET must be a literal true/false").toBeDefined();
-    expect(flags).toContain("isSocialPublishEnabled() && SOCIAL_POST_NOW_ON_SHEET");
-    const rendersBox = /<SocialPostNowPanel\b/.test(code("components/owner/social/ShareToSocialSheet.tsx"));
-    expect(rendersBox).toBe(switchOn === "true");
-    // Only flags.ts and tests may use the bare env flag; Post now callers use isSocialPostNowLive().
-    expect(mentions("isSocialPublishEnabled(")).toEqual(["lib/social/flags.ts"]);
+  it("Post now is only for a short list of our own venues, on the sheet and on every route (instagram-growth-plan C2)", async () => {
+    const { SOCIAL_POST_NOW_VENUES } = await import("@/lib/social/flags");
+    // Another bar's venue goes on this list only at C-Ship, after Meta's App Review.
+    expect([...SOCIAL_POST_NOW_VENUES].sort()).toEqual(["venue-hightop-test", "venue-pacific-street"]);
+    const sheet = code("components/owner/social/ShareToSocialSheet.tsx");
+    expect(sheet).toContain("const postNowLive = isSocialPostNowLive(venueId);");
+    expect(sheet).toMatch(/\{postNowLive \? \(\s*<SocialPostNowPanel\b/);
+    expect(code("lib/social/ownerSocialGuard.ts")).toContain("if (!isSocialPostNowLive(venueId))");
+    // The login callback asks it first, then isSocialPostNowLive once the signed state has named the venue.
+    expect(mentions("isSocialPublishEnabled(").sort()).toEqual(["app/api/owner/social/meta/callback/route.ts", "lib/social/flags.ts"]);
   });
 
   it("the sheet hands the Post now panel its props only through postNowProps (Phase 19, plan §5.13)", () => {
     // A Reel's picture format is "story" and the picture's bar name follows a tick: passing either straight through
     // would post a Reel MP4 as a Story or drop the bar from the caption (components/owner/social/postNowProps.ts).
     const mounts = code("components/owner/social/ShareToSocialSheet.tsx").match(/<SocialPostNowPanel\b[^>]*>/g) ?? [];
-    for (const mount of mounts) expect(mount).toMatch(/^<SocialPostNowPanel \{\.\.\.postNowProps\(/);
-    // The restore snippet in the sheet's comment says the same.
-    expect(read("components/owner/social/ShareToSocialSheet.tsx")).toContain("<SocialPostNowPanel {...postNowProps({");
+    expect(mounts).toHaveLength(1);
+    expect(mounts[0]).toMatch(/^<SocialPostNowPanel\s+\{\.\.\.postNowProps\(/);
   });
 
   it("the Post now panel wires itself: own connect result, own caption (Phase 16)", () => {

@@ -6,8 +6,7 @@ import type { PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { SOCIAL_POST_COPY as COPY } from "@/lib/promo/promoCopy";
 import { SOCIAL_POLL_INTERVAL_MS } from "@/lib/social/socialPublishRules";
 
-// Post now panel (docs/partner-social-promo-plan.md Phase 16). Rendered directly: the sheet doesn't mount it
-// while Post now is off. createElement, not JSX (*.test.ts glob).
+// Post now panel (docs/partner-social-promo-plan.md Phase 16). Rendered directly; the sheet mounts it only for our own venues. createElement, not JSX (*.test.ts glob).
 
 let search = "";
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(search) }));
@@ -96,7 +95,7 @@ describe("SocialPostNowPanel", () => {
     render(createElement(SocialPostNowPanel, props()));
     await waitFor(() => expect(window.location.search).toBe("?sheet=social"));
     expect(window.history.state).toEqual({ depth: 2 });
-    expect(screen.getByText(COPY.results.connected)).toBeTruthy();
+    expect(screen.getByText(COPY.connected)).toBeTruthy();
   });
 
   it("Cancel on the Disconnect confirm clears the notice (Phase 20)", async () => {
@@ -104,7 +103,7 @@ describe("SocialPostNowPanel", () => {
     render(createElement(SocialPostNowPanel, props()));
     fireEvent.click(await screen.findByText(COPY.disconnect));
     fireEvent.click(screen.getByText(COPY.cancel));
-    expect(screen.queryByText(COPY.results.connected)).toBeNull();
+    expect(screen.queryByText(COPY.connected)).toBeNull();
   });
 
   it("has no caption box for a Story", async () => {
@@ -116,11 +115,11 @@ describe("SocialPostNowPanel", () => {
   it("shows the connect result only for its own venue", async () => {
     search = "socialVenue=v1&socialResult=connected";
     const { unmount } = render(createElement(SocialPostNowPanel, props()));
-    expect(screen.getByText(COPY.results.connected)).toBeTruthy();
+    expect(screen.getByText(COPY.connected)).toBeTruthy();
     unmount();
     search = "socialVenue=other&socialResult=connected";
     render(createElement(SocialPostNowPanel, props()));
-    expect(screen.queryByText(COPY.results.connected)).toBeNull();
+    expect(screen.queryByText(COPY.connected)).toBeNull();
   });
 
   it("choose that fails to reach the server shows the error notice", async () => {
@@ -133,7 +132,7 @@ describe("SocialPostNowPanel", () => {
     });
     render(createElement(SocialPostNowPanel, props()));
     fireEvent.click(await screen.findByText("@bar"));
-    expect(await screen.findByText(COPY.results.error)).toBeTruthy();
+    expect(await screen.findByText(COPY.connectFailed)).toBeTruthy();
   });
 
   it("disconnect that fails to reach the server shows the error and keeps the confirm open", async () => {
@@ -144,8 +143,61 @@ describe("SocialPostNowPanel", () => {
     render(createElement(SocialPostNowPanel, props()));
     fireEvent.click(await screen.findByText(COPY.disconnect));
     fireEvent.click(screen.getAllByText(COPY.disconnect).find((el) => el.tagName === "BUTTON" && el.className.includes("rose"))!);
-    expect(await screen.findByText(COPY.results.error)).toBeTruthy();
+    expect(await screen.findByText(COPY.disconnectFailed)).toBeTruthy();
     expect(screen.getByText(COPY.disconnectConfirm("Instagram"))).toBeTruthy();
+  });
+
+  describe("C2: every connection problem is one sentence with one button", () => {
+    const answers = (over: Record<string, unknown>) => fetchMock.mockImplementation(async () => new Response(JSON.stringify(status(over)), { status: 200 }));
+    const NONE = { instagram: { state: "not_connected" }, facebook: { state: "not_connected" } };
+    const connectLinks = () => screen.getAllByRole("link").filter((link) => link.getAttribute("href")?.includes("/meta/connect"));
+    const back = (result: string, venue: string | null = "v1") => {
+      search = `sheet=social&socialResult=${result}${venue ? `&socialVenue=${venue}` : ""}`;
+      render(createElement(SocialPostNowPanel, props()));
+    };
+
+    it.each(["no_instagram", "missing_permissions", "denied", "error", "instagram_declined_no_page"] as const)("nothing connected (%s)", async (result) => {
+      answers(NONE);
+      back(result);
+      expect((await screen.findByRole("alert")).textContent).toBe(COPY.results[result].text);
+      expect(connectLinks().map((link) => link.textContent)).toEqual([COPY.connectAgain]);
+      expect(screen.queryByText(COPY.intro)).toBeNull();
+    });
+
+    it("a login that took too long comes back without a venue, and still says so", async () => {
+      answers(NONE);
+      back("expired", null);
+      expect(await screen.findByText(COPY.results.expired.text)).toBeTruthy();
+    });
+
+    it("one of the two connected: the sentence and button are on the other one's row", async () => {
+      answers({ instagram: { state: "not_connected" }, facebook: { state: "connected", pageName: "The Page" } });
+      back("facebook_only");
+      expect(await screen.findByText(COPY.results.facebook_only.text)).toBeTruthy();
+      expect(screen.getByText("The Page")).toBeTruthy();
+      expect(screen.queryByText(COPY.notConnected)).toBeNull();
+      expect(connectLinks()).toHaveLength(1);
+    });
+
+    it("a connection Meta stopped accepting", async () => {
+      answers({ instagram: { state: "reconnect_needed", username: "bar" }, facebook: { state: "connected", pageName: "The Page" } });
+      render(createElement(SocialPostNowPanel, props()));
+      expect(await screen.findByText(COPY.reconnectHint("Instagram"))).toBeTruthy();
+      expect(connectLinks().map((link) => link.textContent)).toEqual([COPY.reconnect]);
+    });
+
+    it("a pick Meta refuses offers Connect again instead of the same choices", async () => {
+      fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? new Response(JSON.stringify({ ok: false, error: "That account isn't available any more.", code: "not_found" }), { status: 404 })
+          : new Response(JSON.stringify(status({ instagram: { state: "choose_account", choices: [{ instagramId: "1", username: "bar", pageName: "P" }] } })), { status: 200 }),
+      );
+      render(createElement(SocialPostNowPanel, props()));
+      fireEvent.click(await screen.findByText("@bar"));
+      expect(await screen.findByText("That account isn't available any more.")).toBeTruthy();
+      expect(screen.queryByText("@bar")).toBeNull();
+      expect(connectLinks()[0].textContent).toBe(COPY.connectAgain);
+    });
   });
 
   describe("Phase 19: a publish whose answer doesn't say it failed is polled, never 'try again'", () => {

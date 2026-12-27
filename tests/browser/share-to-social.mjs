@@ -18,7 +18,7 @@ const temp = await mkdtemp(join(tmpdir(), "share-to-social-"));
 if (shots) await mkdir(shots, { recursive: true });
 
 execFileSync(process.execPath, ["node_modules/tailwindcss/lib/cli.js", "-i", "app/globals.css", "-o", join(temp, "styles.css"), "--content", "./components/**/*.{ts,tsx},./tests/browser/share-to-social.fixture.tsx"], { stdio: "pipe" });
-const bundle = await build({ entryPoints: ["tests/browser/share-to-social.fixture.tsx"], bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", define: { "process.env.NEXT_PUBLIC_SUPABASE_URL": '""', "process.env.NODE_ENV": '"development"' }, banner: { js: "var process = { env: {} };" } });
+const bundle = await build({ entryPoints: ["tests/browser/share-to-social.fixture.tsx"], bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", define: { "process.env.NEXT_PUBLIC_SUPABASE_URL": '""', "process.env.NODE_ENV": '"development"' }, banner: { js: 'var process = { env: { NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED: "true" } };' } });
 const css = await readFile(join(temp, "styles.css"), "utf8");
 const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}@font-face{font-family:"Nunito";src:url(/fonts/nunito-latin-v1.woff2);font-weight:200 1000}:root{--font-nunito:"Nunito"}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`;
 
@@ -30,6 +30,16 @@ let weak = null;
 const fadeLogo = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><linearGradient id="f" x2="1" y2="1"><stop stop-color="#5b2a86"/><stop offset="1" stop-color="#f08a4b"/></linearGradient></defs><rect width="512" height="512" fill="url(#f)"/><circle cx="256" cy="256" r="150" fill="#fff"/></svg>')).png().toBuffer();
 let details = { instagramHandle: "joesbarandgrill", showName: true, showAddress: true, showInstagram: true, address: "48 Mill Street · Riverton, NJ" };
 
+/** Post now: what the stand-in for our routes says is connected, and what was sent to it. */
+let social = null;
+const readAll = async (request) => {
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  return Buffer.concat(parts);
+};
+const NOT_CONNECTED = { state: "not_connected" };
+const posted = (body) => ({ id: "00000000-0000-4000-8000-000000000001", provider: body.provider, format: body.format, templateId: body.templateId, status: "published", permalink: "https://www.instagram.com/p/abc/", error: null, createdAt: "2026-11-01T12:00:00.000Z" });
+
 const server = createServer((request, response) => void (async () => {
   const path = decodeURIComponent(new URL(request.url, "http://x").pathname);
   const send = (type, body) => response.writeHead(200, { "Content-Type": type }).end(body);
@@ -37,6 +47,16 @@ const server = createServer((request, response) => void (async () => {
   if (path === "/") return send("text/html", html);
   if (path === "/bundle.js") return send("text/javascript", bundle.outputFiles[0].text);
   if (path.endsWith("/share-details")) return json({ details });
+  if (path === "/api/owner/social/status") return json({ instagram: social.instagram, facebook: social.facebook, posts: [], postsLeftToday: 10 });
+  if (path === "/api/owner/social/posts") {
+    social.sent = JSON.parse(String(await readAll(request)));
+    return json({ postId: "00000000-0000-4000-8000-000000000001", uploadUrl: `${origin}/upload` });
+  }
+  if (path === "/upload") {
+    social.upload = await readAll(request);
+    return json({});
+  }
+  if (path.endsWith("/publish")) return json({ post: posted(social.sent) });
   if (weak && path.endsWith("/venues/brand")) return weak.brand++ === 0 ? response.writeHead(500).end("{}") : json({ brand: { logo: { path: "v/logo.png", url: `${origin}/v/logo.png` }, photos: [], color: null } });
   // Asked for once per style: all three fail the first time round.
   if (weak && path === "/v/logo.png") return weak.logoFails ? response.writeHead(503).end() : send("image/png", fadeLogo);
@@ -137,6 +157,30 @@ const run = async (browser, name, width) => {
     await sound();
     await shot("5-reel");
   }
+  // Post now, for one of our own venues: a problem with connecting, then connected and posted.
+  assert.equal(await page.getByRole("region", { name: "Post now" }).count(), 0, "no Post now for any other bar");
+  const ours = `${origin}/?venue=venue-hightop-test`;
+  social = { instagram: NOT_CONNECTED, facebook: NOT_CONNECTED };
+  await page.goto(`${ours}&socialVenue=venue-hightop-test&socialResult=no_instagram`);
+  await drawn();
+  const postNow = page.getByRole("region", { name: "Post now" });
+  await postNow.getByRole("alert").waitFor();
+  assert.equal(await postNow.getByRole("link").count(), 1);
+  assert.match(await postNow.getByRole("link", { name: "Connect again" }).getAttribute("href"), /\/meta\/connect\?venueId=venue-hightop-test$/);
+  await sound();
+  await shot("6-post-now-problem");
+
+  social = { instagram: { state: "connected", username: "thehightopchallenge" }, facebook: NOT_CONNECTED };
+  await page.goto(ours);
+  await drawn();
+  await postNow.getByRole("button", { name: "Post to Instagram" }).click();
+  await postNow.getByRole("button", { name: "Posted to Instagram." }).waitFor();
+  assert.deepEqual([social.sent.venueId, social.sent.provider, social.sent.format, social.sent.templateId], ["venue-hightop-test", "instagram", "post", "crowd_sourced"]);
+  assert.match(social.sent.caption, /^Crowd Sourced/);
+  assert.ok(social.upload.includes(Buffer.from([0xff, 0xd8, 0xff])), "the file sent is a JPEG");
+  assert.ok(social.sent.byteSize > 50_000 && social.upload.length >= social.sent.byteSize);
+  await sound();
+  await shot("7-posted");
   assert.deepEqual(problems, []);
   await context.close();
   console.log(`${name} ${width}: ok, thumbnails ${thumbs.join("/")} px, Reel ${canReel ? "made" : "not offered by this browser"}`);

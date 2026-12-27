@@ -93,6 +93,17 @@ export const setVenueShareDetails = async (venueId: string, details: VenueShareD
   return fromRow(data);
 };
 
+/**
+ * The bar connected its Instagram account: use that @name on its pictures, unless it already has one saved. One update that
+ * only touches an empty handle, so a name the partner typed is never replaced.
+ */
+export const fillInstagramHandle = async (venueId: string, username: string): Promise<void> => {
+  const parsed = parseInstagramHandle(username);
+  if (!parsed.ok || !parsed.handle) return;
+  const { error } = await db().from("venues").update({ instagram_handle: parsed.handle }).eq("id", venueId).is("instagram_handle", null);
+  if (error) throw new VenueShareDetailsError(error.message, 500);
+};
+
 // ── The two routes' shared bodies (owner + admin differ only in who may call them) ──
 
 const errorResponse = (error: unknown, fallback: string): Response => {

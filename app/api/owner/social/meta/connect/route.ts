@@ -10,13 +10,14 @@ import { redirectToSocialSheet } from "@/lib/social/ownerSocialGuard";
  * GET /api/owner/social/meta/connect?venueId= — start "Connect Instagram"
  * (docs/partner-social-promo-plan.md Phase 5). A plain link from the Share to social sheet.
  *
- * 404 with the flag off. Owner-only and venue-scoped. Fails closed back to the sheet
+ * 404 with the flag off, or for a venue that isn't on the list (lib/social/flags.ts). Owner-only and venue-scoped. Fails closed back to the sheet
  * ("not_configured") when the login configuration, the app secret or SOCIAL_TOKEN_KEY is missing —
  * nobody is sent to Meta for a token we couldn't encrypt. Otherwise sets the single-use nonce cookie and
  * sends the partner to Facebook Login for Business (config_id, User access token configuration).
  */
 export async function GET(request: Request) {
-  if (!isSocialPostNowLive()) {
+  const venueId = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
+  if (!isSocialPostNowLive(venueId)) {
     return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   }
 
@@ -27,8 +28,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/owner/login", request.url), 303);
   }
 
-  const venueId = new URL(request.url).searchParams.get("venueId")?.trim() ?? "";
-  if (!venueId || !auth.venueIds.includes(venueId)) {
+  if (!auth.venueIds.includes(venueId)) {
     return NextResponse.json({ ok: false, error: "You do not have access to this venue." }, { status: 403 });
   }
 

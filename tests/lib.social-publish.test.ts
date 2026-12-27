@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-// Phase 8: the routes are sealed while the Post now box is off the sheet (SOCIAL_POST_NOW_ON_SHEET = false).
-// These tests exercise the routes as they'll behave once it's back, so the switch is mocked on; the
-// "sealed" test below turns it off again with the env flag still on.
-const postNowSwitch = vi.hoisted(() => ({ onSheet: true }));
+// Post now is only for the venues listed in lib/social/flags.ts (instagram-growth-plan C2). These tests use made-up
+// venues, so the list is mocked; the "flag off" tests below empty it with the env flag still on.
+const TEST_VENUES = vi.hoisted(() => ["venue-a", "venue-b", "venue-z"]);
+const postNowVenues = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/lib/social/flags", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/social/flags")>();
-  return { ...actual, isSocialPostNowLive: () => actual.isSocialPublishEnabled() && postNowSwitch.onSheet };
+  return { ...actual, isSocialPostNowLive: (venueId: string) => actual.isSocialPublishEnabled() && postNowVenues.list.includes(venueId) };
 });
 
 // Phase 10: a test can make encryption throw for one token slot (a context containing `failOn`).
@@ -32,7 +32,7 @@ vi.mock("@/lib/social/crypto", async (importOriginal) => {
 // ── In-memory Supabase ──────────────────────────────────────────────────────────────────
 
 type Row = Record<string, unknown>;
-const tables: Record<string, Row[]> = { social_connections: [], social_posts: [] };
+const tables: Record<string, Row[]> = { social_connections: [], social_posts: [], venues: [] };
 const files = new Map<string, number>();
 const removedFiles: string[] = [];
 /** Every write sent to the fake DB (Phase 10 counts them), and a switch that makes the next upserts fail. */
@@ -159,6 +159,7 @@ const PAGE_TOKEN = "PAGE-TOKEN-123";
 beforeEach(() => {
   tables.social_connections = [];
   tables.social_posts = [];
+  tables.venues = [{ id: "venue-a", instagram_handle: null }];
   files.clear();
   removedFiles.length = 0;
   dbWrites.length = 0;
@@ -173,7 +174,7 @@ beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "session-secret");
   vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "true");
   vi.stubGlobal("fetch", fetchMock);
-  postNowSwitch.onSheet = true;
+  postNowVenues.list = [...TEST_VENUES];
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -525,7 +526,7 @@ describe("OAuth callback route", () => {
 describe("flag off", () => {
   it.each([
     ["the env flag is off", () => vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "")],
-    ["the env flag is on but the Post now box is off the sheet (Phase 8)", () => { postNowSwitch.onSheet = false; }],
+    ["the env flag is on but the venue isn't on the list (C2)", () => { postNowVenues.list = ["venue-b"]; }],
   ])("every /api/owner/social route answers 404 when %s", async (_label, seal) => {
     seal();
     const req = (path: string, method = "GET", body?: unknown) =>
@@ -533,7 +534,6 @@ describe("flag off", () => {
     const params = { params: Promise.resolve({ id: "00000000-0000-0000-0000-000000000000" }) };
     const statuses = [
       (await (await import("@/app/api/owner/social/meta/connect/route")).GET(req("/x?venueId=venue-a"))).status,
-      (await (await import("@/app/api/owner/social/meta/callback/route")).GET(req("/x"))).status,
       (await (await import("@/app/api/owner/social/status/route")).GET(req("/x?venueId=venue-a"))).status,
       (await (await import("@/app/api/owner/social/instagram/route")).DELETE(req("/x?venueId=venue-a", "DELETE"))).status,
       (await (await import("@/app/api/owner/social/instagram/choose/route")).POST(req("/x", "POST", { venueId: "venue-a" }))).status,
@@ -543,7 +543,29 @@ describe("flag off", () => {
       (await (await import("@/app/api/owner/social/posts/[id]/route")).GET(req("/x?venueId=venue-a"), params)).status,
       (await (await import("@/app/api/owner/social/posts/[id]/publish/route")).POST(req("/x", "POST", { venueId: "venue-a" }), params)).status,
     ];
-    expect(statuses).toEqual(Array(10).fill(404));
+    expect(statuses).toEqual(Array(9).fill(404));
+    expect(metaCalls).toHaveLength(0);
+  });
+
+  it("the login callback answers 404 with the flag off, and never asks Meta for a venue that isn't on the list", async () => {
+    const { GET } = await import("@/app/api/owner/social/meta/callback/route");
+    const started = createSocialOAuthState({ ownerId: "owner-1", venueId: "venue-a" })!;
+    const back = () =>
+      GET(new Request(`https://h.test/api/owner/social/meta/callback?code=abc&state=${started.state}`, { headers: { cookie: started.cookie.split(";")[0] } }));
+    postNowVenues.list = ["venue-b"];
+    expect(new URL((await back()).headers.get("location") ?? "").searchParams.get("socialResult")).toBe("not_configured");
+    vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "");
+    expect((await back()).status).toBe(404);
+    expect(metaCalls).toHaveLength(0);
+    expect(tables.social_connections).toHaveLength(0);
+  });
+
+  it("the real list: on for a listed venue with the flag on, off for any other", async () => {
+    const flags = await vi.importActual<typeof import("@/lib/social/flags")>("@/lib/social/flags");
+    expect(flags.isSocialPostNowLive("venue-hightop-test")).toBe(true);
+    for (const other of ["venue-a", "", "venue-hightop-test-2"]) expect(flags.isSocialPostNowLive(other), other).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "");
+    expect(flags.isSocialPostNowLive("venue-hightop-test")).toBe(false);
   });
 
   it("another venue's id is refused with the flag on", async () => {
@@ -878,11 +900,40 @@ describe("Phase 6: one login connects Instagram and the Facebook Page", () => {
     ]);
   });
 
-  it("every connect result has copy for the sheet", async () => {
+  it("every connect result that isn't a success has one plain sentence (C2: the button is beside it)", async () => {
     const { SOCIAL_POST_COPY } = await import("@/lib/promo/promoCopy");
-    expect(SOCIAL_POST_COPY.results.instagram_declined).toMatch(/leave Instagram on/);
-    expect(SOCIAL_POST_COPY.results.facebook_declined).toMatch(/Instagram is connected/);
-    expect(SOCIAL_POST_COPY.results.facebook_no_page).toMatch(/^Instagram is connected\. We didn't find a Facebook Page you can post to\./);
+    const { connected, choose_account, ...problems } = SOCIAL_POST_COPY.results;
+    expect([connected, choose_account]).toEqual([null, null]);
+    for (const [result, problem] of Object.entries(problems)) expect(problem.text, result).toMatch(/^[^.!?]+\.$/);
+    // A problem with one of the two sits on that one's row; the other one was connected.
+    expect(Object.entries(problems).filter(([, problem]) => problem.at !== "both").map(([result, problem]) => [result, problem.at])).toEqual([
+      ["facebook_only", "instagram"],
+      ["instagram_declined", "instagram"],
+      ["facebook_declined", "facebook"],
+      ["facebook_no_page", "facebook"],
+    ]);
+  });
+
+  it("connecting Instagram saves the @name for the venue's pictures, only when it has none (C2)", async () => {
+    expect(await run([page("11", "901")])).toBe("connected");
+    const username = provider("instagram")!.display_name;
+    expect(username).toBeTruthy();
+    expect(tables.venues[0].instagram_handle).toBe(username);
+
+    tables.venues = [{ id: "venue-a", instagram_handle: "typed.by.the.bar" }];
+    expect(await run([page("11", "901")])).toBe("connected");
+    expect(tables.venues[0].instagram_handle).toBe("typed.by.the.bar");
+  });
+
+  it("no @name is saved while an account is still to be picked, and one that can't be saved doesn't fail the connection", async () => {
+    expect(await run([page("11", "901"), page("12", "902")])).toBe("choose_account");
+    expect(tables.venues[0].instagram_handle).toBeNull();
+
+    dbHooks.onUpdate = (table) => (table === "venues" ? "fail" : undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(await run([page("11", "901")])).toBe("connected");
+    expect(provider("instagram")).toMatchObject({ status: "active" });
+    warn.mockRestore();
   });
 
   it("Instagram switched off at reconnect: the earlier active Instagram row from the same Facebook user becomes Reconnect", async () => {
@@ -922,7 +973,7 @@ describe("Phase 6: one login connects Instagram and the Facebook Page", () => {
 
   it("the same login on success: one upsert with both rows, both active", async () => {
     expect(await run([page("11", "901")])).toBe("connected");
-    expect(dbWrites.filter((write) => write.op !== "select")).toHaveLength(1);
+    expect(dbWrites.filter((write) => write.table === "social_connections")).toHaveLength(1);
     expect(dbWrites[0].rows).toHaveLength(2);
   });
 
@@ -936,7 +987,7 @@ describe("Phase 6: one login connects Instagram and the Facebook Page", () => {
         connections.facebookConnectedAccount({ pageId: "old-page", pageName: "Old Page", pageToken: "PT-OLD", tasks: ["CREATE_CONTENT"], instagram: null }),
       ),
     ]);
-  const updates = () => dbWrites.filter((write) => write.op === "update");
+  const updates = () => dbWrites.filter((write) => write.table === "social_connections" && write.op === "update");
 
   it("rules: a gone row is each not_granted / none_linked provider, with its reason; saved / choose are never gone", () => {
     expect(rules.socialGoneConnections({ instagram: "saved", facebook: "none_linked" })).toEqual([{ provider: "facebook", reason: "no account at reconnect" }]);

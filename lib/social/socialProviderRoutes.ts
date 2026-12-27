@@ -19,8 +19,6 @@ type ProviderRouteSpec = {
   /** What the partner picks ("account" / "Page"). */
   item: string;
   pick: string;
-  /** How the "connect again" hint reads for this provider. */
-  connectAgain: string;
   logTag: string;
 };
 
@@ -31,14 +29,12 @@ export const PROVIDER_ROUTE_SPECS: Record<SocialProvider, ProviderRouteSpec> = {
     bodyKey: "instagramId",
     item: "account",
     pick: "Pick an account.",
-    connectAgain: `Connect ${name.instagram} again.`,
     logTag: "[SocialInstagram]",
   },
   facebook: {
     bodyKey: "pageId",
     item: "Page",
     pick: "Pick a Page.",
-    connectAgain: "Connect again.",
     logTag: "[SocialFacebook]",
   },
 };
@@ -47,7 +43,8 @@ export const PROVIDER_ROUTE_SPECS: Record<SocialProvider, ProviderRouteSpec> = {
  * POST /api/owner/social/<provider>/choose { venueId, instagramId | pageId } — the partner granted several
  * accounts / Pages and picked one (Phases 5–6). Only an id from the venue's own pending list is accepted;
  * one Graph call fetches that Page's token. Answers `{ ok: true }` only: the panel reloads the status GET after
- * a pick, so no connection view is built here (Phase 21).
+ * a pick, so no connection view is built here (Phase 21). A refusal with a `code` means only connecting again helps, and
+ * the panel puts that button beside the sentence.
  */
 export const chooseRoute =
   (provider: SocialProvider) =>
@@ -64,9 +61,9 @@ export const chooseRoute =
 
     try {
       const result = await chooseConnection(provider, venueId, gate.auth.ownerId, id);
-      if (result === "expired") return socialJsonError(409, `That choice expired. ${spec.connectAgain}`, "expired");
-      if (result === "not_found") return socialJsonError(404, `That ${spec.item} isn't available any more. ${spec.connectAgain}`, "not_found");
-      if (result === "reconnect") return socialJsonError(409, "Facebook needs you to connect again.", "reconnect");
+      if (result === "expired") return socialJsonError(409, "That took too long.", "expired");
+      if (result === "not_found") return socialJsonError(404, `That ${spec.item} isn't available any more.`, "not_found");
+      if (result === "reconnect") return socialJsonError(409, "Facebook stopped accepting our posts.", "reconnect");
       if (result === "error") return socialJsonError(502, `Couldn't reach ${name[provider]}. Please try again.`);
       return NextResponse.json({ ok: true });
     } catch (error) {

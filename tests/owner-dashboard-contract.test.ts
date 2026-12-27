@@ -183,7 +183,7 @@ describe("Phase 5: the dashboard's first load is one round trip", () => {
   const body = dashboard.slice(dashboard.indexOf("const DashboardBody"), dashboard.indexOf("type MerchStoreHostProps"));
 
   it("fetches /api/owner/dashboard from the page, and never the venues route", () => {
-    expect(page).toContain('fetch("/api/owner/dashboard"');
+    expect(page.match(/fetch\(`\/api\/owner\/dashboard\$\{socialVenue \? /g)).toHaveLength(1);
     // The three-call sequence is what this phase removed.
     expect(dashboard).not.toContain("/api/owner/venues");
   });

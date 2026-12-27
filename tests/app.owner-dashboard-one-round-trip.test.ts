@@ -153,6 +153,13 @@ describe("Partner Dashboard first load (speed plan Phase 5)", () => {
     expect(screen.queryByRole("status", { name: "Loading prizes" })).toBeNull();
   });
 
+  it("back from connecting Instagram, it opens on the venue it was for, still in one request (instagram-growth-plan C2)", async () => {
+    window.history.replaceState(null, "", "/owner/dashboard?socialResult=connected&socialVenue=venue-2");
+    const calls = stubApi({ venueId: "venue-2" });
+    await openDashboard();
+    expect(calls).toEqual(["/api/owner/dashboard?venueId=venue-2"]);
+  });
+
   it("P1: carries the rows through, so the seed is really what renders", async () => {
     const calls = stubApi({ schedules: { ok: true, items: [SEEDED_GAME] } });
     await openDashboard();

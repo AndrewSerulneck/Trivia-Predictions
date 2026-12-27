@@ -496,6 +496,49 @@ describe("ShareToSocialSheet", () => {
     expect(latest().map((post) => post.photos[0].own)).toEqual([true, true, true]);
   });
 
+  describe("Post now (instagram-growth-plan C2)", () => {
+    const OURS = "venue-hightop-test";
+    const servePostNow = (instagram: unknown) => {
+      const base = serve();
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes("/social/status")
+          ? json({ ok: true, instagram, facebook: { state: "not_connected" }, posts: [], postsLeftToday: 10 })
+          : base(url, init),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      return () => fetchMock.mock.calls.filter(([url]) => url.includes("/api/owner/social/")).length;
+    };
+    beforeEach(() => vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "true"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("our own venue has it; once connected its caption box replaces the caption to copy", async () => {
+      servePostNow({ state: "connected", username: "hightop" });
+      await show({ venueId: OURS });
+      expect((await screen.findByRole("button", { name: "Post to Instagram" }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByLabelText("Caption", { selector: "textarea" }) as HTMLTextAreaElement).value).toContain("Live Trivia");
+      expect(screen.queryByRole("button", { name: "Copy caption" })).toBeNull();
+    });
+
+    it("not connected yet: the caption to copy stays", async () => {
+      servePostNow({ state: "not_connected" });
+      await show({ venueId: OURS });
+      expect(await screen.findByRole("link", { name: "Connect Instagram & Facebook" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Copy caption" })).toBeTruthy();
+    });
+
+    it("any other bar has no Post now and asks nothing about it, nor does ours with the switch off", async () => {
+      const asked = servePostNow({ state: "connected", username: "hightop" });
+      await show();
+      expect(screen.queryByRole("region", { name: "Post now" })).toBeNull();
+      cleanup();
+      vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "");
+      renderPost.mockClear();
+      await show({ venueId: OURS });
+      expect(screen.queryByRole("region", { name: "Post now" })).toBeNull();
+      expect(asked()).toBe(0);
+    });
+  });
+
   it("never says Reward", async () => {
     await show();
     edit();

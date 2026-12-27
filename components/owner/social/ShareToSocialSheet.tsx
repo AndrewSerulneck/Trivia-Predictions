@@ -8,12 +8,14 @@ import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
 import { ShareBrandSection } from "@/components/owner/social/ShareBrandSection";
 import { ShareCaption } from "@/components/owner/social/ShareCaption";
 import { ShareEditPanel } from "@/components/owner/social/ShareEditPanel";
+import { postNowProps } from "@/components/owner/social/postNowProps";
+import { SocialPostNowPanel } from "@/components/owner/social/SocialPostNowPanel";
 import { Check, chipClass, Heading, outlineButton } from "@/components/owner/social/shareUi";
 import { isCurrentPicture, useSharePictures, type PictureJob } from "@/components/owner/social/useSharePictures";
 import { useShareReel, type ShareMedia } from "@/components/owner/social/useShareReel";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
-import { promoCaption } from "@/lib/promo/promoCaptions";
+import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { PROMO_SIZES, SHARE_SOCIAL_COPY as COPY, type PromoSize } from "@/lib/promo/promoCopy";
 import { prizesForGame } from "@/lib/promo/promoPrizes";
 import { DEFAULT_PROMO_MUSIC_ID, PROMO_MUSIC } from "@/lib/promo/promoSounds";
@@ -25,6 +27,7 @@ import { postPhotoChoices } from "@/lib/promo/posts/postPhotos";
 import { POST_STYLE_IDS, type PostBar, type PostFormat, type PostStyleId, type PostSubject, type WhatsOnSubject } from "@/lib/promo/posts/postTypes";
 import { gameSubject } from "@/lib/promo/posts/postWords";
 import { whatsOn } from "@/lib/promo/posts/whatsOn";
+import { isSocialPostNowLive } from "@/lib/social/flags";
 import { saveStoryImageToDownloads } from "@/lib/socialShare/platform/webStoryPlatform";
 import { shareStoryImage } from "@/lib/socialShare/sharePipeline";
 import type { UseOwnerSheetResult } from "@/lib/useOwnerSheet";
@@ -34,7 +37,7 @@ import {
   SHARE_DETAILS_COPY,
   type VenueShareDetails,
 } from "@/lib/venueShareDetails";
-import { fetchVenueShareDetails, patchVenueShareDetails } from "@/lib/venueShareDetailsClient";
+import { fetchVenueShareDetails, forgetVenueShareDetails, patchVenueShareDetails } from "@/lib/venueShareDetailsClient";
 import type { OwnerSchedule } from "@/types";
 
 // Share to social (docs/instagram-growth-plan.md Phase B4, `?sheet=social`). ONE screen: pick a game, or "What's on", then one of
@@ -42,12 +45,11 @@ import type { OwnerSchedule } from "@/types";
 // address and Instagram handle, and "Change photo", are behind "Edit"; there is a caption to copy.
 //
 // "Edit" ticks are for this post only; they never change the venue's "On shared pictures" setting for players' share pictures
-// (Andrew, 2026-11-04). The one write is saving a handle when the venue has none yet. The Instagram "Post now" box was removed from
-// this sheet (Andrew, 2026-11-04); its code (SocialPostNowPanel: Instagram + Facebook Page, lib/social/*) stays, switched off.
-// To bring it back (Phase 16: one switch): set SOCIAL_POST_NOW_ON_SHEET = true in lib/social/flags.ts and render, under
-// the Share / Download buttons when that flag is on (Phase 19: only through postNowProps, which is unit-tested):
-//   <SocialPostNowPanel {...postNowProps({ open, venueId, isReel, pictureFormat: format, musicId, media, post, shownPrizes })} />
-// Never pass `format` through: it is "story" while a Reel is picked (components/owner/social/postNowProps.ts).
+// (Andrew, 2026-11-04). The one write is saving a handle when the venue has none yet.
+//
+// Post now (SocialPostNowPanel: Instagram and a Facebook Page) is under Share and Download, only for the venues in
+// lib/social/flags.ts (docs/instagram-growth-plan.md C2). It gets what to post only through postNowProps: `format` is "story"
+// while a Reel is picked, so it is never passed straight through.
 //
 // Cost: two small GETs of its own (the venue's share details, and its logo and photos), each cached per venue. The games and prizes
 // are the dashboard's already-loaded lists. The pictures and the Reel are made on the partner's device (lib/promo/posts/,
@@ -107,6 +109,8 @@ export const ShareToSocialSheet = ({
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Post now has its own caption box on screen, so the one to copy isn't shown as well. */
+  const [captionInPostNow, setCaptionInPostNow] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   const brandState = useVenueBrand(open ? venueId : "");
   const brand = brandState.brand;
@@ -225,15 +229,17 @@ export const ShareToSocialSheet = ({
   });
   const isReel = size === "reel" && reel.supported === true;
   const sizes = PROMO_SIZES.filter((one) => one !== "reel" || reel.supported === true);
-  const caption = subject
-    ? promoCaption({
+  const captionInput: PromoCaptionInput | null = subject
+    ? {
         subject,
         hashtags: template?.hashtags ?? WHATS_ON_HASHTAGS,
         venueName,
         address: venueAddress,
         prizes: entry?.option ? shownPrizes : [],
-      })
-    : "";
+      }
+    : null;
+  const caption = captionInput ? promoCaption(captionInput) : "";
+  const postNowLive = isSocialPostNowLive(venueId);
 
   // The venue's saved Instagram handle: ShareDetailsPanel's cached GET, at most one per venue per visit.
   useEffect(() => {
@@ -297,6 +303,12 @@ export const ShareToSocialSheet = ({
     } finally {
       setSavingHandle(false);
     }
+  };
+
+  /** Picking an Instagram account may have saved its @name for the venue: read it again. */
+  const readDetailsAgain = () => {
+    forgetVenueShareDetails(venueId);
+    setDetailsAttempt((n) => n + 1);
   };
 
   const pick = (key: string) => {
@@ -547,6 +559,23 @@ export const ShareToSocialSheet = ({
               )}
             </div>
 
+            {postNowLive ? (
+              <SocialPostNowPanel
+                {...postNowProps({
+                  open,
+                  venueId,
+                  isReel,
+                  pictureFormat: format,
+                  musicId,
+                  media,
+                  post: subject && captionInput ? { subject, scheduleId: entry.scheduleId, caption: captionInput } : null,
+                  shownPrizes,
+                })}
+                onCaptionBox={setCaptionInPostNow}
+                onAccountPicked={readDetailsAgain}
+              />
+            ) : null}
+
             <button type="button" aria-expanded={editing} onClick={() => setEditing((on) => !on)} className={`w-full ${outlineButton}`}>
               {COPY.edit}
             </button>
@@ -586,7 +615,7 @@ export const ShareToSocialSheet = ({
 
             {open ? <ShareBrandSection key={venueId} venueId={venueId} state={brandState} /> : null}
 
-            {caption && size !== "story" ? <ShareCaption key={caption} caption={caption} /> : null}
+            {caption && size !== "story" && !captionInPostNow ? <ShareCaption key={caption} caption={caption} /> : null}
           </>
         ) : null}
       </div>
