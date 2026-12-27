@@ -7158,6 +7158,36 @@
       "category": "Geography",
       "difficulty": "medium",
       "subcategory": "rivers-and-lakes"
+    },
+    {
+      "slug": "what-australian-citys-harbor-is-home-to-an-opera-house-with-a-roof-shaped-like-white-sails",
+      "question": "What Australian city's harbor is home to an opera house with a roof shaped like white sails?",
+      "answer": "Sydney",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "easy",
+      "subcategory": "australia-and-the-pacific"
+    },
+    {
+      "slug": "in-what-country-would-you-search-loch-ness-for-its-legendary-monster",
+      "question": "In what country would you search Loch Ness for its legendary monster?",
+      "answer": "Scotland",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "rivers-and-lakes"
+    },
+    {
+      "slug": "oslo-is-the-capital-of-what-scandinavian-country-known-for-its-fjords",
+      "question": "Oslo is the capital of what Scandinavian country known for its fjords?",
+      "answer": "Norway",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Geography",
+      "difficulty": "medium",
+      "subcategory": "europe"
     }
   ]
 }
