@@ -13,9 +13,9 @@ Out of scope: turning it on for real bars (C-Ship), Meta App Review (M2, another
 
 ### 2. Starting state
 - Branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`. Local commits only: no push, no PR (part C is one PR at C-Ship).
-- **Migration `20261227211514_social_autopost.sql`: NOT applied to production when this was written.** Check with
-  `supabase migration list --remote=pkmxupsayzshvpirkaav`. Everything in it is additive; the undo is in its header (tested).
-- **Apply it before deploying this branch anywhere, including `preview/social-c2`:** Connect, Disconnect and Post now also use the new columns.
+- **Migration `20261227211514_social_autopost.sql` is in production (2026-12-27).** Checked read-only after: the table and columns are there and empty, and the
+  public key is refused. Additive, so the live site is unaffected. The undo is in its header (tested locally); take this branch's code off any deployment before
+  running it, because Connect, Disconnect and Post now use the new columns too.
 - `SOCIAL_AUTOPOST_ENABLED` is not set anywhere. The job also needs `NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED` (Preview only today). No env var or data was changed.
 - The cron line is in `vercel.json` (hourly). It starts running at C-Ship's merge and does nothing until the switch is on.
 - C2's live test has not run, so no Meta call in this code has ever been made for real. Run it on a build that includes this phase: C3 changed how "sent to Meta"
@@ -74,6 +74,5 @@ Out of scope: turning it on for real bars (C-Ship), Meta App Review (M2, another
 - C2's live test (C2 handoff §7).
 
 ### 8. First steps for C4 (Sonnet 5.6 / high)
-1. Check that the migration is applied (section 2).
-2. Read plan §7 C4 and §9, then `autopostSlots.ts` and `autopostRules.ts`.
-3. Add create, change, pause and skip to `autopostRules.ts` with tests, then the owner routes behind `isSocialPostNowLive(venueId)`, then the screen.
+1. Read plan §7 C4 and §9, then `autopostSlots.ts` and `autopostRules.ts`.
+2. Add create, change, pause and skip to `autopostRules.ts` with tests, then the owner routes behind `isSocialPostNowLive(venueId)`, then the screen.
