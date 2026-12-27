@@ -107,6 +107,21 @@ const readWhyTrueNotes = async (items: QuickReviewItem[]): Promise<Map<string, s
   return notes;
 };
 
+/** The tagged subjects for "Too much of this": one read of at most 100 ids. A failed read just shows none. */
+const readSubjects = async (items: QuickReviewItem[]): Promise<Map<string, string>> => {
+  const ids = items.map((item) => item.id).filter(isQuickReviewId).slice(0, 100);
+  const subjects = new Map<string, string>();
+  if (!ids.length) return subjects;
+  try {
+    const { data, error } = await admin().from("question_tags").select("question_ref, subject").eq("game", "speed").in("question_ref", ids);
+    if (error || !Array.isArray(data)) return subjects;
+    for (const row of data as { question_ref?: unknown; subject?: unknown }[]) {
+      if (typeof row.question_ref === "string" && typeof row.subject === "string" && row.subject.trim()) subjects.set(row.question_ref, row.subject.trim());
+    }
+  } catch {}
+  return subjects;
+};
+
 export const readQuickReviewQueue = async (
   filter: QuickReviewFilter,
   after: QuickReviewCursor | null,
@@ -132,8 +147,11 @@ export const readQuickReviewQueue = async (
   };
   const items = Array.isArray(data.rows) ? data.rows : [];
   if (!options.withNotes) return { total: Number(data.total) || 0, items, counts };
-  const notes = await readWhyTrueNotes(items);
-  return { total: Number(data.total) || 0, items: notes.size ? items.map((item) => (notes.has(item.id) ? { ...item, whyTrue: notes.get(item.id) } : item)) : items, counts };
+  const [notes, subjects] = await Promise.all([readWhyTrueNotes(items), readSubjects(items)]);
+  const shown = items.map((item) => (notes.has(item.id) || subjects.has(item.id)
+    ? { ...item, ...(notes.has(item.id) ? { whyTrue: notes.get(item.id) } : {}), ...(subjects.has(item.id) ? { subject: subjects.get(item.id) } : {}) }
+    : item));
+  return { total: Number(data.total) || 0, items: shown, counts };
 };
 
 export type WriterState = "none" | "silent" | "ok";

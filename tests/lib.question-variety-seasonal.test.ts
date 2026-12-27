@@ -229,10 +229,20 @@ describe("the brief", () => {
     { id: "nfl", category: "Sports", name: "NFL", eras: ["1990s", "2020s"], active: true },
     { id: "pop", category: "Music", name: "Pop", eras: ["1980s"], active: true },
   ];
-  const client = () => {
+  const client = (stops: string[] = []) => {
     const chain = { select: () => chain, eq: () => chain, order: () => chain, limit: async () => ({ data: [], error: null }) };
-    return { rpc: async () => ({ data: { areas: AREAS, cells: [], subjects: [] }, error: null }), from: () => chain };
+    return { rpc: async (name: string) => ({ data: name === "question_writer_memory" ? { stops, waiting: [], rejected: [], tried: [] }
+      : { areas: AREAS, cells: [], subjects: [] }, error: null }), from: () => chain };
   };
+
+  it("gives a stopped event no slot (question-topic-stop Phase 2)", async () => {
+    const c = cal({ ...event("big-game", "02-14"), name: "the Big Game" });
+    const build = (stops: string[]) => brief.buildBrief({ client: client(stops), game: "speed", today: day("2027-02-08"), seasonalCalendar: c });
+    const stopped = await build(["Big Game"]);
+    expect(stopped.seasonal).toBeNull();
+    expect(stopped.prompts.flatMap(p => p.slots).some(s => s.event)).toBe(false);
+    expect((await build(["Octopus"])).seasonal).toMatchObject({ id: "big-game" });
+  });
 
   it("Speed carries one seasonal slot and the same slot count", async () => {
     const c = cal({ ...event("big-game", "02-14"), name: "the Big Game" });
@@ -247,6 +257,6 @@ describe("the brief", () => {
     expect(seasonalPrompt?.prompt).not.toContain("seasonal: big-game");
     expect(seasonalPrompt?.prompt).toContain("never the event's own name");
     expect(off.seasonal).toBeNull();
-    expect(on.writerVersion).toBe("writer-v6");
+    expect(on.writerVersion).toBe("writer-v7");
   });
 });

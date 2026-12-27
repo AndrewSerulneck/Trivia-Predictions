@@ -317,3 +317,31 @@ describe("Live Quick Review: keys while a save runs or a list loads (D36)", () =
     await waitFor(() => expect(card().textContent).toContain("Live question 1?"));
   });
 });
+
+describe("Live Quick Review: Too much of this", () => {
+  it("opens the box with T or the button, and is off while a box is open", async () => {
+    const onStopTopic = vi.fn();
+    const view = render(createElement(LiveTriviaQuickReview, { onStopTopic }));
+    await waitFor(() => expect(card().textContent).toContain("Live question 1?"));
+    fireEvent.keyDown(window, { key: "t" });
+    fireEvent.click(screen.getByRole("button", { name: "Too much of this (T)" }));
+    expect(onStopTopic.mock.calls).toEqual([[{ game: "live", id: "id-1", subject: null, answer: "Answer 1" }], [{ game: "live", id: "id-1", subject: null, answer: "Answer 1" }]]);
+
+    view.rerender(createElement(LiveTriviaQuickReview, { onStopTopic, sheetOpen: true }));
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "t" });
+    expect(onStopTopic).toHaveBeenCalledTimes(2);
+    expect(posts).toEqual([]);
+  });
+
+  it("rereads after a stop, and Z can't bring a rejected question back", async () => {
+    const view = render(createElement(LiveTriviaQuickReview));
+    await waitFor(() => expect(card().textContent).toContain("Live question 1?"));
+    fireEvent.keyDown(window, { key: "s" });
+    await waitFor(() => expect(card().textContent).toContain("Live question 2?"));
+    waiting = [item(2)];
+    view.rerender(createElement(LiveTriviaQuickReview, { topicChange: { seq: 1, rejected: ["id-1"] } }));
+    await waitFor(() => expect(screen.getByText("1 left")).toBeTruthy());
+    expect((screen.getByRole("button", { name: "Undo (Z)" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});

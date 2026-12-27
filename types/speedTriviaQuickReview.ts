@@ -36,6 +36,8 @@ export type QuickReviewItem = {
   category: string | null;
   difficulty: string | null;
   createdAt: string;
+  /** The question's tagged subject; absent when untagged. */
+  subject?: string | null;
   /** Written by the nightly writer, which admitted it against the whole bank. */
   recent: boolean;
   /** The daily writer's source ("chatgpt" | "gemini-fallback"); null for anything older. */

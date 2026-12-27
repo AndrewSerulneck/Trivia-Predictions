@@ -22,7 +22,8 @@ const AREAS = [
   { id: "l-ce", category: "Current Events", name: "Sports", eras: ["Past 12 months"], active: true },
 ];
 
-const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], inReview = [] as Row[], stats = [] as Row[], requests = [] as Row[], sweepError = null as string | null } = {}) => {
+const NO_MEMORY = { stops: [], waiting: [], rejected: [], tried: [] };
+const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], inReview = [] as Row[], stats = [] as Row[], requests = [] as Row[], sweepError = null as string | null, memory = NO_MEMORY as Row | null } = {}) => {
   const tables: Record<string, Row[]> = {
     question_writer_runs: run ? [{ game: "live", run_date: DAY, ...run }] : [],
     question_candidates: [
@@ -41,7 +42,17 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
     touched.add(table);
     if (!tables[table]) throw new Error(`unexpected table ${table}`);
     const filters: ((r: Row) => boolean)[] = [];
+    const orders: { k: string; dir: number }[] = [];
     let patch: Row | null = null;
+    // Production's row cap: at most 1,000 rows a reply, whatever `limit` or `range` asks for. Rows that tie on every
+    // `order` come back in a different order on each page, as Postgres may do.
+    const page = (from: number, count: number) => [...rows().slice(from), ...rows().slice(0, from)].sort((a, b) => {
+      for (const { k, dir } of orders) {
+        const [x, y] = [String(get(a, k) ?? ""), String(get(b, k) ?? "")];
+        if (x !== y) return x < y ? -dir : dir;
+      }
+      return 0;
+    }).slice(from, from + Math.min(count, 1000));
     const rows = () => tables[table].filter((r) => filters.every((f) => f(r)));
     // PostgREST JSON paths ("slot->>kind") as well as plain columns.
     const get = (r: Row, k: string) => {
@@ -54,8 +65,9 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
       is: (k: string, v: null) => { filters.push((r) => get(r, k) === v); return builder; },
       lte: (k: string, v: string) => { filters.push((r) => String(get(r, k)) <= v); return builder; },
       in: (k: string, v: unknown[]) => { filters.push((r) => v.includes(get(r, k))); return builder; },
-      order: () => builder,
-      limit: async () => ({ data: rows(), error: null }),
+      order: (k: string, { ascending = true }: { ascending?: boolean } = {}) => { orders.push({ k, dir: ascending ? 1 : -1 }); return builder; },
+      limit: async (n: number) => ({ data: page(0, n), error: null }),
+      range: async (from: number, to: number) => ({ data: page(from, to - from + 1), error: null }),
       maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
       update: (p: Row) => {
         if (table === "trivia_questions") throw new Error("Live processing wrote trivia_questions");
@@ -82,6 +94,7 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
         if (keys.length > 200) return { data: null, error: { message: "invalid-variety-request" } };
         return { data: stats.filter((s) => keys.includes(s.subjectKey as string)), error: null };
       }
+      if (name === "question_writer_memory") return memory ? { data: { ...NO_MEMORY, ...memory }, error: null } : { data: null, error: { message: "boom" } };
       if (name === "live_conversion_sweep") return sweepError ? { data: null, error: { message: sweepError } } : { data: { failed: 0, requeued: 0, done: 0 }, error: null };
       if (name === "question_variety_stats") return { data: { areas: AREAS, cells: [], subjects: [] }, error: null };
       if (name === "question_writer_receive") {
@@ -176,6 +189,36 @@ describe("processLiveDay", () => {
     expect(statusOf(client, "c204").reason).toBe("star-cap:cap");
   });
 
+  // docs/question-topic-stop-plan.md Phase 2 (D2, D4, D6).
+  it("rejects stopped topics and Andrew's recent rejects; a tried or waiting subject is not enforced here", async () => {
+    const client = memoryClient({
+      list: [
+        candidate("subject", 1, payload()),
+        candidate("question", 2, payload({ question: "Which guitarist left Led Zeppelin's rivals to go solo in 1970?", answer: "Peter Green", acceptableAnswers: ["Green"], subject: "Peter Green" })),
+        candidate("resting", 3, payload({ question: "Which band recorded 'Black Dog Blues' first?", answer: "Free", acceptableAnswers: [], subject: "Free" })),
+        candidate("tried", 4, payload({ question: "Which band recorded 'Smoke on the Water'?", answer: "Deep Purple", acceptableAnswers: [], subject: "Deep Purple" })),
+        candidate("waiting", 5, payload({ question: "Which band recorded 'Paranoid'?", answer: "Black Sabbath", acceptableAnswers: [], subject: "Black Sabbath" })),
+      ],
+      memory: { stops: ["Led Zeppelin"], rejected: [{ subject: "Free", category: "Music", date: "2026-11-10T00:00:00Z" }],
+        tried: [{ subject: "Deep Purple", category: "Music", date: "2026-11-15T00:00:00Z" }],
+        waiting: [{ subject: "Black Sabbath", category: "Music", areaId: "l-rock", era: "1970s", date: "2026-11-15T00:00:00Z" }] },
+    });
+    const report = await run(client);
+    expect(client.rpcs.filter((name) => name === "question_writer_memory")).toHaveLength(1);
+    expect(statusOf(client, "subject")).toMatchObject({ status: "rejected", reason: "stopped-topic:Led Zeppelin" });
+    expect(statusOf(client, "question")).toMatchObject({ status: "rejected", reason: "stopped-topic:Led Zeppelin" });
+    expect(statusOf(client, "resting")).toMatchObject({ status: "rejected", reason: "resting" });
+    for (const id of ["tried", "waiting"]) expect(statusOf(client, id).status, id).toBe("pending_review");
+    expect(report.rejected).toEqual({ "stopped-topic": 2, resting: 1 });
+  });
+
+  it("stops when nothing gets past the memory, and throws on a failed read with nothing settled", async () => {
+    expect((await run(memoryClient({ list: [candidate("c1", 1, payload())], memory: { stops: ["Led Zeppelin"] } }))).stopped).toBe("none-passed-memory");
+    const client = memoryClient({ list: [candidate("c1", 1, payload())], memory: null });
+    await expect(run(client)).rejects.toMatchObject({ message: "writer memory read failed: boom", report: expect.objectContaining({ examined: 1 }) });
+    expect(statusOf(client, "c1").status).toBe("received");
+  });
+
   it("counts candidates already in review against the star cap", async () => {
     const inReview = Array.from({ length: 2 }, (_, i) => ({ id: `r${i}`, status: i ? "keep" : "pending_review", question_ref: `old-${i}`,
       created_at: "2026-09-01T00:00:00Z", payload: payload({ question: `Older Zeppelin question ${i}?` }), tag: { subjectKey: "led zeppelin" } }));
@@ -183,6 +226,22 @@ describe("processLiveDay", () => {
     const report = await run(client);
     expect(report.rejected).toEqual({ "star-cap": 1 });
     expect(statusOf(client, "c1").reason).toBe("star-cap:cap");
+  });
+
+  it("counts every question in review, past the first 1,000, in the star cap and the repeat corpus (question-topic-stop F8)", async () => {
+    // All written at once, as a nightly batch can be, so only the id orders them: the Zeppelin one is last.
+    const inReview = Array.from({ length: 1001 }, (_, i) => ({ id: `r${String(i).padStart(4, "0")}`, status: "pending_review", question_ref: `old-${i}`,
+      created_at: "2026-11-15T00:00:00Z", payload: payload({ question: `Older question ${i}?` }), tag: { subjectKey: i === 1000 ? "led zeppelin" : `other ${i}` } }));
+    const capped = memoryClient({ list: [candidate("c1", 1, payload())], inReview });
+    expect((await run(capped)).rejected).toEqual({ "star-cap": 1 });
+
+    const slugs: string[] = [];
+    const client = memoryClient({ list: [candidate("c1", 1, payload())], inReview: inReview.map((r) => ({ ...r, tag: null })) });
+    await run(client, { createChecker: ({ corpus }: { corpus: { list: { slug: string }[] } }) => {
+      slugs.push(...corpus.list.map((e) => e.slug));
+      return { check: async () => ({ verdict: "distinct", how: "free" }) };
+    } });
+    expect(slugs.filter((s) => s.startsWith("old-")).sort()).toEqual(inReview.map((r) => r.question_ref).sort());
   });
 
   it("sees a question in a Publish PR that isn't merged (pr_open) in the star cap and the repeat corpus (Phase 4c.2)", async () => {
@@ -303,6 +362,22 @@ describe("processLiveDay: conversions", () => {
     expect((report as Report & { conversions: Row }).conversions).toEqual({ examined: 1, waiting: 1, rejected: 0, requeued: 0 });
     expect(report.waiting).toBe(0);
     expect(client.touched.has("trivia_questions")).toBe(false);
+  });
+
+  it("never holds a conversion for a stopped topic or a recent reject (question-topic-stop D7)", async () => {
+    const memory = { stops: ["Led Zeppelin"], rejected: [{ subject: "Eagles", category: "Music", date: "2026-11-10T00:00:00Z" }] };
+    const client = memoryClient({ list: [
+      candidate("c1", 1, payload({ question: "Which band recorded 'Black Dog' in 1971?" })),
+      conv("k1", "r1", payload()),
+      conv("k2", "r2", payload({ question: "Which band sang 'Hotel California'?", answer: "Eagles", acceptableAnswers: [], subject: "Eagles" })),
+    ], requests: [request("r1", "k1"), request("r2", "k2")], memory });
+    await run(client);
+    expect(statusOf(client, "c1").reason).toBe("stopped-topic:Led Zeppelin");
+    for (const id of ["k1", "k2"]) expect(statusOf(client, id).status, id).toBe("pending_review");
+    // A run with conversions only has nothing to check, so a failed memory read can't hold them up.
+    const only = memoryClient({ list: [conv("k1", "r1", payload())], requests: [request("r1", "k1")], memory: null });
+    await run(only);
+    expect(statusOf(only, "k1").status).toBe("pending_review");
   });
 
   it("never sends an ungraded conversion for grading (D36) and isn't held by the day's target", async () => {

@@ -2,6 +2,7 @@
 
 import { LIVE_FLAG_LABELS } from "@/lib/questionReviewLabels";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { STOP_TOPIC_LABEL, useTopicChange } from "@/components/admin/sections/stopTopicClient";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
 import type { LivePublishResult, LiveReviewItem, LiveReviewPage } from "@/types/liveTriviaReview";
@@ -10,6 +11,7 @@ import type { LivePublishResult, LiveReviewItem, LiveReviewPage } from "@/types/
 // → Keep, ← Reject, E edit the answer and acceptable answers, S skip, Z undo. Publish (N) appends the kept ones to
 // the Live Trivia JSON through a GitHub PR (D10); the merge imports them. A PR that isn't merged shows as
 // "waiting on GitHub" until the PR check sees it merged or closed (Phase 4c.2).
+import type { TopicChange, TopicStopTarget } from "@/types/questionTopicStops";
 
 const ENDPOINT = "/api/admin/trivia/live-review";
 
@@ -26,7 +28,14 @@ const postJson = async <T,>(body: unknown): Promise<T> => {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-export const LiveTriviaQuickReview = () => {
+type QuickProps = {
+  onStopTopic?: (target: TopicStopTarget) => void;
+  topicChange?: TopicChange | null;
+  /** The box or the Stopped list is open: shortcuts are off. */
+  sheetOpen?: boolean;
+};
+
+export const LiveTriviaQuickReview = ({ onStopTopic, topicChange, sheetOpen = false }: QuickProps) => {
   const [category, setCategory] = useState("");
   const [items, setItems] = useState<LiveReviewItem[]>([]);
   // Waiting beyond the loaded page (the page holds the best 200; "N left" is the real total, 4c.9 #5).
@@ -116,6 +125,14 @@ export const LiveTriviaQuickReview = () => {
       setBusy(false);
     }
   }, [current, busy, loading, draft]);
+
+  // A stop (or its Undo) changed the queue. A rejected question must not come back through Z.
+  useTopicChange(topicChange, ({ rejected }) => {
+    const gone = new Set(rejected);
+    setHistory((prev) => prev.filter((entry) => !gone.has(entry.item.id)));
+    setNotice("");
+    void reload();
+  });
 
   const skip = useCallback(() => {
     if (!current || busy || loading || draft) return;
@@ -208,18 +225,24 @@ export const LiveTriviaQuickReview = () => {
     }
   }, [busy, loading, draft, kept, reload]);
 
+  const stopTopic = useCallback(() => {
+    if (!current || busy || loading || draft) return;
+    onStopTopic?.({ game: "live", id: current.id, subject: current.subject ?? null, answer: current.answer });
+  }, [current, busy, loading, draft, onStopTopic]);
+
   // The listener is bound once and calls the newest handler. The handler is swapped in a layout
   // effect (before paint), so a key pressed the moment a decision renders never meets a stale
   // handler that still sees the previous save as busy or an empty history.
   const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
   useLayoutEffect(() => {
     onKeyRef.current = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || draft) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || draft || sheetOpen) return;
       const actions: Record<string, () => void> = {
         arrowright: () => void decide("keep"),
         arrowleft: () => void decide("reject"),
         s: skip,
         e: startEdit,
+        t: stopTopic,
         z: () => {
           // A save is running: remember the Z for when it finishes. Any other key stays ignored while busy.
           if (inFlightRef.current) { queuedUndoRef.current = inFlightRef.current.id; return; }
@@ -231,7 +254,7 @@ export const LiveTriviaQuickReview = () => {
       event.preventDefault();
       action();
     };
-  }, [decide, skip, startEdit, undo, draft]);
+  }, [decide, skip, startEdit, stopTopic, undo, draft, sheetOpen]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => onKeyRef.current(event);
     window.addEventListener("keydown", onKey);
@@ -343,6 +366,10 @@ export const LiveTriviaQuickReview = () => {
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Skip (S)</button>
           <button type="button" disabled={!current || busy || loading} onClick={startEdit}
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Edit (E)</button>
+          {onStopTopic ? (
+            <button type="button" disabled={!current || busy || loading} onClick={stopTopic}
+              className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>{STOP_TOPIC_LABEL} (T)</button>
+          ) : null}
           <button type="button" disabled={history.length === 0 || busy || loading} onClick={() => void undo()}
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Undo (Z)</button>
           <button type="button" disabled={!current || busy || loading} onClick={() => void decide("keep")}

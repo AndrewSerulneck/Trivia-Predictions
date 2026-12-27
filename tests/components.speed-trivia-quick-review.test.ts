@@ -510,3 +510,32 @@ describe("Speed Trivia Quick Review: keys while a save runs or a list loads (D36
     expect(await screen.findByText("Question 1?")).toBeTruthy();
   });
 });
+
+describe("Speed Quick Review: Too much of this", () => {
+  const first = () => screen.findByText("Question 1?");
+
+  it("opens the box with T or the button, and is off while a box is open", async () => {
+    const onStopTopic = vi.fn();
+    const view = render(createElement(SpeedTriviaQuickReview, { onStopTopic }));
+    await first();
+    press("t");
+    fireEvent.click(screen.getByRole("button", { name: "Too much of this (T)" }));
+    const target = { game: "speed", id: "id-1", subject: null, answer: "Right 1" };
+    expect(onStopTopic.mock.calls).toEqual([[target], [target]]);
+
+    view.rerender(createElement(SpeedTriviaQuickReview, { onStopTopic, sheetOpen: true }));
+    press("ArrowRight");
+    press("t");
+    expect(onStopTopic).toHaveBeenCalledTimes(2);
+    expect(posts).toEqual([]);
+  });
+
+  it("rereads after a stop", async () => {
+    const view = render(createElement(SpeedTriviaQuickReview));
+    await first();
+    waiting = waiting.slice(1);
+    view.rerender(createElement(SpeedTriviaQuickReview, { topicChange: { seq: 1, rejected: ["id-1"] } }));
+    await screen.findByText("Question 2?");
+    expect(screen.queryByText("Question 1?")).toBeNull();
+  });
+});

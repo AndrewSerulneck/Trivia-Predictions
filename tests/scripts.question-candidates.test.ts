@@ -22,7 +22,8 @@ const AREAS = [
   { id: "a-ce", category: "Current Events", name: "Sports", eras: ["Past 12 months"], active: true },
 ];
 
-const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], stats = [] as Row[] } = {}) => {
+const NO_MEMORY = { stops: [], waiting: [], rejected: [], tried: [] };
+const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", received: 1 } as Row | null, list = [] as Row[], stats = [] as Row[], memory = NO_MEMORY as Row | null } = {}) => {
   const tables: Record<string, Row[]> = {
     question_writer_runs: run ? [{ game: "speed", run_date: DAY, ...run }] : [],
     question_candidates: list.map(c => ({ game: "speed", run_date: DAY, status: "received", source: run?.source ?? "chatgpt", ...c })),
@@ -57,6 +58,7 @@ const memoryClient = ({ run = { source: "chatgpt", model: "gpt-6-astra", receive
     rpc: async (name: string, args: Row) => {
       rpcs.push({ name, args });
       if (name === "question_subject_stats") return (args.p_keys as string[]).length > 200 ? { data: null, error: { message: "invalid-variety-request" } } : { data: stats, error: null };
+      if (name === "question_writer_memory") return memory ? { data: { ...NO_MEMORY, ...memory }, error: null } : { data: null, error: { message: "boom" } };
       if (name === "speed_trivia_review_set_audience") return { data: { written: 1, skipped: 0 }, error: null };
       if (name === "question_variety_stats") return { data: { areas: AREAS, cells: [], subjects: [] }, error: null };
       if (name === "question_writer_receive") {
@@ -128,8 +130,8 @@ describe("nightly processing", () => {
       whyTrue: "Madonna released it in 1984." });
     expect(written).not.toHaveProperty("note"); // the note rides in the metadata, never in the row
     expect(client.tables.question_tags).toEqual([expect.objectContaining({ game: "speed", subject_key: "madonna", area_id: "a-pop", era: "1980s",
-      written_at: "2026-11-16T02:21:00Z", tagged_by: "chatgpt:gpt-6-astra:writer-v6" })]);
-    expect(client.rpcs.map(r => r.name)).toEqual(["question_subject_stats", "speed_trivia_review_set_audience"]);
+      written_at: "2026-11-16T02:21:00Z", tagged_by: "chatgpt:gpt-6-astra:writer-v7" })]);
+    expect(client.rpcs.map(r => r.name)).toEqual(["question_writer_memory", "question_subject_stats", "speed_trivia_review_set_audience"]);
     const byId = new Map(client.tables.question_candidates.map(c => [c.id, c]));
     expect(byId.get("c1")).toMatchObject({ status: "pending_review", question_ref: written.id });
     expect(byId.get("c2")).toMatchObject({ status: "rejected", reason: "star-cap:gap" });
@@ -152,6 +154,45 @@ describe("nightly processing", () => {
     expect(scored).toBe(false);
     expect(report.rejected).toEqual({ "hard-limit": 1, "star-cap": 1 });
     expect(client.tables.question_candidates.map(c => c.reason)).toEqual(["hard-limit:preamble,answer-in-question", "star-cap:cap"]);
+  });
+
+  // docs/question-topic-stop-plan.md Phase 2 (D2, D4, D6).
+  it("rejects stopped topics and Andrew's recent rejects before anything paid; a tried subject passes", async () => {
+    const client = memoryClient({
+      list: [
+        candidate("answer", 1, payload()),
+        candidate("option", 2, payload({ question: "Which singer released 'Thriller' in 1982?", options: ["Prince", "Michael Jackson", "Madonna", "Lionel Richie"], correctIndex: 1, subject: "Thriller" })),
+        candidate("resting", 3, payload({ question: "Which singer was born Cherilyn Sarkisian?", options: ["Cher", "Dido", "Sia", "Enya"], subject: "Cher" })),
+        candidate("tried", 4, payload({ question: "Which act had a hit with 'Walk Like an Egyptian'?", options: ["The Bangles", "The Go-Go's", "Heart", "Blondie"], subject: "The Bangles" })),
+      ],
+      memory: { stops: ["Octopus", "Madonna"], rejected: [{ subject: "CHER", category: "Movies", date: "2026-11-10T00:00:00Z" }],
+        tried: [{ subject: "The Bangles", category: "Music", date: "2026-11-15T00:00:00Z" }] },
+    });
+    const graded: Row[] = [];
+    const session = fakeSession();
+    const report = await processing.processSpeedDay({ client, today: TODAY, env, createSession: session.create,
+      createScorer: () => ({ scoreBatch: async (rows: Row[]) => { graded.push(...rows); return fakeScorer({})().scoreBatch(rows); } }) });
+    expect(client.rpcs.filter(r => r.name === "question_writer_memory")).toEqual([{ name: "question_writer_memory", args: { p_game: "speed" } }]);
+    const byId = new Map(client.tables.question_candidates.map(c => [c.id, c]));
+    expect(byId.get("answer")).toMatchObject({ status: "rejected", reason: "stopped-topic:Madonna" });
+    expect(byId.get("option")).toMatchObject({ status: "pending_review" }); // only a wrong option names her
+    expect(byId.get("resting")).toMatchObject({ status: "rejected", reason: "resting" });
+    expect(byId.get("tried")).toMatchObject({ status: "pending_review" });
+    expect(report.rejected).toEqual({ "stopped-topic": 1, resting: 1 });
+    expect(graded).toHaveLength(2);
+  });
+
+  it("stops when nothing gets past the memory", async () => {
+    const report = await processing.processSpeedDay({ client: memoryClient({ list: [candidate("c1", 1, payload())], memory: { stops: ["Madonna"] } }), today: TODAY, env,
+      createSession: fakeSession().create, createScorer: () => { throw new Error("no grading expected"); } });
+    expect(report.stopped).toBe("none-passed-memory");
+  });
+
+  it("throws on a failed memory read and settles nothing, so the next run continues", async () => {
+    const client = memoryClient({ list: [candidate("c1", 1, payload())], memory: null });
+    await expect(processing.processSpeedDay({ client, today: TODAY, env, createSession: fakeSession().create, createScorer: fakeScorer({}) }))
+      .rejects.toMatchObject({ message: "writer memory read failed: boom", report: expect.objectContaining({ examined: 1 }) });
+    expect(client.tables.question_candidates[0].status).toBe("received");
   });
 
   it("records repeats, stops at the delivery target, and writes Current Events expiry + source", async () => {

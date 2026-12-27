@@ -5,6 +5,8 @@ export type LiveReviewItem = {
   id: string;
   question: string;
   answer: string;
+  /** The writer's subject (person, work, event); null for older candidates. */
+  subject: string | null;
   acceptableAnswers: string[];
   category: string;
   difficulty: string | null;

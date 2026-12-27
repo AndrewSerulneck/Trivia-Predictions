@@ -175,6 +175,14 @@ describe("Live review route", () => {
     expect((await post({ action: "undo", id: id(3) })).status).toBe(409);
   });
 
+  it("clears an old topic-stop or Publish reason, so a new reject counts as Andrew's own (question-topic-stop Phase 1)", async () => {
+    mocks.rows[0].reason = "topic:87000000-0000-4000-8000-000000000001";
+    mocks.rows[1].reason = "publish:slug-taken";
+    await post({ action: "reject", id: id(1) });
+    await post({ action: "reject", ids: [id(2)] });
+    expect(mocks.rows.slice(0, 2).map((r) => [r.status, r.reason])).toEqual([["reject", null], ["reject", null]]);
+  });
+
   it("admin-simplification Phase 8: keeps or rejects selected candidates in one update, only waiting ones", async () => {
     const body = await (await post({ action: "keep", ids: [id(1), id(3)] })).json();
     expect(body).toMatchObject({ ok: true, decidedIds: [id(1)] });

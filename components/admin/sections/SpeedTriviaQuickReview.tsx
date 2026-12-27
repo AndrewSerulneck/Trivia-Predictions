@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { STOP_TOPIC_LABEL, useTopicChange } from "@/components/admin/sections/stopTopicClient";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
 import { SPEED_FLAG_LABELS } from "@/lib/questionReviewLabels";
@@ -21,6 +22,7 @@ import type {
 // Live (Phase 4e, D37: the nightly ChatGPT writer rewrites it as a Live question; the Speed question stays).
 // Keep never runs a paid check: already-checked questions are approved at once, the rest wait for the overnight check
 // (scripts/process-speed-trivia-keep-queue.cjs). Its results show under "Needs a look" and "Repeats" (Restore = Undo).
+import type { TopicChange, TopicStopTarget } from "@/types/questionTopicStops";
 
 const ENDPOINT = "/api/admin/trivia/quick-review";
 const CONVERSIONS = "/api/admin/trivia/live-conversions";
@@ -53,7 +55,14 @@ const sendConversion = async (method: "POST" | "DELETE", questionId: string) => 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-export const SpeedTriviaQuickReview = () => {
+type QuickProps = {
+  onStopTopic?: (target: TopicStopTarget) => void;
+  topicChange?: TopicChange | null;
+  /** The box or the Stopped list is open: shortcuts are off. */
+  sheetOpen?: boolean;
+};
+
+export const SpeedTriviaQuickReview = ({ onStopTopic, topicChange, sheetOpen = false }: QuickProps) => {
   const [filter, setFilter] = useState<Filter>({ category: "", source: "all", sort: "best", score: "", view: "waiting" });
   const [items, setItems] = useState<QuickReviewItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -128,6 +137,14 @@ export const SpeedTriviaQuickReview = () => {
     setNotice("");
     void reload();
   }, [reload]);
+
+  // A stop (or its Undo) changed the queue. A rejected question must not come back through Z.
+  useTopicChange(topicChange, ({ rejected }) => {
+    const gone = new Set(rejected);
+    setHistory((prev) => prev.filter((entry) => !gone.has(entry.item.id)));
+    setNotice("");
+    void reload();
+  });
 
   // Keep a small buffer ahead; one bounded page per refill, never a poll.
   useEffect(() => {
@@ -379,13 +396,18 @@ export const SpeedTriviaQuickReview = () => {
     }
   }, [busy, loading, draft, total, repeats, filter, reload]);
 
+  const stopTopic = useCallback(() => {
+    if (!current || busy || loading || draft || repeats) return;
+    onStopTopic?.({ game: "speed", id: current.id, subject: current.subject ?? null, answer: current.options[current.correctAnswer] ?? "" });
+  }, [current, busy, loading, draft, repeats, onStopTopic]);
+
   // The listener is bound once and calls the newest handler. The handler is swapped in a layout
   // effect (before the new question paints), so a key pressed the moment it appears is never
   // dropped by a stale handler that still sees the previous save as busy.
   const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
   useLayoutEffect(() => {
     onKeyRef.current = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || draft) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target) || draft || sheetOpen) return;
       const key = event.key.toLowerCase();
       const actions: Record<string, () => void> = repeats ? { s: skip } : {
         arrowright: () => void keep(),
@@ -394,6 +416,7 @@ export const SpeedTriviaQuickReview = () => {
         w: () => void reject("wrong"),
         s: skip,
         e: startEdit,
+        t: stopTopic,
         z: () => {
           // A save is running: remember the Z for when it finishes. Any other key stays ignored while busy.
           if (inFlightRef.current) { queuedUndoRef.current = inFlightRef.current.id; return; }
@@ -405,7 +428,7 @@ export const SpeedTriviaQuickReview = () => {
       event.preventDefault();
       action();
     };
-  }, [keep, reject, skip, startEdit, undo, draft, repeats]);
+  }, [keep, reject, skip, startEdit, stopTopic, undo, draft, repeats, sheetOpen]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => onKeyRef.current(event);
     window.addEventListener("keydown", onKey);
@@ -581,6 +604,10 @@ export const SpeedTriviaQuickReview = () => {
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Skip (S)</button>
           <button type="button" disabled={!current || busy || loading} onClick={startEdit}
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Edit (E)</button>
+          {onStopTopic ? (
+            <button type="button" disabled={!current || busy || loading} onClick={stopTopic}
+              className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>{STOP_TOPIC_LABEL} (T)</button>
+          ) : null}
           <button type="button" disabled={history.length === 0 || busy || loading} onClick={() => void undo()}
             className={`${buttonBase} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Undo (Z)</button>
           <button type="button" disabled={!current || busy || loading} onClick={() => void keep(true)}

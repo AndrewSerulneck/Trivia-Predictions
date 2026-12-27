@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { STOP_TOPIC_LABEL, useTopicChange } from "@/components/admin/sections/stopTopicClient";
 import { adminField, adminLabel } from "@/lib/adminStyles";
 import { getErrorMessage } from "@/lib/errors";
 import { LIVE_FLAG_LABELS } from "@/lib/questionReviewLabels";
@@ -9,6 +10,7 @@ import type { LivePublishResult, LiveReviewItem, LiveReviewPage } from "@/types/
 // Question Review, Live list (docs/admin-simplification-plan.md Phase 8, D4). The same queue as Live Quick Review
 // (question_candidates, game 'live', pending_review; readLiveReviewQueue): Keep / Reject / Edit per row or for the
 // selected rows, and Publish (publishLive) of what is kept. D12: nothing here keeps a question without Andrew's click.
+import type { TopicChange, TopicStopTarget } from "@/types/questionTopicStops";
 
 const ENDPOINT = "/api/admin/trivia/live-review";
 
@@ -21,7 +23,14 @@ const postJson = async <T,>(body: unknown): Promise<T> => {
   return payload;
 };
 
-export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) => void; onBusy?: (busy: boolean) => void }) => {
+type ListProps = {
+  onTotal: (total: number) => void;
+  onBusy?: (busy: boolean) => void;
+  onStopTopic?: (target: TopicStopTarget) => void;
+  topicChange?: TopicChange | null;
+};
+
+export const LiveReviewList = ({ onTotal, onBusy, onStopTopic, topicChange }: ListProps) => {
   const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [items, setItems] = useState<LiveReviewItem[]>([]);
@@ -42,13 +51,15 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
     onBusy?.(busy);
   }, [busy, onBusy]);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (quiet = false) => {
     const mine = ++seq.current;
-    setLoading(true);
-    setError("");
-    setDraft(null);
-    setSelected({});
-    setItems([]);
+    if (!quiet) {
+      setLoading(true);
+      setError("");
+      setDraft(null);
+      setSelected({});
+      setItems([]);
+    }
     try {
       const params = new URLSearchParams();
       if (category) params.set("category", category);
@@ -58,6 +69,7 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
       if (mine !== seq.current) return;
       const loaded = payload.items ?? [];
       setItems(loaded);
+      setDraft((prev) => (prev && loaded.some((item) => item.id === prev.id) ? prev : null));
       setTotal(payload.total ?? loaded.length);
       setKept(payload.kept ?? 0);
       setWaiting(payload.waiting ?? { waiting: 0, prUrl: "" });
@@ -73,6 +85,15 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // A stop (or its Undo) changed the queue: drop what was rejected at once, then reread without blanking the table.
+  useTopicChange(topicChange, ({ rejected }) => {
+    const gone = new Set(rejected);
+    setItems((prev) => prev.filter((item) => !gone.has(item.id)));
+    setSelected((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id))));
+    setDraft((prev) => (prev && gone.has(prev.id) ? null : prev));
+    void reload(true);
+  });
 
   // The page holds the best 200; when they are all decided and more wait, load the next best.
   useEffect(() => {
@@ -258,7 +279,7 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex min-w-40 flex-wrap justify-end gap-1.5">
                       {editing ? (
                         <>
                           <button type="button" disabled={busy} onClick={() => void saveEdit()} className={`${small} bg-indigo-600 text-white hover:bg-indigo-700`}>Save</button>
@@ -271,6 +292,10 @@ export const LiveReviewList = ({ onTotal, onBusy }: { onTotal: (total: number) =
                           <button type="button" disabled={locked}
                             onClick={() => { setNotice(""); setError(""); setDraft({ id: item.id, answer: item.answer, acceptable: item.acceptableAnswers.join("\n") }); }}
                             className={`${small} bg-slate-100 text-slate-700 hover:bg-slate-200`}>Edit</button>
+                          {onStopTopic ? (
+                            <button type="button" disabled={locked} className={`${small} whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200`}
+                              onClick={() => onStopTopic({ game: "live", id: item.id, subject: item.subject ?? null, answer: item.answer })}>{STOP_TOPIC_LABEL}</button>
+                          ) : null}
                         </>
                       )}
                     </div>
