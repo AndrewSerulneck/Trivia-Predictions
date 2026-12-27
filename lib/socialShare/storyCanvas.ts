@@ -650,12 +650,18 @@ export interface StoryPainter {
   paintContent: (context: CanvasRenderingContext2D) => void;
 }
 
-/** Loads what a spec needs (images, fonts) and returns its painter. The spec's own `effects` are ignored. */
+/**
+ * Loads what a spec needs (images, fonts) and returns its painter. The spec's own `effects` are ignored.
+ * `loadImage`: the server's own loader (lib/promo/server/renderPromoJpeg.ts), which also registers its fonts itself.
+ */
 export async function prepareStoryPainter({
   source,
   spec,
   exportMirrored = false,
-}: Pick<RenderStoryImageInput, "source" | "spec" | "exportMirrored">): Promise<StoryPainter> {
+  loadImage = loadStoryImage,
+}: Pick<RenderStoryImageInput, "source" | "spec" | "exportMirrored"> & {
+  loadImage?: (src: string) => Promise<HTMLImageElement>;
+}): Promise<StoryPainter> {
   // Fail here, not in the middle of painting, when the photo has no picture yet.
   if (source) getSourceDimensions(source);
   const blur = createBlurrer();
@@ -665,7 +671,7 @@ export async function prepareStoryPainter({
   const underlay = spec.underlay ?? [];
   const sources = [...new Set([...underlay, ...imageBlocks].map((block) => block.src))];
   const [loaded] = await Promise.all([
-    Promise.all(sources.map(async (src) => [src, await loadStoryImage(src)] as const)),
+    Promise.all(sources.map(async (src) => [src, await loadImage(src)] as const)),
     loadCanvasFonts([...textBlocks, ...(backdrop?.textBlocks ?? [])].map((block) => block.font)),
   ]);
   const images = new Map(loaded);

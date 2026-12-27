@@ -7,6 +7,8 @@ import { measurePictureText, PICTURE_FONTS, pictureFont, pictureFontOf } from "@
 
 const root = join(__dirname, "..");
 const HOME = "lib/socialShare/pictureFonts.ts";
+/** Names the folder, so the build packs the files with the function that draws on the server. */
+const SERVER = "lib/promo/server/renderPromoJpeg.ts";
 
 const filesUnder = (folder: string): string[] =>
   readdirSync(join(root, folder)).flatMap((name) => {
@@ -30,7 +32,7 @@ describe("picture typefaces", () => {
   it("only one file names them: no screen, stylesheet or theme can set text in one", () => {
     // As a stylesheet or next/font would write them (the lower-case ids in the picture code are ours).
     const names = /League[ _]Gothic|Archivo|Abril|Fraunces|fonts\/picture/;
-    expect(SOURCES.filter(({ file, code }) => file !== HOME && names.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))).map(({ file }) => file)).toEqual([]);
+    expect(SOURCES.filter(({ file, code }) => file !== HOME && file !== SERVER && names.test(code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))).map(({ file }) => file)).toEqual([]);
   });
 
   it("only the picture code imports them", () => {
