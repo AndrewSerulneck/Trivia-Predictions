@@ -22,7 +22,7 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
 **C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
 (steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
-**M2** (Meta App Review): submission written, waits on that test and a reviewer login (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). **C3** (automatic posting engine) can start now.
+**M2** (Meta App Review): Meta app ready, submission written; waits on that test, a demo bar for the reviewer and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). **C3** (automatic posting engine) can start now.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),

@@ -6,7 +6,7 @@ Test site: `https://hightop-challenge-git-preview-df895c-andrewserulnecks-projec
 
 1. **Run the live test** (`instagram-growth-plan_PHASE_C2_HANDOFF.md` §7). Meta needs one successful call for each permission in the
    30 days before you submit, and the test makes them all. Meta can take 2 days to count them; the "Request advanced access" button is grey until then.
-2. **App settings → Basic:** app icon (1024×1024, no Meta logos), category "Business and Pages", privacy
+2. **App settings → Basic** (checked 2026-12-27, all set): app icon (1024×1024, no Meta logos), category "Business and Pages", privacy
    `https://hightopchallenge.com/privacy`, terms `https://hightopchallenge.com/terms`, data deletion
    `https://hightopchallenge.com/api/social/meta/data-deletion`.
 3. **Disconnect both** Instagram and Facebook in Share to social, so Meta's permission screens show again.
@@ -67,13 +67,17 @@ Replace the two blanks with the reviewer login (§6).
 
 ## 6. Reviewer login (not created yet)
 
-Meta must be able to sign in. A second partner login linked only to **Hightop Test Bar**, with its own password, deleted after approval.
-It is a real account in the production database, so it waits for your OK. Never give Meta your own partner or Facebook login.
+Meta must be able to sign in. **A second login on Hightop Test Bar is impossible:** the database allows one owner per venue
+(`venue_owner_venues_venue_id_key`, live in production). Recommended instead: a new, hidden venue, **Hightop Demo Bar**, with its own login.
+It needs its id added to `SOCIAL_POST_NOW_VENUES` (`lib/social/flags.ts`), the test that pins that list, and an updated test site.
+The other way, moving Hightop Test Bar to the reviewer's login, needs no code but takes that bar off Andrew's login until approval.
+Andrew chooses the password. Delete the login and venue after approval. Never give Meta your own partner or Facebook login.
 
-While Meta is reviewing: don't update the test site, and don't connect your own accounts to Hightop Test Bar.
+While Meta is reviewing: don't update the test site, and don't connect your own accounts to the reviewer's venue.
 
 ## 7. What might get it sent back
 
+- `business_management` is on the Meta app ("Ready for testing", seen 2026-12-27) but we never ask for it. Don't submit it unless the form refuses to go on without it.
 - Meta's permissions page suggests the `pages_manage_posts` video should show creating, editing **and deleting** a post. Ours only creates.
   If Meta sends it back for that, we decide then whether to add Delete.
 - The same page lists `pages_read_user_content` with `instagram_basic`. We don't ask for it. If the submission form insists on it, stop and tell Claude.

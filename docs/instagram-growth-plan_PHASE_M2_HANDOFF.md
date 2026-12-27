@@ -1,7 +1,7 @@
 # Instagram growth plan — Phase M2 handoff (Meta App Review)
 
-**For Andrew:** the submission is written (`instagram-growth-plan_M2_SUBMISSION.md`). **Nothing is recorded or submitted.** Nothing changed
-on the website. Needs you: (1) the live test (C2 handoff §7), (2) your OK for a reviewer login (pack §6), (3) record and press submit.
+**For Andrew:** the Meta side is ready. **Nothing is posted, recorded or submitted.** Nothing changed on the website. Needs you: (1) sign in to the
+test site in Chrome, (2) your OK for a demo bar for Meta's reviewer, and a password you choose, (3) someone to start the screen recording.
 
 ## For the next agent
 
@@ -9,15 +9,21 @@ on the website. Needs you: (1) the live test (C2 handoff §7), (2) your OK for a
   test had not run.
 - **State:** branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`, docs-only commit, not pushed. No code, data, env or deploy change.
   C3 was running in another session at the same time.
-- **Next steps, in order:** record the live test results in the C2 handoff and fix failures; ask Andrew about the reviewer login; if yes,
-  create an auth user with a new, unused email, a `venue_owners` row and one `venue_owner_venues` row for `venue-hightop-test` (never adopt an
-  existing auth user; check how `app/api/owner/auth/register` builds these rows, and that the dashboard doesn't force billing for that login);
-  sign in on the test site as it and confirm Share to social shows Post now; record the undo here.
+- **Andrew asked Claude to do all of M2 (2026-12-27)**, in his Chrome. Done: the test site's callback address was added to the Meta app's Valid OAuth
+  Redirect URIs and saved (undo: remove it there). Checked: Basic settings, the `Partner posting` configuration (exactly our five permissions, user
+  access token), the Publish page ("All required app settings are complete"). Every permission shows 0 API calls, so nothing can be submitted yet.
+- **What stopped it:** the test site was signed out, and an agent must not type his password or make a session cookie for him. Chrome is signed in to
+  Meta for Developers and to Instagram as @thehightopchallenge. `screencapture` failed from the agent's shell ("could not create image from rect"),
+  probably macOS Screen Recording permission. The Chrome extension's GIF keeps only 50 frames, so it can't make the video.
+- **Next steps, in order:** once he is signed in, run the C2 handoff §7 live test, record results there and fix failures; make the reviewer's venue
+  and login (pack §6; one owner per venue, so not on `venue-hightop-test`) after his OK, with him choosing the password; update the test site; check
+  Share to social shows Post now for that login; record the video; wait for Meta to count the calls (up to 2 days); submit. Record every undo here.
+- **Trap:** signing in as an owner whose venue no longer exists deletes that login (`app/api/owner/auth/login/route.ts`), so remove the login before the venue.
 - **Checked 2026-12-27:** privacy and terms 200 and the privacy page has the Instagram/Facebook section; data-deletion and deauthorize answer
   (400 to an unsigned POST); the test site's `/owner/login` loads without a Vercel sign-in (C2 handoff says it needs one).
 - **Meta's rules** (read 2026-12-27): [submission guide](https://developers.facebook.com/docs/resp-plat-initiatives/individual-processes/app-review/submission-guide),
   [screen recordings](https://developers.facebook.com/docs/app-review/submission-guide/screen-recordings),
   [permissions](https://developers.facebook.com/docs/permissions). The `pages_*` entries were read only as a summary.
-- **Traps:** the reviewer connecting on Hightop Test Bar replaces any connection saved there (one per venue and provider). Pushing to
+- **Traps:** the reviewer connecting on their venue replaces any connection saved there (one per venue and provider). Pushing to
   `preview/social-c2` during review changes what the reviewer sees. After approval, C-Ship must switch on production (same `SOCIAL_TOKEN_KEY`).
 - **Model / effort:** Sonnet 5.6 / medium.
