@@ -9,10 +9,11 @@ import { houseCard } from "@/lib/promo/posts/styles/houseCard";
 // One bar post as a render spec (docs/instagram-growth-plan.md Phase B2). Pure: the browser (postRender.ts) and, from Phase C1,
 // the server draw this same spec, so what a bar previews is what gets posted.
 
-export const POST_STYLES: Record<PostStyleId, { name: string; layout: PostStyle }> = {
-  "full-photo": { name: "Full Photo", layout: fullPhoto },
-  "bold-color": { name: "Bold Color", layout: boldColor },
-  "house-card": { name: "House Card", layout: houseCard },
+// Their names on screen are SHARE_SOCIAL_COPY.styles.
+const POST_STYLES: Record<PostStyleId, PostStyle> = {
+  "full-photo": fullPhoto,
+  "bold-color": boldColor,
+  "house-card": houseCard,
 };
 
 export type PostLayout = { spec: StoryRenderSpec; frame: PostFrame; picture: Rect };
@@ -20,7 +21,7 @@ export type PostLayout = { spec: StoryRenderSpec; frame: PostFrame; picture: Rec
 export const buildPostLayout = ({ format, style, subject, bar, color, logo, photo }: PostInput): PostLayout => {
   const { width, height, safeTop, safeBottom } = STORY_SHARE_SIZES[format];
   const frame: PostFrame = { width, height, top: safeTop, bottom: height - safeBottom };
-  const { picture, ...blocks } = POST_STYLES[style].layout({ frame, subject, bar, color, logo, photo, theme: postThemeFor(subject.design) });
+  const { picture, ...blocks } = POST_STYLES[style]({ frame, subject, bar, color, logo, photo, theme: postThemeFor(subject.design) });
   return { spec: { width, height, mirrorPreview: false, ...blocks }, frame, picture };
 };
 

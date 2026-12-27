@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ImageOff } from "lucide-react";
 import { useVenueBrand } from "@/components/owner/brand/useVenueBrand";
 import type { SectionLoad } from "@/components/owner/dashboard/LiveGamesSection";
 import { OwnerSheet } from "@/components/owner/sheet/OwnerSheet";
@@ -388,7 +389,9 @@ export const ShareToSocialSheet = ({
               <div className="grid grid-cols-3 gap-2">
                 {styles.map((style) => {
                   const thumbnail = pictures[style];
-                  const current = isCurrentPicture(thumbnail ?? null, jobs?.find((one) => one.style === style)?.key, renderAttempt);
+                  const key = jobs?.find((one) => one.style === style)?.key;
+                  const current = isCurrentPicture(thumbnail ?? null, key, renderAttempt);
+                  const couldNotDraw = !thumbnail && Boolean(key && failedKeys.includes(key));
                   return (
                     <button
                       key={style}
@@ -405,7 +408,7 @@ export const ShareToSocialSheet = ({
                         <img src={thumbnail.url} alt="" className={`h-auto w-full transition-opacity ${current ? "opacity-100" : "opacity-50"}`} />
                       ) : (
                         <span className={`flex w-full items-center justify-center bg-ht-elevated ${ASPECT[format]}`}>
-                          <HightopLoader size="sm" />
+                          {couldNotDraw ? <ImageOff aria-hidden className="h-6 w-6 text-ht-muted" /> : <HightopLoader size="sm" />}
                         </span>
                       )}
                     </button>

@@ -16,7 +16,8 @@ start from [its handoff](instagram-growth-plan_PHASE_B4_HANDOFF.md).
 **B-CR** (code review of part B) done the same day: 9 findings, none of them a security, points or data problem (§6c). They are planned as
 B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 **B-CR.1** done 2026-12-27 (F11–F14; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.1_HANDOFF.md).
-**Next: B-CR.2 (awaiting Andrew's OK), then B-Ship.**
+**B-CR.2** done 2026-12-27 (F15–F19; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.2_HANDOFF.md).
+**Next: B-Ship.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -78,7 +79,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B4** (built) | Reels in the new look; simpler Share to social screen (**built** 2026-12-26) | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
 | **B-CR** (done) | Code review of B; fixes become B-CR.1… (**done** 2026-12-26, §6c) | Agent | Opus 5.6 / high | One review for the batch |
 | **B-CR.1** (done) | The bar's own logo and photos always make it onto the picture: 4 fixes (**done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
-| **B-CR.2** | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**awaiting Andrew's OK**) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
+| **B-CR.2** (done) | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
 | **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
 | **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
@@ -98,7 +99,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-CR.2, B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -523,7 +524,8 @@ has no caption. Checks: `npm run posts:preview -- reel`, `node tests/browser/sha
 **Done when** those tests, the full suite, lint, typecheck, `npm run posts:preview` (0 problems) and `node tests/browser/share-to-social.mjs` pass.
 
 ### B-CR.2 — Five small fixes (F15–F19)
-**Awaiting Andrew's OK.** Same branch.
+**Done 2026-12-27.** Same branch. As built, one difference (F17): Full Photo's name under a logo takes a third line on game posts only, which holds about
+80 letters; on "What's on" a third line left the photo 13 px, so it stays at two. A 90-letter name follows every rule everywhere else.
 - **F15,** `ShareToSocialSheet.tsx`: when a style's key is in `failedKeys` and it has no picture, draw the empty tile with a small static icon, not the loader. The button
   stays, and tapping it shows the message and Try again that exist today.
   *Test:* `renderPost` rejects only for `house-card`; its button holds no loader once the others are drawn.

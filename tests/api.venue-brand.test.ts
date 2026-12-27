@@ -53,8 +53,9 @@ vi.mock("@/lib/supabaseAdmin", () => {
   };
   const bucket = {
     getPublicUrl: (path: string) => ({ data: { publicUrl: `https://files.test/${path}` } }),
-    list: async (folder: string) => ({
-      data: [...state.files].filter(([path]) => path.startsWith(`${folder}/`)).map(([path, file]) => ({ name: path.slice(folder.length + 1), created_at: file.createdAt })),
+    // Like storage, one page at a time: 100 files unless asked otherwise.
+    list: async (folder: string, options?: { limit?: number }) => ({
+      data: [...state.files].filter(([path]) => path.startsWith(`${folder}/`)).slice(0, options?.limit ?? 100).map(([path, file]) => ({ name: path.slice(folder.length + 1), created_at: file.createdAt })),
       error: null,
     }),
     remove: async (paths: string[]) => (paths.forEach((path) => state.files.delete(path)), { error: null }),
@@ -237,6 +238,12 @@ describe("files nobody uses", () => {
     put("bar-2/photo-old.jpg", new Uint8Array(1));
     await removeVenueBrandFiles("bar-1");
     expect([...state.files.keys()]).toEqual(["bar-2/photo-old.jpg"]);
+  });
+
+  it("go with the venue even past one page of files (F18)", async () => {
+    for (let n = 0; n < 150; n += 1) put(`bar-1/photo-${n}.jpg`, new Uint8Array(1));
+    await removeVenueBrandFiles("bar-1");
+    expect(state.files.size).toBe(0);
   });
 });
 

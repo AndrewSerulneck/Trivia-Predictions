@@ -45,7 +45,9 @@ const prizeLine = (prizes: PromoCaptionInput["prizes"]): string | null => {
   return /^win\b/i.test(howToWin) ? `Win ${inSentence}.` : `Win ${inSentence}. ${howToWin}.`;
 };
 
-const hashtagOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** "Café Peña" → "cafepena": an accent is taken off its letter, not the letter off the name. */
+const hashtagOf = (text: string): string =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 export const promoCaption = ({ subject, hashtags, venueName, address, prizes }: PromoCaptionInput): string => {
   const venueTag = hashtagOf(venueName);
@@ -53,7 +55,8 @@ export const promoCaption = ({ subject, hashtags, venueName, address, prizes }: 
   return [
     ...whatLines(subject),
     prizeLine(prizes),
-    address ? `Come play with us at ${address}.` : "Come play with us.",
+    // The picture's dot between street and town reads oddly in a sentence.
+    address ? `Come play with us at ${address.replaceAll(" · ", ", ")}.` : "Come play with us.",
     "",
     tags.map((tag) => `#${tag}`).join(" "),
   ]

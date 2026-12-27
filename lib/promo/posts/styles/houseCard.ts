@@ -44,14 +44,14 @@ export const houseCard: PostStyle = ({ frame, subject, bar, color, logo, photo, 
 
   // Top: the logo, or the bar's name in its place.
   const mark = logo ? placeLogo(logo, { width: 520, height: story ? 204 : 180 }, colors.ground) : null;
-  const name = mark ? null : fit(typeset(bar.name), { ...display, leading: 1.05 }, width - 40, [oneLine(68, 52), { lines: 2, from: 58, to: 44 }]);
+  const name = mark ? null : fit(typeset(bar.name), { ...display, leading: 1.05 }, width - 40, [oneLine(68, 52), { lines: 2, from: 58, to: 44 }, { lines: 3, from: FLOOR, to: FLOOR }]);
   const headHeight = mark?.height ?? name?.height ?? 0;
   const placed = mark?.at(middle - mark.width / 2, top) ?? { shapes: [], images: [] };
 
   // Bottom: the bar's details, then Hightop small.
   const foot = beatPiece("details", textPiece(
     [
-      ...(mark ? [fit(typeset(bar.name), serif, width, [oneLine(38, FLOOR), { lines: 2, from: FLOOR, to: FLOOR }])] : []),
+      ...(mark ? [fit(typeset(bar.name), serif, width, [oneLine(38, FLOOR), { lines: 2, from: FLOOR, to: FLOOR }, { lines: 3, from: FLOOR, to: FLOOR }])] : []),
       ...barDetails(bar, small, width),
       fit(POWERED_BY.join(" "), powered, width, [oneLine(FLOOR)]),
     ],

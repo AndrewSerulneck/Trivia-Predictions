@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { firstPostStyle } from "@/lib/promo/posts/buildPost";
 import { promoTemplateFor } from "@/lib/promo/promoTemplates";
-import { POST_FORMATS, POST_STYLE_IDS, type PostSubject } from "@/lib/promo/posts/postTypes";
+import { POST_FORMATS, POST_STYLE_IDS, type PostBar, type PostStyleId, type PostSubject } from "@/lib/promo/posts/postTypes";
 import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
 import { BARE, itFollowsTheRules, JOES, LOGOS, LONG, PHOTO, type Case } from "./helpers/postRules";
 
@@ -39,6 +39,35 @@ const CASES: Case[] = POST_FORMATS.flatMap((format) =>
 );
 
 describe("a bar's post, in every style, size and logo/photo case", () => itFollowsTheRules(CASES));
+
+// Longer than any bar's real name (41 letters at most today): it takes another line rather than being cut with "..." (F17).
+const HUGE: PostBar = { ...LONG, name: "The Greater Riverton Valley Brewing Company Kitchen Taphouse and Old Fashioned Supper Club" };
+// Full Photo sets the name beside "Powered by" under a logo, where the photo only has room for three lines.
+const VERY_LONG: PostBar = { ...LONG, name: "The Greater Riverton Valley Brewing Company Kitchen and Old Taphouse" };
+const longNameCases = (bar: PostBar, styles: readonly PostStyleId[], abouts: readonly string[], marks: readonly string[]): Case[] =>
+  POST_FORMATS.flatMap((format) =>
+    styles.flatMap((style) =>
+      abouts.flatMap((about) =>
+        marks.flatMap((mark) =>
+          [PHOTO, null].map((photo) => ({
+            label: `${style} ${format}, ${about}, logo ${mark}, ${photo ? "photo" : "artwork"}`,
+            format, style, subject: SUBJECTS[about], bar, color: null, logo: LOGOS[mark], photo,
+          })),
+        ),
+      ),
+    ),
+  );
+const ALL_ABOUTS = ["usual", "three prizes", "six games"];
+const WITH_LOGO = Object.keys(LOGOS).filter((mark) => mark !== "none");
+
+describe("a bar with a 90-letter name", () =>
+  itFollowsTheRules([
+    ...longNameCases(HUGE, ["bold-color", "house-card"], ALL_ABOUTS, Object.keys(LOGOS)),
+    ...longNameCases(HUGE, ["full-photo"], ALL_ABOUTS, ["none"]),
+  ]));
+
+describe("Full Photo, a game post with a logo and a 68-letter name", () =>
+  itFollowsTheRules(longNameCases(VERY_LONG, ["full-photo"], ["usual", "three prizes"], WITH_LOGO)));
 
 describe("post designs", () => {
   it("opens on Full Photo only when the bar has a photo of its own (I29)", () => {

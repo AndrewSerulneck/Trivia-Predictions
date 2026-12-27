@@ -141,7 +141,7 @@ describe("ShareToSocialSheet", () => {
   let copied: string[] = [];
 
   beforeEach(() => {
-    renderPost.mockClear();
+    renderPost.mockReset();
     canMakeReel.mockReset();
     canMakeReel.mockResolvedValue(false);
     prepareReel.mockClear();
@@ -333,6 +333,25 @@ describe("ShareToSocialSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("img", { name: "Live Trivia post" });
     expect(screen.queryByText("Couldn't make the picture. Try again.")).toBeNull();
+  });
+
+  it("a style that couldn't be drawn stops loading; tapping it offers Try again (F15)", async () => {
+    const draw = renderPost.getMockImplementation()!;
+    renderPost.mockImplementation(async (post) => {
+      if ((post as Post).style === "house-card") throw new Error("no canvas");
+      return draw(post);
+    });
+    render(createElement(ShareToSocialSheet, props()));
+    const tile = () => screen.getByRole("button", { name: "House Card" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Full Photo" }).querySelector("img")).toBeTruthy());
+    await allThree();
+    await waitFor(() => expect(tile().querySelector('[role="status"]')).toBeNull());
+    expect(tile().querySelector("svg")).toBeTruthy();
+    fireEvent.click(tile());
+    await screen.findByText("Couldn't make the picture. Try again.");
+    renderPost.mockImplementation(draw);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(tile().querySelector("img")).toBeTruthy());
   });
 
   it("a browser that can't make video is offered Post and Story only", async () => {

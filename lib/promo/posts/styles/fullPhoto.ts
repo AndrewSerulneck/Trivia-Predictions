@@ -26,15 +26,17 @@ export const fullPhoto: PostStyle = ({ frame, subject, bar, color, logo, photo, 
 
   // The bar, top left: its logo, or its name in type.
   const mark = logo ? placeLogo(logo, { width: 470, height: 212 }, "#35302d") : null;
-  const name = mark ? null : fit(typeset(bar.name).toUpperCase(), { ...gothic, leading: 0.95 }, 560, [{ lines: 2, from: 92, to: 66 }, { lines: 3, from: 72, to: 50 }]);
+  const name = mark ? null : fit(typeset(bar.name).toUpperCase(), { ...gothic, leading: 0.95 }, 560, [{ lines: 2, from: 92, to: 66 }, { lines: 3, from: 72, to: 50 }, { lines: 4, from: 50, to: 50 }]);
   const markBottom = frame.top + (mark?.height ?? name?.height ?? 0);
 
   // The foot: the bar on the left, Hightop small on the right.
   const poweredTexts = POWERED_BY.map((line) => fit(line, powered, 330, [oneLine(FLOOR)]));
   const footWidth = width - 330 - 30;
   const details = barDetails(bar, small, footWidth);
+  // A very long name takes a third line, except on "What's on": there the list leaves the photo no room for one.
+  const footNameSteps = (subject.design === "whats_on" ? [2] : [2, 3]).map((lines) => ({ lines, from: FLOOR, to: FLOOR }));
   const foot = [
-    ...(mark ? [fit(typeset(bar.name), strong, footWidth, [oneLine(FLOOR), { lines: 2, from: FLOOR, to: FLOOR }])] : []),
+    ...(mark ? [fit(typeset(bar.name), strong, footWidth, [oneLine(FLOOR), ...footNameSteps])] : []),
     ...details.map((text, index) => (mark || index > 0 ? text : { ...text, style: strong })),
   ];
   const footPiece: Piece = {

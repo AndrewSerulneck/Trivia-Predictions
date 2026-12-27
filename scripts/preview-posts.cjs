@@ -89,6 +89,9 @@ add("words", "long-bar", { bar: long, photos: ready(usual), subject: trivia({ da
 add("words", "long-bar-logo", { bar: long, logoUrl: logo("wordmark"), photos: ready(usual), subject: trivia({ days: "Wednesday, Sep 30", time: "10:30 AM" }, [wordy]) });
 add("words", "three-prizes", { photos: ready(usual), logoUrl: logo("badge-white"), subject: trivia(thursday, [gift, points, places]) });
 add("words", "five-prizes", { bar: long, photos: ready(usual), subject: trivia(thursday, [wordy, places, points, gift, gift]) });
+// The extra line a very long name gets; 68 letters is what Full Photo holds under a logo.
+add("words", "huge-name", { bar: { ...long, name: "The Greater Riverton Valley Brewing Company Kitchen Taphouse and Old Fashioned Supper Club" }, photos: ready(usual), subject: trivia(thursday, [gift]) });
+add("words", "very-long-name-logo", { bar: { ...long, name: "The Greater Riverton Valley Brewing Company Kitchen and Old Taphouse" }, logoUrl: logo("badge-white"), photos: ready(usual), subject: trivia(thursday, [gift]) });
 add("words", "bare", { bar: short, photos: ready(usual), subject: trivia({ days: "Every day", time: "8 PM" }, []) });
 add("words", "month", { bar: long, subject: month, logoUrl: logo("badge-white"), photos: ready(month) });
 for (const photo of READY_PHOTOS) for (const game of PROMO_TEMPLATES.filter(({ venueKey }) => photo.games.includes(venueKey))) add("ready-photos", photo.id + "-" + game.game, { subject: about(game, 0), photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES.filter((style) => style !== "full-photo" || !photo.windowOnly), ["post"]);

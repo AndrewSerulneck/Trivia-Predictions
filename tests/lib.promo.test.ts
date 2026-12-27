@@ -188,11 +188,15 @@ describe("promoCaption (the bar's own voice)", () => {
       [
         "Live Trivia, every Thursday at 8 PM.",
         "Win a $50 gift card.",
-        "Come play with us at 1010 Pacific St · Brooklyn, NY.",
+        "Come play with us at 1010 Pacific St, Brooklyn, NY.",
         "",
         "#trivianight #bartrivia #thepourhouse",
       ].join("\n"),
     );
+  });
+
+  it("an accented name keeps its letters in the bar's hashtag", () => {
+    expect(promoCaption({ ...base, venueName: "Café Peña" })).toContain(" #cafepena");
   });
 
   it("never more than three hashtags, for every game", () => {

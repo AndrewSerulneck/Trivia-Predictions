@@ -33,6 +33,7 @@ const ABANDONED_MS = 60 * 60_000;
 const MAX_FILES = 12;
 /** Two tabs saving at once: the later one reads again and retries. */
 const SAVE_TRIES = 4;
+const MAX_REMOVE_ROUNDS = 20;
 
 type Row = { logo_path: string | null; photo_paths: string[]; color: string | null; updated_at: string };
 type Draft = Omit<Row, "updated_at">;
@@ -176,14 +177,19 @@ export const applyVenueBrandChange = (venueId: string, change: VenueBrandChange)
 };
 
 /**
- * Call after a venue is deleted (tests/venue-brand-contract.test.ts finds every place). Its row goes with the venue; storage
+ * Call after a venue is deleted (tests/venue-brand.test.ts finds every place). Its row goes with the venue; storage
  * has no such link. Never throws: a leftover picture must not stop a venue from being deleted.
  */
 export const removeVenueBrandFiles = async (venueId: string): Promise<void> => {
   try {
-    const { data, error } = await files().list(venueId, { limit: 100 });
-    if (error) throw error;
-    await removeFiles(venueId, (data ?? []).map((file) => `${venueId}/${file.name}`));
+    // Storage lists one page at a time. The limit is a stop in case a removed file keeps being listed.
+    for (let round = 0; round < MAX_REMOVE_ROUNDS; round += 1) {
+      const { data, error } = await files().list(venueId, { limit: 100 });
+      if (error) throw error;
+      if (!data?.length) return;
+      const removed = await files().remove(data.map((file) => `${venueId}/${file.name}`));
+      if (removed.error) throw removed.error;
+    }
   } catch (error) {
     console.error(`[VenueBrand] venue-files-remove-failed venue=${venueId}:`, error instanceof Error ? error.message : error);
   }

@@ -994,6 +994,14 @@ describe("CreateRewardWizard — weekly places", () => {
     expect(screen.getByLabelText("Gift card amount ($)")).toHaveProperty("value", "30");
   });
 
+  it("keeps a custom item's name short enough for a shared picture (F17)", async () => {
+    await pickLiveTrivia();
+    await chooseWeeklyPlaces();
+    await toPrizeStep();
+    fireEvent.click(screen.getByRole("button", { name: "Other" }));
+    expect(screen.getByPlaceholderText("e.g. Loaded Nachos").getAttribute("maxlength")).toBe("60");
+  });
+
   it("names the place when a menu item is missing its name", async () => {
     const { onSubmit } = await pickLiveTrivia();
     await chooseWeeklyPlaces();
