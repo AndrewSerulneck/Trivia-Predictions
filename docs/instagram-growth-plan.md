@@ -20,7 +20,9 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 **B-Ship** (2026-12-27): part B pushed as one PR and merged to `main`, see [its handoff](instagram-growth-plan_PHASE_B-Ship_HANDOFF.md).
 **Part C** is on `feat/social-autopost` (local, not pushed; one PR at C-Ship). **C1** done 2026-12-27: the server draws the same pictures as the browser, in
 about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
-**Next: C2** (bring back Connect and Post now, for our own accounts).
+**C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
+(steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
+**Next: M2** after that test (Meta App Review). **C3** (automatic posting engine) can start now.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -85,7 +87,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B-CR.2** (done) | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
 | **C1** (done) | Draw the same pictures on the server (**done** 2026-12-27) | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
-| **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
+| **C2** (built; live test waits on Andrew) | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
 | **C3** | Automatic posting engine | Agent | Opus 5.6 / xhigh | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
 | **C4** | "We'll advertise your games" screen | Agent | Sonnet 5.6 / high | Specified UI, with many states |
@@ -168,7 +170,7 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Bar's name, address, @name on player pictures | `lib/socialShare/shareVenue.ts` `applyShareVenue`; `lib/venueShareDetails.ts` |
 | Partner games | `lib/promo/promoTemplates.ts`: one list of all 11 games (B4). The old designs (`promoEndCard.ts`, `themes/*`) are deleted |
 | Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` and the `Share*` / `useShare*` files beside it |
-| Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
+| Connect, tokens, posting (C2: our own venues only) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch and list of venues in `lib/social/flags.ts` |
 | Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
 | Ready-made photos (B1b) | `lib/promo/readyPhotos.ts` (the list, `readyPhotosFor`, `readyPhotoUrl`), `scripts/sync-ready-photos.cjs`; `venue-brand/_ready/` |
 | Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
@@ -200,9 +202,9 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3, **done** (camera stays optional, I5) |
 | D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 designs have neither; B4 took them off the sheet (live at B-Ship) |
 | D13/D33: one design per game, name ticks | social plan §2 | B2 designs, on the sheet since B4; D33's ticks kept, without a bar-name tick |
-| D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2, C4 |
+| D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2 (**done**: back on the sheet for our own venues), C4 |
 
-## 6. Meta facts (Meta's own pages, read 2026-12-25; check again when building)
+## 6. Meta facts (Meta's own pages, read 2026-12-25, checked again 2026-12-27)
 
 - Feed pictures: **JPEG only**, 4:5 to 1.91:1, up to 8 MB, 320–1440 px wide. 3:4 is not allowed. Our 1080×1350 is 4:5.
 - Captions, location and @tags work on feed posts. Stories take @tags but no caption, and
@@ -685,5 +687,6 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - Prize and schedule facts on an automatic post are read at posting time.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
 - Nothing posts to a bar's account unless that bar turned it on.
+- Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
 - (If L1 is ever built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
   and `unconfirmed` is never posted automatically.

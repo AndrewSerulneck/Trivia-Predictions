@@ -76,6 +76,9 @@ block Phase 5 coding; it blocks the later App Review submission.
 
 ## Phase 5 setup — so "Post now" to Instagram can be tried (added 2026-11-04)
 
+> **2026-12-27: use the live test in `docs/instagram-growth-plan_PHASE_C2_HANDOFF.md` §7 instead.** The migration, configuration ID, key and switch below are
+> done; the test site's address for step 2 has changed.
+
 The code is built (plan Phase 5). Four things are Andrew's; Claude can do 3–4 once you say go.
 
 1. **Create the login configuration** (developers.facebook.com → the "Hightop Challenge for Venues" app → Facebook

@@ -1,5 +1,8 @@
 # Share to social — partner posts and Reels that advertise games and prizes
 
+> **2026-12-27:** Post now is back on the sheet for our own venues only (`docs/instagram-growth-plan.md` C2), which replaces D32, D35 and Phase 8's
+> `SOCIAL_POST_NOW_ON_SHEET`. The gate is `isSocialPostNowLive(venueId)` in `lib/social/flags.ts`.
+
 **Status (2026-11-04):** **Phases 1–5 built** (Post + Story pictures, Reels with sound, the Share to social
 sheet, the dashboard entry, the "Share to social →" link after a new game or prize, Meta's deauthorize /
 data-deletion callbacks + privacy text, and **Instagram "Post now"** behind `NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED`;
