@@ -18,7 +18,9 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 **B-CR.1** done 2026-12-27 (F11–F14; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.1_HANDOFF.md).
 **B-CR.2** done 2026-12-27 (F15–F19; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.2_HANDOFF.md).
 **B-Ship** (2026-12-27): part B pushed as one PR and merged to `main`, see [its handoff](instagram-growth-plan_PHASE_B-Ship_HANDOFF.md).
-**Next: C1** (draw pictures on the server).
+**Part C** is on `feat/social-autopost` (local, not pushed; one PR at C-Ship). **C1** done 2026-12-27: the server draws the same pictures as the browser, in
+about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
+**Next: C2** (bring back Connect and Post now, for our own accounts).
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -82,7 +84,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B-CR.1** (done) | The bar's own logo and photos always make it onto the picture: 4 fixes (**done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
 | **B-CR.2** (done) | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
-| **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
+| **C1** (done) | Draw the same pictures on the server (**done** 2026-12-27) | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
 | **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
 | **C3** | Automatic posting engine | Agent | Opus 5.6 / xhigh | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
@@ -171,8 +173,9 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Ready-made photos (B1b) | `lib/promo/readyPhotos.ts` (the list, `readyPhotosFor`, `readyPhotoUrl`), `scripts/sync-ready-photos.cjs`; `venue-brand/_ready/` |
 | Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
 | New bar post designs (B2) | `lib/promo/posts/*`: `buildPost.ts` (entry), `styles/*`, `postThemes.ts` (one entry per game), `whatsOn.ts`, `postRender.ts` (browser). Reels: `lib/promo/promoReel.ts`, `promoReelRender.ts`. Captions: `promoCaptions.ts` |
+| Bar posts drawn on the server (C1) | `lib/promo/server/renderPromoJpeg.ts` (entry), `drawableWords.ts`; shares `lib/promo/posts/postPictures.ts` and `storyCanvas.ts` with the browser |
 | Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
-| Render checks, no server or database needed | `npm run posts:preview` (add `-- reel` for Reels), `node tests/browser/share-to-social.mjs`, `npm run share-card:render -- --sheet` |
+| Render checks, no server or database needed | `npm run posts:preview` (add `-- reel` for Reels, `-- server` to compare the server's pictures with the browser's), `node tests/browser/share-to-social.mjs`, `npm run share-card:render -- --sheet` |
 
 **Why the designs live today miss I1–I3 (rendered and looked at, 2026-12-25)**
 - Partner posts name Hightop three times, with the button as the brightest thing on the picture. The bar's name is smaller
@@ -648,7 +651,8 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 |---|---|---|
 | Selfies and hand-made posts (made on the phone) | $0 | $0 |
 | Hourly job runs | ~730 | ~730 |
-| Pictures drawn (est. 1–2 s each; C1 measures it) | ~870 | ~8,700 |
+| Pictures drawn (measured in C1: 0.15 s and 0.12 s of CPU each) | ~870, 2 min of CPU | ~8,700, 18 min of CPU |
+| Photos our server downloads to draw them (~0.4 MB each) | ~0.35 GB | ~3.5 GB |
 | Publishes to Meta (free) | ~1,300 | ~13,000 |
 | Picture downloads by Meta (~0.5 MB each) | ~0.7 GB | ~7 GB |
 | Logos and photos stored (~1.5 MB per bar) | ~0.15 GB | ~1.5 GB |
@@ -656,7 +660,7 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 | Emails (only when posting breaks) | a few | tens |
 
 Bars now choose how often (I16). If **every** bar picked a Story every day on top of this, add about 3,000 pictures, 3,000–6,000
-publishes and 1.5–3 GB a month per 100 bars. Still pictures only; C1's measured time per picture decides whether that needs a limit.
+publishes and 1.5–3 GB a month per 100 bars. Still pictures only; Drawing needs no limit: those 3,000 are 6 minutes of CPU a month (C1).
 The alcohol rules cost nothing to run (a table in the code).
 
 Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on our servers), and a job every 15 minutes
