@@ -2,9 +2,9 @@
 
 Created 2026-12-26. Owner: Andrew Serulneck.
 
-**Status: Phases 1–3 built and reviewed (CR1) 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not
-applied). The review found 8 things to fix. CR1.1 (F1–F3) and CR1.2 (F4–F6) are done 2026-12-26, CR1.3 (F7) and CR1.4
-(F8) 2026-12-27. Next: Phase 4, ship. Handoff: `docs/question-topic-stop-plan_PHASE_CR1.4_HANDOFF.md` (earlier phases are beside it).**
+**Status: Phases 1–4 and CR1.1–CR1.4 done; shipped 2026-12-27 (migration applied, one PR from
+`feat/question-topic-stop`). Next: Phase 5, the 7-night check, on or after 2027-01-03. Handoff:
+`docs/question-topic-stop-plan_PHASE_4_HANDOFF.md` (earlier phases are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -49,7 +49,7 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | CR1.2 | Matching: numbers, second sentences, quotations, one-letter topics (F4, F5, F6) | **Opus 5.6** | medium | Shared rule that throws questions out unseen; medium because the fix is written and was tried on the whole bank | done 2026-12-26 |
 | CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | done 2026-12-27 |
 | CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Done 2026-12-27 |
-| 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
+| 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | done 2026-12-27 |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
 
 Phases 1–4, with CR1.1–CR1.4, are one batch: one branch, local commits per phase, **one push and one PR in Phase 4**.
