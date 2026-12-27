@@ -1,5 +1,18 @@
 # Instagram growth plan — Phase M2 handoff (Meta App Review)
 
+> **Update, 2026-12-27 (later): where it stands now. This replaces anything below that disagrees.**
+> - **Made:** hidden venue Hightop Demo Bar (`venue-hightop-demo-bar`) in production. One sign-in, `meta-review@hightopchallenge.com`, serves the
+>   live test, the recording and Meta's reviewer.
+> - **Waiting on Andrew:** he makes that sign-in with `scripts/create-meta-review-login.cjs` (it asks for the password privately) and signs in to the
+>   test site in Chrome. Agents don't type passwords there: the test site uses the production database.
+> - **Branch:** `feat/social-m2-demo-bar`, worktree `.claude/worktrees/social-m2`, one code commit `44ebed11` on top of `7c730e4a`. It is what
+>   `preview/social-c2` (the test site) runs. **`feat/social-autopost` does not have it: merge this branch into it before pushing to
+>   `preview/social-c2` or opening the PR**, or the demo bar loses Connect and Post now.
+> - **Screen recording works:** `screencapture -x -V <seconds> <file.mov>` (checked, picture and video).
+> - **Next:** once he is signed in, schedule a game at the demo bar (it has none), run the C2 handoff section 7 live test, delete the test posts, record, submit.
+> - **Checked:** all tests, lint and typecheck pass at `44ebed11` (`node_modules` must be the partner-posts one: the main folder's lacks
+>   `@napi-rs/canvas`). Not checked: the demo bar's dashboard while signed in.
+
 **For Andrew:** the Meta side is ready. **Nothing is posted, recorded or submitted.** Nothing changed on the website. Needs you: (1) sign in to the
 test site in Chrome, (2) your OK for a demo bar for Meta's reviewer, and a password you choose, (3) someone to start the screen recording.
 
