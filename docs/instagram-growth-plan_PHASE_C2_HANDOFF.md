@@ -75,6 +75,9 @@ message; a refused account pick said "connect again" with no button for it.
 12. If you have one to hand: a Facebook login with no Page, and an Instagram that is personal. *Expect:* one sentence saying what to switch.
 13. Delete the test posts in Instagram and Facebook.
 
+**Results (2026-12-27, Hightop Demo Bar):** step 12, a Facebook login with no Page: passed ("First switch Instagram to a business account and link it to
+your Facebook Page.", "Connect again", nothing saved). The rest waits on Andrew's account getting access to Hightop's Page.
+
 If something fails, note the step and the words on screen. An agent then reads the test site's logs (`[SocialMeta]`, `[SocialInstagram]`, `[SocialFacebook]`: error kind and code only).
 If Facebook Reels fail, check Settings → Advanced → "Require App Secret" (runbook, Phase 6 setup).
 

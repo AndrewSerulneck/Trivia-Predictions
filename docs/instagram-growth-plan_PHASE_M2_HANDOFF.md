@@ -1,17 +1,22 @@
 # Instagram growth plan — Phase M2 handoff (Meta App Review)
 
-> **Update, 2026-12-27 (later): where it stands now. This replaces anything below that disagrees.**
-> - **Made:** hidden venue Hightop Demo Bar (`venue-hightop-demo-bar`) in production. One sign-in, `meta-review@hightopchallenge.com`, serves the
->   live test, the recording and Meta's reviewer.
-> - **Waiting on Andrew:** he makes that sign-in with `scripts/create-meta-review-login.cjs` (it asks for the password privately) and signs in to the
->   test site in Chrome. Agents don't type passwords there: the test site uses the production database.
+> **Update, 2026-12-27 (evening): where it stands now. This replaces anything below that disagrees.**
+> - **Blocked on Facebook Page access.** Hightop's Page (the one `/info` links to) exists, but Andrew's Facebook account manages no Page, and the
+>   business portfolio `1486933509989386` has no Page either. Whoever manages the Page must give his account full control and he must accept.
+>   Then check that `@thehightopchallenge` is linked to that Page; Instagram can't connect without it.
+> - **Made in production:** hidden venue Hightop Demo Bar (`venue-hightop-demo-bar`), its sign-in `meta-review@hightopchallenge.com` (Andrew has the
+>   password; agents don't type it, because the test site uses the production database), and a weekly Live Trivia game, Tuesdays 7 PM from 2026-12-29.
+>   Its street address was removed, because the suggested caption prints it. Undo: cancel the game, delete the sign-in, then the venue.
+> - **Live test so far (C2 handoff section 7):** step 12, no Page: passed (one sentence, "Connect again", nothing saved). Everything else waits on the Page.
+>   `social_connections` and `social_posts` are still empty.
+> - **At Facebook's window:** use Edit settings, "Opt in to current Pages only", and pick only Hightop's Page.
 > - **Branch:** `feat/social-m2-demo-bar`, worktree `.claude/worktrees/social-m2`, one code commit `44ebed11` on top of `7c730e4a`. It is what
->   `preview/social-c2` (the test site) runs. **`feat/social-autopost` does not have it: merge this branch into it before pushing to
->   `preview/social-c2` or opening the PR**, or the demo bar loses Connect and Post now.
+>   `preview/social-c2` (the test site) runs. **Merge it into `feat/social-autopost` before pushing to `preview/social-c2` or opening the PR**,
+>   or the demo bar loses Connect and Post now.
 > - **Screen recording works:** `screencapture -x -V <seconds> <file.mov>` (checked, picture and video).
-> - **Next:** once he is signed in, schedule a game at the demo bar (it has none), run the C2 handoff section 7 live test, delete the test posts, record, submit.
+> - **Next:** once he has the Page: C2 section 7 steps 5 to 11, delete the test posts, record, submit.
 > - **Checked:** all tests, lint and typecheck pass at `44ebed11` (`node_modules` must be the partner-posts one: the main folder's lacks
->   `@napi-rs/canvas`). Not checked: the demo bar's dashboard while signed in.
+>   `@napi-rs/canvas`). The demo bar's dashboard, scheduling and Share to social work while signed in.
 
 **For Andrew:** the Meta side is ready. **Nothing is posted, recorded or submitted.** Nothing changed on the website. Needs you: (1) sign in to the
 test site in Chrome, (2) your OK for a demo bar for Meta's reviewer, and a password you choose, (3) someone to start the screen recording.
