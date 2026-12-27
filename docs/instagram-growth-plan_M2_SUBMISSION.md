@@ -65,13 +65,16 @@ Replace the two blanks with the reviewer login (§6).
 - **Who processes the data:** Vercel (hosting), Supabase (database and file storage). The token is stored encrypted.
 - **Retention and deletion:** as on the privacy page: disconnecting deletes the token; uploaded files are deleted after posting.
 
-## 6. Reviewer login (not created yet)
+## 6. Reviewer login
 
-Meta must be able to sign in. **A second login on Hightop Test Bar is impossible:** the database allows one owner per venue
-(`venue_owner_venues_venue_id_key`, live in production). Recommended instead: a new, hidden venue, **Hightop Demo Bar**, with its own login.
-It needs its id added to `SOCIAL_POST_NOW_VENUES` (`lib/social/flags.ts`), the test that pins that list, and an updated test site.
-The other way, moving Hightop Test Bar to the reviewer's login, needs no code but takes that bar off Andrew's login until approval.
-Andrew chooses the password. Delete the login and venue after approval. Never give Meta your own partner or Facebook login.
+The database allows one owner per venue (`venue_owner_venues_venue_id_key`), so the reviewer has a venue of their own: **Hightop Demo Bar**
+(`venue-hightop-demo-bar`, hidden, no billing row, made in production 2026-12-27; its address is off its posts). It is on `SOCIAL_POST_NOW_VENUES`.
+
+- **Sign-in:** `meta-review@hightopchallenge.com`. Andrew makes it, and chooses the password, with
+  `node --env-file=.env.local scripts/create-meta-review-login.cjs`. The password is never saved in the repo or given to an agent.
+- The live test and the recording use this same sign-in. Never give Meta your own partner or Facebook login.
+- **After approval:** disconnect its accounts, delete the sign-in **first**, then the venue, then its id in `lib/social/flags.ts` and
+  `tests/social-publish-contract.test.ts`, and the script.
 
 While Meta is reviewing: don't update the test site, and don't connect your own accounts to the reviewer's venue.
 
