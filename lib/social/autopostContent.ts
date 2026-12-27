@@ -15,12 +15,25 @@ import { gameSubject } from "@/lib/promo/posts/postWords";
 import { whatsOn, type WhatsOnRange } from "@/lib/promo/posts/whatsOn";
 import type { VenueBrand } from "@/lib/venueBrand";
 import { getVenueBrand } from "@/lib/venueBrandStore";
+import type { AutopostRule } from "@/lib/social/autopostRules";
+import type { AutopostSlot } from "@/lib/social/autopostSlots";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import type { VenueShareDetails } from "@/lib/venueShareDetails";
 import { getVenueShareDetails } from "@/lib/venueShareDetailsStore";
 import type { ChallengeCampaign, OwnerSchedule } from "@/types";
 
 // What an automatic post says and shows (docs/instagram-growth-plan.md Phase C3): the same words, designs and defaults as the
 // Share to social sheet, from facts read as it is posted. A prize that can no longer be won, or is a drink, is left out.
+
+export type AutopostVenue = { id: string; name: string; timeZone: string; hidden: boolean };
+
+export const readAutopostVenue = async (venueId: string): Promise<AutopostVenue | null> => {
+  if (!supabaseAdmin) throw new Error("Supabase admin client is not configured.");
+  const { data, error } = await supabaseAdmin.from("venues").select("id, name, timezone, hidden").eq("id", venueId).maybeSingle();
+  if (error) throw new Error(`Failed to read the venue: ${error.message}`);
+  const row = data as { id: string; name: string; timezone: string | null; hidden: boolean | null } | null;
+  return row && { id: row.id, name: row.name, timeZone: row.timezone?.trim() || "America/New_York", hidden: row.hidden === true };
+};
 
 /** Read once per bar and run, only when there is something to post. */
 export type PostMaterial = {
@@ -45,6 +58,16 @@ export type PostAbout =
   | { kind: "schedule"; schedule: OwnerSchedule; gameStartMs: number }
   | { kind: "game"; game: PromoGameId }
   | { kind: "whats_on"; range: WhatsOnRange };
+
+/** What a rule's post on this slot is about. */
+export const aboutOf = (rule: AutopostRule, slot: AutopostSlot, schedule: OwnerSchedule | null): PostAbout | null => {
+  if (rule.subject === "whats_on") return { kind: "whats_on", range: rule.cadence === "monthly" ? "month" : "week" };
+  if (rule.subject === "game") return rule.game && { kind: "game", game: rule.game };
+  return schedule && slot.gameStartMs !== null ? { kind: "schedule", schedule, gameStartMs: slot.gameStartMs } : null;
+};
+
+/** The name of the one "What's on" post several rules share on a day. */
+export const wholeDayKey = (runDate: string): string => `whats_on:day:${runDate}`;
 
 export type PostWords = {
   subject: PostSubject;

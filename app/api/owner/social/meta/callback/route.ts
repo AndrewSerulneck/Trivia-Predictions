@@ -17,7 +17,7 @@ import {
   instagramAccountsOf,
   publishablePagesOf,
 } from "@/lib/social/metaGraph";
-import { clearSocialOAuthCookie, verifySocialOAuthState } from "@/lib/social/oauthState";
+import { clearSocialOAuthCookie, verifySocialOAuthState, type SocialReturnSheet } from "@/lib/social/oauthState";
 import { redirectToSocialSheet } from "@/lib/social/ownerSocialGuard";
 import {
   connectionRow,
@@ -64,8 +64,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   }
 
+  let sheet: SocialReturnSheet = "social";
   const done = (result: SocialConnectResult, venueId: string | null): Response => {
-    const response = redirectToSocialSheet(request, result, venueId);
+    const response = redirectToSocialSheet(request, result, venueId, sheet);
     response.headers.append("Set-Cookie", clearSocialOAuthCookie());
     return response;
   };
@@ -86,6 +87,7 @@ export async function GET(request: Request) {
     return done("expired", null);
   }
   const venueId = state.venueId;
+  sheet = state.sheet ?? "social";
   if (!isSocialPostNowLive(venueId)) return done("not_configured", venueId);
 
   if (params.get("error")) {

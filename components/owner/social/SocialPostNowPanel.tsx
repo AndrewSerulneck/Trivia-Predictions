@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { RecentSocialPosts } from "@/components/owner/social/RecentSocialPosts";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { SOCIAL_POST_COPY as COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
@@ -562,30 +563,7 @@ export const SocialPostNowPanel = ({
         <p className="text-xs font-semibold text-ht-muted">{left > 0 ? COPY.leftToday(left) : COPY.noneLeft}</p>
       ) : null}
 
-      {load.status === "ready" && load.data.posts.length > 0 ? (
-        <div className="space-y-1">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-ht-muted">{COPY.recentHeading}</p>
-          <ul className="space-y-1">
-            {load.data.posts.map((post) => (
-              <li key={post.id} className="flex items-center justify-between gap-2 text-sm font-semibold text-ht-primary">
-                <span className="min-w-0 truncate">
-                  {COPY.providers[post.provider]} · {COPY.formats[post.format]} ·{" "}
-                  {new Date(post.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                </span>
-                {post.status === "published" && post.permalink ? (
-                  <a href={post.permalink} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-black underline">
-                    {COPY.view(COPY.providers[post.provider])}
-                  </a>
-                ) : (
-                  <span className="shrink-0 text-xs font-bold text-ht-muted">
-                    {post.status === "failed" && post.error === "unconfirmed" ? COPY.notConfirmed : COPY.status[post.status]}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {load.status === "ready" ? <RecentSocialPosts posts={load.data.posts} /> : null}
     </section>
   );
 };

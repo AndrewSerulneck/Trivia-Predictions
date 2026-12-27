@@ -34,6 +34,7 @@ import {
   type ScheduleFlowStep,
   type ScheduleFormState,
   type ScheduleSheetStep,
+  supportsRecurrence,
 } from "@/lib/ownerScheduleForm";
 import { nextStep, previousStep } from "@/lib/ownerSheetParams";
 import { promoGameForSchedule } from "@/lib/promo/promoTemplates";
@@ -68,6 +69,8 @@ export type ScheduleChange = {
   removed?: boolean;
   /** A NEW game that has a Share to social design: the id the dashboard offers to promote (plan §4.5). */
   shareScheduleId?: string;
+  /** That new game repeats every week. */
+  shareWeekly?: true;
 };
 
 type ServerReply = { ok: boolean; error?: string; rewardNotice?: string | null; schedule?: { id?: string } };
@@ -284,6 +287,7 @@ export const ScheduleGameFlow = ({
         rewardNotice: reply.rewardNotice ?? null,
         scheduleId: editing?.id,
         shareScheduleId: !editing && reply.schedule?.id && promoGameForSchedule(form.gameType) ? reply.schedule.id : undefined,
+        ...(!editing && supportsRecurrence(form.gameType) && form.recurringType === "weekly" ? { shareWeekly: true as const } : {}),
       });
       setFinished(true);
       closeWithoutAsking();

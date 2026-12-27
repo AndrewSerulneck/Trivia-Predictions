@@ -23,6 +23,7 @@ const hooks: { before: ((table: string, op: string, value: Row) => void) | null 
 const same = (a: unknown, b: unknown): boolean =>
   a === b || (typeof a === "string" && typeof b === "string" && a.includes("T") && b.includes("T") && Date.parse(a) === Date.parse(b));
 const DEFAULTS: Record<string, () => Row> = {
+  social_autopost_rules: () => ({ id: crypto.randomUUID(), last_style: null, last_photo: null, pause_reason: null }),
   social_posts: () => ({
     id: crypto.randomUUID(), created_at: new Date().toISOString(), claimed_at: null, container_id: null, external_post_id: null, publish_sent_at: null,
     publish_before: null, attempts: 1, permalink: null, error: null, caption: "", media_path: null, cover_ms: null, occurrence_key: null, rule_id: null,
@@ -57,6 +58,10 @@ const builder = (table: string) => {
       return { data: null, error: null };
     }
     const matched = rows().filter((row) => filters.every((test) => test(row)));
+    if (op === "delete") {
+      tables[table] = rows().filter((row) => !matched.includes(row));
+      return { data: null, error: null };
+    }
     if (op === "update") {
       matched.forEach((row) => Object.assign(row, value));
       return { data: returning ? matched.map((row) => ({ ...row })) : null, error: null };
@@ -67,6 +72,8 @@ const builder = (table: string) => {
   const query = {
     select: () => ((returning = true), query),
     update: (patch: Row) => ((op = "update"), (value = patch), query),
+    delete: () => ((op = "delete"), query),
+    neq: (column: string, cell: unknown) => on((row) => row[column] !== cell),
     insert: (row: Row) => ((op = "insert"), (value = row), query),
     upsert: (row: Row | Row[]) => ((op = "upsert"), (value = row), query),
     eq: (column: string, cell: unknown) => on((row) => same(row[column], cell)),
@@ -168,6 +175,8 @@ vi.mock("@/lib/email/sendReconnectEmail", () => ({ sendReconnectEmail: async (em
 const { runSocialAutopost, RULES_PER_RUN } = await import("@/lib/social/autopost");
 const { wakeAutopostRules } = await import("@/lib/social/autopostRules");
 const connections = await import("@/lib/social/socialConnections");
+const advertise = await import("@/lib/social/advertise");
+const { starterChoice } = await import("@/lib/social/advertiseChoices");
 const { pollSocialPost } = await import("@/lib/social/socialPosts");
 
 /** Thursdays at 8 PM. */
@@ -667,5 +676,165 @@ describe("other subjects", () => {
     await go(WED_5PM);
     expect(posts().map(({ provider }) => provider)).toEqual(["instagram"]);
     expect(meta.calls[0]).toBe("container:story");
+  });
+});
+
+// ── "We'll advertise your games" (Phase C4): the same rules and posts, as the bar's screen reads and changes them. ──────
+
+/** Monday noon, two days before the first post. */
+const MONDAY = "2027-01-04T17:00:00Z";
+const TRIVIA = "schedule:trivia";
+const ACCOUNTS = { instagram: "thebar", facebook: "thebar" };
+const choice = (over: object = {}) => ({ ...starterChoice("schedule"), ...over });
+const turnOn = (choices: Record<string, ReturnType<typeof choice>> = { [TRIVIA]: choice() }, accounts: object = ACCOUNTS) =>
+  advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices, turnOn: true, accounts });
+const rules = () => tables.social_autopost_rules;
+
+describe("the bar's screen", () => {
+  beforeEach(() => {
+    connect("facebook");
+    vi.setSystemTime(new Date(MONDAY));
+  });
+
+  it("before turning on: the weekly games ticked, the first post as it will be, and nothing written", async () => {
+    bar.schedules = [trivia(), trivia({ id: "once", recurringType: "none", recurringDays: [], startTime: "2027-01-09T01:00:00.000Z", endTime: "2027-01-09T02:30:00.000Z" })];
+    const state = await advertise.readAdvertise(VENUE);
+    expect(state).toMatchObject({ status: "off", posting: true, pauseReason: null });
+    expect(Object.keys(state.choices)).toEqual([TRIVIA]);
+    expect(state.subjects.map(({ key }) => key)).toEqual(expect.arrayContaining([TRIVIA, "schedule:once", "whats_on"]));
+    expect(state.upcoming).toMatchObject([{ when: "Wed, Jan 6 · 5 PM", title: "Live Trivia", format: "post", providers: ["instagram", "facebook"] }]);
+    expect(rules()).toEqual([]);
+    expect(posts()).toEqual([]);
+  });
+
+  it("turning on makes a Post rule and a Story rule for the accounts the button named", async () => {
+    const state = await turnOn();
+    expect(rules()).toMatchObject([
+      { schedule_id: "trivia", formats: ["post"], timing: "day_before", post_hour: 17, providers: ["instagram", "facebook"], account_ids: ["ig-1", "fb-1"], status: "active" },
+      { schedule_id: "trivia", formats: ["story"], timing: "game_day", post_hour: 12, providers: ["instagram"], account_ids: ["ig-1"], status: "active" },
+    ]);
+    expect(state.status).toBe("on");
+    expect(state.upcoming.map(({ when, format }) => [when, format])).toEqual([
+      ["Wed, Jan 6 · 5 PM", "post"],
+      ["Thu, Jan 7 · 12 PM", "story"],
+      ["Wed, Jan 13 · 5 PM", "post"],
+    ]);
+  });
+
+  it("what it lists is what goes out: same time, same words, same look", async () => {
+    bar.campaigns = [prize()];
+    const { upcoming } = await turnOn();
+    for (const time of [WED_5PM, "2027-01-07T17:00:05Z", "2027-01-13T22:00:05Z"]) await go(time);
+    expect(drawn.map(({ format, style, subject, photos }) => ({ format, style, subject, photo: photos[0].id }))).toEqual(
+      upcoming.map(({ picture }) => ({ format: picture.format, style: picture.style, subject: picture.subject, photo: picture.photos[0].id })),
+    );
+    expect(posts().every(({ status }) => status === "published")).toBe(true);
+  });
+
+  it("a skipped post never goes out; the ones after it do", async () => {
+    const { upcoming } = await turnOn();
+    const state = await advertise.skipAdvertised(VENUE, upcoming[0].id);
+    expect(state.upcoming.map(({ when }) => when)).toEqual(["Thu, Jan 7 · 12 PM", "Wed, Jan 13 · 5 PM", "Thu, Jan 14 · 12 PM"]);
+    expect(posts().map(({ status, error, provider }) => [provider, status, error])).toEqual([["instagram", "skipped", "partner"], ["facebook", "skipped", "partner"]]);
+    await go(WED_5PM);
+    expect(sends()).toBe(0);
+    expect(drawn).toEqual([]);
+    await go("2027-01-07T17:00:05Z");
+    expect(posts().filter(({ status }) => status === "published").map(({ format }) => format)).toEqual(["story"]);
+    await expect(advertise.skipAdvertised(VENUE, upcoming[0].id)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("skipping the What's on two games share drops the day for both", async () => {
+    bar.schedules = [trivia(), trivia({ id: "blitz", gameType: "category_blitz" })];
+    const post = choice({ story: { on: false, timing: "game_day", hour: 12 } });
+    const { upcoming } = await turnOn({ [TRIVIA]: post, "schedule:blitz": post });
+    expect(upcoming[0]).toMatchObject({ title: "What's on", when: "Wed, Jan 6 · 5 PM" });
+    const state = await advertise.skipAdvertised(VENUE, upcoming[0].id);
+    expect(state.upcoming[0].when).toBe("Wed, Jan 13 · 5 PM");
+    await go(WED_5PM);
+    await hourLater();
+    expect(sends()).toBe(0);
+    expect(drawn).toEqual([]);
+  });
+
+  it("a post skipped under the day's shared name isn't drawn again every hour", async () => {
+    addRule({ id: "a" });
+    addRule({ id: "b" });
+    tables.social_posts.push({ ...DEFAULTS.social_posts(), venue_id: VENUE, occurrence_key: "whats_on:day:2027-01-06", provider: "instagram", format: "post", status: "skipped", error: "partner" });
+    bar.schedules = [trivia(), trivia({ id: "blitz", gameType: "category_blitz" })];
+    rules()[1].schedule_id = "blitz";
+    await go(WED_5PM);
+    await hourLater();
+    expect(drawn).toEqual([]);
+    expect(sends()).toBe(0);
+  });
+
+  it("Pause all stops everything, a waiting post too; Turn back on starts it again", async () => {
+    await turnOn();
+    tables.social_posts.push({
+      ...DEFAULTS.social_posts(), id: "waiting", venue_id: VENUE, rule_id: rules()[0].id, occurrence_key: "schedule:trivia:2027-01-07:day_before", provider: "instagram",
+      format: "post", status: "processing", media_path: "waiting.jpg",
+    });
+    const paused = await advertise.pauseAdvertise(VENUE);
+    expect(paused).toMatchObject({ status: "paused", pauseReason: "partner", upcoming: [] });
+    expect(posts()[0].status).toBe("cancelled");
+    expect(await go(WED_5PM)).toMatchObject({ due: 0 });
+    vi.setSystemTime(new Date(MONDAY));
+    expect((await turnOn(paused.choices)).status).toBe("on");
+    expect(rules().map(({ status, pause_reason }) => [status, pause_reason])).toEqual([["active", null], ["active", null]]);
+  });
+
+  it("changing keeps a rule's last look, and an unticked game's rules go", async () => {
+    await turnOn();
+    rules()[0].last_style = "house-card";
+    const id = rules()[0].id;
+    await turnOn({ [TRIVIA]: choice({ post: { on: true, timing: "both", hour: 9 }, story: { on: false, timing: "game_day", hour: 12 }, style: "full-photo", showPrize: false }) });
+    expect(rules()).toMatchObject([{ id, timing: "both", post_hour: 9, style: "full-photo", show_prize: false, last_style: "house-card" }]);
+    expect((await advertise.readAdvertise(VENUE)).choices[TRIVIA]).toMatchObject({ post: { on: true, timing: "both", hour: 9 }, story: { on: false }, style: "full-photo" });
+    const off = await advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: {}, turnOn: false, accounts: ACCOUNTS });
+    expect(rules()).toEqual([]);
+    expect(off.status).toBe("off");
+  });
+
+  it("saving while paused stays paused", async () => {
+    await turnOn();
+    await advertise.pauseAdvertise(VENUE);
+    await advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: { [TRIVIA]: choice({ style: "house-card" }) }, turnOn: false, accounts: ACCOUNTS });
+    expect(rules().map(({ status, style }) => [status, style])).toEqual([["paused", "house-card"], ["paused", "house-card"]]);
+  });
+
+  it("writes nothing when the accounts changed, a game is gone, or there is nothing to post to", async () => {
+    await expect(turnOn(undefined, { instagram: "someone-else", facebook: "thebar" })).rejects.toMatchObject({ status: 409 });
+    await expect(turnOn(undefined, { instagram: "thebar" })).rejects.toMatchObject({ status: 409 });
+    await expect(turnOn({ "schedule:deleted": choice() })).rejects.toMatchObject({ status: 409 });
+    await expect(turnOn({})).rejects.toMatchObject({ status: 400 });
+    await expect(turnOn({ [TRIVIA]: choice({ instagram: false, facebook: false }) })).rejects.toMatchObject({ status: 400 });
+    tables.social_connections = [];
+    await expect(turnOn(undefined, {})).rejects.toMatchObject({ status: 409 });
+    expect(rules()).toEqual([]);
+  });
+
+  it("with only a Facebook Page: Posts there, no Stories", async () => {
+    tables.social_connections = tables.social_connections.filter(({ provider }) => provider === "facebook");
+    const state = await advertise.readAdvertise(VENUE);
+    expect(state.choices[TRIVIA]).toMatchObject({ instagram: false, facebook: true, story: { on: false } });
+    await turnOn(state.choices, { facebook: "thebar" });
+    expect(rules()).toMatchObject([{ formats: ["post"], providers: ["facebook"], account_ids: ["fb-1"] }]);
+  });
+
+  // Saving what's connected right now would drop Instagram from every rule and delete the Stories, for good.
+  it.each([
+    ["reconnect_needed", "Reconnect Instagram first."],
+    ["choose_account", "Choose your Instagram account first."],
+  ])("an account that can't post for now (%s) keeps its settings: nothing is saved", async (status, message) => {
+    await turnOn();
+    const before = structuredClone(rules());
+    // A choice still being made is only kept for an hour (after that the account reads as not connected).
+    Object.assign(tables.social_connections.find(({ provider }) => provider === "instagram")!, { status, connected_at: MONDAY });
+    await expect(turnOn(undefined, { facebook: "thebar" })).rejects.toMatchObject({ status: 409, message });
+    expect(rules()).toEqual(before);
+    // Turning it all off still works.
+    await advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: {}, turnOn: false, accounts: { facebook: "thebar" } });
+    expect(rules()).toEqual([]);
   });
 });

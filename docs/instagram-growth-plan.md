@@ -26,7 +26,9 @@ about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDO
 **C3** (automatic posting engine) built 2026-12-27: committed, not pushed, and **switched off**. Its migration `20261227211514` is in
 production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **Alcohol prizes are back in the plan** (Andrew, 2026-12-27; I31): a partner can't offer or advertise one where the law doesn't allow it, and is told why.
-Next: **L1**, then **C4**, both on `feat/social-autopost`.
+**C4** (the "We'll advertise your games" screen) built 2026-12-27, ahead of L1 at Andrew's request: committed, not pushed. Start from
+[its handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md).
+Next: **L1**, then **C-CR**, both on `feat/social-autopost`.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -68,7 +70,7 @@ Four parts, in this order, plus **L**, which ships with C:
 |---|---|---|---|---|
 | **M1** | Look for Meta's free comment-to-DM tool (Meta has already verified the business) | Andrew | none | Only the owner can see it |
 | **M3** (blocks nothing) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
-| **L1** (next, before C4) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
+| **L1** (next) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
 | **L2** (after C-Ship) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
 | **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
@@ -93,7 +95,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C2** (built; live test waits on Andrew) | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
 | **C3** (done) | Automatic posting engine (**done** 2026-12-27; off) | Agent | Opus 5.6 / xhigh (Andrew ran it at high) | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
-| **C4** | "We'll advertise your games" screen | Agent | Sonnet 5.6 / high | Specified UI, with many states |
+| **C4** (done) | "We'll advertise your games" screen (**done** 2026-12-27; our own venues only) | Agent | Sonnet 5.6 / high | Specified UI, with many states |
 | **C-CR** | Code review of C | Agent | Opus 5.6 / high | As above |
 | **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
@@ -107,7 +109,7 @@ Four parts, in this order, plus **L**, which ships with C:
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. **L1, C4, C-CR (reviews L1 too), C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (reviews L1 too), C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -197,7 +199,6 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 - `native/ios/App/App/Info.plist` `NSCameraUsageDescription` says the camera is used "**only** to scan a venue's QR code".
   The selfie already breaks that promise. It must be fixed in a released app before A3 ships (A1).
 - `social_posts` publishing is heavily fenced (Phases 9–21 of the social plan). C3 creates rows and calls the existing
-  publish step. It never talks to Meta itself.
 - The social plan's rule "never request messaging permissions" is for the **venues** Meta app. D4 needs its own Meta app.
 - `story_share_events` has almost no rows. A1 finds out whether players don't share or we don't record it.
 
@@ -660,6 +661,9 @@ both clock changes; a rule edited mid-run.
 - Never on by default. The Turn on button says which account we will post to.
 - After scheduling a game: "Advertise this every week?" if connected.
 
+**Built 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md)). One difference: the previews are drawn on the partner's device, from the facts the
+job will post with, so they cost our server nothing.
+
 **C-Ship:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
 
 ### D1 — Sign-up inside Instagram's browser
@@ -707,7 +711,8 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 
 Bars now choose how often (I16). If **every** bar picked a Story every day on top of this, add about 3,000 pictures, 3,000–6,000
 publishes and 1.5–3 GB a month per 100 bars. Still pictures only; Drawing needs no limit: those 3,000 are 6 minutes of CPU a month (C1).
-The alcohol rules cost nothing to run (a table in the code).
+The alcohol rules cost nothing to run (a table in the code). The automatic posts screen (C4) reads only when a partner opens it or taps a button;
+nothing polls.
 
 One run takes up to 25 rules and a post may go out up to 3 hours late, so about 75 rules can share one hour. Past that, raise `RULES_PER_RUN`; posts are left
 out, never late.
@@ -741,6 +746,8 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - Code that edits or deletes a scheduled game calls `wakeAutopostRules(scheduleId)`.
 - An automatic post leaves out a prize that names a drink (`lib/promo/drinkPrizes.ts`) until L1 is built. When unsure, it is a drink.
 - Nothing posts to a bar's account unless that bar turned it on.
+- The automatic posts screen shows what the job will do: its next posts use the job's slots, words and looks (`lib/social/advertise.ts`). Change one, change both.
+- Saving a bar's choices never drops an account that is only broken or not yet picked.
 - Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
 - (Once L1 is built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
   and `unconfirmed` is refused, never allowed. A refusal always says why, and never calls something illegal unless the entry is `banned`.

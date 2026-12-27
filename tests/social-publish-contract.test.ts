@@ -102,6 +102,14 @@ describe("social publishing contract", () => {
     expect(mentions("isSocialPublishEnabled(").sort()).toEqual(["app/api/owner/social/meta/callback/route.ts", "lib/social/flags.ts"]);
   });
 
+  it("automatic posts are on the dashboard only where Post now is, and never call Meta or the renderer (instagram-growth-plan C4)", () => {
+    const dashboard = read("app/owner/dashboard/page.tsx");
+    expect(dashboard).toContain("const advertiseLive = isSocialPostNowLive(venueId);");
+    for (const part of ["AdvertiseEntry", "AdvertiseSheet"]) expect(dashboard).toMatch(new RegExp(`\\{advertiseLive \\? \\(?\\s*<${part}\\b`));
+    // The screen's route shares the job's words and looks, not its sending: no server canvas, fonts or email in its bundle.
+    expect(read("lib/social/advertise.ts")).not.toMatch(/@\/lib\/social\/autopost"|renderPromoJpeg|sendReconnectEmail/);
+  });
+
   it("the sheet hands the Post now panel its props only through postNowProps (Phase 19, plan §5.13)", () => {
     // A Reel's picture format is "story" and the picture's bar name follows a tick: passing either straight through
     // would post a Reel MP4 as a Story or drop the bar from the caption (components/owner/social/postNowProps.ts).
@@ -129,10 +137,11 @@ describe("social publishing contract", () => {
     expect(rules.SOCIAL_PUBLISH_LEASE_MS).toBeGreaterThanOrEqual(rules.SOCIAL_ROUTE_MAX_DURATION_S * 1000 + 60_000);
     // Every route that can claim a post: the hourly job, the publish step, the poll and Recent posts.
     const claiming = walk("app")
-      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts|runSocialAutopost)\(/.test(code(path)))
+      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts|runSocialAutopost|readAdvertise|saveAdvertise|pauseAdvertise|skipAdvertised)\(/.test(code(path)))
       .sort();
     expect(claiming).toEqual([
       "app/api/cron/social-autopost/route.ts",
+      "app/api/owner/social/advertise/route.ts",
       "app/api/owner/social/posts/[id]/publish/route.ts",
       "app/api/owner/social/posts/[id]/route.ts",
       "app/api/owner/social/status/route.ts",

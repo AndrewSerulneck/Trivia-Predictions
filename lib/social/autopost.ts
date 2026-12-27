@@ -5,7 +5,19 @@ import { listVenueGameSchedules, supportedOwnerScheduleGameTypes } from "@/lib/o
 import { SOCIAL_POST_COPY } from "@/lib/promo/promoCopy";
 import type { PostStyleId } from "@/lib/promo/posts/postTypes";
 import { renderPromoJpeg } from "@/lib/promo/server/renderPromoJpeg";
-import { loadPostMaterial, localDate, nextStyle, pictureFor, postWords, type PostAbout, type PostMaterial, type PostWords } from "@/lib/social/autopostContent";
+import {
+  aboutOf,
+  loadPostMaterial,
+  localDate,
+  nextStyle,
+  pictureFor,
+  postWords,
+  readAutopostVenue,
+  wholeDayKey,
+  type AutopostVenue,
+  type PostMaterial,
+  type PostWords,
+} from "@/lib/social/autopostContent";
 import { changeRule, listActiveRules, listDueRules, ruleStillHeld, type AutopostPauseReason, type AutopostRule } from "@/lib/social/autopostRules";
 import { autopostTimeZone, dueSlot, nextGameStart, nextSlots, slotsBetween, type AutopostFormat, type AutopostSlot, type SlotPlace } from "@/lib/social/autopostSlots";
 import { isSocialAutopostEnabled, isSocialPostNowLive } from "@/lib/social/flags";
@@ -13,6 +25,8 @@ import { claimReconnectEmail, loadConnection, type SocialConnection } from "@/li
 import {
   cancelUnsentPost,
   listOccurrencePosts,
+  maybeOnTheAccount,
+  occurrencePostWasMade,
   listOpenRulePosts,
   listVenuePostsSince,
   occurrencePostCanTryAgain,
@@ -67,11 +81,9 @@ export type AutopostReport = { due: number; posted: number; skipped: number; wai
 
 type Clock = { mayStart: () => boolean; pause: (ms: number) => Promise<void> };
 
-type Venue = { id: string; name: string; timeZone: string; hidden: boolean };
-
 /** One bar, read once per run. */
 type VenueRun = {
-  venue: Venue;
+  venue: AutopostVenue;
   /** Why this bar gets no posts at all right now. */
   problem: AutopostSkipReason | null;
   connections: Record<SocialProvider, SocialConnection | null>;
@@ -92,13 +104,6 @@ const db = () => {
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : "unknown");
 
 // ── Reading the bar ──────────────────────────────────────────────────────────────────────
-
-const readVenue = async (venueId: string): Promise<Venue | null> => {
-  const { data, error } = await db().from("venues").select("id, name, timezone, hidden").eq("id", venueId).maybeSingle();
-  if (error) throw new Error(`Failed to read the venue: ${error.message}`);
-  const row = data as { id: string; name: string; timezone: string | null; hidden: boolean | null } | null;
-  return row && { id: row.id, name: row.name, timeZone: row.timezone?.trim() || "America/New_York", hidden: row.hidden === true };
-};
 
 const ownerOf = async (venueId: string): Promise<string | null> => {
   const { data, error } = await db().from("venue_owner_venues").select("owner_id").eq("venue_id", venueId).limit(1);
@@ -125,7 +130,7 @@ const readConnections = async (venueId: string): Promise<VenueRun["connections"]
 
 const readVenueRun = async (venueId: string): Promise<VenueRun> => {
   const nowMs = Date.now();
-  const venue = await readVenue(venueId);
+  const venue = await readAutopostVenue(venueId);
   if (!venue) throw new Error("The venue is gone.");
   const [subscribed, connections, schedules, rules, recent] = await Promise.all([
     isSubscribed(venueId),
@@ -161,7 +166,7 @@ const connectionProblem = (rule: AutopostRule, connection: SocialConnection | nu
 };
 
 /** One email per break (I21), to whoever connected it. */
-const emailAboutBreak = async (venue: Venue, connection: SocialConnection): Promise<void> => {
+const emailAboutBreak = async (venue: AutopostVenue, connection: SocialConnection): Promise<void> => {
   const broken = await claimReconnectEmail(connection.id);
   if (!broken) return;
   const ownerId = broken.ownerId ?? (await ownerOf(venue.id));
@@ -172,7 +177,7 @@ const emailAboutBreak = async (venue: Venue, connection: SocialConnection): Prom
         toEmail,
         network: SOCIAL_POST_COPY.providers[connection.provider],
         venueName: venue.name,
-        reconnectUrl: marketingUrl(`/owner/dashboard?sheet=social&socialVenue=${encodeURIComponent(venue.id)}`),
+        reconnectUrl: marketingUrl(`/owner/dashboard?sheet=advertise&socialVenue=${encodeURIComponent(venue.id)}`),
       })
     : false;
   if (!sent) console.error(`${LOG} reconnect-email-failed`, { venueId: venue.id, provider: connection.provider, error: error?.message ?? null });
@@ -181,8 +186,6 @@ const emailAboutBreak = async (venue: Venue, connection: SocialConnection): Prom
 // ── One rule ─────────────────────────────────────────────────────────────────────────────
 
 type RuleOutcome = "posted" | "skipped" | "waiting" | "paused" | "ended" | "idle";
-
-const wholeDayKey = (runDate: string): string => `whats_on:day:${runDate}`;
 
 /** Do other rules of this bar want a feed post on the same day? */
 const sharesTheDay = (rule: AutopostRule, slot: AutopostSlot, run: VenueRun): boolean =>
@@ -193,16 +196,7 @@ const sharesTheDay = (rule: AutopostRule, slot: AutopostSlot, run: VenueRun): bo
       slotsBetween(other, placeOf(other, run), slot.runAtMs - DAY_MS, slot.runAtMs + DAY_MS).some(({ runDate }) => runDate === slot.runDate),
   );
 
-const aboutOf = (rule: AutopostRule, slot: AutopostSlot, schedule: OwnerSchedule | null): PostAbout | null => {
-  if (rule.subject === "whats_on") return { kind: "whats_on", range: rule.cadence === "monthly" ? "month" : "week" };
-  if (rule.subject === "game") return rule.game && { kind: "game", game: rule.game };
-  return schedule && slot.gameStartMs !== null ? { kind: "schedule", schedule, gameStartMs: slot.gameStartMs } : null;
-};
-
 type Plan = { key: string; words: PostWords | null };
-
-const NOT_ON_THE_ACCOUNT = new Set(["cancelled", "skipped"]);
-const maybeOnTheAccount = ({ status, error }: OccurrencePost): boolean => !NOT_ON_THE_ACCOUNT.has(status) && (status !== "failed" || error === "unconfirmed");
 
 class RuleRun {
   slot: AutopostSlot | null = null;
@@ -366,17 +360,20 @@ class RuleRun {
         ? await this.feedPlan(slot)
         : { key: slot.key, words: await this.ownWords(slot) };
     const { key, words } = plan;
+    // Skipped by the bar under the name the post would go by.
+    const open = left.filter(({ provider }) => !isDone(key, provider));
+    if (open.length === 0) return "done";
     if (format === "post") {
       const today = run.recent.some(
         (post) => post.format !== "story" && post.occurrenceKey !== key && maybeOnTheAccount(post) && localDate(Date.parse(post.createdAt), autopostTimeZone(this.place)) === slot.runDate,
       );
       if (today) {
-        await this.skip(left, slot.key, "daily_cap");
+        await this.skip(open, slot.key, "daily_cap");
         return "skipped";
       }
     }
     if (!words) {
-      await this.skip(left, slot.key, "nothing_to_show");
+      await this.skip(open, slot.key, "nothing_to_show");
       return "skipped";
     }
 
@@ -388,10 +385,10 @@ class RuleRun {
 
     let posted = false;
     let waiting = false;
-    for (const { provider } of left) {
+    for (const { provider } of open) {
       const connection = run.connections[provider];
       if (!connection) continue;
-      const lastDay = run.recent.filter((post) => !NOT_ON_THE_ACCOUNT.has(post.status) && Date.parse(post.createdAt) > Date.now() - DAY_MS);
+      const lastDay = run.recent.filter((post) => occurrencePostWasMade(post) && Date.parse(post.createdAt) > Date.now() - DAY_MS);
       if (lastDay.length >= SOCIAL_DAILY_POST_CAP) {
         await this.skip([{ provider, format }], slot.key, "post_limit");
         continue;

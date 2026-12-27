@@ -694,6 +694,8 @@ export type AutopostSkipReason =
   | "reconnect"
   | "not_connected"
   | "account_changed"
+  /** The bar skipped it (Phase C4). */
+  | "partner"
   | "daily_cap"
   | "post_limit"
   | "nothing_to_show"
@@ -740,6 +742,13 @@ export const occurrencePostCanTryAgain = (post: Pick<OccurrencePost, "status" | 
   (post.status === "failed" || post.status === "skipped") && post.error !== null && TRY_AGAIN_ERRORS.includes(post.error) && post.attempts < MAX_ATTEMPTS;
 
 /** What already exists for these occurrences. */
+const NOT_ON_THE_ACCOUNT = new Set<string>(["cancelled", "skipped"]);
+/** A post was started: not one that was cancelled or skipped before it began. */
+export const occurrencePostWasMade = ({ status }: Pick<OccurrencePost, "status">): boolean => !NOT_ON_THE_ACCOUNT.has(status);
+/** It is, or may be, on the account: a plain failure is not. */
+export const maybeOnTheAccount = ({ status, error }: Pick<OccurrencePost, "status" | "error">): boolean =>
+  occurrencePostWasMade({ status }) && (status !== "failed" || error === "unconfirmed");
+
 export const listOccurrencePosts = async (venueId: string, keys: string[]): Promise<OccurrencePost[]> => {
   const { data, error } = await db().from(TABLE).select(OCCURRENCE_COLUMNS).eq("venue_id", venueId).in("occurrence_key", keys);
   if (error) throw new Error(`Failed to load the game's posts: ${error.message}`);

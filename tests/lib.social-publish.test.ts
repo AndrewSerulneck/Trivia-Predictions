@@ -464,6 +464,7 @@ describe("OAuth callback route", () => {
   const callback = async (
     accounts: unknown[],
     permissions = ["instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement", "pages_manage_posts"],
+    sheet?: "advertise",
   ) => {
     metaRoute = (call) => {
       const path = call.url.pathname;
@@ -477,7 +478,7 @@ describe("OAuth callback route", () => {
       if (path.endsWith("/me/accounts")) return { body: { data: accounts } };
       return { status: 404, body: { error: { code: 100 } } };
     };
-    const started = createSocialOAuthState({ ownerId: "owner-1", venueId: "venue-a" })!;
+    const started = createSocialOAuthState({ ownerId: "owner-1", venueId: "venue-a", sheet })!;
     const nonce = started.cookie.split(";")[0].split("=")[1];
     const { GET } = await import("@/app/api/owner/social/meta/callback/route");
     const response = await GET(
@@ -513,6 +514,11 @@ describe("OAuth callback route", () => {
     expect((await callback([page("1", null)])).searchParams.get("socialResult")).toBe("no_instagram");
     expect((await callback([page("1", "901")], ["instagram_basic"])).searchParams.get("socialResult")).toBe("missing_permissions");
     expect(tables.social_connections).toHaveLength(0);
+  });
+
+  it("answers on the screen the partner connected from", async () => {
+    expect((await callback([page("1", "901")])).searchParams.get("sheet")).toBe("social");
+    expect((await callback([page("1", "901")], undefined, "advertise")).searchParams.get("sheet")).toBe("advertise");
   });
 
   it("a forged or replayed state never exchanges the code", async () => {

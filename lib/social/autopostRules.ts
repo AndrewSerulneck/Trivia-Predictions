@@ -1,5 +1,6 @@
 import "server-only";
 import type { PostStyleId } from "@/lib/promo/posts/postTypes";
+import type { RuleSpec } from "@/lib/social/advertiseChoices";
 import type { AutopostFormat, AutopostPlan } from "@/lib/social/autopostSlots";
 import { isSocialAutopostEnabled } from "@/lib/social/flags";
 import type { SocialProvider } from "@/lib/social/socialTypes";
@@ -13,7 +14,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const TABLE = "social_autopost_rules";
 const COLUMNS =
-  "id, venue_id, subject, schedule_id, game, cadence, timing, post_hour, post_weekday, formats, providers, show_prize, style, account_ids, next_run_at, last_style, last_photo, created_by_owner_id";
+  "id, venue_id, subject, schedule_id, game, cadence, timing, post_hour, post_weekday, formats, providers, show_prize, style, account_ids, status, pause_reason, next_run_at, last_style, last_photo, created_by_owner_id";
 
 export type AutopostPauseReason = "partner" | "reconnect" | "not_connected" | "account_changed";
 
@@ -26,6 +27,8 @@ export type AutopostRule = AutopostPlan & {
   style: PostStyleId | "mix";
   /** The accounts the bar turned this on for. */
   accountIds: string[];
+  status: "active" | "paused" | "ended";
+  pauseReason: AutopostPauseReason | null;
   nextRunAt: string;
   lastStyle: PostStyleId | null;
   lastPhoto: string | null;
@@ -47,6 +50,8 @@ type Row = {
   show_prize: boolean;
   style: AutopostRule["style"];
   account_ids: string[];
+  status: AutopostRule["status"];
+  pause_reason: AutopostPauseReason | null;
   next_run_at: string;
   last_style: PostStyleId | null;
   last_photo: string | null;
@@ -73,6 +78,8 @@ const toRule = (row: Row): AutopostRule => ({
   showPrize: row.show_prize,
   style: row.style,
   accountIds: row.account_ids,
+  status: row.status,
+  pauseReason: row.pause_reason,
   nextRunAt: row.next_run_at,
   lastStyle: row.last_style,
   lastPhoto: row.last_photo,
@@ -156,4 +163,64 @@ export const resumeAutopostRules = async (venueId: string, accountId: string): P
     .eq("pause_reason", "reconnect")
     .contains("account_ids", [accountId]);
   if (error) throw new Error(`Failed to resume the rules: ${error.message}`);
+};
+
+// ── The bar's own choices (Phase C4). Every write here sets next_run_at to now, so a job holding a rule loses it. ──────────
+
+/** What the bar has on, paused or not. A rule whose game is over ("ended") is gone to it. */
+export const listVenueRules = async (venueId: string): Promise<AutopostRule[]> => {
+  const { data, error } = await db().from(TABLE).select(COLUMNS).eq("venue_id", venueId).in("status", ["active", "paused"]).limit(100);
+  if (error) throw new Error(`Failed to read the venue's rules: ${error.message}`);
+  return ((data ?? []) as Row[]).map(toRule);
+};
+
+export type RuleSave = RuleSpec & {
+  accountIds: string[];
+  /** Null = on. */
+  pauseReason: AutopostPauseReason | null;
+};
+
+const columnsOf = (rule: RuleSave, now: string) => ({
+  subject: rule.subject,
+  schedule_id: rule.scheduleId,
+  game: rule.game,
+  cadence: rule.cadence,
+  timing: rule.timing,
+  post_hour: rule.postHour,
+  post_weekday: rule.postWeekday,
+  formats: rule.formats,
+  providers: rule.providers,
+  show_prize: rule.showPrize,
+  style: rule.style,
+  account_ids: rule.accountIds,
+  status: rule.pauseReason ? "paused" : "active",
+  pause_reason: rule.pauseReason,
+  next_run_at: now,
+  updated_at: now,
+});
+
+/** Change the rule with this id, or add one. Changing keeps what it remembers of the last look and photo. */
+export const saveRule = async (venueId: string, ownerId: string, rule: RuleSave, id: string | null): Promise<void> => {
+  const values = { ...columnsOf(rule, new Date().toISOString()), created_by_owner_id: ownerId };
+  const { error } = id
+    ? await db().from(TABLE).update(values).eq("id", id).eq("venue_id", venueId)
+    : await db().from(TABLE).insert({ venue_id: venueId, ...values });
+  if (error) throw new Error(`Failed to save the rule: ${error.message}`);
+};
+
+export const deleteRules = async (venueId: string, ids: string[]): Promise<void> => {
+  if (ids.length === 0) return;
+  const { error } = await db().from(TABLE).delete().eq("venue_id", venueId).in("id", ids);
+  if (error) throw new Error(`Failed to remove the rules: ${error.message}`);
+};
+
+/** "Pause all". The bar's own pause: connecting again never undoes it. */
+export const pauseVenueRules = async (venueId: string): Promise<void> => {
+  const now = new Date().toISOString();
+  const { error } = await db()
+    .from(TABLE)
+    .update({ status: "paused", pause_reason: "partner", next_run_at: now, updated_at: now })
+    .eq("venue_id", venueId)
+    .in("status", ["active", "paused"]);
+  if (error) throw new Error(`Failed to pause the rules: ${error.message}`);
 };
