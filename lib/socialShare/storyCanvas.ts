@@ -167,7 +167,7 @@ function getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
-function loadImageAsset(src: string): Promise<HTMLImageElement> {
+export function loadStoryImage(src: string): Promise<HTMLImageElement> {
   if (typeof Image === "undefined") {
     return Promise.reject(new StoryCanvasRenderError({
       code: "asset-load-failed",
@@ -500,7 +500,27 @@ function drawShape(context: CanvasRenderingContext2D, shape: StoryShapeBlock): v
   context.restore();
 }
 
-function drawImageBlock(context: CanvasRenderingContext2D, block: StoryImageBlock, image: HTMLImageElement): void {
+interface ImagePart {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The part of a `width` × `height` picture that fills `box`, keeping `focus` in view (CSS `object-position`). */
+export const coverPart = (width: number, height: number, box: { width: number; height: number }, focus: { x: number; y: number }): ImagePart => {
+  const { sWidth, sHeight } = calculateCoverCrop(width, height, box.width, box.height);
+  return { x: (width - sWidth) * focus.x, y: (height - sHeight) * focus.y, width: sWidth, height: sHeight };
+};
+
+const cropPart = (width: number, height: number, crop: ImagePart = { x: 0, y: 0, width: 1, height: 1 }): ImagePart => ({
+  x: crop.x * width,
+  y: crop.y * height,
+  width: crop.width * width,
+  height: crop.height * height,
+});
+
+export function paintStoryImage(context: CanvasRenderingContext2D, block: StoryImageBlock, image: HTMLImageElement): void {
   context.save();
   if (block.rotate) {
     const cx = block.x + block.width / 2;
@@ -513,8 +533,16 @@ function drawImageBlock(context: CanvasRenderingContext2D, block: StoryImageBloc
     roundedRectPath(context, block.x, block.y, block.width, block.height, block.radius);
     context.clip();
   }
+  if (block.clip && canDrawPaths()) context.clip(new Path2D(block.clip));
   context.imageSmoothingEnabled = block.smoothing !== false;
-  context.drawImage(image, block.x, block.y, block.width, block.height);
+  if (block.cover || block.crop) {
+    const { width, height } = getSourceDimensions(image);
+    context.imageSmoothingQuality = "high";
+    const part = block.cover ? coverPart(width, height, block, block.cover) : cropPart(width, height, block.crop);
+    context.drawImage(image, part.x, part.y, part.width, part.height, block.x, block.y, block.width, block.height);
+  } else {
+    context.drawImage(image, block.x, block.y, block.width, block.height);
+  }
   context.restore();
 }
 
@@ -634,12 +662,19 @@ export async function prepareStoryPainter({
   const textBlocks = resolveBlocks(spec.textBlocks);
   const backdrop = spec.backdrop ? { shapes: spec.backdrop.shapes, textBlocks: resolveBlocks(spec.backdrop.textBlocks) } : null;
   const imageBlocks = spec.images ?? [];
-  const sources = [...new Set(imageBlocks.map((block) => block.src))];
+  const underlay = spec.underlay ?? [];
+  const sources = [...new Set([...underlay, ...imageBlocks].map((block) => block.src))];
   const [loaded] = await Promise.all([
-    Promise.all(sources.map(async (src) => [src, await loadImageAsset(src)] as const)),
+    Promise.all(sources.map(async (src) => [src, await loadStoryImage(src)] as const)),
     loadCanvasFonts([...textBlocks, ...(backdrop?.textBlocks ?? [])].map((block) => block.font)),
   ]);
   const images = new Map(loaded);
+  const paintImages = (context: CanvasRenderingContext2D, blocks: readonly StoryImageBlock[]) => {
+    for (const block of blocks) {
+      const image = images.get(block.src);
+      if (image) paintStoryImage(context, block, image);
+    }
+  };
 
   return {
     width: spec.width,
@@ -653,9 +688,12 @@ export async function prepareStoryPainter({
       } else if (source) {
         const dimensions = getSourceDimensions(source);
         drawCoverSource(context, source, calculateCoverCrop(dimensions.width, dimensions.height, spec.width, spec.height), exportMirrored);
-      } else if (spec.background) {
-        context.fillStyle = fillStyleOf(context, spec.background);
-        context.fillRect(0, 0, spec.width, spec.height);
+      } else {
+        if (spec.background) {
+          context.fillStyle = fillStyleOf(context, spec.background);
+          context.fillRect(0, 0, spec.width, spec.height);
+        }
+        paintImages(context, underlay);
       }
     },
     paintDesign: (context) => {
@@ -663,10 +701,7 @@ export async function prepareStoryPainter({
       for (const shape of spec.shapes ?? []) drawShape(context, shape);
     },
     paintContent: (context) => {
-      for (const block of imageBlocks) {
-        const image = images.get(block.src);
-        if (image) drawImageBlock(context, block, image);
-      }
+      paintImages(context, imageBlocks);
       for (const textBlock of textBlocks) drawTextBlock(context, textBlock);
     },
   };

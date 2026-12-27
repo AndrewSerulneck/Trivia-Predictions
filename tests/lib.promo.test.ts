@@ -1,17 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { promoCaption } from "@/lib/promo/promoCaptions";
-import { buildPromoEndCardLayout, buildPromoEndCardSpec, type MeasureText, type PromoEndCardInput } from "@/lib/promo/promoEndCard";
-import { reelCoverMs, reelFrameCount, reelHoldStartS, reelPlan, reelSfxCues } from "@/lib/promo/promoReel";
+import {
+  REEL_ARRIVE_S,
+  reelBeatStartS,
+  reelCoverMs,
+  reelFrameCount,
+  reelHoldStartS,
+  reelPlan,
+  reelSfxCues,
+} from "@/lib/promo/promoReel";
 import { promoSoundFor } from "@/lib/promo/promoSounds";
 import { prizesForGame, promoPrizeOf, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
 import { promoFocusOption, promoOptions, scheduleWhen } from "@/lib/promo/promoSubjects";
-import { promoTemplateFor } from "@/lib/promo/promoTemplates";
-import { STORY_SHARE_SIZES, STORY_TEXT_FLOOR_PX } from "@/lib/socialShare/shareDesigns";
+import { PROMO_TEMPLATES, promoTemplateFor } from "@/lib/promo/promoTemplates";
+import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
 import { SQUARES_PRIZE_DEFINITION_ID } from "@/lib/squaresPrizes";
 import type { OwnerSchedule } from "@/types";
 
-// Share to social, Phase 1 (docs/partner-social-promo-plan.md): the prize panel's wording, the "when"
-// line, what a venue can promote, the caption, and the end-card layout (D17/D19).
+// Share to social (docs/partner-social-promo-plan.md, docs/instagram-growth-plan.md Phase B4): the prize wording, the "when"
+// line, what a venue can promote, the caption, and the Reel's timeline and sound. The pictures are tests/posts-*.test.ts.
 
 const prize = (overrides: Partial<PromoPrizeSource> = {}): PromoPrizeSource => ({
   id: "p1",
@@ -147,7 +154,7 @@ describe("scheduleWhen", () => {
 describe("promoOptions", () => {
   it("scheduled games first, then everyday games; seasonal ones only with a prize", () => {
     const options = promoOptions({ schedules: [schedule()], prizes: [], nowMs: NOW });
-    expect(options.map((option) => option.key)).toEqual(["schedule:s1", "game:pickem", "game:nfl_pickem"]);
+    expect(options.map((option) => option.key)).toEqual(["schedule:s1", "game:pickem", "game:nfl_pickem", "game:speed_trivia", "game:prop_bingo", "game:fantasy"]);
     expect(options[0].label).toBe("Live Trivia · Every Thursday · 8 PM");
   });
 
@@ -166,149 +173,68 @@ describe("promoOptions", () => {
   });
 });
 
-describe("promoCaption", () => {
-  it("names the game, venue, when, the prize and the app; never 'reward'", () => {
-    const caption = promoCaption({
-      template: promoTemplateFor("live_trivia"),
-      when: { days: "Every Thursday", time: "8 PM" },
-      venueName: "The Pour House",
-      prizes: [{ inSentence: "a $50 gift card" }],
-    });
-    expect(caption).toContain("Live Trivia at The Pour House, every Thursday at 8 PM!");
-    expect(caption).toContain("Win a $50 gift card.");
-    expect(caption).toContain("Play on Hightop Challenge: hightopchallenge.com/app");
-    expect(caption).toContain("#thepourhouse");
-    expect(caption).not.toMatch(/reward/i);
-  });
-
-  it("several prizes: the first and 'and more'; none: no prize line", () => {
-    const base = { template: promoTemplateFor("pickem"), when: { days: "Make your picks every week", time: null }, venueName: null };
-    expect(promoCaption({ ...base, prizes: [{ inSentence: "a free appetizer" }, { inSentence: "a $10 gift card" }] })).toContain(
-      "Win a free appetizer and more.",
-    );
-    expect(promoCaption({ ...base, prizes: [] })).not.toContain("Win ");
-  });
-});
-
-describe("buildPromoEndCardSpec", () => {
-  // ~0.55em per character: close enough to Nunito to exercise wrapping and centring.
-  const measure: MeasureText = (text, font) => text.length * Number(font.match(/(\d+)px/)?.[1] ?? 40) * 0.55;
-  const input = (overrides: Partial<PromoEndCardInput> = {}): PromoEndCardInput => ({
-    format: "story",
-    template: promoTemplateFor("live_trivia"),
-    when: { days: "Every Thursday", time: "8 PM" },
+describe("promoCaption (the bar's own voice)", () => {
+  const trivia = gameSubject(promoTemplateFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
+  const base = {
+    subject: trivia,
+    hashtags: promoTemplateFor("live_trivia").hashtags,
     venueName: "The Pour House",
-    instagramHandle: "thepourhouse",
-    prizes: [{ headline: "$50 gift card", howToWin: "Win the Live Trivia game" }],
-    measure,
-    ...overrides,
-  });
-  const texts = (spec: ReturnType<typeof buildPromoEndCardSpec>) => spec.textBlocks.map((block) => block.text);
-  const px = (fontString: string) => Number(fontString.match(/(\d+)px/)?.[1]);
-
-  it("says it all: game, when, prize, how to win, venue, handle, call to action", () => {
-    const all = texts(buildPromoEndCardSpec(input()));
-    for (const expected of ["LIVE", "TRIVIA", "8 PM", "WIN", "$50 gift card", "Win the Live Trivia game", "The Pour House", "@thepourhouse", "Play on Hightop Challenge"]) {
-      expect(all).toContain(expected);
-    }
-  });
-
-  it("no QR code and no images at all (D19)", () => {
-    for (const format of ["post", "story"] as const) {
-      expect(buildPromoEndCardSpec(input({ format })).images ?? []).toEqual([]);
-    }
-  });
-
-  it("no prize: no prize card", () => {
-    const all = texts(buildPromoEndCardSpec(input({ prizes: [] })));
-    expect(all).not.toContain("WIN");
-  });
-
-  it("hidden name/handle stay off the picture", () => {
-    const all = texts(buildPromoEndCardSpec(input({ venueName: null, instagramHandle: null })));
-    expect(all).not.toContain("The Pour House");
-    expect(all.some((text) => text.startsWith("@"))).toBe(false);
-  });
-
-  it("every line sits inside Instagram's safe zone, at or above the text floor, in both sizes and with 4 prizes", () => {
-    const many = ["$50 gift card", "Free appetizer", "20% off your whole order", "$10 gift card"].map((headline) => ({
-      headline,
-      howToWin: "Finish at the top of Live Trivia this week · Top 3 win",
-    }));
-    for (const format of ["post", "story"] as const) {
-      for (const prizes of [[], input().prizes, many]) {
-        const spec = buildPromoEndCardSpec(input({ format, prizes }));
-        const size = STORY_SHARE_SIZES[format];
-        for (const block of spec.textBlocks) {
-          expect(block.centerY ?? block.y).toBeGreaterThanOrEqual(size.safeTop);
-          expect(block.centerY ?? block.y).toBeLessThanOrEqual(size.height - size.safeBottom);
-          expect(px(block.font)).toBeGreaterThanOrEqual(STORY_TEXT_FLOOR_PX);
-        }
-      }
-    }
-  });
-
-  it("four prizes list three (two when the picture is tight) and '+ N more'", () => {
-    const four = ["A", "B", "C", "D"].map((headline) => ({ headline: `${headline} prize`, howToWin: "Win" }));
-    for (const format of ["post", "story"] as const) {
-      const all = texts(buildPromoEndCardSpec(input({ format, prizes: four })));
-      const listed = ["A prize", "B prize", "C prize"].filter((text) => all.includes(text));
-      expect(listed.length).toBeGreaterThanOrEqual(2);
-      const more = 4 - listed.length;
-      expect(all).toContain(`+ ${more} more prize${more === 1 ? "" : "s"}`);
-      expect(all).not.toContain("D prize");
-    }
-  });
-});
-
-describe("buildPromoEndCardLayout (the Reel animates these rows into the end card)", () => {
-  const measure: MeasureText = (text, font) => text.length * Number(font.match(/(\d+)px/)?.[1] ?? 40) * 0.55;
-  const input: PromoEndCardInput = {
-    format: "story",
-    template: promoTemplateFor("live_trivia"),
-    when: { days: "Every Thursday", time: "8 PM" },
-    venueName: "The Pour House",
-    instagramHandle: "thepourhouse",
-    prizes: [{ headline: "$50 gift card", howToWin: "Most points wins" }],
-    measure,
+    address: "1010 Pacific St · Brooklyn, NY",
+    prizes: [{ inSentence: "a $50 gift card", howToWin: "Win the Live Trivia game" }],
   };
 
-  it("names each row in order, top to bottom", () => {
-    const { groups } = buildPromoEndCardLayout(input);
-    expect(groups.map((group) => group.id)).toEqual(["brand", "title", "when", "prize", "venue", "cta", "follow"]);
-    for (let i = 1; i < groups.length; i += 1) expect(groups[i].top).toBeGreaterThan(groups[i - 1].top);
+  it("says what, when, the prize and the address; never Hightop, never 'reward'", () => {
+    expect(promoCaption(base)).toBe(
+      [
+        "Live Trivia, every Thursday at 8 PM.",
+        "Win a $50 gift card.",
+        "Come play with us at 1010 Pacific St, Brooklyn, NY.",
+        "",
+        "#trivianight #bartrivia #thepourhouse",
+      ].join("\n"),
+    );
   });
 
-  it("the small follow tag sits bottom-right, inside the safe zone and below the CTA (Andrew, 2026-11-04)", () => {
-    for (const format of ["post", "story"] as const) {
-      const size = STORY_SHARE_SIZES[format];
-      const { groups } = buildPromoEndCardLayout({ ...input, format });
-      const cta = groups.find((group) => group.id === "cta");
-      const follow = groups.find((group) => group.id === "follow");
-      expect(follow?.text[0]).toMatchObject({ text: "Follow @thehightopchallenge", align: "right" });
-      expect(follow!.text[0].x).toBeGreaterThan(size.width / 2);
-      expect(follow!.top).toBeGreaterThanOrEqual(cta!.top + cta!.height);
-      expect(follow!.top + follow!.height).toBeLessThanOrEqual(size.height - size.safeBottom);
+  it("an accented name keeps its letters in the bar's hashtag", () => {
+    expect(promoCaption({ ...base, venueName: "Café Peña" })).toContain(" #cafepena");
+  });
+
+  it("never more than three hashtags, for every game", () => {
+    for (const template of PROMO_TEMPLATES) {
+      const caption = promoCaption({ ...base, hashtags: template.hashtags });
+      expect(caption.match(/#/g), template.game).toHaveLength(3);
+      expect(caption, template.game).not.toMatch(/reward|hightop/i);
     }
   });
 
-  it("the address, when ticked, is a line under the bar name", () => {
-    const { groups } = buildPromoEndCardLayout({ ...input, venueAddress: "1010 Pacific St · Brooklyn, NY" });
-    const venue = groups.find((group) => group.id === "venue");
-    expect(venue?.text.map((block) => block.text)).toContain("1010 Pacific St · Brooklyn, NY");
+  it("a prize that isn't simply won says how; several say 'and more prizes'; none: no prize line", () => {
+    const points = { inSentence: "a free appetizer", howToWin: "Earn 500 points in Live Trivia" };
+    expect(promoCaption({ ...base, prizes: [points] })).toContain("Win a free appetizer. Earn 500 points in Live Trivia.");
+    expect(promoCaption({ ...base, prizes: [points, ...base.prizes] })).toContain("Win a free appetizer, and more prizes.");
+    expect(promoCaption({ ...base, prizes: [], address: null })).not.toContain("Win ");
+    expect(promoCaption({ ...base, address: null })).toContain("Come play with us.");
   });
 
-  it("the rows hold exactly the picture's blocks, so the Reel's last frame is the Post/Story picture (D17)", () => {
-    const { spec, groups } = buildPromoEndCardLayout(input);
-    expect(groups.flatMap((group) => group.text)).toEqual(spec.textBlocks);
-    // The game's backdrop artwork is the one layer that isn't in a row (spec.backdrop).
-    expect(groups.flatMap((group) => group.shapes)).toEqual(spec.shapes ?? []);
-    expect(buildPromoEndCardSpec(input)).toEqual(spec);
+  it("What's on says how many games didn't fit, as the picture does", () => {
+    const rows = Array.from({ length: 7 }, (_, at) => ({ day: "Daily", name: `Game ${at}`, time: "Any time" }));
+    const subject = whatsOnSubject(rows, "this week");
+    expect(subject.more).toBeGreaterThan(0);
+    expect(promoCaption({ ...base, subject, prizes: [] })).toContain(`\nAnd ${subject.more} more ${subject.more === 1 ? "game" : "games"}.\n`);
   });
 
-  it("no prize: no prize row", () => {
-    const { groups } = buildPromoEndCardLayout({ ...input, prizes: [] });
-    expect(groups.map((group) => group.id)).not.toContain("prize");
+  it("a game with no time, and What's on", () => {
+    const pickem = gameSubject(promoTemplateFor("pickem"), { days: "Make your picks every week", time: null }, []);
+    expect(promoCaption({ ...base, subject: pickem, prizes: [] })).toContain("Pick 'Em: make your picks every week.");
+    const week = whatsOnSubject(
+      [
+        { day: "Thu", name: "Live Trivia", time: "8 PM" },
+        { day: "Daily", name: "Category Blitz", time: "Any time" },
+      ],
+      "this week",
+    );
+    expect(promoCaption({ ...base, subject: week, prizes: [] })).toContain(
+      "What's on this week:\nThu 8 PM: Live Trivia\nDaily: Category Blitz\n",
+    );
   });
 });
 
@@ -344,6 +270,16 @@ describe("the Reel timeline and sound (Phase 2, D17, D21)", () => {
     expect(cues.map((cue) => cue.soundId)).toEqual(["applause-cheer", "drumroll", "stadium-crowd", "applause-cheer", "ka-ching"]);
     expect(cues.some((cue) => /whistle/.test(cue.soundId))).toBe(false);
     expect(reelSfxCues(reelPlan(false)).map((cue) => cue.soundId)).toEqual(["applause-cheer"]);
+  });
+
+  it("the words arrive on the beats and are all in before the held frames", () => {
+    for (const plan of [reelPlan(true), reelPlan(false)]) {
+      const [title, when, prize, details] = (["title", "when", "prize", "details"] as const).map((beat) => reelBeatStartS(plan, beat));
+      expect(title).toBeLessThan(when);
+      expect(when).toBeLessThan(details);
+      expect(prize).toBe((plan.prize ?? plan.end)[0]);
+      expect(details + REEL_ARRIVE_S).toBeLessThanOrEqual(reelHoldStartS(plan) + 1e-9);
+    }
   });
 
   it("every cue is a registered sound effect and fits inside the Reel", () => {

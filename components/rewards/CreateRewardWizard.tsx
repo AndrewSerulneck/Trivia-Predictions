@@ -2450,6 +2450,7 @@ export function CreateRewardWizard({
                     value={editDraft.menuItemName}
                     onChange={(e) => patchDraft(editIndex, { menuItemName: e.target.value })}
                     placeholder="e.g. Loaded Nachos"
+                    maxLength={60}
                     className={s.input}
                   />
                 </div>

@@ -86,7 +86,7 @@ describe("Category Blitz: 6 categories, 1 minute", () => {
       "components/category-blitz/CategoryBlitzGame.tsx",
       "components/venue/GameIdentityPanel.tsx",
       "components/venue/CategoryBlitzTutorialArt.tsx",
-      "lib/promo/themes/categoryBlitz.ts",
+      "lib/promo/promoTemplates.ts",
       "app/faqs/page.tsx",
       "data/category-blitz/CATEGORY_TEST.md",
     ]) {

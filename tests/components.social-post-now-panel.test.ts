@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { SOCIAL_POST_COPY as COPY } from "@/lib/promo/promoCopy";
 import { SOCIAL_POLL_INTERVAL_MS } from "@/lib/social/socialPublishRules";
 
@@ -22,12 +23,13 @@ const status = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-const captionInput = {
-  template: { name: "Live Trivia", hashtags: ["trivia"] },
-  when: { days: "Every Thursday", time: "8 PM" },
+const captionInput: PromoCaptionInput = {
+  subject: { design: "live_trivia", title: ["Live Trivia"], when: { days: "Every Thursday", time: "8 PM" }, prizes: [] },
+  hashtags: ["trivia"],
   venueName: "The Bar",
+  address: null,
   prizes: [],
-} as never;
+};
 
 const props = (over: Record<string, unknown> = {}) =>
   ({
@@ -60,7 +62,7 @@ const caption = () => screen.getByLabelText(COPY.captionLabel) as HTMLTextAreaEl
 describe("SocialPostNowPanel", () => {
   it("starts the caption from the suggestion and keeps the partner's edit", async () => {
     render(createElement(SocialPostNowPanel, props()));
-    await waitFor(() => expect(caption().value).toContain("Live Trivia at The Bar"));
+    await waitFor(() => expect(caption().value).toContain("Live Trivia, every Thursday at 8 PM."));
     fireEvent.change(caption(), { target: { value: "My words" } });
     expect(caption().value).toBe("My words");
   });

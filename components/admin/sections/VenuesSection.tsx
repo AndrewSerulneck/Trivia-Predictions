@@ -9,6 +9,7 @@ import { HiddenVenuesPanel } from "@/components/admin/sections/HiddenVenuesPanel
 import { isPartnerMessagesEnabled } from "@/lib/partnerMessageRules";
 import { PartnerMessagesPanel } from "@/components/admin/sections/PartnerMessagesPanel";
 import { PosStuckClaimsPanel } from "@/components/admin/sections/PosStuckClaimsPanel";
+import { VenueBrandPictures } from "@/components/admin/sections/VenueBrandPictures";
 import { ShareDetailsPanel } from "@/components/owner/share/ShareDetailsPanel";
 import { useAddressLookup, type AddressPrediction } from "@/components/admin/useAddressLookup";
 import { adminField, adminLabel, adminFieldReadOnly } from "@/lib/adminStyles";
@@ -756,6 +757,8 @@ function VenueForm({ title, venueId, form, onChange, onSubmit, onCancel, busy, e
           <ShareDetailsPanel venueId={venueId} host="admin" tone="light" />
         </div>
       ) : null}
+
+      {venueId ? <VenueBrandPictures venueId={venueId} /> : null}
     </div>
   );
 }

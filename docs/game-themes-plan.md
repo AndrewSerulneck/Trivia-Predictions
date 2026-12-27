@@ -49,6 +49,8 @@ rows 1–2 = Posts, row 3 = Venue Home buttons.
 - Contract: `tests/game-tile-themes-contract.test.ts`.
 
 ### Phase 2 — Share to social Post + Story in the themes (built 2026-11-04)
+**History (2026-12-26):** bar posts replaced these Share to social designs and their Reel motion; the files named below are
+deleted (`docs/instagram-growth-plan.md` part B).
 The six approved Post mockups, ported to the end card for Post (1080×1350) and Story (1080×1920), with each game's
 prize object. Category Blitz (no prizes) shows the sample round card (letter tile, three blank categories, 3:00).
 - **Renderer** (`lib/socialShare/storyCanvas.ts`, `contracts.ts`): shapes can now be any SVG path (`path`), stroked
@@ -96,16 +98,8 @@ the end card is held. Length, beats, sound cues and on-device encoding are uncha
 
 - **Every game has a theme.** A Venue Home game = one entry in `GAME_TILE_THEMES`
   (`components/game-themes/gameTileThemes.tsx`); it is a `Record<VenueGameKey, …>`, so a new game does not compile
-  without one. A new schedulable or prize game also needs its Share to social design
-  (`docs/partner-social-promo-plan.md`, `lib/promo/promoTemplates.ts`) in the same theme: one entry in
-  `PROMO_THEMES` (`lib/promo/promoThemes.ts`, a `Record<PromoGameId, …>`), its file in `lib/promo/themes/`.
-- **Share to social artwork is vector, drawn by the one share renderer** (`lib/socialShare/storyCanvas.ts`): paths,
-  shapes and canvas text only. No image files, no rasterised SVG (fonts don't load inside one), no external URLs.
-  `lib/promo/promoEndCard.ts` never names a game; what differs lives in the theme. The prize panel is the shared
-  engine in `lib/promo/promoPrizePanel.ts`; prizes reach it only through `prizes` (promo plan D13).
-- **Backdrop is decoration** (`spec.backdrop`): it may run outside Instagram's safe zone and never carries content;
-  all content text stays inside the safe zone and at or above `STORY_TEXT_FLOOR_PX`, for every game, size and
-  prize count. The end card's rows (`PromoEndCardGroup`) are what the Reel animates: keep them.
+  without one. Its Share to social look is not part of this plan any more: bar posts and their Reels replaced the
+  game-themed pictures (`docs/instagram-growth-plan.md` part B, 2026-12-26; rules in its §9).
 - **A theme styles the name, never rewords it.** Title words come from `GAME_TITLE_LINES_BY_KEY`
   (`gameTileTitleLines()` only splits a one-line name after its first word).
 - **Tile colours are fixed artwork, the same in dark and light** (light-theme plan decision 5). Tailwind only, no
@@ -113,9 +107,4 @@ the end card is held. Length, beats, sound cues and on-device encoding are uncha
 - **Artwork is decoration:** every SVG on a button is `aria-hidden`; letter tiles carry an `sr-only` word.
 - **No logos** (G6). Sizes use `cqw` on the button (the size container) so a design fits 288–448 px tiles; no text
   under 12 px (`lib/textSizeFloor.ts`).
-- **Reel motion lives in the theme** (`PromoTheme.reel`): `lib/promo/promoReelRender.ts` never names a game. Motion
-  is vector blocks only, deterministic (no `Math.random`/clock: use `seededRandom`), small per frame (< 120 blocks;
-  a phone draws 300–450 frames to encode). Settled (`settle` = 1), the beat backdrop plus the motion must equal the
-  picture's backdrop (no `beatBackdrop` → the motion is empty), so the held end card is the still picture (D17).
-  Don't change the Reel's length, beats or sound cues for a theme's sake (`lib/promo/promoReel.ts`).
-- Pinned by `tests/game-tile-themes-contract.test.ts` and `tests/promo-themes-contract.test.ts`.
+- Pinned by `tests/game-tile-themes-contract.test.ts`.

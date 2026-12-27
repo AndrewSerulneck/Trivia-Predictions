@@ -19,6 +19,7 @@ import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 import { payPickEmPoints, PICKEM_POINTS_PER_CORRECT_PICK } from "@/lib/pickemPoints";
 import { deletePlayerAccountByAccount } from "@/lib/playerAccountDeletion";
 import { chunkIds } from "@/lib/postgrestIds";
+import { removeVenueBrandFiles } from "@/lib/venueBrandStore";
 import { getVenueNFLPickEmScoringMode, type NFLPickEmScoringMode } from "@/lib/venueGameSettings";
 import { buildGeographicHierarchy, type GeographicHierarchy } from "@/lib/geographicHierarchy";
 import type { AdDisplayTrigger, AdPageKey, AdSlot, AdType, Advertisement, TriviaQuestion, Venue } from "@/types";
@@ -2679,6 +2680,7 @@ export async function deleteAdminVenue(venueId: string): Promise<AdminVenueDelet
   if (error) {
     throw new Error(error.message ?? "Failed to delete venue.");
   }
+  await removeVenueBrandFiles(id);
 
   // Explicitly delete the owner link for this venue rather than trusting the
   // ON DELETE CASCADE. This is deliberately NOT a no-op-after-cascade: the very

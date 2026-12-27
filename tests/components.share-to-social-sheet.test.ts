@@ -6,12 +6,30 @@ import type { UseOwnerSheetResult } from "@/lib/useOwnerSheet";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
 import type { OwnerSchedule } from "@/types";
 
-// Share to social sheet (docs/partner-social-promo-plan.md Phase 1). The picture is drawn by a canvas
-// the test DOM doesn't have, so the renderer is mocked; everything the partner reads and picks is real.
-// createElement, not JSX (*.test.ts glob).
+// Share to social sheet (docs/instagram-growth-plan.md Phase B4). The pictures are drawn by a canvas the test DOM doesn't
+// have, so the renderer is mocked; everything the partner reads and picks is real. createElement, not JSX (*.test.ts glob).
 
-const renderPromoPicture = vi.fn(async () => new Blob(["jpeg"], { type: "image/jpeg" }));
-vi.mock("@/lib/promo/promoRender", () => ({ renderPromoPicture: (...args: unknown[]) => renderPromoPicture(...(args as [])) }));
+type Post = {
+  format: string;
+  style: string;
+  subject: { design: string; title: string[]; prizes?: { headline: string }[] };
+  bar: { name: string; address: string | null; handle: string | null };
+  color: string | null;
+  logoUrl: string | null;
+  photos: { id: string; own: boolean }[];
+};
+
+const renderPost = vi.fn(async (post: unknown) => {
+  void post;
+  return { blob: new Blob(["jpeg"], { type: "image/jpeg" }), photo: null, missing: false };
+});
+vi.mock("@/lib/promo/posts/postRender", () => ({ renderPost: (post: unknown) => renderPost(post) }));
+
+// So does shrinking an added photo.
+vi.mock("@/lib/venueBrandImage", () => ({
+  shrinkBrandPicture: async () => ({ blob: new Blob(["jpeg"], { type: "image/jpeg" }), type: "image/jpeg" }),
+  logoColor: async () => null,
+}));
 
 // The Reel (Phase 2) needs WebCodecs + Web Audio, which the test DOM doesn't have: mocked too.
 const canMakeReel = vi.fn(async () => false);
@@ -76,7 +94,26 @@ const giftCard = {
 } as unknown as OwnerCompetition;
 
 const DETAILS = { instagramHandle: "thepourhouse", showName: true, showAddress: true, showInstagram: true };
+const BRAND = { logo: null, photos: [], color: null };
+const OWN = { logo: { path: "v/logo.png", url: "https://files.test/logo.png" }, photos: [{ path: "v/photo.jpg", url: "https://files.test/photo.jpg" }], color: null };
+const MISSING = "Couldn't load your logo or photos.";
 
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+/** The two reads the sheet makes: the venue's share details, and its logo and photos. */
+const serve = (details: Record<string, unknown> = DETAILS, brand: unknown = BRAND) => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("share-details")) {
+      const sent = init?.method === "PATCH" ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      return json({ ok: true, details: { ...details, ...sent } });
+    }
+    return json({ ok: true, brand });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+
+/** Each venue's reads are cached for the page, so a test that changes them uses its own venue. */
 const props = (overrides: Record<string, unknown> = {}) => ({
   nav: nav("social"),
   venueId: "v1",
@@ -87,18 +124,36 @@ const props = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+const drawn = (): Post[] => renderPost.mock.calls.map(([post]) => post as Post);
+/** The last three pictures asked for: one per style. */
+const latest = (): Post[] => drawn().slice(-3);
+const allThree = async () => waitFor(() => expect(renderPost.mock.calls.length).toBeGreaterThanOrEqual(3));
+const settled = () => new Promise((resolve) => setTimeout(resolve, 250));
+const show = async (overrides: Record<string, unknown> = {}) => {
+  render(createElement(ShareToSocialSheet, props(overrides)));
+  await allThree();
+  await screen.findByRole("img", { name: /(post|story)$/ });
+};
+const edit = () => fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+const pressed = (name: RegExp | string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
 describe("ShareToSocialSheet", () => {
+  let copied: string[] = [];
+
   beforeEach(() => {
-    renderPromoPicture.mockClear();
+    renderPost.mockReset();
     canMakeReel.mockReset();
     canMakeReel.mockResolvedValue(false);
     prepareReel.mockClear();
     encodeReel.mockClear();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ ok: true, details: DETAILS }), { status: 200 })),
-    );
-    URL.createObjectURL = vi.fn(() => "blob:preview");
+    serve();
+    copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn(async (text: string) => void copied.push(text)) },
+    });
+    let urls = 0;
+    URL.createObjectURL = vi.fn(() => `blob:preview-${(urls += 1)}`);
     URL.revokeObjectURL = vi.fn();
   });
 
@@ -107,121 +162,141 @@ describe("ShareToSocialSheet", () => {
     vi.unstubAllGlobals();
   });
 
-  it("closed: draws nothing and asks for nothing", () => {
+  it("closed: draws nothing and asks for nothing", async () => {
+    const fetchMock = serve();
     render(createElement(ShareToSocialSheet, props({ nav: nav(null) })));
+    await settled();
     expect(screen.queryByText("Share to social")).toBeNull();
-    expect(renderPromoPicture).not.toHaveBeenCalled();
+    expect(renderPost).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("open: offers the scheduled game first, with its prize ticked, and no caption box (Andrew, 2026-11-04)", async () => {
-    render(createElement(ShareToSocialSheet, props()));
-    const game = screen.getByRole("button", { name: /Live Trivia · Every Thursday · 8 PM/ });
-    expect(game.getAttribute("aria-pressed")).toBe("true");
-    const prizeChip = screen.getByRole("button", { name: /\$50 gift card/ });
-    expect(prizeChip.getAttribute("aria-pressed")).toBe("true");
+  it("open: the scheduled game first, one picture per style with its prize, ticks behind Edit", async () => {
+    await show();
+    expect(pressed(/Live Trivia · Every Thursday · 8 PM/)).toBe("true");
+    expect(drawn()).toHaveLength(3);
+    expect(latest().map((post) => post.format)).toEqual(["post", "post", "post"]);
+    expect(latest().map((post) => post.style).sort()).toEqual(["bold-color", "full-photo", "house-card"]);
+    for (const post of latest()) {
+      expect(post.subject.prizes?.map((prize) => prize.headline)).toEqual(["$50 gift card"]);
+      expect(post.bar).toEqual({ name: "The Pour House", address: null, handle: "thepourhouse" });
+      expect(post.photos.length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByRole("button", { name: /\$50 gift card/ })).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Copy caption" })).toBeNull();
-    await waitFor(() => expect(renderPromoPicture).toHaveBeenCalled());
+  });
+
+  it("with no photo of its own the bold style comes first; with one, the photo style and that photo (I29)", async () => {
+    await show({ venueId: "v-plain" });
+    expect(pressed("Bold Color")).toBe("true");
+    cleanup();
+    renderPost.mockClear();
+    serve(DETAILS, { logo: { path: "v/logo.png", url: "https://files.test/logo.png" }, photos: [{ path: "v/photo.jpg", url: "https://files.test/photo.jpg" }], color: "#1f6feb" });
+    await show({ venueId: "v-photo" });
+    expect(pressed("Full Photo")).toBe("true");
+    for (const post of latest()) {
+      expect(post.photos[0]).toMatchObject({ own: true, id: "v/photo.jpg" });
+      expect([post.logoUrl, post.color]).toEqual(["https://files.test/logo.png", "#1f6feb"]);
+    }
+  });
+
+  it("tapping a picture picks it, and draws nothing again", async () => {
+    await show();
+    const before = renderPost.mock.calls.length;
+    const picked = () => screen.getByRole("img", { name: "Live Trivia post" }).getAttribute("src");
+    const first = picked();
+    fireEvent.click(screen.getByRole("button", { name: "House Card" }));
+    expect(pressed("House Card")).toBe("true");
+    expect(picked()).not.toBe(first);
+    await settled();
+    expect(renderPost.mock.calls.length).toBe(before);
   });
 
   it("opens on the game just created when given a focus", async () => {
     const later: OwnerSchedule = { ...schedule, id: "s2", startTime: "2026-11-13T01:00:00.000Z", endTime: "2026-11-13T03:00:00.000Z", recurringType: "none", recurringDays: [] };
-    render(createElement(ShareToSocialSheet, props({ games: { status: "ready", items: [schedule, later] }, focus: { scheduleId: "s2" } })));
+    await show({ games: { status: "ready", items: [schedule, later] }, focus: { scheduleId: "s2" } });
     const buttons = screen.getAllByRole("button", { pressed: true }).map((button) => button.textContent ?? "");
     expect(buttons.some((text) => text.includes("Nov 12"))).toBe(true);
     expect(buttons.some((text) => text.includes("Every Thursday"))).toBe(false);
-    await waitFor(() => expect(renderPromoPicture).toHaveBeenCalled());
   });
 
-  it("unticking the prize takes it off the picture", async () => {
-    render(createElement(ShareToSocialSheet, props()));
-    await waitFor(() => expect(renderPromoPicture).toHaveBeenCalled());
+  it("What's on is offered, and draws the list without prize ticks", async () => {
+    await show();
+    renderPost.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "What's on this week" }));
+    await allThree();
+    expect(latest()[0].subject).toMatchObject({ design: "whats_on", title: ["What's on", "this week"] });
+    edit();
+    expect(screen.queryByRole("button", { name: /\$50 gift card/ })).toBeNull();
+    expect(screen.getByText(/What's on this week:/)).toBeTruthy();
+  });
+
+  it("unticking the prize takes it off the pictures and the caption", async () => {
+    await show();
+    expect(screen.getByText(/Win a \$50 gift card\./)).toBeTruthy();
+    edit();
     fireEvent.click(screen.getByRole("button", { name: /\$50 gift card/ }));
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ prizes: unknown[] }] | undefined;
-      expect(last?.[0].prizes).toEqual([]);
-    });
+    await waitFor(() => expect(latest().every((post) => post.subject.prizes?.length === 0)).toBe(true));
+    expect(screen.queryByText(/Win a \$50 gift card\./)).toBeNull();
+    expect(screen.getByText("No prize on this picture.")).toBeTruthy();
   });
 
-  it("On the picture: the bar name and saved handle are ticked, and unticking takes them off this picture only", async () => {
-    render(createElement(ShareToSocialSheet, props()));
-    const handleChip = await screen.findByRole("button", { name: /@thepourhouse/ });
-    expect(handleChip.getAttribute("aria-pressed")).toBe("true");
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ instagramHandle: string | null }] | undefined;
-      expect(last?.[0].instagramHandle).toBe("thepourhouse");
-    });
-    expect(screen.getByRole("button", { name: /Bar name\s*The Pour House/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /Bar name/ }));
-    fireEvent.click(handleChip);
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ venueName: string | null; instagramHandle: string | null }] | undefined;
-      expect(last?.[0].venueName).toBeNull();
-      expect(last?.[0].instagramHandle).toBeNull();
-    });
+  it("Change photo steps to the next one", async () => {
+    await show();
+    const first = latest()[0].photos[0].id;
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    expect(latest()[0].photos[0].id).not.toBe(first);
+  });
+
+  it("the handle: ticked when saved; unticking takes it off this post only", async () => {
+    const fetchMock = serve();
+    await show({ venueId: "v-handle" });
+    edit();
+    const chip = screen.getByRole("button", { name: /@thepourhouse/ });
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(chip);
+    await waitFor(() => expect(latest().every((post) => post.bar.handle === null)).toBe(true));
     // Per post: the venue's setting for players' share pictures is never written.
-    const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
-    expect(screen.queryByText("On shared pictures")).toBeNull();
   });
 
   it("the venue's players' 'On shared pictures' choices don't set the starting ticks (D33/D36)", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ ok: true, details: { ...DETAILS, showName: false, showInstagram: false } }), { status: 200 })),
-    );
-    render(createElement(ShareToSocialSheet, props({ venueId: "v4" })));
-    const handleChip = await screen.findByRole("button", { name: /@thepourhouse/ });
-    expect(handleChip.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /Bar name/ }).getAttribute("aria-pressed")).toBe("true");
+    serve({ ...DETAILS, showName: false, showInstagram: false });
+    await show({ venueId: "v4" });
+    edit();
+    expect(pressed(/@thepourhouse/)).toBe("true");
+    expect(latest()[0].bar).toMatchObject({ name: "The Pour House", handle: "thepourhouse" });
   });
 
-  it("Address: offered unticked when the venue has one; ticking puts it on the picture", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(JSON.stringify({ ok: true, details: { ...DETAILS, address: "1010 Pacific St · Brooklyn, NY" } }), { status: 200 })),
-    );
-    render(createElement(ShareToSocialSheet, props({ venueId: "v3" })));
-    const chip = await screen.findByRole("button", { name: /Address\s*1010 Pacific St/ });
+  it("Address: unticked when the venue has one; ticking puts it on the pictures; the caption always says it", async () => {
+    serve({ ...DETAILS, address: "1010 Pacific St · Brooklyn, NY" });
+    await show({ venueId: "v3" });
+    expect(screen.getByText(/Come play with us at 1010 Pacific St/)).toBeTruthy();
+    edit();
+    const chip = screen.getByRole("button", { name: /Address\s*1010 Pacific St/ });
     expect(chip.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(chip);
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ venueAddress: string | null }] | undefined;
-      expect(last?.[0].venueAddress).toBe("1010 Pacific St · Brooklyn, NY");
-    });
+    await waitFor(() => expect(latest().every((post) => post.bar.address === "1010 Pacific St · Brooklyn, NY")).toBe(true));
   });
 
-  it("no handle saved: ticking Instagram handle asks for one, only Save puts it on the picture, and Save keeps players' choices", async () => {
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method === "PATCH") {
-        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
-        return new Response(JSON.stringify({ ok: true, details: { ...DETAILS, ...body } }), { status: 200 });
-      }
-      return new Response(
-        JSON.stringify({ ok: true, details: { instagramHandle: null, showName: true, showAddress: false, showInstagram: false } }),
-        { status: 200 },
-      );
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    render(createElement(ShareToSocialSheet, props({ venueId: "v2" })));
-    const chip = await screen.findByRole("button", { name: /Instagram handle/ });
+  it("no handle saved: ticking Instagram handle asks for one, only Save puts it on the pictures, and Save keeps players' choices", async () => {
+    const fetchMock = serve({ instagramHandle: null, showName: true, showAddress: false, showInstagram: false });
+    await show({ venueId: "v2" });
+    edit();
+    const chip = screen.getByRole("button", { name: /Instagram handle/ });
     expect(chip.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(chip);
     fireEvent.change(screen.getByRole("textbox", { name: "Instagram handle" }), { target: { value: "@newbar" } });
-    // Typed but not saved: nothing redraws and the handle is not on the picture.
-    await waitFor(() => expect(renderPromoPicture).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    const callsBeforeSave = renderPromoPicture.mock.calls.length;
-    for (const call of renderPromoPicture.mock.calls as unknown as [{ instagramHandle: string | null }][]) {
-      expect(call[0].instagramHandle).toBeNull();
-    }
+    // Typed but not saved: nothing redraws and the handle is not on the pictures.
+    await settled();
+    expect(drawn()).toHaveLength(3);
+    expect(drawn().every((post) => post.bar.handle === null)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("button", { name: /@newbar/ });
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ instagramHandle: string | null }] | undefined;
-      expect(last?.[0].instagramHandle).toBe("newbar");
-    });
-    expect(renderPromoPicture.mock.calls.length).toBe(callsBeforeSave + 1);
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    expect(latest().every((post) => post.bar.handle === "newbar")).toBe(true);
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
     expect(JSON.parse(String(patch?.[1]?.body))).toEqual({
       venueId: "v2",
@@ -233,47 +308,89 @@ describe("ShareToSocialSheet", () => {
     expect(screen.queryByRole("textbox", { name: "Instagram handle" })).toBeNull();
   });
 
-  it("still loading: a loader, no picture", () => {
+  it("Copy caption copies what is shown; a Story has no caption", async () => {
+    await show();
+    expect(copied).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Copy caption" }));
+    await screen.findByText("Copied.");
+    expect(copied[0]).toContain("Live Trivia, every Thursday at 8 PM.");
+    expect(copied[0]).toContain("#thepourhouse");
+    fireEvent.click(screen.getByRole("button", { name: /^Story/ }));
+    expect(screen.queryByRole("button", { name: "Copy caption" })).toBeNull();
+  });
+
+  it("still loading: a loader, no picture", async () => {
     render(createElement(ShareToSocialSheet, props({ games: { status: "loading" } })));
+    await settled();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(renderPromoPicture).not.toHaveBeenCalled();
+    expect(renderPost).not.toHaveBeenCalled();
+  });
+
+  it("a picture that fails says so, and Try again draws it", async () => {
+    renderPost.mockRejectedValueOnce(new Error("no canvas"));
+    render(createElement(ShareToSocialSheet, props()));
+    await screen.findByText("Couldn't make the picture. Try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("img", { name: "Live Trivia post" });
+    expect(screen.queryByText("Couldn't make the picture. Try again.")).toBeNull();
+  });
+
+  it("a style that couldn't be drawn stops loading; tapping it offers Try again (F15)", async () => {
+    const draw = renderPost.getMockImplementation()!;
+    renderPost.mockImplementation(async (post) => {
+      if ((post as Post).style === "house-card") throw new Error("no canvas");
+      return draw(post);
+    });
+    render(createElement(ShareToSocialSheet, props()));
+    const tile = () => screen.getByRole("button", { name: "House Card" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Full Photo" }).querySelector("img")).toBeTruthy());
+    await allThree();
+    await waitFor(() => expect(tile().querySelector('[role="status"]')).toBeNull());
+    expect(tile().querySelector("svg")).toBeTruthy();
+    fireEvent.click(tile());
+    await screen.findByText("Couldn't make the picture. Try again.");
+    renderPost.mockImplementation(draw);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(tile().querySelector("img")).toBeTruthy());
   });
 
   it("a browser that can't make video is offered Post and Story only", async () => {
-    render(createElement(ShareToSocialSheet, props()));
-    await waitFor(() => expect(canMakeReel).toHaveBeenCalled());
+    await show();
+    expect(canMakeReel).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /^Post/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Reel/ })).toBeNull();
     expect(prepareReel).not.toHaveBeenCalled();
   });
 
-  it("Reel: pick the music, Make Reel, then Download the video", async () => {
+  it("Reel: the picked style's Story, the music, Make Reel, then Download the video", async () => {
     canMakeReel.mockResolvedValue(true);
-    render(createElement(ShareToSocialSheet, props()));
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "House Card" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Reel/ }));
-    // The still preview is the Story picture: the Reel ends on that very frame.
-    await waitFor(() => {
-      const last = renderPromoPicture.mock.calls.at(-1) as unknown as [{ format: string }] | undefined;
-      expect(last?.[0].format).toBe("story");
-    });
-    expect(screen.getByRole("button", { name: /Game-night beat/ }).getAttribute("aria-pressed")).toBe("true");
+    // The still pictures are the Story ones: the Reel ends on the picked one.
+    await waitFor(() => expect(latest().every((post) => post.format === "story")).toBe(true));
+    await screen.findByRole("img", { name: "Live Trivia reel" });
+    expect(pressed(/Game-night beat/)).toBe("true");
     expect(screen.getByText(/crowd cheer are built in/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /No music/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Make Reel" }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Make Reel" }));
     await waitFor(() => expect(encodeReel).toHaveBeenCalled());
-    const reelInput = prepareReel.mock.calls[0]?.[0] as { musicId: string | null; prizes: { headline: string }[] };
-    expect(reelInput.musicId).toBeNull();
-    expect(reelInput.prizes.map((prize) => prize.headline)).toEqual(["$50 gift card"]);
+    const input = prepareReel.mock.calls[0]?.[0] as { musicId: string | null; post: Post };
+    expect(input.musicId).toBeNull();
+    expect(input.post.style).toBe("house-card");
+    expect(input.post.subject.prizes?.map((prize) => prize.headline)).toEqual(["$50 gift card"]);
     expect(await screen.findByRole("button", { name: "Download" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Make Reel" })).toBeNull();
   });
 
   it("changing the Reel's music after making it asks for a new Reel", async () => {
     canMakeReel.mockResolvedValue(true);
-    render(createElement(ShareToSocialSheet, props()));
+    await show();
     fireEvent.click(await screen.findByRole("button", { name: /^Reel/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Make Reel" }).hasAttribute("disabled")).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Make Reel" }));
     await screen.findByRole("button", { name: "Download" });
     fireEvent.click(screen.getByRole("button", { name: /No music/ }));
@@ -281,31 +398,107 @@ describe("ShareToSocialSheet", () => {
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
-  it("a failed details load says so, Try again refetches, and the ticks then appear (Phase 12)", async () => {
+  it("a failed details load still draws, says so above Share, and Try again refetches (Phase 12, F12)", async () => {
     let calls = 0;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      vi.fn(async (url: string) => {
+        if (!url.includes("share-details")) return json({ ok: true, brand: BRAND });
         calls += 1;
-        return calls === 1
-          ? new Response(JSON.stringify({ ok: false }), { status: 500 })
-          : new Response(JSON.stringify({ ok: true, details: DETAILS }), { status: 200 });
+        return calls === 1 ? json({ ok: false }, 500) : json({ ok: true, details: DETAILS });
       }),
     );
-    render(createElement(ShareToSocialSheet, props({ venueId: "v-retry" })));
-    await screen.findByText("Couldn't load your address and Instagram handle.");
-    expect(screen.queryByRole("button", { name: /Instagram handle/ })).toBeNull();
-    // The rest of the sheet keeps working without them.
-    expect(screen.getByRole("button", { name: /Bar name/ })).toBeTruthy();
+    await show({ venueId: "v-retry" });
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load your address and Instagram handle.");
     expect(calls).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("button", { name: /Instagram handle/ });
+    await waitFor(() => expect(latest().every((post) => post.bar.handle === "thepourhouse")).toBe(true));
     expect(calls).toBe(2);
-    expect(screen.queryByText("Couldn't load your address and Instagram handle.")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    edit();
+    expect(screen.getByRole("button", { name: /Instagram handle/ })).toBeTruthy();
   });
 
-  it("never says Reward", () => {
-    render(createElement(ShareToSocialSheet, props()));
+  it("a failed read of the logo and photos says so, blocks nothing, and Try again asks again (F12)", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("share-details")) return json({ ok: true, details: DETAILS });
+        calls += 1;
+        return calls === 1 ? json({ ok: false }, 500) : json({ ok: true, brand: OWN });
+      }),
+    );
+    await show({ venueId: "v-brand-retry" });
+    expect(screen.getByRole("alert").textContent).toContain(MISSING);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
+    // A photo stepped past while ours were all there was: the bar's own still comes first once it loads.
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(latest().every((post) => post.logoUrl === OWN.logo.url && post.photos[0].own)).toBe(true));
+    expect(calls).toBe(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a picture drawn without the logo says so; Try again draws it again, and any Reel made from it (F12)", async () => {
+    canMakeReel.mockResolvedValue(true);
+    const incomplete = { blob: new Blob(["jpeg"], { type: "image/jpeg" }), photo: null, missing: true };
+    renderPost.mockResolvedValueOnce(incomplete);
+    serve(DETAILS, OWN);
+    await show({ venueId: "v-missing" });
+    await allThree();
+    expect(screen.getByRole("alert").textContent).toContain(MISSING);
+    expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false);
+    // The other two styles have it.
+    fireEvent.click(screen.getByRole("button", { name: "House Card" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Full Photo" }));
+
+    // Still missing: it says so again.
+    renderPost.mockResolvedValueOnce(incomplete);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await screen.findByRole("alert");
+    expect(drawn()).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Only the one without its logo was drawn again.
+    expect(drawn()).toHaveLength(5);
+
+    renderPost.mockResolvedValueOnce(incomplete);
+    fireEvent.click(screen.getByRole("button", { name: /^Reel/ }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Make Reel" }));
+    await screen.findByRole("button", { name: "Download" });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Make Reel" })).toBeTruthy();
+  });
+
+  it("a photo just added is on the pictures, even after Change photo (F13)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes("share-details")) return json({ ok: true, details: DETAILS });
+        if (url.includes("/upload")) return json({ ok: true, path: "v/photo.jpg", uploadUrl: "https://files.test/up" });
+        return json({ ok: true, brand: init?.method === "PATCH" ? { ...OWN, logo: null } : BRAND });
+      }),
+    );
+    await show({ venueId: "v-add" });
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    fireEvent.click(screen.getByRole("button", { name: "Add yours" }));
+    fireEvent.change(screen.getByLabelText("Add photo", { selector: "input" }), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(drawn()).toHaveLength(9));
+    expect(latest().map((post) => post.photos[0].own)).toEqual([true, true, true]);
+  });
+
+  it("never says Reward", async () => {
+    await show();
+    edit();
     expect(document.body.textContent ?? "").not.toMatch(/reward/i);
   });
 });

@@ -1,26 +1,49 @@
 import { SNATCHPHRASE_NAME, isSnatchphraseEnabled } from "@/lib/snatchphraseShared";
 import { isContinuousDefaultEnabled } from "@/lib/categoryBlitzShared";
-import { BRACKET_GAME_NAME, SQUARES_EVENT_NAME, SQUARES_GAME_NAME } from "@/lib/venueGameCards";
+import type { PostRow } from "@/lib/promo/posts/postTypes";
+import { venueHomeCardState } from "@/lib/seasonalGames";
+import {
+  BRACKET_GAME_NAME,
+  SQUARES_EVENT_NAME,
+  SQUARES_GAME_NAME,
+  VENUE_GAME_CARD_BY_KEY,
+  type VenueGameKey,
+} from "@/lib/venueGameCards";
 import type { ChallengeGameType, OwnerScheduleGameType } from "@/types";
 
-// Share to social designs (docs/partner-social-promo-plan.md §4.1, D13). ONE design per game, each
-// with an optional prize panel — never a separate design per prize. A design is a registry entry, not
-// a branch: the end-card layout (lib/promo/promoEndCard.ts) and the sheet never name a game id.
+// Every game a bar can post about on Share to social (docs/instagram-growth-plan.md Phases B3–B4; prizes ride on their game's post,
+// docs/partner-social-promo-plan.md D13). One entry per game, never one per prize. A game is a registry entry, not a branch: the
+// post styles (lib/promo/posts/styles/) and the sheet never name one. Its look is its entry in lib/promo/posts/postThemes.ts.
 //
-// Adding a schedulable game or a prize challenge for a new game = one entry here.
-// tests/promo-coverage-contract.test.ts fails until every supportedOwnerScheduleGameTypes() entry and
-// every REWARD_DEFINITIONS game has one.
+// Adding a Venue Home game = one entry here and one there. tests/promo-coverage-contract.test.ts fails until every Venue Home game,
+// every supportedOwnerScheduleGameTypes() entry and every REWARD_DEFINITIONS game has one.
 
-export type PromoGameId = "live_trivia" | "category_blitz" | "pickem" | "nfl_pickem" | "squares" | "bracket" | "crowd_sourced" | "snatchphrase";
+export type PromoGameId =
+  | "live_trivia"
+  | "category_blitz"
+  | "pickem"
+  | "nfl_pickem"
+  | "squares"
+  | "bracket"
+  | "crowd_sourced"
+  | "snatchphrase"
+  | "speed_trivia"
+  | "prop_bingo"
+  | "fantasy";
 
 export type PromoTemplate = {
   game: PromoGameId;
   /** The game's on-screen name: "Live Trivia". */
   name: string;
-  /** The big title, one or two lines, upper case. The game's theme styles it (lib/promo/promoThemes.ts). */
+  /** Where the name breaks when it takes two lines. */
   titleLines: readonly [string] | readonly [string, string];
-  /** The design's accent, used by the Reel's beats (drumroll ring, confetti). Canvas colour, not a CSS token. */
-  accent: string;
+  /** The same game on Venue Home. */
+  venueKey: VenueGameKey;
+  /**
+   * Its line in "What's on" when it has no schedule. Null: only a scheduled game is listed (and a seasonal one, which has no day
+   * to give, never is).
+   */
+  listed: Omit<PostRow, "name"> | null;
   /** The schedule engine this game is scheduled through, or null when partners don't schedule it. */
   scheduleGameType: OwnerScheduleGameType | null;
   /** The prize definitions' `gameType`s whose prizes can be shown on this design. */
@@ -35,20 +58,45 @@ export type PromoTemplate = {
    * When the standing line is offered: "always" (an everyday game), "with-prize" (seasonal: only while
    * the venue offers a prize for it), or a check (Category Blitz: only while continuous play is on).
    */
-  standingOffer: "always" | "with-prize" | (() => boolean);
+  standingOffer: "always" | "with-prize" | ((nowMs: number) => boolean);
   /** Caption hashtags, without "#". */
   hashtags: readonly string[];
   /** File-name slug: "hightop-live-trivia-post.jpg". */
   fileSlug: string;
 };
 
+const ANY_TIME = { day: "Daily", time: "Any time" } as const;
+const WEEKLY = { day: "Weekly", time: null } as const;
+
+/** A game that is always open: no schedule, no prizes, its name as Venue Home writes it. */
+const alwaysOpen = (
+  game: PromoGameId,
+  venueKey: VenueGameKey,
+  titleLines: PromoTemplate["titleLines"],
+  standingWhen: string,
+  listed: PromoTemplate["listed"],
+  hashtags: readonly string[],
+): PromoTemplate => ({
+  game,
+  venueKey,
+  name: VENUE_GAME_CARD_BY_KEY[venueKey].title,
+  titleLines,
+  listed,
+  scheduleGameType: null,
+  prizeGameTypes: [],
+  standingWhen,
+  standingOffer: (nowMs) => venueHomeCardState(venueKey, new Date(nowMs)) === "open",
+  hashtags,
+  fileSlug: game.replace("_", "-"),
+});
+
 export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
   {
     game: "live_trivia",
     name: "Live Trivia",
     titleLines: ["LIVE", "TRIVIA"],
-    // Cyan, as Andrew approved on the Phase 0 Reel (2026-11-03).
-    accent: "#22D3EE",
+    venueKey: "live_trivia",
+    listed: null,
     scheduleGameType: "live_trivia",
     prizeGameTypes: ["live-trivia"],
     standingWhen: null,
@@ -60,7 +108,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "category_blitz",
     name: "Category Blitz",
     titleLines: ["CATEGORY", "BLITZ"],
-    accent: "#4ADE80",
+    venueKey: "category-blitz",
+    listed: ANY_TIME,
     scheduleGameType: "category_blitz",
     prizeGameTypes: [],
     standingWhen: "Play any time",
@@ -72,8 +121,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "pickem",
     name: "Pick 'Em",
     titleLines: ["PICK 'EM"],
-    // Gold, as the approved game theme (docs/game-themes-plan.md G1).
-    accent: "#FACC15",
+    venueKey: "pickem",
+    listed: WEEKLY,
     scheduleGameType: null,
     prizeGameTypes: ["pickem"],
     standingWhen: "Make your picks every week",
@@ -85,7 +134,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "nfl_pickem",
     name: "NFL Pick 'Em",
     titleLines: ["NFL", "PICK 'EM"],
-    accent: "#60A5FA",
+    venueKey: "nfl-pickem",
+    listed: WEEKLY,
     scheduleGameType: null,
     prizeGameTypes: ["nfl-pickem"],
     standingWhen: "Make your picks every week",
@@ -97,7 +147,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "squares",
     name: SQUARES_GAME_NAME,
     titleLines: [SQUARES_EVENT_NAME.toUpperCase(), "SQUARES"],
-    accent: "#FBBF24",
+    venueKey: "squares",
+    listed: null,
     scheduleGameType: null,
     prizeGameTypes: ["squares"],
     standingWhen: "Claim your square",
@@ -110,7 +161,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     name: BRACKET_GAME_NAME,
     // BRACKET_GAME_NAME ("March Madness") on two lines, so it stays big.
     titleLines: ["MARCH", "MADNESS"],
-    accent: "#FB923C",
+    venueKey: "bracket",
+    listed: null,
     scheduleGameType: null,
     prizeGameTypes: ["bracket"],
     standingWhen: "Fill out your bracket",
@@ -124,7 +176,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "crowd_sourced",
     name: "Crowd Sourced",
     titleLines: ["CROWD", "SOURCED"],
-    accent: "#BEF264",
+    venueKey: "crowd-sourced",
+    listed: null,
     scheduleGameType: "crowd_sourced",
     prizeGameTypes: ["crowd-sourced"],
     standingWhen: null,
@@ -137,7 +190,8 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     game: "snatchphrase",
     name: SNATCHPHRASE_NAME,
     titleLines: [SNATCHPHRASE_NAME.toUpperCase()],
-    accent: "#FCD34D",
+    venueKey: "snatchphrase",
+    listed: ANY_TIME,
     scheduleGameType: null,
     prizeGameTypes: ["snatchphrase"],
     standingWhen: "Play any time",
@@ -145,6 +199,10 @@ export const PROMO_TEMPLATES: readonly PromoTemplate[] = [
     hashtags: ["snatchphrase", "bargames", "gamenight"],
     fileSlug: "snatchphrase",
   },
+  // Always open, never scheduled, no prizes of their own. Offered while the game is open on Venue Home.
+  alwaysOpen("speed_trivia", "speed-trivia", ["SPEED", "TRIVIA"], "Play any time", ANY_TIME, ["speedtrivia", "bartrivia", "gamenight"]),
+  alwaysOpen("prop_bingo", "bingo", ["PROP", "BINGO"], "Play along with live games", WEEKLY, ["propbingo", "sportsbar", "gameday"]),
+  alwaysOpen("fantasy", "fantasy", ["FANTASY", "SPORTS"], "Pick your players before the game", WEEKLY, ["fantasysports", "sportsbar", "gameday"]),
 ];
 
 export const promoTemplateFor = (game: PromoGameId): PromoTemplate => {

@@ -69,6 +69,37 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("Your brand (docs/instagram-growth-plan.md Phase B1)", () => {
+  const brandCalls = () => calls.map((call) => call.url).filter((url) => url.startsWith("/api/owner/venues"));
+
+  it("loads only when opened, with the Instagram name; one venue has no picker", async () => {
+    replies["GET /api/owner/venues"] = { status: 200, body: { ok: true, venues: [TAP] } };
+    replies["GET /api/owner/venues/brand?venueId=venue-1"] = { status: 200, body: { ok: true, brand: { logo: null, photos: [], color: null } } };
+    replies["GET /api/owner/venues/share-details?venueId=venue-1"] = {
+      status: 200,
+      body: { ok: true, details: { instagramHandle: "coppertap", showName: true, showAddress: true, showInstagram: true } },
+    };
+    await open();
+    expect(brandCalls()).toEqual([]);
+    fireEvent.click(row(/^Your brand/));
+    expect(await screen.findByRole("button", { name: "Add logo" })).toBeTruthy();
+    await waitFor(() => expect((screen.getByLabelText("Instagram") as HTMLInputElement).value).toBe("@coppertap"));
+    expect(screen.queryByRole("button", { name: "Select venue" })).toBeNull();
+  });
+
+  it("two venues: the picked one's brand shows", async () => {
+    replies["GET /api/owner/venues"] = { status: 200, body: { ok: true, venues: [TAP, HARBOR] } };
+    for (const id of ["venue-1", "venue-2"]) {
+      const photos = id === "venue-2" ? [{ path: "p", url: "https://files.test/harbor.jpg" }] : [];
+      replies[`GET /api/owner/venues/brand?venueId=${id}`] = { status: 200, body: { ok: true, brand: { logo: null, photos, color: null } } };
+    }
+    await open("?open=brand");
+    fireEvent.click(await screen.findByRole("button", { name: "Select venue" }));
+    fireEvent.click(await screen.findByRole("option", { name: HARBOR.name }));
+    expect(await screen.findByAltText("Photo 1")).toBeTruthy();
+  });
+});
+
 describe("Account Settings list", () => {
   it("starts closed, shows the email, and doesn't load the TVs", async () => {
     await open();
