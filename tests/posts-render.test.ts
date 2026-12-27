@@ -12,6 +12,8 @@ type Call = { what: string; args: unknown[] };
 let calls: Call[];
 let broken: Set<string>;
 let loads: string[];
+/** Addresses that never answer. */
+let stuck: Set<string>;
 
 class FakeImage {
   crossOrigin = "";
@@ -25,6 +27,7 @@ class FakeImage {
   set src(value: string) {
     this.url = value;
     loads.push(value);
+    if (stuck.has(value)) return;
     queueMicrotask(() => (broken.has(value) ? this.onerror?.() : this.onload?.()));
   }
   get src() {
@@ -49,7 +52,7 @@ const makeContext = () => {
 };
 
 beforeEach(() => {
-  [calls, broken, loads] = [[], new Set(), []];
+  [calls, broken, loads, stuck] = [[], new Set(), [], new Set()];
   vi.stubGlobal("Image", FakeImage);
   vi.stubGlobal("Path2D", class { constructor(public d: string) {} });
   vi.stubGlobal("document", {
@@ -93,12 +96,36 @@ describe("renderPost", () => {
 
   it("sets the bar's name when its logo won't load, and tries the logo again next time", async () => {
     broken.add("logo.png");
-    await renderPost({ ...post, style: "full-photo", logoUrl: "logo.png", photos: [photo("d1")] });
+    expect((await renderPost({ ...post, style: "full-photo", logoUrl: "logo.png", photos: [photo("d1")] })).missing).toBe(true);
     expect(words()).toContain("JOE’S");
     broken.clear();
     calls = [];
-    await renderPost({ ...post, style: "full-photo", logoUrl: "logo.png", photos: [photo("d1")] });
+    expect((await renderPost({ ...post, style: "full-photo", logoUrl: "logo.png", photos: [photo("d1")] })).missing).toBe(false);
     expect(words()).not.toContain("JOE’S");
+  });
+
+  it("says when the bar's own photo is missing, never when one of ours is (F12)", async () => {
+    broken.add("e1.jpg");
+    const ours = (id: string) => ({ ...photo(id), own: false });
+    expect((await renderPost({ ...post, logoUrl: null, photos: [photo("e1"), ours("e2")] })).missing).toBe(true);
+    expect((await renderPost({ ...post, logoUrl: null, photos: [ours("e1"), ours("e2")] })).missing).toBe(false);
+    expect((await renderPost({ ...post, logoUrl: null, photos: [] })).missing).toBe(false);
+  });
+
+  it("gives up on a picture that never answers after 10 seconds, and uses the next (F14)", async () => {
+    vi.useFakeTimers();
+    try {
+      stuck.add("f1.jpg").add("stuck-logo.png");
+      let done: Awaited<ReturnType<typeof renderPost>> | null = null;
+      void renderPost({ ...post, logoUrl: "stuck-logo.png", photos: [photo("f1"), photo("f2")] }).then((result) => (done = result));
+      await vi.advanceTimersByTimeAsync(9_900);
+      expect(done).toBeNull();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(done).toMatchObject({ photo: { id: "f2" }, missing: true });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

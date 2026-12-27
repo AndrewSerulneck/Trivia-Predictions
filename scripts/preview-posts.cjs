@@ -93,7 +93,7 @@ add("words", "bare", { bar: short, photos: ready(usual), subject: trivia({ days:
 add("words", "month", { bar: long, subject: month, logoUrl: logo("badge-white"), photos: ready(month) });
 for (const photo of READY_PHOTOS) for (const game of PROMO_TEMPLATES.filter(({ venueKey }) => photo.games.includes(venueKey))) add("ready-photos", photo.id + "-" + game.game, { subject: about(game, 0), photos: [{ id: photo.id, own: false, src: "/storage/v1/object/public/venue-brand/_ready/" + photo.id + ".jpg", focus: { x: photo.focus.x / 100, y: photo.focus.y / 100 } }], logoUrl: null }, STYLES.filter((style) => style !== "full-photo" || !photo.windowOnly), ["post"]);
 for (const color of ["#0b1f4b", "#c8102e", "#ffd100", "#1f6feb", "#7a7a7a", "#f5f0e1", "#111111", "#00a86b", "#ff6fb5"]) add("colors", color.slice(1), { color, logoUrl: logo("badge-white"), photos: [mock("crowd")] }, STYLES, ["post"]);
-for (const id of ["badge-white", "badge-dark", "badge-boxed", "wordmark", "wordmark-pale", "tiny"]) add("logos", id, { logoUrl: logo(id), photos: [mock("bar")] }, STYLES, ["post"]);
+for (const id of ["badge-white", "badge-dark", "badge-boxed", "wordmark", "wordmark-pale", "tiny", "gradient", "photo"]) add("logos", id, { logoUrl: logo(id), photos: [mock("bar")] }, STYLES, ["post"]);
 add("white-photo", "one", { photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
 add("white-photo", "list", { subject: week, color: "#1f6feb", logoUrl: logo("badge-white"), photos: [{ id: "white", own: true, src: "/white.png", focus: { x: 0.5, y: 0.5 } }] }, ["full-photo"]);
 
@@ -205,7 +205,7 @@ window.renderReels = async (encode) => {
 
 const MIME = { ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2" };
 
-/** Stand-in logos: see-through white and dark, one saved on a white box, wide wordmarks, and a tiny one. */
+/** Stand-in logos: see-through white and dark, one saved on a white box, wide wordmarks, a tiny one, and two that fill the file (a fade, a photo). */
 const makeLogos = async () => {
   const badge = (color, extra = "") => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-20 -20 240 240">${extra}<g fill="none" stroke="${color}"><circle cx="100" cy="100" r="96" stroke-width="6"/><circle cx="100" cy="100" r="70" stroke-width="3"/></g><text x="100" y="118" font-family="Georgia" font-weight="700" font-size="52" text-anchor="middle" fill="${color}">Joe’s</text></svg>`;
   const wordmark = (color) => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="130" viewBox="0 0 512 130"><text x="256" y="92" font-family="Georgia" font-weight="700" font-size="76" text-anchor="middle" fill="${color}">Riverton Ales</text></svg>`;
@@ -215,9 +215,11 @@ const makeLogos = async () => {
     "badge-boxed": badge("#8a1c1c", '<rect x="-20" y="-20" width="240" height="240" fill="#ffffff"/>'),
     wordmark: wordmark("#c8102e"),
     "wordmark-pale": wordmark("#f4e3b2"),
+    gradient: badge("#ffffff", '<defs><linearGradient id="fade" x2="1" y2="1"><stop stop-color="#5b2a86"/><stop offset="1" stop-color="#f08a4b"/></linearGradient></defs><rect x="-20" y="-20" width="240" height="240" fill="url(#fade)"/>'),
   };
   const logos = Object.fromEntries(await Promise.all(Object.entries(svgs).map(async ([id, svg]) => [id, await sharp(Buffer.from(svg)).png().toBuffer()])));
-  return { ...logos, tiny: await sharp(Buffer.from(svgs["badge-dark"])).resize(56).png().toBuffer() };
+  const photo = await sharp(join(MOCK_PHOTOS, "crowd.jpg")).resize(512, 512).composite([{ input: logos["badge-white"] }]).png().toBuffer();
+  return { ...logos, photo, tiny: await sharp(Buffer.from(svgs["badge-dark"])).resize(56).png().toBuffer() };
 };
 
 const readyPhoto = async (name) => {

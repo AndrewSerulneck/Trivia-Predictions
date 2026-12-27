@@ -26,8 +26,6 @@ export type ShareEditPanelProps = {
     error: string | null;
     onSave: () => void;
   } | null;
-  detailsFailed: boolean;
-  onRetryDetails: () => void;
   onChangePhoto: () => void;
 };
 
@@ -37,8 +35,6 @@ export const ShareEditPanel = ({
   onTogglePrize,
   address,
   handle,
-  detailsFailed,
-  onRetryDetails,
   onChangePhoto,
 }: ShareEditPanelProps) => (
   <div className="space-y-2">
@@ -59,14 +55,6 @@ export const ShareEditPanel = ({
         <Labelled label={COPY.addressLabel} value={address.value} />
         <Check on={address.on} />
       </button>
-    ) : null}
-    {detailsFailed ? (
-      <div role="alert" className="flex items-center justify-between gap-3">
-        <p className="text-footnote font-semibold text-ht-muted">{COPY.detailsLoadFailed}</p>
-        <button type="button" onClick={onRetryDetails} className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-black text-ht-cyan-300">
-          {COPY.detailsRetry}
-        </button>
-      </div>
     ) : null}
     {handle ? (
       <>

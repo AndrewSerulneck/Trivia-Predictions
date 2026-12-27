@@ -14,8 +14,9 @@ Andrew OK'd the [B2 pictures](https://claude.ai/artifact/9kK6LP4qUMikL9SKivJLQc)
 **B4** built the same day (the new Share to social screen, calmer Reels, captions; the old designs are deleted; committed, not pushed),
 start from [its handoff](instagram-growth-plan_PHASE_B4_HANDOFF.md).
 **B-CR** (code review of part B) done the same day: 9 findings, none of them a security, points or data problem (§6c). They are planned as
-**B-CR.1 and B-CR.2, awaiting Andrew's OK**; start from [its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md).
-**Next: B-CR.1, B-CR.2, then B-Ship.**
+B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
+**B-CR.1** done 2026-12-27 (F11–F14; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.1_HANDOFF.md).
+**Next: B-CR.2 (awaiting Andrew's OK), then B-Ship.**
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -76,7 +77,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B3** (built) | All other games, every prize, and the test that proves it (**built** 2026-12-26) | Agent | Opus 5.6 / medium | Design judgment, on an engine that already works |
 | **B4** (built) | Reels in the new look; simpler Share to social screen (**built** 2026-12-26) | Agent | Sonnet 5.6 / high | Specified UI and motion, but video on phones is fiddly |
 | **B-CR** (done) | Code review of B; fixes become B-CR.1… (**done** 2026-12-26, §6c) | Agent | Opus 5.6 / high | One review for the batch |
-| **B-CR.1** | The bar's own logo and photos always make it onto the picture: 4 fixes (**awaiting Andrew's OK**) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
+| **B-CR.1** (done) | The bar's own logo and photos always make it onto the picture: 4 fixes (**done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
 | **B-CR.2** | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**awaiting Andrew's OK**) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
 | **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
@@ -97,7 +98,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-CR.1, B-CR.2, B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-CR.2, B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -501,7 +502,7 @@ the picked picture's Story: photo and bar stay put while game, time, prize and a
 has no caption. Checks: `npm run posts:preview -- reel`, `node tests/browser/share-to-social.mjs`.
 
 ### B-CR.1 — The bar's own logo and photos always make it (F11–F14)
-**Awaiting Andrew's OK.** Branch `feat/partner-posts-v2`. Write each test first and see it fail. No migration, server change or new request in normal use.
+**Done 2026-12-27.** Branch `feat/partner-posts-v2`. Write each test first and see it fail. No migration, server change or new request in normal use.
 - **F11,** `logoLook.ts`: give `LogoLook` an optional `edgeToEdge?: true`. For such a logo return `background: null` and that flag; `logoPlate` answers `null` for
   it on every surface. A logo with one solid background color keeps its plate (approved look).
   *Test* (`tests/posts-parts.test.ts`, "draws an edge-to-edge picture and an empty file whole"): `logoPlate(look, …)` is null on `#0c0618`, `#ffd100` and

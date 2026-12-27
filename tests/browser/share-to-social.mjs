@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 import { chromium, webkit } from "playwright";
+import sharp from "sharp";
 
 const shots = process.argv[2] ?? null;
 const temp = await mkdtemp(join(tmpdir(), "share-to-social-"));
@@ -24,6 +25,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 // Every ready-made photo is this one picture: the test is about the screen, not the library.
 const stock = await readFile("docs/instagram-growth-plan-mockups/photos/crowd.jpg");
 const TYPES = { ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".svg": "image/svg+xml" };
+/** Weak Wi-Fi: the bar has a logo, and the first read of the brand and of the logo both fail. */
+let weak = null;
+const fadeLogo = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs><linearGradient id="f" x2="1" y2="1"><stop stop-color="#5b2a86"/><stop offset="1" stop-color="#f08a4b"/></linearGradient></defs><rect width="512" height="512" fill="url(#f)"/><circle cx="256" cy="256" r="150" fill="#fff"/></svg>')).png().toBuffer();
 let details = { instagramHandle: "joesbarandgrill", showName: true, showAddress: true, showInstagram: true, address: "48 Mill Street · Riverton, NJ" };
 
 const server = createServer((request, response) => void (async () => {
@@ -33,6 +37,9 @@ const server = createServer((request, response) => void (async () => {
   if (path === "/") return send("text/html", html);
   if (path === "/bundle.js") return send("text/javascript", bundle.outputFiles[0].text);
   if (path.endsWith("/share-details")) return json({ details });
+  if (weak && path.endsWith("/venues/brand")) return weak.brand++ === 0 ? response.writeHead(500).end("{}") : json({ brand: { logo: { path: "v/logo.png", url: `${origin}/v/logo.png` }, photos: [], color: null } });
+  // Asked for once per style: all three fail the first time round.
+  if (weak && path === "/v/logo.png") return weak.logoFails ? response.writeHead(503).end() : send("image/png", fadeLogo);
   if (path.endsWith("/venues/brand")) return json({ brand: { logo: null, photos: [], color: null } });
   if (path.includes("/_ready/")) return send("image/jpeg", stock);
   const file = await readFile(join("public", path)).catch(() => null);
@@ -135,14 +142,58 @@ const run = async (browser, name, width) => {
   console.log(`${name} ${width}: ok, thumbnails ${thumbs.join("/")} px, Reel ${canReel ? "made" : "not offered by this browser"}`);
 };
 
+/** What the bar's own is missing is said above Share, never blocks it, and Try again brings it back. */
+const runWeak = async (browser, name, width) => {
+  weak = { brand: 0, logoFails: true };
+  const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  const alert = page.locator('[role="dialog"] [role="alert"]');
+  const download = page.getByRole("button", { name: "Download" });
+  const settled = () => page.waitForFunction(() => document.querySelectorAll('[role="dialog"] button[aria-label] img.opacity-100').length === 3);
+  const shot = async (what) => {
+    if (!shots) return;
+    await page.setViewportSize({ width, height: 2600 });
+    await page.screenshot({ path: join(shots, `${name}-${width}-${what}.png`) });
+    await page.setViewportSize({ width, height: 844 });
+  };
+  await page.goto(origin);
+  await alert.waitFor();
+  await settled();
+  assert.match(await alert.innerText(), /Couldn't load your logo or photos\./);
+  assert.ok(await download.isEnabled());
+  // The brand loads, but the logo itself doesn't.
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"] [role="alert"]'));
+  await alert.waitFor();
+  await settled();
+  assert.equal(weak.brand, 2);
+  assert.ok(await download.isEnabled());
+  const box = await alert.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= width && box.y < (await download.boundingBox()).y);
+  await shot("6-logo-missing");
+  weak.logoFails = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"] [role="alert"]'));
+  await settled();
+  assert.equal(await alert.count(), 0);
+  assert.ok(await download.isEnabled());
+  await shot("7-logo-back");
+  await context.close();
+  weak = null;
+  console.log(`${name} ${width}: weak connection ok`);
+};
+
 try {
   // Google Chrome when it is installed: the bundled Chromium can't encode H.264, so no Reel could be checked.
   const chrome = await chromium.launch({ channel: "chrome" }).catch(() => null);
   const desktop = chrome ?? (await chromium.launch());
   await run(desktop, "chrome", 390);
+  await runWeak(desktop, "chrome", 390);
   await desktop.close();
   const safari = await webkit.launch();
   await run(safari, "webkit", 350);
+  await runWeak(safari, "webkit", 350);
   await safari.close();
 } finally {
   server.close();

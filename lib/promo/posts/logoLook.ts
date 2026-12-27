@@ -11,6 +11,8 @@ export type LogoLook = {
   background: string | null;
   /** How light its pixels are: the share in each of LIGHTNESS_STEPS steps, dark to light. Adds up to 1. */
   lightness: readonly number[];
+  /** A photo, fade or pattern that fills the file to its corners: it is its own background, so it never gets a plate. */
+  edgeToEdge?: true;
 };
 
 export const LIGHTNESS_STEPS = 16;
@@ -33,7 +35,7 @@ export const readLogoLook = (rgba: ArrayLike<number>, width: number, height: num
   const [first] = corners;
   const near = (a: readonly number[], b: readonly number[]) => [0, 1, 2].every((channel) => Math.abs(a[channel] - b[channel]) <= SAME_COLOR);
   const background = corners.every((corner) => corner[3] >= SOLID_ALPHA && near(corner, first)) ? first : null;
-  // Corners that differ but are all solid: a photo or a pattern, edge to edge. Nothing to cut, and no plate color.
+  // Corners that differ but are all solid: nothing to cut, and no plate.
   const edgeToEdge = !background && corners.every((corner) => corner[3] >= SOLID_ALPHA);
 
   const steps = Array<number>(LIGHTNESS_STEPS).fill(0);
@@ -55,7 +57,12 @@ export const readLogoLook = (rgba: ArrayLike<number>, width: number, height: num
     }
   }
   if (count === 0 || edgeToEdge) {
-    return { bounds: FULL_BOUNDS, background: edgeToEdge ? hexOf(first.slice(0, 3)) : background && hexOf(background.slice(0, 3)), lightness: steps.map((n) => (count ? n / count : 0)) };
+    return {
+      bounds: FULL_BOUNDS,
+      background: background && hexOf(background.slice(0, 3)),
+      lightness: steps.map((n) => (count ? n / count : 0)),
+      ...(edgeToEdge ? { edgeToEdge } : {}),
+    };
   }
   // One pixel of slack: the picture was read small.
   const [x0, y0] = [Math.max(0, left - 1), Math.max(0, top - 1)];
@@ -78,6 +85,7 @@ const INK = "#14110f";
 
 /** The plate a logo needs on `surface`, or null for none. */
 export const logoPlate = (look: LogoLook, surface: string): string | null => {
+  if (look.edgeToEdge) return null;
   if (look.background) return look.background;
   if (logoReadsOn(look, surface)) return null;
   return logoReadsOn(look, WHITE) || !logoReadsOn(look, INK) ? WHITE : INK;

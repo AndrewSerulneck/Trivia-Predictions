@@ -21,9 +21,15 @@ type Post = {
 
 const renderPost = vi.fn(async (post: unknown) => {
   void post;
-  return { blob: new Blob(["jpeg"], { type: "image/jpeg" }), photo: null };
+  return { blob: new Blob(["jpeg"], { type: "image/jpeg" }), photo: null, missing: false };
 });
 vi.mock("@/lib/promo/posts/postRender", () => ({ renderPost: (post: unknown) => renderPost(post) }));
+
+// So does shrinking an added photo.
+vi.mock("@/lib/venueBrandImage", () => ({
+  shrinkBrandPicture: async () => ({ blob: new Blob(["jpeg"], { type: "image/jpeg" }), type: "image/jpeg" }),
+  logoColor: async () => null,
+}));
 
 // The Reel (Phase 2) needs WebCodecs + Web Audio, which the test DOM doesn't have: mocked too.
 const canMakeReel = vi.fn(async () => false);
@@ -89,6 +95,8 @@ const giftCard = {
 
 const DETAILS = { instagramHandle: "thepourhouse", showName: true, showAddress: true, showInstagram: true };
 const BRAND = { logo: null, photos: [], color: null };
+const OWN = { logo: { path: "v/logo.png", url: "https://files.test/logo.png" }, photos: [{ path: "v/photo.jpg", url: "https://files.test/photo.jpg" }], color: null };
+const MISSING = "Couldn't load your logo or photos.";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -371,25 +379,102 @@ describe("ShareToSocialSheet", () => {
     expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   });
 
-  it("a failed details load still draws, says so under Edit, and Try again refetches (Phase 12)", async () => {
+  it("a failed details load still draws, says so above Share, and Try again refetches (Phase 12, F12)", async () => {
     let calls = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (!url.includes("share-details")) return new Response("{}", { status: 500 });
+        if (!url.includes("share-details")) return json({ ok: true, brand: BRAND });
         calls += 1;
         return calls === 1 ? json({ ok: false }, 500) : json({ ok: true, details: DETAILS });
       }),
     );
     await show({ venueId: "v-retry" });
-    edit();
-    expect(screen.getByText("Couldn't load your address and Instagram handle.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Instagram handle/ })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load your address and Instagram handle.");
     expect(calls).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("button", { name: /Instagram handle/ });
+    await waitFor(() => expect(latest().every((post) => post.bar.handle === "thepourhouse")).toBe(true));
     expect(calls).toBe(2);
-    expect(screen.queryByText("Couldn't load your address and Instagram handle.")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    edit();
+    expect(screen.getByRole("button", { name: /Instagram handle/ })).toBeTruthy();
+  });
+
+  it("a failed read of the logo and photos says so, blocks nothing, and Try again asks again (F12)", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("share-details")) return json({ ok: true, details: DETAILS });
+        calls += 1;
+        return calls === 1 ? json({ ok: false }, 500) : json({ ok: true, brand: OWN });
+      }),
+    );
+    await show({ venueId: "v-brand-retry" });
+    expect(screen.getByRole("alert").textContent).toContain(MISSING);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
+    // A photo stepped past while ours were all there was: the bar's own still comes first once it loads.
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(latest().every((post) => post.logoUrl === OWN.logo.url && post.photos[0].own)).toBe(true));
+    expect(calls).toBe(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a picture drawn without the logo says so; Try again draws it again, and any Reel made from it (F12)", async () => {
+    canMakeReel.mockResolvedValue(true);
+    const incomplete = { blob: new Blob(["jpeg"], { type: "image/jpeg" }), photo: null, missing: true };
+    renderPost.mockResolvedValueOnce(incomplete);
+    serve(DETAILS, OWN);
+    await show({ venueId: "v-missing" });
+    await allThree();
+    expect(screen.getByRole("alert").textContent).toContain(MISSING);
+    expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false);
+    // The other two styles have it.
+    fireEvent.click(screen.getByRole("button", { name: "House Card" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Full Photo" }));
+
+    // Still missing: it says so again.
+    renderPost.mockResolvedValueOnce(incomplete);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await screen.findByRole("alert");
+    expect(drawn()).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download" }).hasAttribute("disabled")).toBe(false));
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Only the one without its logo was drawn again.
+    expect(drawn()).toHaveLength(5);
+
+    renderPost.mockResolvedValueOnce(incomplete);
+    fireEvent.click(screen.getByRole("button", { name: /^Reel/ }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Make Reel" }));
+    await screen.findByRole("button", { name: "Download" });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Make Reel" })).toBeTruthy();
+  });
+
+  it("a photo just added is on the pictures, even after Change photo (F13)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.includes("share-details")) return json({ ok: true, details: DETAILS });
+        if (url.includes("/upload")) return json({ ok: true, path: "v/photo.jpg", uploadUrl: "https://files.test/up" });
+        return json({ ok: true, brand: init?.method === "PATCH" ? { ...OWN, logo: null } : BRAND });
+      }),
+    );
+    await show({ venueId: "v-add" });
+    edit();
+    fireEvent.click(screen.getByRole("button", { name: "Change photo" }));
+    await waitFor(() => expect(drawn()).toHaveLength(6));
+    fireEvent.click(screen.getByRole("button", { name: "Add yours" }));
+    fireEvent.change(screen.getByLabelText("Add photo", { selector: "input" }), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(drawn()).toHaveLength(9));
+    expect(latest().map((post) => post.photos[0].own)).toEqual([true, true, true]);
   });
 
   it("never says Reward", async () => {

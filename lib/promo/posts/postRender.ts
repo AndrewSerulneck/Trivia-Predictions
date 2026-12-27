@@ -7,21 +7,36 @@ import type { PostInput, PostLogo } from "@/lib/promo/posts/postTypes";
 
 // Browser-only: draws a bar's post (docs/instagram-growth-plan.md Phase B2) to a JPEG on the partner's own device. Instagram's
 // publishing API takes JPEG only. A picture that can't be loaded never blocks a post (I27): the next photo, the drawn artwork or
-// the bar's name takes its place, and the result says which photo was used.
+// the bar's name takes its place, and the result says which photo was used and whether something of the bar's is missing.
 
 const JPEG_QUALITY = 0.92;
 /** Pictures are read this many pixels across: enough to find a logo's edges and where a photo is bright. */
 const LOOK_PX = 128;
 /** The chosen photo, then this many more, before the drawn artwork. */
 const PHOTO_TRIES = 3;
+/** A picture that hasn't arrived by now is given up on: posts are drawn one after another, so a stuck one would hold up all three. */
+const LOAD_LIMIT_MS = 10_000;
 
 /** `crossOrigin`, always: without it the browser may keep a copy the canvas isn't allowed to export. */
 const loadPicture = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const image = new Image();
     image.crossOrigin = "anonymous";
-    image.onload = () => (image.naturalWidth > 0 && image.naturalHeight > 0 ? resolve(image) : reject(new Error("The picture is empty.")));
-    image.onerror = () => reject(new Error("The picture could not be loaded."));
+    const timer = setTimeout(() => {
+      image.onload = image.onerror = null;
+      // Stops the download, so trying again starts a new one instead of waiting on this one.
+      image.src = "";
+      reject(new Error("The picture took too long."));
+    }, LOAD_LIMIT_MS);
+    image.onload = () => {
+      clearTimeout(timer);
+      if (image.naturalWidth > 0 && image.naturalHeight > 0) resolve(image);
+      else reject(new Error("The picture is empty."));
+    };
+    image.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("The picture could not be loaded."));
+    };
     image.src = src;
   });
 
@@ -73,14 +88,23 @@ export type RenderPostInput = Omit<PostInput, "logo" | "photo"> & {
   photos: readonly PostPhotoChoice[];
 };
 
-/** The post's pictures loaded and looked at: what the layout needs, and which photo won. */
-export const readPost = async ({ logoUrl, photos, ...rest }: RenderPostInput): Promise<{ input: PostInput; photo: PostPhotoChoice | null }> => {
-  const [logo, photo] = await Promise.all([logoUrl ? logoFor(logoUrl) : null, firstThatLoads(photos)]);
-  return { input: { ...rest, logo, photo }, photo };
+type ReadPost = {
+  input: PostInput;
+  photo: PostPhotoChoice | null;
+  /** The bar's own logo, or its own photo that should have been used, couldn't be loaded. */
+  missing: boolean;
 };
 
-export const renderPost = async (post: RenderPostInput): Promise<{ blob: Blob; photo: PostPhotoChoice | null }> => {
-  const { input, photo } = await readPost(post);
+/** The post's pictures loaded and looked at: what the layout needs, and which photo won. */
+export const readPost = async ({ logoUrl, photos, ...rest }: RenderPostInput): Promise<ReadPost> => {
+  const [logo, photo] = await Promise.all([logoUrl ? logoFor(logoUrl) : null, firstThatLoads(photos)]);
+  const wanted = photos[0];
+  const missing = Boolean((logoUrl && !logo) || (wanted?.own && photo?.id !== wanted.id));
+  return { input: { ...rest, logo, photo }, photo, missing };
+};
+
+export const renderPost = async (post: RenderPostInput): Promise<{ blob: Blob } & Omit<ReadPost, "input">> => {
+  const { input, photo, missing } = await readPost(post);
   const { spec } = buildPostLayout(input);
-  return { blob: await renderStoryImage({ spec, outputType: "image/jpeg", quality: JPEG_QUALITY }), photo };
+  return { blob: await renderStoryImage({ spec, outputType: "image/jpeg", quality: JPEG_QUALITY }), photo, missing };
 };

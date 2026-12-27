@@ -29,7 +29,7 @@ export const SHARE_SOCIAL_COPY = {
   instagramHandle: "Instagram handle",
   changePhoto: "Change photo",
   detailsLoadFailed: "Couldn't load your address and Instagram handle.",
-  detailsRetry: "Try again",
+  brandMissing: "Couldn't load your logo or photos.",
   saveHandle: "Save",
   savingHandle: "Saving…",
   musicHeading: "Music",

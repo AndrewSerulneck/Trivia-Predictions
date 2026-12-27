@@ -8,7 +8,7 @@ import { ShareBrandSection } from "@/components/owner/social/ShareBrandSection";
 import { ShareCaption } from "@/components/owner/social/ShareCaption";
 import { ShareEditPanel } from "@/components/owner/social/ShareEditPanel";
 import { Check, chipClass, Heading, outlineButton } from "@/components/owner/social/shareUi";
-import { useSharePictures, type PictureJob } from "@/components/owner/social/useSharePictures";
+import { isCurrentPicture, useSharePictures, type PictureJob } from "@/components/owner/social/useSharePictures";
 import { useShareReel, type ShareMedia } from "@/components/owner/social/useShareReel";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
@@ -108,6 +108,16 @@ export const ShareToSocialSheet = ({
   const [busy, setBusy] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   const brandState = useVenueBrand(open ? venueId : "");
+  const brand = brandState.brand;
+  /** The bar's own photos: null while they load, none when they couldn't be. */
+  const ownPhotos = brand ? JSON.stringify(brand.photos.map(({ path }) => path)) : brandState.failed ? "[]" : null;
+  const [seenPhotos, setSeenPhotos] = useState(ownPhotos);
+
+  // New photos of its own: start from the first again, or "Change photo" would step past the one just added.
+  if (ownPhotos !== null && ownPhotos !== seenPhotos) {
+    setSeenPhotos(ownPhotos);
+    if (seenPhotos !== null) setPhotoStep(0);
+  }
 
   // A closed sheet starts fresh next time (adjust-during-render, react-hooks/set-state-in-effect).
   if (open !== wasOpen) {
@@ -158,7 +168,6 @@ export const ShareToSocialSheet = ({
   const draftHandle = parseInstagramHandle(handleDraft);
   const typedHandle = draftHandle.ok ? draftHandle.handle : null;
   const venueAddress = details?.address ?? null;
-  const brand = brandState.brand;
 
   const subject: PostSubject | null = entry?.option && template ? gameSubject(template, entry.option.when, shownPrizes) : (entry?.list ?? null);
   // Only a SAVED handle goes on the picture or Reel (Phase 17): typing never redraws or discards a finished Reel.
@@ -189,15 +198,27 @@ export const ShareToSocialSheet = ({
   const { pictures, failedKeys } = useSharePictures(jobs, picked, renderAttempt);
   const job = jobs?.find((one) => one.style === picked) ?? null;
   const picture = pictures[picked] ?? null;
-  const fresh = job && picture?.key === job.key ? picture : null;
+  const fresh = isCurrentPicture(picture, job?.key, renderAttempt) ? picture : null;
   const renderFailed = Boolean(job && !fresh && failedKeys.includes(job.key));
+
+  // Said, never in the way: the post can still be shared as it is (I27).
+  const brandMissing = brandState.failed || Boolean(fresh?.missing);
+  const notLoaded = [...(brandMissing ? [COPY.brandMissing] : []), ...(detailsFailed ? [COPY.detailsLoadFailed] : [])];
+  const loadAgain = () => {
+    if (brandState.failed) brandState.retry();
+    if (fresh?.missing) setRenderAttempt((n) => n + 1);
+    if (detailsFailed) {
+      setDetailsLoad(null);
+      setDetailsAttempt((n) => n + 1);
+    }
+  };
 
   const fileSlug = template?.fileSlug ?? "whats-on";
   const name = template?.name ?? entry?.label ?? "";
   const reel = useShareReel({
     open,
     picked: size === "reel",
-    reelKey: JSON.stringify([job?.key, musicId]),
+    reelKey: JSON.stringify([job?.key, musicId, renderAttempt]),
     input: job ? { post: job.post, musicId } : null,
     fileName: `hightop-${fileSlug}-reel.mp4`,
   });
@@ -367,7 +388,7 @@ export const ShareToSocialSheet = ({
               <div className="grid grid-cols-3 gap-2">
                 {styles.map((style) => {
                   const thumbnail = pictures[style];
-                  const current = thumbnail && thumbnail.key === jobs?.find((one) => one.style === style)?.key;
+                  const current = isCurrentPicture(thumbnail ?? null, jobs?.find((one) => one.style === style)?.key, renderAttempt);
                   return (
                     <button
                       key={style}
@@ -475,6 +496,19 @@ export const ShareToSocialSheet = ({
               </p>
             ) : null}
 
+            {notLoaded.length > 0 ? (
+              <div role="alert" className="flex items-center justify-between gap-3">
+                <div className="min-w-0 text-footnote font-semibold text-ht-muted">
+                  {notLoaded.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+                <button type="button" onClick={loadAgain} className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-black text-ht-cyan-300">
+                  {COPY.retry}
+                </button>
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {isReel && !reel.ready ? (
                 <button
@@ -543,11 +577,6 @@ export const ShareToSocialSheet = ({
                       }
                     : null
                 }
-                detailsFailed={detailsFailed}
-                onRetryDetails={() => {
-                  setDetailsLoad(null);
-                  setDetailsAttempt((n) => n + 1);
-                }}
                 onChangePhoto={() => setPhotoStep((step) => step + 1)}
               />
             ) : null}

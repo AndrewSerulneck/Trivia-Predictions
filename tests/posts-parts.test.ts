@@ -47,7 +47,11 @@ describe("reading a logo", () => {
 
   it("draws an edge-to-edge picture and an empty file whole", () => {
     const photo = Array.from({ length: 400 }, (_, index): Rgba => [index % 20 > 9 ? 250 : 10, 90, 90, 255]).flat();
-    expect(readLogoLook(photo, 20, 20).bounds).toEqual(FULL_BOUNDS);
+    const look = readLogoLook(photo, 20, 20);
+    expect(look.bounds).toEqual(FULL_BOUNDS);
+    // No frame in one of its own colors: it is already a finished picture (F11).
+    expect(look.background).toBeNull();
+    for (const surface of ["#0c0618", "#ffd100", "#ffffff"]) expect(logoPlate(look, surface)).toBeNull();
     expect(readLogoLook(pixels(4, CLEAR, CLEAR, 0, 0), 4, 4).bounds).toEqual(FULL_BOUNDS);
   });
 
