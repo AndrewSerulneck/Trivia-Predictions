@@ -5398,6 +5398,52 @@
       "category": "Music",
       "difficulty": "easy",
       "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "what-1953-dean-martin-hit-compares-the-moon-to-a-big-pizza-pie",
+      "question": "What 1953 Dean Martin hit compares the moon to 'a big pizza pie'?",
+      "answer": "That's Amore",
+      "acceptableAnswers": [
+        "Thats Amore"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "what-1957-elvis-presley-hit-shares-its-title-with-a-movie-in-which-he-plays-a-singing",
+      "question": "What 1957 Elvis Presley hit shares its title with a movie in which he plays a singing prison inmate?",
+      "answer": "Jailhouse Rock",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "medium",
+      "subcategory": "albums-songs-lyrics"
+    },
+    {
+      "slug": "which-colombian-singer-showed-off-her-belly-dancing-in-the-video-for-her-2006-hit-hips",
+      "question": "Which Colombian singer showed off her belly dancing in the video for her 2006 hit 'Hips Don't Lie'?",
+      "answer": "Shakira",
+      "acceptableAnswers": [
+        "Mebarak"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "easy",
+      "subcategory": "contemporary-pop-culture"
+    },
+    {
+      "slug": "brenda-lees-2023-chart-topper-rockin-around-the-christmas-tree-promises-what-kind-of-pie",
+      "question": "Brenda Lee's 2023 chart-topper 'Rockin' Around the Christmas Tree' promises what kind of pie?",
+      "answer": "Pumpkin pie",
+      "acceptableAnswers": [
+        "Pumpkin"
+      ],
+      "answer_format": "write_in",
+      "category": "Music",
+      "difficulty": "hard",
+      "subcategory": "albums-songs-lyrics"
     }
   ]
 }

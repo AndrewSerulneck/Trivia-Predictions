@@ -5380,6 +5380,120 @@
       "category": "Movies",
       "difficulty": "medium",
       "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "in-1978s-halloween-what-masked-killer-escapes-from-a-psychiatric-hospital",
+      "question": "In 1978's Halloween, what masked killer escapes from a psychiatric hospital?",
+      "answer": "Michael Myers",
+      "acceptableAnswers": [
+        "Myers"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "at-the-end-of-1968s-planet-of-the-apes-the-ruined-statue-of-liberty-reveals-taylor-is-on",
+      "question": "At the end of 1968's Planet of the Apes, the ruined Statue of Liberty reveals Taylor is on what planet?",
+      "answer": "Earth",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "which-2023-film-about-the-atomic-bombs-creation-won-best-picture-at-the-2024-oscars",
+      "question": "Which 2023 film about the atomic bomb's creation won Best Picture at the 2024 Oscars?",
+      "answer": "Oppenheimer",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "in-disneys-1955-lady-and-the-tramp-what-food-do-the-two-dogs-share-during-their-candlelit",
+      "question": "In Disney's 1955 Lady and the Tramp, what food do the two dogs share during their candlelit dinner?",
+      "answer": "Spaghetti",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "characters-lore"
+    },
+    {
+      "slug": "who-won-best-actor-for-playing-hannibal-lecter-in-the-silence-of-the-lambs",
+      "question": "Who won Best Actor for playing Hannibal Lecter in The Silence of the Lambs?",
+      "answer": "Anthony Hopkins",
+      "acceptableAnswers": [
+        "Hopkins"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "in-cast-away-tom-hankss-character-names-what-type-of-ball-wilson",
+      "question": "In Cast Away, Tom Hanks's character names what type of ball Wilson?",
+      "answer": "Volleyball",
+      "acceptableAnswers": [
+        "Volley ball"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "easy",
+      "subcategory": "plot-quotes-trivia"
+    },
+    {
+      "slug": "who-played-elle-woods-the-pink-loving-harvard-law-student-in-legally-blonde",
+      "question": "Who played Elle Woods, the pink-loving Harvard law student in Legally Blonde?",
+      "answer": "Reese Witherspoon",
+      "acceptableAnswers": [
+        "Witherspoon"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "tom-hanks-won-consecutive-best-actor-oscars-for-philadelphia-and-what-1994-film",
+      "question": "Tom Hanks won consecutive Best Actor Oscars for Philadelphia and what 1994 film?",
+      "answer": "Forrest Gump",
+      "acceptableAnswers": [
+        "Forest Gump"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "awards-history-industry"
+    },
+    {
+      "slug": "who-plays-the-assassin-drawn-out-of-retirement-after-his-puppy-is-killed-in-2014s-john",
+      "question": "Who plays the assassin drawn out of retirement after his puppy is killed in 2014's John Wick?",
+      "answer": "Keanu Reeves",
+      "acceptableAnswers": [
+        "Reeves"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "medium",
+      "subcategory": "actors-performers"
+    },
+    {
+      "slug": "what-bumbling-inspector-does-peter-sellers-play-in-1963s-the-pink-panther",
+      "question": "What bumbling inspector does Peter Sellers play in 1963's The Pink Panther?",
+      "answer": "Jacques Clouseau",
+      "acceptableAnswers": [
+        "Clouseau"
+      ],
+      "answer_format": "write_in",
+      "category": "Movies",
+      "difficulty": "hard",
+      "subcategory": "characters-lore"
     }
   ]
 }

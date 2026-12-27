@@ -5599,6 +5599,28 @@
       "category": "Sports",
       "difficulty": "medium",
       "subcategory": "records-statistics"
+    },
+    {
+      "slug": "which-caribbean-country-made-its-olympic-bobsled-debut-in-1988-inspiring-the-movie-cool",
+      "question": "Which Caribbean country made its Olympic bobsled debut in 1988, inspiring the movie Cool Runnings?",
+      "answer": "Jamaica",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "easy",
+      "subcategory": "historical-moments"
+    },
+    {
+      "slug": "which-american-gymnast-returned-from-the-twisties-to-win-three-gold-medals-at-the-2024",
+      "question": "Which American gymnast returned from the 'twisties' to win three gold medals at the 2024 Paris Olympics?",
+      "answer": "Simone Biles",
+      "acceptableAnswers": [
+        "Biles"
+      ],
+      "answer_format": "write_in",
+      "category": "Sports",
+      "difficulty": "medium",
+      "subcategory": "notable-figures"
     }
   ]
 }
