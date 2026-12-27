@@ -5555,6 +5555,74 @@
       "category": "Television",
       "difficulty": "medium",
       "subcategory": "television-history"
+    },
+    {
+      "slug": "what-blue-cartoon-creatures-live-in-mushroom-houses-and-try-to-avoid-the-wizard-gargamel",
+      "question": "What blue cartoon creatures live in mushroom houses and try to avoid the wizard Gargamel?",
+      "answer": "The Smurfs",
+      "acceptableAnswers": [
+        "Smurfs"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "animated-series"
+    },
+    {
+      "slug": "what-singing-competition-crowned-kelly-clarkson-its-first-winner-in-2002",
+      "question": "What singing competition crowned Kelly Clarkson its first winner in 2002?",
+      "answer": "American Idol",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "which-jeopardy-host-died-in-2020-after-more-than-three-decades-behind-the-lectern",
+      "question": "Which Jeopardy! host died in 2020 after more than three decades behind the lectern?",
+      "answer": "Alex Trebek",
+      "acceptableAnswers": [
+        "Trebek"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "which-singer-performed-with-janet-jackson-during-the-2004-super-bowl-halftime-show",
+      "question": "Which singer performed with Janet Jackson during the 2004 Super Bowl halftime show wardrobe malfunction?",
+      "answer": "Justin Timberlake",
+      "acceptableAnswers": [
+        "Timberlake"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "television-history"
+    },
+    {
+      "slug": "what-police-reality-show-opened-with-inner-circle-asking-bad-boys-bad-boys-whatcha-gonna",
+      "question": "What police reality show opened with Inner Circle asking, 'Bad boys, bad boys, whatcha gonna do?'",
+      "answer": "Cops",
+      "acceptableAnswers": [],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "medium",
+      "subcategory": "reality-competition"
+    },
+    {
+      "slug": "what-hotel-heiress-starred-alongside-nicole-richie-on-the-simple-life",
+      "question": "What hotel heiress starred alongside Nicole Richie on The Simple Life?",
+      "answer": "Paris Hilton",
+      "acceptableAnswers": [
+        "Hilton"
+      ],
+      "answer_format": "write_in",
+      "category": "Television",
+      "difficulty": "easy",
+      "subcategory": "reality-competition"
     }
   ]
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { JoinFlow } from "@/components/join/JoinFlow";
-import { crowdSourcedReturnFrom } from "@/lib/crowdSourced/joinReturn";
 import { isNativeUserAgent } from "@/lib/nativeApp";
 import { venuePushPanelFromValue } from "@/lib/pushLanding";
+import { scanReturnFrom } from "@/lib/scanReturn";
 
 export const metadata: Metadata = {
   robots: {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ v?: string; panel?: string | string[]; cs?: string | string[] }>;
+  searchParams: Promise<{ v?: string; panel?: string | string[]; cs?: string | string[]; go?: string | string[] }>;
 }) {
   const params = await searchParams;
   // The page is already dynamic (searchParams), so reading the UA costs nothing.
@@ -28,7 +28,7 @@ export default async function HomePage({
       <JoinFlow
         initialVenueId={params.v ?? ""}
         initialPanel={typeof params.panel === "string" ? venuePushPanelFromValue(params.panel) : null}
-        initialCrowdSourcedReturn={crowdSourcedReturnFrom(typeof params.cs === "string" ? params.cs : null)}
+        initialScanReturn={scanReturnFrom(params)}
         nativeAppRequest={nativeAppRequest}
       />
     </div>

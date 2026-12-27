@@ -17,7 +17,7 @@ vi.mock("@/lib/venueGameSettings", () => ({
 }));
 
 import { listPickEmTvFeedGames } from "@/lib/pickem";
-import { nextTvSportsRefreshMs, TV_SPORTS_EMPTY_REFRESH_MS, TV_SPORTS_NO_REPLY_REFRESH_MS } from "@/lib/tvSportsSnapshot";
+import { nextTvSportsRefreshMs, tvFeedWindow, TV_SPORTS_EMPTY_REFRESH_MS, TV_SPORTS_NO_REPLY_REFRESH_MS } from "@/lib/tvSportsSnapshot";
 
 const now = Date.parse("2026-11-24T20:00:00.000Z");
 const FROM = "2026-11-24T08:00:00.000Z";
@@ -209,5 +209,28 @@ describe("F20: the usage counter records bytes, not characters", () => {
     const body = await response.text();
     expect(body.length).not.toBe(Buffer.byteLength(body));
     expect(count).toHaveBeenCalledWith(expect.objectContaining({ mode: "idle", bytes: Buffer.byteLength(body) }));
+  });
+});
+
+describe("the NFL 8 days ahead (docs/tv-pickem-channel-plan.md P9)", () => {
+  const { fromIso, toIso } = tvFeedWindow("americanfootball_nfl", now);
+  it("takes one feed request, not one a day; other leagues keep their window and their requests", async () => {
+    expect(Date.parse(toIso) - now).toBe(8 * 24 * 60 * 60_000);
+    await listPickEmTvFeedGames("americanfootball_nfl", fromIso, toIso);
+    expect(requested).toHaveLength(1);
+    expect(new URL(`https://x.test${requested[0]}`).searchParams.getAll("dates[]")).toHaveLength(9);
+
+    const other = tvFeedWindow("basketball_nba", now);
+    expect(Date.parse(other.toIso) - now).toBe(30 * 60 * 60_000);
+    requested.length = 0;
+    await listPickEmTvFeedGames("basketball_nba", other.fromIso, other.toIso);
+    expect(requested.length).toBeLessThanOrEqual(3);
+  });
+  it("games days away don't speed the refresh up: still every 6 hours", () => {
+    const day = 24 * 60 * 60_000;
+    const games = [3, 4, 5].map((days) => ({ isFinal: false, startsAt: new Date(now + days * day).toISOString() }));
+    expect(nextTvSportsRefreshMs("americanfootball_nfl", { ok: true, games: games as never }, now)).toBe(
+      now + TV_SPORTS_EMPTY_REFRESH_MS,
+    );
   });
 });

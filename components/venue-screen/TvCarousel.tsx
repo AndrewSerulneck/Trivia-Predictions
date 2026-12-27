@@ -23,6 +23,7 @@ import {
 } from "@/lib/tvCarousel";
 import { formatNextLiveTriviaWhen } from "@/lib/venueScreenIdleLine";
 import type { VenueScreenState } from "@/lib/venueScreen";
+import { TV_DEMO_VENUE_ID } from "@/lib/venueScreenCarouselShared";
 
 /* ------------------------------------------------------------------ *
  * <TvCarousel /> — the idle screen (docs/fire-tv-app-plan.md D20, Phase 11).
@@ -38,7 +39,7 @@ import type { VenueScreenState } from "@/lib/venueScreen";
  *
  * It stays mounted across slides, so it owns what must outlive one: the Pick 'Em score flash (usePickEmScoreFlash, played
  * by the board through useFxMoment, so a poll tick that repeats a score never replays it), the dots, the ticker (D15) and
- * the corner "Get the app" QR (D16, not on slide 5, which has a big one).
+ * the corner "Get the app" QR (D16, not on a slide with a big code of its own: `carouselHasOwnQr`).
  *
  * Server render and the first client render both show slide 1 (the clock is the device's, which the server can't know),
  * and the Live Trivia slide is skipped only once the TV's own clock says the game has passed.
@@ -104,7 +105,7 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
   }
   const active: TvCarouselSlideId = pinnedSlide && slides.includes(pinnedSlide) ? pinnedSlide : position.slide;
 
-  // While a slide with its own big QR ("Get the app", "Play Crowd Sourced") fades out, that QR is still on screen, so the
+  // While a slide with its own big QR (`carouselHasOwnQr`) fades out, that QR is still on screen, so the
   // corner QR waits for it to leave (D16: one QR).
   const [lastActive, setLastActive] = useState(active);
   const [appLeaving, setAppLeaving] = useState(false);
@@ -140,8 +141,13 @@ export const TvCarousel = ({ state, nowMs, pinnedSlide = null }: TvCarouselProps
           {active === "pick-em" && pickEm ? (
             <TvPickEmBoard
               venueName={venueName}
+              venueId={state.venue.id === TV_DEMO_VENUE_ID ? null : state.venue.id}
               games={pickEm.games}
               leaders={pickEm.leaders}
+              prize={pickEm.prize}
+              pickGame={pickEm.pickGame}
+              opensAt={pickEm.opensAt}
+              nflWeek={pickEm.nflWeek}
               nowMs={nowMs}
               flash={scoreFlash}
               onFlashEnd={scoreFlashDone}

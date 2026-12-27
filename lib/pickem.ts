@@ -2,7 +2,7 @@ import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { fetchBallDontLieList } from "@/lib/balldontlie";
-import { PICKEM_SPORT_CATALOG, type PickEmSportSlug } from "@/lib/pickemSports";
+import { NFL_SPORT_KEY, PICKEM_SPORT_CATALOG, type PickEmSportSlug } from "@/lib/pickemSports";
 import { checkPickEmPrizePickLimit } from "@/lib/pickemPrizeLimit";
 import { loadPickEmGamePrizes } from "@/lib/pickemGamePrizes";
 import type { PickEmGamePrize } from "@/lib/pickemPrizeLine";
@@ -984,7 +984,9 @@ async function fetchBallDontLieEventsForSportKey(
   fromIso: string,
   toIso: string,
   leagueLabel: string,
-  feedFailure?: { failed: boolean }
+  feedFailure?: { failed: boolean },
+  /** All days in one request (the venue TV's NFL week). Only for a league whose feed takes several `dates[]`. */
+  oneRequest = false
 ): Promise<NormalizedBallDontLieEvent[]> {
   if (sportKey === "mma_ufc") {
     const mmaProvider = BDL_PATH_BY_SPORT_KEY[sportKey];
@@ -1165,7 +1167,14 @@ async function fetchBallDontLieEventsForSportKey(
   }
 
   const pathVariants = getPathVariantsForSportKey(sportKey);
-  const queryVariants = buildQueryVariantsForSportKey(sportKey, fromIso, toIso, "100");
+  const queryVariants = oneRequest
+    ? [
+        new URLSearchParams([
+          ["per_page", "100"],
+          ...listUtcDaysInclusive(fromIso, toIso).map((day) => ["dates[]", day]),
+        ]),
+      ]
+    : buildQueryVariantsForSportKey(sportKey, fromIso, toIso, "100");
 
   const [batchResults, teamNameMap] = await Promise.all([
     Promise.allSettled(
@@ -1916,6 +1925,7 @@ export function pickEmFeedGameKey(sportKey: string, gameIdOrProviderId: string):
  * `[provider-calls]`). `ok` is true only when every request the feed needed answered (CR1.4, F15): then an empty
  * list really means no games. Any failed request → `ok: false`, so the caller keeps its rows and retries sooner.
  * A row with no full start time (a date-only feed) is left off the TV rather than shown at a made-up noon (F17).
+ * The NFL's days go in one request: its window is 9 days (docs/tv-pickem-channel-plan.md P9), at most 32 games.
  */
 export async function listPickEmTvFeedGames(
   sportKey: string,
@@ -1931,6 +1941,7 @@ export async function listPickEmTvFeedGames(
     toIso,
     getLeagueLabelForSportKey(sportKey),
     feedFailure,
+    sportKey === NFL_SPORT_KEY,
   ).catch(() => {
     feedFailure.failed = true;
     return [] as NormalizedBallDontLieEvent[];

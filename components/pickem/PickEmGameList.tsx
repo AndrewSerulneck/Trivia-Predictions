@@ -18,6 +18,7 @@ import { ShareWinButton } from "@/components/social-share/ShareWinButton";
 import type { AdSlot } from "@/types";
 import { COLLEGE_FOOTBALL_SPREAD_COPY, NFL_PICKEM_SIGNPOST } from "@/lib/pickemCollegeFootball";
 import { formatSpreadLine } from "@/lib/spreadLines";
+import { PickEmAppOffer } from "@/components/native/AppStorePromotion";
 import { PickEmPrizeTiebreakerCard } from "@/components/pickem/PickEmPrizeTiebreakerCard";
 import { pickemPrizeLineText, type PickEmGamePrize } from "@/lib/pickemPrizeLine";
 
@@ -269,6 +270,7 @@ export function PickEmGameList({ initialSportSlug = "", initialDate = "", onBack
   const savingGamesRef = useRef(new Set<string>());
   const [savingGames, setSavingGames] = useState<Set<string>>(new Set());
   const [savedMessage, setSavedMessage] = useState("");
+  const [savedThisVisit, setSavedThisVisit] = useState(false);
   const [submitMessage, setSubmitMessage] = useState("");
   const [optimisticPickByGame, setOptimisticPickByGame] = useState<Record<string, string | undefined>>({});
   const [sports, setSports] = useState<PickEmSport[]>([]);
@@ -722,6 +724,7 @@ export function PickEmGameList({ initialSportSlug = "", initialDate = "", onBack
       try {
         if (isDeselect) await clearPickRequest(game.id); else await submitPickRequest(game.id, pickTeam);
         setSavedMessage("Pick saved");
+        if (!isDeselect) setSavedThisVisit(true);
         scheduleBackgroundRefresh();
       } catch (error) {
         applySelection(previousTeam);
@@ -1225,6 +1228,8 @@ export function PickEmGameList({ initialSportSlug = "", initialDate = "", onBack
             ))}
           </div>
         )}
+        {/* The history, not `games`: a game shows a pick before the server has saved it. */}
+        <PickEmAppOffer pickSaved={savedThisVisit || pickHistory.length > 0} />
       </div>
       {isMounted && gradedToast
         ? createPortal(

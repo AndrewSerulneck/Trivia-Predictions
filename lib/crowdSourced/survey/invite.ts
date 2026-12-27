@@ -1,9 +1,9 @@
 // Who is asked for survey answers on Venue Home, and when (docs/player-survey-invite-plan.md "When it shows"). Safe in
 // the browser. The player's id only names a record on this phone: it is never sent anywhere (P12).
 import type { PlayerSurveyInvite } from "@/lib/crowdSourced/flags";
-import { CROWD_SOURCED_RETURN_PARAM } from "@/lib/crowdSourced/joinReturn";
 import { PARTNER_MESSAGE_PARAM } from "@/lib/partnerMessageRules";
 import { VENUE_PANEL_PARAM } from "@/lib/pushLanding";
+import { SCAN_RETURN_PARAMS } from "@/lib/scanReturn";
 import { getAccountId, getUserId } from "@/lib/storage";
 import { subscribeVenueHomeAd, venueHomeAdPhase } from "@/lib/venueHomeAdGate";
 
@@ -93,8 +93,8 @@ export interface InviteInput {
   /** A Category Blitz or Snatchphrase round is in play. */
   roundInPlay: boolean;
   /**
-   * The query string this landing ARRIVED with, read on the first render: Venue Home drops `panel`, `cs` and `message`
-   * from the URL as it handles them.
+   * The query string this landing ARRIVED with, read on the first render: Venue Home drops `panel`, `cs`, `go` and
+   * `message` from the URL as it handles them.
    */
   landingSearch: string;
   /** `pushWelcomeHoldsPopupAds()`. */
@@ -109,7 +109,7 @@ const isLiveTriviaQuiet = ({ live, label, nextStartAtMs, failureReason }: Invite
   return nextStartAtMs === null || nextStartAtMs - nowMs > SURVEY_INVITE.beforeGameMs;
 };
 
-const HOLDING_PARAMS = [PARTNER_MESSAGE_PARAM, VENUE_PANEL_PARAM, CROWD_SOURCED_RETURN_PARAM];
+const HOLDING_PARAMS = [PARTNER_MESSAGE_PARAM, VENUE_PANEL_PARAM, ...SCAN_RETURN_PARAMS];
 
 /** The player is here for something else: a partner's message, a push's screen or a game. */
 export const holdsInvite = (search: string): boolean => {

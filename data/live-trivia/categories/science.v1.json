@@ -4195,6 +4195,19 @@
       "category": "Science & Tech",
       "difficulty": "easy",
       "subcategory": "chemistry-periodic-table"
+    },
+    {
+      "slug": "mount-st-helens-erupted-in-1980-in-what-us-state",
+      "question": "Mount St. Helens erupted in 1980 in what U.S. state?",
+      "answer": "Washington",
+      "acceptableAnswers": [
+        "Washington State",
+        "WA"
+      ],
+      "answer_format": "write_in",
+      "category": "Science & Tech",
+      "difficulty": "medium",
+      "subcategory": "volcanoes-earthquakes-and-geology"
     }
   ]
 }

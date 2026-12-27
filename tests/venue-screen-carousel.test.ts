@@ -88,8 +88,9 @@ describe("carousel order and skipping (D20)", () => {
     expect(nextCarouselSlide([], null, 0, 1_000).slide).toBe("app");
   });
 
-  it("puts the corner QR on every slide but Get the app and Play Crowd Sourced (D16: one QR per screen)", () => {
-    for (const slide of TV_CAROUSEL_ORDER) expect(carouselShowsCornerQr(slide)).toBe(slide !== "app" && slide !== "crowd-sourced");
+  it("puts the corner QR on every slide but those with a big one of their own (D16: one QR per screen)", () => {
+    const own = ["app", "crowd-sourced", "pick-em"];
+    for (const slide of TV_CAROUSEL_ORDER) expect(carouselShowsCornerQr(slide)).toBe(!own.includes(slide));
   });
 });
 
@@ -106,8 +107,8 @@ describe("carousel markup", () => {
     expect(render("app", idleState(EMPTY_CAROUSEL, null)).match(/data-active=/g)).toBeNull();
   });
 
-  it("shows the corner QR on slides 1–4 and not on Get the app", () => {
-    for (const slide of ["next", "pick-em", "all-time", "prizes"] as const) {
+  it("shows the corner QR on the other slides and not on Get the app", () => {
+    for (const slide of ["next", "all-time", "prizes"] as const) {
       const html = render(slide);
       expect(html.match(/data-testid="app-download-qr"/g), slide).toHaveLength(1);
       expect(html).toContain('data-testid="tv-app-dock"');
@@ -115,6 +116,13 @@ describe("carousel markup", () => {
     const app = render("app");
     expect(app.match(/data-testid="app-download-qr"/g)).toHaveLength(1);
     expect(app).not.toContain('data-testid="tv-app-dock"');
+  });
+
+  it("the Pick 'Em screen carries its own code and hides the corner one (docs/tv-pickem-channel-plan.md P8)", () => {
+    const html = render("pick-em");
+    expect(html).toContain('data-testid="tv-pickem-qr"');
+    expect(html).not.toContain('data-testid="tv-app-dock"');
+    expect(html).not.toContain('data-testid="app-download-qr"');
   });
 
   it("Play Crowd Sourced carries its own QR to the game and hides the corner one (Crowd Sourced TV display plan D11)", () => {

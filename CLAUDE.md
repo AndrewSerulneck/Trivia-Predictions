@@ -204,6 +204,7 @@ production (`supabase db push`). Don't ask first, **provided it has no adverse c
 | Partner Dashboard Alerts (bell, emails) | `docs/partner-dashboard-cleanup-plan.md` | An alert never blocks a prize, redemption or billing event; an email is claimed before it is sent; usernames only. |
 | Bingo / Pick 'Em reliability | `docs/bingo-pickem-reliability-plan.md` | Missing data is unknown, never zero; never re-grade won/lost cards. |
 | Pick 'Em scoring, College Football, Pick 'Em Prizes | `docs/pickem-college-football-and-prize-plan.md` | Points move only via `pay_pickem_points` (`lib/pickemPoints.ts`); never a plain update. |
+| Pick 'Em on the TV and "Scan to pick" | `docs/tv-pickem-channel-plan.md` | No name beside a pick before kickoff; never a pick the app would refuse or a prize nobody can win; game links only from `lib/gameScan.ts`. |
 | Light theme | `docs/light-theme-plan.md` | Colours are tokens with dark AND light values; the root layout never reads `cookies()`. |
 | Group Games terminology | `docs/group-games-terminology-plan.md` | On-screen names only; internal `live*` ids stay. |
 | Category Blitz engine (continuous, sleep, global room, cadence) | `docs/CATEGORY_BLITZ_CONTINUOUS_DEFAULT_PLAN.md` | A round starts only from the game page's sessions GET; everything else peeks. |

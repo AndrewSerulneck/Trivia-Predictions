@@ -200,7 +200,7 @@ const HOUR_MS = 60 * 60 * 1000;
  * of days of selection on Week 1 / Thanksgiving-style weeks; never offers a week
  * whose "most picks" prize could silently never pay.
  */
-const selectableUntilMs = (kickoffMs: number): number => {
+export const selectableUntilMs = (kickoffMs: number): number => {
   const kickoff = new Date(kickoffMs);
   if (kickoff.getUTCDay() !== 4) return kickoffMs;
   const thursdayMidnightMs = Date.UTC(kickoff.getUTCFullYear(), kickoff.getUTCMonth(), kickoff.getUTCDate());
