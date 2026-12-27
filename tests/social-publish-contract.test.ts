@@ -127,11 +127,12 @@ describe("social publishing contract", () => {
   it("no request that can claim a post outlives its lease (Phase 9, plan §5.3)", async () => {
     const rules = await import("@/lib/social/socialPublishRules");
     expect(rules.SOCIAL_PUBLISH_LEASE_MS).toBeGreaterThanOrEqual(rules.SOCIAL_ROUTE_MAX_DURATION_S * 1000 + 60_000);
-    // Every route that can claim a post: the publish step, the poll and Recent posts.
+    // Every route that can claim a post: the hourly job, the publish step, the poll and Recent posts.
     const claiming = walk("app")
-      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts)\(/.test(code(path)))
+      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts|runSocialAutopost)\(/.test(code(path)))
       .sort();
     expect(claiming).toEqual([
+      "app/api/cron/social-autopost/route.ts",
       "app/api/owner/social/posts/[id]/publish/route.ts",
       "app/api/owner/social/posts/[id]/route.ts",
       "app/api/owner/social/status/route.ts",
@@ -145,6 +146,33 @@ describe("social publishing contract", () => {
     expect(source.match(/\.update\(/g) ?? []).toHaveLength(1);
     expect(source).toContain('moveIf(row.id, "publishing", patch, { claimedAt: row.claimed_at })');
     expect(source).not.toMatch(/\?\?\s*\{\s*\.\.\.row/);
+  });
+
+  it("automatic posting goes through the publish step, and has one switch, one job and one rule store (instagram-growth-plan C3)", () => {
+    const engine = walk("lib/social").filter((path) => /\/autopost\w*\.ts$/.test(path));
+    expect(engine.length).toBeGreaterThanOrEqual(4);
+    // It makes rows; only socialPosts.ts talks to Meta.
+    for (const file of engine) expect(code(file), file).not.toMatch(/metaGraph|connectionToken|graph\.facebook/);
+    expect(mentions("process.env.SOCIAL_AUTOPOST_ENABLED")).toEqual(["lib/social/flags.ts"]);
+    expect(mentions('"social_autopost_rules"')).toEqual(["lib/social/autopostRules.ts"]);
+    const { crons } = JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] };
+    expect(crons.filter(({ path }) => path.includes("social"))).toEqual([{ path: "/api/cron/social-autopost", schedule: "0 * * * *" }]);
+  });
+
+  it("every way of changing or deleting a scheduled game wakes its automatic posts", () => {
+    const wakes = (path: string) => code(path).match(/await wakeAutopostRules\(/g) ?? [];
+    expect(wakes("lib/liveShowdownAdmin.ts")).toHaveLength(2);
+    expect(wakes("lib/categoryBlitzSchedules.ts")).toHaveLength(2);
+    // One function both changes and cancels a game night.
+    expect(wakes("lib/crowdSourced/server/schedules.ts")).toHaveLength(1);
+  });
+
+  it("an automatic post's row can't be made twice, and the rules are server-only", () => {
+    const migration = readdirSync(join(ROOT, "supabase/migrations")).find((name) => name.endsWith("_social_autopost.sql"));
+    const sql = read(`supabase/migrations/${migration}`);
+    expect(sql).toMatch(/create unique index social_posts_one_per_occurrence\s+on public\.social_posts \(venue_id, occurrence_key, provider, format\);/);
+    expect(sql).toContain("revoke all on table public.social_autopost_rules from anon, authenticated;");
+    expect(sql).toContain("alter table public.social_autopost_rules force row level security;");
   });
 
   it("Facebook Page posting asks only for Page publishing permissions, and the Page token never goes in a URL", () => {

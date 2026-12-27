@@ -3390,6 +3390,26 @@ function pickemPrizeSnapshotState(campaign: ChallengeCampaign, venueTimezone: st
   };
 }
 
+/**
+ * Of these prizes, the ones with nothing left to win at `at` (a time now or ahead): every winner their cycle allows has been
+ * found, or a Pick 'Em Prize whose last period is over. For telling people what they can still win (automatic posts,
+ * docs/instagram-growth-plan.md Phase C3). A Pick 'Em Prize's winners belong to a period that has ended, so they don't count here.
+ * Pass campaigns read with `withPickEmTerms`.
+ */
+export const listWonOutCampaignIds = async ({ campaigns, venueTimezone, at }: {
+  campaigns: ChallengeCampaign[];
+  venueTimezone: string;
+  at: Date;
+}): Promise<Set<string>> => {
+  const progress = campaigns.filter((campaign) => campaign.challengeMode === "progress");
+  const isPickEm = (campaign: ChallengeCampaign) => campaign.rewardDefinitionId === PICKEM_PRIZE_DEFINITION_ID;
+  const over = progress.filter((campaign) => isPickEm(campaign) && pickemPrizeSnapshotState(campaign, venueTimezone, at).prizeEnded);
+  const others = progress.filter((campaign) => !isPickEm(campaign));
+  const states = await resolveCurrentCycleWinnersForSnapshot({ campaigns: others, venueTimezone, now: at });
+  const wonOut = others.filter((campaign) => (states.get(campaign.id)?.winners.length ?? 0) >= campaign.winnerQuota);
+  return new Set([...over, ...wonOut].map(({ id }) => id));
+};
+
 export async function getChallengeCampaignSnapshotForUser(params: {
   userId: string;
   venueId: string;

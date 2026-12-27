@@ -15,7 +15,7 @@ import { isCurrentPicture, useSharePictures, type PictureJob } from "@/component
 import { useShareReel, type ShareMedia } from "@/components/owner/social/useShareReel";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
-import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
+import { promoCaption, WHATS_ON_HASHTAGS, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { PROMO_SIZES, SHARE_SOCIAL_COPY as COPY, type PromoSize } from "@/lib/promo/promoCopy";
 import { prizesForGame } from "@/lib/promo/promoPrizes";
 import { DEFAULT_PROMO_MUSIC_ID, PROMO_MUSIC } from "@/lib/promo/promoSounds";
@@ -70,7 +70,6 @@ export type ShareToSocialSheetProps = {
 /** One line of the game list: a game, or the list of what's on. */
 type Entry = { key: string; label: string; scheduleId: string | null } & ({ option: PromoOption; list: null } | { option: null; list: WhatsOnSubject });
 
-const WHATS_ON_HASHTAGS = ["gamenight", "bargames"] as const;
 const ASPECT: Record<PostFormat, string> = { post: "aspect-[4/5]", story: "aspect-[9/16]" };
 
 const inTurnFrom = <T,>(list: readonly T[], step: number): T[] => {

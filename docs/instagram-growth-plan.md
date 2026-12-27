@@ -22,7 +22,9 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
 **C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
 (steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
-**M2** (Meta App Review): Meta app ready, submission written; waits on that test, a demo bar for the reviewer and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). **C3** (automatic posting engine) can start now.
+**M2** (Meta App Review): Meta app ready, submission written; waits on that test, a demo bar for the reviewer and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`).
+**C3** (automatic posting engine) built 2026-12-27: committed, not pushed, and **switched off**. Its migration `20261227211514` must be in production
+before this code is deployed anywhere, test site included. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md). Next: **C4**.
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
@@ -89,7 +91,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **C1** (done) | Draw the same pictures on the server (**done** 2026-12-27) | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
 | **C2** (built; live test waits on Andrew) | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
-| **C3** | Automatic posting engine | Agent | Opus 5.6 / xhigh | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
+| **C3** (done) | Automatic posting engine (**done** 2026-12-27; off) | Agent | Opus 5.6 / xhigh (Andrew ran it at high) | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
 | **C4** | "We'll advertise your games" screen | Agent | Sonnet 5.6 / high | Specified UI, with many states |
 | **C-CR** | Code review of C | Agent | Opus 5.6 / high | As above |
 | **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
@@ -572,6 +574,9 @@ Agent prepares: one line per permission on why, a shot list for the screen recor
 reviewer, and checked privacy and data-deletion links. Andrew records and submits. Expect that it may be sent back once.
 
 ### C3 — Automatic posting engine
+**Done 2026-12-27.** How it works and where it differs from the text below: [handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md) §3. Main
+difference: the unique index is on (venue, occurrence_key, provider, format), so two rules for one game can't post it twice either.
+
 **Data (one migration):**
 - `social_autopost_rules`: venue, what (`schedule_id`, a standing game, or `whats_on`), cadence (`every_game`, `weekly`,
   `monthly`, `daily_story`), timing (`day_before`, `game_day`, `both`), hour, formats, providers, `status` (`active`, `paused`), `next_run_at`,
@@ -588,7 +593,7 @@ set `next_run_at`, delete the file when done. Nothing due = one read.
 - the connection works;
 - the game is still scheduled for that date;
 - the prize is still active and not already won (otherwise post without it);
-- alcohol prizes: until Andrew answers §4 question 2, post the game without the prize ("Bottle of Wine", or an "Other" prize
+- alcohol prizes: until Andrew answers §4, post the game without the prize ("Bottle of Wine", or an "Other" prize
   that names a drink);
 - no feed post from us today (I10).
 
@@ -652,7 +657,8 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 | Item, per month | 100 bars | 1,000 bars |
 |---|---|---|
 | Selfies and hand-made posts (made on the phone) | $0 | $0 |
-| Hourly job runs | ~730 | ~730 |
+| Hourly job runs (nothing due = 1 small read; switched off = 0) | ~730 | ~730 |
+| Database work per automatic post (counted in C3's code) | ~15 small reads, 8 writes | the same |
 | Pictures drawn (measured in C1: 0.15 s and 0.12 s of CPU each) | ~870, 2 min of CPU | ~8,700, 18 min of CPU |
 | Photos our server downloads to draw them (~0.4 MB each) | ~0.35 GB | ~3.5 GB |
 | Publishes to Meta (free) | ~1,300 | ~13,000 |
@@ -664,6 +670,9 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 Bars now choose how often (I16). If **every** bar picked a Story every day on top of this, add about 3,000 pictures, 3,000–6,000
 publishes and 1.5–3 GB a month per 100 bars. Still pictures only; Drawing needs no limit: those 3,000 are 6 minutes of CPU a month (C1).
 The alcohol rules cost nothing to run (a table in the code).
+
+One run takes up to 25 rules and a post may go out up to 3 hours late, so about 75 rules can share one hour. Past that, raise `RULES_PER_RUN`; posts are left
+out, never late.
 
 Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on our servers), and a job every 15 minutes
 (4× the runs, no benefit for day-before posts). E1 compares real numbers with this table.
@@ -686,6 +695,13 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - Text on a bar's color uses `brandInk(color)`, never a fixed color.
 - Prize and schedule facts on an automatic post are read at posting time.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
+- `lib/social/autopostRules.ts` is the only code that reads or writes `social_autopost_rules`. `next_run_at` is also the job's claim: every edit, pause or
+  resume of a rule sets it to now (a pause changes `status`), and the job writes only while it still holds its own value.
+- When a post goes out comes only from `autopostSlots.ts`; the screen's "next posts" use its `nextSlots`. Late is worse than missing: `publish_before` is
+  checked just before the call Meta can't undo.
+- One automatic post is one row per (venue, `occurrence_key`, provider, format). Only a clear refusal is tried again, once, in the same row; never `unconfirmed`.
+- Code that edits or deletes a scheduled game calls `wakeAutopostRules(scheduleId)`.
+- An automatic post leaves out a prize that names a drink (`lib/promo/drinkPrizes.ts`) until Andrew answers §4. When unsure, it is a drink.
 - Nothing posts to a bar's account unless that bar turned it on.
 - Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
 - (If L1 is ever built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,

@@ -1,4 +1,5 @@
 import "server-only";
+import { resumeAutopostRules } from "@/lib/social/autopostRules";
 import { decryptSocialToken, encryptSocialToken, socialTokenContext } from "@/lib/social/crypto";
 import { metaAppSecret } from "@/lib/social/metaConfig";
 import {
@@ -223,6 +224,8 @@ export type SocialConnectionRow = {
   account_choices: SocialChoice[];
   scopes: string[];
   last_error: null;
+  /** Connecting ends the break, so the next one is told about again. */
+  reconnect_emailed_at: null;
   connected_by_owner_id: string;
   connected_at: string;
   updated_at: string;
@@ -242,6 +245,7 @@ export const connectionRow = (provider: SocialProvider, base: SaveBase, account:
   account_choices: [],
   scopes: base.scopes,
   last_error: null,
+  reconnect_emailed_at: null,
   connected_by_owner_id: base.ownerId,
   connected_at: now.toISOString(),
   updated_at: now.toISOString(),
@@ -267,6 +271,7 @@ export const pendingChoiceRow = <P extends SocialProvider>(
   account_choices: choices,
   scopes: base.scopes,
   last_error: null,
+  reconnect_emailed_at: null,
   connected_by_owner_id: base.ownerId,
   connected_at: now.toISOString(),
   updated_at: now.toISOString(),
@@ -277,14 +282,21 @@ export const pendingChoiceRow = <P extends SocialProvider>(
  * so every row lands or none does; each replaces whatever row that venue + provider had.
  *
  * A connected Instagram account's @name then becomes the venue's share handle, if it has none (instagram-growth-plan C2).
- * Every way of connecting saves here. Best effort: it never fails the connection.
+ * Automatic posts that stopped because this account's connection broke carry on (Phase C3). Every way of connecting saves here.
+ * Both are best effort: they never fail the connection.
  */
 export const saveSocialConnections = async (rows: SocialConnectionRow[]): Promise<void> => {
   if (rows.length === 0) return;
   const { error } = await db().from(TABLE).upsert(rows, { onConflict: "venue_id,provider" });
   if (error) throw new Error(`Failed to save the social connections: ${error.message}`);
   for (const row of rows) {
-    if (row.provider !== "instagram" || row.status !== "active" || !row.display_name) continue;
+    if (row.status !== "active") continue;
+    try {
+      if (row.external_account_id) await resumeAutopostRules(row.venue_id, row.external_account_id);
+    } catch (failure) {
+      console.warn(`${LOG} autopost-resume-failed`, { venueId: row.venue_id, error: failure instanceof Error ? failure.message : "unknown" });
+    }
+    if (row.provider !== "instagram" || !row.display_name) continue;
     try {
       await fillInstagramHandle(row.venue_id, row.display_name);
     } catch (failure) {
@@ -329,6 +341,23 @@ export const markSocialReconnectNeeded = async (connectionId: string, reason: st
     .update({ status: "reconnect_needed", last_error: reason.slice(0, 200), updated_at: new Date().toISOString() })
     .eq("id", connectionId)
     .eq("status", "active");
+};
+
+export type BrokenConnection = { ownerId: string | null; displayName: string | null };
+
+/** Claim the one email a broken connection gets (instagram-growth-plan I21). Null: it was sent, or the connection isn't broken. */
+export const claimReconnectEmail = async (connectionId: string): Promise<BrokenConnection | null> => {
+  const { data, error } = await db()
+    .from(TABLE)
+    .update({ reconnect_emailed_at: new Date().toISOString() })
+    .eq("id", connectionId)
+    .eq("status", "reconnect_needed")
+    .is("reconnect_emailed_at", null)
+    .select("connected_by_owner_id, display_name")
+    .maybeSingle();
+  if (error) throw new Error(`Failed to claim the reconnect email: ${error.message}`);
+  const row = data as { connected_by_owner_id: string | null; display_name: string | null } | null;
+  return row ? { ownerId: row.connected_by_owner_id, displayName: row.display_name } : null;
 };
 
 /**
@@ -377,7 +406,7 @@ const endOpenPosts = async (connectionIds: string[]): Promise<string[]> => {
   if (connectionIds.length === 0) return [];
   const { data, error } = await db()
     .from("social_posts")
-    .select("id, provider, status, container_id, external_post_id, media_path")
+    .select("id, provider, status, publish_sent_at, media_path")
     .in("connection_id", connectionIds)
     .in("status", OPEN_POST_STATUSES);
   if (error) throw new Error(`Failed to load open posts: ${error.message}`);
@@ -392,9 +421,9 @@ const endOpenPosts = async (connectionIds: string[]): Promise<string[]> => {
       .from("social_posts")
       .update({ status: "cancelled", caption: "", media_path: null, error: null, updated_at: now })
       .in("id", notLive)
-      // Still not live: no request holds it and nothing was sent (on an open post only the marks set external_post_id).
+      // Still not live: no request holds it and nothing was sent.
       .in("status", UNCLAIMED_OPEN_STATUSES)
-      .is("external_post_id", null)
+      .is("publish_sent_at", null)
       .select("id");
     if (cancelError) throw new Error(`Failed to cancel posts: ${cancelError.message}`);
     for (const row of (cancelled ?? []) as { id: string }[]) ended.add(row.id);
@@ -402,8 +431,7 @@ const endOpenPosts = async (connectionIds: string[]): Promise<string[]> => {
   if (live.length > 0) {
     const { data: unconfirmed, error: liveError } = await db()
       .from("social_posts")
-      // The mark (a container / video id; container_id keeps it) never outlives the post, as in finish().
-      .update({ status: "failed", error: "unconfirmed", caption: "", media_path: null, claimed_at: null, external_post_id: null, updated_at: now })
+      .update({ status: "failed", error: "unconfirmed", caption: "", media_path: null, claimed_at: null, updated_at: now })
       .in("id", live)
       .in("status", OPEN_POST_STATUSES)
       .select("id");

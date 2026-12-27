@@ -109,6 +109,7 @@ export const SOCIAL_POST_COPY = {
     published: "Posted",
     failed: "Didn't post",
     cancelled: "Cancelled",
+    skipped: "Skipped",
   },
   formats: { post: "Post", story: "Story", reel: "Reel" },
   errors: {
@@ -119,6 +120,7 @@ export const SOCIAL_POST_COPY = {
     upload_missing: "The file didn't upload. Try again.",
     /** Phase 14: names the provider (it was "Check your Page", wrong for Instagram). */
     unconfirmed: (name: SocialName) => `We couldn't confirm this posted. Check ${name} before posting again.`,
+    too_late: "It wasn't ready before the game started.",
     failed: "Couldn't post. Try again.",
   },
   /** Recent posts' label for an `unconfirmed` post: never "Didn't post", since it may have. */

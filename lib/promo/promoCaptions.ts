@@ -6,6 +6,8 @@ import type { PostRow, PostSubject } from "@/lib/promo/posts/postTypes";
 // (tests/prizes-wording-contract.test.ts). Pure.
 
 export const MAX_CAPTION_HASHTAGS = 3;
+/** "What's on" is about no single game. */
+export const WHATS_ON_HASHTAGS = ["gamenight", "bargames"] as const;
 
 export type PromoCaptionInput = {
   /** What the post is about, as the picture has it. */

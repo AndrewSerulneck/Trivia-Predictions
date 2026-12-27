@@ -1,4 +1,4 @@
-// The ONE reader of NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED (docs/partner-social-promo-plan.md §4.6), and the list of venues
+// The ONE reader of NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED (docs/partner-social-promo-plan.md §4.6) and SOCIAL_AUTOPOST_ENABLED, and the list of venues
 // that have Connect and Post now (docs/instagram-growth-plan.md C2).
 //
 // Off (the default), or a venue that isn't listed = every /api/owner/social/** route answers 404 and the Share to social
@@ -18,3 +18,9 @@ export const SOCIAL_POST_NOW_VENUES: readonly string[] = ["venue-hightop-test", 
 
 /** The gate for every owner social route (app/api/owner/social) and for the box on the sheet. */
 export const isSocialPostNowLive = (venueId: string): boolean => isSocialPublishEnabled() && SOCIAL_POST_NOW_VENUES.includes(venueId);
+
+/**
+ * Automatic posting (Phase C3), off unless set. A server setting, not NEXT_PUBLIC_, but like any Vercel variable it needs a
+ * redeploy. Off = the hourly job reads nothing and posts nothing. To stop at once without one, pause the rules.
+ */
+export const isSocialAutopostEnabled = (): boolean => isSocialPublishEnabled() && truthy(process.env.SOCIAL_AUTOPOST_ENABLED);

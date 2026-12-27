@@ -12,6 +12,8 @@
  *   3. PARTNER_ALERT_EMAIL — sent when a guest wins a prize or a payment needs attention.
  *                           Its sentences ("kate99 won Free Appetizer.") are the ones the
  *                           Alerts bell shows, in lib/partnerAlerts/display.ts.
+ *   4. RECONNECT_EMAIL    — sent once when Instagram or Facebook stops letting us make a bar's
+ *                           automatic posts.
  *
  * HOW TO EDIT
  *   - Change the text between the quote marks. Keep the quote marks and the comma
@@ -26,6 +28,7 @@
  *       {venueCount}       how many venues are on the bill, e.g. "2"
  *       {chargedToday}     what was charged today for the rest of this month
  *       {count}            how many prizes were won (alert email only)
+ *       {network}          Instagram or Facebook (reconnect email only)
  *   - Apostrophes are fine inside "double quotes" ("you're", "Joe's").
  *   - To preview your changes, run:  npm run email:preview
  *     It writes the emails to tmp/email-previews/ — open the .html files in a browser.
@@ -33,7 +36,7 @@
  *     and `npm run test` checks the emails still build.
  *
  * Layout (colours, spacing, button shapes) is in lib/email/welcomeEmail.ts,
- * lib/email/venueAddedEmail.ts and lib/email/partnerAlertEmail.ts — you should not need to touch those to change wording.
+ * lib/email/venueAddedEmail.ts, lib/email/partnerAlertEmail.ts and lib/email/reconnectEmail.ts — you should not need to touch those to change wording.
  */
 
 export const WELCOME_EMAIL = {
@@ -209,4 +212,12 @@ export const PARTNER_ALERT_EMAIL = {
 
   /** The link at the bottom (opens Account Settings). */
   turnOffLink: "Turn off alert emails",
+};
+
+export const RECONNECT_EMAIL = {
+  subject: "Reconnect {network} to keep your posts going",
+  body: "{network} is no longer connected for {venueName}, so we can't post your games there. Reconnect it and we'll pick up where we left off.",
+  /** Opens Share to social, where the Reconnect button is. */
+  button: "Reconnect {network}",
+  signOff: "Hightop Challenge",
 };

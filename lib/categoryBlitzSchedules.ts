@@ -7,6 +7,7 @@ import {
   isScheduleWindowOpen,
   type CategoryBlitzWindowOccurrence,
 } from "@/lib/categoryBlitzScheduleTime";
+import { wakeAutopostRules } from "@/lib/social/autopostRules";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { broadcastCategoryBlitz } from "@/lib/categoryBlitzBroadcast";
 import type { CategoryBlitzSchedule, CategoryBlitzRecurringType } from "@/types";
@@ -199,6 +200,7 @@ export async function updateSchedule(
     .single<ScheduleRow>();
 
   if (error) throw new Error(error.message || "Failed to update schedule.");
+  await wakeAutopostRules(scheduleId);
   const schedule = toSchedule(data);
   await broadcastCategoryBlitz(schedule.venueId, "schedule_updated", { scheduleId: schedule.id });
   return schedule;
@@ -223,6 +225,7 @@ export async function deleteSchedule(scheduleId: string): Promise<string | null>
     .eq("id", scheduleId);
 
   if (error) throw new Error(error.message || "Failed to delete schedule.");
+  await wakeAutopostRules(scheduleId);
 
   if (venueId) await broadcastCategoryBlitz(venueId, "schedule_updated", { scheduleId });
 

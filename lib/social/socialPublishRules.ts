@@ -198,30 +198,27 @@ export const facebookReelStep = (status: FacebookReelStatus, input: { finishSent
 export type SocialPostMarks = {
   provider: SocialProvider;
   status: SocialPostStatus;
-  container_id: string | null;
-  external_post_id: string | null;
+  publish_sent_at: string | null;
 };
 
 /**
- * Instagram: media_publish has been sent for this post (Phase 14). Marked by external_post_id =
- * container_id in the lease-renewing write just before the call, so it goes out at most once. (A
- * published post's external_post_id is the media id instead, which never equals the container id.)
- */
-export const publishSent = (row: SocialPostMarks): boolean =>
-  row.provider === "instagram" && row.external_post_id !== null && row.external_post_id === row.container_id;
-
-/**
- * Facebook Reel: its finish has been sent (Phase 9). Marked by external_post_id = the video id in the fenced
+ * Instagram: media_publish has been sent for this post (Phase 14). Marked by publish_sent_at in the lease-renewing
  * write just before the call, so it goes out at most once. For a post that isn't final yet.
  */
-export const finishSent = (row: SocialPostMarks): boolean => row.provider === "facebook" && row.external_post_id !== null;
+export const publishSent = (row: SocialPostMarks): boolean =>
+  row.provider === "instagram" && row.publish_sent_at !== null;
+
+/**
+ * Facebook: the photo, or a Reel's finish, has been sent (Phase 9). Marked by publish_sent_at in the fenced
+ * write just before the call, so it goes out at most once. For a post that isn't final yet.
+ */
+export const finishSent = (row: SocialPostMarks): boolean => row.provider === "facebook" && row.publish_sent_at !== null;
 
 /**
  * An open post that may already be on Instagram or the Page (plan §5.13, Phase 19): a request holds it
  * ("publishing", maybe in the middle of a call Meta can't undo), or media_publish / the Reel finish was
  * sent. Ending such a post without Meta's answer (Disconnect, Meta's deauthorize / data deletion) says
- * "unconfirmed", never "cancelled". On an open post external_post_id is set only by those two marks, so
- * "not publishing and external_post_id is null" is the same test in a database filter.
+ * "unconfirmed", never "cancelled". "Not publishing and publish_sent_at is null" is the same test in a database filter.
  * For a post that isn't final yet (callers pass only open posts).
  */
 export const socialPostMayBeLive = (row: SocialPostMarks): boolean => row.status === "publishing" || publishSent(row) || finishSent(row);
