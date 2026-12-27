@@ -3,13 +3,16 @@
 **For Andrew:** the part that posts a bar's games by itself is built, and **switched off**. Nothing is live, nothing has been posted, and no bar can turn it on
 yet: the screen for that is C4. It posts a picture the day before a game and a Story on the day, never twice, never after the game starts, and at most one feed
 post a day per bar. If a bar's Instagram connection breaks, it stops and sends that bar one email.
-**From you:** one answer before C-Ship: should automatic posts mention alcohol prizes? Until then they advertise the game and leave the drink out.
+**Alcohol prizes (answered 2026-12-27):** only where the law allows it. Phase L1 builds that; until then automatic posts leave the drink out.
 
 ## For the next agent
 
+> **Update, 2026-12-27: L1 now comes before C4** (plan I31, I32 and §7 L1; Opus 5.6 / high), on this same branch. Start there. L1 replaces the
+> `isDrinkPrize` filter in `lib/social/autopostContent.ts` with the state's rule. Sections 1 and 8 below are for C4, after L1.
+
 ### 1. Next phase: C4, the "We'll advertise your games" screen
 Plan §7 C4. The engine has no screen and no route a bar can call: C4 creates, changes, pauses and skips.
-Out of scope: turning it on for real bars (C-Ship), Meta App Review (M2, another session), alcohol phases L1, L2, M3 (parked), automatic Reels (I8).
+Out of scope: turning it on for real bars (C-Ship), Meta App Review (M2, another session), alcohol phases (L1 is done before C4; L2 comes later), automatic Reels (I8).
 
 ### 2. Starting state
 - Branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`. Local commits only: no push, no PR (part C is one PR at C-Ship).
@@ -70,7 +73,7 @@ Out of scope: turning it on for real bars (C-Ship), Meta App Review (M2, another
 - Cost: nothing due = 1 small read an hour. A post = about 15 small reads, 8 writes, one stored picture (deleted after) and 2–5 free Meta calls (plan §8).
 
 ### 7. Waiting on Andrew
-- Alcohol prizes in automatic posts: yes or no (before C-Ship).
+- ~~Alcohol prizes in automatic posts.~~ Answered 2026-12-27 (I31). Open for L1: plan §4 question 2 ("Not valid for alcohol" on existing prizes).
 - C2's live test (C2 handoff §7).
 
 ### 8. First steps for C4 (Sonnet 5.6 / high)
