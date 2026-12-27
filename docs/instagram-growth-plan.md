@@ -4,7 +4,7 @@
 for Apple's review: Andrew chose not to wait for it. Left for part A: his phone check (`native-app-device-checklist.md` §R, 91–101), and
 confirming 2.0.3 is approved. See the [A-Ship handoff](instagram-growth-plan_PHASE_A-Ship_HANDOFF.md). Andrew picked the looks: **keep
 everything** (I24–I28; [mockups](https://claude.ai/artifact/9QpFCLwY6y1i5TkYk4vrqz), private).
-**Part B:** **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its migration `20261226144208` is in production), start
+**Part B** (shipped, see B-Ship below): **B1** built 2026-12-26 on `feat/partner-posts-v2` (committed, not pushed; its migration `20261226144208` is in production), start
 from [its handoff](instagram-growth-plan_PHASE_B1_HANDOFF.md). **B1b** built the same day (ready-made photos, now 18, in
 storage), start from [its handoff](instagram-growth-plan_PHASE_B1b_HANDOFF.md). **B2** built the same day (new design engine; Live Trivia and "What's on"
 in all three styles; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B2_HANDOFF.md).
@@ -17,7 +17,8 @@ start from [its handoff](instagram-growth-plan_PHASE_B4_HANDOFF.md).
 B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 **B-CR.1** done 2026-12-27 (F11–F14; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.1_HANDOFF.md).
 **B-CR.2** done 2026-12-27 (F15–F19; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.2_HANDOFF.md).
-**Next: B-Ship.**
+**B-Ship** (2026-12-27): part B pushed as one PR and merged to `main`, see [its handoff](instagram-growth-plan_PHASE_B-Ship_HANDOFF.md).
+**Next: C1** (draw pictures on the server).
 **The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
