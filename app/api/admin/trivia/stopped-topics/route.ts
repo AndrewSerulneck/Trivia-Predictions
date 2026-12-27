@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   }
 }
 
-type PostBody = { action?: unknown; term?: unknown; game?: unknown; id?: unknown; live?: unknown; speed?: unknown; existed?: unknown };
+type PostBody = { action?: unknown; stopId?: unknown; term?: unknown; game?: unknown; id?: unknown; live?: unknown; speed?: unknown; existed?: unknown };
 
 export async function POST(request: Request) {
   try {
@@ -45,7 +45,10 @@ export async function POST(request: Request) {
     if (body.action === "preview" || body.action === "stop") {
       if (!isTopicStopGame(body.game) || !isTopicStopId(body.id)) return invalid();
       const clicked = { game: body.game, id: body.id };
-      if (body.action === "stop") return json({ ok: true, ...(await stopTopic(body.term, clicked, `admin:${auth.adminUsername}`)) });
+      if (body.action === "stop") {
+        if (!isTopicStopId(body.stopId)) return invalid();
+        return json({ ok: true, ...(await stopTopic(body.stopId, body.term, clicked, `admin:${auth.adminUsername}`)) });
+      }
       const questions = await previewTopicStop(body.term, clicked);
       return json({ ok: true, count: questions.length, questions });
     }

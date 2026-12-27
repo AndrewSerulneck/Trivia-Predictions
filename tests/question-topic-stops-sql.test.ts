@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { PGlite } from "@electric-sql/pglite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -32,8 +33,8 @@ const asAdmin = async (sql: string, args: unknown[] = []) => {
   try { await db.query(sql, args); } finally { await db.exec("set role service_role;"); }
 };
 const ids = (list: string[]) => `{${list.join(",")}}`;
-const stop = (term: string, live: string[], speed: string[], source: { game: string; id: string } | null = null) => scalar<StopResult>(
-  "select question_topic_stop($1,$2,$3::uuid[],$4::uuid[],$5,$6,'andrew')", [term, topicKey(term), ids(live), ids(speed), source?.game ?? null, source?.id ?? null]);
+const stop = (term: string, live: string[], speed: string[], source: { game: string; id: string } | null = null, stopId: string = randomUUID()) => scalar<StopResult>(
+  "select question_topic_stop($1,$2,$3,$4::uuid[],$5::uuid[],$6,$7,'andrew')", [stopId, term, topicKey(term), ids(live), ids(speed), source?.game ?? null, source?.id ?? null]);
 const undo = (result: StopResult) => scalar<UndoResult>(
   "select question_topic_stop_undo($1,$2::uuid[],$3::uuid[],$4)", [result.stop.id, ids(result.live), ids(result.speed), result.existed]);
 const memory = (game: string) => scalar<Memory>("select question_writer_memory($1)", [game]);
@@ -129,6 +130,44 @@ describe("question_topic_stop", () => {
     expect(third.stop.id).not.toBe(first.stop.id);
   });
 
+  // CR1 F7: the box sends the same id again when the reply to Stop was lost.
+  it("answers a repeat of the same press with everything it rejected, so Undo still works", async () => {
+    await seedLive(1, "Octopus");
+    await seedLive(2, "Octopus");
+    await seedLive(3, "Octopus", { status: "reject" });
+    const id = randomUUID();
+    const source = { game: "live", id: liveId(1) };
+    const lost = await stop("Octopus", [liveId(1)], [speedId(1)], source, id);
+    expect(lost).toMatchObject({ stop: { id }, existed: false, live: [liveId(1)], speed: [speedId(1)] });
+    await reject(3);
+    // By now the server no longer finds what the first press rejected, and one more question has arrived in each game.
+    const again = await stop("the octopus", [liveId(1), liveId(2)], [speedId(2)], source, id);
+    expect(again).toMatchObject({ stop: { id, term: "Octopus" }, existed: false, live: [liveId(1), liveId(2)], speed: [speedId(1), speedId(2)] });
+    expect(await activeStops()).toBe(1);
+    // Not his own rejects: Live 3 and Speed 3.
+    expect(await undo(again)).toEqual({ live: [liveId(1), liveId(2)], speed: [speedId(1), speedId(2)], removed: true });
+    expect([(await live(1)).status, (await live(3)).status, await speedStatus(1), await speedStatus(3), await activeStops()])
+      .toEqual(["pending_review", "reject", "pending_review", "deleted", 0]);
+  });
+
+  it("leaves a question decided again since out of a repeat's answer", async () => {
+    await seedLive(1, "Octopus");
+    const id = randomUUID();
+    await stop("Octopus", [liveId(1)], [speedId(1), speedId(2)], null, id);
+    await db.query("update question_candidates set reason=null where id=$1", [liveId(1)]);
+    await db.query("select speed_trivia_quick_undo($1)", [speedId(1)]);
+    await reject(1);
+    expect(await stop("Octopus", [], [], null, id)).toMatchObject({ live: [], speed: [speedId(2)] });
+  });
+
+  it("refuses an id another topic or a removed stop has, and changes nothing", async () => {
+    const first = await stop("Octopus", [], []);
+    await expect(stop("Titanic", [], [speedId(1)], null, first.stop.id)).rejects.toThrow(/duplicate key/);
+    await db.query("select question_topic_stop_remove($1)", [first.stop.id]);
+    await expect(stop("Octopus", [], [speedId(1)], null, first.stop.id)).rejects.toThrow(/duplicate key/);
+    expect([await activeStops(), await speedStatus(1)]).toEqual([0, "pending_review"]);
+  });
+
   it("rejects more than one batch of Speed questions", async () => {
     await db.exec("reset role; alter table trivia_questions disable trigger all;");
     await db.query("insert into trivia_questions(id,slug,question,options,correct_answer,category,status,normalized_question_key) select ('88000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'bulk-'||n,'Bulk '||n||'?','[\"A\",\"B\",\"C\",\"D\"]',0,'Science','pending_review','bulk'||n from generate_series(1,401) n");
@@ -141,8 +180,9 @@ describe("question_topic_stop", () => {
 
   it("refuses bad input and browser roles, and changes nothing", async () => {
     await expect(stop("x", [], [])).rejects.toThrow(/check constraint/);
-    await expect(db.query("select question_topic_stop('Octopus','Octo pus!','{}','{}',null,null,null)")).rejects.toThrow(/check constraint/);
-    await expect(db.query("select question_topic_stop('Octopus','octopus',null,'{}',null,null,null)")).rejects.toThrow(/invalid-topic-stop/);
+    await expect(db.query("select question_topic_stop(gen_random_uuid(),'Octopus','Octo pus!','{}','{}',null,null,null)")).rejects.toThrow(/check constraint/);
+    await expect(db.query("select question_topic_stop(null,'Octopus','octopus','{}','{}',null,null,null)")).rejects.toThrow(/invalid-topic-stop/);
+    await expect(db.query("select question_topic_stop(gen_random_uuid(),'Octopus','octopus',null,'{}',null,null,null)")).rejects.toThrow(/invalid-topic-stop/);
     await expect(db.query("select question_topic_stop_undo($1,'{}','{}',false)", [GONE])).rejects.toThrow(/topic-stop-not-found/);
     await expect(db.query("select question_writer_memory('bingo')")).rejects.toThrow(/invalid-writer-memory/);
     await expect(db.query("insert into question_topic_stops(term,term_key) values('Octopus','octopus')")).rejects.toThrow(/permission denied/);

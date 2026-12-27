@@ -3,8 +3,8 @@
 Created 2026-12-26. Owner: Andrew Serulneck.
 
 **Status: Phases 1–3 built and reviewed (CR1) 2026-12-26 on `feat/question-topic-stop` (local commits; not pushed, migration not
-applied). The review found 8 things to fix. CR1.1 (F1–F3) and CR1.2 (F4–F6) are done 2026-12-26; CR1.3 and CR1.4 await
-Andrew's OK. Handoff: `docs/question-topic-stop-plan_PHASE_CR1.2_HANDOFF.md` (earlier phases are beside it).**
+applied). The review found 8 things to fix. CR1.1 (F1–F3) and CR1.2 (F4–F6) are done 2026-12-26, CR1.3 (F7) 2026-12-27; CR1.4
+awaits Andrew's OK. Handoff: `docs/question-topic-stop-plan_PHASE_CR1.3_HANDOFF.md` (earlier phases are beside it).**
 
 ## 1. Summary for Andrew
 
@@ -47,7 +47,7 @@ how often it slips. If it matters, a second ChatGPT check can be added at no ext
 | CR1 | Code review of Phases 1–3 | **Opus 5.6** | high | Bulk rejects and an engine change; findings become phases CR1.x | done 2026-12-26 |
 | CR1.1 | The box loads on the real database, can be retried, and never locks a list (F1, F2, F3) | **Sonnet 5.6** | medium | Small, exact fixes, each with a test already written out; F1's was tried on production | done 2026-12-26 |
 | CR1.2 | Matching: numbers, second sentences, quotations, one-letter topics (F4, F5, F6) | **Opus 5.6** | medium | Shared rule that throws questions out unseen; medium because the fix is written and was tried on the whole bank | done 2026-12-26 |
-| CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | Awaiting Andrew's OK |
+| CR1.3 | A Stop whose reply is lost can still be undone (F7) | **Opus 5.6** | high | Changes the migration and the bulk reject | done 2026-12-27 |
 | CR1.4 | The nightly sees every waiting Live question, not the newest 1,000 (F8) | **Opus 5.6** | medium | Nightly engine; one read, so not high | Awaiting Andrew's OK |
 | 4 | Ship: apply the migration, one PR, merge, check | **Sonnet 5.6** | medium | Exact steps below; the risky design is already reviewed | |
 | 5 | Check after 7 nights | **Sonnet 5.6** | low | Read-only queries against the numbers in §3; lower effort because nothing changes | |
@@ -135,8 +135,9 @@ Baseline for Phase 5. Live figures leave out Speed → Live conversions where th
   row per `term_key`. `service_role` may only select. There is **no `rejected` column** (the first draft had one): each
   rejected row carries `topic:<stop id>` itself (Live `reason`, Speed mark `note`), and a later plain Reject clears it, so
   Undo and the memory read can't act on a row that was decided again since.
-- `question_topic_stop(p_term, p_term_key, p_live_ids, p_speed_ids, p_source_game, p_source_ref, p_actor)` returns
+- `question_topic_stop(p_id, p_term, p_term_key, p_live_ids, p_speed_ids, p_source_game, p_source_ref, p_actor)` returns
   `{stop: {id, term, createdAt}, existed, live: [ids], speed: [ids]}`: the ids really rejected. At most 1,000 ids a game.
+  The caller picks `p_id`; the same one again is the same press (CR1.3).
 - `question_topic_stop_undo(p_id, p_live_ids, p_speed_ids, p_existed)` returns `{live, speed, removed}`. Pass back the ids and
   `existed` from the stop; `existed = true` leaves the stop active.
 - `question_topic_stop_remove(p_id)` returns true, or false if it was already removed.
@@ -186,7 +187,7 @@ reject is undone, `publish:` rows are left out; the grants and definer contract 
      game only), and only those a stop would reject: Speed rows he hasn't decided, no conversions, plus the clicked one (D10).
    - `POST stop { term, game, id }` → matches again on the server, always adds the clicked question, calls
      `question_topic_stop`, returns the stop, the ids rejected and whether it already existed. Never trust ids from
-     the browser.
+     the browser. Since CR1.3 it also sends `stopId`, the new stop's own id.
    - `POST undo { id, live, speed, existed }`, `POST remove { id }`.
    - Waiting rows: read only the needed columns, paged with `.order()` (PostgREST returns at most 1,000 rows, and unordered
      pages repeat rows). About 1,200 rows per preview, only when Andrew uses the box; type-ahead waits 400 ms.
@@ -312,6 +313,10 @@ The migration isn't applied, so **edit `20261226151622_question_topic_stops.sql`
 
 Accepted: if the topic was already stopped **and** the reply is lost, that press can't be undone.
 
+**As built 2026-12-27:** as above, with one change. The box keeps its ids by `cleanTopic(term).key`, not the typed text, so "Queen"
+then "the queen" is still the same stop. Also accepted: closing the box after a lost reply forgets the id, so that press can't be
+undone either (the topic is on the Stopped list; its questions stay rejected).
+
 #### Phase details — CR1.4: every waiting question counts (F8)
 
 `readInReview` in `lib/question-writer/liveProcess.cjs`: read pages of 1,000 with `.range()`, ordered by `created_at` descending
@@ -322,7 +327,9 @@ subject and written yesterday; expect `star-cap`. Leave the star cap and repeat 
 
 ### Phase 4 — ship
 
-0. CR1.1 must be in. CR1.3 is far simpler before step 2 applies the migration.
+0. CR1.1 and CR1.3 are in. **Merge `origin/main` into the branch first:** on 2026-12-27 production already had `20261226144208` and
+   `20261226150239`, which this branch lacks, and `supabase db push` refuses while they are missing here. This worktree isn't
+   linked: add `--remote=pkmxupsayzshvpirkaav` to `migration list`, `db query` and `db push`.
 
 1. `npm run test`, `npm run lint`, `npx tsc --noEmit`, then `npm run build` (never at the same time as the typecheck).
 2. `supabase migration list` and `supabase db push --dry-run` show **only** this plan's migration. Push it **before** the
@@ -360,7 +367,8 @@ ask if his pile is too big.
 - Topic matching lives only in `lib/question-variety/topics.cjs`.
 - A stop touches only waiting questions, never kept or published ones, and only through `question_topic_stop`.
 - Rests come from the reject itself (no separate record), so undoing a reject ends the rest.
-- The server picks the ids a stop rejects (`lib/questionTopicStops.ts`). The browser sends only the clicked question, and on Undo the ids the stop returned.
+- The server picks the ids a stop rejects (`lib/questionTopicStops.ts`). The browser sends only the clicked question, the new stop's own id, and on Undo the ids the stop returned.
+- One stop id per topic per open box. Pressing Stop again after an error must send the same id, or Undo restores nothing.
 - Stop stays disabled until the box shows the count for the exact term typed.
 - The Stopped list is the only way to lift a stop. No new admin page (D8).
 - A handoff note per phase: `docs/question-topic-stop-plan_PHASE_<N>_HANDOFF.md`.

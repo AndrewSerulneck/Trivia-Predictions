@@ -79,7 +79,7 @@ describe("stopped topics route", () => {
   it("needs an admin for every call", async () => {
     mocks.auth.mockResolvedValue({ ok: false, status: 401, error: "Admin login required." });
     expect((await GET(new Request("http://x"))).status).toBe(401);
-    expect((await post({ action: "stop", term: "Octopus", game: "live", id: id(1) })).status).toBe(401);
+    expect((await post({ action: "stop", stopId: id(99), term: "Octopus", game: "live", id: id(1) })).status).toBe(401);
     expect(mocks.reads).toHaveLength(0);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -116,10 +116,10 @@ describe("stopped topics route", () => {
   it("stops with ids matched on the server, ignoring any the browser sends", async () => {
     const result = { stop: { id: id(99), term: "Octopus", createdAt: "x" }, existed: false, live: [id(1)], speed: [] };
     mocks.rpc.mockResolvedValue({ data: result, error: null });
-    const { body } = await post({ action: "stop", term: "  Octopus ", game: "live", id: id(2), live: [id(77)] });
+    const { body } = await post({ action: "stop", stopId: id(99), term: "  Octopus ", game: "live", id: id(2), live: [id(77)] });
     expect(body).toEqual({ ok: true, ...result });
     expect(mocks.rpc).toHaveBeenCalledWith("question_topic_stop", {
-      p_term: "Octopus", p_term_key: "octopus", p_live_ids: [id(2), id(1), id(3)], p_speed_ids: [id(11), id(14)],
+      p_id: id(99), p_term: "Octopus", p_term_key: "octopus", p_live_ids: [id(2), id(1), id(3)], p_speed_ids: [id(11), id(14)],
       p_source_game: "live", p_source_ref: id(2), p_actor: "admin:andrew",
     });
   });
@@ -146,11 +146,13 @@ describe("stopped topics route", () => {
   });
 
   it.each([
-    { action: "stop", term: "a", game: "live", id: id(1) },
-    { action: "stop", term: "x".repeat(81), game: "live", id: id(1) },
+    { action: "stop", stopId: id(99), term: "a", game: "live", id: id(1) },
+    { action: "stop", stopId: id(99), term: "x".repeat(81), game: "live", id: id(1) },
     { action: "preview", term: "!!", game: "live", id: id(1) },
-    { action: "stop", term: "Octopus", game: "bingo", id: id(1) },
-    { action: "stop", term: "Octopus", game: "live", id: "1" },
+    { action: "stop", stopId: id(99), term: "Octopus", game: "bingo", id: id(1) },
+    { action: "stop", stopId: id(99), term: "Octopus", game: "live", id: "1" },
+    { action: "stop", term: "Octopus", game: "live", id: id(1) },
+    { action: "stop", stopId: "1", term: "Octopus", game: "live", id: id(1) },
     { action: "undo", id: id(99), live: "all", speed: [], existed: false },
     { action: "undo", id: id(99), live: [], speed: [] },
     { action: "remove", id: null },
@@ -162,7 +164,7 @@ describe("stopped topics route", () => {
 
   it("stops nothing when a read fails", async () => {
     mocks.readError = true;
-    expect((await post({ action: "stop", term: "Octopus", game: "live", id: id(1) })).status).toBe(503);
+    expect((await post({ action: "stop", stopId: id(99), term: "Octopus", game: "live", id: id(1) })).status).toBe(503);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });

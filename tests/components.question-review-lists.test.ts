@@ -302,7 +302,7 @@ describe("Question Review lists", () => {
     expect(screen.getByRole("button", { name: /^Live/ }).textContent).toBe("Live0");
     expect(screen.getByRole("button", { name: /^Speed/ }).textContent).toBe("Speed0");
     expect(screen.getByText("Stopped Queen band. Rejected 2.")).toBeTruthy();
-    expect(posts(STOPS).at(-1)).toEqual({ action: "stop", term: "Queen band", game: "live", id: LIVE_ID });
+    expect(posts(STOPS).at(-1)).toEqual({ action: "stop", stopId: expect.stringMatching(/^[0-9a-f-]{36}$/), term: "Queen band", game: "live", id: LIVE_ID });
 
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await screen.findByTestId(`live-row-${LIVE_ID}`);
@@ -388,6 +388,41 @@ describe("Question Review lists", () => {
     const stop = within(box).getByRole("button", { name: "Stop" }) as HTMLButtonElement;
     await waitFor(() => expect(stop.disabled).toBe(false));
     expect(previews).toBe(2);
+  });
+
+  // CR1 F7: a retry of the same topic carries the same id, so the server can answer with what the lost press rejected.
+  it("sends the same stop id when a failed Stop is pressed again, and another for another topic", async () => {
+    const base = request.getMockImplementation()!;
+    request.mockImplementation(async (url, init) => {
+      if (String(url).startsWith(STOPS) && init?.method === "POST" && JSON.parse(String(init.body)).action === "stop") {
+        return json({ ok: false, error: "Couldn't do that. Try again." }, 503);
+      }
+      return base(url, init);
+    });
+    render(createElement(TriviaPendingReviewSection));
+    const row = await screen.findByTestId(`live-row-${LIVE_ID}`);
+    fireEvent.click(within(row).getByRole("button", { name: "Too much of this" }));
+    const box = screen.getByRole("dialog");
+    const stop = within(box).getByRole("button", { name: "Stop" }) as HTMLButtonElement;
+    const sent = () => posts(STOPS).filter((body) => body.action === "stop");
+    const press = async (term?: string) => {
+      if (term) fireEvent.change(within(box).getByRole("textbox", { name: "Topic" }), { target: { value: term } });
+      await waitFor(() => expect(stop.disabled).toBe(false));
+      const before = sent().length;
+      fireEvent.click(stop);
+      await waitFor(() => expect(sent()).toHaveLength(before + 1));
+      await within(box).findByRole("alert");
+    };
+    await press("Queen");
+    await press();
+    await press("Freddie Mercury");
+    // The same topic to the server, however it is typed.
+    await press("the queen");
+    const ids = sent().map((body) => body.stopId);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(ids[3]).toBe(ids[0]);
   });
 
   it("has no plain status-update approve route", () => {

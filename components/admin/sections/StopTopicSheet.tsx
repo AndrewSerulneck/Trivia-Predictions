@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AdminModalSheet } from "@/components/admin/AdminModalSheet";
 import { postTopicStop } from "@/components/admin/sections/stopTopicClient";
 import { adminField } from "@/lib/adminStyles";
@@ -37,6 +37,8 @@ export const StopTopicSheet = ({ target, onClose, onStopped }: {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // One stop id per topic while the box is open: if the reply to Stop is lost, pressing it again is the same stop.
+  const stopIds = useRef(new Map<string, string>());
 
   useEffect(() => {
     if (!cleanTopic(term)) return;
@@ -58,11 +60,14 @@ export const StopTopicSheet = ({ target, onClose, onStopped }: {
 
   const stop = async (event: FormEvent) => {
     event.preventDefault();
-    if (!ready || busy) return;
+    const key = cleanTopic(term)?.key;
+    if (!ready || busy || !key) return;
+    const stopId = stopIds.current.get(key) ?? crypto.randomUUID();
+    stopIds.current.set(key, stopId);
     setBusy(true);
     setError("");
     try {
-      onStopped(await postTopicStop<TopicStopResult>({ action: "stop", term, game: target.game, id: target.id }));
+      onStopped(await postTopicStop<TopicStopResult>({ action: "stop", stopId, term, game: target.game, id: target.id }));
     } catch (err) {
       setError(getErrorMessage(err, "Try again."));
       setBusy(false);

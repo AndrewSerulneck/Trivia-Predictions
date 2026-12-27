@@ -5,7 +5,8 @@ import type { TopicMatch, TopicStop, TopicStopGame, TopicStopResult } from "@/ty
 
 // Stopped topics (docs/question-topic-stop-plan.md Phase 3). The server picks which waiting questions a stop rejects
 // (topics.cjs); question_topic_stop (migration 20261226151622) decides which of those may be touched. Ids from the
-// browser are only ever the clicked question and the ids a stop returned. Reads happen only when the box is used.
+// browser are only ever the clicked question, a new stop's own id and the ids a stop returned. Reads happen only when
+// the box is used.
 
 const PAGE = 1000; // PostgREST's row cap
 const TAG_CHUNK = 100;
@@ -120,8 +121,8 @@ const rpc = async <T,>(name: string, args: Record<string, unknown>): Promise<T> 
   return data as T;
 };
 
-/** Stop a topic: matched again here, plus the clicked question. */
-export const stopTopic = async (term: unknown, clicked: Clicked, actor: string): Promise<TopicStopResult> => {
+/** Stop a topic: matched again here, plus the clicked question. The same `stopId` again repeats a press whose reply was lost. */
+export const stopTopic = async (stopId: string, term: unknown, clicked: Clicked, actor: string): Promise<TopicStopResult> => {
   const topic = termOf(term);
   const matches = await previewTopicStop(topic.term, clicked);
   const ids = (game: TopicStopGame) => {
@@ -129,7 +130,7 @@ export const stopTopic = async (term: unknown, clicked: Clicked, actor: string):
     return [...new Set(clicked.game === game ? [clicked.id, ...found] : found)].slice(0, MAX_IDS);
   };
   return rpc<TopicStopResult>("question_topic_stop", {
-    p_term: topic.term, p_term_key: topic.key, p_live_ids: ids("live"), p_speed_ids: ids("speed"),
+    p_id: stopId, p_term: topic.term, p_term_key: topic.key, p_live_ids: ids("live"), p_speed_ids: ids("speed"),
     p_source_game: clicked.game, p_source_ref: clicked.id, p_actor: actor,
   });
 };

@@ -9,6 +9,8 @@
 --   Never touched: anything kept or published; a Speed question Andrew kept that is queued for the overnight check or
 --   needs a look (its status is still pending_review); a Speed -> Live conversion (D7). The one question he pressed the
 --   button on (p_source_ref) is rejected even when it needs a look or is a conversion; a queued one never is.
+--   The caller picks the new stop's id (p_id), so a press repeated because its reply was lost is recognised and Undo
+--   still works (CR1 F7).
 -- * question_topic_stop_undo: puts back only rows that still carry this stop's note, so a question decided again since
 --   is left alone. question_topic_stop_remove lifts the stop and restores nothing.
 -- * question_writer_memory: read only. What the writer's brief and the nightly need to know: stopped topics, Live
@@ -20,7 +22,7 @@
 -- No question content changes. Server only (service_role).
 
 create table public.question_topic_stops (
-  id uuid primary key default gen_random_uuid(),
+  id uuid primary key, -- picked by the caller: question_topic_stop
   term text not null check (length(term) between 2 and 80),
   -- subjectKey(term) (lib/question-variety/map.cjs): lower case, no accents or punctuation, no leading "the".
   term_key text not null check (length(term_key) <= 120 and term_key ~ '^[a-z0-9]+( [a-z0-9]+)*$'),
@@ -40,13 +42,15 @@ revoke all on table public.question_topic_stops from public, anon, authenticated
 grant select on table public.question_topic_stops to service_role;
 
 -- Returns {stop: {id, term, createdAt}, existed, live: [ids rejected], speed: [ids rejected]}. Stopping a topic that is
--- already stopped keeps that stop (existed = true) and rejects whatever is waiting about it now.
+-- already stopped keeps that stop (existed = true), rejects whatever is waiting about it now and returns only those.
+-- The same p_id again is the same press: existed = false, with everything the stop has rejected, before and now.
+-- A p_id that another topic or a removed stop has is refused (duplicate key).
 create function public.question_topic_stop(
-  p_term text, p_term_key text, p_live_ids uuid[], p_speed_ids uuid[], p_source_game text, p_source_ref text, p_actor text
+  p_id uuid, p_term text, p_term_key text, p_live_ids uuid[], p_speed_ids uuid[], p_source_game text, p_source_ref text, p_actor text
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare v_new uuid := gen_random_uuid(); s public.question_topic_stops; v_live jsonb; v_speed uuid[]; v_done jsonb := '[]'::jsonb;
+declare s public.question_topic_stops; v_live jsonb; v_speed uuid[]; v_done jsonb := '[]'::jsonb;
 begin
-  if p_term is null or p_term_key is null or p_live_ids is null or p_speed_ids is null
+  if p_id is null or p_term is null or p_term_key is null or p_live_ids is null or p_speed_ids is null
     or cardinality(p_live_ids) > 1000 or cardinality(p_speed_ids) > 1000 then
     raise exception 'invalid-topic-stop';
   end if;
@@ -54,7 +58,7 @@ begin
   perform 1 from public.speed_trivia_control where singleton for update;
 
   insert into public.question_topic_stops as t (id, term, term_key, source_game, source_ref, created_by)
-  values (v_new, p_term, p_term_key, p_source_game, p_source_ref, left(p_actor, 120))
+  values (p_id, p_term, p_term_key, p_source_game, p_source_ref, left(p_actor, 120))
   -- Changes nothing: it locks and returns the active stop.
   on conflict (term_key) where removed_at is null do update set term = t.term
   returning * into s;
@@ -80,8 +84,16 @@ begin
   update public.speed_trivia_review_marks set note = 'topic:' || s.id
   where row_id in (select value::uuid from jsonb_array_elements_text(v_done));
 
+  if s.id = p_id then
+    -- What undo would restore: a question decided again since no longer carries the note.
+    select coalesce(jsonb_agg(c.id order by c.id), '[]'::jsonb) into v_live from public.question_candidates c
+    where c.game = 'live' and c.status = 'reject' and c.reason = 'topic:' || p_id;
+    select coalesce(jsonb_agg(m.row_id order by m.row_id), '[]'::jsonb) into v_done from public.speed_trivia_review_marks m
+    where m.decision = 'reject' and m.note = 'topic:' || p_id;
+  end if;
+
   return jsonb_build_object('stop', jsonb_build_object('id', s.id, 'term', s.term, 'createdAt', s.created_at),
-    'existed', s.id <> v_new, 'live', v_live, 'speed', v_done);
+    'existed', s.id <> p_id, 'live', v_live, 'speed', v_done);
 end $$;
 
 -- Undo one press of Stop. p_existed: the topic was already stopped before that press, so the stop stays.
@@ -183,11 +195,11 @@ begin
   return result;
 end $$;
 
-revoke all on function public.question_topic_stop(text, text, uuid[], uuid[], text, text, text) from public, anon, authenticated;
+revoke all on function public.question_topic_stop(uuid, text, text, uuid[], uuid[], text, text, text) from public, anon, authenticated;
 revoke all on function public.question_topic_stop_undo(uuid, uuid[], uuid[], boolean) from public, anon, authenticated;
 revoke all on function public.question_topic_stop_remove(uuid) from public, anon, authenticated;
 revoke all on function public.question_writer_memory(text) from public, anon, authenticated;
-grant execute on function public.question_topic_stop(text, text, uuid[], uuid[], text, text, text) to service_role;
+grant execute on function public.question_topic_stop(uuid, text, text, uuid[], uuid[], text, text, text) to service_role;
 grant execute on function public.question_topic_stop_undo(uuid, uuid[], uuid[], boolean) to service_role;
 grant execute on function public.question_topic_stop_remove(uuid) to service_role;
 grant execute on function public.question_writer_memory(text) to service_role;
