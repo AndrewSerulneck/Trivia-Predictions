@@ -13,6 +13,8 @@ time you open the page. December follows the same way.
 - After the deploy, Google's `last_attempt_at` (2099, the old hold) is set back to null. The app then manages it.
 - Verified: unit tests, and the real query with `bq`: November had 3 of 35 days, so it is refused. It scans under 1 MB
   now; an open month costs one free query per try.
+- PR #122 merged and live 2026-12-24 (`0af4aa4e`); the hold was then removed. Verified live, signed in: the keyless sign-in
+  works, Google was asked for both months, nothing was saved, and the line still says Unavailable.
 - Not verified until its data arrives: that Google's November equals the bill. A figure that arrives whole is final at
   once, so Phase 6 step 0 compares it.
 - Everything below is the state before this change. Where it says Google is on hold, or how to lift that, ignore it.

@@ -1,8 +1,7 @@
 # Pick 'Em on the TV: show who the bar is picking, and get people to scan and play
 
-**Status (2026-12-26):** Phases 1–9 done; the migration is applied and the branch ships in one PR. **Next: Phase 10
-(real TV and phones, Andrew)**. The four-letter team name overflow
-found at ship is fixed. Latest note: `docs/tv-pickem-channel-plan_PHASE_9_HANDOFF.md`.
+**Status (2026-12-27):** Phases 1–10 done and live; Andrew checked a real TV and phones and everything looked good.
+**Next: Phase 11 (results, 2027-01-09 or later).** Latest note: `docs/tv-pickem-channel-plan_PHASE_10_HANDOFF.md`.
 Branch `feat/tv-pickem-channel`, worktree `.claude/worktrees/tv-pickem`, from `origin/main` (`21c6d6e2`).
 
 Builds on `docs/fire-tv-app-plan.md` (the Pick 'Em board, D15–D20) and `docs/tv-channels-plan.md`. Read the **Standing
@@ -31,7 +30,7 @@ half were made 40 hours or more before kickoff. On a Wednesday the TV should be 
 - **Cost:** no new scheduled jobs and no paid services. Details below.
 - **No store release.** TVs and phones get it when the website updates.
 
-**Needs you:** try it on a real TV (Phase 10).
+**Needs you:** nothing. The real TV check passed on 2026-12-27.
 
 **Timing: NFL Pick 'Em stops after Week 18 (Jan 7–11, 2027).** The app has no playoff weeks today. Shipping before Jan 7 gets
 one big NFL week out of this. Playoffs are approved as a separate plan (P15).
@@ -326,6 +325,8 @@ nothing is left to pick; MMA and tennis prizes are never judged; a season "most 
 3. Push, one PR, CI once, merge. Check live with a read: the screen, `/go` for iPhone, Android and desktop.
 
 ### Phase 10 — Real TV and phones (Andrew + agent)
+
+Done 2026-12-27: Andrew reported that everything looks good. No code change.
 
 1. Set a TV to Pick 'Em. From the farthest seat, can you read the picks, prize and countdown?
 2. Scan with a phone that has the app. It should open Pick 'Em at your bar.
