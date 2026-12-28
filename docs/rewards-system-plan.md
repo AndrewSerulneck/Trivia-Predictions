@@ -515,5 +515,5 @@ wizard writes into a proven backend. Phase 1 can ship first as an immediate visi
   week span (`nflSingleWeekAccrualWindow`) — never remove that argument from the sweep. A
   one-off reward's cycle key matches every week, so any per-week reader must filter with
   `nflRewardAppliesToWeek` first.
-- **Alcohol (2026-12-27, `docs/instagram-growth-plan.md` L1):** a drink can be a prize only where `lib/alcoholRules.ts` says the state allows it; the server refuses it
-  in `createChallengeCampaign` / `updateChallengeCampaign`. Any new place that shows a prize's terms shows "Not valid for alcohol" when `needsNoAlcoholLine` says so.
+- **Alcohol (2026-12-27, `docs/instagram-growth-plan.md` L1):** a drink can't be a prize where `lib/alcoholRules.ts` says the state bans it (some ban drinks, not a sealed bottle); the server refuses it
+  in `createChallengeCampaign` / `updateChallengeCampaign`. Any new place that shows a prize's terms shows the words `prizeAlcoholNote` gives ("Not valid for alcohol", "Sealed bottle, to go").

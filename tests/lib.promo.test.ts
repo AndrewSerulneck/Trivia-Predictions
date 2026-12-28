@@ -181,9 +181,13 @@ describe("alcohol rules on a post (docs/instagram-growth-plan.md L1)", () => {
   const ids = (state: string | null | undefined) => prizesForGame([wine, prize({ id: "card" })], "live_trivia", null, state).map(({ id }) => id);
 
   it("a refused prize is on no post, and the sheet gets the sentence for its place", () => {
-    for (const state of ["NJ", "PA", "MO", "NY", "ZZ", null, undefined]) expect(ids(state), String(state)).toEqual(["card"]);
+    for (const state of ["NJ", "PA", "MO", "NC", "SC", "ZZ", null, undefined]) expect(ids(state), String(state)).toEqual(["card"]);
     expect(refusedPrizeMessage([wine], "live_trivia", null, "NJ")).toBe("Alcohol can't be a prize in New Jersey. State law doesn't allow it.");
-    expect(refusedPrizeMessage([wine], "live_trivia", null, "NY")).toContain("still checking");
+    expect(refusedPrizeMessage([wine], "live_trivia", null, "SC")).toBe("South Carolina law doesn't let you advertise alcohol prizes.");
+    for (const state of ["NY", "IL"]) {
+      expect(ids(state)).toEqual(["wine", "card"]);
+      expect(refusedPrizeMessage([wine], "live_trivia", null, state)).toBeNull();
+    }
     expect(refusedPrizeMessage([wine], "live_trivia", null, null)).toBe("Add your address first. Alcohol rules depend on your state.");
     expect(refusedPrizeMessage([wine], "nfl_pickem", null, "NJ")).toBeNull();
     expect(refusedPrizeMessage([prize()], "live_trivia", null, "NJ")).toBeNull();
@@ -200,6 +204,8 @@ describe("alcohol rules on a post (docs/instagram-growth-plan.md L1)", () => {
       for (const state of ["NY", null]) expect(promoPrizeOf(source, state)?.note).toBeUndefined();
     }
     expect(promoPrizeOf(appetizer, "NJ")?.note).toBeUndefined();
+    expect(promoPrizeOf(wine, "IL")?.note).toBe("Sealed bottle, to go");
+    expect(promoPrizeOf(wine, "NY")?.note).toBeUndefined();
   });
 
   it("the caption says it too, once", () => {
@@ -215,6 +221,9 @@ describe("alcohol rules on a post (docs/instagram-growth-plan.md L1)", () => {
       expect(caption).toContain("Not valid for alcohol.");
       expect(captionAlcoholReminder(caption, "The Pour House", state)).toBeNull();
     }
+    const bottle = promoCaption({ subject, hashtags: [], venueName: "The Pour House", address: null, prizes: prizesForGame([wine], "live_trivia", null, "IL") });
+    expect(bottle).toContain("Win a free bottle of wine. Sealed bottle, to go.");
+    expect(captionAlcoholReminder(bottle, "The Pour House", "IL")).toBeNull();
   });
 });
 

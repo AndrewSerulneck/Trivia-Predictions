@@ -11,9 +11,8 @@ import { clockOffsetFromServer } from "@/lib/liveCouponClock";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { LiveCouponFrame } from "@/components/prizes/LiveCouponFrame";
 import { SquareDiscountHint } from "@/components/prizes/SquareDiscountHint";
-import { NOT_VALID_FOR_ALCOHOL } from "@/lib/alcoholRules";
 import { SCANNABLE_COUPON_LINE } from "@/lib/posStaffInstructions";
-import { NoAlcoholLine, SquareGiftCardPanel } from "@/components/prizes/SquareGiftCardPanel";
+import { AlcoholNoteLine, SquareGiftCardPanel } from "@/components/prizes/SquareGiftCardPanel";
 import { useVenuePresence } from "@/components/venue/VenuePresenceBoundary";
 import { isScannableGiftCardPrize } from "@/lib/pos/prizeDelivery";
 import { PrizeCard } from "@/components/prizes/PrizeCard";
@@ -128,7 +127,7 @@ function WalletPrizeCard({ win, venueName, onRedeem }: WalletPrizeCardProps) {
           ) : null}
           <span>{TAP_FOR_DETAILS}</span>
         </p>
-        {win.noAlcohol ? <p className="font-semibold">{NOT_VALID_FOR_ALCOHOL}</p> : null}
+        {win.alcoholNote ? <p className="font-semibold">{win.alcoholNote}</p> : null}
         {scannableLine ? <p className="font-semibold">{SCANNABLE_COUPON_LINE}</p> : null}
       </div>
     </div>
@@ -146,7 +145,7 @@ function LargePrizeCard({ win, venueName }: { win: ChallengeCampaignWin; venueNa
   return (
     <>
       <PrizeCard face={prizeCardFace(win, venueName)} back={prizeCardBack(win)} size="large" inLiveFrame />
-      {win.noAlcohol ? <NoAlcoholLine /> : null}
+      <AlcoholNoteLine win={win} />
     </>
   );
 }

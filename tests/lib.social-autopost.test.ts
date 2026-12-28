@@ -477,9 +477,9 @@ describe("read again just before posting", () => {
     ["already won", () => ((bar.campaigns = [prize()]), (bar.wonOut = new Set(["prize-1"])))],
     ["switched off", () => (bar.campaigns = [prize({ isActive: false })])],
     ["for another night", () => (bar.campaigns = [prize({ gameWinnerSlots: [{ scheduleId: "trivia", weekday: "tue" }] })])],
-    ["a bottle of wine", () => (bar.campaigns = [prize({ prizeKind: "menu_item", prizeMenuItem: "wine_bottle" })])],
-    ["a named drink", () => (bar.campaigns = [prize({ prizeKind: "menu_item", prizeMenuItem: "other", prizeMenuItemName: "Pitcher of IPA" })])],
-    ["a drink for second place", () => (bar.campaigns = [prize({ placePrizes: [{ place: 2, prizeMenuItem: "wine_bottle" }] as ChallengeCampaign["placePrizes"] })])],
+    ["a bottle of wine", () => Object.assign(bar, { state: "NJ", campaigns: [prize({ prizeKind: "menu_item", prizeMenuItem: "wine_bottle" })] })],
+    ["a named drink", () => Object.assign(bar, { state: "IL", campaigns: [prize({ prizeKind: "menu_item", prizeMenuItem: "other", prizeMenuItemName: "Pitcher of IPA" })] })],
+    ["a drink for second place", () => Object.assign(bar, { state: "SC", campaigns: [prize({ placePrizes: [{ place: 2, prizeMenuItem: "wine_bottle" }] as ChallengeCampaign["placePrizes"] })] })],
   ])("a prize that is %s is left out, and the game still goes out", async (_name, change) => {
     addRule();
     change();
@@ -487,6 +487,14 @@ describe("read again just before posting", () => {
     expect(posts()[0]).toMatchObject({ status: "published", prize_ids: [] });
     expect(meta.captions[0]).not.toMatch(/win/i);
     expect(drawn[0].subject.prizes).toEqual([]);
+  });
+
+  it("a bottle of wine is posted where the state doesn't ban it (I34), and says it is sealed where it has to be (I35)", async () => {
+    addRule();
+    Object.assign(bar, { state: "IL", campaigns: [prize({ prizeKind: "menu_item", prizeMenuItem: "wine_bottle", prizeDiscountKind: "percent", prizeDiscountValue: 100 })] });
+    await go(WED_5PM);
+    expect(meta.captions[0]).toContain("Win a free bottle of wine. Sealed bottle, to go.");
+    expect(drawn[0].subject.prizes).toMatchObject([{ note: "Sealed bottle, to go" }]);
   });
 
   it("a New Jersey gift card says it isn't for alcohol, on the picture and in the caption", async () => {

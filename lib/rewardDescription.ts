@@ -19,7 +19,8 @@
 // keeps its stored `rules` verbatim.
 
 import type { ChallengeCampaign, ChallengeWinCondition, RewardDescription } from "@/types";
-import { needsNoAlcoholLine, NOT_VALID_FOR_ALCOHOL, type VenueState } from "@/lib/alcoholRules";
+import type { VenueState } from "@/lib/alcoholRules";
+import { prizeAlcoholNote } from "@/lib/promo/drinkPrizes";
 import {
   describeRewardPrizeInSentence,
   getRewardDefinition,
@@ -903,8 +904,8 @@ const legacyDescription = (input: RewardDescriptionInput): RewardDescription => 
  */
 export function describeReward(input: RewardDescriptionInput, now: Date): RewardDescription {
   const description = composeReward(input, now);
-  if (!needsNoAlcoholLine(input.venueState, input)) return description;
-  return { ...description, fineprint: `${description.fineprint ?? ""} ${NOT_VALID_FOR_ALCOHOL}.`.trim() };
+  const note = prizeAlcoholNote(input.venueState, input);
+  return note ? { ...description, fineprint: `${description.fineprint ?? ""} ${note}.`.trim() } : description;
 }
 
 function composeReward(input: RewardDescriptionInput, now: Date): RewardDescription {

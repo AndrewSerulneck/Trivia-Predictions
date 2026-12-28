@@ -1,5 +1,5 @@
-import { alcoholPrizeCheck, isCreditPrize, needsNoAlcoholLine, NOT_VALID_FOR_ALCOHOL, type VenueState } from "@/lib/alcoholRules";
-import { isDrinkPrize } from "@/lib/promo/drinkPrizes";
+import { alcoholPrizeCheck, isCreditPrize, NOT_VALID_FOR_ALCOHOL, type VenueState } from "@/lib/alcoholRules";
+import { drinkInPrize, prizeAlcoholNote } from "@/lib/promo/drinkPrizes";
 import { describeRewardPrizeInSentence, getRewardDefinition, type RewardPrizeSummaryInput } from "@/lib/rewardDefinitions";
 import { promoGameForPrizeGameType, type PromoGameId } from "@/lib/promo/promoTemplates";
 import type { ChallengeCampaign } from "@/types";
@@ -18,7 +18,7 @@ export type PromoPrize = {
   inSentence: string;
   /** "Win the Live Trivia game", "Earn 500 points in Live Trivia", "Get 8 of 10 picks right". */
   howToWin: string;
-  /** "Not valid for alcohol", where the bar's state makes a prize gift card say so (lib/alcoholRules.ts). */
+  /** "Not valid for alcohol" or "Sealed bottle, to go", where the bar's state asks for it (lib/alcoholRules.ts). */
   note?: string;
 };
 
@@ -92,8 +92,8 @@ export const promoPrizeOf = (campaign: PromoPrizeSource, state: VenueState): Pro
   if (!howToWin) return null;
   const lead = leadPrizeOf(campaign);
   const inSentence = describeRewardPrizeInSentence(lead);
-  const noted = state === undefined ? isCreditPrize(lead) : needsNoAlcoholLine(state, lead);
-  return { id: campaign.id, headline: headlineOf(inSentence), inSentence, howToWin, ...(noted ? { note: NOT_VALID_FOR_ALCOHOL } : {}) };
+  const note = state === undefined ? (isCreditPrize(lead) ? NOT_VALID_FOR_ALCOHOL : null) : prizeAlcoholNote(state, lead);
+  return { id: campaign.id, headline: headlineOf(inSentence), inSentence, howToWin, ...(note ? { note } : {}) };
 };
 
 /** Still running and not yet won outright (same rule as the dashboard's Active Prizes). */
@@ -116,8 +116,9 @@ export const campaignsForGame = <T extends PromoPrizeSource>(campaigns: readonly
 
 /** Why this prize can't be on a post in the bar's state, in the partner's words; null when it can (docs/instagram-growth-plan.md L1). */
 const refusalOf = (campaign: PromoPrizeSource, state: VenueState): string | null => {
-  if (!isDrinkPrize(campaign)) return null;
-  const check = alcoholPrizeCheck([state], "advertise");
+  const drink = drinkInPrize(campaign);
+  if (!drink) return null;
+  const check = alcoholPrizeCheck([state], "advertise", drink);
   return check.ok ? null : check.message;
 };
 

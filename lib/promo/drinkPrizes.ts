@@ -1,4 +1,6 @@
-import { alcoholPrizeCheck, type VenueState } from "@/lib/alcoholRules";
+import {
+  alcoholPrizeCheck, isSealedOnly, needsNoAlcoholLine, NOT_VALID_FOR_ALCOHOL, SEALED_BOTTLE, type DrinkOffered, type VenueState,
+} from "@/lib/alcoholRules";
 import type { ChallengeCampaign, RewardPlacePrize } from "@/types";
 
 // Is a prize an alcoholic drink? (docs/instagram-growth-plan.md L1.) Whether it is allowed is lib/alcoholRules.ts; this file only
@@ -54,34 +56,63 @@ const withoutLeftOut = (text: string): string => text.replace(/[‘’]/g, "'").
 export const namesDrink = (text: string | null | undefined): boolean =>
   DRINK_WORDS.test(withoutLeftOut(text ?? "").replace(NOT_A_DRINK, " , "));
 
+// A sealed bottle, which some states allow where a drink isn't (lib/alcoholRules.ts "sealed_only"). A typed prize has to say "sealed":
+// a "bottle of Bud Light" is opened at the bar.
+const SAYS_SEALED = /\b(?:sealed|unopened)\b/i;
+/** A word that isn't the start of something else: "a sealed bottle of wine and a beer" is a beer too. */
+const WORD = "(?!(?:and|or|with|plus|then|free|for|to)\\b)[\\p{L}\\d'’-]+";
+const BOTTLE = new RegExp(`\\b(?:(?:sealed|unopened) +(?:${WORD} +){0,3}?)?bottles?\\b(?: +of(?: +${WORD}){1,3})?`, "giu");
+
+/** The alcohol this text names: a drink if any of it is one, a sealed bottle if that is all there is, or null. */
+const drinkNamed = (text: string | null | undefined, sealed = SAYS_SEALED.test(text ?? "")): DrinkOffered | null => {
+  if (!namesDrink(text)) return null;
+  return sealed && !namesDrink((text ?? "").replace(BOTTLE, " , ")) ? "sealed_bottle" : "drink";
+};
+
+const strongest = (found: readonly (DrinkOffered | null)[]): DrinkOffered | null =>
+  found.includes("drink") ? "drink" : found.includes("sealed_bottle") ? "sealed_bottle" : null;
+
 type Prize = Partial<Pick<RewardPlacePrize, "prizeMenuItem" | "prizeMenuItemName">>;
 
-const isDrink = ({ prizeMenuItem, prizeMenuItemName }: Prize): boolean =>
-  prizeMenuItem === "wine_bottle" || (prizeMenuItem === "other" && namesDrink(prizeMenuItemName));
+/** The ready-made "Bottle of Wine" is a sealed one: where that matters, the prize says so (`prizeAlcoholNote`). */
+const drinkOf = ({ prizeMenuItem, prizeMenuItemName }: Prize): DrinkOffered | null =>
+  prizeMenuItem === "wine_bottle" ? "sealed_bottle" : prizeMenuItem === "other" ? drinkNamed(prizeMenuItemName) : null;
 
-type PrizeFields = Prize & Partial<Pick<ChallengeCampaign, "prizeType" | "prizeKind" | "placePrizes" | "pickemTiers">>;
+type PrizeFields = Prize & Partial<Pick<ChallengeCampaign, "prizeKind" | "placePrizes" | "pickemTiers">> & { prizeType?: string | null };
 
-/** Any of its prizes: the main one, a place's or a Pick 'Em tier's. */
-export const isDrinkPrize = (campaign: PrizeFields): boolean =>
-  (!campaign.prizeKind && campaign.prizeType === "wine_bottle") ||
-  [campaign, ...(campaign.placePrizes ?? []), ...(campaign.pickemTiers ?? [])].some(isDrink);
+/** What any of its prizes offers: the main one, a place's or a Pick 'Em tier's. Null = no alcohol. */
+export const drinkInPrize = (campaign: PrizeFields): DrinkOffered | null =>
+  strongest([
+    !campaign.prizeKind && campaign.prizeType === "wine_bottle" ? "sealed_bottle" : null,
+    ...[campaign, ...(campaign.placePrizes ?? []), ...(campaign.pickemTiers ?? [])].map(drinkOf),
+  ]);
 
 const PRIZE_WORDS = /\b(prizes?|wins?|won|winners?|winning|free|awards?|awarded|receives?|giveaways?|earns?)\b/i;
 
 /**
- * Does a prize's own name or description offer a drink? A drink and a prize word in the same part of a sentence, or anything after
- * "Prize:". "Half-price wine, and win a $50 gift card" is an ad for wine and a gift card prize: fine.
+ * What a prize's own name or description offers: a drink and a prize word in the same part of a sentence, or anything after
+ * "Prize:". "Half-price wine, and win a $50 gift card" is an ad for wine and a gift card prize: fine. `sealed` = the prize it
+ * describes is a sealed bottle, so its "bottle of wine" is that one.
  */
-export const textOffersDrink = (text: string | null | undefined): boolean => {
+export const drinkInText = (text: string | null | undefined, sealed = SAYS_SEALED.test(text ?? "")): DrinkOffered | null => {
   // Before the split: "not valid for beer, wine or liquor" has commas of its own.
   const said = withoutLeftOut(text ?? "");
   const listed = /\bprizes?\s*:\s*(.+)/is.exec(said);
-  return namesDrink(listed?.[1]) || said.split(/[.,;!?\n]/).some((part) => PRIZE_WORDS.test(part) && namesDrink(part));
+  return strongest([listed?.[1], ...said.split(/[.,;!?\n]/).filter((part) => PRIZE_WORDS.test(part))].map((part) => drinkNamed(part, sealed)));
 };
 
-/** Does a prize, as it would be saved, offer a drink anywhere: in what is won, its name or its description? */
-export const offersDrink = (campaign: PrizeFields & Partial<Pick<ChallengeCampaign, "name" | "rules">>): boolean =>
-  isDrinkPrize(campaign) || textOffersDrink(campaign.name) || textOffersDrink(campaign.rules);
+/** What a prize, as it would be saved, offers anywhere: in what is won, its name or its description. */
+export const drinkOffered = (campaign: PrizeFields & Partial<Pick<ChallengeCampaign, "name" | "rules">>): DrinkOffered | null => {
+  const won = drinkInPrize(campaign);
+  const sealed = won === "sealed_bottle" || undefined;
+  return strongest([won, drinkInText(campaign.name, sealed), drinkInText(campaign.rules, sealed)]);
+};
+
+/** What this prize has to say about alcohol in the bar's state, or null. Worked out when it is shown, so running and won prizes say it too. */
+export const prizeAlcoholNote = (state: VenueState, prize: PrizeFields & Parameters<typeof needsNoAlcoholLine>[1]): string | null => {
+  if (needsNoAlcoholLine(state, prize)) return NOT_VALID_FOR_ALCOHOL;
+  return isSealedOnly(state) && drinkInPrize(prize) === "sealed_bottle" ? SEALED_BOTTLE : null;
+};
 
 /**
  * A reminder beside a caption the partner wrote: it names a drink and a prize, somewhere. Said, never enforced, so it needn't be exact.
@@ -89,7 +120,8 @@ export const offersDrink = (campaign: PrizeFields & Partial<Pick<ChallengeCampai
  */
 export const captionAlcoholReminder = (caption: string, venueName: string, state: VenueState): string | null => {
   const said = venueName.trim() ? caption.replaceAll(venueName.trim(), " ") : caption;
-  if (!namesDrink(said) || !PRIZE_WORDS.test(said)) return null;
-  const check = alcoholPrizeCheck([state], "advertise");
+  const drink = drinkNamed(said);
+  if (!drink || !PRIZE_WORDS.test(said)) return null;
+  const check = alcoholPrizeCheck([state], "advertise", drink);
   return check.ok ? null : check.message;
 };

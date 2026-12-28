@@ -43,7 +43,7 @@ const place = (at: number, prize: object) =>
   ({ place: at, prizeKind: "gift_card", prizeGiftCertificateAmount: 25, prizeMenuItem: null, prizeMenuItemName: null, prizeDiscountKind: null, prizeDiscountValue: null, prizePosValueCents: null, prizePosDelivery: null, ...prize }) as RewardPlacePrize;
 
 beforeEach(() => {
-  Object.assign(db, { venues: { nj: "NJ", ny: "NY", none: null }, stored: null, writes: [], reads: [], fail: false });
+  Object.assign(db, { venues: { nj: "NJ", ny: "NY", il: "IL", none: null }, stored: null, writes: [], reads: [], fail: false });
 });
 
 describe("saving a new prize", () => {
@@ -60,13 +60,23 @@ describe("saving a new prize", () => {
     expect(db.writes).toEqual([]);
   });
 
-  it("each place's own words: still checking, no address, the strictest of several, every venue", async () => {
+  it("each place's own words: only drinks banned, no address, the strictest of several, every venue", async () => {
     const refusal = (venueIds: string[]) => createChallengeCampaign({ ...base, ...wine, venueIds }).then(() => "saved", (error: Error) => error.message);
-    expect(await refusal(["ny"])).toBe("We can't offer alcohol prizes in New York yet. We're still checking the state's rules.");
     expect(await refusal(["none"])).toBe("Add your address first. Alcohol rules depend on your state.");
     expect(await refusal(["gone"])).toBe("Add your address first. Alcohol rules depend on your state.");
     expect(await refusal(["ny", "nj"])).toBe(NJ);
     expect(await refusal([])).toBe(NJ);
+  });
+
+  it("an unsettled state saves any drink (I34); Illinois saves a sealed bottle, not a drink (I35)", async () => {
+    const DRINK = "Only a sealed bottle can be a prize in Illinois. State law doesn't allow drinks.";
+    for (const prize of [other("Bottle of wine"), other("Free pint"), { ...card, rules: "Win a free beer." }]) {
+      await expect(createChallengeCampaign({ ...base, ...prize, venueIds: ["il"] })).rejects.toThrow(DRINK);
+    }
+    expect(db.writes).toEqual([]);
+    for (const prize of [other("Free pint"), wine]) await createChallengeCampaign({ ...base, ...prize, venueIds: ["ny"] });
+    for (const prize of [other("Sealed bottle of bourbon"), { ...wine, rules: "Win the game and win a bottle of wine." }]) await createChallengeCampaign({ ...base, ...prize, venueIds: ["il"] });
+    expect(db.writes).toHaveLength(4);
   });
 
   it("food, a gift card and what only sounds like a drink save, with no extra read", async () => {

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { captionAlcoholReminder, isDrinkPrize, offersDrink, textOffersDrink } from "@/lib/promo/drinkPrizes";
+import { captionAlcoholReminder, drinkInPrize, drinkInText, drinkOffered, prizeAlcoholNote } from "@/lib/promo/drinkPrizes";
+
+const isDrinkPrize = (prize: Parameters<typeof drinkInPrize>[0]) => drinkInPrize(prize) !== null;
+const textOffersDrink = (text: string) => drinkInText(text) !== null;
+const offersDrink = (prize: Parameters<typeof drinkOffered>[0]) => drinkOffered(prize) !== null;
 
 // docs/instagram-growth-plan.md L1: what counts as an alcoholic prize. A miss offers one; a false alarm stops a partner saving food.
-describe("isDrinkPrize", () => {
+describe("drinkInPrize", () => {
   const named = (prizeMenuItemName: string) => isDrinkPrize({ prizeKind: "menu_item", prizeMenuItem: "other", prizeMenuItemName });
 
   it.each([
@@ -35,7 +39,7 @@ describe("isDrinkPrize", () => {
   });
 
   it("the ready-made bottle of wine, old or new, in any place or tier; a food prize isn't one", () => {
-    type Fields = Parameters<typeof isDrinkPrize>[0];
+    type Fields = Parameters<typeof drinkInPrize>[0];
     expect(isDrinkPrize({ prizeMenuItem: "wine_bottle" })).toBe(true);
     expect(isDrinkPrize({ prizeType: "wine_bottle" })).toBe(true);
     expect(isDrinkPrize({ prizeType: "free_appetizer" })).toBe(false);
@@ -86,12 +90,52 @@ describe("captionAlcoholReminder", () => {
 
   it("reminds when a caption names a drink and a prize, in the state's own words", () => {
     expect(captionAlcoholReminder("Win trivia tonight. A cold pint is yours.", "The Pour House", "NJ")).toBe(BANNED);
-    expect(captionAlcoholReminder("Free beer!", "The Pour House", "NY")).toContain("still checking");
+    expect(captionAlcoholReminder("Free beer!", "The Pour House", "SC")).toBe("South Carolina law doesn't let you advertise alcohol prizes.");
+    expect(captionAlcoholReminder("Free beer!", "The Pour House", "NY")).toBeNull();
+  });
+
+  it("where only drinks are banned, asks for a sealed bottle and accepts one", () => {
+    const SEALED = "Only a sealed bottle can be a prize in Illinois. State law doesn't allow drinks.";
+    expect(captionAlcoholReminder("Win a free beer.", "The Pour House", "IL")).toBe(SEALED);
+    expect(captionAlcoholReminder("Win a bottle of wine.", "The Pour House", "IL")).toBe(SEALED);
+    expect(captionAlcoholReminder("Win a sealed bottle of wine.", "The Pour House", "IL")).toBeNull();
+    expect(captionAlcoholReminder("Win a bottle of wine. Sealed bottle, to go.", "The Pour House", "IL")).toBeNull();
   });
 
   it("not for a drink alone, a prize alone, or the bar's own name", () => {
     expect(captionAlcoholReminder("Half-price wine all night.", "The Pour House", "NJ")).toBeNull();
     expect(captionAlcoholReminder("Win a $50 gift card.", "The Pour House", "NJ")).toBeNull();
     expect(captionAlcoholReminder("Win a $50 gift card at Main Street Ale House.", "Main Street Ale House", "NJ")).toBeNull();
+  });
+});
+
+// I35: some states ban drinks as prizes, not sealed bottles. A miss here lets a drink through as a "sealed bottle".
+describe("a sealed bottle", () => {
+  const typed = (prizeMenuItemName: string) => drinkInPrize({ prizeKind: "menu_item", prizeMenuItem: "other", prizeMenuItemName });
+
+  it.each(["Sealed bottle of wine", "sealed bottle of Maker's Mark bourbon", "Unopened bottle of tequila", "Sealed 750ml bottle of rum", "Sealed wine bottle", "2 sealed bottles of merlot", "Bottle of wine (sealed)", "Sealed bottle of red wine and a pizza"])(
+    "%s",
+    (name) => expect(typed(name)).toBe("sealed_bottle"),
+  );
+
+  it.each([
+    "Bottle of wine", "Bottle of Bud Light", "Glass of wine", "Sealed bottle of wine and a free beer", "Sealed bottle of wine or a pint", "Sealed bottle of wine, plus shots",
+    "Sealed bottle of wine & a margarita", "Unsealed bottle of wine", "Sealed 6-pack of beer", "A beer and a sealed bottle of wine",
+  ])("still a drink: %s", (name) => expect(typed(name)).toBe("drink"));
+
+  it("the ready-made bottle is one, whatever its own description calls it, unless a drink comes with it", () => {
+    const wine = { prizeKind: "menu_item", prizeMenuItem: "wine_bottle", name: "Trivia Prize" } as const;
+    expect(drinkOffered({ ...wine, rules: "Win the game and win a bottle of wine." })).toBe("sealed_bottle");
+    expect(drinkOffered({ ...wine, rules: "Win a bottle of wine and a free beer." })).toBe("drink");
+    expect(drinkOffered({ ...wine, placePrizes: [{ place: 2, prizeMenuItem: "other", prizeMenuItemName: "Free pint" }] as Parameters<typeof drinkOffered>[0]["placePrizes"] })).toBe("drink");
+    expect(drinkOffered({ prizeType: "wine_bottle", name: "Old one", rules: "" })).toBe("sealed_bottle");
+  });
+
+  it("says so where only a sealed one is allowed, and nowhere else", () => {
+    const wine = { prizeKind: "menu_item", prizeMenuItem: "wine_bottle" } as const;
+    for (const state of ["CT", "IL", "MA", "NH", "NM", "NC", "RI"]) expect(prizeAlcoholNote(state, wine), state).toBe("Sealed bottle, to go");
+    for (const state of ["NY", "FL", "NJ", null, undefined]) expect(prizeAlcoholNote(state, wine), String(state)).toBeNull();
+    expect(prizeAlcoholNote("IL", { prizeKind: "gift_card" })).toBeNull();
+    expect(prizeAlcoholNote("AL", { prizeKind: "gift_card" })).toBe("Not valid for alcohol");
   });
 });

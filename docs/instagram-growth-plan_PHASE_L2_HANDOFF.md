@@ -1,5 +1,36 @@
 # Instagram growth plan — Phase L2 handoff (alcohol rules for the other states and DC)
 
+> **L2.1 (2026-12-27) changed the policy below.** Read this section first; the rest is L2 as it was, and its "refused everywhere" is no longer true.
+
+## L2.1 — unsettled states allowed, sealed bottles allowed
+
+**For Andrew:** your three decisions are in the code. Tested; live once the PR that carries this note is merged and deployed.
+- **Not settled (22 states and DC):** a drink or a bottle can be a prize now. "We're still checking the state's rules" is gone.
+- **Drinks banned, sealed bottle allowed (7):** CT, IL, MA, NH, NM, NC, RI. A drink there gets "Only a sealed bottle can be a prize in Illinois. State law doesn't allow drinks."
+  "Bottle of Wine" works, and guests read "Sealed bottle, to go" with it. A typed prize has to say "sealed".
+- **Still banned (21):** everywhere else. Kansas and Maine stay here: they also ban giving any alcohol away.
+- **Advertising:** Arkansas, South Carolina and North Carolina ban advertising free alcohol. The prize works there but stays off Share to social and automatic posts.
+- **Alabama:** gift card prizes stay on, with "Not valid for alcohol".
+- The lawyer page says all this, with a new question about advertising.
+
+**For the next agent**
+- **Decisions:** I34, I35, I36 in the plan. They replace I20 and I32. Don't re-ask.
+- **Facts and policy are kept apart.** `unconfirmed` still means "we read it and it isn't settled"; `alcoholPrizeCheck` lets it through. To go back to refusing, change `refusalOf`, not the table.
+- **Files:** `lib/alcoholRules.ts` (`sealedOnly(...)` entries, `DrinkOffered`, `alcoholPrizeCheck(states, use, drink)`, `SEALED_BOTTLE`); `lib/promo/drinkPrizes.ts` (`drinkInPrize`, `drinkInText` and
+  `drinkOffered` answer "drink", "sealed_bottle" or null, and `prizeAlcoholNote` gives the words a prize must show); `lib/alcoholPrizeGuard.ts`, `lib/promo/promoPrizes.ts`, `lib/rewardDescription.ts`,
+  `CreateRewardWizard.tsx`, the wallet route and cards. A won prize's `noAlcohol` flag became `alcoholNote`, the words themselves.
+- **What counts as sealed:** the ready-made "Bottle of Wine", or words that say "sealed" or "unopened" with "bottle". "Bottle of Bud Light" is a drink. A sealed 6-pack isn't covered: Andrew said bottle.
+- **New Mexico is the weakest reading:** 15.10.51.11(D)(7) protects sweepstakes only for "goods that are not or do not include alcoholic beverages".
+- **Not covered:** the TV's Prizes slide shows a prize's name without these notes (as it did in L1), and nothing checks that a bar's license lets a bottle leave.
+- **Checks:** types and lint pass. Full test run: four tests in other areas timed out with everything running at once, and passed when rerun alone. The post layout rules ran on a bottle with its
+  note. In a real browser at phone width, with made-up answers and no database: the prize screen in NY, IL, NJ and KS (bottle of wine, a pint, a typed sealed bottle), the Confirm screen's
+  "Sealed bottle, to go", and the same words on a won prize. **Not checked:** a signed-in partner account, a real phone.
+- **State:** no migration, env var, data change or running cost. No prize in production is or was the ready-made bottle (read 2026-12-27).
+- **Next:** unchanged, section 1 below.
+
+---
+
+## L2 as it was
 **For Andrew:** all 50 states and DC are read. Tested, **not live** (a local commit on `feat/social-autopost`; it goes out with the next part C push). Nothing in the database changed.
 - **28 states ban an alcoholic prize.** 22 states and DC aren't settled by any official text we could read. **None clearly allows it**, so a drink prize is still
   refused everywhere.
@@ -54,7 +85,7 @@ Facebook Page. L2 changes nothing in it. Out of scope: turning any state to `all
 - **Not checked:** a browser (only the state in the sentence changes), court decisions, local rules.
 
 ### 7. Open for Andrew
-1. Alabama gift cards: keep them on with "Not valid for alcohol", or refuse them?
+1. ~~Alabama gift cards: keep them on with "Not valid for alcohol", or refuse them?~~ Answered 2026-12-27: keep them on (I36).
 2. Send the page to a lawyer (this also covers M3).
 
 ### 8. First steps
