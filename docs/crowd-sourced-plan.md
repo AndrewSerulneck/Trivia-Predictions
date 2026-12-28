@@ -1,5 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-28): on iPhones the answer box can't be seen while typing, in every round.** Cause found, fix planned, nothing built:
+[crowd-sourced-typing-plan.md](crowd-sourced-typing-plan.md).
+
 **Status (2026-12-22, latest): both stores have the corrected answers (Phase 12.1 step 3); 12.1 is done but for the store reviews.**
 Apple: iOS 2.0.2 (build 4) pulled, `userGeneratedContent` set to true, resubmitted. Google: new content rating sent for review (US
 still Teen, now with "Users Interact"). The GitHub repo stays public (D155). Next: Phase 12's real-phone game.
