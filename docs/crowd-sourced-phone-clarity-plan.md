@@ -2,7 +2,7 @@
 
 **Status (2026-12-25):** **All phases are done and shipped** (Phase 8: one PR from `feat/crowd-sourced-phone-clarity`). **Left, Andrew's:** one real
 game on two phones with no TV ([checklist](#phase-8--ship), step 4). Latest handoff: [Phase 8](crowd-sourced-phone-clarity-plan_PHASE_8_HANDOFF.md).
-**2026-12-28:** Andrew's game found that on iPhones the answer box can't be seen while typing. The checks here missed it. Fix:
+**2026-12-28:** Andrew's game found that on iPhones the answer box can't be seen while typing. The checks here missed it. Fixed by
 [crowd-sourced-typing-plan.md](crowd-sourced-typing-plan.md).
 The approved mockup: https://claude.ai/artifact/Ak2tHp3fpaNkJ4RAZUyqFA (private to Andrew).
 

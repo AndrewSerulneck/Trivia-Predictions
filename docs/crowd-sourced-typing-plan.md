@@ -1,7 +1,8 @@
 # Crowd Sourced: see what you type
 
-**Status (2026-12-28):** Phases 1 and 2 done, not pushed or live. Next: Phase 3 (Android check, review, ship).
-Handoff: [crowd-sourced-typing-plan_PHASE_2_HANDOFF.md](crowd-sourced-typing-plan_PHASE_2_HANDOFF.md).
+**Status (2026-12-28):** Phases 1–3 done; they go live together with the merge of `fix/crowd-sourced-typing`. Next: Phase 4, Andrew's check on his iPhone.
+CR1.1 (cosmetic, from the review) is awaiting Andrew's OK.
+Handoff: [crowd-sourced-typing-plan_PHASE_3_HANDOFF.md](crowd-sourced-typing-plan_PHASE_3_HANDOFF.md).
 Branch `fix/crowd-sourced-typing`, worktree `.claude/worktrees/cs-typing`.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** before any phase. This plan follows
@@ -45,8 +46,9 @@ today's game before the fix counts.
 |---|---|---|---|---|
 | **1** ✓ | The iPhone check, failing on today's code; then the fix (T6) | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the change moves every Crowd Sourced screen, the "away from the bar" cover included | Nothing |
 | **2** ✓ | The typing screen (T1, T2, T5) | Opus 5.6 / medium | One layout, fully specified, but it's the frame every round shares, and a small mistake closes the keyboard mid-word | Phase 1 |
-| **3** | Android check, code review, ship | Opus 5.6 / medium | Last check on a live game; usual steps | Phase 2 |
+| **3** ✓ | Android check, code review, ship | Opus 5.6 / medium | Last check on a live game; usual steps | Phase 2 |
 | **4** | Andrew's check on his iPhone | Andrew | Only a real phone settles it | Phase 3 live |
+| **CR1.1** | Leaving Crowd Sourced shrinks into its card again (F1) | Sonnet 5.6 / medium | Small and fully specified; one guarded line in a helper that every game's Back uses | **Awaiting Andrew's OK** |
 
 Commit after each phase locally. Push once, in Phase 3 (T3). Each phase ends with a handoff: `docs/crowd-sourced-typing-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -137,6 +139,22 @@ Karaoke · Casey                   <- only when there are ideas
 ### Phase 4 — Andrew's check
 
 One game on his iPhone, in the app. In the Tip-Off, on a turn, when sending an idea, in a Steal and in Closing Time: can he read each letter as he types it?
+
+### Phase CR1.1 — The exit animation (awaiting Andrew's OK)
+
+Review of `119da55e..27761886`, 2026-12-28. One finding:
+
+| # | Finding | Where | Kind | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F1 | The exit animation moves the empty wrapper, behind the game | `lib/venueGameTransition.ts:586`, `components/crowd-sourced/GameLayer.tsx:20` | Introduced by Phase 1 (T6) | Cosmetic | Back from Crowd Sourced's first screen, after opening it from its card on Venue Home: the game stands still for 0.56 s, then Venue Home appears. It used to shrink into its card | Animate the game's layer | CR1.1 |
+
+Measured in Chromium at 390 px after tapping Back: the wrapper went 390 → 137 px in 507 ms while the game stayed at 390.
+
+1. **Test first**, in `tests/components.crowd-sourced-layer.test.ts` or a new test of `runVenueGameReturnTransition`: with a wrapper and a layer on the page and a saved
+   card position (`sessionStorage`, `tp:venue:card-viewport:v1`), the element that is animated is the layer. It must fail before the fix. A page with no layer still animates `[data-venue-game-surface]`.
+2. **Fix:** in `runVenueGameReturnTransition`, look for `[data-crowd-sourced-layer]` first, then `[data-venue-game-surface]`. The wrapper is solid and would show behind the shrinking
+   game, so make it invisible for as long as the animation runs, and put it back in the same `finally` that restores the other styles.
+3. Look at it in a browser at 0, 150, 300 and 500 ms. Check another game's Back too. Run `npm run crowd-sourced:iphone`, since this touches the layer.
 
 ## For the next agent
 
