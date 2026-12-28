@@ -155,6 +155,22 @@ describe("owner billing — resume vs. checkout state matrix", () => {
     mocks.dbUpdate.mockReset();
   });
 
+  // docs/instagram-growth-plan.md D3: only a first payment gets the setup screens.
+  describe("where Stripe sends them after paying", () => {
+    const successUrl = () => (mocks.checkoutCreate.mock.calls[0]?.[0] as { success_url?: string }).success_url;
+
+    it("a venue that never paid: the setup screens", async () => {
+      await checkout(post("/api/owner/billing/checkout"));
+      expect(successUrl()).toBe("http://localhost/owner/welcome?venueId=venue-1");
+    });
+
+    it("a returning subscriber: Billing, as before", async () => {
+      state.row = CANCELLED;
+      await checkout(post("/api/owner/billing/checkout"));
+      expect(successUrl()).toBe("http://localhost/owner/billing?success=subscribed");
+    });
+  });
+
   describe("status: active (no scheduled cancel)", () => {
     beforeEach(() => {
       state.row = ACTIVE;

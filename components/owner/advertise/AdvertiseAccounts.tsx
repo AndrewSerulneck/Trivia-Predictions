@@ -85,7 +85,7 @@ export const AdvertiseAccounts = ({
         <a href={href} className={primaryLink}>
           {problem ? SOCIAL_POST_COPY.connectAgain : SOCIAL_POST_COPY.connect}
         </a>
-        <OpenInBrowser path={ownerLoginWithReturn("/owner/dashboard?sheet=advertise")} reason="Facebook sign-in not working?" />
+        <OpenInBrowser path={ownerLoginWithReturn("/owner/dashboard?sheet=advertise")} reason={COPY.connectTrouble} />
       </div>
     );
   }

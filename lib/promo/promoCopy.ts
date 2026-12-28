@@ -157,6 +157,7 @@ export const ADVERTISE_COPY = {
   entryHint: "Connect Instagram once.",
   title: "Automatic posts",
   pitch: "Connect Instagram once, and we'll advertise your games.",
+  connectTrouble: "Facebook sign-in not working?",
   games: "Games",
   noGames: "Schedule a game first.",
   pickGame: "Pick a game.",

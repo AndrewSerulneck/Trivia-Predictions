@@ -18,7 +18,9 @@ const mocks = vi.hoisted(() => ({
   listOwnerCompetitions: vi.fn(),
   venuesNeedingPosAttention: vi.fn(),
   countUnreadPartnerAlerts: vi.fn(),
+  readOwnerSetupFacts: vi.fn(),
 }));
+vi.mock("@/lib/ownerSetupFacts", () => ({ readOwnerSetupFacts: mocks.readOwnerSetupFacts }));
 vi.mock("@/lib/partnerAlerts/read", () => ({ countUnreadPartnerAlerts: mocks.countUnreadPartnerAlerts }));
 vi.mock("@/lib/pos/connections", () => ({ venuesNeedingPosAttention: mocks.venuesNeedingPosAttention }));
 
@@ -80,6 +82,29 @@ beforeEach(() => {
   mocks.listOwnerCompetitions.mockResolvedValue([{ id: "camp-1" }]);
   mocks.venuesNeedingPosAttention.mockReset().mockResolvedValue([]);
   mocks.countUnreadPartnerAlerts.mockReset().mockResolvedValue(0);
+  mocks.readOwnerSetupFacts.mockReset().mockResolvedValue(null);
+});
+
+describe("finish setting up (instagram-growth-plan D3)", () => {
+  it("rides the same call, for the venue that opens and no other", async () => {
+    mocks.readOwnerSetupFacts.mockResolvedValue({ logo: false, advertise: null });
+    const body = (await (await get("?venueId=venue-2")).json()) as { setup?: unknown };
+    expect(body.setup).toEqual({ logo: false, advertise: null });
+    expect(mocks.readOwnerSetupFacts).toHaveBeenCalledExactlyOnceWith("venue-2");
+  });
+
+  it("never asks about a venue the caller doesn't own", async () => {
+    await get("?venueId=venue-someone-else");
+    expect(mocks.readOwnerSetupFacts).toHaveBeenCalledExactlyOnceWith("venue-1");
+  });
+
+  it("never fails the dashboard: a broken read is just 'no line'", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
+    mocks.readOwnerSetupFacts.mockRejectedValue(new Error("boom"));
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ setup: null, schedules: { ok: true } });
+  });
 });
 
 describe("unread alerts (partner-dashboard-cleanup Phase 7)", () => {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listOwnerCompetitions } from "@/lib/ownerCompetitions";
+import { readOwnerSetupFacts } from "@/lib/ownerSetupFacts";
 import { venuesNeedingPosAttention } from "@/lib/pos/connections";
 import { listOwnerSchedules, ownsVenue } from "@/lib/ownerSchedule";
 import { listOwnerVenues } from "@/lib/ownerVenueList";
@@ -91,7 +92,10 @@ export async function GET(request: Request) {
   //
   // `unreadAlerts`: the bell's number, at every venue the owner has (one count, capped at 100). Never fails the dashboard
   // (an error is just "none").
-  const [schedules, competitions, posAttentionVenueIds, unreadAlerts] = await Promise.all([
+  //
+  // `setup` (instagram-growth-plan D3): what a newly signed-up venue has done, for the one "Finish setting up" line.
+  // Null for everyone else. Never fails the dashboard (an error is just "no line").
+  const [schedules, competitions, posAttentionVenueIds, unreadAlerts, setup] = await Promise.all([
     settle(listOwnerSchedules(venueId), "Failed to load schedules."),
     settle(listOwnerCompetitions(auth.ownerId, venueId), "Failed to load competitions."),
     venuesNeedingPosAttention(venues.map((venue) => venue.id)).catch((): string[] => []),
@@ -99,7 +103,11 @@ export async function GET(request: Request) {
       console.error("[PartnerAlerts] unread-count-failed", error instanceof Error ? error.message : error);
       return 0;
     }),
+    readOwnerSetupFacts(venueId).catch((error: unknown) => {
+      console.error("[OwnerSetup] facts-read-failed", error instanceof Error ? error.message : error);
+      return null;
+    }),
   ]);
 
-  return NextResponse.json({ ok: true, venues, venueId, schedules, competitions, posAttentionVenueIds, unreadAlerts });
+  return NextResponse.json({ ok: true, venues, venueId, schedules, competitions, posAttentionVenueIds, unreadAlerts, setup });
 }

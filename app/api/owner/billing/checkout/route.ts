@@ -3,6 +3,7 @@ import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { getCheckoutPriceId, OFFLINE_BILLING_METHOD, stripe } from "@/lib/stripe";
 import { sweepAbandonedIncompleteSubscriptions } from "@/lib/stripeIncomplete";
+import { ownerWelcomePath } from "@/lib/ownerSetup";
 import { CLEARED_MIRROR } from "@/lib/billingDiscounts";
 import {
   classifyBillingRow,
@@ -329,7 +330,10 @@ export async function POST(request: Request) {
         metadata: { venueId, ownerId: auth.ownerId },
       },
       metadata: { venueId, ownerId: auth.ownerId },
-      success_url: `${origin}/owner/billing?success=subscribed`,
+      // A first payment goes to the setup screens (instagram-growth-plan D3); a returning subscriber goes to Billing.
+      success_url: existing
+        ? `${origin}/owner/billing?success=subscribed`
+        : `${origin}${ownerWelcomePath(venueId)}`,
       cancel_url: `${origin}/owner/billing?error=incomplete`,
     });
 

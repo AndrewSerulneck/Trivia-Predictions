@@ -59,7 +59,8 @@ admin already created; it cannot create one.
                               → duplicate check on continue
  6  Review                    compact confirm card, then "Start subscription"
  ─  Stripe Checkout           hosted, out-of-app
- ─  return → /owner/billing?success=subscribed
+ ─  return → first payment: /owner/welcome (instagram-growth-plan D3);
+              a returning subscriber: /owner/billing?success=subscribed
               webhook: unhide venue + welcome email → /owner/dashboard
 ```
 

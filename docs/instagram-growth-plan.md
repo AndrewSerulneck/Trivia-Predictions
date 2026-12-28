@@ -41,6 +41,8 @@ allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan
 **D1** (sign-up inside Instagram's browser) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed. **Its phone test waits on Andrew** (steps in
 [its handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md) §8). Its migration `20261228040000` is in production.
 **D2** (the Instagram texts) written 2026-12-27: [texts to paste](instagram-growth-plan_D2_TEXTS.md). **Andrew sets them up**; see [its handoff](instagram-growth-plan_PHASE_D2_HANDOFF.md).
+**D3** (the screens after paying) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from [its handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md).
+**Next: D-CR** (code review of part D).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -114,7 +116,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** (built 2026-12-27; phone test waits on Andrew) | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** (texts written 2026-12-27; setup waits on Andrew) | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
-| **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
+| **D3** (built 2026-12-27) | After paying: pick a night, add a logo, connect Instagram | Agent | Sonnet 5.6 / high | Joins screens that already exist |
 | **D-CR / D-Ship** | Review, then ship D | Agent | Opus 5.6 / high, then Sonnet 5.6 / medium | As above |
 | **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
 | **E1** | Compare results and cost, 4 weeks after C-Ship | Agent | Haiku 5.5 / low | Read numbers and report |
@@ -788,6 +790,10 @@ between replying by hand, a paid tool, or D4.
 Three short screens, each with Skip: **pick a game night** (existing schedule flow) → **add your logo** (B1) → **connect
 Instagram and turn on posting** (C4). Skipped steps wait as one line on the dashboard.
 
+**Built 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md)). As built: the screens are `/owner/welcome`, shown after a **first** payment only. The Instagram
+screen shows only where the venue can connect (`isSocialPostNowLive`), so until then a new bar sees two. Connecting returns to the dashboard with "Automatic posts" open, where they
+turn posting on. The dashboard line is for venues that signed up themselves in the last 30 days.
+
 ### D4 — Our own DM bot (only if needed)
 A **separate** Meta app used only by our own account. Public webhook: check Meta's signature, store the event id once, answer
 fast. One private reply with a button to `/owner/signup?ref=instagram`; anything else goes to a person. Never ask for a
@@ -845,6 +851,7 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - `lib/inAppBrowser.ts` is the only code that recognises an app's own browser or builds a link out of it. That link is always a real `<a href>` with "Copy link" behind it, and
   no screen depends on it.
 - A sign-up carried to another browser never includes the password, and starts at the email step at the latest.
+- The setup screens' steps and words live only in `lib/ownerSetup.ts`. Every step can be skipped. A step is never offered where the venue can't finish it.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
 - `lib/social/autopostRules.ts` is the only code that reads or writes `social_autopost_rules`. `next_run_at` is also the job's claim: every edit, pause or
   resume of a rule sets it to now (a pause changes `status`), and the job writes only while it still holds its own value.

@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 
 // A dismissible line above the dashboard's section cards: the server's note that
 // a change also retired or shrank rewards pinned to a game (not an error — the
-// change succeeded). It stays until dismissed because it explains a side effect.
-// The success confirmation itself is a DashboardToast.
+// change succeeded), a register that needs reconnecting, or a setup step left
+// over from sign-up. It stays until dismissed. The success confirmation itself
+// is a DashboardToast.
 
 const TONE_CLASS = {
   advisory: "border-ht-amber-500/30 bg-ht-amber-500/10 text-ht-amber-200",
+  /** "Finish setting up" after sign-up (instagram-growth-plan D3): a reminder, not a warning. */
+  setup: "border-ht-cyan-500/30 bg-ht-cyan-500/10 text-ht-primary",
 } as const;
 
 export const DashboardNotice = ({
