@@ -5,7 +5,7 @@ import { attachSquareGiftCardStates } from "@/lib/pos/squareGiftCards";
 import { squareWalletConnectionLoader } from "@/lib/pos/squareWalletConnection";
 import { attachRewardWinDescriptions } from "@/lib/rewards";
 import { resolveRequestUserId } from "@/lib/serverSession";
-import { needsNoAlcoholLine } from "@/lib/alcoholRules";
+import { prizeAlcoholNote } from "@/lib/promo/drinkPrizes";
 import { getVenueBasics } from "@/lib/venueDisplayName";
 
 function toClientErrorStatus(message: string): number {
@@ -47,8 +47,11 @@ export async function GET(request: Request) {
         .then((rows) => attachSquareDiscountStates(rows, venueId, loadSquareConnection)),
       getVenueBasics(venueId),
     ]);
-    // Read as it is shown, so gift cards already won say it too (docs/instagram-growth-plan.md L1).
-    const withTerms = wins.map((win) => (needsNoAlcoholLine(venue?.state, win) ? { ...win, noAlcohol: true } : win));
+    // Read as it is shown, so prizes already won say it too (docs/instagram-growth-plan.md L1).
+    const withTerms = wins.map((win) => {
+      const alcoholNote = prizeAlcoholNote(venue?.state, win);
+      return alcoholNote ? { ...win, alcoholNote } : win;
+    });
     // `serverNowMs` + `venueName` feed the live coupon (docs/reward-live-redemption-plan.md
     // Phase 2): the phone shows the SERVER's time, so a wrong phone clock never looks fake.
     return NextResponse.json({ ok: true, wins: withTerms, serverNowMs: Date.now(), venueName: venue?.name ?? null });

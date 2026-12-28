@@ -788,17 +788,31 @@ describe("CreateRewardWizard — alcohol rules", () => {
     expect(nextIsOff()).toBe(false);
   });
 
-  it("never calls an unchecked state illegal, and asks for an address when there is no state", async () => {
+  it("lets a drink through in an unsettled state, and asks for an address when there is no state", async () => {
     await toPrize({ ...LIVE_CONTEXT, venueState: "NY" });
     await leaveTerms();
     typeItem("Free pint");
-    expect(screen.getByRole("alert").textContent).toBe("We can't offer alcohol prizes in New York yet. We're still checking the state's rules.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(nextIsOff()).toBe(false);
     cleanup();
 
     await toPrize({ ...LIVE_CONTEXT, venueState: null });
     await leaveTerms();
     typeItem("Free pint");
     expect(screen.getByRole("alert").textContent).toBe("Add your address first. Alcohol rules depend on your state.");
+  });
+
+  it("asks for a sealed bottle where only drinks are banned, and says so to guests", async () => {
+    await toPrize({ ...LIVE_CONTEXT, venueState: "IL" });
+    await leaveTerms();
+    typeItem("Bottle of wine");
+    expect(screen.getByRole("alert").textContent).toBe("Only a sealed bottle can be a prize in Illinois. State law doesn't allow drinks.");
+    expect(nextIsOff()).toBe(true);
+    typeItem("Sealed bottle of wine");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Next: Confirm/ }));
+    await screen.findByText("Confirm");
+    expect(document.body.textContent).toContain("Sealed bottle, to go.");
   });
 
   it("leaves it to the server when the state couldn't be read", async () => {

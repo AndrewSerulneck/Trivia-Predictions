@@ -100,7 +100,7 @@ describe("Prize wallet — Square gift card", () => {
   });
 
   it("keeps Not valid for alcohol in sight with the issued card: Square can't block it at the register", async () => {
-    installFetch([win({ squareGiftCard: "available", noAlcohol: true })], { status: 200, body: { ok: true, giftCard: GIFT_CARD } });
+    installFetch([win({ squareGiftCard: "available", alcoholNote: "Not valid for alcohol" })], { status: 200, body: { ok: true, giftCard: GIFT_CARD } });
     render(createElement(PrizeWalletPanel));
     fireEvent.click(await findPrizeCardAction("Redeem"));
     const dialog = screen.getByRole("dialog", { name: "Confirm redemption" });

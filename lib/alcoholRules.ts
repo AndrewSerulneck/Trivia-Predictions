@@ -5,17 +5,21 @@ import type { ChallengeCampaign, RewardPlacePrize } from "@/types";
 // (docs/instagram-growth-plan.md L1, §6a, I31). THE one place: the prize wizard, the server that saves a prize, Share to social and
 // automatic posts all ask `alcoholPrizeCheck`, so the words always match. Pure and browser-safe.
 //
-// "Banned" only where the text reaches a bar's own prize: a ban on alcohol prizes, or on giving alcohol away at all. A rule about
-// suppliers, or one that doesn't say, is "unconfirmed": refused, and never called illegal (I32). Never guess from a neighboring state.
-// Mark a state "allowed" only after a second person or agent has read the same sentence at the official source: a wrong "allowed" can cost
-// a bar its license. Every entry has a link and the day it was read; a test fails after 18 months. Our reading, not legal advice.
+// "Banned" only where the text reaches a bar's own prize: a ban on alcohol prizes, or on giving alcohol away at all. "Sealed only" where
+// every line that reaches one is about drinks, so a sealed bottle isn't caught. A rule about suppliers, or one that doesn't say, is
+// "unconfirmed": let through for now, Andrew's decision (I34), and never to be read as "the law allows it". Never guess from a neighboring
+// state. Mark a state "allowed" only after a second person or agent has read the same sentence at the official source. Every entry has a
+// link and the day it was read; a test fails after 18 months. Our reading, not legal advice.
 
 type Answer = "allowed" | "banned" | "unconfirmed";
 
+/** What a prize offers: a drink, or a bottle that leaves sealed (lib/promo/drinkPrizes.ts tells them apart). */
+export type DrinkOffered = "drink" | "sealed_bottle";
+
 export type AlcoholRule = {
-  /** May an alcoholic drink be a prize? */
-  alcoholPrize: Answer;
-  /** May such a prize be advertised? Only asked where the prize itself is allowed. */
+  /** May alcohol be a prize? "sealed_only" = a sealed bottle, not a drink. */
+  alcoholPrize: Answer | "sealed_only";
+  /** May such a prize be advertised? Only asked where the prize itself isn't refused. */
   alcoholPrizeAds: Answer;
   /** Must a prize gift card (or money off a whole order) say it can't be used for alcohol? */
   excludeAlcoholFromCredit: "yes" | "no" | "unconfirmed";
@@ -30,6 +34,11 @@ export type AlcoholRules = Readonly<Record<string, AlcoholRule>>;
 /** A drink can't be a prize, so it can't be advertised either. */
 const banned = (checked: string, source: string, excludeAlcoholFromCredit: AlcoholRule["excludeAlcoholFromCredit"] = "unconfirmed"): AlcoholRule => ({
   alcoholPrize: "banned", alcoholPrizeAds: "banned", excludeAlcoholFromCredit, source, checked,
+});
+
+/** The ban is worded about drinks only, so a sealed bottle can be a prize. */
+const sealedOnly = (checked: string, source: string, alcoholPrizeAds: Answer = "unconfirmed"): AlcoholRule => ({
+  alcoholPrize: "sealed_only", alcoholPrizeAds, excludeAlcoholFromCredit: "unconfirmed", source, checked,
 });
 
 /** We read this and it didn't settle it for a bar's own contest. */
@@ -60,7 +69,7 @@ export const ALCOHOL_RULES: AlcoholRules = {
   CO: unconfirmed("2026-12-27", "https://sbg.colorado.gov/sites/sbg/files/documents/2024_01_01_Liquor_Rules.pdf"),
   // Conn. Agencies Regs. § 30-6-A24b(b)(4): "encourage or permit, on the licensed premises, any game or contest which involves drinking or
   // the awarding of drinks as prizes".
-  CT: banned("2026-12-27", "https://www.law.cornell.edu/regulations/connecticut/Regs-Conn-State-Agencies-SS-30-6-A24b"),
+  CT: sealedOnly("2026-12-27", "https://www.law.cornell.edu/regulations/connecticut/Regs-Conn-State-Agencies-SS-30-6-A24b"),
   // 4 Del. Admin. Code 908-3.1.1.1: "Giving alcoholic beverages in any form, either directly or indirectly, to any individual,
   // organization, group or other entity except that a licensee may 'comp' alcohol to compensate a patron for a failure to provide
   // satisfactory service". A ban on giving alcohol away; contests aren't named.
@@ -79,7 +88,7 @@ export const ALCOHOL_RULES: AlcoholRules = {
   ID: unconfirmed("2026-12-27", "https://adminrules.idaho.gov/rules/current/11/110501.pdf"),
   // 235 ILCS 5/6-28(b)(5): "any game or contest which involves drinking alcoholic liquor or the awarding of drinks of alcoholic liquor as
   // prizes for such game or contest on the licensed premises".
-  IL: banned("2026-12-27", "https://www.ilga.gov/Documents/legislation/ilcs/documents/023500050K6-28.htm"),
+  IL: sealedOnly("2026-12-27", "https://www.ilga.gov/Documents/legislation/ilcs/documents/023500050K6-28.htm"),
   // Ind. Code § 7.1-5-10-20(a)(3)(B): "awards alcoholic beverages or reduced price alcoholic beverages as prizes for the game or contest".
   IN: banned("2026-12-27", "https://iga.in.gov/ic/2025/Title_7.1.pdf"),
   // Iowa Code § 123.49. Nothing found about prizes or free drinks, here or in 701 IAC ch. 1000.
@@ -101,7 +110,7 @@ export const ALCOHOL_RULES: AlcoholRules = {
   MD: unconfirmed("2026-12-27", "https://atcc.maryland.gov/reporting-requirements/events-and-promotions/"),
   // 204 CMR 4.03(1)(h): "encourage or permit, on the licensed premises, any game or contest which involves drinking or the awarding of
   // drinks as prizes".
-  MA: banned("2026-12-27", "https://www.law.cornell.edu/regulations/massachusetts/204-CMR-4-03"),
+  MA: sealedOnly("2026-12-27", "https://www.law.cornell.edu/regulations/massachusetts/204-CMR-4-03"),
   // Mich. Admin. Code R 436.1019: "A licensee shall not participate in or sponsor any contest that requires the use or consumption of
   // alcoholic liquor or features alcoholic liquor as a prize in connection with a contest."
   MI: banned("2026-12-27", "https://www.law.cornell.edu/regulations/michigan/Mich-Admin-Code-R-436-1019"),
@@ -124,24 +133,25 @@ export const ALCOHOL_RULES: AlcoholRules = {
   // NRS ch. 369. Nothing found about prizes or free drinks. Cities and counties license bars.
   NV: unconfirmed("2026-12-27", "https://www.leg.state.nv.us/nrs/nrs-369.html"),
   // RSA 179:44, I: "No licensee shall give away free drinks to customers, patrons, members, or guests, in any manner." A ban on free
-  // drinks; contests aren't named.
-  NH: banned("2026-12-27", "https://gc.nh.gov/rsa/html/XIII/179/179-44.htm"),
+  // drinks; contests and sealed bottles aren't named.
+  NH: sealedOnly("2026-12-27", "https://gc.nh.gov/rsa/html/XIII/179/179-44.htm"),
   // N.J.A.C. 13:2-23.16(a)4: "Offers any prize, gift or award which consists of alcoholic beverages or coupons or gift certificates which
   // may be redeemed for alcoholic beverages". It adds that a coupon or gift certificate "shall expressly state that the certificate shall
   // not be applied toward the purchase or consumption of alcoholic beverages" (one a customer paid full price for aside). A licensed
   // raffle of sealed containers is excepted. The state's ABC handbook ("Contest prizes", "Gambling") says the same, free meals included.
   NJ: banned("2026-12-27", "https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16", "yes"),
   // 15.10.51.11(B)(1) NMAC: "games or contests that involve drinking alcoholic beverages or the awarding of alcoholic beverage drinks as
-  // prizes".
-  NM: banned("2026-12-27", "https://www.law.cornell.edu/regulations/new-mexico/N-M-Admin-Code-SS-15.10.51.11"),
+  // prizes". The weakest of the sealed-bottle readings: D(7) protects sweepstakes only for "goods that are not or do not include alcoholic
+  // beverages", without banning the others.
+  NM: sealedOnly("2026-12-27", "https://www.law.cornell.edu/regulations/new-mexico/N-M-Admin-Code-SS-15.10.51.11"),
   // ABC Law § 117-a. About free and unlimited drinks "in the judgment of the authority". Neither it nor the State Liquor Authority's
   // retail handbook (rev. 7-31-2025) mentions a contest prize or a prize gift card.
   NY: unconfirmed("2026-12-27", "https://www.nysenate.gov/legislation/laws/ABC/117-A"),
   // 14B NCAC 15B .0223(b): "shall not give away a drink or sell one at a price that is different from the usual or established price
   // charged for the drink for any period of time less than one full business day." and "shall be offered to all customers, not just a
-  // segment of the population". A free drink has to be for every customer, so it can't be for the winner. 15B .1004(b) also bans
-  // advertising a free alcoholic beverage.
-  NC: banned("2026-12-27", "https://abc.nc.gov/legal/subchapter-b-rulespdf/open"),
+  // segment of the population". A free drink has to be for every customer, so it can't be for the winner. (c) makes a "drink"
+  // a single serving, so a sealed bottle isn't one. 15B .1004(b) also bans advertising a free alcoholic beverage, bottles included.
+  NC: sealedOnly("2026-12-27", "https://abc.nc.gov/legal/subchapter-b-rulespdf/open", "banned"),
   // N.D.C.C. ch. 5-02. Nothing found for a bar's own contest.
   ND: unconfirmed("2026-12-27", "https://ndlegis.gov/cencode/t05c02.pdf"),
   // Ohio Adm.Code 4301:1-1-50(A)(2): "Encourage or allow any game or contest that involves the drinking of alcoholic beverages or the
@@ -158,7 +168,7 @@ export const ALCOHOL_RULES: AlcoholRules = {
   PA: banned("2026-12-27", "https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/040/chapter5/s5.32.html"),
   // R.I. Gen. Laws § 3-7-26(a)(4): "Allow or encourage any game or promotion on the premises which involves the drinking of alcoholic
   // beverages or the awarding of alcoholic beverages as prizes for consumption on the premises."
-  RI: banned("2026-12-27", "https://webserver.rilegislature.gov/Statutes/TITLE3/3-7/3-7-26.htm"),
+  RI: sealedOnly("2026-12-27", "https://webserver.rilegislature.gov/Statutes/TITLE3/3-7/3-7-26.htm"),
   // S.C. Code §§ 61-4-160, 61-6-4550: "may advertise, sell, or dispense these beverages for free" and "does not apply to dispensing to a
   // customer on an individual basis". Advertising one is banned. The prize itself isn't settled: § 61-4-580(A)(7) says a game where beer
   // or wine is "used solely as a reward or prize" isn't a drinking contest.
@@ -221,34 +231,39 @@ export type AlcoholPrizeCheck = { ok: true } | { ok: false; message: string };
 
 export const NO_STATE_MESSAGE = "Add your address first. Alcohol rules depend on your state.";
 
-/** How strict a refusal is: a ban is said before "still checking". */
+/** How strict a refusal is: a ban is said before anything else. */
 type Refusal = { rank: number; message: string };
 
-const refusalOf = (state: VenueState, use: "offer" | "advertise", rules: AlcoholRules): Refusal | null => {
+const refusalOf = (state: VenueState, use: "offer" | "advertise", drink: DrinkOffered, rules: AlcoholRules): Refusal | null => {
   const code = codeOf(state);
-  if (!code) return { rank: 2, message: NO_STATE_MESSAGE };
+  if (!code) return { rank: 1, message: NO_STATE_MESSAGE };
   const name = STATE_NAMES[code];
   const rule = ruleOf(state, rules);
   if (rule?.alcoholPrize === "banned") return { rank: 4, message: `Alcohol can't be a prize in ${name}. State law doesn't allow it.` };
-  if (rule?.alcoholPrize !== "allowed") {
-    return { rank: 1, message: `We can't offer alcohol prizes in ${name} yet. We're still checking the state's rules.` };
+  if (rule?.alcoholPrize === "sealed_only" && drink !== "sealed_bottle") {
+    return { rank: 3, message: `Only a sealed bottle can be a prize in ${name}. State law doesn't allow drinks.` };
   }
-  if (use === "offer" || rule.alcoholPrizeAds === "allowed") return null;
-  return rule.alcoholPrizeAds === "banned"
-    ? { rank: 3, message: `${name} law doesn't let you advertise alcohol prizes.` }
-    : { rank: 1, message: `We can't advertise alcohol prizes in ${name} yet. We're still checking the state's rules.` };
+  return use === "advertise" && rule?.alcoholPrizeAds === "banned"
+    ? { rank: 2, message: `${name} law doesn't let you advertise alcohol prizes.` }
+    : null;
 };
 
-/** May an alcoholic prize be offered (or advertised) in all of these states? The strictest one answers; no states = no address. */
+/** May this alcoholic prize be offered (or advertised) in all of these states? The strictest one answers; no states = no address. */
 export const alcoholPrizeCheck = (
   states: readonly VenueState[],
   use: "offer" | "advertise",
+  drink: DrinkOffered,
   rules: AlcoholRules = ALCOHOL_RULES,
 ): AlcoholPrizeCheck => {
-  const refusals = (states.length > 0 ? states : [null]).flatMap((state) => refusalOf(state, use, rules) ?? []);
+  const refusals = (states.length > 0 ? states : [null]).flatMap((state) => refusalOf(state, use, drink, rules) ?? []);
   const strictest = refusals.sort((a, b) => b.rank - a.rank)[0];
   return strictest ? { ok: false, message: strictest.message } : { ok: true };
 };
+
+/** On a bottle given as a prize where only a sealed one may be. Short enough for a post's picture. */
+export const SEALED_BOTTLE = "Sealed bottle, to go";
+
+export const isSealedOnly = (state: VenueState): boolean => ruleOf(state, ALCOHOL_RULES)?.alcoholPrize === "sealed_only";
 
 /** The server's refusal to save a prize. `message` is the sentence the partner reads, so routes send it back as it is (400). */
 export class AlcoholPrizeError extends Error {

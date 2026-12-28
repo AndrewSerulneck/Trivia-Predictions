@@ -82,13 +82,19 @@ describe("GET /api/challenge-campaigns/redeem — live coupon fields", () => {
 describe("GET /api/challenge-campaigns/redeem — Not valid for alcohol", () => {
   const GIFT_CARD = { challengeId: "a", prizeKind: "gift_card", prizeGiftCertificateAmount: 25 };
   const APPETIZER = { challengeId: "b", prizeKind: "menu_item", prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 };
-  const flags = async () => ((await (await wallet()).json()) as { wins: Array<{ noAlcohol?: boolean }> }).wins.map((win) => win.noAlcohol);
+  const flags = async () => ((await (await wallet()).json()) as { wins: Array<{ alcoholNote?: string }> }).wins.map((win) => win.alcoholNote);
 
   it("marks a New Jersey gift card, not a free appetizer, with the one venue read it already made", async () => {
     state.row = { name: "tap-room", display_name: "The Tap Room", state: "NJ" };
     state.wins = [GIFT_CARD, APPETIZER];
-    expect(await flags()).toEqual([true, undefined]);
+    expect(await flags()).toEqual(["Not valid for alcohol", undefined]);
     expect(state.reads).toBe(1);
+  });
+
+  it("a bottle won in Illinois says it is sealed", async () => {
+    state.row = { name: "tap-room", display_name: "The Tap Room", state: "IL" };
+    state.wins = [GIFT_CARD, { ...APPETIZER, prizeMenuItem: "wine_bottle" }];
+    expect(await flags()).toEqual([undefined, "Sealed bottle, to go"]);
   });
 
   it("marks nothing in a state that doesn't ask for it", async () => {

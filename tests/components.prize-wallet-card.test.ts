@@ -103,7 +103,7 @@ describe("Redeem Prizes — every prize is the one gift card", () => {
   });
 
   it("says Not valid for alcohol under the card, and under the large card staff see", async () => {
-    installFetch([win({ noAlcohol: true })]);
+    installFetch([win({ alcoholNote: "Not valid for alcohol" })]);
     render(createElement(PrizeWalletPanel));
     const redeem = await findPrizeCardAction("Redeem");
     const item = document.querySelector("[data-prize-wallet-item]") as HTMLElement;

@@ -37,7 +37,8 @@ committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pus
 **C-Ship** started 2026-12-27: part C's code is live (PR #134, `c9bf4395`) **with posting switched off**, and so are the alcohol rules. Start from
 [its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
 **L2** (alcohol rules for the other states and DC) done 2026-12-27, ahead of C-Ship at Andrew's request: 28 states ban an alcohol prize, 22 and DC are unsettled, none
-allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
+allows it. **L2.1** the same day, on Andrew's decisions (I34, I35, I36): an unsettled state now **allows** a drink prize, and seven of the 28 bans cover drinks only, so
+a sealed bottle is allowed there. Both committed, not pushed. Start from [their handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -52,7 +53,8 @@ Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an u
 Four parts, in this order, plus **L**, which ships with C:
 
 - **L. Prizes follow each state's alcohol rules.** We look up the bar's state from its address. Where alcohol can't be a prize, a
-  partner who tries to offer or advertise one is stopped and told why. Gift cards say "Not valid for alcohol" where the state requires it.
+  partner who tries to offer or advertise one is stopped and told why. Where the law isn't settled, it is allowed for now. Gift cards say
+  "Not valid for alcohol" where the state requires it.
 - **A. Victory selfie.** A winner taps one button and the camera opens with a Hightop filter already on. The picture says
   what they won and names the bar. Ready-made designs stay for anyone who doesn't want a photo.
 - **B. Better posts for bars.** New designs where the bar and the game are the stars, using the bar's own logo and photos.
@@ -81,6 +83,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **M3** (blocks nothing) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
 | **L1** (done) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
 | **L2** (done 2026-12-27) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
+| **L2.1** (done 2026-12-27) | Unsettled states allow alcohol prizes; a sealed bottle is allowed where only drinks are banned (I34, I35) | Agent | Opus 5.6 / high | Decides what a bar may offer, in a shared prize engine |
 | **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
 | **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
@@ -120,7 +123,7 @@ Four parts, in this order, plus **L**, which ships with C:
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2 (done), C-Ship.** L2 is done; an unsettled state is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2 (done), C-Ship.** L2 and L2.1 are done; an unsettled state is allowed for now (I34). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -147,7 +150,7 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I17 | A bar **can't remove** "Powered by Hightop Challenge" (was Q6). | Andrew, 2026-12-25 |
 | I18 | Automatic posting is **included at the current price** "for now" (was Q7). | Andrew, 2026-12-25 |
 | I19 | Alcohol prizes follow **the law where the bar is, by its address** (was Q8). See L1, L2 and §6a. Parked 2026-12-25, back in the plan 2026-12-27 (I31). | Andrew, 2026-12-25 |
-| I20 | A state we haven't confirmed counts as "not confirmed", never as "allowed": an alcohol prize there is **never posted automatically**. | Planner: the bar's license is at risk, not ours |
+| I20 | ~~A state we haven't confirmed counts as "not confirmed", never as "allowed": an alcohol prize there is **never posted automatically**.~~ Replaced by I34. | Planner: the bar's license is at risk, not ours |
 | I21 | Broken connection: one email, and a "Reconnect" line on the posting screen. Not in the Alerts bell (was Q9). | Andrew, 2026-12-25 |
 | I22 | Meta **has verified** the business (was Q10). App Review (M2) is still needed for bars' accounts. | Andrew, 2026-12-25 |
 | I23 | ~~Skip L1, L2 and M3 for now.~~ Replaced by I31. | Andrew, 2026-12-25 |
@@ -159,8 +162,11 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I29 | Style shown first: Full Photo if the bar has its own photo, Bold Color if not. Automatic posts rotate the three styles unless the bar picks one. | First sentence: Andrew accepted it 2026-12-25. Rotation: planner, so weekly posts don't repeat |
 | I30 | Ready-made photos show **places like our customers': bars, restaurants, hotels and social clubs** (or the sport, for a sports game). Never a concert, stage or festival. | Andrew, 2026-12-26, on seeing a concert behind Live Trivia |
 | I31 | A partner **can't offer an alcohol prize, or advertise one** (by hand or automatically), where local law doesn't allow it. The system refuses **and says why**. | Andrew, 2026-12-27 |
-| I32 | Where we **haven't confirmed** the law, a drink prize is refused too, with different words: we never tell a partner something is illegal when we don't know. | Planner, following I31; Andrew told 2026-12-27 and can change it |
+| I32 | ~~Where we **haven't confirmed** the law, a drink prize is refused too, with different words.~~ Replaced by I34. Still true: we never tell a partner something is illegal when we don't know. | Planner, following I31; Andrew told 2026-12-27 and can change it |
 | I33 | "Not valid for alcohol" shows on gift card prizes **already running or won** too, where the state requires it. | Andrew, 2026-12-27 |
+| I34 | Where the law **isn't settled**, an alcohol prize is **allowed for now**: offered, advertised and posted automatically. Exception: AR and SC, whose law does ban the advertising. | Andrew, 2026-12-27 ("we're going to allow it for now"). The exception is the planner's, following I31 |
+| I35 | Where the ban covers **drinks but not a sealed bottle**, a sealed bottle is allowed: CT, IL, MA, NH, NM, NC, RI. The prize says "Sealed bottle, to go" there. | Andrew, 2026-12-27; the words are the planner's |
+| I36 | Alabama gift card prizes **stay on**, with "Not valid for alcohol". | Andrew, 2026-12-27 |
 
 ## 4. Questions for Andrew
 
@@ -244,9 +250,11 @@ Pages: [media reference](https://developers.facebook.com/documentation/instagram
 The quoted sentences and links are in `lib/alcoholRules.ts`, which is what the code follows.
 [The list for a lawyer](https://claude.ai/artifact/CuNm7Fmn4RFXLsy1i8Nrkp) (private) has them too, with the open questions.
 
-- **Banned (28):** AL, AK, CA, CT, DE, HI, IL, IN, KS, KY, ME, MA, MI, MO, NH, NJ, NM, NC, OH, OK, OR, PA, RI, TN, TX, UT, VT, WA.
-- **Not settled (22 and DC):** AZ, AR, CO, DC, FL, GA, ID, IA, LA, MD, MN, MS, MT, NE, NV, NY, ND, SC, SD, VA, WV, WI, WY.
-- **Allowed:** none.
+- **Banned (21):** AL, AK, CA, DE, HI, IN, KS, KY, ME, MI, MO, NJ, OH, OK, OR, PA, TN, TX, UT, VT, WA.
+- **Drinks banned, a sealed bottle allowed (7, I35):** CT, IL, MA, NH, NM, NC, RI. Not KS or ME: another line there bans giving any alcohol away. New Mexico is the weakest
+  reading: the same rule protects sweepstakes only for goods "that are not or do not include alcoholic beverages".
+- **Not settled, allowed for now (22 and DC, I34):** AZ, AR, CO, DC, FL, GA, ID, IA, LA, MD, MN, MS, MT, NE, NV, NY, ND, SC, SD, VA, WV, WI, WY.
+- **Clearly allowed by law:** none.
 - **Gift cards must exclude alcohol:** NJ, MO, AL. Alabama's ABC Board has gone further and called a gift card prize the same as an alcohol prize (2021).
 - **Mississippi:** 35 Miss. Code R. 2-02-02-101 might stop a bar running any prize contest, not only alcohol. Check before signing a bar there.
 
@@ -265,7 +273,8 @@ The first states read, in more detail:
   families (13:2-23.16(b)). Whether that reaches our free games is question 1 in M3. Don't build an age check before the answer.
 - **NJ's handbook calls "SuperBowl pools" gambling**, under a definition where people pay to enter. Our Squares game is free to
   enter, so it may fall outside; question 2 in M3.
-- Advertising is a separate question from prizes. Arkansas and South Carolina ban advertising free alcohol; the prize itself is unsettled there.
+- Advertising is a separate question from prizes. Arkansas, South Carolina and North Carolina ban advertising free alcohol, so a prize
+  there is left off Share to social and automatic posts. Whether showing it in the app or on the bar's TV is advertising too is a question for the lawyer.
 
 ## 6b. Findings of the part A review (A-CR, 2026-12-26)
 
@@ -338,7 +347,7 @@ already contained, so there is nothing to merge today.
 ## 7. Phase details
 
 ### L1 — Prizes follow the state's alcohol rules (I31, I32, I33) — done 2026-12-27
-As built: [handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md). No county or city override was built (no state needs one yet).
+As built: [handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md). **L2.1 changed what follows:** `unconfirmed` is allowed, and `sealed_only` is a fourth answer (I34, I35). No county or city override was built (no state needs one yet).
 
 Branch `feat/social-autopost`, before C4 (C4's previews show the prize). No migration, no env var, no running cost.
 
@@ -395,7 +404,7 @@ refuses, on create and on edit, for owner and admin; switching off still works; 
 refused prize is on no picture, caption or automatic post; the "Not valid for alcohol" line on every place terms appear.
 
 ### L2 — The other states and DC — done 2026-12-27
-Results: §6a and [the handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
+Results: §6a and [the handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md). **L2.1** (I34, I35, I36) is in the same handoff.
 
 - Do a state **before** the first bar there wants a drink prize; until then L1 refuses it with "We're still checking".
 - Order: states where we have bars, then their neighbors, then the rest. For each, find the rule or the regulator's own guidance and
@@ -849,6 +858,7 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - Saving a bar's choices never drops an account that is only broken or not yet picked.
 - Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
 - Alcohol rules live only in `lib/alcoholRules.ts`. A state becomes `allowed` only after a second reading of its source. Every entry has an official source and a date; no source means `unconfirmed`,
-  and `unconfirmed` is refused, never allowed. A refusal always says why, and never calls something illegal unless the entry is `banned`.
+  which is let through for now (I34) but is never recorded, or told to anyone, as "allowed by law". A refusal always says why.
+- `sealed_only` = the ban covers drinks only (I35). A typed prize counts as a sealed bottle only if it says "sealed" or "unopened"; the ready-made "Bottle of Wine" always does.
 - A drink prize is refused where the row is written (`lib/challengeCampaigns.ts`), so every way in is covered. Never block switching a prize off, or finishing one.
-- "Not valid for alcohol" is worked out when a prize is shown (`needsNoAlcoholLine`), never stored. A new place that shows a prize's terms shows it too.
+- "Not valid for alcohol" and "Sealed bottle, to go" are worked out when a prize is shown (`prizeAlcoholNote`), never stored. A new place that shows a prize's terms shows it too.

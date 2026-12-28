@@ -535,8 +535,8 @@ export interface ChallengeCampaignWin {
    * everywhere else, including whenever the POS flag is off.
    */
   squareDiscount?: boolean;
-  /** The bar's state says this prize can't be used for alcohol, and must say so (lib/alcoholRules.ts). Added by the wallet route. */
-  noAlcohol?: boolean;
+  /** What the bar's state makes this prize say: "Not valid for alcohol", "Sealed bottle, to go" (lib/alcoholRules.ts). Added by the wallet route. */
+  alcoholNote?: string;
 }
 
 export type SquareGiftCardState = "available" | "issued" | "used";

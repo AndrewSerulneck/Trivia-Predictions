@@ -19,7 +19,7 @@
 | 3 | Everyone | stage 2 |
 
 M2 (record and submit) can start as soon as the live test passes; it doesn't wait for stage 1.
-Out of scope: other states' alcohol rules (L2), sign-up from Instagram (D).
+Out of scope: other states' alcohol rules (L2 and L2.1, done; they ride in the next part C PR), sign-up from Instagram (D).
 
 ### 2. State
 - Branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`; `origin/main` through PR #133 contained. PR and deploy: §6.
