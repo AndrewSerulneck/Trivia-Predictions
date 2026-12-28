@@ -18,7 +18,7 @@ opening posting to other bars and the PR (C-Ship), Meta App Review (M2).
 ### 2. Starting state
 - Branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`. M2's branch `feat/social-m2-demo-bar` is merged in (`ec405694`). L1 is the commit
   after it. No PR.
-- **The private test site (`preview/social-c2`) runs `ec405694`: C1–C4 and M2, without L1.** To update it (one paid preview build, ask Andrew):
+- **The private test site (`preview/social-c2`) runs `7ff4897e`: C1–C4, M2 and L1** (rebuilt 2026-12-27 with Andrew's OK). To update it again (one paid preview build, ask Andrew):
   `git push origin HEAD:refs/heads/preview/social-c2`.
 - No migration, env var, cron or data change. `SOCIAL_AUTOPOST_ENABLED` is set nowhere.
 - Production, read-only check 2026-12-27: no running prize names a drink; no won prize is still waiting to be used; a few running prizes will gain the line when this
@@ -62,7 +62,7 @@ opening posting to other bars and the PR (C-Ship), Meta App Review (M2).
 - The plan's Missouri paragraph number was wrong: it is 11 CSR 70-2.140(16)(B). §6a is corrected.
 
 ### 6. How it was checked
-- `npx vitest run --shard=1/2` and `--shard=2/2`: 11,698 passed, 13 skipped. `npm run lint` and `npx tsc --noEmit`: clean. `npm run build` was not run.
+- `npx vitest run --shard=1/2` and `--shard=2/2`: 11,698 passed, 13 skipped. `npm run lint` and `npx tsc --noEmit`: clean. `npm run build`: passes.
 - New: `tests/alcohol-rules.test.ts`, `alcohol-prize-guard.test.ts` (the server, create and edit), `alcohol-prize-routes.test.ts` (400 with the sentence);
   `drink-prizes.test.ts` rewritten; additions in the wizard, wallet, Square card, card back, description, posts, caption and automatic-post tests.
 - `npm run posts:preview -- server`: 532 posts drawn, none with problems, browser and server alike. `-- prizes` looked at. `npm run prize-card:render -- --specimen`
@@ -77,7 +77,6 @@ venue's state; editing a prize's words, or switching one on, reads that prize on
 
 ### 7. Waiting on Andrew
 - C2's live test, then M2: both wait on full control of Hightop's Facebook Page (M2 handoff, top).
-- Whether to put L1 on the test site too.
 - M3 when he likes. New Jersey also says no prize may be open to under-age people or the bar's staff and families: his question 1 there.
 
 ### 8. First steps for C-CR

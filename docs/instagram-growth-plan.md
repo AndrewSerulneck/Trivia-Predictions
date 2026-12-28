@@ -23,7 +23,7 @@ about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDO
 **C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
 (steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
 **M2** (Meta App Review): Meta app ready, submission written; waits on that test and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). Its demo bar is merged into
-`feat/social-autopost` (`ec405694`), which is what the test site runs.
+`feat/social-autopost` (`ec405694`). The test site runs `7ff4897e`: C1–C4, the demo bar and L1.
 **C3** (automatic posting engine) built 2026-12-27: committed, not pushed, and **switched off**. Its migration `20261227211514` is in
 production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **Alcohol prizes are back in the plan** (Andrew, 2026-12-27; I31): a partner can't offer or advertise one where the law doesn't allow it, and is told why.
