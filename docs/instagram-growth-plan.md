@@ -30,7 +30,8 @@ production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **C4** (the "We'll advertise your games" screen) built 2026-12-27, ahead of L1 at Andrew's request: committed, not pushed. Start from
 [its handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md).
 **L1** (alcohol rules) built 2026-12-27: committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md).
-Next: **C-CR**, on `feat/social-autopost`.
+**C-CR** (code review of part C and L1) done 2026-12-27: 6 findings, none of them a security, points or data problem (§6d). They are planned as
+C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **Both await Andrew's OK**; then C-Ship.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -98,7 +99,9 @@ Four parts, in this order, plus **L**, which ships with C:
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
 | **C3** (done) | Automatic posting engine (**done** 2026-12-27; off) | Agent | Opus 5.6 / xhigh (Andrew ran it at high) | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
 | **C4** (done) | "We'll advertise your games" screen (**done** 2026-12-27; our own venues only) | Agent | Sonnet 5.6 / high | Specified UI, with many states |
-| **C-CR** | Code review of C | Agent | Opus 5.6 / high | As above |
+| **C-CR** (done) | Code review of C and L1; fixes become C-CR.1… (**done** 2026-12-27, §6d) | Agent | Opus 5.6 / high | One review for the batch |
+| **C-CR.1** (awaiting Andrew's OK) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
+| **C-CR.2** (awaiting Andrew's OK) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
@@ -111,7 +114,7 @@ Four parts, in this order, plus **L**, which ships with C:
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (reviews L1 too), C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1, C-CR.2, C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -295,6 +298,29 @@ overwritten; two saves at once are both kept; an admin can only remove; every pl
 code and always say how to win; seasonal games stop on time; today's real bar names all fit; 120 posts in 40 random bar colors, and photos of
 checkerboards, white sky and lamps, stay readable (one small line measured a hair under 4.5:1); a changed picture, music or size cancels a Reel being made; production storage takes our kind of
 upload without an extra key (it refused a made-up address for the address only, and nothing was written); `origin/main` (`3415d8d9`, PR #128) merges with no conflicts.
+
+## 6d. Findings of the part C review (C-CR, 2026-12-27)
+
+Reviewed: `03ef4c39..d529e283` (C1–C4, the demo bar and L1). "Shown" = a throwaway test showed it on `d529e283`; they were removed, and §7 says what to write.
+Nothing here is a live security hole, a data leak, wrong points or lost picks. Part C is not live, and automatic posting is switched off.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F20 | Skip does nothing on a post that is about to be tried again. Shown | `lib/social/advertise.ts:396`; `lib/social/socialPosts.ts:850` | Introduced (C4) | Medium | Meta refuses a post, and the screen lists it as "Within the hour". The bar taps Skip. It stays on the list, and goes out an hour later | Skip also closes a post that has a try left | C-CR.1 |
+| F21 | The screen says "On" and lists posts that won't go out. Shown | `lib/social/advertise.ts:216`, `:285` | Introduced (C4) | Medium | (a) The bar connects a different account. The screen says On, with next posts. At posting time the job refuses the account, leaves the post out and pauses, with no email. (b) One of two accounts is broken or gone: next posts still name it. (c) The subscription has ended: next posts are listed, and none go out | Use the job's own test of the accounts and subscription; say so at once, with Turn back on | C-CR.1 |
+| F22 | Unticking an account can send the post it was meant to stop. Shown | `lib/social/advertise.ts:382` | Introduced (C4) | Low | A picture is waiting at Instagram (rare, minutes at most). The bar unticks Instagram and saves. The save itself then publishes it, because reading the recent posts moves waiting ones on | Drop waiting posts for an account the rule no longer has | C-CR.1 |
+| F23 | The one retry is used up at once when two games share a day. Shown | `lib/social/autopost.ts:341` | Introduced (C3) | Low | Meta refuses the shared "What's on" post. The second game's rule tries it again seconds later instead of next hour, so a short problem at Meta costs the day's post. Never posts twice | A post refused in the last 30 minutes waits for the next run | C-CR.1 |
+| F24 | Words that leave alcohol out are read as offering it. Shown | `lib/promo/drinkPrizes.ts:38`, `:58`, `:72` | Introduced (L1) | Medium | A bar types "Dinner, drinks not included" as a prize: refused, in every state. In NJ and MO, our own suggested caption for a gift card ("Not valid for alcohol.", which the law asks for) gets "Alcohol can't be a prize in New Jersey" under it | Take such words out before looking for a drink | C-CR.2 |
+| F25 | A comment names the wrong screen | `lib/email/partnerEmailCopy.ts:220` | Introduced (C4) | Nit | The reconnect email opens Automatic posts, not Share to social | Correct it | C-CR.2 |
+
+**Seen, and left alone:** two people saving at the same moment can make each rule twice. The day still gets one post, but it is a "What's on"; the next save clears it, and stopping it
+needs a migration. A picture that fails to store is tried again about 2 hours later, not 1. After "Stories only", Facebook is unticked when Posts are turned on again; the bar sees it.
+
+**Checked and fine:** the job can't run without its key, or while the switch is off; one post per game and account, even with two runs at once; nothing is sent after a game starts, and an unsure
+answer from Meta is never retried; a partner can't read or change another bar's posts, rules or connection; the connection step is tied to the partner and the bar that started it; the server
+only loads pictures from our own bucket; every partner or admin edit or delete of a scheduled game wakes its rules (the admin's "next question" button moves a running game only, so it needn't);
+every way of saving a prize goes through the alcohol check, while paying, finishing, switching off and moving one never do; the email's link survives signing in; `origin/main` (`03ef4c39`) is
+already contained, so there is nothing to merge today.
 
 ## 7. Phase details
 
@@ -670,7 +696,56 @@ both clock changes; a rule edited mid-run.
 **Built 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md)). One difference: the previews are drawn on the partner's device, from the facts the
 job will post with, so they cost our server nothing.
 
-**C-Ship:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
+### C-CR.1 — Skip holds, and the screen tells the truth (F20–F23)
+**Awaiting Andrew's OK.** Branch `feat/social-autopost`. No migration, env var or new words except F21's one line. Write each test first and see it fail; all go in
+`tests/lib.social-autopost.test.ts`, "the bar's screen" (helpers `turnOn`, `go`, `hourLater`, `refusal`, `sends`). A clear refusal there is `refusal("rate_limit", 9)`.
+- **F20,** `skipAdvertised` (`lib/social/advertise.ts`): in its last loop, a row of this format for which `occurrencePostCanTryAgain(row)` is true becomes `skipped` /
+  `partner` (a new small function in `socialPosts.ts`, beside `cancelUnsentPost`, using `moveIf(row.id, row.status, …)` so a run that has just restarted it wins).
+  Keep `recordSkippedPosts` as it is: the job must not replace a row.
+  *Test:* turn on, both networks answer the refusal, `go(WED_5PM)`; put `meta` back with `fresh`; the screen's first post is "Within the hour"; Skip it; `hourLater()`
+  sends nothing, and that post is off the list. Today both go out.
+- **F21,** one test of the accounts for the job and the screen: move `connectionProblem` out of `autopost.ts` into `autopostRules.ts` and export it.
+  `upcomingPosts` leaves out a **saved** rule's provider that has a problem (draft rules have no accounts yet: skip the check for them).
+  `stateOf`: `account_changed` on any active rule sets `pauseReason`, so the sheet shows "Your connected account changed." and **Turn back on** (it already
+  does both for a paused rule, and saving with `turnOn` writes the new account). When no active rule has an account it can post to, `status` is `paused`.
+  A bar without a subscription, or hidden: export `isSubscribed` from its own small file, no next posts, and one line, "Posts need an active subscription."
+  (`ADVERTISE_COPY`). That is one more small read when the sheet opens.
+  *Tests:* turn on, then change both `external_account_id`s: `status` "paused", `pauseReason` "account_changed", no next posts; turn on again → `account_ids` are
+  the new ones. Facebook `reconnect_needed`, then gone: next posts name Instagram only. `bar.billing = null`, `bar.unbilled = "lapsed"`: no next posts.
+  In `tests/browser/advertise.mjs`, add the changed-account state and look at it.
+- **F22,** `saveAdvertise`: before the rules are written, `cancelUnsentPost` each open post (`listOpenRulePosts`) of a **kept** rule whose provider the new rule no
+  longer has. Only those: a cancelled row is never made again, so a new look or hour must not cancel today's post.
+  *Test:* turn on; add a `processing` Instagram row for the Post rule with `container_id`, `external_account_id: "ig-1"`, `connection_id: "connection-instagram"`
+  and a later `publish_before`; save with Instagram unticked. The row is `cancelled` and `sends()` is 0. Today the save itself publishes it.
+- **F23,** `RuleRun.postFormat` (`lib/social/autopost.ts`): a `failed` row that can be tried again but was made less than 30 minutes ago answers "waiting" for its provider.
+  Only `failed`: a row skipped for a broken connection may go as soon as the bar reconnects. A restart resets `created_at`, so no new column is needed.
+  *Test:* two rules on one day, the refusal, one `go(WED_5PM)`: one send and `attempts` 1. Back to `fresh`, `hourLater()`: published. Today both tries go in one run.
+
+**Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/advertise.mjs` pass.
+
+### C-CR.2 — "Not valid for alcohol" isn't an offer (F24, F25)
+**Awaiting Andrew's OK.** Same branch. No server, data or cost change.
+- **F24,** `lib/promo/drinkPrizes.ts`: in `namesDrink`, take out words that leave alcohol **out** before anything else, with curly apostrophes made straight first. This list was
+  tried in the review and gave every answer below:
+  `DRINK` = `(?:alcohol\w*|(?:alcoholic )?(?:drinks?|beverages?)|beers?|wines?|liquors?|spirits?)`, `LIST` = one or more of them joined by a comma, "and" or "or";
+  then `(not (valid|good|redeemable|usable) (for|on|toward) | (can't|cannot|can not|may not|not to) be (used|redeemed|spent) (for|on|toward) | excludes | excluding |
+  except (for) | without | no) (any) LIST (purchase(s)) ((is|are) necessary|needed|required)`, or `LIST (is|are) not included|excluded|not covered|extra`.
+  Do it **before** `textOffersDrink` splits the text into parts. Also take out "for the sake of" and "bucket list".
+  *Tests* (`tests/drink-prizes.test.ts`). Not a drink, as an "Other" item: "Dinner, drinks not included", "$20 off any food item (excludes alcohol)", "$25 off food, no alcohol".
+  Not an offer: "Prize not valid for alcohol", "Gift card prize can’t be used for alcohol or beer", "No drink purchase necessary to win",
+  "Prize: $25 gift card. Not valid for alcohol.", "Win a $25 gift card (not valid for alcohol)". Still an offer: "Win a free beer, not valid for wine",
+  "No cover and a free beer", "No limit on free drinks", "Prize: a pitcher of beer. Not valid for alcohol to go".
+  `captionAlcoholReminder` is null for the caption `promoCaption` really makes for a $50 gift card in NJ and MO (reuse "the caption says it too, once" in
+  `tests/lib.promo.test.ts`). "Manhattan", "Corona" and "drafts" in a prize's name stay as they are: we can't tell, and only an admin can type a name on screen today.
+- **F25,** `lib/email/partnerEmailCopy.ts`, the comment over `button` in `RECONNECT_EMAIL`: it opens Automatic posts, not Share to social.
+
+**Done when** the tests, full suite, lint and typecheck pass.
+
+### C-Ship — Ship part C
+Before the first stage, check in production that each of our own venues is visible and has a subscription or is comped: the job posts nothing for one that isn't, and C-CR didn't check.
+The Hightop Demo Bar is hidden on purpose, so automatic posts never go out for it.
+
+**Stages:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
 
 ### D1 — Sign-up inside Instagram's browser
 - Open `/owner/signup` from a real DM on an iPhone and an Android phone. Check: address suggestions, map, password fields,
