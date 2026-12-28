@@ -7,7 +7,7 @@ import { Countdown } from "@/components/crowd-sourced/Countdown";
 import { CrowdStage } from "@/components/crowd-sourced/CrowdStage";
 import { Duo, Openers } from "@/components/crowd-sourced/Duo";
 import { FoundAnswers } from "@/components/crowd-sourced/FoundAnswers";
-import { Headline, TypingHeadline } from "@/components/crowd-sourced/Headline";
+import { Headline, ShortHeadline } from "@/components/crowd-sourced/Headline";
 import { MissCount } from "@/components/crowd-sourced/MissCount";
 import { SoundToggle } from "@/components/crowd-sourced/fx/SoundToggle";
 import { StageCountdown } from "@/components/crowd-sourced/fx/StageCountdown";
@@ -19,7 +19,7 @@ import type { FrameMode } from "@/components/crowd-sourced/useGameFrame";
 import { useSqueeze } from "@/components/crowd-sourced/useSqueeze";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { calloutFor, type Callout as Said } from "@/lib/crowdSourced/callouts";
-import { isOpenPhase } from "@/lib/crowdSourced/seat";
+import { hasBox, isOpenPhase } from "@/lib/crowdSourced/seat";
 import { clockSeconds, duoCards, leaning, openerCards, showsClock, stageGroups, waitingOnAway, type GameNow, type Words } from "@/lib/crowdSourced/words";
 import { GAME_THEME } from "@/lib/themeTokens";
 
@@ -33,8 +33,8 @@ const STRIP_SIDE = `absolute top-[9px] max-w-[calc(50%-48px)] text-[15px] font-e
 
 type FrameProps = { game: GameNow; words: Words; offsetMs: number };
 
-/** With the keyboard up, or on a short screen: the clock, whose turn it is and the pot in one row, which is also the panel. */
-const TypingRow = ({ game, words, offsetMs, panel }: FrameProps & { panel: Said | null }) => {
+/** On a short screen: the clock, whose turn it is and the pot in one row, which is also the panel. */
+const ShortRow = ({ game, words, offsetMs, panel }: FrameProps & { panel: Said | null }) => {
   const { view } = game;
   return (
     <div
@@ -43,13 +43,20 @@ const TypingRow = ({ game, words, offsetMs, panel }: FrameProps & { panel: Said 
       className={`flex shrink-0 items-center gap-3 ${panel ? `flex-1 rounded-[20px] px-3 py-1.5 ${THEME.callout[panel.tone]}` : "my-auto"}`}
     >
       {showsClock(view) && view.deadlineAt !== null ? (
-        <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="typing" />
+        <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="short" />
       ) : null}
-      <TypingHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} filled={Boolean(panel)} />
+      <ShortHeadline words={words} retry={Boolean(game.me?.canSubmit && view.board?.retry)} filled={Boolean(panel)} />
       {words.stake ? <span data-fx="pot" className={`shrink-0 text-[15px] font-extrabold ${panel ? "" : THEME.warm}`}>{words.stake}</span> : null}
     </div>
   );
 };
+
+/** With the keyboard up: why the player has to type again, under the box. Nothing else that is happening is said there. */
+const TryAgain = ({ words }: { words: Words }) => (
+  <p data-try-again className={`order-2 shrink-0 text-pretty text-center text-[15px] font-bold leading-[18px] ${THEME.tone[words.tone]}`}>
+    {words.headline}. {words.sub}
+  </p>
+);
 
 /** The crowd, with the misses, the clock and the pot on it. */
 const PlayStrip = ({ game, words, offsetMs, stage }: FrameProps & { stage: CrowdStageEngine }) => {
@@ -81,6 +88,9 @@ const PlayStrip = ({ game, words, offsetMs, stage }: FrameProps & { stage: Crowd
 /**
  * The game's one screen (docs/crowd-sourced-phone-clarity-plan.md, "Layout"): scores, question, crowd strip, found
  * answers, what is happening, and the box, in fixed rows that always fit. `useSqueeze` says what gives way when they don't.
+ * With the keyboard up a player sees only the question, the clock beside Back, the box and ideas, in that order
+ * (docs/crowd-sourced-typing-plan.md T1, T2). The rows are moved by `order-*` (`data-typing`), never drawn somewhere else: a
+ * new `<input>` would close the keyboard in the middle of a word.
  * Nothing scrolls while there's a question, so nothing can be scrolled away, unless the words are too large to fit at all.
  */
 export const GameFrame = ({
@@ -111,7 +121,8 @@ export const GameFrame = ({
 }) => {
   const { view } = game;
   const compact = mode !== "full";
-  const typing = compact && isOpenPhase(view.phase);
+  const typing = mode.startsWith("typing") && hasBox(view.phase, game.me);
+  const short = compact && !typing && isOpenPhase(view.phase);
   const paid = view.board?.paid;
   // All the answers come out: they take the crowd's room too.
   const reveal = view.phase === "board_reveal" || view.phase === "closing_reveal";
@@ -127,10 +138,10 @@ export const GameFrame = ({
   // With the connection gone, or a message to read, a full-screen banner keeps to the middle like the others.
   const full = Boolean(callout?.full) && !offline && !notice;
   const frame = useRef<HTMLDivElement>(null);
-  useSqueeze(frame, !words ? "still" : typing ? "typing" : "play", `${mode}:${view.phaseKey}`);
+  useSqueeze(frame, !words ? "still" : typing ? "typing" : short ? "short" : "play", `${mode}:${view.phaseKey}`);
   const rules = useHowToPlay(game.me?.canSubmit ? view.phaseKey : null);
   // `clip`, not `hidden`: a browser still scrolls `hidden` to the box being typed in.
-  const clip = Boolean(words) && mode !== "tight";
+  const clip = Boolean(words) && !mode.endsWith("tight");
   return (
     <div
       ref={frame}
@@ -140,13 +151,20 @@ export const GameFrame = ({
     >
       <div
         data-moment={view.moment}
+        data-typing={typing || undefined}
         className={`group/frame relative mx-auto flex w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),8px)] ${clip ? "h-full data-[give~=scroll]:h-auto data-[give~=scroll]:min-h-full" : "min-h-full"} ${
           compact ? "gap-1.5 pb-2" : "gap-3 pb-[max(env(safe-area-inset-bottom),12px)] data-[give~=small]:gap-2 data-[give~=small]:pb-[max(env(safe-area-inset-bottom),8px)]"
         }`}
       >
         <header className="flex shrink-0 items-center gap-1">
           <ExitBackButton onExit={onBack} className="-ml-2" />
-          {words ? (
+          {typing ? (
+            showsClock(view) && view.deadlineAt !== null ? (
+              <div className="ml-auto">
+                <ClockRing deadlineAt={view.deadlineAt} offsetMs={offsetMs} totalSeconds={clockSeconds(view)} size="typing" />
+              </div>
+            ) : null
+          ) : words ? (
             <ScoreBar game={game} />
           ) : (
             <div className="-mr-2 ml-auto flex">
@@ -182,17 +200,17 @@ export const GameFrame = ({
           </div>
         ) : null}
         {words ? (
-          // From here to the box is what a banner covers.
+          // From here to the box is what a banner covers. With the keyboard up it is what is left under the box and the ideas.
           <div
             data-area
-            className={`relative flex flex-[1_0_auto] flex-col ${compact ? "gap-1.5" : "gap-3 group-data-[give~=small]/frame:gap-2"} group-data-[give~=list]/frame:min-h-0 group-data-[give~=list]/frame:shrink`}
+            className={`relative flex flex-[1_0_auto] flex-col ${compact ? "gap-1.5" : "gap-3 group-data-[give~=small]/frame:gap-2"} group-data-[give~=list]/frame:min-h-0 group-data-[give~=list]/frame:shrink ${typing ? "order-4" : ""}`}
           >
-            {typing ? <TypingRow game={game} words={said ?? words} offsetMs={offsetMs} panel={panel} /> : null}
+            {short ? <ShortRow game={game} words={said ?? words} offsetMs={offsetMs} panel={panel} /> : null}
             {compact || reveal ? null : <PlayStrip game={game} words={words} offsetMs={offsetMs} stage={stage} />}
             {cards.length ? <Duo cards={cards} /> : null}
             {openers.length && !compact ? <Openers cards={openers} /> : null}
-            {cards.length && !reveal ? null : <FoundAnswers groups={stageGroups(view)} as={typing ? "typing" : view.phase === "board_reveal" ? "all" : "play"} over={reveal} />}
-            {typing ? null : (
+            {typing || (cards.length && !reveal) ? null : <FoundAnswers groups={stageGroups(view)} as={short ? "short" : view.phase === "board_reveal" ? "all" : "play"} over={reveal} />}
+            {typing || short ? null : (
               <div
                 data-panel={panel ? true : undefined}
                 data-fx={panel ? "panel" : undefined}
@@ -211,16 +229,17 @@ export const GameFrame = ({
                 />
               </div>
             )}
-            {callout && !panel && !full ? <Callout key={callout.key} callout={callout} under={offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
+            {callout && !panel && !full ? <Callout key={callout.key} callout={callout} optional={typing} under={typing ? "short" : offline || notice || isOpenPhase(view.phase) ? "rows" : compact ? "short" : "edge"} /> : null}
           </div>
         ) : compact ? null : (
           <CrowdStage className="min-h-[96px] flex-1 group-data-[give~=stage]/frame:min-h-[56px]" stage={stage} />
         )}
         {children}
+        {typing && words && game.me?.canSubmit && view.board?.retry ? <TryAgain words={words} /> : null}
         {/* In the flow, not over the input: what was being typed stays in sight. */}
         <p
           role="status"
-          className={`shrink-0 empty:sr-only ${offline ? `flex items-center justify-center px-3 text-center text-[16px] font-black ${compact ? "min-h-[32px]" : "min-h-[52px] group-data-[give~=chips]/frame:min-h-[32px]"} ${THEME.offline}` : ""}`}
+          className={`shrink-0 empty:sr-only group-data-[typing]/frame:order-2 ${offline ? `flex items-center justify-center px-3 text-center text-[16px] font-black ${compact ? "min-h-[32px]" : "min-h-[52px] group-data-[give~=chips]/frame:min-h-[32px]"} ${THEME.offline}` : ""}`}
         >
           {offline ? (compact ? "Reconnecting" : "Reconnecting. Your seat is safe.") : null}
         </p>

@@ -24,6 +24,9 @@ const OPEN_PHASES: ReadonlySet<Phase> = new Set<Phase>(["tip_off", "turn", "swin
 /** The phases that wait for somebody's answer. */
 export const isOpenPhase = (phase: Phase): boolean => OPEN_PHASES.has(phase);
 
+/** This player has a box to type in: an answer, or ideas for whoever is up. */
+export const hasBox = (phase: Phase, me: SeatView | null): boolean => isOpenPhase(phase) && me !== null && (me.canSubmit || me.suggestionsLeft > 0);
+
 export const isOverPhase = (phase: Phase): boolean => phase === "complete" || phase === "abandoned";
 
 export const otherSide = (team: TeamId): TeamId => (team === "regulars" ? "walk_ins" : "regulars");

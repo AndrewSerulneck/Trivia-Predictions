@@ -1,5 +1,8 @@
 # Crowd Sourced — Team Survey Game Plan
 
+**Status (2026-12-28): the answer box can be seen while typing on iPhones, with a simpler typing screen.** Phases 1–3 of
+[crowd-sourced-typing-plan.md](crowd-sourced-typing-plan.md) go live with the merge of `fix/crowd-sourced-typing`. Left: Andrew's check on his iPhone.
+
 **Status (2026-12-22, latest): both stores have the corrected answers (Phase 12.1 step 3); 12.1 is done but for the store reviews.**
 Apple: iOS 2.0.2 (build 4) pulled, `userGeneratedContent` set to true, resubmitted. Google: new content rating sent for review (US
 still Teen, now with "Users Interact"). The GitHub repo stays public (D155). Next: Phase 12's real-phone game.
@@ -1414,11 +1417,16 @@ strangers, presence, display and cost.
 - **The phone screen** (P1–P7 of [crowd-sourced-phone-clarity-plan.md](crowd-sourced-phone-clarity-plan.md)): no screen shows a
   count of answers (`tests/components.crowd-sourced-game.test.ts`, `tests/venue-screen-crowd-sourced-round.test.ts`). While
   anyone is answering, the question, clock, whose turn it is and the box are fully on screen, and the game is playable with no
-  TV. It doesn't scroll (only very large text or the smallest screens, when nothing else is left to give up); what gives way is
+  TV. **With the keyboard up**, a player with a box sees only the question, the clock beside Back, the box right under the question,
+  what went wrong, and ideas (T1, T2, T5 of [crowd-sourced-typing-plan.md](crowd-sourced-typing-plan.md)). Move those rows with
+  `order-*` only: a new `<input>` closes the keyboard mid-word. The game is drawn on the page (`GameLayer`), never inside
+  `GameLandingExperience`'s boxes, which hide the box on iPhones. It doesn't scroll (only very large text or the smallest screens, when nothing else is left to give up); what gives way is
   measured (`useSqueeze.ts`), never one keyboard height. Only a name may be cut with "…". The waiting team's Steal message
   stays in the middle until the Steal is over (`tests/components.crowd-sourced-layout.test.ts`,
   `tests/components.crowd-sourced-callout.test.ts`). jsdom has no layout: after any change to this screen run
-  `npm run crowd-sourced:screens` (from a checkout with no `.env.local`); every check must fit.
+  `npm run crowd-sourced:screens` (from a checkout with no `.env.local`); every check must fit. After any change to a typing
+  screen or its wrapper also run `npm run crowd-sourced:iphone`: an iPhone reports a box it hasn't painted as visible, so only
+  its pictures count.
 
 ## 12. Planning notes for the next agent
 

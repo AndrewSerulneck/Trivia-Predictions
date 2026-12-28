@@ -43,7 +43,7 @@ export const AnswerBox = ({ kind, placeholder, text, onText, onSend }: AnswerBox
 
   const mine = kind === "answer";
   return (
-    <div className="flex shrink-0 flex-col gap-1">
+    <div className="flex shrink-0 flex-col gap-1 group-data-[typing]/frame:order-1">
       <form onSubmit={(event) => void submit(event)} className="flex gap-2">
         <input
           aria-label={placeholder}

@@ -10,8 +10,10 @@ import { useEffect, useLayoutEffect, type RefObject } from "react";
 const STEPS = {
   /** A question on screen. `chips`: found answers on one line (at the reveal, two columns). `list`: they scroll. */
   play: ["chips", "strip", "name", "question", "status", "list"],
-  /** The same with the keyboard up. `found`: no found answers. */
-  typing: ["found", "question", "ideas"],
+  /** The same on a short screen. `found`: no found answers. */
+  short: ["found", "question", "ideas"],
+  /** The keyboard is up, and there's a box: the question, the clock, the box and ideas are all there is. */
+  typing: ["ideas", "question"],
   /** Halftime and the finish. */
   still: ["stage", "title"],
 } as const;
@@ -38,7 +40,7 @@ const SCROLL = "scroll";
 const squeeze = (frame: HTMLElement, layout: Layout): void => {
   const rows = frame.firstElementChild as HTMLElement;
   const { clientWidth, clientHeight } = frame;
-  const small = clientWidth < SMALL.width || (layout !== "typing" && clientHeight < SMALL.height);
+  const small = clientWidth < SMALL.width || (layout !== "typing" && layout !== "short" && clientHeight < SMALL.height);
   const give: string[] = small ? ["small"] : [];
   const fits = (): boolean => bottomOf(rows) <= clientHeight - (parseFloat(getComputedStyle(rows).paddingBottom) || 0) + 1 && areaHolds(rows);
   // Measured as if it didn't scroll, then put back where the player had scrolled it to.
@@ -56,8 +58,14 @@ const squeeze = (frame: HTMLElement, layout: Layout): void => {
   rows.dataset.give = [...give, SCROLL].join(" ");
   frame.toggleAttribute("data-scroll", true);
   // The browser brought the box into view before there was anything to scroll.
-  const typingNow = !scrolled && layout === "typing" && rows.contains(document.activeElement);
-  frame.scrollTop = typingNow ? frame.scrollHeight : scrollTop;
+  const box = document.activeElement;
+  if (scrolled || !(layout === "typing" || layout === "short") || !box || !rows.contains(box)) {
+    frame.scrollTop = scrollTop;
+    return;
+  }
+  // Not `scrollIntoView`: that would also move the page behind.
+  frame.scrollTop = 0;
+  frame.scrollTop = Math.max(0, box.getBoundingClientRect().bottom - frame.getBoundingClientRect().bottom);
 };
 
 /** Makes the rows (the frame's first child) fit the frame, before each change is painted. `key` names the rows there are. */

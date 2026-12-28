@@ -20,6 +20,7 @@ vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/components/ui/PageShell", () => ({ PageShell: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/components/venue/VenuePresenceBoundary", () => ({
   VenuePresenceBoundary: ({ children }: { children: React.ReactNode }) => children,
+  useVenuePresence: () => ({ isInteractionBlocked: false }),
 }));
 vi.mock("@/lib/analytics", () => ({ startGameSession: vi.fn(), endCurrentGameSession: vi.fn() }));
 vi.mock("@/components/crowd-sourced/CrowdSourcedScreens", () => ({

@@ -14,13 +14,13 @@ const LIST = {
   play: "grid shrink-0 grid-cols-2 gap-1.5 group-data-[give~=chips]/frame:flex group-data-[give~=chips]/frame:overflow-x-auto group-data-[give~=chips]/frame:overscroll-x-contain group-data-[give~=chips]/frame:[scrollbar-width:none]",
   /** Every answer, under each other. The only part of the screen that may ever scroll. */
   all: "grid shrink-0 auto-rows-max grid-cols-1 gap-1.5 group-data-[give~=chips]/frame:grid-cols-2 group-data-[give~=status]/frame:gap-1 group-data-[give~=list]/frame:min-h-[96px] group-data-[give~=list]/frame:shrink group-data-[give~=list]/frame:overflow-y-auto",
-  typing: `${CHIPS_LIST} group-data-[give~=found]/frame:hidden`,
+  short: `${CHIPS_LIST} group-data-[give~=found]/frame:hidden`,
 } as const;
 
 const ROW = {
   play: "min-h-[44px] px-3 py-1.5 text-[17px] group-data-[give~=small]/frame:min-h-[38px] group-data-[give~=chips]/frame:min-h-[34px] group-data-[give~=chips]/frame:max-w-[min(300px,100%)] group-data-[give~=chips]/frame:shrink-0 group-data-[give~=chips]/frame:px-2.5 group-data-[give~=chips]/frame:py-1 group-data-[give~=chips]/frame:text-[15px]",
   all: "min-h-[40px] px-3.5 py-1 text-[17px] group-data-[give~=chips]/frame:min-h-[34px] group-data-[give~=chips]/frame:px-2.5 group-data-[give~=status]/frame:min-h-[28px] group-data-[give~=status]/frame:py-px group-data-[give~=chips]/frame:text-[15px]",
-  typing: CHIP,
+  short: CHIP,
 } as const;
 
 /**
@@ -35,9 +35,9 @@ export const FoundAnswers = ({ groups, as, over = false }: { groups: StageGroup[
           key={key}
           data-fx={`label-${key}`}
           data-latest={(latest && !over) || undefined}
-          className={`flex items-center justify-between gap-2 rounded-xl border-2 font-extrabold leading-[1.1] ${ROW[as]} ${label.length > WIDE && as !== "typing" ? "col-span-full" : ""} ${
+          className={`flex items-center justify-between gap-2 rounded-xl border-2 font-extrabold leading-[1.1] ${ROW[as]} ${label.length > WIDE && as !== "short" ? "col-span-full" : ""} ${
             // The newest is the one to see, so it comes first where they don't all fit.
-            latest && !over ? `${THEME.found.latest} ${as === "typing" ? "order-first" : "group-data-[give~=chips]/frame:order-first"}` : found ? THEME.found.row : THEME.found.nobody
+            latest && !over ? `${THEME.found.latest} ${as === "short" ? "order-first" : "group-data-[give~=chips]/frame:order-first"}` : found ? THEME.found.row : THEME.found.nobody
           }`}
         >
           <span className="min-w-0 break-words">{label}</span>
