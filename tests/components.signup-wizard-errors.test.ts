@@ -76,6 +76,9 @@ vi.mock("@/components/signup/signupDraft", () => ({
   writeSignupDraft: vi.fn(),
   clearSignupDraft: vi.fn(),
   signupDraftHasAnswers: () => true,
+  readSignupSource: () => null,
+  signupHandoffPath: () => "/owner/signup",
+  takeSignupHandoff: () => null,
 }));
 
 import { SignupWizard } from "@/components/signup/SignupWizard";

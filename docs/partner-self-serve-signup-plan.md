@@ -2436,6 +2436,8 @@ ones. No Haiku phase — nothing here is bulk transformation.
   off to `/owner/billing/setup`. The Stripe webhook unhides the venue on first
   paid activation. Full plan + as-built: `docs/partner-self-serve-signup-plan.md`;
   ops cutover: `docs/self-serve-signup-runbook.md`.
+- **Inside Instagram's or Facebook's browser** the wizard offers "Open in browser" where something fails. The answers travel in the link after `#`, never
+  the password; `?ref=` is stored on `venues.signup_source`. Rules: `docs/instagram-growth-plan.md` §9 (D1).
 - **Admin Activate-a-Venue is NOT deleted.** `components/admin/mobile/ActivateVenueFlow.tsx`
   stays — ops still needs it for offline-billed venues, second venues for an
   existing owner (self-serve is **one venue per email**), and support fixes. It is

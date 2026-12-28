@@ -1,6 +1,7 @@
 "use client";
 
 import { parseBusinessType } from "@/lib/partnerBusinessType";
+import { SIGNUP_SOURCE_PARAM, parseSignupSource, type SignupSource } from "@/lib/signupSource";
 import {
   BLANK_SIGNUP_DRAFT,
   SIGNUP_RADIUS_MAX,
@@ -31,6 +32,7 @@ import {
 // one that quietly forgets it.
 
 const DRAFT_KEY = "hc_signup_draft";
+const SOURCE_KEY = "hc_signup_source";
 
 /** The persisted shape — SignupDraft minus the one field that must never land on disk. */
 type PersistedDraft = Omit<SignupDraft, "password">;
@@ -66,9 +68,14 @@ export function readSignupDraft(): SignupDraft {
   }
   if (!raw) return { ...BLANK_SIGNUP_DRAFT };
 
+  return parseDraft(raw) ?? { ...BLANK_SIGNUP_DRAFT };
+}
+
+/** Stored or handed-over JSON → a draft, or null when it isn't one. Never trusts a field's type. */
+const parseDraft = (raw: string): SignupDraft | null => {
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedDraft> | null;
-    if (!parsed || typeof parsed !== "object") return { ...BLANK_SIGNUP_DRAFT };
+    if (!parsed || typeof parsed !== "object") return null;
     return {
       businessType: parseBusinessType(parsed.businessType) ?? "",
       name: asText(parsed.name),
@@ -85,9 +92,9 @@ export function readSignupDraft(): SignupDraft {
       radius: clampRadiusValue(parsed.radius),
     };
   } catch {
-    return { ...BLANK_SIGNUP_DRAFT };
+    return null;
   }
-}
+};
 
 /** Persist everything except the password. */
 export function writeSignupDraft(draft: SignupDraft): void {
@@ -124,4 +131,53 @@ export function signupDraftHasAnswers(draft: SignupDraft): boolean {
       draft.street.trim() ||
       draft.latitude !== null
   );
+}
+
+// --- Moving to the phone's own browser (docs/instagram-growth-plan.md, Phase D1) ---
+//
+// Instagram's browser shares no storage with Safari or Chrome, so "Open in browser" carries the answers in the link, after
+// the "#": that part is never sent to our server or written in its logs. The password is left out, as everywhere else in
+// this file, and is typed again. The page takes the answers in and removes them from the address at once.
+
+const HANDOFF_PREFIX = "#d=";
+/** The full draft is under 2 KB. Anything longer isn't ours. */
+const HANDOFF_MAX_LENGTH = 6000;
+
+/** `/owner/signup` with what they typed, for the phone's own browser. */
+export function signupHandoffPath(draft: SignupDraft, source: SignupSource | null): string {
+  const query = source ? `?${SIGNUP_SOURCE_PARAM}=${source}` : "";
+  const path = `/owner/signup${query}`;
+  if (!signupDraftHasAnswers(draft)) return path;
+  const { password: _password, ...carried } = draft;
+  void _password;
+  const bytes = new TextEncoder().encode(JSON.stringify(carried satisfies PersistedDraft));
+  const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `${path}${HANDOFF_PREFIX}${encoded}`;
+}
+
+/** The draft carried by this page's address, or null. Always clears it from the address. */
+export function takeSignupHandoff(): SignupDraft | null {
+  if (typeof window === "undefined") return null;
+  const { hash, pathname, search } = window.location;
+  if (!hash.startsWith(HANDOFF_PREFIX)) return null;
+  window.history.replaceState(window.history.state, "", `${pathname}${search}`);
+  if (hash.length > HANDOFF_MAX_LENGTH) return null;
+  try {
+    const binary = atob(hash.slice(HANDOFF_PREFIX.length).replace(/-/g, "+").replace(/_/g, "/"));
+    return parseDraft(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0))));
+  } catch {
+    return null;
+  }
+}
+
+/** Where they came from: this page's `?ref=`, or the one this tab arrived with. */
+export function readSignupSource(): SignupSource | null {
+  if (typeof window === "undefined") return null;
+  const fromUrl = parseSignupSource(new URLSearchParams(window.location.search).get(SIGNUP_SOURCE_PARAM));
+  try {
+    if (fromUrl) window.sessionStorage.setItem(SOURCE_KEY, fromUrl);
+    return fromUrl ?? parseSignupSource(window.sessionStorage.getItem(SOURCE_KEY));
+  } catch {
+    return fromUrl;
+  }
 }

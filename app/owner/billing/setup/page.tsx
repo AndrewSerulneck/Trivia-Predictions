@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import { homeHref } from "@/lib/domainSplit";
 import { isNativeApp } from "@/lib/nativeApp";
-import { OWNER_AUTH_NO_VENUE, ownerAuthRecoveryPath } from "@/lib/ownerAuthCodes";
+import { OWNER_AUTH_NO_VENUE, ownerAuthRecoveryPath, ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
 import { SIGNUP_CHECKOUT_COPY, isSelfServeSignupEnabled } from "@/lib/selfServeSignup";
 
 type BillingResponse = {
@@ -218,6 +219,8 @@ const OwnerBillingSetupPage = () => {
             >
               {paying ? "Redirecting to payment…" : SIGNUP_CHECKOUT_COPY.button}
             </button>
+            {/* The app's browser isn't signed in to the phone's: they sign in with the password they just made, and land here. */}
+            <OpenInBrowser path={ownerLoginWithReturn("/owner/billing/setup")} reason="Want Apple Pay or Google Pay?" />
             {canAbandon ? (
               <button
                 type="button"

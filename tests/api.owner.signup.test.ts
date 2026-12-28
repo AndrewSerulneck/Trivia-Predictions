@@ -85,6 +85,7 @@ type Builder = {
   order: (column: string, options?: { ascending?: boolean }) => Builder;
   eq: (column: string, value: unknown) => Builder;
   neq: (column: string, value: unknown) => Builder;
+  is: (column: string, value: unknown) => Builder;
   in: (column: string, values: unknown[]) => Builder;
   not: (column: string, operator: string, value: unknown) => Builder;
   gte: (column: string, value: unknown) => Builder;
@@ -193,6 +194,10 @@ function builderFor(table: string): Builder {
       return builder;
     },
     neq: () => builder,
+    is: (column: string, value: unknown) => {
+      ctx.filters[column] = value;
+      return builder;
+    },
     in: (column: string, values: unknown[]) => {
       ctx.filters[column] = values;
       return builder;
@@ -1107,5 +1112,32 @@ describe("business type (docs/partner-business-type-plan.md Phase 1)", () => {
     }
     expect(mocks.createUser).not.toHaveBeenCalled();
     expect(mocks.inserts).toHaveLength(0);
+  });
+});
+
+describe("where they came from (docs/instagram-growth-plan.md D1)", () => {
+  it("stores a listed source on the new venue, in the same insert", async () => {
+    const POST = await load();
+    expect((await POST(post({ ...VALID_BODY, source: "instagram" }))).status).toBe(200);
+    expect(mocks.createAdminVenue.mock.calls[0]?.[0]).toMatchObject({ signupSource: "instagram", hidden: true });
+  });
+
+  it("ignores anything else and still signs them up", async () => {
+    const POST = await load();
+    for (const source of [undefined, "", "tiktok", "instagram'; drop table venues", 7, ["instagram"]]) {
+      mocks.createAdminVenue.mockClear();
+      expect((await POST(post({ ...VALID_BODY, source }))).status).toBe(200);
+      expect(mocks.createAdminVenue.mock.calls[0]?.[0]).not.toHaveProperty("signupSource");
+    }
+  });
+
+  it("on a claimed venue, writes only the source, and only when there is none yet", async () => {
+    mocks.venues = [venueFixture("venue-anchor", NEAR, false)];
+    const POST = await load();
+    expect((await POST(post({ ...VALID_BODY, claimVenueId: "venue-anchor", source: "instagram" }))).status).toBe(200);
+    // A live venue: never hidden, never stamped for the sweep.
+    expect(updatesTo("venues")).toEqual([
+      { table: "venues", filters: { id: "venue-anchor", signup_source: null }, payload: { signup_source: "instagram" } },
+    ]);
   });
 });

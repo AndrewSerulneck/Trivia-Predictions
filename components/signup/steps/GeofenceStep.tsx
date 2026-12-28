@@ -1,6 +1,7 @@
 "use client";
 
 import { GeofenceEditor } from "@/components/admin/GeofenceEditor";
+import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
 import { SignupQuestion } from "@/components/signup/SignupQuestion";
 import { SignupStaggerItem } from "@/components/signup/SignupStagger";
 import type { GeofenceEditorValue, PinSource } from "@/lib/geofenceEditor";
@@ -38,9 +39,11 @@ type GeofenceStepProps = {
   draft: SignupDraft;
   source: PinSource;
   onChange: (value: GeofenceEditorValue) => void;
+  /** This signup, with what they typed, for the phone's own browser. Left out when adding a venue. */
+  browserPath?: string;
 };
 
-export function GeofenceStep({ draft, source, onChange }: GeofenceStepProps) {
+export function GeofenceStep({ draft, source, onChange, browserPath }: GeofenceStepProps) {
   return (
     <SignupQuestion
       eyebrow="Your venue"
@@ -60,6 +63,7 @@ export function GeofenceStep({ draft, source, onChange }: GeofenceStepProps) {
             min={SIGNUP_RADIUS_MIN}
             max={SIGNUP_RADIUS_MAX}
             presets={SIGNUP_RADIUS_PRESETS}
+            locateHelp={browserPath ? <OpenInBrowser path={browserPath} light /> : null}
           />
         </div>
       </SignupStaggerItem>

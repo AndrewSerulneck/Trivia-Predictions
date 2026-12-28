@@ -13,13 +13,18 @@ import { ReviewStep, type SignupDuplicate } from "@/components/signup/steps/Revi
 import {
   clearSignupDraft,
   readSignupDraft,
+  readSignupSource,
   signupDraftHasAnswers,
+  signupHandoffPath,
+  takeSignupHandoff,
   writeSignupDraft,
 } from "@/components/signup/signupDraft";
+import { useInAppBrowser } from "@/components/owner/OpenInBrowser";
 import { homeHref } from "@/lib/domainSplit";
 import { isNativeApp } from "@/lib/nativeApp";
 import type { BusinessType } from "@/lib/partnerBusinessType";
 import type { GeofenceEditorValue, PinSource } from "@/lib/geofenceEditor";
+import type { SignupSource } from "@/lib/signupSource";
 import {
   BLANK_SIGNUP_DRAFT,
   SIGNUP_CHECKOUT_COPY,
@@ -85,12 +90,22 @@ export function SignupWizard() {
 
   const step = SIGNUP_STEPS[index] ?? SIGNUP_STEPS[0];
   const [hydrated, setHydrated] = useState(false);
+  const [source, setSource] = useState<SignupSource | null>(null);
+  const inApp = useInAppBrowser();
 
   // Restore after mount, never during render: sessionStorage does not exist on
   // the server, and reading it in the initial useState would hydrate a different
   // tree than the server rendered.
   useEffect(() => {
-    const restored = readSignupDraft();
+    const handedOver = takeSignupHandoff();
+    const restored = handedOver ?? readSignupDraft();
+    setSource(readSignupSource());
+    if (handedOver) {
+      // Carry on where they stopped, but never past the email step: the answers came in a link, so the person sees and
+      // confirms whose account this is before anything else.
+      const firstOpen = SIGNUP_STEPS.findIndex((one) => signupStepIssue(one, handedOver) !== null);
+      setIndex(Math.min(firstOpen, SIGNUP_STEPS.indexOf("email")));
+    }
     if (restored.latitude !== null && restored.longitude !== null) {
       // The draft carries coordinates but not where they came from. "existing"
       // is the honest label for a pin restored from storage.
@@ -157,6 +172,7 @@ export function SignupWizard() {
             latitude: draft.latitude,
             longitude: draft.longitude,
             radius: draft.radius,
+            ...(source ? { source } : {}),
             ...(claimVenueId ? { claimVenueId } : {}),
           }),
         });
@@ -209,7 +225,7 @@ export function SignupWizard() {
         setSubmitting(false);
       }
     },
-    [draft, router]
+    [draft, router, source]
   );
 
   /**
@@ -297,11 +313,18 @@ export function SignupWizard() {
    */
   const dirty = signupDraftHasAnswers(draft);
   const handleExit = useCallback(() => {
+    // An app's own browser may never show a confirm box (it then answers "no", and this button would do nothing). So there
+    // we leave without asking and keep the answers in this tab instead.
+    if (inApp) {
+      window.location.href = homeHref(isNativeApp());
+      return;
+    }
     if (!window.confirm("Leave signup? Your answers won't be saved.")) return;
     clearSignupDraft();
     window.location.href = homeHref(isNativeApp());
-  }, []);
+  }, [inApp]);
 
+  const browserPath = signupHandoffPath(draft, source);
   const nextLabel = step === "review" ? SIGNUP_CHECKOUT_COPY.button : "Next";
 
   return (
@@ -351,11 +374,11 @@ export function SignupWizard() {
       ) : null}
 
       {step === "address" ? (
-        <AddressStep draft={draft} onPatch={patch} onPinSource={setPinSource} onEnter={advance} />
+        <AddressStep draft={draft} onPatch={patch} onPinSource={setPinSource} onEnter={advance} browserPath={browserPath} />
       ) : null}
 
       {step === "geofence" ? (
-        <GeofenceStep draft={draft} source={pinSource} onChange={handleGeofenceChange} />
+        <GeofenceStep draft={draft} source={pinSource} onChange={handleGeofenceChange} browserPath={browserPath} />
       ) : null}
 
       {step === "review" ? (

@@ -38,6 +38,8 @@ committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pus
 [its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
 **L2** (alcohol rules for the other states and DC) done 2026-12-27, ahead of C-Ship at Andrew's request: 28 states ban an alcohol prize, 22 and DC are unsettled, none
 allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
+**D1** (sign-up inside Instagram's browser) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed. **Its phone test waits on Andrew** (steps in
+[its handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md) §8).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -109,7 +111,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
 | **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
-| **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
+| **D1** (built 2026-12-27; phone test waits on Andrew) | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
 | **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
 | **D-CR / D-Ship** | Review, then ship D | Agent | Opus 5.6 / high, then Sonnet 5.6 / medium | As above |
@@ -773,6 +775,9 @@ The Hightop Demo Bar is hidden on purpose, so automatic posts never go out for i
 - Every signup rule stands: an unpaid sign-up is not an account, and `auth.users` is shared with players.
 - Use Stripe test mode off production. Andrew approves any real payment.
 
+**Built 2026-12-27** from what other developers report about Instagram's browser, before the phone test. "Open in browser" carries the answers in the link (never the password) and shows
+only where Instagram gets in the way. The migration `20261228040000` must be in production before the code. [Handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md).
+
 ### D2 — Comment or DM → link
 Agent writes: the bio line, one pinned post, 3 Reel ideas, the automatic reply and 4 quick answers (price, how it works, what
 the bar needs, talk to a person). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
@@ -836,6 +841,9 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
   the server has opened the file. A changed picture is a new file name. Code that deletes a venue calls `removeVenueBrandFiles`.
 - Text on a bar's color uses `brandInk(color)`, never a fixed color.
 - Prize and schedule facts on an automatic post are read at posting time.
+- `lib/inAppBrowser.ts` is the only code that recognises an app's own browser or builds a link out of it. That link is always a real `<a href>` with "Copy link" behind it, and
+  no screen depends on it.
+- A sign-up carried to another browser never includes the password, and starts at the email step at the latest.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
 - `lib/social/autopostRules.ts` is the only code that reads or writes `social_autopost_rules`. `next_run_at` is also the job's claim: every edit, pause or
   resume of a rule sets it to now (a pause changes `status`), and the job writes only while it still holds its own value.

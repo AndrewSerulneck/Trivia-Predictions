@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RadiusDial } from "@/components/admin/RadiusDial";
 import { VenueMapPicker, type VenueMapPickerHandle } from "@/components/admin/VenueMapPicker";
 import { adminField, adminLabel } from "@/lib/adminStyles";
+import { requestPosition } from "@/lib/positionRequest";
 import { VENUE_LOCATION } from "@/lib/themeTokens";
 import {
   RADIUS_MAX,
@@ -86,6 +87,8 @@ type GeofenceEditorProps = {
   max?: number;
   /** One-tap radius shortcut chips. Defaults to admin's; signup passes its own. */
   presets?: ReadonlyArray<RadiusPreset>;
+  /** Shown under the message when "Use my current location" fails. */
+  locateHelp?: ReactNode;
 };
 
 const GPS_OPTIONS: PositionOptions = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
@@ -109,6 +112,7 @@ export function GeofenceEditor({
   min = RADIUS_MIN,
   max = RADIUS_MAX,
   presets,
+  locateHelp,
 }: GeofenceEditorProps) {
   const mapRef = useRef<VenueMapPickerHandle | null>(null);
   const editButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -191,10 +195,12 @@ export function GeofenceEditor({
     setLocating(true);
     setLocateError("");
     const requestId = ++gpsRequestRef.current;
-    navigator.geolocation.getCurrentPosition(
+    requestPosition(
+      navigator.geolocation,
       (position) => {
         if (requestId !== gpsRequestRef.current) return;
         setLocating(false);
+        setLocateError("");
         if (readOnlyRef.current) return;
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
@@ -356,6 +362,7 @@ export function GeofenceEditor({
                 Standing inside the venue? Your phone&apos;s location is more accurate than any address lookup.
               </p>
               {locateError ? <p className="mt-2 text-xs text-amber-700">{locateError}</p> : null}
+              {locateError ? locateHelp : null}
             </div>
           )}
 

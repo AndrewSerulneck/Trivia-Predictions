@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
 import { outlineButton } from "@/components/owner/social/shareUi";
+import { ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
 import { ADVERTISE_COPY as COPY, SOCIAL_POST_COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
 import type { AdvertiseState } from "@/lib/social/advertiseChoices";
 import type { SocialProvider } from "@/lib/social/socialTypes";
@@ -83,6 +85,7 @@ export const AdvertiseAccounts = ({
         <a href={href} className={primaryLink}>
           {problem ? SOCIAL_POST_COPY.connectAgain : SOCIAL_POST_COPY.connect}
         </a>
+        <OpenInBrowser path={ownerLoginWithReturn("/owner/dashboard?sheet=advertise")} reason="Facebook sign-in not working?" />
       </div>
     );
   }

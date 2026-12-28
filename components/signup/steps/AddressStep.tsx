@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { MapPin } from "lucide-react";
 import type { AddressPrediction } from "@/components/admin/useAddressLookup";
+import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
 import { isTriviaDj } from "@/lib/partnerBusinessType";
 import { SignupQuestion } from "@/components/signup/SignupQuestion";
 import { SignupStaggerItem } from "@/components/signup/SignupStagger";
@@ -10,6 +11,7 @@ import { SignupTextField } from "@/components/signup/SignupTextField";
 import { useSignupAddressLookup } from "@/components/signup/useSignupAddressLookup";
 import { DEFAULT_VENUE_COUNTRY } from "@/lib/adminVenueForm";
 import type { PinSource } from "@/lib/geofenceEditor";
+import { requestPosition } from "@/lib/positionRequest";
 import {
   SIGNUP_FIELD_LIMITS,
   SIGNUP_PLACES_QUERY_MAX_LENGTH,
@@ -63,9 +65,11 @@ type AddressStepProps = {
    */
   onPinSource: (source: PinSource) => void;
   onEnter: () => void;
+  /** This signup, with what they typed, for the phone's own browser. Left out when adding a venue. */
+  browserPath?: string;
 };
 
-export function AddressStep({ draft, onPatch, onPinSource, onEnter }: AddressStepProps) {
+export function AddressStep({ draft, onPatch, onPinSource, onEnter, browserPath }: AddressStepProps) {
   const lookup = useSignupAddressLookup();
   const [manual, setManual] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -114,9 +118,11 @@ export function AddressStep({ draft, onPatch, onPinSource, onEnter }: AddressSte
     }
     setLocating(true);
     setLocateError("");
-    navigator.geolocation.getCurrentPosition(
+    requestPosition(
+      navigator.geolocation,
       (position) => {
         setLocating(false);
+        setLocateError("");
         // A GPS pin no longer belongs to the looked-up Place — same rule
         // ActivateVenueFlow applies when the pin detaches from the lookup.
         onPatch({ latitude: position.coords.latitude, longitude: position.coords.longitude, placeId: "" });
@@ -294,6 +300,7 @@ export function AddressStep({ draft, onPatch, onPinSource, onEnter }: AddressSte
             Standing inside the venue? Your phone&apos;s location beats any address lookup.
           </p>
           {locateError ? <p className="ht-caption text-ht-amber-300">{locateError}</p> : null}
+          {locateError && browserPath ? <OpenInBrowser path={browserPath} /> : null}
         </div>
       ) : null}
 
