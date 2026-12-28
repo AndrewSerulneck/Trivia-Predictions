@@ -46,17 +46,45 @@ describe("alcoholPrizeCheck", () => {
   });
 });
 
+/** Every state and DC, by what its own rules say (L2, read 2026-12-27). Moving one means its rule was read again. */
+const BANNED = "AL AK CA CT DE HI IL IN KS KY ME MA MI MO NH NJ NM NC OH OK OR PA RI TN TX UT VT WA".split(" ");
+const UNCONFIRMED = "AZ AR CO DC FL GA ID IA LA MD MN MS MT NE NV NY ND SC SD VA WV WI WY".split(" ");
+const MAX_AGE_MONTHS = 18;
+const staleOn = (checked: string): Date => {
+  const day = new Date(`${checked}T00:00:00Z`);
+  day.setUTCMonth(day.getUTCMonth() + MAX_AGE_MONTHS);
+  return day;
+};
+
 describe("the states we have read", () => {
-  it("New Jersey, Pennsylvania and Missouri ban it; New York is still unsettled", () => {
-    for (const state of ["NJ", "PA", "MO"]) expect(said([state], "offer", ALCOHOL_RULES)).toContain("State law doesn't allow it");
-    expect(said(["NY"], "offer", ALCOHOL_RULES)).toContain("still checking");
+  it("covers all 50 states and DC, and none is allowed yet", () => {
+    expect([...BANNED, ...UNCONFIRMED]).toHaveLength(51);
+    const states = (answer: string) => Object.keys(ALCOHOL_RULES).filter((state) => ALCOHOL_RULES[state].alcoholPrize === answer).sort();
+    expect(states("banned")).toEqual([...BANNED].sort());
+    expect(states("unconfirmed")).toEqual([...UNCONFIRMED].sort());
+    expect(states("allowed")).toEqual([]);
+  });
+
+  it("a ban is called the law; anything unsettled is never called illegal", () => {
+    for (const use of ["offer", "advertise"] as const) {
+      for (const state of BANNED) expect(said([state], use, ALCOHOL_RULES)).toContain("State law doesn't allow it");
+      for (const state of UNCONFIRMED) expect(said([state], use, ALCOHOL_RULES)).toContain("still checking");
+    }
   });
 
   it("every entry names its source and the day it was read", () => {
-    for (const entry of Object.values(ALCOHOL_RULES)) {
-      expect(entry.source).toMatch(/^https:\/\//);
-      expect(entry.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const [state, entry] of Object.entries(ALCOHOL_RULES)) {
+      expect(entry.source, state).toMatch(/^https:\/\//);
+      expect(entry.checked, state).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(new Date(`${entry.checked}T00:00:00Z`).getTime(), state).toBeLessThanOrEqual(Date.now());
     }
+  });
+
+  // Fails by the calendar on purpose. Fix: read each listed state's source again, correct the entry, then change its date. Never only the date.
+  it("no entry was last read more than 18 months ago", () => {
+    expect(staleOn("2026-12-27").toISOString().slice(0, 10)).toBe("2028-06-27");
+    const stale = Object.keys(ALCOHOL_RULES).filter((state) => staleOn(ALCOHOL_RULES[state].checked).getTime() < Date.now());
+    expect(stale, "Read these states' alcohol rules again").toEqual([]);
   });
 });
 
@@ -78,6 +106,7 @@ describe("Not valid for alcohol", () => {
   it("only where the state asks for it, for any place or tier", () => {
     expect(needsNoAlcoholLine("NJ", { prizeKind: "gift_card" })).toBe(true);
     expect(needsNoAlcoholLine("MO", { prizeKind: "gift_card" })).toBe(true);
+    expect(needsNoAlcoholLine("AL", { prizeKind: "gift_card" })).toBe(true);
     for (const state of ["NY", "PA", "TX", null, undefined]) expect(needsNoAlcoholLine(state, { prizeKind: "gift_card" })).toBe(false);
     expect(needsNoAlcoholLine("NJ", menu("appetizer"))).toBe(false);
     type Fields = Parameters<typeof needsNoAlcoholLine>[1];
