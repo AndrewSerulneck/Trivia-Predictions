@@ -4,7 +4,7 @@
 
 ## L2.1 — unsettled states allowed, sealed bottles allowed
 
-**For Andrew:** your three decisions are in the code. Tested, **not live** (a local commit; it goes out with the next part C push).
+**For Andrew:** your three decisions are in the code. Tested; live once the PR that carries this note is merged and deployed.
 - **Not settled (22 states and DC):** a drink or a bottle can be a prize now. "We're still checking the state's rules" is gone.
 - **Drinks banned, sealed bottle allowed (7):** CT, IL, MA, NH, NM, NC, RI. A drink there gets "Only a sealed bottle can be a prize in Illinois. State law doesn't allow drinks."
   "Bottle of Wine" works, and guests read "Sealed bottle, to go" with it. A typed prize has to say "sealed".

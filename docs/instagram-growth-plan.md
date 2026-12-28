@@ -35,10 +35,11 @@ C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). 
 committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pushed), start from
 [its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md).
 **C-Ship** started 2026-12-27: part C's code is live (PR #134, `c9bf4395`) **with posting switched off**, and so are the alcohol rules. Start from
-[its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
+[its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). C2's separate live test is dropped (I37). **Next: C-Ship stage 1**, once
+Andrew has full control of Hightop's Facebook Page (checked 2026-12-27: not yet).
 **L2** (alcohol rules for the other states and DC) done 2026-12-27, ahead of C-Ship at Andrew's request: 28 states ban an alcohol prize, 22 and DC are unsettled, none
 allows it. **L2.1** the same day, on Andrew's decisions (I34, I35, I36): an unsettled state now **allows** a drink prize, and seven of the 28 bans cover drinks only, so
-a sealed bottle is allowed there. Both committed, not pushed. Start from [their handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
+a sealed bottle is allowed there. Both ship in the second part C PR. Start from [their handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -167,6 +168,7 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I34 | Where the law **isn't settled**, an alcohol prize is **allowed for now**: offered, advertised and posted automatically. Exception: AR and SC, whose law does ban the advertising. | Andrew, 2026-12-27 ("we're going to allow it for now"). The exception is the planner's, following I31 |
 | I35 | Where the ban covers **drinks but not a sealed bottle**, a sealed bottle is allowed: CT, IL, MA, NH, NM, NC, RI. The prize says "Sealed bottle, to go" there. | Andrew, 2026-12-27; the words are the planner's |
 | I36 | Alabama gift card prizes **stay on**, with "Not valid for alcohol". | Andrew, 2026-12-27 |
+| I37 | **No separate C2 live test.** His first real use, on the live site and his own venues only, is the test; he reports problems. | Andrew, 2026-12-27 |
 
 ## 4. Questions for Andrew
 
