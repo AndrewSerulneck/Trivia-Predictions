@@ -17,8 +17,8 @@ Out of scope here: D2's texts, the after-payment screens (D3), a DM bot (D4), sh
 ### 2. State
 - Branch `feat/instagram-signup`, worktree `.claude/worktrees/instagram-signup`, local and **not pushed**. It was cut from `feat/social-autopost` (`67ac2b5c`), so it also carries that
   branch's two unpushed commits (C-Ship notes, L2). Whichever ships first takes them along.
-- **Migration `20261228040000_venue_signup_source.sql`: not in production when this was committed** (the permission check stopped the push). The dry run listed only this file. Check with
-  `supabase migration list --remote=pkmxupsayzshvpirkaav`; if it's missing, run `supabase db push --remote=pkmxupsayzshvpirkaav`. It adds one empty column. Undo is in the file's header.
+- **Migration `20261228040000_venue_signup_source.sql`: in production** (applied 2026-12-27 with `supabase db push --remote=pkmxupsayzshvpirkaav`). Checked read-only: 13 venues, all empty.
+  Undo is in the file's header.
 - **It must be in production before this code ships.** Without the column, a sign-up that came with `?ref=instagram` fails (one without `?ref=` still works).
 - No env var, cron, new API route or running cost. No data was changed.
 

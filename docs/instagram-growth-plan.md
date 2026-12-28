@@ -39,7 +39,8 @@ committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pus
 **L2** (alcohol rules for the other states and DC) done 2026-12-27, ahead of C-Ship at Andrew's request: 28 states ban an alcohol prize, 22 and DC are unsettled, none
 allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
 **D1** (sign-up inside Instagram's browser) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed. **Its phone test waits on Andrew** (steps in
-[its handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md) §8).
+[its handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md) §8). Its migration `20261228040000` is in production.
+**D2** (the Instagram texts) written 2026-12-27: [texts to paste](instagram-growth-plan_D2_TEXTS.md). **Andrew sets them up**; see [its handoff](instagram-growth-plan_PHASE_D2_HANDOFF.md).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -112,7 +113,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** (built 2026-12-27; phone test waits on Andrew) | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
-| **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
+| **D2** (texts written 2026-12-27; setup waits on Andrew) | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
 | **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
 | **D-CR / D-Ship** | Review, then ship D | Agent | Opus 5.6 / high, then Sonnet 5.6 / medium | As above |
 | **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
@@ -780,7 +781,7 @@ only where Instagram gets in the way. The migration `20261228040000` must be in 
 
 ### D2 — Comment or DM → link
 Agent writes: the bio line, one pinned post, 3 Reel ideas, the automatic reply and 4 quick answers (price, how it works, what
-the bar needs, talk to a person). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
+the bar needs, talk to a person). **Written 2026-12-27:** [the texts](instagram-growth-plan_D2_TEXTS.md). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
 between replying by hand, a paid tool, or D4.
 
 ### D3 — After paying
