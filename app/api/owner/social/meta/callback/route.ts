@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
 import { isSocialTokenKeyConfigured } from "@/lib/social/crypto";
-import { isSocialPostNowLive } from "@/lib/social/flags";
+import { isSocialPostNowLive, isSocialPublishEnabled } from "@/lib/social/flags";
 import {
   META_FACEBOOK_REQUIRED_PERMISSIONS,
   META_INSTAGRAM_REQUIRED_PERMISSIONS,
@@ -17,7 +17,7 @@ import {
   instagramAccountsOf,
   publishablePagesOf,
 } from "@/lib/social/metaGraph";
-import { clearSocialOAuthCookie, verifySocialOAuthState } from "@/lib/social/oauthState";
+import { clearSocialOAuthCookie, verifySocialOAuthState, type SocialReturnSheet } from "@/lib/social/oauthState";
 import { redirectToSocialSheet } from "@/lib/social/ownerSocialGuard";
 import {
   connectionRow,
@@ -59,12 +59,14 @@ import type { SocialConnectResult, SocialProvider } from "@/lib/social/socialTyp
  * the same Facebook user "Reconnect" (best effort, after the save, never on an error).
  */
 export async function GET(request: Request) {
-  if (!isSocialPostNowLive()) {
+  // The venue is only known from the signed state, so its own check comes right after that.
+  if (!isSocialPublishEnabled()) {
     return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   }
 
+  let sheet: SocialReturnSheet = "social";
   const done = (result: SocialConnectResult, venueId: string | null): Response => {
-    const response = redirectToSocialSheet(request, result, venueId);
+    const response = redirectToSocialSheet(request, result, venueId, sheet);
     response.headers.append("Set-Cookie", clearSocialOAuthCookie());
     return response;
   };
@@ -85,6 +87,8 @@ export async function GET(request: Request) {
     return done("expired", null);
   }
   const venueId = state.venueId;
+  sheet = state.sheet ?? "social";
+  if (!isSocialPostNowLive(venueId)) return done("not_configured", venueId);
 
   if (params.get("error")) {
     // access_denied = the partner cancelled. Anything else is logged by its code only.

@@ -102,6 +102,26 @@ describe("Redeem Prizes — every prize is the one gift card", () => {
     expect(item.textContent).not.toContain("Awarded");
   });
 
+  it("says Not valid for alcohol under the card, and under the large card staff see", async () => {
+    installFetch([win({ noAlcohol: true })]);
+    render(createElement(PrizeWalletPanel));
+    const redeem = await findPrizeCardAction("Redeem");
+    const item = document.querySelector("[data-prize-wallet-item]") as HTMLElement;
+    expect((item.querySelector(":scope > div:last-child") as HTMLElement).textContent).toContain("Not valid for alcohol");
+    fireEvent.click(redeem);
+    const dialog = screen.getByRole("dialog", { name: "Confirm redemption" });
+    const lines = within(dialog).getAllByText("Not valid for alcohol");
+    // One on the back of the card, one always in sight under it.
+    expect(lines.filter((line) => !line.closest("[data-prize-card]"))).toHaveLength(1);
+  });
+
+  it("says nothing about alcohol on any other prize", async () => {
+    installFetch([win()]);
+    render(createElement(PrizeWalletPanel));
+    fireEvent.click(await findPrizeCardAction("Redeem"));
+    expect(document.body.textContent).not.toContain("alcohol");
+  });
+
   it("the action is on the back only: nothing under the card, hidden until the card flips", async () => {
     installFetch([win()]);
     render(createElement(PrizeWalletPanel));

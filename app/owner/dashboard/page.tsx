@@ -2,6 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AdvertiseEntry } from "@/components/owner/advertise/AdvertiseEntry";
+import { AdvertiseSheet } from "@/components/owner/advertise/AdvertiseSheet";
 import { AlertsSheet } from "@/components/owner/alerts/AlertsSheet";
 import { OwnerShell } from "@/components/owner/OwnerShell";
 import { DashboardNotice } from "@/components/owner/dashboard/DashboardNotice";
@@ -14,7 +16,7 @@ import { ScheduleGameFlow, type ScheduleChange } from "@/components/owner/schedu
 import { PartnerMessagesSheet } from "@/components/owner/messages/PartnerMessagesSheet";
 import { ShareToSocialEntry } from "@/components/owner/social/ShareToSocialEntry";
 import { ShareToSocialSheet } from "@/components/owner/social/ShareToSocialSheet";
-import { SHARE_SOCIAL_COPY } from "@/lib/promo/promoCopy";
+import { ADVERTISE_COPY, SHARE_SOCIAL_COPY } from "@/lib/promo/promoCopy";
 import type { PromoFocus } from "@/lib/promo/promoSubjects";
 import { PosConnectionsSheet } from "@/components/owner/pos/PosConnectionsSheet";
 import { ResultsSheet } from "@/components/owner/results/ResultsSheet";
@@ -30,6 +32,8 @@ import type { MerchCart, MerchVenueRef } from "@/lib/merchPricing";
 import { knownItemIds, resolvePendingHighlight, type PendingHighlight } from "@/lib/ownerDashboardHighlight";
 import { isPartnerMessagesEnabled } from "@/lib/partnerMessageRules";
 import { isPosIntegrationsEnabled } from "@/lib/pos/providers";
+import { isSocialPostNowLive } from "@/lib/social/flags";
+import type { SocialStatusResponse } from "@/lib/social/socialTypes";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
 import { useLoaderVisible } from "@/lib/useLoaderVisible";
 import { useOwnerSheet } from "@/lib/useOwnerSheet";
@@ -43,9 +47,10 @@ type Venue = {
 
 /**
  * The confirmation toast; `offerReward` adds "Now offer a prize for it →", else `share` adds
- * "Share to social →" for a NEW game or prize (plan §4.5). `id` remounts it (fresh timer) per change.
+ * "Share to social →" for a NEW game or prize (plan §4.5). `advertise` (a new weekly game, at a bar with an account connected)
+ * takes Share's place: "Advertise this every week?" (instagram-growth-plan C4). `id` remounts it (fresh timer) per change.
  */
-type ToastState = { id: number; message: string; offerReward: boolean; share: PromoFocus | null };
+type ToastState = { id: number; message: string; offerReward: boolean; share: PromoFocus | null; advertise?: string };
 
 /** A row to ring once its list refetches (see lib/ownerDashboardHighlight.ts). */
 type PendingRing =
@@ -165,6 +170,9 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
   const [scheduleForReward, setScheduleForReward] = useState(false);
   // What Share to social opens on: the game or prize just created (from the toast), else the first game.
   const [socialFocus, setSocialFocus] = useState<PromoFocus | null>(null);
+  // "We'll advertise your games" (instagram-growth-plan C4): only where Post now is; the game its sheet opens on.
+  const advertiseLive = isSocialPostNowLive(venueId);
+  const [advertiseFocus, setAdvertiseFocus] = useState<string | null>(null);
   // The row just saved gets a ring for HIGHLIGHT_MS; `pendingHighlight` waits for the refetch that contains it.
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [pendingHighlight, setPendingHighlight] = useState<PendingRing | null>(null);
@@ -261,6 +269,19 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
     sheet.openSheet("prizes", target === "new" ? "definition" : target === "all" ? null : "detail");
   };
 
+  // One read, after a weekly game is scheduled: with an account connected, the toast offers to advertise it.
+  const offerToAdvertise = async (scheduleId: string) => {
+    try {
+      const response = await fetch(`/api/owner/social/status?venueId=${encodeURIComponent(venueId)}`, { cache: "no-store" });
+      const status = (await response.json()) as SocialStatusResponse;
+      if (status.ok && (status.instagram.state === "connected" || status.facebook.state === "connected")) {
+        setToast((prev) => (prev && prev.share?.scheduleId === scheduleId ? { ...prev, advertise: scheduleId } : prev));
+      }
+    } catch {
+      // The toast keeps offering Share to social.
+    }
+  };
+
   // A game was saved or cancelled: show the result and refetch. The list keeps its
   // current rows until the new ones arrive (no skeleton flash).
   const handleScheduleChanged = (change: ScheduleChange) => {
@@ -269,6 +290,7 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
       share: change.shareScheduleId ? { scheduleId: change.shareScheduleId } : null,
     }));
     setAdvisory(change.rewardNotice);
+    if (advertiseLive && change.shareWeekly && change.shareScheduleId) void offerToAdvertise(change.shareScheduleId);
     // A cancel removes a row; a save adds or edits one, and that row gets the ring.
     setPendingHighlight(
       change.removed ? null : { list: "games", baseline: games, knownIds: knownItemIds(games), id: change.scheduleId ?? null },
@@ -330,6 +352,14 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
           setRewardsAttempt((n) => n + 1);
         }}
       />
+      {advertiseLive ? (
+        <AdvertiseEntry
+          onOpen={() => {
+            setAdvertiseFocus(null);
+            sheet.openSheet("advertise");
+          }}
+        />
+      ) : null}
       <ShareToSocialEntry
         onOpen={() => {
           setSocialFocus(null);
@@ -349,6 +379,15 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
                     openRewards("new");
                   },
                 }
+              : toast.advertise
+                ? {
+                    label: ADVERTISE_COPY.afterSchedule,
+                    onClick: () => {
+                      setAdvertiseFocus(toast.advertise ?? null);
+                      setToast(null);
+                      sheet.openSheet("advertise");
+                    },
+                  }
               : toast.share
                 ? {
                     label: SHARE_SOCIAL_COPY.afterCreateAction,
@@ -397,6 +436,8 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
         nowMs={gamesAsOfMs}
         focus={socialFocus}
       />
+
+      {advertiseLive ? <AdvertiseSheet nav={sheet} venueId={venueId} venueName={venueName} focusScheduleId={advertiseFocus} /> : null}
     </div>
   );
 };
@@ -518,7 +559,9 @@ const OwnerDashboardPage = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch("/api/owner/dashboard", { cache: "no-store" });
+        // Back from connecting Instagram: open on the venue it was for, not on the first one.
+        const socialVenue = new URLSearchParams(window.location.search).get("socialVenue");
+        const res = await fetch(`/api/owner/dashboard${socialVenue ? `?venueId=${encodeURIComponent(socialVenue)}` : ""}`, { cache: "no-store" });
 
         if (res.status === 401) {
           const body = (await res.json().catch(() => ({}))) as { code?: string };

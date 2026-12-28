@@ -1,5 +1,8 @@
 # Share to social — partner posts and Reels that advertise games and prizes
 
+> **2026-12-27:** Post now is back on the sheet for our own venues only (`docs/instagram-growth-plan.md` C2), which replaces D32, D35 and Phase 8's
+> `SOCIAL_POST_NOW_ON_SHEET`. The gate is `isSocialPostNowLive(venueId)` in `lib/social/flags.ts`.
+
 **Status (2026-11-04):** **Phases 1–5 built** (Post + Story pictures, Reels with sound, the Share to social
 sheet, the dashboard entry, the "Share to social →" link after a new game or prize, Meta's deauthorize /
 data-deletion callbacks + privacy text, and **Instagram "Post now"** behind `NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED`;
@@ -1007,7 +1010,7 @@ phase that takes them before changing anything.
 | 4 | `socialConnectResult` returns `no_instagram` for Instagram `not_granted` + Facebook `none_linked` (and the mirror case), against its own doc comment | To confirm (`lib/social/socialPublishRules.ts:245`). The partner is told to switch to a professional account when they switched Instagram off. | 20 |
 | 5 | `socialCaptionProblem` (Instagram's hashtag / @ limits and wording) also blocks the Facebook button and the server's create step for `provider: "facebook"` | To confirm (`SocialPostNowPanel.tsx:131`, `app/api/owner/social/posts/route.ts:44`). | 20 |
 | 6 | The connect-result notice is read once from `?socialResult=`, the URL keeps it, so it shows again on every remount; a failed choose/disconnect notice stays after Cancel | To confirm (`SocialPostNowPanel.tsx:126,137`). | 20 |
-| 7 | Phase 14's "sent" mark overloads `external_post_id` (two encodings) and `updated_at` (send time, kept only via `keepSentAt`) | **Design debt, not a bug today.** A dedicated `publish_sent_at` column is sturdier but needs a migration: open question D39 (§10). No phase. | — |
+| 7 | Phase 14's "sent" mark overloads `external_post_id` (two encodings) and `updated_at` (send time, kept only via `keepSentAt`) | **Fixed 2026-12-27** (`instagram-growth-plan.md` C3, D39): its own `publish_sent_at` column. | C3 |
 | 8 | After a choose, the route does one more `loadConnection` to build a view the panel ignores (it reloads the status GET anyway) | To confirm (`lib/social/socialProviderRoutes.ts:81`). One wasted read per pick. | 21 |
 | 9 | The route re-writes the Meta id pattern (`socialConnections.ts` has `META_ID`, unexported); the panel's `remember()` hard-codes `.slice(0, 5)` instead of `SOCIAL_RECENT_POSTS` | To confirm. | 21 |
 | 10 | `row.venue_id !== input.venueId` in `publishSocialPost` can't be true (`loadPost` filters by venue) | **Real** (added in Phase 18). The provider checks in the two provider steps stay as guards (§5.12). | 21 |
@@ -1219,7 +1222,7 @@ After launch: compare actual invocations and egress with this table.
   can't post twice); a **Reel** is one video object whose id is saved before the upload, so it can't post twice either.
   The Reel upload sends the Page token only in the `Authorization` header, never a URL. Pinned by
   `tests/lib.social-publish.test.ts` ("Phase 6") and `tests/social-publish-contract.test.ts`. (Phase 9: such a
-  photo is failed as `unconfirmed`, and a Reel's finish is sent at most once, marked by `external_post_id`.)
+  photo is failed as `unconfirmed`, and a Reel's finish is sent at most once, marked by `publish_sent_at` since D39.)
 - **(Phase 9)** Every write made under a claim is fenced on `claimed_at` (`updateClaimed` in
   `lib/social/socialPosts.ts`; `moveIf` is the module's only `.update(`). A lost claim stops: no more Graph calls,
   the file is kept. The lease is renewed just before each call Meta can't undo (`media_publish`, the Facebook photo,
@@ -1243,10 +1246,10 @@ After launch: compare actual invocations and egress with this table.
   A pending choice id is Meta's numeric id on every provider. The first poll steps both providers share live only in
   `advanceCommon` (`lib/social/socialPosts.ts`); what follows stays per provider on purpose (Phase 9). Pinned by
   `tests/lib.social-publish.test.ts` ("Phase 11").
-- **(Phase 14)** `media_publish` is sent at most once per post: the lease-renewing write before it sets
-  `external_post_id = container_id` (`publishSent`), and a marked post is never published again, even by a request
+- **(Phase 14; marks changed by D39, 2026-12-27)** `media_publish` is sent at most once per post: the lease-renewing write before it sets
+  `publish_sent_at` (`publishSent`; `external_post_id` is only ever Meta's id), and a marked post is never published again, even by a request
   that claimed it after reading an older row (the check is on the claimed row). Only Meta's clear "not ready" clears
-  the mark. `FINISHED` on a marked post waits `SOCIAL_INSTAGRAM_CONFIRM_MS` from `updated_at`, then `unconfirmed`;
+  the mark. `FINISHED` on a marked post waits `SOCIAL_INSTAGRAM_CONFIRM_MS` from `publish_sent_at`, then `unconfirmed`;
   any other ending without Meta's answer (TTL, connection gone, status read refused) is `unconfirmed` too. The
   Facebook Reel finish has the same claimed-row check. Pinned by `tests/lib.social-publish.test.ts` ("Phase 14").
 - **(Phase 19)** The "sent to Meta" marks are read only through `publishSent` / `finishSent` /
@@ -1266,7 +1269,7 @@ After launch: compare actual invocations and egress with this table.
 
 ## 10. Open questions for Andrew
 
-- **D39 (third review #7, 2026-11-05):** add a `publish_sent_at` column to `social_posts` so "already sent to Meta" is
+- **D39: done 2026-12-27** in `instagram-growth-plan.md` Phase C3 (migration `20261227211514`). The question was (third review #7, 2026-11-05): add a `publish_sent_at` column to `social_posts` so "already sent to Meta" is
   its own field instead of two reused ones? Sturdier, but it is a migration (`supabase db push` waits for App
   Store approval and your OK). Claude's recommendation: not now; do it with Phase 7 (Post later + weekly), which
   adds new writes to these rows. Today's tests pin the current marks.

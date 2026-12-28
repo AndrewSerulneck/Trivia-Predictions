@@ -17,6 +17,8 @@ export type VenueShareDetails = {
    * GET/PATCH replies for Share to social's address tick; never saved through share details.
    */
   address?: string | null;
+  /** Read-only like `address`: `venues.state`, for the state's alcohol rules (lib/alcoholRules.ts). */
+  state?: string | null;
 };
 
 /** The database defaults: today's pictures (name + address), no handle. */

@@ -2,6 +2,7 @@ import "server-only";
 
 import { deriveEndTimeIso } from "@/lib/categoryBlitzScheduleTime";
 import { CROWD_SOURCED_NIGHT as NIGHT } from "@/lib/crowdSourced/rules";
+import { wakeAutopostRules } from "@/lib/social/autopostRules";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import type { CategoryBlitzRecurringType, CategoryBlitzSchedule } from "@/types";
 
@@ -111,6 +112,7 @@ const change = async (id: string, input: NightScheduleInput | null, protect: boo
     p_schedule_id: id, p_change: input && toColumns(input), p_protect: protect,
   });
   if (error || !data) throw new Error(error?.message || "Failed to change schedule.");
+  await wakeAutopostRules(id);
   return data as ChangeAnswer;
 };
 

@@ -151,9 +151,11 @@ describe("words", () => {
   it("one prize is a sentence; several are listed with how to win each, and the rest are counted", () => {
     const gift = { headline: "$50 gift card", inSentence: "a $50 gift card", howToWin: "Win the Live Trivia game" };
     const points = { headline: "Free appetizer", inSentence: "a free appetizer", howToWin: "Earn 500 points in Live Trivia" };
-    expect(prizeEntries([gift], 3)).toEqual({ entries: [{ win: "Win a $50 gift card", how: null }], more: null });
+    expect(prizeEntries([gift], 3)).toEqual({ entries: [{ win: "Win a $50 gift card", how: null }], more: null, note: null });
     expect(prizeEntries([points], 3).entries).toEqual([{ win: "Win a free appetizer", how: "Earn 500 points in Live Trivia" }]);
-    expect(prizeEntries([gift, points], 1)).toEqual({ entries: [{ win: "$50 gift card", how: "Win the Live Trivia game" }], more: "+ 1 more prize" });
+    expect(prizeEntries([gift, points], 1)).toEqual({ entries: [{ win: "$50 gift card", how: "Win the Live Trivia game" }], more: "+ 1 more prize", note: null });
+    // Said once for the whole list, even when the prize it is about isn't the first.
+    expect(prizeEntries([points, { ...gift, note: "Not valid for alcohol" }], 1).note).toBe("Not valid for alcohol");
   });
 
   it("lists 5 games and counts the rest", () => {

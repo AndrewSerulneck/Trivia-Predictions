@@ -4,15 +4,16 @@
 
 export type SocialProvider = "instagram" | "facebook";
 export type SocialPostFormat = "post" | "story" | "reel";
-export type SocialPostStatus = "scheduled" | "uploading" | "publishing" | "processing" | "published" | "failed" | "cancelled";
+export type SocialPostStatus = "scheduled" | "uploading" | "publishing" | "processing" | "published" | "failed" | "cancelled" | "skipped";
 
 /**
  * Why a post didn't go out, as the sheet explains it (lib/promo/promoCopy.ts SOCIAL_POST_COPY.errors).
  * `unconfirmed` (Phase 9): we can't tell whether Meta posted it — a Facebook photo whose one publish call
  * got no answer, or a Facebook Reel Meta never reported on after its finish was sent; from Phase 14 also
  * an Instagram post whose media_publish was sent but never confirmed (plan §5.8).
+ * `too_late` (instagram-growth-plan C3): an automatic post that wasn't ready before its game started.
  */
-export type SocialPostErrorCode = "reconnect" | "rate_limit" | "media_rejected" | "expired" | "upload_missing" | "unconfirmed" | "failed";
+export type SocialPostErrorCode = "reconnect" | "rate_limit" | "media_rejected" | "expired" | "upload_missing" | "unconfirmed" | "too_late" | "failed";
 
 export type InstagramAccountChoice = { instagramId: string; username: string | null; pageName: string | null };
 

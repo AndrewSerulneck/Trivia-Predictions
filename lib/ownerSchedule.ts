@@ -12,6 +12,7 @@ import {
   createAdminLiveShowdownSchedule,
   deleteAdminLiveShowdownSchedule,
   listAdminLiveShowdownSchedules,
+  listVenueLiveShowdownSchedules,
   previewLiveShowdownScheduleChange,
   updateAdminLiveShowdownSchedule,
   type AdminLiveShowdownSchedule,
@@ -249,6 +250,19 @@ const listOwnerNightSchedules = async (venueId: string): Promise<OwnerSchedule[]
   canScheduleCrowdSourced()
     ? (await listNightSchedules(venueId)).map((schedule) => ({ ...schedule, gameType: "crowd_sourced" as const }))
     : [];
+
+/**
+ * A venue's games for automatic posting (docs/instagram-growth-plan.md Phase C3): as listOwnerSchedules, but the Live Trivia read
+ * is this venue's only, so a run doesn't read every venue's games for each bar. A one-off that started over a day ago is left out.
+ */
+export const listVenueGameSchedules = async (venueId: string, now: Date): Promise<OwnerSchedule[]> => {
+  const [blitz, trivia, nights] = await Promise.all([
+    listOwnerCategoryBlitzSchedules(venueId),
+    listVenueLiveShowdownSchedules([venueId], now),
+    listOwnerNightSchedules(venueId),
+  ]);
+  return [...blitz, ...trivia.map(adminLiveScheduleToOwnerSchedule), ...nights];
+};
 
 /** When the window really ends: a game night's length is ours, whatever the form sent. */
 const windowEndMs = (gameType: OwnerScheduleGameType, startMs: number, endMs: number): number =>

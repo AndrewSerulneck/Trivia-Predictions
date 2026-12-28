@@ -147,7 +147,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 vi.mock("@/lib/notifications", () => ({ createNotification: vi.fn(async () => {}) }));
 
-import { getChallengeCampaignSnapshotForUser, listChallengeCampaignWinsForUser } from "@/lib/challengeCampaigns";
+import { getChallengeCampaignSnapshotForUser, listChallengeCampaigns, listChallengeCampaignWinsForUser, listWonOutCampaignIds } from "@/lib/challengeCampaigns";
 import { serializePickEmPrizeTiers } from "@/lib/pickemPrizeTiers";
 
 const VENUE_ID = "venue-1";
@@ -1324,5 +1324,30 @@ describe("getChallengeCampaignSnapshotForUser — retired prizes leave the panel
     const [card] = await cardsFor("u3");
     expect(card.id).toBe("camp-1");
     expect(card.prizeEnded).toBeUndefined();
+  });
+});
+
+describe("listWonOutCampaignIds — what an automatic post may still promise (instagram-growth-plan C3)", () => {
+  const winner = (over: Row = {}): Row => ({
+    id: crypto.randomUUID(), challenge_id: "camp-1", cycle_start: EPOCH_ISO, winner_user_id: "u1", venue_id: VENUE_ID, points_earned: 500, finalized_at: NOW_ISO, prize_type: null, ...over,
+  });
+  const wonOut = async (at = NOW_ISO) => {
+    const campaigns = await listChallengeCampaigns({ venueId: VENUE_ID, withPickEmTerms: true });
+    return [...(await listWonOutCampaignIds({ campaigns, venueTimezone: "America/New_York", at: new Date(at) }))];
+  };
+
+  it("a one-off is won out only when every winner is found", async () => {
+    store.challenge_cycle_winners.push(winner());
+    expect(await wonOut()).toEqual([]);
+    store.challenge_cycle_winners.push(winner({ winner_user_id: "u2" }));
+    expect(await wonOut()).toEqual(["camp-1"]);
+  });
+
+  it("a weekly game-winner prize won this week is won out for this week's game, and open again for next week's", async () => {
+    store.challenge_campaigns = [campaignRow({ win_condition: "game_winner", recurring_type: "weekly", active_days: ["mon"], winner_quota: 1 })];
+    // Monday's game, won.
+    store.challenge_cycle_winners.push(winner({ cycle_start: "2026-07-21T00:00:00.000Z" }));
+    expect(await wonOut("2026-07-23T00:00:00.000Z")).toEqual(["camp-1"]);
+    expect(await wonOut("2026-07-28T00:00:00.000Z")).toEqual([]);
   });
 });

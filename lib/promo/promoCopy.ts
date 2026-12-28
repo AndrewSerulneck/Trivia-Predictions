@@ -1,5 +1,5 @@
 import type { PostFormat, PostStyleId } from "@/lib/promo/posts/postTypes";
-import type { SocialConnectResult } from "@/lib/social/socialTypes";
+import type { SocialConnectResult, SocialProvider } from "@/lib/social/socialTypes";
 
 /** What the partner picks under Size: a picture (Post / Story) or a Reel with sound. */
 export type PromoSize = PostFormat | "reel";
@@ -59,9 +59,11 @@ export const SHARE_SOCIAL_COPY = {
 } as const;
 
 // "Post now" to Instagram (Phase 5) and a Facebook Page (Phase 6), docs/partner-social-promo-plan.md,
-// behind NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED. Not shown on the sheet today (D32); kept ready.
+// on the Share to social sheet for the venues in lib/social/flags.ts.
 
 type SocialName = "Instagram" | "Facebook";
+
+export type SocialConnectProblem = { at: SocialProvider | "both"; text: string };
 
 export const SOCIAL_POST_COPY = {
   heading: "Post now",
@@ -73,7 +75,7 @@ export const SOCIAL_POST_COPY = {
   notConnected: "Not connected",
   connectOne: "Connect",
   reconnect: "Reconnect",
-  reconnectHint: (name: SocialName) => `${name} stopped accepting our posts. Connect again to keep posting.`,
+  reconnectHint: (name: SocialName) => `${name} stopped accepting our posts.`,
   chooseHeading: { instagram: "Which Instagram account?", facebook: "Which Facebook Page?" },
   connectedAs: {
     instagram: (username: string | null) => (username ? `@${username}` : "Connected"),
@@ -107,6 +109,7 @@ export const SOCIAL_POST_COPY = {
     published: "Posted",
     failed: "Didn't post",
     cancelled: "Cancelled",
+    skipped: "Skipped",
   },
   formats: { post: "Post", story: "Story", reel: "Reel" },
   errors: {
@@ -117,31 +120,87 @@ export const SOCIAL_POST_COPY = {
     upload_missing: "The file didn't upload. Try again.",
     /** Phase 14: names the provider (it was "Check your Page", wrong for Instagram). */
     unconfirmed: (name: SocialName) => `We couldn't confirm this posted. Check ${name} before posting again.`,
+    too_late: "It wasn't ready before the game started.",
     failed: "Couldn't post. Try again.",
   },
   /** Recent posts' label for an `unconfirmed` post: never "Didn't post", since it may have. */
   notConfirmed: "Not confirmed",
+  connected: "Connected.",
+  connectAgain: "Connect again",
+  connectFailed: "Couldn't connect.",
+  disconnectFailed: "Couldn't disconnect.",
+  /**
+   * What went wrong with connecting: ONE plain sentence, shown beside ONE "Connect again" button (instagram-growth-plan C2).
+   * `at`: the row it belongs to, or "both" when nothing was connected. Null = nothing to say (connected; or the picker asks).
+   */
   results: {
-    connected: "Connected.",
-    choose_account: "Pick where to post.",
-    no_instagram:
-      "We couldn't find an Instagram business or creator account or a Facebook Page you can post to. In Instagram, switch to a professional account and link it to your Facebook Page, then connect again.",
-    facebook_only:
-      "Your Facebook Page is connected. To post to Instagram too, switch it to a professional account, link it to the Page, and connect again.",
-    instagram_declined:
-      "Your Facebook Page is connected. Instagram wasn't switched on, so to post there, connect again and leave Instagram on.",
-    facebook_declined:
-      "Instagram is connected. Posting to your Facebook Page wasn't switched on, so to post there, connect again and leave it on.",
-    facebook_no_page:
-      "Instagram is connected. We didn't find a Facebook Page you can post to. To post there, you need permission to create posts on the Page. Then connect again.",
-    instagram_declined_no_page:
-      "Nothing was connected. Instagram wasn't switched on, and we didn't find a Facebook Page you can post to. Connect again and leave Instagram on.",
-    facebook_declined_no_instagram:
-      "Nothing was connected. Posting to your Facebook Page wasn't switched on, and we didn't find an Instagram professional account linked to it. Connect again and leave it on.",
-    missing_permissions: "Facebook didn't give us permission to post. Connect again and leave every option on.",
-    denied: "Nothing was connected.",
-    expired: "That took too long. Connect again.",
-    not_configured: "Post now isn't set up yet.",
-    error: "Couldn't connect. Please try again.",
-  } satisfies Record<SocialConnectResult, string>,
+    connected: null,
+    choose_account: null,
+    no_instagram: { at: "both", text: "First switch Instagram to a business account and link it to your Facebook Page." },
+    facebook_only: { at: "instagram", text: "First switch Instagram to a business account and link it to your Facebook Page." },
+    instagram_declined: { at: "instagram", text: "Instagram was switched off, so leave it on this time." },
+    facebook_declined: { at: "facebook", text: "Your Facebook Page was switched off, so leave it on this time." },
+    facebook_no_page: { at: "facebook", text: "We didn't find a Facebook Page you can post to." },
+    instagram_declined_no_page: { at: "both", text: "Instagram was switched off, so leave it on this time." },
+    facebook_declined_no_instagram: { at: "both", text: "Your Facebook Page was switched off, so leave it on this time." },
+    missing_permissions: { at: "both", text: "Facebook didn't let us post, so leave every option on this time." },
+    denied: { at: "both", text: "Nothing was connected." },
+    expired: { at: "both", text: "That took too long." },
+    not_configured: { at: "both", text: "Posting isn't set up yet." },
+    error: { at: "both", text: "Couldn't connect." },
+  } satisfies Record<SocialConnectResult, SocialConnectProblem | null>,
+} as const;
+
+/** "We'll advertise your games" (docs/instagram-growth-plan.md Phase C4). */
+export const ADVERTISE_COPY = {
+  entry: "We'll advertise your games",
+  entryHint: "Connect Instagram once.",
+  title: "Automatic posts",
+  pitch: "Connect Instagram once, and we'll advertise your games.",
+  games: "Games",
+  noGames: "Schedule a game first.",
+  pickGame: "Pick a game.",
+  firstPost: "First post",
+  nextPosts: "Next posts",
+  noPosts: "No posts coming up.",
+  notSubscribed: "Posts need an active subscription.",
+  change: "Change",
+  turnOn: "Turn on",
+  turnBackOn: "Turn back on",
+  postsTo: (names: string) => `Posts to ${names}`,
+  yourPage: "your Facebook Page",
+  on: "On",
+  paused: "Paused",
+  pauseAll: "Pause all",
+  skip: "Skip",
+  add: "Add",
+  addPrompt: (game: string) => `Advertise ${game}?`,
+  afterSchedule: "Advertise this every week?",
+  pausedReason: { account_changed: "Your connected account changed." },
+  accountGone: "An account isn't connected any more.",
+  postingOff: "Posting is paused on our side.",
+  loadFailed: "Couldn't load your posts.",
+  drawFailed: "Couldn't draw this picture.",
+  failed: "That didn't work. Try again.",
+  choicesHeading: "Choices",
+  forHeading: "For",
+  allGames: "All games",
+  differ: "A change here applies to all games.",
+  frequencyHeading: "How often",
+  frequencies: { every_game: "Every game", weekly: "Once a week", monthly: "Once a month", daily_story: "Story every day" },
+  day: "Day",
+  post: "Post",
+  story: "Story",
+  whenHeading: (format: string) => `${format}: when`,
+  timings: { day_before: "Day before", game_day: "Game day", both: "Both" },
+  time: (format: string) => `${format}: time`,
+  where: "Where",
+  prize: "Show the prize",
+  look: "Look",
+  mix: "Mix",
+  done: "Done",
+  save: "Save",
+  saved: "Saved.",
+  discardTitle: "Discard changes?",
+  discardMessage: "Your changes aren't saved.",
 } as const;

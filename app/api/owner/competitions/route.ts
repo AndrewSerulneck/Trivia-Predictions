@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AlcoholPrizeError } from "@/lib/alcoholRules";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
 import {
   OWNER_COMPETITION_CAP_MESSAGE,
@@ -105,7 +106,8 @@ export async function POST(request: Request) {
       message === OWNER_COMPETITION_CAP_MESSAGE || message === OWNER_COMPETITION_DUPLICATE_MESSAGE
         ? 409
         : message === OWNER_COMPETITION_UNKNOWN_TEMPLATE_MESSAGE ||
-            message === OWNER_COMPETITION_WINDOW_MESSAGE
+            message === OWNER_COMPETITION_WINDOW_MESSAGE ||
+            error instanceof AlcoholPrizeError
           ? 400
           : 500;
     return NextResponse.json({ ok: false, error: message }, { status });

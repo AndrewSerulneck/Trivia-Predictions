@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildVenueAddedEmail } from "@/lib/email/venueAddedEmail";
+import { buildReconnectEmail } from "@/lib/email/reconnectEmail";
 import { buildWelcomeEmail } from "@/lib/email/welcomeEmail";
 import { fillTemplate } from "@/lib/email/emailFormat";
 
@@ -75,5 +76,18 @@ describe("partner email copy", () => {
   it("fillTemplate fills known placeholders once and leaves unknown ones visible", () => {
     expect(fillTemplate("{a} and {b} and {a}", { a: "1" })).toBe("1 and {b} and 1");
     expect(fillTemplate("{a}", { a: "$& {a}" })).toBe("$& {a}");
+  });
+});
+
+describe("buildReconnectEmail", () => {
+  it("names the network and the bar, links to Reconnect, and escapes the name in the HTML only", () => {
+    const { subject, html, text } = buildReconnectEmail({ network: "Instagram", venueName: "Joe's Bar & Grill", reconnectUrl: "https://hightopchallenge.com/owner/dashboard?sheet=social" });
+    expect(subject).toBe("Reconnect Instagram to keep your posts going");
+    expect(html).toContain("Joe's Bar &amp; Grill");
+    expect(text).toContain("Joe's Bar & Grill");
+    for (const body of [html, text]) {
+      expect(body).toContain("https://hightopchallenge.com/owner/dashboard?sheet=social");
+      expect(body).not.toMatch(/\{\w+\}/);
+    }
   });
 });

@@ -63,12 +63,14 @@ const routeMocks = vi.hoisted(() => ({
   listChallengeCampaignWinsForUser: vi.fn(),
 }));
 
+const venueState = vi.hoisted(() => ({ value: null as string | null }));
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabaseAdmin", () => ({ supabaseAdmin: fake.client }));
 // The wallet payload also carries the venue's name for the live coupon (Phase 2 of
 // docs/reward-live-redemption-plan.md). It has its own read + cache, tested in
 // tests/api.live-coupon-wallet.test.ts; here it must not pollute the description read counts.
-vi.mock("@/lib/venueDisplayName", () => ({ getVenueDisplayName: async () => "Test Venue" }));
+vi.mock("@/lib/venueDisplayName", () => ({ getVenueBasics: async () => ({ name: "Test Venue", state: venueState.value }) }));
 vi.mock("@/lib/challengeCampaigns", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/challengeCampaigns")>()),
   listChallengeCampaigns: routeMocks.listChallengeCampaigns,
@@ -295,6 +297,16 @@ describe("attachRewardDescriptions — query budget", () => {
   it("returns an empty list without touching the database", async () => {
     expect(await attachRewardDescriptions([], "venue-1", NOW)).toEqual([]);
     expect(fake.state.log).toEqual([]);
+  });
+
+  it("says Not valid for alcohol on a prize already running in New Jersey, from the venue's own state", async () => {
+    venueState.value = "NJ";
+    try {
+      const [described] = await attachRewardDescriptions([campaign()], "venue-1", NOW);
+      expect(described.description?.fineprint).toContain("Not valid for alcohol.");
+    } finally {
+      venueState.value = null;
+    }
   });
 
   it("describes a cross-venue (admin) list from one read covering every venue", async () => {

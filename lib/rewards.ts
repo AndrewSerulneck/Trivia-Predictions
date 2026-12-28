@@ -125,6 +125,7 @@ import {
   rankedNightsForVenue,
   rankedWeekNights,
 } from "@/lib/rankedPlaceRewards";
+import { getVenueBasics } from "@/lib/venueDisplayName";
 import { getLocalDateKey, getVenueTimezone } from "@/lib/timezone";
 import type {
   CampaignRecurringType,
@@ -767,6 +768,7 @@ async function loadVenueGameSlots(
  *    (the "Next contest starts …" line), and cached per server instance for
  *    10 minutes by getVenueTimezone (lib/timezone.ts) — the snapshot path has
  *    usually warmed it already.
+ *  - venues.state, for "Not valid for alcohol" (lib/alcoholRules.ts): getVenueBasics, cached the same way.
  * A failed read degrades the wording, never the response.
  */
 export async function attachRewardDescriptions<T extends ChallengeCampaign>(
@@ -818,7 +820,9 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
     ),
   ];
 
-  const [spansBySeason, slotsByVenue, timezoneByVenue, squaresMomentsById, bracketKeysById, pickemTermsById, nightSlotsByVenue] = await Promise.all([
+  const venueIds = [...new Set(campaigns.map(venueOf).filter((id): id is string => Boolean(id)))];
+
+  const [spansBySeason, slotsByVenue, timezoneByVenue, squaresMomentsById, bracketKeysById, pickemTermsById, nightSlotsByVenue, stateByVenue] = await Promise.all([
     hasNFL ? loadNFLSeasonWeekDates(campaigns, cachedReads) : Promise.resolve(new Map<number, NFLWeekDates[]>()),
     scheduleVenueIds.length > 0 ? loadVenueGameSlots(scheduleVenueIds, now, cachedReads) : Promise.resolve(null),
     Promise.all(
@@ -835,6 +839,7 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
     loadBracketKeys(campaigns, cachedReads),
     loadPickEmTerms(campaigns, cachedReads),
     loadNightSlots(nightVenueIds, now, cachedReads),
+    Promise.all(venueIds.map(async (id) => [id, (await getVenueBasics(id))?.state ?? null] as const)).then((entries) => new Map(entries)),
   ]);
 
   const withUpcoming: Array<T & { upcomingStartDate?: string }> = hasNFL
@@ -864,6 +869,7 @@ export async function attachRewardDescriptions<T extends ChallengeCampaign>(
           : null,
         timezone,
         nextCycleStart,
+        venueState: campaignVenueId ? stateByVenue.get(campaignVenueId) : null,
       },
       now,
     );

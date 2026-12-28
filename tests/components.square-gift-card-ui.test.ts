@@ -99,6 +99,17 @@ describe("Prize wallet — Square gift card", () => {
     expect(JSON.stringify({ ...window.localStorage })).not.toContain("7783");
   });
 
+  it("keeps Not valid for alcohol in sight with the issued card: Square can't block it at the register", async () => {
+    installFetch([win({ squareGiftCard: "available", noAlcohol: true })], { status: 200, body: { ok: true, giftCard: GIFT_CARD } });
+    render(createElement(PrizeWalletPanel));
+    fireEvent.click(await findPrizeCardAction("Redeem"));
+    const dialog = screen.getByRole("dialog", { name: "Confirm redemption" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Get my Square gift card" }));
+    await within(dialog).findByLabelText("Gift card number");
+    const lines = within(dialog).getAllByText("Not valid for alcohol");
+    expect(lines.filter((line) => !line.closest("[data-prize-card]"))).toHaveLength(1);
+  });
+
   it("still lets staff redeem the normal way before a card exists", async () => {
     installFetch([win({ squareGiftCard: "available" })], { status: 200, body: { ok: true, giftCard: GIFT_CARD } });
     render(createElement(PrizeWalletPanel));

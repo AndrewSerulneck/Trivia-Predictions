@@ -5,6 +5,7 @@ import { ButtonSpinner } from "@/components/ui/ButtonSpinner";
 import { Code128Barcode } from "@/components/prizes/Code128Barcode";
 import { PrizeCard } from "@/components/prizes/PrizeCard";
 import { formatPrizeDollars, prizeCardBack, prizeCardFace, type PrizeCardBack, type PrizeCardFace } from "@/lib/prizeCardFace";
+import { NOT_VALID_FOR_ALCOHOL } from "@/lib/alcoholRules";
 import { haptic } from "@/lib/haptics";
 import { squareGiftCardDollars } from "@/lib/pos/prizeDelivery";
 import { GUEST_SQUARE_GIFT_CARD_LINE } from "@/lib/posStaffInstructions";
@@ -84,6 +85,9 @@ const giftCardFace = (win: ChallengeCampaignWin, venueName: string | null, giftC
  * gift card" stamp, never the coupon's expiry.
  */
 const giftCardBack = (win: ChallengeCampaignWin): PrizeCardBack => prizeCardBack(asIssuedCard(win));
+
+/** On the staff screen, under the card: neither Square nor we can stop it at the register, so staff have to read it. */
+export const NoAlcoholLine = () => <p className="pt-2 text-center text-base font-bold text-ht-fg-primary">{NOT_VALID_FOR_ALCOHOL}</p>;
 
 export const SquareGiftCardPanel = ({
   win,
@@ -225,6 +229,7 @@ export const SquareGiftCardPanel = ({
           {frame(
             <div className="space-y-3">
               <PrizeCard face={giftCardFace(win, venueName, phase.giftCard)} back={giftCardBack(win)} size="large" inLiveFrame />
+              {win.noAlcohol ? <NoAlcoholLine /> : null}
               <div className="space-y-3 rounded-2xl bg-ht-elevated p-4" data-square-gift-card>
                 <p className="text-center font-mono text-2xl font-black tracking-wider text-ht-fg-primary" aria-label="Gift card number">
                   {phase.giftCard.gan}

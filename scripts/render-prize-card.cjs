@@ -125,6 +125,7 @@ SPECIMENS.push(
     prizeRedeemedAt: hoursFromNow(-2),
     winDescription: LIVE_TRIVIA_WIN,
   }),
+  backOf("Back: not valid for alcohol (New Jersey)", { prizeKind: "gift_card", prizeGiftCertificateAmount: 25, winDescription: LIVE_TRIVIA_WIN, noAlcohol: true }, { action: "Redeem" }),
   backOf(
     "Back: Square gift card",
     { prizeKind: "gift_card", prizeGiftCertificateAmount: 25, squareGiftCard: "issued", prizeRedeemedAt: hoursFromNow(-30), winDescription: LIVE_TRIVIA_WIN },

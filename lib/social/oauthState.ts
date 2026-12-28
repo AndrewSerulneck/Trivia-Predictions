@@ -14,9 +14,12 @@ export const SOCIAL_OAUTH_COOKIE = "tp_social_oauth";
 const COOKIE_PATH = "/api/owner/social";
 const TTL_MS = 10 * 60 * 1000;
 
-type StatePayload = { o: string; v: string; n: string; e: number };
+/** The dashboard sheet Meta's answer is shown on (lib/ownerSheetParams.ts). */
+export type SocialReturnSheet = "social" | "advertise";
 
-export type SocialOAuthState = { ownerId: string; venueId: string };
+type StatePayload = { o: string; v: string; n: string; e: number; s?: "advertise" };
+
+export type SocialOAuthState = { ownerId: string; venueId: string; sheet?: SocialReturnSheet };
 
 const signingKey = (): string | null => {
   const secret = (process.env.SESSION_SECRET ?? "").trim();
@@ -40,7 +43,13 @@ export const createSocialOAuthState = (
   if (!key) return null;
   const nonce = randomBytes(16).toString("base64url");
   const payload = Buffer.from(
-    JSON.stringify({ o: input.ownerId, v: input.venueId, n: nonce, e: nowMs + TTL_MS } satisfies StatePayload),
+    JSON.stringify({
+      o: input.ownerId,
+      v: input.venueId,
+      n: nonce,
+      e: nowMs + TTL_MS,
+      ...(input.sheet === "advertise" ? { s: "advertise" as const } : {}),
+    } satisfies StatePayload),
   ).toString("base64url");
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return {
@@ -82,5 +91,5 @@ export const verifySocialOAuthState = (
 
   const cookieNonce = readNonceCookie(request);
   if (!cookieNonce || !safeEqual(cookieNonce, parsed.n)) return null;
-  return { ownerId: parsed.o, venueId: parsed.v };
+  return { ownerId: parsed.o, venueId: parsed.v, ...(parsed.s === "advertise" ? { sheet: "advertise" as const } : {}) };
 };

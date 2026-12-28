@@ -1,3 +1,4 @@
+import { NOT_VALID_FOR_ALCOHOL } from "@/lib/alcoholRules";
 import { isSquareGiftCardPrize, squareGiftCardDollars } from "@/lib/pos/prizeDelivery";
 import { placeOrdinal } from "@/lib/rankedPlaceRewards";
 import { withIndefiniteArticle } from "@/lib/rewardDefinitions";
@@ -157,7 +158,7 @@ export const prizeExpiryInfo = (expiresAt: string, now: number = Date.now()): { 
 // ── The back of the card (docs/prize-gift-card-redesign-plan.md §2.8, Phase 4) ──
 
 export type PrizeCardBackRow = {
-  key: "won" | "for" | "terms" | "expires";
+  key: "won" | "for" | "terms" | "alcohol" | "expires";
   label: string;
   value: string;
   /** Expiry urgency (the list's amber/red), only while the prize can still be redeemed. */
@@ -165,7 +166,7 @@ export type PrizeCardBackRow = {
 };
 
 export type PrizeCardBack = {
-  /** Won / For / Terms / Expires, in that order; a row with no data is left out, never empty. */
+  /** Won / For / Terms / Note / Expires, in that order; a row with no data is left out, never empty. */
   rows: PrizeCardBackRow[];
   /** "Redeemed Oct 15, 2026, 9:42 PM" once redeemed (date AND time: staff can spot an early tap). */
   stamp: string | null;
@@ -258,6 +259,8 @@ export const prizeCardBack = (win: ChallengeCampaignWin, now: number = Date.now(
     won ? { key: "won", label: "Won", value: backDate(won) } : null,
     { key: "for", label: "For", value: wonForLine(win) },
     terms ? { key: "terms", label: "Terms", value: terms } : null,
+    // Its own row: a long "Terms" is cut at two lines, and this must never be.
+    win.noAlcohol ? { key: "alcohol", label: "Note", value: NOT_VALID_FOR_ALCOHOL } : null,
     expiryRowOf(win, now),
   ];
   return { rows: rows.filter((row): row is PrizeCardBackRow => row !== null), stamp: stampOf(win) };

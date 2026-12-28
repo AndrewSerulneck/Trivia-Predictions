@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // Keep it off locally; CI/production builds use strict mode via next build.
   reactStrictMode: !isDev,
   outputFileTracingRoot: path.join(__dirname),
+  // A native module: draws the bars' posts on the server (lib/promo/server/renderPromoJpeg.ts).
+  serverExternalPackages: ["@napi-rs/canvas"],
   // Old Catchphrase addresses (renamed Snatchphrase, 2026-12; docs/snatchphrase-rename-plan.md D5). The API is a rewrite,
   // not a redirect, so a phone still on the old page keeps its POST body. Remove both ~2027-01-22 (Phase R).
   async redirects() {

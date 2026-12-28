@@ -1,3 +1,5 @@
+import { readVenueState } from "@/lib/alcoholPrizeGuard";
+import { AlcoholPrizeError } from "@/lib/alcoholRules";
 import { speedTriviaError } from "@/lib/speedTriviaAdmission";
 import { NextResponse } from "next/server";
 import { venueHasActivePos } from "@/lib/pos/connections";
@@ -434,11 +436,12 @@ export async function GET(request: Request) {
       try {
         // posConnected (POS plan Phase 1): the wizard asks a percent-off prize's value at the
         // register only when the venue has a live POS connection.
-        const [resolved, posConnected] = await Promise.all([
+        const [resolved, posConnected, venueState] = await Promise.all([
           resolveRewardCreationContext(venueId, definitionId),
           venueHasActivePos(venueId),
+          readVenueState(venueId),
         ]);
-        return NextResponse.json({ ok: true, context: { ...resolved, posConnected } });
+        return NextResponse.json({ ok: true, context: { ...resolved, posConnected, venueState } });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Failed to resolve prize context.";
         const status = message === REWARD_UNKNOWN_DEFINITION_MESSAGE ? 400 : 500;
@@ -1118,7 +1121,7 @@ export async function POST(request: Request) {
       } catch (error) {
         const message = error instanceof Error ? error.message : "Failed to create prize.";
         // A terms violation is always bad input, never a server fault.
-        if (error instanceof RewardTermsError) {
+        if (error instanceof RewardTermsError || error instanceof AlcoholPrizeError) {
           return NextResponse.json({ ok: false, error: message }, { status: 400 });
         }
         // A clash with one of the venue's other prizes (Pick 'Em overlap rule): the message names it.
@@ -1195,7 +1198,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : "Failed to create admin resource." },
-      { status: speedTriviaError(error).status }
+      { status: error instanceof AlcoholPrizeError ? 400 : speedTriviaError(error).status }
     );
   }
 }
@@ -1874,7 +1877,7 @@ export async function PATCH(request: Request) {
     }
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : "Failed to update admin resource." },
-      { status: speedTriviaError(error).status }
+      { status: error instanceof AlcoholPrizeError ? 400 : speedTriviaError(error).status }
     );
   }
 }

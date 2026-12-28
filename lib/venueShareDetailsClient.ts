@@ -44,6 +44,11 @@ export const fetchVenueShareDetails = (venueId: string, host: ShareDetailsHost =
   return request;
 };
 
+/** The server changed it by itself (an Instagram account was connected): the next fetch asks again. */
+export const forgetVenueShareDetails = (venueId: string, host: ShareDetailsHost = "owner"): void => {
+  cache.delete(keyOf(host, venueId));
+};
+
 /** Saves the venue's choice (one PATCH) and refreshes the shared cache. Throws a plain message. */
 export const patchVenueShareDetails = async (
   venueId: string,

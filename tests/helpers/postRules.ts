@@ -119,6 +119,7 @@ export const itFollowsTheRules = (cases: readonly Case[]): void => {
         if (input.subject.design === "whats_on" || input.subject.prizes.length === 0) return [];
         const said = wordsOf(spec.textBlocks).map(({ text }) => text).join(" ").replace(/’/g, "'");
         const { prizes } = input.subject;
+        if (prizes.some(({ note }) => note) !== said.includes("Not valid for alcohol")) return ["the alcohol note"];
         if (prizes.length === 1) {
           const [{ inSentence, howToWin }] = prizes;
           return [`Win ${inSentence}`, ...(/^win\b/i.test(howToWin) ? [] : [howToWin])].filter((text) => !said.includes(text)).map((text) => `missing ${text}`);

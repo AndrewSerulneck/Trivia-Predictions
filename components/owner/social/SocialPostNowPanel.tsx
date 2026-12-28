@@ -2,9 +2,12 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { RecentSocialPosts } from "@/components/owner/social/RecentSocialPosts";
 import { HightopLoader } from "@/components/ui/HightopLoader";
+import type { VenueState } from "@/lib/alcoholRules";
+import { captionAlcoholReminder } from "@/lib/promo/drinkPrizes";
 import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
-import { SOCIAL_POST_COPY as COPY } from "@/lib/promo/promoCopy";
+import { SOCIAL_POST_COPY as COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
 import { SOCIAL_POLL_INTERVAL_MS, SOCIAL_POLL_MAX_MS, SOCIAL_RECENT_POSTS, socialCaptionProblem } from "@/lib/social/socialPublishRules";
 import {
   providerSupportsFormat,
@@ -18,9 +21,11 @@ import {
 } from "@/lib/social/socialTypes";
 
 // "Post now" to Instagram (Phase 5) and a Facebook Page (Phase 6) inside Share to social
-// (docs/partner-social-promo-plan.md). NOT rendered today (D32: Share already opens Instagram on a
-// phone); kept ready, behind NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED (lib/social/flags.ts), for when
-// posting comes back as one small option on the sheet.
+// (docs/partner-social-promo-plan.md). The sheet renders it only for the venues in lib/social/flags.ts: our own, until
+// Meta's App Review (docs/instagram-growth-plan.md C2).
+//
+// A connection problem is ONE sentence and ONE button: on the row it belongs to, or in place of the rows when nothing is
+// connected (SOCIAL_POST_COPY.results).
 //
 // Cost: ONE GET per sheet open (both connections + recent posts + today's count). Posting = 1 create +
 // the file PUT straight to private storage (never through Vercel) + 1 publish, per destination; a Reel
@@ -39,6 +44,15 @@ export type SocialPostNowPanelProps = {
   scheduleId: string | null;
   prizeIds: readonly string[];
   musicId: string | null;
+  /** For the reminder under a caption that offers a drink as a prize (lib/alcoholRules.ts). Undefined = not read: no reminder. */
+  venueState?: VenueState;
+};
+
+type Events = {
+  /** Whether the panel has its own caption box on screen, so the sheet doesn't show the caption twice. */
+  onCaptionBox?: (shown: boolean) => void;
+  /** An account was picked: its @name may now be the venue's saved handle. */
+  onAccountPicked?: () => void;
 };
 
 const PROVIDERS: readonly SocialProvider[] = ["instagram", "facebook"];
@@ -81,7 +95,7 @@ const errorText = (post: SocialPostView): string => {
   return post.error ? COPY.errors[post.error] : COPY.errors.failed;
 };
 
-const resultText = (result: string | null): string | null =>
+const problemOf = (result: string | null): SocialConnectProblem | null =>
   result && Object.hasOwn(COPY.results, result) ? COPY.results[result as keyof typeof COPY.results] : null;
 
 const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
@@ -127,12 +141,16 @@ export const SocialPostNowPanel = ({
   scheduleId,
   prizeIds,
   musicId,
-}: SocialPostNowPanelProps) => {
+  venueState,
+  onCaptionBox,
+  onAccountPicked,
+}: SocialPostNowPanelProps & Events) => {
   // The panel reads its own connect result (`?socialResult=` after Meta sends the partner back), only for this
-  // venue, so nothing outside it has to remember the wiring (Phase 16). DashboardBody is inside the dashboard's
-  // Suspense boundary.
+  // venue, so nothing outside it has to remember the wiring (Phase 16). A login that took too long comes back with no
+  // venue (its state can't be trusted), and is said on whichever is open. DashboardBody is inside the dashboard's Suspense
+  // boundary.
   const searchParams = useSearchParams();
-  const connectResult = searchParams.get("socialVenue") === venueId ? searchParams.get("socialResult") : null;
+  const connectResult = (searchParams.get("socialVenue") ?? venueId) === venueId ? searchParams.get("socialResult") : null;
   const suggestedCaption = captionInput ? promoCaption(captionInput) : "";
   const [edited, setEdited] = useState<{ base: string; text: string } | null>(null);
   // An edit is kept only while the suggestion it was made from still stands (a new game / prize tick restarts it).
@@ -143,12 +161,15 @@ export const SocialPostNowPanel = ({
     facebook: format === "story" ? null : socialCaptionProblem(caption, "facebook"),
   };
   const captionMessages = [...new Set(Object.values(captionProblems).filter((problem): problem is string => Boolean(problem)))];
+  // Said, never in the way: "Half-price wine, and win a $50 gift card" is fine, and only a person can tell.
+  const alcoholReminder = venueState === undefined ? null : captionAlcoholReminder(caption, captionInput?.venueName ?? "", venueState);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [sending, setSending] = useState<Record<SocialProvider, Sending>>(IDLE);
   const [confirmDisconnect, setConfirmDisconnect] = useState<SocialProvider | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(resultText(connectResult));
+  const [notice, setNotice] = useState<string | null>(connectResult === "connected" ? COPY.connected : null);
+  const [problem, setProblem] = useState<SocialConnectProblem | null>(problemOf(connectResult));
   const pollRefs = useRef<Partial<Record<SocialProvider, AbortController>>>({});
 
   // The notice is read once, then the two connect params leave the URL (Phase 20), so it doesn't come back when the
@@ -322,10 +343,14 @@ export const SocialPostNowPanel = ({
         body: JSON.stringify(provider === "facebook" ? { venueId, pageId: id } : { venueId, instagramId: id }),
       });
       const body = await readJson<object>(response);
-      setNotice(body.ok ? COPY.results.connected : (body.error ?? COPY.results.error));
+      // A refusal with a code can only be fixed by connecting again; without one, the choices are the way to try again.
+      const refused = !body.ok && body.code ? { at: provider, text: body.error ?? COPY.connectFailed } : null;
+      setProblem(refused);
+      setNotice(body.ok ? COPY.connected : refused ? null : (body.error ?? COPY.connectFailed));
+      if (body.ok) onAccountPicked?.();
       setReload((n) => n + 1);
     } catch {
-      setNotice(COPY.results.error);
+      setNotice(COPY.connectFailed);
     } finally {
       setBusy(false);
     }
@@ -338,15 +363,16 @@ export const SocialPostNowPanel = ({
       const body = await readJson<{ connection: unknown }>(response);
       if (!body.ok) {
         // Keep the confirm open so the partner can try again.
-        setNotice(body.error ?? COPY.results.error);
+        setNotice(body.error ?? COPY.disconnectFailed);
         return;
       }
       setNotice(null);
+      setProblem(null);
       setConfirmDisconnect(null);
       setFor(provider, { phase: "idle" });
       setReload((n) => n + 1);
     } catch {
-      setNotice(COPY.results.error);
+      setNotice(COPY.disconnectFailed);
     } finally {
       setBusy(false);
     }
@@ -355,6 +381,8 @@ export const SocialPostNowPanel = ({
   const connectHref = `/api/owner/social/meta/connect?venueId=${encodeURIComponent(venueId)}`;
   const destinations = load.status === "ready" ? PROVIDERS.map((provider) => ({ provider, destination: destinationOf(load.data, provider) })) : [];
   const nothingConnected = destinations.length > 0 && destinations.every((entry) => entry.destination.state === "not_connected");
+  const captionBox = load.status === "ready" && !nothingConnected && format !== "story";
+  useEffect(() => onCaptionBox?.(captionBox), [captionBox, onCaptionBox]);
 
   const renderDestination = (provider: SocialProvider, destination: Destination) => {
     const name = COPY.providers[provider];
@@ -365,6 +393,8 @@ export const SocialPostNowPanel = ({
     const stillWaiting = forThisMedia?.phase === "slow";
     const alreadyPosted = forThisMedia?.phase === "done";
     const supported = providerSupportsFormat(provider, format);
+    const rowProblem = problem?.at === provider ? problem.text : null;
+    const needsLogin = destination.state === "not_connected" || destination.state === "reconnect_needed" || (destination.state === "choose" && rowProblem);
 
     return (
       <div key={provider} className="space-y-2 border-t border-ht-hairline pt-3 first:border-t-0 first:pt-0">
@@ -375,18 +405,18 @@ export const SocialPostNowPanel = ({
           ) : null}
         </div>
 
-        {destination.state === "not_connected" || destination.state === "reconnect_needed" ? (
+        {needsLogin ? (
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-ht-muted">
-              {destination.state === "reconnect_needed" ? COPY.reconnectHint(name) : COPY.notConnected}
+              {rowProblem ?? (destination.state === "reconnect_needed" ? COPY.reconnectHint(name) : COPY.notConnected)}
             </p>
             <a href={connectHref} className={`${secondaryButton} inline-flex shrink-0 items-center justify-center`}>
-              {destination.state === "reconnect_needed" ? COPY.reconnect : COPY.connectOne}
+              {rowProblem ? COPY.connectAgain : destination.state === "reconnect_needed" ? COPY.reconnect : COPY.connectOne}
             </a>
           </div>
         ) : null}
 
-        {destination.state === "choose" ? (
+        {destination.state === "choose" && !rowProblem ? (
           <div className="space-y-2">
             <p className="text-sm font-bold text-ht-primary">{COPY.chooseHeading[provider]}</p>
             {destination.choices.map((choice) => (
@@ -436,11 +466,6 @@ export const SocialPostNowPanel = ({
                 {COPY.stillProcessing(name)}
               </p>
             ) : null}
-            {forThisMedia?.phase === "done" && forThisMedia.post.permalink ? (
-              <a href={forThisMedia.post.permalink} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-ht-primary underline">
-                {COPY.view(name)}
-              </a>
-            ) : null}
             {forThisMedia?.phase === "error" ? (
               <p role="alert" className="text-sm font-bold text-ht-rose-300">
                 {forThisMedia.message}
@@ -463,7 +488,7 @@ export const SocialPostNowPanel = ({
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setConfirmDisconnect(provider)} className="text-xs font-bold text-ht-muted underline">
+            <button type="button" onClick={() => setConfirmDisconnect(provider)} className="block min-h-11 !border-0 !bg-transparent !px-0 text-xs font-bold text-ht-muted underline">
               {COPY.disconnect}
             </button>
           )
@@ -494,7 +519,7 @@ export const SocialPostNowPanel = ({
         </div>
       ) : null}
 
-      {!nothingConnected && load.status === "ready" && format !== "story" ? (
+      {captionBox ? (
         <div className="space-y-1">
           <label htmlFor="post-now-caption" className="block text-caption font-black uppercase tracking-wider text-ht-muted">
             {COPY.captionLabel}
@@ -502,7 +527,7 @@ export const SocialPostNowPanel = ({
           <textarea
             id="post-now-caption"
             value={caption}
-            rows={5}
+            rows={7}
             onChange={(event) => setEdited({ base: suggestedCaption, text: event.target.value })}
             className="w-full rounded-xl border border-ht-hairline bg-ht-elevated px-3 py-2 text-sm font-semibold text-ht-primary"
           />
@@ -511,49 +536,46 @@ export const SocialPostNowPanel = ({
               {message}
             </p>
           ))}
+          {alcoholReminder ? (
+            <p role="status" className="text-footnote font-semibold text-ht-muted">
+              {alcoholReminder}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
       {nothingConnected ? (
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-ht-muted">{COPY.intro}</p>
-          <p className="text-xs font-semibold text-ht-muted">{COPY.requirement}</p>
+          {problem ? (
+            <p role="alert" className="text-sm font-bold text-ht-primary">
+              {problem.text}
+            </p>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-ht-muted">{COPY.intro}</p>
+              <p className="text-xs font-semibold text-ht-muted">{COPY.requirement}</p>
+            </>
+          )}
           <a href={connectHref} className={`${secondaryButton} inline-flex items-center justify-center`}>
-            {COPY.connect}
+            {problem ? COPY.connectAgain : COPY.connect}
           </a>
         </div>
       ) : (
-        destinations.map((entry) => renderDestination(entry.provider, entry.destination))
+        <>
+          {problem?.at === "both" && destinations.length > 0 ? (
+            <p role="alert" className="text-sm font-bold text-ht-primary">
+              {problem.text}
+            </p>
+          ) : null}
+          {destinations.map((entry) => renderDestination(entry.provider, entry.destination))}
+        </>
       )}
 
       {load.status === "ready" && !nothingConnected ? (
         <p className="text-xs font-semibold text-ht-muted">{left > 0 ? COPY.leftToday(left) : COPY.noneLeft}</p>
       ) : null}
 
-      {load.status === "ready" && load.data.posts.length > 0 ? (
-        <div className="space-y-1">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-ht-muted">{COPY.recentHeading}</p>
-          <ul className="space-y-1">
-            {load.data.posts.map((post) => (
-              <li key={post.id} className="flex items-center justify-between gap-2 text-sm font-semibold text-ht-primary">
-                <span className="min-w-0 truncate">
-                  {COPY.providers[post.provider]} · {COPY.formats[post.format]} ·{" "}
-                  {new Date(post.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                </span>
-                {post.status === "published" && post.permalink ? (
-                  <a href={post.permalink} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-black underline">
-                    {COPY.view(COPY.providers[post.provider])}
-                  </a>
-                ) : (
-                  <span className="shrink-0 text-xs font-bold text-ht-muted">
-                    {post.status === "failed" && post.error === "unconfirmed" ? COPY.notConfirmed : COPY.status[post.status]}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {load.status === "ready" ? <RecentSocialPosts posts={load.data.posts} /> : null}
     </section>
   );
 };

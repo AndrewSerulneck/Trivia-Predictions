@@ -18,6 +18,7 @@ import {
   isLiveTriviaSeedAnswerAllowed,
   liveCategoryMinimum,
 } from "@/lib/liveTriviaCategoryGate";
+import { wakeAutopostRules } from "@/lib/social/autopostRules";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { broadcastLiveTrivia } from "@/lib/liveTriviaBroadcast";
 import {
@@ -1043,6 +1044,7 @@ export async function updateAdminLiveShowdownSchedule(params: {
   if (updateResult.error || !updateResult.data) {
     throw new Error(updateResult.error?.message || "Failed to update Live Showdown schedule.");
   }
+  await wakeAutopostRules(scheduleId);
 
   if (!settlement) {
     await broadcastLiveTrivia(venueId, "schedule_updated", { scheduleId });
@@ -1133,6 +1135,7 @@ export async function deleteAdminLiveShowdownSchedule(
   if (deleteScheduleError) {
     throw new Error(deleteScheduleError.message || "Failed to delete Live Showdown schedule.");
   }
+  await wakeAutopostRules(scheduleId);
 
   // Rewards pinned to this game lose their slot. A reward that covered other
   // games survives with a smaller quota; one that covered only this game is

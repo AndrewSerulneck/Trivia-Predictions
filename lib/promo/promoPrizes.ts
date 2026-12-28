@@ -1,3 +1,5 @@
+import { alcoholPrizeCheck, isCreditPrize, needsNoAlcoholLine, NOT_VALID_FOR_ALCOHOL, type VenueState } from "@/lib/alcoholRules";
+import { isDrinkPrize } from "@/lib/promo/drinkPrizes";
 import { describeRewardPrizeInSentence, getRewardDefinition, type RewardPrizeSummaryInput } from "@/lib/rewardDefinitions";
 import { promoGameForPrizeGameType, type PromoGameId } from "@/lib/promo/promoTemplates";
 import type { ChallengeCampaign } from "@/types";
@@ -16,6 +18,8 @@ export type PromoPrize = {
   inSentence: string;
   /** "Win the Live Trivia game", "Earn 500 points in Live Trivia", "Get 8 of 10 picks right". */
   howToWin: string;
+  /** "Not valid for alcohol", where the bar's state makes a prize gift card say so (lib/alcoholRules.ts). */
+  note?: string;
 };
 
 /** The campaign fields the panel reads. Owner competitions carry all of them. */
@@ -79,27 +83,28 @@ export const promoGameOfPrize = (campaign: Pick<PromoPrizeSource, "rewardDefinit
   return definition ? promoGameForPrizeGameType(definition.gameType) : null;
 };
 
-/** One prize as the panel shows it, or null when it can't be described (pre-Rewards campaign). */
-export const promoPrizeOf = (campaign: PromoPrizeSource): PromoPrize | null => {
+/**
+ * One prize as the panel shows it, or null when it can't be described (pre-Rewards campaign). `state` undefined = it couldn't be read:
+ * the note is said then, because a post stays up.
+ */
+export const promoPrizeOf = (campaign: PromoPrizeSource, state: VenueState): PromoPrize | null => {
   const howToWin = howToWinOf(campaign);
   if (!howToWin) return null;
-  const inSentence = describeRewardPrizeInSentence(leadPrizeOf(campaign));
-  return { id: campaign.id, headline: headlineOf(inSentence), inSentence, howToWin };
+  const lead = leadPrizeOf(campaign);
+  const inSentence = describeRewardPrizeInSentence(lead);
+  const noted = state === undefined ? isCreditPrize(lead) : needsNoAlcoholLine(state, lead);
+  return { id: campaign.id, headline: headlineOf(inSentence), inSentence, howToWin, ...(noted ? { note: NOT_VALID_FOR_ALCOHOL } : {}) };
 };
 
 /** Still running and not yet won outright (same rule as the dashboard's Active Prizes). */
 const isActivePrize = (campaign: PromoPrizeSource): boolean => campaign.isActive && !campaign.winnerUserId;
 
 /**
- * The active prizes a promo for `game` can show. `scheduleId` = the scheduled game being promoted:
+ * The active prizes for `game`, whether or not they may be advertised. `scheduleId` = the scheduled game being promoted:
  * a prize pinned to other games (gameWinnerSlots) is left out; an unpinned one (null slots) counts
  * for every game. Order is the input's (the dashboard's).
  */
-export const prizesForGame = (
-  campaigns: readonly PromoPrizeSource[],
-  game: PromoGameId,
-  scheduleId: string | null,
-): PromoPrize[] =>
+export const campaignsForGame = <T extends PromoPrizeSource>(campaigns: readonly T[], game: PromoGameId, scheduleId: string | null): T[] =>
   campaigns
     .filter(isActivePrize)
     .filter((campaign) => promoGameOfPrize(campaign) === game)
@@ -107,6 +112,32 @@ export const prizesForGame = (
       const slots = campaign.gameWinnerSlots;
       if (!scheduleId || !slots || slots.length === 0) return true;
       return slots.some((slot) => slot.scheduleId === scheduleId);
-    })
-    .map(promoPrizeOf)
+    });
+
+/** Why this prize can't be on a post in the bar's state, in the partner's words; null when it can (docs/instagram-growth-plan.md L1). */
+const refusalOf = (campaign: PromoPrizeSource, state: VenueState): string | null => {
+  if (!isDrinkPrize(campaign)) return null;
+  const check = alcoholPrizeCheck([state], "advertise");
+  return check.ok ? null : check.message;
+};
+
+/** The active prizes a promo for `game` can show. THE one source of prizes on a post, so a refused one is on none. */
+export const prizesForGame = (
+  campaigns: readonly PromoPrizeSource[],
+  game: PromoGameId,
+  scheduleId: string | null,
+  state: VenueState,
+): PromoPrize[] =>
+  campaignsForGame(campaigns, game, scheduleId)
+    .filter((campaign) => !refusalOf(campaign, state))
+    .map((campaign) => promoPrizeOf(campaign, state))
     .filter((prize): prize is PromoPrize => prize !== null);
+
+/** The sentence to show where a refused prize would have been; null when none was refused. */
+export const refusedPrizeMessage = (
+  campaigns: readonly PromoPrizeSource[],
+  game: PromoGameId,
+  scheduleId: string | null,
+  state: VenueState,
+): string | null =>
+  campaignsForGame(campaigns, game, scheduleId).reduce<string | null>((message, campaign) => message ?? refusalOf(campaign, state), null);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readVenueState } from "@/lib/alcoholPrizeGuard";
 import { venueHasActivePos } from "@/lib/pos/connections";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
 import { REWARD_UNKNOWN_DEFINITION_MESSAGE, resolveRewardCreationContext } from "@/lib/rewards";
@@ -32,11 +33,12 @@ export async function GET(request: Request) {
   try {
     // posConnected (POS plan Phase 1): the wizard asks a percent-off prize's value at the
     // register only when the venue has a live POS connection.
-    const [resolved, posConnected] = await Promise.all([
+    const [resolved, posConnected, venueState] = await Promise.all([
       resolveRewardCreationContext(venueId, definitionId),
       venueHasActivePos(venueId),
+      readVenueState(venueId),
     ]);
-    return NextResponse.json({ ok: true, context: { ...resolved, posConnected } });
+    return NextResponse.json({ ok: true, context: { ...resolved, posConnected, venueState } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load this prize's options.";
     const status = message === REWARD_UNKNOWN_DEFINITION_MESSAGE ? 400 : 500;

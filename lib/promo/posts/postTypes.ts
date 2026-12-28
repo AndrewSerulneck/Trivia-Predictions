@@ -25,7 +25,7 @@ export type PostPhoto = { src: string; focus: { x: number; y: number }; look?: P
 
 export type PostLogo = { src: string; width: number; height: number; look: LogoLook };
 
-export type PostPrize = Pick<PromoPrize, "headline" | "inSentence" | "howToWin">;
+export type PostPrize = Pick<PromoPrize, "headline" | "inSentence" | "howToWin" | "note">;
 
 /** One line of "What's on": "Thu", "Live Trivia", "8 PM". */
 export type PostRow = { day: string; name: string; time: string | null };

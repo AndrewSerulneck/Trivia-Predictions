@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // read per server instance per 10 minutes.
 
 const state = vi.hoisted(() => ({
-  row: null as { name: string | null; display_name: string | null } | null,
+  row: null as { name: string | null; display_name: string | null; state?: string | null } | null,
   error: null as { message: string } | null,
   reads: 0,
   wins: [] as unknown[],
@@ -75,6 +75,26 @@ describe("GET /api/challenge-campaigns/redeem — live coupon fields", () => {
     const body = (await (await wallet()).json()) as { ok: boolean; venueName: string | null };
     expect(body.ok).toBe(true);
     expect(body.venueName).toBeNull();
+  });
+});
+
+// docs/instagram-growth-plan.md L1: worked out as the wallet is read, so gift cards already won say it too.
+describe("GET /api/challenge-campaigns/redeem — Not valid for alcohol", () => {
+  const GIFT_CARD = { challengeId: "a", prizeKind: "gift_card", prizeGiftCertificateAmount: 25 };
+  const APPETIZER = { challengeId: "b", prizeKind: "menu_item", prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 };
+  const flags = async () => ((await (await wallet()).json()) as { wins: Array<{ noAlcohol?: boolean }> }).wins.map((win) => win.noAlcohol);
+
+  it("marks a New Jersey gift card, not a free appetizer, with the one venue read it already made", async () => {
+    state.row = { name: "tap-room", display_name: "The Tap Room", state: "NJ" };
+    state.wins = [GIFT_CARD, APPETIZER];
+    expect(await flags()).toEqual([true, undefined]);
+    expect(state.reads).toBe(1);
+  });
+
+  it("marks nothing in a state that doesn't ask for it", async () => {
+    state.row = { name: "tap-room", display_name: "The Tap Room", state: "NY" };
+    state.wins = [GIFT_CARD, APPETIZER];
+    expect(await flags()).toEqual([undefined, undefined]);
   });
 });
 

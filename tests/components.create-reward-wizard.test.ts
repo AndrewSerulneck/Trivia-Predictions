@@ -759,6 +759,80 @@ describe("CreateRewardWizard — register limit (POS)", () => {
   });
 });
 
+// docs/instagram-growth-plan.md L1: an alcoholic prize the venue's state doesn't allow stops here, with the reason.
+describe("CreateRewardWizard — alcohol rules", () => {
+  const NJ_SENTENCE = "Alcohol can't be a prize in New Jersey. State law doesn't allow it.";
+
+  const toPrize = async (context: RewardCreationContextDTO) => {
+    const view = renderForSubmit(context);
+    await waitFor(() => expect(screen.queryByText(/Checking the venue/)).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /Live Trivia/ }));
+    await screen.findByText("How many, how often?");
+    return view;
+  };
+  const typeItem = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Other" }));
+    fireEvent.change(screen.getByPlaceholderText("e.g. Loaded Nachos"), { target: { value: name } });
+  };
+  const nextIsOff = () => (screen.getByRole("button", { name: /Next: Confirm/ }) as HTMLButtonElement).disabled;
+
+  it("says why and turns Next off, until the item isn't a drink", async () => {
+    await toPrize({ ...LIVE_CONTEXT, venueState: "NJ" });
+    await leaveTerms();
+    expect(nextIsOff()).toBe(false);
+    typeItem("Pitcher of beer");
+    expect(screen.getByRole("alert").textContent).toBe(NJ_SENTENCE);
+    expect(nextIsOff()).toBe(true);
+    typeItem("Root beer float");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(nextIsOff()).toBe(false);
+  });
+
+  it("never calls an unchecked state illegal, and asks for an address when there is no state", async () => {
+    await toPrize({ ...LIVE_CONTEXT, venueState: "NY" });
+    await leaveTerms();
+    typeItem("Free pint");
+    expect(screen.getByRole("alert").textContent).toBe("We can't offer alcohol prizes in New York yet. We're still checking the state's rules.");
+    cleanup();
+
+    await toPrize({ ...LIVE_CONTEXT, venueState: null });
+    await leaveTerms();
+    typeItem("Free pint");
+    expect(screen.getByRole("alert").textContent).toBe("Add your address first. Alcohol rules depend on your state.");
+  });
+
+  it("leaves it to the server when the state couldn't be read", async () => {
+    await toPrize(LIVE_CONTEXT);
+    await leaveTerms();
+    typeItem("Free pint");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(nextIsOff()).toBe(false);
+  });
+
+  it("names the place when the drink is in another tab", async () => {
+    await toPrize({ ...PICKER_CONTEXT, venueState: "NJ" });
+    fireEvent.click(screen.getByRole("button", { name: /Top players this week/ }));
+    await screen.findByText("How many places?");
+    await leaveTerms();
+    fireEvent.click(screen.getByRole("tab", { name: "2nd place" }));
+    typeItem("Bottle of wine");
+    expect(screen.getByRole("alert").textContent).toBe(NJ_SENTENCE);
+    fireEvent.click(screen.getByRole("tab", { name: "1st place" }));
+    expect(screen.getByRole("alert").textContent).toBe(`2nd place: ${NJ_SENTENCE}`);
+    expect(nextIsOff()).toBe(true);
+  });
+
+  it("shows guests' Not valid for alcohol line on a New Jersey gift card", async () => {
+    await toPrize({ ...LIVE_CONTEXT, venueState: "NJ" });
+    await leaveTerms();
+    fireEvent.click(screen.getByRole("button", { name: "Gift Card" }));
+    fireEvent.change(screen.getByLabelText("Gift card amount ($)"), { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: /Next: Confirm/ }));
+    await screen.findByText("Confirm");
+    expect(document.body.textContent).toContain("Not valid for alcohol.");
+  });
+});
+
 // docs/square-scannable-prizes-plan.md S3: a dollar-off prize gets a per-prize choice of how
 // staff take it at a Square register, for everyone while the POS switch is on. Default = discount.
 describe("CreateRewardWizard — scannable gift card choice (POS)", () => {

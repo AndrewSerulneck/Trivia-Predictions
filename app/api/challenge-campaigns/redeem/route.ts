@@ -5,7 +5,8 @@ import { attachSquareGiftCardStates } from "@/lib/pos/squareGiftCards";
 import { squareWalletConnectionLoader } from "@/lib/pos/squareWalletConnection";
 import { attachRewardWinDescriptions } from "@/lib/rewards";
 import { resolveRequestUserId } from "@/lib/serverSession";
-import { getVenueDisplayName } from "@/lib/venueDisplayName";
+import { needsNoAlcoholLine } from "@/lib/alcoholRules";
+import { getVenueBasics } from "@/lib/venueDisplayName";
 
 function toClientErrorStatus(message: string): number {
   const normalized = message.toLowerCase();
@@ -39,16 +40,18 @@ export async function GET(request: Request) {
     // Both Square steps share one loader, so the venue's pos_connections row is read at most once
     // per wallet load — and not at all when neither step has a coupon to act on.
     const loadSquareConnection = squareWalletConnectionLoader(venueId);
-    const [wins, venueName] = await Promise.all([
+    const [wins, venue] = await Promise.all([
       listChallengeCampaignWinsForUser({ userId, venueId })
         .then((rows) => attachRewardWinDescriptions(rows, venueId))
         .then((rows) => attachSquareGiftCardStates(rows, venueId, loadSquareConnection))
         .then((rows) => attachSquareDiscountStates(rows, venueId, loadSquareConnection)),
-      getVenueDisplayName(venueId),
+      getVenueBasics(venueId),
     ]);
+    // Read as it is shown, so gift cards already won say it too (docs/instagram-growth-plan.md L1).
+    const withTerms = wins.map((win) => (needsNoAlcoholLine(venue?.state, win) ? { ...win, noAlcohol: true } : win));
     // `serverNowMs` + `venueName` feed the live coupon (docs/reward-live-redemption-plan.md
     // Phase 2): the phone shows the SERVER's time, so a wrong phone clock never looks fake.
-    return NextResponse.json({ ok: true, wins, serverNowMs: Date.now(), venueName });
+    return NextResponse.json({ ok: true, wins: withTerms, serverNowMs: Date.now(), venueName: venue?.name ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load redeemable challenge wins.";
     return NextResponse.json({ ok: false, error: message }, { status: toClientErrorStatus(message) });

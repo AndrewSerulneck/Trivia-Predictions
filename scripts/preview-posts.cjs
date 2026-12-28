@@ -6,6 +6,8 @@
  *   npm run posts:preview -- colors   → only that sheet (trivia, whats-on, games, artwork, prizes, words, ready-photos, colors, logos, white-photo)
  *   npm run posts:preview -- reel     → the Reels: frames of each style, and (Chrome installed) one MP4 per style
  *   npm run posts:preview -- webkit   → the same in Safari's engine, in tmp/post-previews-webkit/
+ *   npm run posts:preview -- server   → each picture drawn again by the server's code (lib/promo/server/renderPromoJpeg.ts) and
+ *                                       compared: tmp/post-previews/server-worst.jpg shows the least alike, browser | server | difference
  *
  * Fails when a line comes out wider than the layout planned, or when words don't read (4.5:1, or 3:1 for big titles) on the
  * pixels really behind them. The stand-in bar photos are the mockups'; our ready-made ones are downloaded once from public storage.
@@ -25,7 +27,14 @@ const STORAGE = "https://pkmxupsayzshvpirkaav.supabase.co/storage/v1/object/publ
 // https: the browser only encodes video on a secure page.
 const ORIGIN = "https://posts.local";
 const PAGES = 6;
-const ONLY = process.argv.slice(2).filter((arg) => arg !== "webkit");
+const SERVER = process.argv.includes("server");
+const ONLY = process.argv.slice(2).filter((arg) => arg !== "webkit" && arg !== "server");
+/**
+ * The most a server picture may differ from the browser's: the mean per color channel (0-255), and the same in its most different
+ * 45-pixel square, where a missing letter or sign would show. Just above what letter edges and lamps in a photo reach (2.4 and 30);
+ * without one typeface it is 13 and 171, without the drawn artwork 60 and 224.
+ */
+const SERVER_LIMITS = { mean: 2.6, square: 32 };
 
 const ENTRY = `
 import { buildPostLayout } from "@/lib/promo/posts/buildPost";
@@ -112,6 +121,8 @@ const logoOf = async (src) => {
   const x = c.getContext("2d"); x.drawImage(image, 0, 0);
   return { src, width: c.width, height: c.height, look: readLogoLook(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height) };
 };
+
+window.postJobs = () => jobs;
 
 window.renderPosts = async (part, parts) => {
   const out = [];
@@ -235,6 +246,51 @@ const readyPhoto = async (name) => {
   return readFileSync(file);
 };
 
+/** Every picture drawn by the server's code, beside the browser's. */
+const compareWithServer = async (pictures, jobs, bytesAt) => {
+  const { renderPromoJpeg } = require("@/lib/promo/server/renderPromoJpeg");
+  const fetchPicture = async (src) => {
+    const bytes = await bytesAt(src);
+    if (!bytes) throw new Error(`no picture at ${src}`);
+    return bytes;
+  };
+  const SQUARES = { width: 24, height: 30 };
+  const results = [];
+  const times = [];
+  const compare = async ({ index, sheet, name, bytes }) => {
+    const started = performance.now();
+    const { jpeg } = await renderPromoJpeg(jobs[index], fetchPicture);
+    times.push(performance.now() - started);
+    const difference = await sharp(bytes).composite([{ input: jpeg, blend: "difference" }]).removeAlpha().png({ compressionLevel: 0 }).toBuffer();
+    const [{ channels }, squares] = await Promise.all([
+      sharp(difference).stats(),
+      sharp(difference).resize({ ...SQUARES, fit: "fill", kernel: "cubic" }).greyscale().raw().toBuffer(),
+    ]);
+    const mean = channels.reduce((sum, channel) => sum + channel.mean, 0) / channels.length;
+    results.push({ name: `${sheet}-${name}`, mean, square: Math.max(...squares), size: jpeg.length, bytes, jpeg, difference: squares.length ? difference : null });
+    // Only the worst are shown; the rest would fill the memory.
+    results.sort((a, b) => b.square - a.square || b.mean - a.mean);
+    for (const result of results.slice(12)) result.bytes = result.jpeg = result.difference = null;
+  };
+  const queue = [...pictures];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) await compare(next);
+  }));
+
+  const shown = results.filter(({ jpeg }) => jpeg);
+  const thumbs = (await Promise.all(shown.map(({ bytes, jpeg, difference }) => Promise.all([bytes, jpeg, difference].map((input) => sharp(input).resize({ width: 330, height: 413, fit: "contain" }).toBuffer()))))).flat();
+  await sharp({ create: { width: 2 * 3 * 340, height: Math.ceil(shown.length / 2) * 423, channels: 3, background: "#808080" } })
+    .composite(thumbs.map((input, index) => ({ input, left: (index % 6) * 340, top: Math.floor(index / 6) * 423 })))
+    .jpeg({ quality: 88 })
+    .toFile(join(OUT, "server-worst.jpg"));
+  const bad = results.filter(({ mean, square }) => mean > SERVER_LIMITS.mean || square > SERVER_LIMITS.square);
+  for (const { name, mean, square } of bad) console.log(`BAD server ${name}: mean ${mean.toFixed(2)}, worst square ${square}`);
+  const most = (key) => Math.max(0, ...results.map((result) => result[key]));
+  times.sort((a, b) => a - b);
+  console.log(`server: ${results.length} drawn, ${bad.length} unlike the browser's; most different: mean ${most("mean").toFixed(2)}, square ${most("square")}; largest ${(most("size") / 1e6).toFixed(2)} MB; middle time ${Math.round(times[times.length >> 1] ?? 0)} ms, four at once`);
+  if (bad.length > 0) process.exitCode = 1;
+};
+
 (async () => {
   mkdirSync(join(OUT, "pictures"), { recursive: true });
   mkdirSync(READY, { recursive: true });
@@ -253,6 +309,15 @@ const readyPhoto = async (name) => {
     makeLogos(),
     sharp({ create: { width: 1600, height: 1600, channels: 3, background: "#ffffff" } }).png().toBuffer(),
   ]);
+  /** The file at an address the pictures use, or a falsy value. */
+  const bytesAt = async (path) => {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    if (path === "/white.png") return white;
+    if (path.startsWith("/logos/")) return logos[name.replace(".png", "")];
+    if (path.startsWith("/mock/")) return readFileSync(join(MOCK_PHOTOS, name));
+    if (path.includes("/_ready/")) return readyPhoto(name);
+    return existsSync(join(ROOT, "public", path)) && readFileSync(join(ROOT, "public", path));
+  };
   // Google Chrome when it is installed: the bundled Chromium can't encode H.264, so no MP4 could be checked.
   const chrome = WEBKIT ? null : await chromium.launch({ channel: "chrome" }).catch(() => null);
   const browser = chrome ?? (await (WEBKIT ? webkit : chromium).launch());
@@ -264,16 +329,8 @@ const readyPhoto = async (name) => {
         const path = decodeURIComponent(new URL(route.request().url()).pathname);
         if (path === "/") return route.fulfill({ contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><script src="/bundle.js"></script>' });
         if (path === "/bundle.js") return route.fulfill({ contentType: "text/javascript", body: bundle.outputFiles[0].text });
-        if (path === "/white.png") return route.fulfill({ contentType: "image/png", body: white });
-        const name = path.slice(path.lastIndexOf("/") + 1);
-        const body = path.startsWith("/logos/")
-          ? logos[name.replace(".png", "")]
-          : path.startsWith("/mock/")
-            ? readFileSync(join(MOCK_PHOTOS, name))
-            : path.includes("/_ready/")
-              ? await readyPhoto(name)
-              : existsSync(join(ROOT, "public", path)) && readFileSync(join(ROOT, "public", path));
-        return body ? route.fulfill({ contentType: MIME[extname(name)] ?? "application/octet-stream", body }) : route.fulfill({ status: 404, body: "" });
+        const body = await bytesAt(path);
+        return body ? route.fulfill({ contentType: MIME[extname(path)] ?? "application/octet-stream", body }) : route.fulfill({ status: 404, body: "" });
       });
       await page.goto(`${ORIGIN}/`);
       return page;
@@ -302,6 +359,7 @@ const readyPhoto = async (name) => {
     const largest = Math.max(0, ...pictures.map(({ bytes }) => bytes.length));
     console.log(`${pictures.length} posts drawn, ${bad.length} with problems, largest ${(largest / 1e6).toFixed(2)} MB → ${OUT}`);
     if (bad.length > 0) process.exitCode = 1;
+    if (SERVER) return await compareWithServer(pictures, await pages[0].evaluate(() => window.postJobs()), bytesAt);
 
     if (ONLY.length === 0 || ONLY.includes("reel")) {
       const reels = await pages[0].evaluate((encode) => window.renderReels(encode), Boolean(chrome) || WEBKIT);

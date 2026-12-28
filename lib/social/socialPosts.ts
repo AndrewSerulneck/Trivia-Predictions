@@ -60,10 +60,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 //     fails the post: it goes back to "processing" with its file, and the poll asks Meta.
 //
 // Phase 14 (plan §5.8): Instagram's media_publish goes out AT MOST ONCE per post. The lease-renewing write
-// just before it sets external_post_id = container_id (publishSent). A marked post is never published
+// just before it sets publish_sent_at (publishSent). A marked post is never published
 // again, by the poll or by a request that claimed it after reading an older row. Only Meta's clear "not
 // ready" clears the mark. A marked post that still reads FINISHED waits SOCIAL_INSTAGRAM_CONFIRM_MS from
-// its updated_at (the send), then ends "unconfirmed"; so does one that can't be asked any more (container
+// publish_sent_at, then ends "unconfirmed"; so does one that can't be asked any more (container
 // TTL, connection gone, status read refused). It is never given a "didn't post" reason without Meta's answer.
 //
 // Phase 19 (plan §5.13): nothing that may be live is hidden or posted twice. A throw once the claim was tried
@@ -71,13 +71,17 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 // making a second one. Disconnect and Meta's deauthorize end a post that may be live (socialPostMayBeLive in
 // socialPublishRules.ts) as "unconfirmed", not "cancelled" (socialConnections.ts).
 //
+// Automatic posts (docs/instagram-growth-plan.md Phase C3; the engine is lib/social/autopost.ts) are the same rows and go through
+// the same publish step. What they add: an occurrence_key, one row per game, account and format (a unique index); and
+// publish_before, checked here just before the call Meta can't undo, so nobody (the job, the sheet's poll) can send one late.
+//
 // Cost per post: create = 1 insert + 1 signed upload URL; publish = 1 storage list + 1 signed read URL
 // + 1–3 Graph calls + 2–4 writes; each Reel check = 1 read + 1 Graph call (≤30 per Reel). Finished posts
 // lose their file and caption (privacy policy) and keep only what "Recent posts" shows.
 
 const TABLE = "social_posts";
 const COLUMNS =
-  "id, venue_id, provider, external_account_id, connection_id, template_id, format, caption, media_path, media_type, status, claimed_at, cover_ms, container_id, external_post_id, permalink, error, created_at, updated_at";
+  "id, venue_id, provider, external_account_id, connection_id, template_id, format, caption, media_path, media_type, status, claimed_at, cover_ms, container_id, external_post_id, publish_sent_at, publish_before, attempts, permalink, error, created_at, updated_at";
 
 type PostRow = {
   id: string;
@@ -94,22 +98,23 @@ type PostRow = {
   claimed_at: string | null;
   cover_ms: number | null;
   container_id: string | null;
+  /** Meta's id, once it is posted. */
   external_post_id: string | null;
+  /** When the call Meta can't undo went out; null = never sent (Phase 14; its own column since C3). */
+  publish_sent_at: string | null;
+  /** Automatic posts only: never sent from this time on. */
+  publish_before: string | null;
+  attempts: number;
   permalink: string | null;
   error: SocialPostErrorCode | null;
   created_at: string;
-  /**
-   * Set by every write (moveIf). On a post marked publishSent it is when media_publish was sent (Phase 14):
-   * the unsure write sets it and later non-final writes keep it (keepSentAt). One exception: a claim that
-   * finds the post already marked (the publishClaimed guard) moves it on by that request's status read.
-   */
   updated_at: string;
 };
 
 /** A post this request holds the claim for: "publishing", with the claimed_at it wrote (the fencing token). */
 type ClaimedRow = PostRow & { status: "publishing"; claimed_at: string };
 
-type PostPatch = Partial<PostRow> & { published_at?: string | null };
+type PostPatch = Partial<Omit<PostRow, "error">> & { error?: PostRow["error"] | AutopostSkipReason; published_at?: string | null; rule_id?: string; schedule_id?: string | null; prize_ids?: string[] };
 
 type FinalOutcome = { status: "published" | "failed"; error?: SocialPostErrorCode; mediaId?: string; permalink?: string | null };
 
@@ -141,9 +146,8 @@ const asClaimed = (row: PostRow | null): ClaimedRow | null =>
 /**
  * Move a post from one status to the next only if it is still where we left it. Null = someone else moved
  * it. `claimedAt` fences the write on the claim we saw; `claimedBefore` takes over an expired lease.
- * updated_at is now unless the patch keeps it (keepSentAt, Phase 14).
  */
-const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, guard?: { claimedBefore?: string; claimedAt?: string }): Promise<PostRow | null> => {
+const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, guard?: { claimedBefore?: string; claimedAt?: string; neverSent?: boolean; error?: string }): Promise<PostRow | null> => {
   let query = db()
     .from(TABLE)
     .update({ updated_at: new Date().toISOString(), ...patch })
@@ -151,6 +155,8 @@ const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, 
     .eq("status", from);
   if (guard?.claimedBefore) query = query.lt("claimed_at", guard.claimedBefore);
   if (guard?.claimedAt) query = query.eq("claimed_at", guard.claimedAt);
+  if (guard?.error) query = query.eq("error", guard.error);
+  if (guard?.neverSent) query = query.is("publish_sent_at", null);
   const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw new Error(`Failed to update the post: ${error.message}`);
   return (data as PostRow | null) ?? null;
@@ -174,6 +180,9 @@ const lostClaim = async (row: PostRow): Promise<PostRow> => {
 const renew = async (row: ClaimedRow, patch: PostPatch = {}): Promise<ClaimedRow | null> =>
   asClaimed(await updateClaimed(row, { ...patch, claimed_at: new Date().toISOString() }));
 
+/** An automatic post whose time has passed. Asked just before the call Meta can't undo. */
+const tooLate = (row: PostRow): boolean => row.publish_before !== null && Date.parse(row.publish_before) <= Date.now();
+
 /** Hand the post back to the poll: "processing", no claim. */
 const toProcessing = async (row: ClaimedRow, patch: PostPatch = {}): Promise<PostRow> =>
   (await updateClaimed(row, { ...patch, status: "processing", claimed_at: null })) ?? lostClaim(row);
@@ -181,16 +190,12 @@ const toProcessing = async (row: ClaimedRow, patch: PostPatch = {}): Promise<Pos
 // publishSent (Instagram, Phase 14) and finishSent (Facebook Reel, Phase 9) live in socialPublishRules.ts, so
 // Disconnect (socialConnections.ts) reads the same marks as this module (Phase 19).
 
-/** A non-final write to a marked post keeps updated_at, the time media_publish was sent (the confirm window's start). */
-const keepSentAt = (row: PostRow): PostPatch => (publishSent(row) ? { updated_at: row.updated_at } : {});
-
 /** A final state: the file goes and the caption is cleared (kept only until published or cancelled). */
 const finish = async (row: ClaimedRow, outcome: FinalOutcome): Promise<PostRow> => {
   const done = await updateClaimed(row, {
     status: outcome.status,
     error: outcome.error ?? null,
-    // An Instagram mark held the container id, not a media id: it never outlives the post.
-    external_post_id: outcome.mediaId ?? (publishSent(row) ? null : row.external_post_id),
+    external_post_id: outcome.mediaId ?? null,
     permalink: outcome.permalink ?? row.permalink,
     published_at: outcome.status === "published" ? new Date().toISOString() : null,
     caption: "",
@@ -241,7 +246,8 @@ export const postsLeftToday = async (venueId: string, nowMs: number = Date.now()
     .select("id", { count: "exact", head: true })
     .eq("venue_id", venueId)
     .gte("created_at", since)
-    .neq("status", "cancelled");
+    .neq("status", "cancelled")
+    .neq("status", "skipped");
   if (error) throw new Error(`Failed to count posts: ${error.message}`);
   return Math.max(0, SOCIAL_DAILY_POST_CAP - (count ?? 0));
 };
@@ -312,11 +318,10 @@ const leaseHeld = (row: PostRow, nowMs: number): boolean =>
 /**
  * A stale "publishing" (its request died) whose Meta side is still working goes back to waiting, without a
  * claim: one write, fenced on the claimed_at we saw, so it can't undo a request that has just taken it over.
- * A post whose media_publish was sent keeps its send time (Phase 14).
  */
 const releaseStale = async (row: PostRow): Promise<PostRow> =>
   row.status === "publishing" && row.claimed_at
-    ? ((await moveIf(row.id, "publishing", { status: "processing", claimed_at: null, ...keepSentAt(row) }, { claimedAt: row.claimed_at })) ?? row)
+    ? ((await moveIf(row.id, "publishing", { status: "processing", claimed_at: null }, { claimedAt: row.claimed_at })) ?? row)
     : row;
 
 const isOpen = (row: PostRow): boolean => row.status === "uploading" || row.status === "processing" || row.status === "publishing";
@@ -366,13 +371,14 @@ const publishClaimed = async (row: ClaimedRow, connection: SocialConnection<"ins
   const instagramId = row.external_account_id;
   if (!containerId || !instagramId) return finish(row, { status: "failed", error: "failed" });
   // Another request sent it after this one read the container (its answer lost): never a second one.
-  if (publishSent(row)) return toProcessing(row, keepSentAt(row));
-  const live = await renew(row, { external_post_id: containerId });
+  if (publishSent(row)) return toProcessing(row);
+  if (tooLate(row)) return finish(row, { status: "failed", error: "too_late" });
+  const live = await renew(row, { publish_sent_at: new Date().toISOString() });
   if (!live) return lostClaim(row);
   const published = await publishInstagramContainer({ instagramId, containerId, pageToken, secret });
   if (!published.ok) {
     // Meta's clear "not ready": nothing went out, so the next FINISHED publishes normally.
-    if (published.error.kind === "not_ready") return toProcessing(live, { external_post_id: null });
+    if (published.error.kind === "not_ready") return toProcessing(live, { publish_sent_at: null });
     // It may be on Instagram: the poll asks the container (PUBLISHED → published; FINISHED → wait, then
     // unconfirmed). It keeps the mark, so it is never published again.
     if (isUnsure(published.error)) return unsure(live, "media_publish", published.error);
@@ -499,7 +505,7 @@ const advanceInstagramPost = async (row: PostRow, connection: SocialConnection<"
     return claimed ? fail(claimed, connection, status.error, sent ? "unconfirmed" : postErrorFor(status.error.kind)) : row;
   }
 
-  const step = containerStep(status.data, { publishSent: sent, sinceSentMs: nowMs - Date.parse(row.updated_at) });
+  const step = containerStep(status.data, { publishSent: sent, sinceSentMs: nowMs - Date.parse(row.publish_sent_at ?? row.updated_at) });
   // A stale "publishing" whose container is still processing (or whose sent publish isn't confirmed yet)
   // goes back to waiting. A marked one is never republished, however it got here.
   if (step === "wait") return releaseStale(row);
@@ -525,6 +531,7 @@ export const listRecentSocialPosts = async (
     .select(COLUMNS)
     .eq("venue_id", venueId)
     .neq("status", "cancelled")
+    .neq("status", "skipped")
     .order("created_at", { ascending: false })
     .limit(SOCIAL_RECENT_POSTS);
   if (error) throw new Error(`Failed to load posts: ${error.message}`);
@@ -552,11 +559,11 @@ export const listRecentSocialPosts = async (
 //     got no clear answer, or one left "publishing" by a request that died, is failed as "unconfirmed",
 //     never retried (it may already be on the Page; a retry could post it twice).
 //   * A Reel is ONE video object (its id is saved before the upload), so it can never post twice. Its
-//     finish is sent at most once: external_post_id is set to the video id in the fenced write just before
-//     the call. If the upload's answer was lost, the poll sends that first finish once Meta shows the
-//     whole file (send_finish). Neither the upload nor the finish is ever repeated (Meta's docs don't say
-//     a repeat is harmless; checked 2026-11-04). Only Meta's own answer fails a Reel with a video id; past
-//     the hour with no answer it is "unconfirmed" if finish was sent, "expired" if not.
+//     finish is sent at most once: publish_sent_at is set in the fenced write just before the call. If the
+//     upload's answer was lost, the poll sends that first finish once Meta shows the whole file (send_finish).
+//     Neither the upload nor the finish is ever repeated (Meta's docs don't say a repeat is harmless; checked
+//     2026-11-04). Only Meta's own answer fails a Reel with a video id; past the hour with no answer it is
+//     "unconfirmed" if finish was sent, "expired" if not.
 
 const sendReelFinish = async (row: ClaimedRow, connection: SocialConnection<"facebook">, pageToken: string, secret: string): Promise<PostRow> => {
   const videoId = row.container_id;
@@ -565,7 +572,7 @@ const sendReelFinish = async (row: ClaimedRow, connection: SocialConnection<"fac
   // Another request sent it after this one read Meta's status (found in Phase 14): never a second finish.
   if (finishSent(row)) return toProcessing(row);
   // One fenced write renews the lease and marks finish as sent, just before the call Meta can't undo.
-  const live = await renew(row, { external_post_id: videoId });
+  const live = await renew(row, { publish_sent_at: new Date().toISOString() });
   if (!live) return lostClaim(row);
   const finished = await finishFacebookReel({ pageId, videoId, pageToken, secret, description: row.caption });
   if (finished.ok) return toProcessing(live);
@@ -586,7 +593,8 @@ const createFacebookFor = async (row: ClaimedRow, connection: SocialConnection<"
   const fileUrl = signed.data.signedUrl;
 
   if (row.format !== "reel") {
-    const live = await renew(row);
+    if (tooLate(row)) return finish(row, { status: "failed", error: "too_late" });
+    const live = await renew(row, { publish_sent_at: new Date().toISOString() });
     if (!live) return lostClaim(row);
     const photo = await publishFacebookPhoto({ pageId, pageToken, secret, imageUrl: fileUrl, caption: row.caption });
     if (!photo.ok) {
@@ -673,6 +681,204 @@ const advanceFacebookPost = async (row: PostRow, connection: SocialConnection<"f
     return finish(claimed, { status: "published", mediaId: row.container_id, permalink: status.data.permalink });
   }
   return finish(claimed, { status: "failed", error: step === "expired" ? "expired" : "media_rejected" });
+};
+
+// ── Automatic posts (instagram-growth-plan Phase C3) ─────────────────────────────────────
+//
+// One row per occurrence (the game's date), account and format, held by the unique index social_posts_one_per_occurrence: a second
+// run, or a second rule, can't make another. A row that Meta clearly refused is started again in place, once, never copied.
+
+/** Why an automatic post was not made. Kept in `error` of a "skipped" row. */
+export type AutopostSkipReason =
+  | "hidden"
+  | "not_subscribed"
+  | "reconnect"
+  | "not_connected"
+  | "account_changed"
+  /** The bar skipped it (Phase C4). */
+  | "partner"
+  | "daily_cap"
+  | "post_limit"
+  | "nothing_to_show"
+  | "error";
+
+/** Refusals that are certain: nothing is on the bar's account. "unconfirmed" is never one of them, and "too_late" can't be helped. */
+const TRY_AGAIN_ERRORS: readonly (SocialPostErrorCode | AutopostSkipReason)[] = ["reconnect", "rate_limit", "media_rejected", "expired", "upload_missing", "failed"];
+const MAX_ATTEMPTS = 2;
+
+export type OccurrencePost = {
+  id: string;
+  occurrenceKey: string | null;
+  provider: SocialProvider;
+  format: SocialPostFormat;
+  status: SocialPostStatus;
+  error: SocialPostErrorCode | AutopostSkipReason | null;
+  attempts: number;
+  createdAt: string;
+};
+
+type OccurrenceRow = Pick<PostRow, "id" | "provider" | "format" | "status" | "attempts" | "created_at"> & {
+  occurrence_key: string | null;
+  error: OccurrencePost["error"];
+};
+
+const OCCURRENCE_COLUMNS = "id, occurrence_key, provider, format, status, error, attempts, created_at";
+
+const occurrencePostOf = (row: OccurrenceRow): OccurrencePost => ({
+  id: row.id,
+  occurrenceKey: row.occurrence_key,
+  provider: row.provider,
+  format: row.format,
+  status: row.status,
+  error: row.error,
+  attempts: row.attempts,
+  createdAt: row.created_at,
+});
+
+export const occurrencePostIsOpen = (post: Pick<OccurrencePost, "status">): boolean =>
+  post.status === "uploading" || post.status === "publishing" || post.status === "processing";
+
+/** It never reached the bar's account, and it has a try left. */
+export const occurrencePostCanTryAgain = (post: Pick<OccurrencePost, "status" | "error" | "attempts">): boolean =>
+  (post.status === "failed" || post.status === "skipped") && post.error !== null && TRY_AGAIN_ERRORS.includes(post.error) && post.attempts < MAX_ATTEMPTS;
+
+/** What already exists for these occurrences. */
+const NOT_ON_THE_ACCOUNT = new Set<string>(["cancelled", "skipped"]);
+/** A post was started: not one that was cancelled or skipped before it began. */
+export const occurrencePostWasMade = ({ status }: Pick<OccurrencePost, "status">): boolean => !NOT_ON_THE_ACCOUNT.has(status);
+/** It is, or may be, on the account: a plain failure is not. */
+export const maybeOnTheAccount = ({ status, error }: Pick<OccurrencePost, "status" | "error">): boolean =>
+  occurrencePostWasMade({ status }) && (status !== "failed" || error === "unconfirmed");
+
+export const listOccurrencePosts = async (venueId: string, keys: string[]): Promise<OccurrencePost[]> => {
+  const { data, error } = await db().from(TABLE).select(OCCURRENCE_COLUMNS).eq("venue_id", venueId).in("occurrence_key", keys);
+  if (error) throw new Error(`Failed to load the game's posts: ${error.message}`);
+  return ((data ?? []) as OccurrenceRow[]).map(occurrencePostOf);
+};
+
+/** Everything made for this venue since then, by hand or by us (the one-a-day rule and the daily cap). */
+export const listVenuePostsSince = async (venueId: string, sinceMs: number): Promise<OccurrencePost[]> => {
+  const { data, error } = await db()
+    .from(TABLE)
+    .select(OCCURRENCE_COLUMNS)
+    .eq("venue_id", venueId)
+    .gte("created_at", new Date(sinceMs).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw new Error(`Failed to load the venue's posts: ${error.message}`);
+  return ((data ?? []) as OccurrenceRow[]).map(occurrencePostOf);
+};
+
+/** This rule's posts that aren't finished: the next run moves them on. */
+export const listOpenRulePosts = async (ruleId: string): Promise<OccurrencePost[]> => {
+  const { data, error } = await db().from(TABLE).select(OCCURRENCE_COLUMNS).eq("rule_id", ruleId).in("status", ["uploading", "publishing", "processing"]);
+  if (error) throw new Error(`Failed to load the rule's open posts: ${error.message}`);
+  return ((data ?? []) as OccurrenceRow[]).map(occurrencePostOf);
+};
+
+export type AutomaticPostInput = {
+  venueId: string;
+  ownerId: string | null;
+  ruleId: string;
+  occurrenceKey: string;
+  connection: SocialConnection;
+  format: "post" | "story";
+  templateId: string;
+  scheduleId: string | null;
+  prizeIds: string[];
+  caption: string;
+  publishBeforeMs: number;
+};
+
+/**
+ * Make the row for one automatic post and store its picture; publishSocialPost sends it. `again` = the row Meta refused before.
+ * Null = another run has this occurrence. The row comes first, so of two runs only one ever stores or sends anything.
+ */
+export const startAutomaticPost = async (input: AutomaticPostInput, jpeg: Buffer, again: OccurrencePost | null): Promise<string | null> => {
+  const id = again?.id ?? crypto.randomUUID();
+  const path = socialMediaPath(id, input.format);
+  const values = {
+    external_account_id: input.connection.accountId,
+    connection_id: input.connection.id,
+    template_id: input.templateId,
+    schedule_id: input.scheduleId,
+    prize_ids: input.prizeIds,
+    caption: input.format === "story" ? "" : input.caption,
+    media_path: path,
+    media_type: socialMediaType(input.format),
+    status: "uploading" as const,
+    rule_id: input.ruleId,
+    publish_before: new Date(input.publishBeforeMs).toISOString(),
+  };
+  if (again) {
+    const restarted = await moveIf(
+      id,
+      again.status,
+      {
+        ...values,
+        attempts: again.attempts + 1,
+        error: null,
+        container_id: null,
+        publish_sent_at: null,
+        // The upload and container clocks start again.
+        created_at: new Date().toISOString(),
+      },
+      // The bar may have skipped it since it was read: a "skipped" row stays "skipped", with another reason.
+      { error: again.error ?? undefined },
+    );
+    if (!restarted) return null;
+  } else {
+    const { error } = await db()
+      .from(TABLE)
+      .insert({ id, venue_id: input.venueId, provider: input.connection.provider, format: input.format, occurrence_key: input.occurrenceKey, created_by_owner_id: input.ownerId, ...values });
+    if (error?.code === "23505") return null;
+    if (error) throw new Error(`Failed to create the automatic post: ${error.message}`);
+  }
+  const { error } = await db().storage.from(SOCIAL_MEDIA_BUCKET).upload(path, jpeg, { contentType: "image/jpeg", upsert: true });
+  // The row stays "uploading": an hour on it is failed as upload_missing, which may be tried again.
+  if (error) throw new Error("Failed to store the picture.");
+  return id;
+};
+
+/** The game it was for is gone or has moved. False: it may already be on the account, or a request holds it. */
+export const cancelUnsentPost = async (post: OccurrencePost): Promise<boolean> => {
+  if (post.status !== "uploading" && post.status !== "processing") return false;
+  const cancelled = await moveIf(post.id, post.status, { status: "cancelled", caption: "", media_path: null, error: null }, { neverSent: true });
+  if (cancelled) await deleteSocialMedia([socialMediaPath(post.id, post.format)]);
+  return cancelled !== null;
+};
+
+/** The bar skipped a post that has a try left: it isn't tried again. A run that has just restarted it wins. */
+export const skipNextTry = async (post: OccurrencePost): Promise<void> => {
+  if (occurrencePostCanTryAgain(post)) await moveIf(post.id, post.status, { status: "skipped", error: "partner" });
+};
+
+export type SkippedPost = Pick<AutomaticPostInput, "venueId" | "ruleId" | "occurrenceKey" | "format" | "templateId" | "scheduleId"> & {
+  provider: SocialProvider;
+  reason: AutopostSkipReason;
+};
+
+/** Record posts we decided not to make. One that already has a row keeps it. */
+export const recordSkippedPosts = async (posts: SkippedPost[]): Promise<void> => {
+  if (posts.length === 0) return;
+  const { error } = await db()
+    .from(TABLE)
+    .upsert(
+      posts.map((post) => ({
+        venue_id: post.venueId,
+        rule_id: post.ruleId,
+        occurrence_key: post.occurrenceKey,
+        provider: post.provider,
+        format: post.format,
+        template_id: post.templateId,
+        schedule_id: post.scheduleId,
+        media_type: socialMediaType(post.format),
+        status: "skipped",
+        error: post.reason,
+      })),
+      { onConflict: "venue_id,occurrence_key,provider,format", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(`Failed to record skipped posts: ${error.message}`);
 };
 
 // ── Either provider (what the routes call) ───────────────────────────────────────────────

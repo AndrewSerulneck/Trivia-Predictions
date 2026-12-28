@@ -37,9 +37,9 @@ export const boldColor: PostStyle = ({ frame, subject, bar, color, logo, photo, 
   const labelStyle = onPop({ ...strong, leading: 1 });
   const label = (() => {
     if (prizes.length !== 1 || date[0]?.lines !== 1) return null;
-    const { entries: [{ win, how }] } = prizeEntries(prizes, 1);
+    const { entries: [{ win, how }], note } = prizeEntries(prizes, 1);
     const room = width - widthOf(date[0].text, strong, date[0].px) - 30 - 52;
-    if (how || widthOf(typeset(win), labelStyle, 38) > room) return null;
+    if (how || note || widthOf(typeset(win), labelStyle, 38) > room) return null;
     return fit(typeset(win), labelStyle, room, [oneLine(42, 38)]);
   })();
   const dateRow: Piece = label

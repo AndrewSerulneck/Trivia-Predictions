@@ -18,8 +18,24 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 **B-CR.1** done 2026-12-27 (F11–F14; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.1_HANDOFF.md).
 **B-CR.2** done 2026-12-27 (F15–F19; committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_B-CR.2_HANDOFF.md).
 **B-Ship** (2026-12-27): part B pushed as one PR and merged to `main`, see [its handoff](instagram-growth-plan_PHASE_B-Ship_HANDOFF.md).
-**Next: C1** (draw pictures on the server).
-**The alcohol phases (L1, L2, M3) are parked:** Andrew wants to think first. Don't start them or change any prize for alcohol rules.
+**Part C** is on `feat/social-autopost` (local, not pushed; one PR at C-Ship). **C1** done 2026-12-27: the server draws the same pictures as the browser, in
+about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
+**C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
+(steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
+**M2** (Meta App Review): Meta app ready, submission written; waits on that test and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). Its demo bar is merged into
+`feat/social-autopost` (`ec405694`). The test site runs `7ff4897e`: C1–C4, the demo bar and L1.
+**C3** (automatic posting engine) built 2026-12-27: committed, not pushed, and **switched off**. Its migration `20261227211514` is in
+production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
+**Alcohol prizes are back in the plan** (Andrew, 2026-12-27; I31): a partner can't offer or advertise one where the law doesn't allow it, and is told why.
+**C4** (the "We'll advertise your games" screen) built 2026-12-27, ahead of L1 at Andrew's request: committed, not pushed. Start from
+[its handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md).
+**L1** (alcohol rules) built 2026-12-27: committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md).
+**C-CR** (code review of part C and L1) done 2026-12-27: 6 findings, none of them a security, points or data problem (§6d). They are planned as
+C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **C-CR.1** done 2026-12-27 (F20–F23;
+committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pushed), start from
+[its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md).
+**C-Ship** started 2026-12-27: part C's code ships **with posting switched off**, and the alcohol rules go live. Start from
+[its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -31,10 +47,10 @@ Each phase ends with `docs/instagram-growth-plan_PHASE_<ID>_HANDOFF.md` and an u
 
 ## 1. Summary for Andrew
 
-Four parts, in this order, plus one that is **parked** (**L**):
+Four parts, in this order, plus **L**, which ships with C:
 
-- **L (parked). Prizes follow each state's alcohol rules.** We look up the bar's state from its address. Where alcohol can't be a
-  prize, we don't offer it, and gift cards say "Not valid for alcohol" where the state requires it.
+- **L. Prizes follow each state's alcohol rules.** We look up the bar's state from its address. Where alcohol can't be a prize, a
+  partner who tries to offer or advertise one is stopped and told why. Gift cards say "Not valid for alcohol" where the state requires it.
 - **A. Victory selfie.** A winner taps one button and the camera opens with a Hightop filter already on. The picture says
   what they won and names the bar. Ready-made designs stay for anyone who doesn't want a photo.
 - **B. Better posts for bars.** New designs where the bar and the game are the stars, using the bar's own logo and photos.
@@ -60,9 +76,9 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | Phase | What | Who | Model / effort | Why this level |
 |---|---|---|---|---|
 | **M1** | Look for Meta's free comment-to-DM tool (Meta has already verified the business) | Andrew | none | Only the owner can see it |
-| **M3** (parked) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
-| **L1** (parked) | Alcohol rules table (NJ, NY, PA, MO first) and prizes that follow it; ship | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
-| **L2** (parked) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
+| **M3** (blocks nothing) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
+| **L1** (done) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
+| **L2** (after C-Ship) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
 | **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
 | **A1** (done) | App camera message fixed; sharing counts checked | Agent | Opus 5.6 / high | App release and store review |
@@ -82,13 +98,15 @@ Four parts, in this order, plus one that is **parked** (**L**):
 | **B-CR.1** (done) | The bar's own logo and photos always make it onto the picture: 4 fixes (**done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but in the drawing code every post, Reel and later the server share |
 | **B-CR.2** (done) | Five small fixes: a spinner that never stops, hashtags, long names, clean-up (**done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified, one or two lines each |
 | **B-Ship** | Ship B | Agent | Sonnet 5.6 / medium | As above |
-| **C1** | Draw the same pictures on the server | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
-| **C2** | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
+| **C1** (done) | Draw the same pictures on the server (**done** 2026-12-27) | Agent | Opus 5.6 / high | New dependency; must match the browser's picture |
+| **C2** (built; live test waits on Andrew) | Bring back Connect and Post now, for our own accounts | Agent | Opus 5.6 / high | Logins, tokens and posting to real accounts |
 | **M2** | Meta App Review: record the demo and submit | Andrew, agent helps | Sonnet 5.6 / medium | Checklists and scripts; Andrew must press submit |
-| **C3** | Automatic posting engine | Agent | Opus 5.6 / xhigh | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
-| **C4** | "We'll advertise your games" screen | Agent | Sonnet 5.6 / high | Specified UI, with many states |
-| **C-CR** | Code review of C | Agent | Opus 5.6 / high | As above |
-| **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
+| **C3** (done) | Automatic posting engine (**done** 2026-12-27; off) | Agent | Opus 5.6 / xhigh (Andrew ran it at high) | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
+| **C4** (done) | "We'll advertise your games" screen (**done** 2026-12-27; our own venues only) | Agent | Sonnet 5.6 / high | Specified UI, with many states |
+| **C-CR** (done) | Code review of C and L1; fixes become C-CR.1… (**done** 2026-12-27, §6d) | Agent | Opus 5.6 / high | One review for the batch |
+| **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
+| **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
+| **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
 | **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
@@ -100,7 +118,7 @@ Four parts, in this order, plus one that is **parked** (**L**):
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2 (done), C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -126,11 +144,11 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I16 | **The bar chooses** its own automatic posting: which games, how often, day before or game day, post or Story, Instagram or Facebook (was Q5). We fill in a sensible start: a post the day before each weekly game and a Story on game day. | Andrew, 2026-12-25; the starting choices are the planner's |
 | I17 | A bar **can't remove** "Powered by Hightop Challenge" (was Q6). | Andrew, 2026-12-25 |
 | I18 | Automatic posting is **included at the current price** "for now" (was Q7). | Andrew, 2026-12-25 |
-| I19 | **Parked by Andrew, 2026-12-25 ("This could get messy").** Alcohol prizes follow **the law where the bar is, by its address** (was Q8). See L1, L2 and §6a. | Andrew, 2026-12-25 |
+| I19 | Alcohol prizes follow **the law where the bar is, by its address** (was Q8). See L1, L2 and §6a. Parked 2026-12-25, back in the plan 2026-12-27 (I31). | Andrew, 2026-12-25 |
 | I20 | A state we haven't confirmed counts as "not confirmed", never as "allowed": an alcohol prize there is **never posted automatically**. | Planner: the bar's license is at risk, not ours |
 | I21 | Broken connection: one email, and a "Reconnect" line on the posting screen. Not in the Alerts bell (was Q9). | Andrew, 2026-12-25 |
 | I22 | Meta **has verified** the business (was Q10). App Review (M2) is still needed for bars' accounts. | Andrew, 2026-12-25 |
-| I23 | Skip L1, L2 and M3 for now; do every other part of the plan. | Andrew, 2026-12-25 |
+| I23 | ~~Skip L1, L2 and M3 for now.~~ Replaced by I31. | Andrew, 2026-12-25 |
 | I24 | **Keep all three selfie filters**; the camera opens on **House Lights** and players swipe to the others. | Andrew, 2026-12-25 ("I trust your judgement") |
 | I25 | **Keep all three bar post styles** (Full Photo, Bold Color, House Card), **for every bar**, whether or not it gave us a logo or photo. | Andrew, 2026-12-25 |
 | I26 | A bar with no photo still gets the photo styles, using **our ready-made photos**; with no logo, its **name set in type** takes the logo's place. Its own logo and photos replace ours as soon as it adds them. | Andrew wants the look available "no matter what"; ready-made photos are the planner's way to do it |
@@ -138,11 +156,14 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I28 | The new free fonts are **OK inside pictures only**. The website stays Nunito. | Andrew, 2026-12-25 |
 | I29 | Style shown first: Full Photo if the bar has its own photo, Bold Color if not. Automatic posts rotate the three styles unless the bar picks one. | First sentence: Andrew accepted it 2026-12-25. Rotation: planner, so weekly posts don't repeat |
 | I30 | Ready-made photos show **places like our customers': bars, restaurants, hotels and social clubs** (or the sport, for a sports game). Never a concert, stage or festival. | Andrew, 2026-12-26, on seeing a concert behind Live Trivia |
+| I31 | A partner **can't offer an alcohol prize, or advertise one** (by hand or automatically), where local law doesn't allow it. The system refuses **and says why**. | Andrew, 2026-12-27 |
+| I32 | Where we **haven't confirmed** the law, a drink prize is refused too, with different words: we never tell a partner something is illegal when we don't know. | Planner, following I31; Andrew told 2026-12-27 and can change it |
+| I33 | "Not valid for alcohol" shows on gift card prizes **already running or won** too, where the state requires it. | Andrew, 2026-12-27 |
 
 ## 4. Questions for Andrew
 
-1. **Before C-Ship:** should automatic posts mention alcohol prizes? Until he answers, C3 leaves an alcohol prize out of an
-   automatic post and still advertises the game.
+1. ~~Should automatic posts mention alcohol prizes?~~ Answered 2026-12-27: only where the law allows it (I31).
+2. ~~Should "Not valid for alcohol" also show on prizes already running or won?~~ Answered 2026-12-27: yes (I33).
 
 ---
 
@@ -166,13 +187,14 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Bar's name, address, @name on player pictures | `lib/socialShare/shareVenue.ts` `applyShareVenue`; `lib/venueShareDetails.ts` |
 | Partner games | `lib/promo/promoTemplates.ts`: one list of all 11 games (B4). The old designs (`promoEndCard.ts`, `themes/*`) are deleted |
 | Share to social sheet | `components/owner/social/ShareToSocialSheet.tsx` and the `Share*` / `useShare*` files beside it |
-| Connect, tokens, posting (built, sealed) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch in `lib/social/flags.ts` |
+| Connect, tokens, posting (C2: our own venues only) | `lib/social/*`, `app/api/owner/social/**`, `SocialPostNowPanel.tsx`; switch and list of venues in `lib/social/flags.ts` |
 | Tables `social_connections`, `social_posts`; private bucket `social-media` | migration `20261104193338_social_publishing.sql` (applied) |
 | Ready-made photos (B1b) | `lib/promo/readyPhotos.ts` (the list, `readyPhotosFor`, `readyPhotoUrl`), `scripts/sync-ready-photos.cjs`; `venue-brand/_ready/` |
 | Bar's logo, photos, color (B1) | `lib/venueBrand.ts` (rules, words, `brandInk`), `lib/venueBrandStore.ts` (the only reader and writer), `lib/venueBrandClient.ts` + `lib/venueBrandImage.ts` (browser), `components/owner/brand/*`; table and public bucket `venue_brand` / `venue-brand` |
 | New bar post designs (B2) | `lib/promo/posts/*`: `buildPost.ts` (entry), `styles/*`, `postThemes.ts` (one entry per game), `whatsOn.ts`, `postRender.ts` (browser). Reels: `lib/promo/promoReel.ts`, `promoReelRender.ts`. Captions: `promoCaptions.ts` |
+| Bar posts drawn on the server (C1) | `lib/promo/server/renderPromoJpeg.ts` (entry), `drawableWords.ts`; shares `lib/promo/posts/postPictures.ts` and `storyCanvas.ts` with the browser |
 | Prizes | `lib/rewardDefinitions.ts` (7 definitions), `RewardPrizeKind` / `RewardMenuItem` in `types/index.ts` |
-| Render checks, no server or database needed | `npm run posts:preview` (add `-- reel` for Reels), `node tests/browser/share-to-social.mjs`, `npm run share-card:render -- --sheet` |
+| Render checks, no server or database needed | `npm run posts:preview` (add `-- reel` for Reels, `-- server` to compare the server's pictures with the browser's), `node tests/browser/share-to-social.mjs`, `npm run share-card:render -- --sheet` |
 
 **Why the designs live today miss I1–I3 (rendered and looked at, 2026-12-25)**
 - Partner posts name Hightop three times, with the button as the brightest thing on the picture. The bar's name is smaller
@@ -186,7 +208,6 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 - `native/ios/App/App/Info.plist` `NSCameraUsageDescription` says the camera is used "**only** to scan a venue's QR code".
   The selfie already breaks that promise. It must be fixed in a released app before A3 ships (A1).
 - `social_posts` publishing is heavily fenced (Phases 9–21 of the social plan). C3 creates rows and calls the existing
-  publish step. It never talks to Meta itself.
 - The social plan's rule "never request messaging permissions" is for the **venues** Meta app. D4 needs its own Meta app.
 - `story_share_events` has almost no rows. A1 finds out whether players don't share or we don't record it.
 
@@ -197,9 +218,9 @@ written uncommitted in the main folder; copy it in and commit it with the first 
 | Ready-made designs first, selfie an extra | `native-app-store-plan.md` Phase 9 decision 1; comment in `StoryCaptureModal.tsx` | A3, **done** (camera stays optional, I5) |
 | D17/D19 "Play on Hightop Challenge" button; D34 "Follow @thehightopchallenge" | social plan §2 | B2 designs have neither; B4 took them off the sheet (live at B-Ship) |
 | D13/D33: one design per game, name ticks | social plan §2 | B2 designs, on the sheet since B4; D33's ticks kept, without a bar-name tick |
-| D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2, C4 |
+| D32/D35: Post now off the sheet; Phase 7 on hold | social plan §2 | C2 (**done**: back on the sheet for our own venues), C4 |
 
-## 6. Meta facts (Meta's own pages, read 2026-12-25; check again when building)
+## 6. Meta facts (Meta's own pages, read 2026-12-25, checked again 2026-12-27)
 
 - Feed pictures: **JPEG only**, 4:5 to 1.91:1, up to 8 MB, 320–1440 px wide. 3:4 is not allowed. Our 1080×1350 is 4:5.
 - Captions, location and @tags work on feed posts. Stories take @tags but no caption, and
@@ -216,14 +237,16 @@ Pages: [media reference](https://developers.facebook.com/documentation/instagram
 [access levels](https://developers.facebook.com/documentation/instagram-platform/overview.md) ·
 [private replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md)
 
-## 6a. Alcohol rules read so far (2026-12-25; not legal advice)
+## 6a. Alcohol rules read so far (NJ, MO, PA, NY read again 2026-12-27; not legal advice)
+
+The quoted sentences are in `lib/alcoholRules.ts`, which is what the code follows.
 
 | State | Alcohol as a contest prize | Gift cards and money off | Source |
 |---|---|---|---|
-| **NJ** | **Banned** for bars. One exception: sealed bottles in a licensed raffle | A gift certificate given as a prize can't be good for alcohol, and must say so. A free meal prize can't include alcohol | [N.J.A.C. 13:2-23.16](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16) (a)4; [ABC handbook](https://www.nj.gov/oag/abc/downloads/abchandbook.pdf) (2004 edition) pp. 20, 33, 60 |
-| **MO** | **Banned**, directly or indirectly | Cash, gift cards and coupons count as alcohol unless alcohol is expressly excluded | [ATC circular, 2020-12-28](https://atc.dps.mo.gov/IndustryCircular/circular-promotional-games-and-contests.pdf), 11 CSR 70-2.140(9) |
-| **PA** | **Banned** for bars | Not addressed. Also limits prize value ($2,000 an event, $35,000 in 7 days) and requires a prize list kept 2 years | [40 Pa. Code § 5.32](https://law.cornell.edu/regulations/pennsylvania/40-Pa-Code-SS-5-32) |
-| **NY** | **Not settled.** Banned in games of chance. For skill games nothing was found, but free-drink offers are restricted | Not addressed | [ABC Law 117-a](https://www.nysenate.gov/legislation/laws/ABC/117-A); General Municipal Law 195-d (seen in a search result only) |
+| **NJ** | **Banned** for bars. One exception: sealed bottles in a licensed raffle | A gift certificate given as a prize can't be good for alcohol, and must say so. A free meal prize can't include alcohol | [N.J.A.C. 13:2-23.16](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16) (a)4; [ABC handbook](https://www.nj.gov/oag/abc/downloads/abchandbook.pdf) (2004 edition), "Contest prizes" and "Gambling" |
+| **MO** | **Banned**, directly or indirectly | Winners must be told that cash prizes, gift cards, coupons and discounts exclude alcohol | [11 CSR 70-2.140(16)(B)](https://www.law.cornell.edu/regulations/missouri/11-CSR-70-2-140); [ATC circular, 2020-12-28](https://atc.dps.mo.gov/IndustryCircular/circular-promotional-games-and-contests.pdf) |
+| **PA** | **Banned** for bars | Not addressed. Also limits prize value ($2,000 an event, $35,000 in 7 days) and requires a prize list kept 2 years | [40 Pa. Code § 5.32(e)(3)](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/040/chapter5/s5.32.html) |
+| **NY** | **Not settled.** Banned in games of chance. For skill games nothing was found, but free-drink offers are restricted | Not addressed | [ABC Law 117-a](https://www.nysenate.gov/legislation/laws/ABC/117-A); [SLA retail handbook](https://sla.ny.gov/system/files/documents/2025/08/stateliquorauthority-retaillicenseeshandbookrevised7-31-2025.pdf) (silent on both); General Municipal Law 195-d (seen in a search result only) |
 | **TX** | **Not settled** for bars. The rule says alcohol "may not be awarded as a prize", in a section mostly about suppliers | Not addressed | [16 TAC § 45.106](https://law.cornell.edu/regulations/texas/16-Tex-Admin-Code-SS-45-106) |
 | **CA** | **Not settled** for bars. The page read covers suppliers' contests | Not addressed | [ABC advisory](https://www.abc.ca.gov/contests-and-sweepstakes) (2018) |
 
@@ -280,31 +303,90 @@ code and always say how to win; seasonal games stop on time; today's real bar na
 checkerboards, white sky and lamps, stay readable (one small line measured a hair under 4.5:1); a changed picture, music or size cancels a Reel being made; production storage takes our kind of
 upload without an extra key (it refused a made-up address for the address only, and nothing was written); `origin/main` (`3415d8d9`, PR #128) merges with no conflicts.
 
+## 6d. Findings of the part C review (C-CR, 2026-12-27)
+
+Reviewed: `03ef4c39..d529e283` (C1–C4, the demo bar and L1). "Shown" = a throwaway test showed it on `d529e283`; they were removed, and §7 says what to write.
+Nothing here is a live security hole, a data leak, wrong points or lost picks. Part C is not live, and automatic posting is switched off.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F20 | Skip does nothing on a post that is about to be tried again. Shown | `lib/social/advertise.ts:396`; `lib/social/socialPosts.ts:850` | Introduced (C4) | Medium | Meta refuses a post, and the screen lists it as "Within the hour". The bar taps Skip. It stays on the list, and goes out an hour later | Skip also closes a post that has a try left | C-CR.1 |
+| F21 | The screen says "On" and lists posts that won't go out. Shown | `lib/social/advertise.ts:216`, `:285` | Introduced (C4) | Medium | (a) The bar connects a different account. The screen says On, with next posts. At posting time the job refuses the account, leaves the post out and pauses, with no email. (b) One of two accounts is broken or gone: next posts still name it. (c) The subscription has ended: next posts are listed, and none go out | Use the job's own test of the accounts and subscription; say so at once, with Turn back on | C-CR.1 |
+| F22 | Unticking an account can send the post it was meant to stop. Shown | `lib/social/advertise.ts:382` | Introduced (C4) | Low | A picture is waiting at Instagram (rare, minutes at most). The bar unticks Instagram and saves. The save itself then publishes it, because reading the recent posts moves waiting ones on | Drop waiting posts for an account the rule no longer has | C-CR.1 |
+| F23 | The one retry is used up at once when two games share a day. Shown | `lib/social/autopost.ts:341` | Introduced (C3) | Low | Meta refuses the shared "What's on" post. The second game's rule tries it again seconds later instead of next hour, so a short problem at Meta costs the day's post. Never posts twice | A post refused in the last 30 minutes waits for the next run | C-CR.1 |
+| F24 | Words that leave alcohol out are read as offering it. Shown | `lib/promo/drinkPrizes.ts:38`, `:58`, `:72` | Introduced (L1) | Medium | A bar types "Dinner, drinks not included" as a prize: refused, in every state. In NJ and MO, our own suggested caption for a gift card ("Not valid for alcohol.", which the law asks for) gets "Alcohol can't be a prize in New Jersey" under it | Take such words out before looking for a drink | C-CR.2 |
+| F25 | A comment names the wrong screen | `lib/email/partnerEmailCopy.ts:220` | Introduced (C4) | Nit | The reconnect email opens Automatic posts, not Share to social | Correct it | C-CR.2 |
+
+**Seen, and left alone:** two people saving at the same moment can make each rule twice. The day still gets one post, but it is a "What's on"; the next save clears it, and stopping it
+needs a migration. A picture that fails to store is tried again about 2 hours later, not 1. After "Stories only", Facebook is unticked when Posts are turned on again; the bar sees it.
+
+**Checked and fine:** the job can't run without its key, or while the switch is off; one post per game and account, even with two runs at once; nothing is sent after a game starts, and an unsure
+answer from Meta is never retried; a partner can't read or change another bar's posts, rules or connection; the connection step is tied to the partner and the bar that started it; the server
+only loads pictures from our own bucket; every partner or admin edit or delete of a scheduled game wakes its rules (the admin's "next question" button moves a running game only, so it needn't);
+every way of saving a prize goes through the alcohol check, while paying, finishing, switching off and moving one never do; the email's link survives signing in; `origin/main` (`03ef4c39`) is
+already contained, so there is nothing to merge today.
+
 ## 7. Phase details
 
-### L1 — Prizes follow the state's alcohol rules (PARKED, I23)
-- `lib/alcoholRules.ts` (safe for the browser, no imports from the server): one entry per state, with an optional county or city
-  override. Fields: `alcoholPrize` (`banned` / `allowed` / `unconfirmed`), `excludeAlcoholFromCredit` (yes / no / unconfirmed),
-  `alcoholPrizeAds` (same three values as the first), source link, date checked. A missing state reads as `unconfirmed`.
-- Start with §6a. Read each rule again at its source before writing the entry; quote the sentence in a comment.
-- The state comes from `venues.state`, on the server. It is a loose text column: accept only a known two-letter code, else
-  `unconfirmed`. A prize offered at several venues uses the strictest one.
-- **Creating or editing a prize** (`CreateRewardWizard`, checked again in the save route):
-  - `banned`: "Bottle of Wine" isn't offered, and an "Other" prize that names a drink (beer, wine, cocktail, shot, pitcher, …)
-    is refused with "Alcohol can't be a prize in New Jersey."
-  - `unconfirmed`: works as today.
-- **Gift cards, and money off a whole order,** where the state requires it: add **"Not valid for alcohol"** wherever the prize's
-  terms show (prize details, the won coupon in `termsOf` of `lib/prizeCardFace.ts`, the staff redeem screen, bar posts). These words are put
-  together when shown, so existing prizes get them too. **Confirm with Andrew first** that coupons already won should also get the line.
-- Square gift cards can't block an item at the register. The words must still show, and staff have to follow them. Say so in the
-  handoff.
-- If a live prize breaks a `banned` rule, tell Andrew. Never switch off or change a bar's prize silently.
-- **Don't put partner names, or which bars are affected, in this repo.**
+### L1 — Prizes follow the state's alcohol rules (I31, I32, I33) — done 2026-12-27
+As built: [handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md). No county or city override was built (no state needs one yet).
 
-**Tests:** each value for each prize kind; no state; a bad state; two venues in different states; the server refuses what the
-screen hides; the line shows on every place a prize's terms appear.
+Branch `feat/social-autopost`, before C4 (C4's previews show the prize). No migration, no env var, no running cost.
 
-### L2 — The other states and DC (PARKED, I23)
+**Starting facts (production, 2026-12-27):** no prize, running or ended, is a drink. Bars are in NJ and NY only; a few venues have no state.
+
+**The rules: `lib/alcoholRules.ts`** (safe for the browser, no server imports). One entry per state, with an optional county or city override:
+`alcoholPrize` (`banned` / `allowed` / `unconfirmed`), `alcoholPrizeAds` (same values), `excludeAlcoholFromCredit` (yes / no / unconfirmed),
+source link, date checked. A missing state reads as `unconfirmed`.
+- Do NJ and NY first, then PA and MO. Start with §6a, read each rule again at its official source, and quote the sentence in a comment.
+  NY is "not settled" today: look for the State Liquor Authority's own guidance. If it stays unclear it stays `unconfirmed`.
+- The state is `venues.state`, read on the server. It is a loose text column: accept only a known two-letter code, else `unconfirmed`.
+  A prize for several venues uses the strictest one.
+- One function answers both questions, `alcoholPrizeCheck(states, "offer" | "advertise")`: `{ ok: true }` or `{ ok: false, message }`. The screens and
+  the server use the same one, so the words always match. Advertising is OK only if the prize **and** its advertising are both `allowed`.
+
+**What the partner sees** (plain words, one place)
+
+| Case | Words |
+|---|---|
+| Banned, offering | "Alcohol can't be a prize in New Jersey. State law doesn't allow it." |
+| Prize allowed, ads banned | "[State] law doesn't let you advertise alcohol prizes." |
+| Not confirmed | "We can't offer alcohol prizes in New York yet. We're still checking the state's rules." |
+| No usable state | "Add your address first. Alcohol rules depend on your state." |
+
+**Offering**
+- `CreateRewardWizard`: "Bottle of Wine" stays in the list. Choosing it, or typing a drink under "Other", shows the sentence under the field and Next
+  is off. (Hiding it, the older idea, would explain nothing.) Applies to the main prize, every place and every Pick 'Em tier.
+- The server refuses the same thing with the same sentence. Put the check where the row is written, the create and update in
+  `lib/challengeCampaigns.ts` (`.insert(row)` ~1717, `.update(update)` ~1880), not in the routes, so owner, admin and any later route are all covered.
+  Switching a prize off, or finishing one, must still work.
+- Match drinks with `lib/promo/drinkPrizes.ts`, but it was written to over-match. A refusal needs fewer false alarms: "root beer",
+  "ginger ale", "soft drink", "fountain drink", "non-alcoholic", "mocktail", "espresso shot" and the like must pass.
+- Check the other text a partner can type about a prize (name, description) as well.
+
+**Advertising**
+- Share to social (live today, all partners): `promoPrizeOf` / `prizesForGame` in `lib/promo/promoPrizes.ts` is the one source of prizes on a post. A
+  refused prize never reaches a picture or suggested caption; the sheet shows the sentence where the prize would be.
+- Automatic posts: `lib/social/autopostContent.ts` uses the same check in place of "never a drink". The game is still advertised.
+- Post now has a caption the partner can edit. If it names a drink **and** a word like win, prize or free, show the sentence as a reminder,
+  but don't block: "Half-price wine, and win a $50 gift card" is fine.
+- **Limit to tell Andrew:** we can't stop a partner typing their own words in Instagram, or on a picture they downloaded.
+
+**If a prize becomes refused later** (a rule or the bar's address changes): it leaves every post, and can't be saved again until changed. Never
+switch off a running prize or cancel a won one silently; tell Andrew.
+
+**Gift cards, and money off a whole order,** where the state requires it: add **"Not valid for alcohol"** wherever the prize's terms show
+(prize details, the won coupon in `termsOf` of `lib/prizeCardFace.ts`, the staff redeem screen, bar posts). For prizes that already exist, follow
+§4 question 2. Square can't block an item at the register, so staff have to follow the words. Say so in the handoff.
+
+**Don't put partner names, or which bars are affected, in this repo.**
+
+**Tests:** each value for each prize kind; no state; a bad state; two venues in different states; the server refuses what the screen
+refuses, on create and on edit, for owner and admin; switching off still works; drinks in a place and in a tier; the false alarms above; a
+refused prize is on no picture, caption or automatic post; the "Not valid for alcohol" line on every place terms appear.
+
+### L2 — The other states and DC (after C-Ship)
+- Do a state **before** the first bar there wants a drink prize; until then L1 refuses it with "We're still checking".
 - Order: states where we have bars, then their neighbors, then the rest. For each, find the rule or the regulator's own guidance and
   record: does it cover **bars** (many rules cover only suppliers), alcohol prizes, gift cards, advertising, and the date.
 - Law blogs and lists are only for finding the rule. **No official source = `unconfirmed`.** Never guess from a neighboring state.
@@ -313,7 +395,7 @@ screen hides; the line shows on every place a prize's terms appear.
 - A test fails when any entry has no source or was checked more than 18 months ago.
 - Give Andrew the list as a page he can send to a lawyer.
 
-### M3 — Andrew: questions for New Jersey's ABC or a lawyer (PARKED, I23)
+### M3 — Andrew: questions for New Jersey's ABC or a lawyer (blocks nothing)
 An agent drafts the email; Andrew sends it. The handbook lists the Division's number as (609) 984-2830 (2004 edition; check it).
 1. Does 13:2-23.16(b) mean players under 21 can't join a bar's free trivia game, or can't win its prizes? What about staff?
 2. Is a free Super Bowl squares game, with a prize from the bar, allowed on licensed premises?
@@ -483,7 +565,7 @@ StockSnap were not used: their sites turn automated visitors away. `npm run read
   Fantasy Sports, Squares, Bracket. Offer only games that are switched on for that venue.
 - **Prizes:** gift card; each menu item (whole order, appetizer, entree, dessert, bottle of wine, other) as free, $ off or
   % off; and each way to win (win the game, reach a score, 1st/2nd/3rd, Pick 'Em tiers). None, one, three and more than three.
-  Alcohol prizes: designs cover them as today; L1 is parked (I23).
+  Alcohol prizes: designs cover them; L1 decides who may use them (I31).
 - Wording comes only from `promoPrizes.ts` / `rewardDefinitions.ts`. Never write prize text inside a design.
 - Event names stay as they are in the product (I14). Text only: no league or team logos, nothing that implies "official".
 - **The proof:** extend `tests/promo-coverage-contract.test.ts` so every Venue Home game must have a design, and add a matrix
@@ -567,6 +649,9 @@ Agent prepares: one line per permission on why, a shot list for the screen recor
 reviewer, and checked privacy and data-deletion links. Andrew records and submits. Expect that it may be sent back once.
 
 ### C3 — Automatic posting engine
+**Done 2026-12-27.** How it works and where it differs from the text below: [handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md) §3. Main
+difference: the unique index is on (venue, occurrence_key, provider, format), so two rules for one game can't post it twice either.
+
 **Data (one migration):**
 - `social_autopost_rules`: venue, what (`schedule_id`, a standing game, or `whats_on`), cadence (`every_game`, `weekly`,
   `monthly`, `daily_story`), timing (`day_before`, `game_day`, `both`), hour, formats, providers, `status` (`active`, `paused`), `next_run_at`,
@@ -583,8 +668,8 @@ set `next_run_at`, delete the file when done. Nothing due = one read.
 - the connection works;
 - the game is still scheduled for that date;
 - the prize is still active and not already won (otherwise post without it);
-- alcohol prizes: until Andrew answers §4 question 2, post the game without the prize ("Bottle of Wine", or an "Other" prize
-  that names a drink);
+- alcohol prizes: C3 posts the game without the prize ("Bottle of Wine", or an "Other" prize that names a drink). L1 replaced
+  this with the state's rule;
 - no feed post from us today (I10).
 
 A failed check records "skipped" and why. **Late is worse than missing:** never post after the game starts.
@@ -612,7 +697,62 @@ both clock changes; a rule edited mid-run.
 - Never on by default. The Turn on button says which account we will post to.
 - After scheduling a game: "Advertise this every week?" if connected.
 
-**C-Ship:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
+**Built 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md)). One difference: the previews are drawn on the partner's device, from the facts the
+job will post with, so they cost our server nothing.
+
+### C-CR.1 — Skip holds, and the screen tells the truth (F20–F23)
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C-CR.1_HANDOFF.md), which lists two small differences). Branch `feat/social-autopost`. No migration, env var or new words except F21's one line. Write each test first and see it fail; all go in
+`tests/lib.social-autopost.test.ts`, "the bar's screen" (helpers `turnOn`, `go`, `hourLater`, `refusal`, `sends`). A clear refusal there is `refusal("rate_limit", 9)`.
+- **F20,** `skipAdvertised` (`lib/social/advertise.ts`): in its last loop, a row of this format for which `occurrencePostCanTryAgain(row)` is true becomes `skipped` /
+  `partner` (a new small function in `socialPosts.ts`, beside `cancelUnsentPost`, using `moveIf(row.id, row.status, …)` so a run that has just restarted it wins).
+  Keep `recordSkippedPosts` as it is: the job must not replace a row.
+  *Test:* turn on, both networks answer the refusal, `go(WED_5PM)`; put `meta` back with `fresh`; the screen's first post is "Within the hour"; Skip it; `hourLater()`
+  sends nothing, and that post is off the list. Today both go out.
+- **F21,** one test of the accounts for the job and the screen: move `connectionProblem` out of `autopost.ts` into `autopostRules.ts` and export it.
+  `upcomingPosts` leaves out a **saved** rule's provider that has a problem (draft rules have no accounts yet: skip the check for them).
+  `stateOf`: `account_changed` on any active rule sets `pauseReason`, so the sheet shows "Your connected account changed." and **Turn back on** (it already
+  does both for a paused rule, and saving with `turnOn` writes the new account). When no active rule has an account it can post to, `status` is `paused`.
+  A bar without a subscription, or hidden: export `isSubscribed` from its own small file, no next posts, and one line, "Posts need an active subscription."
+  (`ADVERTISE_COPY`). That is one more small read when the sheet opens.
+  *Tests:* turn on, then change both `external_account_id`s: `status` "paused", `pauseReason` "account_changed", no next posts; turn on again → `account_ids` are
+  the new ones. Facebook `reconnect_needed`, then gone: next posts name Instagram only. `bar.billing = null`, `bar.unbilled = "lapsed"`: no next posts.
+  In `tests/browser/advertise.mjs`, add the changed-account state and look at it.
+- **F22,** `saveAdvertise`: before the rules are written, `cancelUnsentPost` each open post (`listOpenRulePosts`) of a **kept** rule whose provider the new rule no
+  longer has. Only those: a cancelled row is never made again, so a new look or hour must not cancel today's post.
+  *Test:* turn on; add a `processing` Instagram row for the Post rule with `container_id`, `external_account_id: "ig-1"`, `connection_id: "connection-instagram"`
+  and a later `publish_before`; save with Instagram unticked. The row is `cancelled` and `sends()` is 0. Today the save itself publishes it.
+- **F23,** `RuleRun.postFormat` (`lib/social/autopost.ts`): a `failed` row that can be tried again but was made less than 30 minutes ago answers "waiting" for its provider.
+  Only `failed`: a row skipped for a broken connection may go as soon as the bar reconnects. A restart resets `created_at`, so no new column is needed.
+  *Test:* two rules on one day, the refusal, one `go(WED_5PM)`: one send and `attempts` 1. Back to `fresh`, `hourLater()`: published. Today both tries go in one run.
+
+**Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/advertise.mjs` pass.
+
+### C-CR.2 — "Not valid for alcohol" isn't an offer (F24, F25)
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md)). Same branch. No server, data or cost change.
+- **F24,** `lib/promo/drinkPrizes.ts`: in `namesDrink`, take out words that leave alcohol **out** before anything else, with curly apostrophes made straight first. This list was
+  tried in the review and gave every answer below:
+  `DRINK` = `(?:alcohol\w*|(?:alcoholic )?(?:drinks?|beverages?)|beers?|wines?|liquors?|spirits?)`, `LIST` = one or more of them joined by a comma, "and" or "or";
+  then `(not (valid|good|redeemable|usable) (for|on|toward) | (can't|cannot|can not|may not|not to) be (used|redeemed|spent) (for|on|toward) | excludes | excluding |
+  except (for) | without | no) (any) LIST (purchase(s)) ((is|are) necessary|needed|required)`, or `LIST (is|are) not included|excluded|not covered|extra`.
+  Do it **before** `textOffersDrink` splits the text into parts. Also take out "for the sake of" and "bucket list".
+  *Tests* (`tests/drink-prizes.test.ts`). Not a drink, as an "Other" item: "Dinner, drinks not included", "$20 off any food item (excludes alcohol)", "$25 off food, no alcohol".
+  Not an offer: "Prize not valid for alcohol", "Gift card prize can’t be used for alcohol or beer", "No drink purchase necessary to win",
+  "Prize: $25 gift card. Not valid for alcohol.", "Win a $25 gift card (not valid for alcohol)". Still an offer: "Win a free beer, not valid for wine",
+  "No cover and a free beer", "No limit on free drinks", "Prize: a pitcher of beer. Not valid for alcohol to go".
+  `captionAlcoholReminder` is null for the caption `promoCaption` really makes for a $50 gift card in NJ and MO (reuse "the caption says it too, once" in
+  `tests/lib.promo.test.ts`). "Manhattan", "Corona" and "drafts" in a prize's name stay as they are: we can't tell, and only an admin can type a name on screen today.
+- **F25,** `lib/email/partnerEmailCopy.ts`, the comment over `button` in `RECONNECT_EMAIL`: it opens Automatic posts, not Share to social.
+
+**Done when** the tests, full suite, lint and typecheck pass.
+
+### C-Ship — Ship part C
+Before the first stage, check in production that each of our own venues is visible and has a subscription or is comped: the job posts nothing for one that isn't, and C-CR didn't check.
+The Hightop Demo Bar is hidden on purpose, so automatic posts never go out for it.
+
+**Stage 0 done 2026-12-27:** the code is in production with posting off. Our two venues were checked and both qualify. Stage 1's exact steps:
+[handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md) §4. It starts only after C2's live test passes.
+
+**Stages:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
 
 ### D1 — Sign-up inside Instagram's browser
 - Open `/owner/signup` from a real DM on an iPhone and an Android phone. Check: address suggestions, map, password fields,
@@ -647,8 +787,10 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 | Item, per month | 100 bars | 1,000 bars |
 |---|---|---|
 | Selfies and hand-made posts (made on the phone) | $0 | $0 |
-| Hourly job runs | ~730 | ~730 |
-| Pictures drawn (est. 1–2 s each; C1 measures it) | ~870 | ~8,700 |
+| Hourly job runs (nothing due = 1 small read; switched off = 0) | ~730 | ~730 |
+| Database work per automatic post (counted in C3's code) | ~15 small reads, 8 writes | the same |
+| Pictures drawn (measured in C1: 0.15 s and 0.12 s of CPU each) | ~870, 2 min of CPU | ~8,700, 18 min of CPU |
+| Photos our server downloads to draw them (~0.4 MB each) | ~0.35 GB | ~3.5 GB |
 | Publishes to Meta (free) | ~1,300 | ~13,000 |
 | Picture downloads by Meta (~0.5 MB each) | ~0.7 GB | ~7 GB |
 | Logos and photos stored (~1.5 MB per bar) | ~0.15 GB | ~1.5 GB |
@@ -656,8 +798,12 @@ Assumes each bar gets one feed post and one Story a week, with the feed post on 
 | Emails (only when posting breaks) | a few | tens |
 
 Bars now choose how often (I16). If **every** bar picked a Story every day on top of this, add about 3,000 pictures, 3,000–6,000
-publishes and 1.5–3 GB a month per 100 bars. Still pictures only; C1's measured time per picture decides whether that needs a limit.
-The alcohol rules cost nothing to run (a table in the code).
+publishes and 1.5–3 GB a month per 100 bars. Still pictures only; Drawing needs no limit: those 3,000 are 6 minutes of CPU a month (C1).
+The alcohol rules cost nothing to run (a table in the code). The automatic posts screen (C4) reads only when a partner opens it or taps a button;
+nothing polls.
+
+One run takes up to 25 rules and a post may go out up to 3 hours late, so about 75 rules can share one hour. Past that, raise `RULES_PER_RUN`; posts are left
+out, never late.
 
 Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on our servers), and a job every 15 minutes
 (4× the runs, no benefit for day-before posts). E1 compares real numbers with this table.
@@ -680,6 +826,18 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
 - Text on a bar's color uses `brandInk(color)`, never a fixed color.
 - Prize and schedule facts on an automatic post are read at posting time.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
+- `lib/social/autopostRules.ts` is the only code that reads or writes `social_autopost_rules`. `next_run_at` is also the job's claim: every edit, pause or
+  resume of a rule sets it to now (a pause changes `status`), and the job writes only while it still holds its own value.
+- When a post goes out comes only from `autopostSlots.ts`; the screen's "next posts" use its `nextSlots`. Late is worse than missing: `publish_before` is
+  checked just before the call Meta can't undo.
+- One automatic post is one row per (venue, `occurrence_key`, provider, format). Only a clear refusal is tried again, once, in the same row; never `unconfirmed`.
+- Code that edits or deletes a scheduled game calls `wakeAutopostRules(scheduleId)`.
+- What names a drink is decided only in `lib/promo/drinkPrizes.ts`. A drink the state doesn't allow is on no post, caption or automatic post.
 - Nothing posts to a bar's account unless that bar turned it on.
-- (If L1 is ever built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
-  and `unconfirmed` is never posted automatically.
+- The automatic posts screen shows what the job will do: its next posts use the job's slots, words and looks (`lib/social/advertise.ts`). Change one, change both.
+- Saving a bar's choices never drops an account that is only broken or not yet picked.
+- Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
+- Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
+  and `unconfirmed` is refused, never allowed. A refusal always says why, and never calls something illegal unless the entry is `banned`.
+- A drink prize is refused where the row is written (`lib/challengeCampaigns.ts`), so every way in is covered. Never block switching a prize off, or finishing one.
+- "Not valid for alcohol" is worked out when a prize is shown (`needsNoAlcoholLine`), never stored. A new place that shows a prize's terms shows it too.

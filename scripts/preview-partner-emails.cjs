@@ -5,13 +5,14 @@
 //
 //   npm run email:preview
 //
-// Then open welcome.html, venue-added.html, alert-prizes.html and alert-payment.html there (the .txt files are the
+// Then open welcome.html, venue-added.html, alert-prizes.html, alert-payment.html and reconnect.html there (the .txt files are the
 // plain-text versions mail apps show when HTML is off).
 const { mkdirSync, writeFileSync } = require("fs");
 const { join } = require("path");
 const { buildWelcomeEmail } = require("../lib/email/welcomeEmail.ts");
 const { buildVenueAddedEmail } = require("../lib/email/venueAddedEmail.ts");
 const { buildPartnerAlertEmail } = require("../lib/email/partnerAlertEmail.ts");
+const { buildReconnectEmail } = require("../lib/email/reconnectEmail.ts");
 
 const OUT = join(__dirname, "..", "tmp", "email-previews");
 mkdirSync(OUT, { recursive: true });
@@ -51,6 +52,7 @@ for (const [name, email] of [
   ["venue-added", venueAdded],
   ["alert-prizes", alertEmail([alert({ venueName: "Pacific Street" }), alert({ winners: ["bobby_t"], prize: "$20.00 gift card", venueName: "Harbor House" })])],
   ["alert-payment", alertEmail([alert({ kind: "payment_failed", winners: [], prize: null })])],
+  ["reconnect", buildReconnectEmail({ network: "Instagram", venueName: "Pacific Street", reconnectUrl: "https://hightopchallenge.com/owner/dashboard?sheet=social" })],
 ]) {
   // Local images make file:// previews work before the new assets are deployed.
   const previewHtml = email.html.replace(/src="https?:\/\/[^/]+\/brand\/email\//g, 'src="../../public/brand/email/');

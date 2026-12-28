@@ -7,7 +7,7 @@ import { formatVenueAddressLine, parseInstagramHandle, type VenueShareDetails } 
 // who may touch the venue first: the owner route (`requireOwnerAuth` + `auth.venueIds`) or the
 // admin route (`requireAdminAuth`). Nothing here checks ownership.
 
-// street/address/city/state are read only, for the address line Share to social can show.
+// street/address/city/state are read only, for the address line Share to social can show and the state's alcohol rules.
 const COLUMNS = "instagram_handle, share_show_name, share_show_address, share_show_instagram, street, address, city, state";
 
 type Row = {
@@ -36,6 +36,7 @@ const fromRow = (row: Row): VenueShareDetails => ({
   showAddress: row.share_show_address,
   showInstagram: row.share_show_instagram,
   address: formatVenueAddressLine(row),
+  state: row.state,
 });
 
 const db = () => {
@@ -91,6 +92,17 @@ export const setVenueShareDetails = async (venueId: string, details: VenueShareD
   }
   if (!data) throw new VenueShareDetailsError("Venue not found.", 404);
   return fromRow(data);
+};
+
+/**
+ * The bar connected its Instagram account: use that @name on its pictures, unless it already has one saved. One update that
+ * only touches an empty handle, so a name the partner typed is never replaced.
+ */
+export const fillInstagramHandle = async (venueId: string, username: string): Promise<void> => {
+  const parsed = parseInstagramHandle(username);
+  if (!parsed.ok || !parsed.handle) return;
+  const { error } = await db().from("venues").update({ instagram_handle: parsed.handle }).eq("id", venueId).is("instagram_handle", null);
+  if (error) throw new VenueShareDetailsError(error.message, 500);
 };
 
 // ── The two routes' shared bodies (owner + admin differ only in who may call them) ──

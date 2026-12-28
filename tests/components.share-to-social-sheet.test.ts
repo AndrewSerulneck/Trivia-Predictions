@@ -241,6 +241,23 @@ describe("ShareToSocialSheet", () => {
     expect(screen.getByText("No prize on this picture.")).toBeTruthy();
   });
 
+  it("a prize the state doesn't allow is on no picture or caption, and the sheet says why (L1)", async () => {
+    serve({ ...DETAILS, state: "NJ" });
+    const wine = { ...giftCard, id: "p2", prizeKind: "menu_item", prizeMenuItem: "wine_bottle", prizeDiscountKind: "percent", prizeDiscountValue: 100 } as OwnerCompetition;
+    await show({ venueId: "v-wine", rewards: { status: "ready", items: [wine] } });
+    expect(screen.getByText("Alcohol can't be a prize in New Jersey. State law doesn't allow it.")).toBeTruthy();
+    expect(latest().every((post) => post.subject.prizes?.length === 0)).toBe(true);
+    expect(screen.queryByText(/bottle of wine/i)).toBeNull();
+  });
+
+  it("a gift card in New Jersey says it isn't for alcohol, on the pictures and in the caption (L1)", async () => {
+    serve({ ...DETAILS, state: "NJ" });
+    await show({ venueId: "v-nj" });
+    expect(latest().every((post) => (post.subject.prizes as { note?: string }[])[0].note === "Not valid for alcohol")).toBe(true);
+    expect(screen.getByText(/Win a \$50 gift card\. Not valid for alcohol\./)).toBeTruthy();
+    expect(screen.queryByText(/can't be a prize/)).toBeNull();
+  });
+
   it("Change photo steps to the next one", async () => {
     await show();
     const first = latest()[0].photos[0].id;
@@ -494,6 +511,49 @@ describe("ShareToSocialSheet", () => {
     fireEvent.change(screen.getByLabelText("Add photo", { selector: "input" }), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
     await waitFor(() => expect(drawn()).toHaveLength(9));
     expect(latest().map((post) => post.photos[0].own)).toEqual([true, true, true]);
+  });
+
+  describe("Post now (instagram-growth-plan C2)", () => {
+    const OURS = "venue-hightop-test";
+    const servePostNow = (instagram: unknown) => {
+      const base = serve();
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes("/social/status")
+          ? json({ ok: true, instagram, facebook: { state: "not_connected" }, posts: [], postsLeftToday: 10 })
+          : base(url, init),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      return () => fetchMock.mock.calls.filter(([url]) => url.includes("/api/owner/social/")).length;
+    };
+    beforeEach(() => vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "true"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("our own venue has it; once connected its caption box replaces the caption to copy", async () => {
+      servePostNow({ state: "connected", username: "hightop" });
+      await show({ venueId: OURS });
+      expect((await screen.findByRole("button", { name: "Post to Instagram" }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByLabelText("Caption", { selector: "textarea" }) as HTMLTextAreaElement).value).toContain("Live Trivia");
+      expect(screen.queryByRole("button", { name: "Copy caption" })).toBeNull();
+    });
+
+    it("not connected yet: the caption to copy stays", async () => {
+      servePostNow({ state: "not_connected" });
+      await show({ venueId: OURS });
+      expect(await screen.findByRole("link", { name: "Connect Instagram & Facebook" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Copy caption" })).toBeTruthy();
+    });
+
+    it("any other bar has no Post now and asks nothing about it, nor does ours with the switch off", async () => {
+      const asked = servePostNow({ state: "connected", username: "hightop" });
+      await show();
+      expect(screen.queryByRole("region", { name: "Post now" })).toBeNull();
+      cleanup();
+      vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "");
+      renderPost.mockClear();
+      await show({ venueId: OURS });
+      expect(screen.queryByRole("region", { name: "Post now" })).toBeNull();
+      expect(asked()).toBe(0);
+    });
   });
 
   it("never says Reward", async () => {

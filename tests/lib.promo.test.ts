@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { captionAlcoholReminder } from "@/lib/promo/drinkPrizes";
 import { promoCaption } from "@/lib/promo/promoCaptions";
 import {
   REEL_ARRIVE_S,
@@ -10,7 +11,7 @@ import {
   reelSfxCues,
 } from "@/lib/promo/promoReel";
 import { promoSoundFor } from "@/lib/promo/promoSounds";
-import { prizesForGame, promoPrizeOf, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
+import { prizesForGame, promoPrizeOf, refusedPrizeMessage, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
 import { promoFocusOption, promoOptions, scheduleWhen } from "@/lib/promo/promoSubjects";
 import { PROMO_TEMPLATES, promoTemplateFor } from "@/lib/promo/promoTemplates";
 import { gameSubject, whatsOnSubject } from "@/lib/promo/posts/postWords";
@@ -62,7 +63,7 @@ const NOW = Date.parse("2026-11-01T12:00:00.000Z");
 
 describe("promoPrizeOf", () => {
   it("a $50 gift card for winning Live Trivia", () => {
-    expect(promoPrizeOf(prize())).toEqual({
+    expect(promoPrizeOf(prize(), "NY")).toEqual({
       id: "p1",
       headline: "$50 gift card",
       inSentence: "a $50 gift card",
@@ -71,13 +72,13 @@ describe("promoPrizeOf", () => {
   });
 
   it("a points target uses the definition's requirement with the threshold", () => {
-    expect(promoPrizeOf(prize({ winCondition: "points_threshold", pointsRequiredToWin: 750 }))?.howToWin).toBe(
+    expect(promoPrizeOf(prize({ winCondition: "points_threshold", pointsRequiredToWin: 750 }), "NY")?.howToWin).toBe(
       "Earn 750 points in Live Trivia",
     );
   });
 
   it("drops 'at this venue' (the promo is already about one bar)", () => {
-    expect(promoPrizeOf(prize({ rewardDefinitionId: "nfl_pickem_challenge" }))?.howToWin).toBe("Get the most NFL picks right");
+    expect(promoPrizeOf(prize({ rewardDefinitionId: "nfl_pickem_challenge" }), "NY")?.howToWin).toBe("Get the most NFL picks right");
   });
 
   it("weekly places lead with 1st place and say how many places win", () => {
@@ -97,16 +98,16 @@ describe("promoPrizeOf", () => {
         prizePosDelivery: null,
       })),
     });
-    expect(promoPrizeOf(placed)).toMatchObject({ headline: "$100 gift card", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" });
+    expect(promoPrizeOf(placed, "NY")).toMatchObject({ headline: "$100 gift card", howToWin: "Finish at the top of Live Trivia this week · Top 3 win" });
   });
 
   it("a free appetizer reads as one", () => {
     const appetizer = prize({ prizeKind: "menu_item", prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 });
-    expect(promoPrizeOf(appetizer)?.headline).toBe("Free appetizer");
+    expect(promoPrizeOf(appetizer, "NY")?.headline).toBe("Free appetizer");
   });
 
   it("a pre-Rewards campaign (no definition) isn't promoted", () => {
-    expect(promoPrizeOf(prize({ rewardDefinitionId: null }))).toBeNull();
+    expect(promoPrizeOf(prize({ rewardDefinitionId: null }), "NY")).toBeNull();
   });
 });
 
@@ -118,8 +119,8 @@ describe("prizesForGame", () => {
       prize({ id: "won", winnerUserId: "u1" }),
       prize({ id: "nfl", rewardDefinitionId: "nfl_pickem_challenge" }),
     ];
-    expect(prizesForGame(list, "live_trivia", null).map((p) => p.id)).toEqual(["a"]);
-    expect(prizesForGame(list, "nfl_pickem", null).map((p) => p.id)).toEqual(["nfl"]);
+    expect(prizesForGame(list, "live_trivia", null, "NY").map((p) => p.id)).toEqual(["a"]);
+    expect(prizesForGame(list, "nfl_pickem", null, "NY").map((p) => p.id)).toEqual(["nfl"]);
   });
 
   it("a prize pinned to other games is left off this game's promo", () => {
@@ -128,7 +129,7 @@ describe("prizesForGame", () => {
       prize({ id: "pinned-elsewhere", gameWinnerSlots: [{ scheduleId: "s2", weekday: "tue" }] }),
       prize({ id: "every-game", gameWinnerSlots: null }),
     ];
-    expect(prizesForGame(list, "live_trivia", "s1").map((p) => p.id)).toEqual(["pinned-here", "every-game"]);
+    expect(prizesForGame(list, "live_trivia", "s1", "NY").map((p) => p.id)).toEqual(["pinned-here", "every-game"]);
   });
 });
 
@@ -170,6 +171,50 @@ describe("promoOptions", () => {
     expect(promoOptions({ schedules: [schedule({ isActive: false })], prizes: [], nowMs: NOW }).map((o) => o.game)).not.toContain(
       "live_trivia",
     );
+  });
+});
+
+describe("alcohol rules on a post (docs/instagram-growth-plan.md L1)", () => {
+  const wine = prize({ id: "wine", prizeKind: "menu_item", prizeMenuItem: "wine_bottle", prizeDiscountKind: "percent", prizeDiscountValue: 100 });
+  const order = prize({ id: "order", prizeKind: "menu_item", prizeMenuItem: "whole_order", prizeDiscountKind: "percent", prizeDiscountValue: 20 });
+  const appetizer = prize({ id: "food", prizeKind: "menu_item", prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 });
+  const ids = (state: string | null | undefined) => prizesForGame([wine, prize({ id: "card" })], "live_trivia", null, state).map(({ id }) => id);
+
+  it("a refused prize is on no post, and the sheet gets the sentence for its place", () => {
+    for (const state of ["NJ", "PA", "MO", "NY", "ZZ", null, undefined]) expect(ids(state), String(state)).toEqual(["card"]);
+    expect(refusedPrizeMessage([wine], "live_trivia", null, "NJ")).toBe("Alcohol can't be a prize in New Jersey. State law doesn't allow it.");
+    expect(refusedPrizeMessage([wine], "live_trivia", null, "NY")).toContain("still checking");
+    expect(refusedPrizeMessage([wine], "live_trivia", null, null)).toBe("Add your address first. Alcohol rules depend on your state.");
+    expect(refusedPrizeMessage([wine], "nfl_pickem", null, "NJ")).toBeNull();
+    expect(refusedPrizeMessage([prize()], "live_trivia", null, "NJ")).toBeNull();
+  });
+
+  it("the game of a refused prize can still be opened from it", () => {
+    const options = promoOptions({ schedules: [schedule()], prizes: [wine], nowMs: NOW });
+    expect(promoFocusOption(options, [wine], { rewardId: "wine" })?.game).toBe("live_trivia");
+  });
+
+  it("a gift card or money off the whole order says it isn't for alcohol where the state asks, or when we couldn't tell", () => {
+    for (const source of [prize(), order]) {
+      for (const state of ["NJ", "MO", undefined]) expect(promoPrizeOf(source, state)?.note).toBe("Not valid for alcohol");
+      for (const state of ["NY", null]) expect(promoPrizeOf(source, state)?.note).toBeUndefined();
+    }
+    expect(promoPrizeOf(appetizer, "NJ")?.note).toBeUndefined();
+  });
+
+  it("the caption says it too, once", () => {
+    const subject = gameSubject(promoTemplateFor("live_trivia"), { days: "Every Thursday", time: "8 PM" }, []);
+    const said = (prizes: PromoPrizeSource[]) =>
+      promoCaption({ subject, hashtags: [], venueName: "The Pour House", address: null, prizes: prizesForGame(prizes, "live_trivia", null, "NJ") });
+    expect(said([prize()])).toContain("Win a $50 gift card. Not valid for alcohol.");
+    expect(said([appetizer, prize(), order]).match(/Not valid for alcohol/g)).toHaveLength(1);
+    expect(said([appetizer])).not.toContain("alcohol");
+    // Our own suggested words never get the "alcohol can't be a prize" reminder under them (C-CR.2, F24).
+    for (const state of ["NJ", "MO"] as const) {
+      const caption = promoCaption({ subject, hashtags: [], venueName: "The Pour House", address: null, prizes: prizesForGame([prize()], "live_trivia", null, state) });
+      expect(caption).toContain("Not valid for alcohol.");
+      expect(captionAlcoholReminder(caption, "The Pour House", state)).toBeNull();
+    }
   });
 });
 

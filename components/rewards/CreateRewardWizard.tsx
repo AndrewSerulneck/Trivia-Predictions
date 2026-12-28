@@ -52,6 +52,8 @@
 // `variant` swaps a small class-token map rather than forking the component.
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { alcoholPrizeCheck, type VenueState } from "@/lib/alcoholRules";
+import { isDrinkPrize } from "@/lib/promo/drinkPrizes";
 import type { NavTone } from "@/components/navigation/StepBackButton";
 import { WizardFooter } from "@/components/navigation/WizardFooter";
 import { SlideSteps } from "@/components/owner/sheet/SlideSteps";
@@ -228,6 +230,8 @@ export type RewardCreationContextDTO = {
    * needs its value at the register (lib/pos/prizeValue.ts). Optional: absent = false.
    */
   posConnected?: boolean;
+  /** `venues.state`, for the state's alcohol rules (lib/alcoholRules.ts). Undefined = not read; the server still checks. */
+  venueState?: VenueState;
 };
 
 export type CreateRewardSubmission = {
@@ -939,6 +943,15 @@ export function CreateRewardWizard({
     () => (isPickEmTiers ? derivedPrizes.slice(0, pickemTierCount).map((derived) => derived.prize) : []),
     [isPickEmTiers, derivedPrizes, pickemTierCount],
   );
+  // An alcoholic prize the state doesn't allow, in any place or tier. The server refuses the same ones with the same words.
+  const refusedDrinks = derivedPrizes
+    .slice(0, prizeSlotCount)
+    .flatMap(({ prize: derived }, index) => (isDrinkPrize(placePrizeFromInput(index + 1, derived)) ? [index] : []));
+  const venueState = context?.venueState;
+  const alcoholCheck = refusedDrinks.length > 0 && venueState !== undefined ? alcoholPrizeCheck([venueState], "offer") : null;
+  const alcoholMessage = alcoholCheck && !alcoholCheck.ok ? alcoholCheck.message : null;
+  const refusedHere = Boolean(alcoholMessage) && refusedDrinks.includes(editIndex);
+  const refusedElsewhere = alcoholMessage && !refusedHere ? refusedDrinks[0] : null;
   const firstInvalidPosPlace = derivedPrizes.slice(0, prizeSlotCount).findIndex((derived) => derived.posValueInvalid);
 
   // ── Minimum players (D7) ─────────────────────────────────────────────────────
@@ -1100,6 +1113,7 @@ export function CreateRewardWizard({
         schedule: { slots: context.gameSlots },
         nfl: isNFLDefinition ? { upcomingStartDate, seasonEndDate: nflSeason?.seasonEndDate ?? null } : null,
         timezone: context.timezone ?? context.pickem?.timezone ?? null,
+        venueState: context.venueState,
       },
       now,
     );
@@ -2455,6 +2469,11 @@ export function CreateRewardWizard({
                   />
                 </div>
               ) : null}
+              {refusedHere ? (
+                <p role="alert" className={s.error}>
+                  {alcoholMessage}
+                </p>
+              ) : null}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -2545,6 +2564,11 @@ export function CreateRewardWizard({
             </div>
           )}
 
+          {refusedElsewhere !== null ? (
+            <p role="alert" className={s.error}>
+              {isPickEmTiers ? pickemTierLabel(refusedElsewhere) : `${placeOrdinal(refusedElsewhere + 1)} place`}: {alcoholMessage}
+            </p>
+          ) : null}
           <WizardFooter
             variant="inline"
             tone={footerTone}
@@ -2558,6 +2582,7 @@ export function CreateRewardWizard({
               goTo("confirm", "forward");
             }}
             nextLabel="Next: Confirm"
+            nextDisabled={alcoholMessage !== null}
           />
         </div>
       ) : null}

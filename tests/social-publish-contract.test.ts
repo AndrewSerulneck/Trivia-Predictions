@@ -45,7 +45,7 @@ describe("social publishing contract", () => {
       const source = read(route);
       const gated =
         source.includes("guardOwnerSocialVenue(") ||
-        (source.includes("isSocialPostNowLive()") && source.includes("requireOwnerAuth(")) ||
+        (source.includes("isSocialPostNowLive(venueId)") && source.includes("requireOwnerAuth(")) ||
         shared.test(source);
       expect(gated, route).toBe(true);
     }
@@ -90,24 +90,32 @@ describe("social publishing contract", () => {
     expect(migration).not.toMatch(/create policy/i);
   });
 
-  it("the Post now routes are live only while the sheet renders the Post now box (Phase 8, D32/D35)", () => {
-    const flags = code("lib/social/flags.ts");
-    const switchOn = /export const SOCIAL_POST_NOW_ON_SHEET = (true|false);/.exec(flags)?.[1];
-    expect(switchOn, "SOCIAL_POST_NOW_ON_SHEET must be a literal true/false").toBeDefined();
-    expect(flags).toContain("isSocialPublishEnabled() && SOCIAL_POST_NOW_ON_SHEET");
-    const rendersBox = /<SocialPostNowPanel\b/.test(code("components/owner/social/ShareToSocialSheet.tsx"));
-    expect(rendersBox).toBe(switchOn === "true");
-    // Only flags.ts and tests may use the bare env flag; Post now callers use isSocialPostNowLive().
-    expect(mentions("isSocialPublishEnabled(")).toEqual(["lib/social/flags.ts"]);
+  it("Post now is only for a short list of our own venues, on the sheet and on every route (instagram-growth-plan C2)", async () => {
+    const { SOCIAL_POST_NOW_VENUES } = await import("@/lib/social/flags");
+    // Another bar's venue goes on this list only at C-Ship, after Meta's App Review.
+    expect([...SOCIAL_POST_NOW_VENUES].sort()).toEqual(["venue-hightop-demo-bar", "venue-hightop-test", "venue-pacific-street"]);
+    const sheet = code("components/owner/social/ShareToSocialSheet.tsx");
+    expect(sheet).toContain("const postNowLive = isSocialPostNowLive(venueId);");
+    expect(sheet).toMatch(/\{postNowLive \? \(\s*<SocialPostNowPanel\b/);
+    expect(code("lib/social/ownerSocialGuard.ts")).toContain("if (!isSocialPostNowLive(venueId))");
+    // The login callback asks it first, then isSocialPostNowLive once the signed state has named the venue.
+    expect(mentions("isSocialPublishEnabled(").sort()).toEqual(["app/api/owner/social/meta/callback/route.ts", "lib/social/flags.ts"]);
+  });
+
+  it("automatic posts are on the dashboard only where Post now is, and never call Meta or the renderer (instagram-growth-plan C4)", () => {
+    const dashboard = read("app/owner/dashboard/page.tsx");
+    expect(dashboard).toContain("const advertiseLive = isSocialPostNowLive(venueId);");
+    for (const part of ["AdvertiseEntry", "AdvertiseSheet"]) expect(dashboard).toMatch(new RegExp(`\\{advertiseLive \\? \\(?\\s*<${part}\\b`));
+    // The screen's route shares the job's words and looks, not its sending: no server canvas, fonts or email in its bundle.
+    expect(read("lib/social/advertise.ts")).not.toMatch(/@\/lib\/social\/autopost"|renderPromoJpeg|sendReconnectEmail/);
   });
 
   it("the sheet hands the Post now panel its props only through postNowProps (Phase 19, plan §5.13)", () => {
     // A Reel's picture format is "story" and the picture's bar name follows a tick: passing either straight through
     // would post a Reel MP4 as a Story or drop the bar from the caption (components/owner/social/postNowProps.ts).
     const mounts = code("components/owner/social/ShareToSocialSheet.tsx").match(/<SocialPostNowPanel\b[^>]*>/g) ?? [];
-    for (const mount of mounts) expect(mount).toMatch(/^<SocialPostNowPanel \{\.\.\.postNowProps\(/);
-    // The restore snippet in the sheet's comment says the same.
-    expect(read("components/owner/social/ShareToSocialSheet.tsx")).toContain("<SocialPostNowPanel {...postNowProps({");
+    expect(mounts).toHaveLength(1);
+    expect(mounts[0]).toMatch(/^<SocialPostNowPanel\s+\{\.\.\.postNowProps\(/);
   });
 
   it("the Post now panel wires itself: own connect result, own caption (Phase 16)", () => {
@@ -127,11 +135,13 @@ describe("social publishing contract", () => {
   it("no request that can claim a post outlives its lease (Phase 9, plan §5.3)", async () => {
     const rules = await import("@/lib/social/socialPublishRules");
     expect(rules.SOCIAL_PUBLISH_LEASE_MS).toBeGreaterThanOrEqual(rules.SOCIAL_ROUTE_MAX_DURATION_S * 1000 + 60_000);
-    // Every route that can claim a post: the publish step, the poll and Recent posts.
+    // Every route that can claim a post: the hourly job, the publish step, the poll and Recent posts.
     const claiming = walk("app")
-      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts)\(/.test(code(path)))
+      .filter((path) => path.endsWith("route.ts") && /\b(publishSocialPost|pollSocialPost|listRecentSocialPosts|runSocialAutopost|readAdvertise|saveAdvertise|pauseAdvertise|skipAdvertised)\(/.test(code(path)))
       .sort();
     expect(claiming).toEqual([
+      "app/api/cron/social-autopost/route.ts",
+      "app/api/owner/social/advertise/route.ts",
       "app/api/owner/social/posts/[id]/publish/route.ts",
       "app/api/owner/social/posts/[id]/route.ts",
       "app/api/owner/social/status/route.ts",
@@ -145,6 +155,33 @@ describe("social publishing contract", () => {
     expect(source.match(/\.update\(/g) ?? []).toHaveLength(1);
     expect(source).toContain('moveIf(row.id, "publishing", patch, { claimedAt: row.claimed_at })');
     expect(source).not.toMatch(/\?\?\s*\{\s*\.\.\.row/);
+  });
+
+  it("automatic posting goes through the publish step, and has one switch, one job and one rule store (instagram-growth-plan C3)", () => {
+    const engine = walk("lib/social").filter((path) => /\/autopost\w*\.ts$/.test(path));
+    expect(engine.length).toBeGreaterThanOrEqual(4);
+    // It makes rows; only socialPosts.ts talks to Meta.
+    for (const file of engine) expect(code(file), file).not.toMatch(/metaGraph|connectionToken|graph\.facebook/);
+    expect(mentions("process.env.SOCIAL_AUTOPOST_ENABLED")).toEqual(["lib/social/flags.ts"]);
+    expect(mentions('"social_autopost_rules"')).toEqual(["lib/social/autopostRules.ts"]);
+    const { crons } = JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] };
+    expect(crons.filter(({ path }) => path.includes("social"))).toEqual([{ path: "/api/cron/social-autopost", schedule: "0 * * * *" }]);
+  });
+
+  it("every way of changing or deleting a scheduled game wakes its automatic posts", () => {
+    const wakes = (path: string) => code(path).match(/await wakeAutopostRules\(/g) ?? [];
+    expect(wakes("lib/liveShowdownAdmin.ts")).toHaveLength(2);
+    expect(wakes("lib/categoryBlitzSchedules.ts")).toHaveLength(2);
+    // One function both changes and cancels a game night.
+    expect(wakes("lib/crowdSourced/server/schedules.ts")).toHaveLength(1);
+  });
+
+  it("an automatic post's row can't be made twice, and the rules are server-only", () => {
+    const migration = readdirSync(join(ROOT, "supabase/migrations")).find((name) => name.endsWith("_social_autopost.sql"));
+    const sql = read(`supabase/migrations/${migration}`);
+    expect(sql).toMatch(/create unique index social_posts_one_per_occurrence\s+on public\.social_posts \(venue_id, occurrence_key, provider, format\);/);
+    expect(sql).toContain("revoke all on table public.social_autopost_rules from anon, authenticated;");
+    expect(sql).toContain("alter table public.social_autopost_rules force row level security;");
   });
 
   it("Facebook Page posting asks only for Page publishing permissions, and the Page token never goes in a URL", () => {

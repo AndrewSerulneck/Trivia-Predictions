@@ -17,6 +17,7 @@ import {
   type RankedPlace,
 } from "@/lib/rankedPlaceRewards";
 import { isMissingFunction } from "@/lib/supabaseRpcErrors";
+import { refuseAlcoholPrize } from "@/lib/alcoholPrizeGuard";
 import { chunkIds } from "@/lib/postgrestIds";
 import { SQUARES_PRIZE_DEFINITION_ID, normalizeSquaresMoments } from "@/lib/squaresPrizes";
 import { BRACKET_PRIZE_DEFINITION_ID, normalizeBracketPrizeKeys, type BracketPrizeKey } from "@/lib/bracketPrizes";
@@ -1528,6 +1529,49 @@ export async function listChallengeCampaignProgress(params: {
   return data.map((row) => mapProgressRow(row));
 }
 
+type AlcoholColumns = {
+  name?: unknown;
+  rules?: unknown;
+  venue_ids?: unknown;
+  prize_type?: unknown;
+  prize_kind?: unknown;
+  prize_menu_item?: unknown;
+  prize_menu_item_name?: unknown;
+};
+
+/** A row's columns as the alcohol check reads them (lib/alcoholPrizeGuard.ts). */
+const alcoholFieldsOf = (row: AlcoholColumns) => ({
+  name: String(row.name ?? ""),
+  rules: String(row.rules ?? ""),
+  venueIds: Array.isArray(row.venue_ids) ? row.venue_ids.map(String) : [],
+  prizeType: (row.prize_type as PrizeType | null | undefined) ?? null,
+  prizeKind: normalizePrizeKind(row.prize_kind as RewardPrizeKind | null | undefined),
+  prizeMenuItem: normalizeMenuItem(row.prize_menu_item as RewardMenuItem | null | undefined),
+  prizeMenuItemName: (row.prize_menu_item_name as string | null | undefined) ?? null,
+});
+
+/**
+ * An edit is checked as the whole prize it leaves behind, so a prize that has become refused can't be saved again until it changes
+ * (docs/instagram-growth-plan.md L1). Only an edit that touches what is won, where, or its words, or switches it on, is checked:
+ * switching a prize off, finishing one and moving its games always work, and cost no extra read.
+ */
+const refuseAlcoholEdit = async (id: string, update: Record<string, unknown>): Promise<void> => {
+  const touched = ["name", "rules", "venue_ids", "prize_type", "prize_kind"].some((column) => column in update);
+  if (update.is_active === false || !(touched || update.is_active === true)) return;
+  const { data, error } = await supabaseAdmin!
+    .from("challenge_campaigns")
+    .select("name, rules, venue_ids, prize_type, prize_kind, prize_menu_item, prize_menu_item_name, place_prizes, pickem_tiers")
+    .eq("id", id)
+    .maybeSingle<AlcoholColumns & { place_prizes: unknown; pickem_tiers: unknown }>();
+  if (error) throw new Error(error.message);
+  if (!data) return;
+  await refuseAlcoholPrize({
+    ...alcoholFieldsOf({ ...data, ...update }),
+    placePrizes: normalizePlacePrizes(data.place_prizes),
+    pickemTiers: normalizePickEmPrizeTiers(data.pickem_tiers),
+  });
+};
+
 export async function createChallengeCampaign(input: {
   name: string;
   imageUrl?: string;
@@ -1711,6 +1755,12 @@ export async function createChallengeCampaign(input: {
     ...(bracketKeys ? { bracket_keys: bracketKeys } : {}),
     ...pickemTermsRow,
   };
+  // The prize as it will be stored, plus the places and tiers as they were asked for.
+  await refuseAlcoholPrize({
+    ...alcoholFieldsOf(row),
+    placePrizes: input.placePrizes ?? null,
+    pickemTiers: input.pickemTiers ?? null,
+  });
 
   const { data, error } = await supabaseAdmin!
     .from("challenge_campaigns")
@@ -1874,6 +1924,7 @@ export async function updateChallengeCampaign(input: {
     throw new Error("prizePosDelivery must be sent together with prizeKind.");
   }
   if (typeof input.isActive === "boolean") update.is_active = input.isActive;
+  await refuseAlcoholEdit(id, update);
 
   const { data, error } = await supabaseAdmin!
     .from("challenge_campaigns")
@@ -3389,6 +3440,26 @@ function pickemPrizeSnapshotState(campaign: ChallengeCampaign, venueTimezone: st
     dropCard: prizeEnded && (!card.shown || now.getTime() - card.shown.endMsExclusive > PICKEM_PRIZE_ENDED_CARD_MS),
   };
 }
+
+/**
+ * Of these prizes, the ones with nothing left to win at `at` (a time now or ahead): every winner their cycle allows has been
+ * found, or a Pick 'Em Prize whose last period is over. For telling people what they can still win (automatic posts,
+ * docs/instagram-growth-plan.md Phase C3). A Pick 'Em Prize's winners belong to a period that has ended, so they don't count here.
+ * Pass campaigns read with `withPickEmTerms`.
+ */
+export const listWonOutCampaignIds = async ({ campaigns, venueTimezone, at }: {
+  campaigns: ChallengeCampaign[];
+  venueTimezone: string;
+  at: Date;
+}): Promise<Set<string>> => {
+  const progress = campaigns.filter((campaign) => campaign.challengeMode === "progress");
+  const isPickEm = (campaign: ChallengeCampaign) => campaign.rewardDefinitionId === PICKEM_PRIZE_DEFINITION_ID;
+  const over = progress.filter((campaign) => isPickEm(campaign) && pickemPrizeSnapshotState(campaign, venueTimezone, at).prizeEnded);
+  const others = progress.filter((campaign) => !isPickEm(campaign));
+  const states = await resolveCurrentCycleWinnersForSnapshot({ campaigns: others, venueTimezone, now: at });
+  const wonOut = others.filter((campaign) => (states.get(campaign.id)?.winners.length ?? 0) >= campaign.winnerQuota);
+  return new Set([...over, ...wonOut].map(({ id }) => id));
+};
 
 export async function getChallengeCampaignSnapshotForUser(params: {
   userId: string;
