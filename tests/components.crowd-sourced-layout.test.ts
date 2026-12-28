@@ -135,6 +135,73 @@ describe("a short screen, such as a phone on its side: no room for the Tip-Off's
   });
 });
 
+describe("the typing screen (docs/crowd-sourced-typing-plan.md T1, T2, T5)", () => {
+  const tall = window.innerHeight;
+  afterEach(() => { window.innerHeight = tall; });
+  const resize = (height: number) => act(async () => { window.innerHeight = height; window.dispatchEvent(new Event("resize")); });
+  const typing = async (state: string, over: Record<string, unknown> = {}) => {
+    window.innerHeight = 780;
+    const { container } = show(state, over);
+    await act(async () => (container.querySelector("form input") as HTMLInputElement).focus());
+    await resize(424);
+    return rowsOf(container);
+  };
+  const EVERYTHING_ELSE = "[data-fx=headline], [data-fx^=score-], [data-fx=pot], [data-found], [aria-label^=Misses], [data-stage]";
+  /** What is read down the screen, as `order-*` puts it. */
+  const order = (rows: HTMLElement) =>
+    [...rows.children]
+      .map((row, i) => ({ row, i, at: Number(/(?:^|\s|:)order-(\d)/.exec(row.className)?.[1] ?? 0) }))
+      .sort((a, b) => a.at - b.at || a.i - b.i)
+      .map(({ row }) => (row.matches("header") ? "clock" : row.matches("[data-fx=question]") ? "question" : row.querySelector("form") ? "box" : row.matches("[data-try-again], [role=status]:not(:empty)") ? "wrong" : row.matches("[aria-label=Ideas]") ? "ideas" : row.matches("[data-area]") ? "rest" : ""))
+      .filter(Boolean);
+
+  it.each(["tipoff-answering", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "steal-answering", "steal-teammate", "closing-answering"])("%s: the question, the clock, the box and ideas only", async (state) => {
+    const rows = await typing(state);
+    expect(rows.querySelector(EVERYTHING_ELSE)).toBeNull();
+    expect(rows.querySelector("header [role=timer]")).toBeTruthy();
+    expect(rows.querySelector("header [aria-label=Back]")).toBeTruthy();
+    const ideas = /ideas|turn-teammate/.test(state) ? ["ideas"] : [];
+    expect(order(rows)).toEqual(["clock", "question", "box", ...(state === "turn-retry" ? ["wrong"] : []), ...ideas, "rest"]);
+  });
+
+  it("what went wrong is under the box: why to try again, the connection, a message", async () => {
+    expect((await typing("turn-retry")).querySelector("[data-try-again]")?.textContent).toBe("Already said. Try another.");
+    cleanup();
+    const rows = await typing("turn-answering-ideas", { offline: true, message: "Too late." });
+    expect(order(rows)).toEqual(["clock", "question", "box", "wrong", "wrong", "ideas", "rest"]);
+    expect(rows.textContent).toContain("Reconnecting");
+  });
+
+  it("a short screen with no keyboard, and a player with no box, keep whose turn it is", async () => {
+    window.innerHeight = 393;
+    const { container } = show("turn-answering");
+    await resize(393);
+    expect(rowsOf(container).hasAttribute("data-typing")).toBe(false);
+    expect(container.querySelector("[data-fx=headline]")?.textContent).toContain("Your turn");
+    cleanup();
+    // The keyboard is still up when the turn passes to the other team.
+    window.innerHeight = 780;
+    const view = show("turn-answering");
+    await act(async () => (view.container.querySelector("form input") as HTMLInputElement).focus());
+    await resize(424);
+    view.rerender(createElement(CrowdSourcedGame, props(devStates()["steal-waiting"])));
+    expect(rowsOf(view.container).hasAttribute("data-typing")).toBe(false);
+    expect(view.container.querySelector("[data-panel]")?.textContent).toContain("Tony is answering");
+  });
+
+  it("“Your turn!” is left out where it doesn't fit, and is there where it does", async () => {
+    const rows = await typing("turn-answering");
+    const sheet = () => rows.querySelector("[data-area] [data-fx=callout]") as HTMLElement;
+    expect(sheet().hasAttribute("data-left-out")).toBe(false);
+    cleanup();
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function get(this: HTMLElement) { return this.dataset.fx === "callout-title" ? 20 : 0; });
+    const cramped = await typing("turn-answering");
+    const left = cramped.querySelector("[data-area] [data-fx=callout]") as HTMLElement;
+    expect(left.hasAttribute("data-left-out")).toBe(true);
+    expect(left.className).toContain("data-[left-out]:invisible");
+  });
+});
+
 describe("the keyboard's layout goes when the keyboard has (CR1.2, F8)", () => {
   const tall = window.innerHeight;
   beforeEach(() => { vi.useFakeTimers(); });

@@ -1,7 +1,7 @@
 # Crowd Sourced: see what you type
 
-**Status (2026-12-28):** Phase 1 done, not pushed or live: the iPhone check fails on the old code and passes on the fix. Next: Phase 2.
-Handoff: [crowd-sourced-typing-plan_PHASE_1_HANDOFF.md](crowd-sourced-typing-plan_PHASE_1_HANDOFF.md).
+**Status (2026-12-28):** Phases 1 and 2 done, not pushed or live. Next: Phase 3 (Android check, review, ship).
+Handoff: [crowd-sourced-typing-plan_PHASE_2_HANDOFF.md](crowd-sourced-typing-plan_PHASE_2_HANDOFF.md).
 Branch `fix/crowd-sourced-typing`, worktree `.claude/worktrees/cs-typing`.
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** before any phase. This plan follows
@@ -44,7 +44,7 @@ today's game before the fix counts.
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | **1** ✓ | The iPhone check, failing on today's code; then the fix (T6) | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the change moves every Crowd Sourced screen, the "away from the bar" cover included | Nothing |
-| **2** | The typing screen (T1, T2, T5) | Opus 5.6 / medium | One layout, fully specified, but it's the frame every round shares, and a small mistake closes the keyboard mid-word | Phase 1 |
+| **2** ✓ | The typing screen (T1, T2, T5) | Opus 5.6 / medium | One layout, fully specified, but it's the frame every round shares, and a small mistake closes the keyboard mid-word | Phase 1 |
 | **3** | Android check, code review, ship | Opus 5.6 / medium | Last check on a live game; usual steps | Phase 2 |
 | **4** | Andrew's check on his iPhone | Andrew | Only a real phone settles it | Phase 3 live |
 

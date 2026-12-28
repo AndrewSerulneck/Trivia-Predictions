@@ -13,8 +13,10 @@ const CIRCLE = 2 * Math.PI * R;
 const SIZES = {
   /** On the strip, which may have to be thinner. */
   strip: { ring: "h-[72px] w-[72px] group-data-[give~=strip]/frame:h-[50px] group-data-[give~=strip]/frame:w-[50px]", text: "text-[21px] group-data-[give~=strip]/frame:text-[15px]" },
-  /** Beside the words, with the keyboard up. */
-  typing: { ring: "h-14 w-14", text: "text-[15px]" },
+  /** Beside the words, on a short screen. */
+  short: { ring: "h-14 w-14", text: "text-[15px]" },
+  /** Beside Back, with the keyboard up. */
+  typing: { ring: "h-12 w-12", text: "text-[15px]" },
 } as const;
 
 /** The seconds left as a ring that empties, on the server's clock. */

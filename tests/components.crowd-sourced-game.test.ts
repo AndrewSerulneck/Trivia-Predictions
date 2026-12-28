@@ -960,8 +960,8 @@ describe("the keyboard", () => {
     expect(s.r2.el.querySelector("[data-scroll]")).toBeNull();
     expect(text(s.r2)).toContain("Question b1?");
     expect(within(s.r2.el).getByRole("timer")).toBeTruthy();
-    // Whose go it is stays, beside the clock.
-    expect(s.r2.el.querySelectorAll("[data-fx=headline]")).toHaveLength(1);
+    // Nothing else: not whose go it is, the scores, the pot or what was found (docs/crowd-sourced-typing-plan.md T1).
+    for (const gone of ["[data-fx=headline]", "[data-fx^=score-]", "[data-fx=pot]", "[data-found]"]) expect(s.r2.el.querySelector(gone), gone).toBeNull();
     // Focus leaving isn't the keyboard closing: the height coming back is.
     box(s.r2)?.blur();
     await resize(left);
@@ -994,13 +994,18 @@ describe("the keyboard", () => {
     expect(frame(s.r2)).toContain("overflow-y-auto");
   });
 
-  it("up: the question, clock, ideas and box stay, the stage goes; down: it comes back", async () => {
+  it("up: the question, clock, box and ideas stay, the rest goes; down: it comes back, all with the same input", async () => {
     const s = await play();
     await toTurn(s);
     await answer(s.r1, "Karaoke");
     const before = window.innerHeight;
     type(s.r2, "Da");
+    // The same element all the way: a new one would close the keyboard and could lose the word.
+    const input = box(s.r2);
+    input?.focus();
     await resize(340);
+    expect(box(s.r2)).toBe(input);
+    expect(document.activeElement).toBe(input);
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("340px");
     expect(typing(s.r2)).toBe(true);
     for (const words of ["Question b1?", "Karaoke"]) expect(text(s.r2)).toContain(words);
@@ -1008,6 +1013,7 @@ describe("the keyboard", () => {
     expect(box(s.r2)?.value).toBe("Da");
     await resize(before);
     expect(typing(s.r2)).toBe(false);
+    expect(box(s.r2)).toBe(input);
     expect(box(s.r2)?.value).toBe("Da");
     cleanup();
     expect(document.documentElement.style.getPropertyValue("--cs-height")).toBe("");

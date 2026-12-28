@@ -19,8 +19,32 @@ final class T: XCTestCase {
     let tip = app.buttons["Continue"]
     if tip.exists { tip.tap(); usleep(400_000) }
     app.typeText(env["WORD"]!)
+    if name.hasSuffix("-again") {
+      // Sent. A teammate goes on typing in the same box. For the player who is up it goes, and comes back a turn later.
+      app.typeText("\n")
+      if !name.contains("teammate") {
+        _ = box.waitForNonExistence(timeout: 5)
+        guard box.waitForExistence(timeout: 10) else { return save("\(name)-nothing-to-tap", app) }
+        usleep(700_000)
+        box.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+      }
+      usleep(500_000)
+      app.typeText(env["WORD"]!)
+    }
     usleep(700_000)
     save(name, app)
+    drag(app)
+    save("\(name)-dragged", app)
+  }
+
+  /// A finger down the page and back up it, between the box and the keyboard.
+  private func drag(_ app: XCUIApplication) {
+    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+    for dy in [0.2, 0.52] {
+      from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)))
+      usleep(500_000)
+    }
   }
 
   /// The picture, and where the bar on top of the keyboard begins (0 is the top of the screen, 1 the bottom). 0 when either

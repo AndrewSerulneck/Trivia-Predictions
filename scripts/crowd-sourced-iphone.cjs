@@ -25,8 +25,12 @@ const { devStates } = require("../components/crowd-sourced/fx/devGames.ts");
 /** On no other part of any screen: the answers already found must not be what is read. */
 const WORD = "juggling";
 const PHONES = ["iPhone 17", "iPhone 17e", "iPhone Air", "iPhone 18 Pro"];
-/** `lobby-naming` is DevMoments' own: "Name your team", which has no question or clock. */
-const APP = ["turn-answering", "turn-answering-ideas", "turn-teammate", "steal-answering", "tipoff-answering", "closing-answering", "lobby-naming"];
+/** `lobby-naming`, `turn-again` and `turn-teammate-again` are DevMoments' own. The first has no question or clock; in the
+ * others one is sent, and what is read is the next one, typed after it. */
+const APP = [
+  "turn-answering", "turn-answering-long", "turn-answering-ideas", "turn-retry", "turn-teammate", "steal-answering", "tipoff-answering", "closing-answering",
+  "turn-again", "turn-teammate-again", "lobby-naming",
+];
 const SAFARI = ["turn-answering", "tipoff-answering"];
 const PROJECT = join(__dirname, "ios-typing-check");
 /** One for each checkout. Not in the checkout: macOS tags files under ~/Documents, and tagged apps can't be signed. */
@@ -130,7 +134,7 @@ const judge = (state, lines, keyboard) => {
   const wrong = [];
   // By itself: twice over is a page that was typed on before.
   if (!new RegExp(`\\b${WORD}\\b`, "i").test(text)) wrong.push("the typed word");
-  const game = devStates()[state];
+  const game = devStates()[state.replace("turn-again", "turn-answering").replace("-again", "")];
   if (game) {
     const question = words((game.view.board ?? game.view.closing).question);
     const read = new Set(words(text));
@@ -138,8 +142,17 @@ const judge = (state, lines, keyboard) => {
     if (question.filter((word) => read.has(word)).length < question.length * 0.85) wrong.push("the question");
     // The made-up games are held under a minute, so this is never the phone's own time.
     if (!/(?<!\d)0:[0-5]\d(?!\d)/.test(text)) wrong.push("the clock");
+    if (state === "turn-retry" && !/already said/i.test(text)) wrong.push("why to try again");
   }
-  return wrong.map((what) => `can't see ${what}`);
+  const faults = wrong.map((what) => `can't see ${what}`);
+  if (game) {
+    const typed = seen.find((line) => new RegExp(`\\b${WORD}\\b`, "i").test(line.text));
+    if (typed && typed.bottom > keyboard / 2) faults.push("the typed word is below the middle");
+    const { regulars, walk_ins: walkIns } = game.view.scores;
+    if (/\bpot\b/i.test(text)) faults.push("shows the pot");
+    if (new RegExp(`(?<![:\\d])(${regulars}|${walkIns})(?!\\d)`).test(text)) faults.push("shows the scores");
+  }
+  return faults;
 };
 
 const main = async () => {
@@ -152,7 +165,7 @@ const main = async () => {
   if (!jobs.length) throw new Error(`No such state. There are: ${APP.join(", ")}.`);
   const shots = resolve(value("shots") || join(CACHE, "shots"));
   for (const dir of [CACHE, shots]) mkdirSync(dir, { recursive: true });
-  for (const [where, state] of jobs) for (const end of ["", "-nothing-to-tap"]) for (const type of ["png", "json"]) rmSync(join(shots, `${where}-${state}${end}.${type}`), { force: true });
+  for (const [where, state] of jobs) for (const end of ["", "-dragged", "-nothing-to-tap"]) for (const type of ["png", "json"]) rmSync(join(shots, `${where}-${state}${end}.${type}`), { force: true });
 
   const count = Math.min(2, jobs.length);
   const [port, phones, plan, reader] = await Promise.all([(own ? Promise.resolve(Number(own)) : startServer()).then(startProxy), bootPhones(count), build(), buildReader()]);
@@ -171,12 +184,15 @@ const main = async () => {
     }).catch((error) => console.error(`${name}: ${error.message}`));
   }));
 
-  const pictures = jobs.map(([where, state]) => join(shots, `${where}-${state}.png`));
+  // Each screen twice: as typed, and after the page has been dragged up and down.
+  const pictures = jobs.flatMap(([where, state]) => ["", "-dragged"].map((end) => join(shots, `${where}-${state}${end}.png`)));
   const read = JSON.parse(await run(reader, pictures.filter((path) => existsSync(path))));
   let bad = 0;
   jobs.forEach(([where, state], i) => {
-    const lines = read[pictures[i]];
-    const wrong = lines ? judge(state, lines, JSON.parse(readFileSync(pictures[i].replace(/png$/, "json"), "utf8")).keyboard) : ["no picture: the box never appeared"];
+    const look = (path) => (read[path] ? judge(state, read[path], JSON.parse(readFileSync(path.replace(/png$/, "json"), "utf8")).keyboard) : ["no picture: the box never appeared"]);
+    const typed = look(pictures[i * 2]);
+    // Said once: a fault that was there before the drag isn't the drag's.
+    const wrong = [...typed, ...look(pictures[i * 2 + 1]).filter((fault) => !typed.includes(fault)).map((fault) => `dragged: ${fault}`)];
     if (wrong.length) bad += 1;
     console.log(`${wrong.length ? "FAIL" : "ok  "} ${where.padEnd(6)} ${state.padEnd(22)} ${wrong.join("; ")}`);
   });

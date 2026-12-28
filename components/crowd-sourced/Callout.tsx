@@ -27,7 +27,7 @@ const BOTTOM = {
 } as const;
 
 /** Layout only, so that it is right in the middle of a landing too. */
-const fit = (sheet: HTMLElement): void => {
+const fit = (sheet: HTMLElement, optional: boolean): void => {
   const { clientHeight, clientWidth } = sheet;
   sheet.toggleAttribute("data-tight", clientHeight < TIGHT_PX);
   const parts = [...sheet.children] as HTMLElement[];
@@ -35,10 +35,12 @@ const fit = (sheet: HTMLElement): void => {
   const fits = (): boolean =>
     last.offsetTop + last.offsetHeight - parts[0].offsetTop <= clientHeight - 2 * (parseFloat(getComputedStyle(sheet).paddingTop) || 0) &&
     parts.every((el) => el.scrollWidth <= el.clientWidth + 1);
+  sheet.removeAttribute("data-left-out");
   for (let i = clientWidth < SMALL_PX ? SMALL_FIT : 0; i < STEPS; i += 1) {
     sheet.dataset.fit = String(i);
     if (fits()) return;
   }
+  sheet.toggleAttribute("data-left-out", optional);
 };
 
 /**
@@ -52,25 +54,28 @@ export const Callout = ({
   callout,
   under,
   full = false,
+  optional = false,
 }: {
   callout: Said;
   /** What is below it. `edge`: nothing, so it runs to the bottom of the screen; `short`: the same on a short one. */
   under: keyof typeof BOTTOM;
   /** Over the whole screen: the caller's choice, since a `full` moment keeps to the middle while there's a message to read. */
   full?: boolean;
+  /** Left out where its words don't fit: with the keyboard up, only what is left under the box and the ideas is its. */
+  optional?: boolean;
 }) => {
   const sheet = useRef<HTMLDivElement>(null);
   const { title, body, tone, form, misses } = callout;
   useLayoutEffect(() => {
     const el = sheet.current;
     if (!el) return;
-    fit(el);
+    fit(el, optional);
     if (typeof ResizeObserver !== "function") return;
     // Its room is only known once the rows have settled, and changes with the keyboard. The words don't change its size.
-    const observer = new ResizeObserver(() => fit(el));
+    const observer = new ResizeObserver(() => fit(el, optional));
     observer.observe(el);
     return () => observer.disconnect();
-  }, [title, body]);
+  }, [title, body, optional]);
   return (
     <div
       aria-hidden="true"
@@ -80,7 +85,7 @@ export const Callout = ({
       <div
         ref={sheet}
         data-fx="callout"
-        className={`group/callout flex h-full flex-col items-center justify-center gap-2.5 px-[18px] py-6 text-center data-[tight]:gap-1 data-[tight]:px-3.5 data-[tight]:py-1.5 ${THEME.callout[tone]} ${form === "pop" ? "opacity-0" : ""}`}
+        className={`group/callout flex h-full flex-col items-center justify-center gap-2.5 px-[18px] py-6 text-center data-[tight]:gap-1 data-[tight]:px-3.5 data-[tight]:py-1.5 data-[left-out]:invisible ${THEME.callout[tone]} ${form === "pop" ? "opacity-0" : ""}`}
       >
         {misses ? <BannerMisses misses={misses} /> : null}
         <p data-fx="callout-title" className={`max-w-full shrink-0 text-balance font-black leading-none ${TITLE}`}>{title}</p>

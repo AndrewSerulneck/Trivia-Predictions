@@ -38,7 +38,7 @@ export const Screen = ({ onBack, onReport, children }: { onBack?: () => void; on
 
 /** What went wrong, or that the connection is gone. Always in the page, so a screen reader hears the change. */
 export const Notice = ({ children }: { children: ReactNode }) => (
-  <p role="status" className="shrink-0 text-center text-[15px] font-bold text-slate-200 empty:sr-only">
+  <p role="status" className="shrink-0 text-center text-[15px] font-bold text-slate-200 empty:sr-only group-data-[typing]/frame:order-2">
     {children}
   </p>
 );

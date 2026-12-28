@@ -17,12 +17,15 @@ export interface FrameSize {
   keyboard: boolean;
 }
 
-/** `full`: everything. `typing`: only what's needed to answer, and it never scrolls. `tight`: the same, scrolling. */
-export type FrameMode = "full" | "typing" | "tight";
+/** `full`: everything. `short`: a short screen with no keyboard on it. `typing`: the keyboard is up. The `tight` ones may scroll. */
+export type FrameMode = "full" | "short" | "short-tight" | "typing" | "typing-tight";
 
 const isShort = ({ height }: FrameSize): boolean => height < SHORT_HEIGHT_PX;
-const modeFor = ({ height, keyboard }: FrameSize): FrameMode =>
-  height < TIGHT_HEIGHT_PX ? "tight" : keyboard || height < SHORT_HEIGHT_PX ? "typing" : "full";
+const modeFor = (size: FrameSize): FrameMode => {
+  const tight = size.height < TIGHT_HEIGHT_PX;
+  if (size.keyboard) return tight ? "typing-tight" : "typing";
+  return tight ? "short-tight" : isShort(size) ? "short" : "full";
+};
 
 const typingInABox = (): boolean => document.activeElement?.matches("input, textarea") ?? false;
 

@@ -55,6 +55,28 @@ const DevLobby = () => {
   return <GameRoom api={api} initial={initial} notice={null} onGone={() => {}} onPresenceFailure={() => {}} onRematch={null} />;
 };
 
+const AWAY_MS = 1_500;
+
+/** An answer or an idea is taken, and the player types the next one: `&state=turn-again`, `&state=turn-teammate-again`. */
+const DevAgain = ({ name }: { name: string }) => {
+  const [{ mine, theirs }] = useState(() => {
+    const states = devStates();
+    return { mine: startNow(states[name === "turn-again" ? "turn-answering" : "turn-teammate"]), theirs: startNow(states["steal-checking"]) };
+  });
+  const [game, setGame] = useState(mine);
+  const send = async () => {
+    setGame(theirs);
+    setTimeout(() => setGame(mine), AWAY_MS);
+    return null;
+  };
+  return (
+    <CrowdSourcedGame
+      game={game} offsetMs={0} offline={false} message={null} moments={NONE}
+      onBack={() => {}} onSubmit={send} onSuggest={nothing} onRematch={nothing} onLobby={() => {}}
+    />
+  );
+};
+
 /** Dev only, at /crowd-sourced?moments: plays any moment on the real screens, with no game and no server. */
 export const DevMoments = () => {
   const [playing, setPlaying] = useState<{ id: number; game: GameNow; moments: readonly string[] } | null>(null);
@@ -68,6 +90,7 @@ export const DevMoments = () => {
     setTimeout(go, BEFORE_MS);
   };
   if (state === "lobby-naming") return <DevLobby />;
+  if (state?.endsWith("-again")) return <DevAgain name={state} />;
   if (state !== null) return <DevState name={state} />;
   return (
     <div className="h-full overflow-y-auto bg-slate-950 text-slate-50">

@@ -66,8 +66,8 @@ const flag = (name) => process.argv.includes(`--${name}`);
 const value = (name) => (flag(name) ? process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "" : "");
 let BASE = value("url") ? new URL(value("url")).origin : "";
 
-/** Runs in the page. Everything wrong with what is on screen, in words. */
-const look = () => {
+/** Runs in the page. Everything wrong with what is on screen, in words. `keyboard`: it is up, and this player has a box. */
+const look = (keyboard) => {
   const wrong = [];
   const height = window.innerHeight;
   const width = window.innerWidth;
@@ -97,6 +97,22 @@ const look = () => {
     if (r.top < top - 1 || r.bottom > bottom + 1 || r.left < -1 || r.right > width + 1) wrong.push(`${name} not all on screen`);
     boxes.push([name, r]);
   }
+  // With the keyboard up: the question, the clock beside Back, the box right under the question, what went wrong, ideas (T1, T2, T5).
+  if (keyboard) {
+    const at = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const [question, box, clock, back] = [parts.question, parts.box, "[role=timer]", "header button"].map(at);
+    const extra = { scores: "[data-fx^=score-]", "whose turn": "[data-fx=headline]", pot: "[data-fx=pot]", misses: "[aria-label^=Misses]", "found answers": "[data-found]", "the crowd": "[data-stage]" };
+    for (const [name, selector] of Object.entries(extra)) if (document.querySelector(selector)) wrong.push(`shows ${name}`);
+    if (!clock || clock.bottom > question.top + 1 || clock.left < back.right) wrong.push("the clock isn't beside Back");
+    if (box.top < question.bottom - 1 || box.top - question.bottom > 12) wrong.push("the box isn't right under the question");
+    if (document.activeElement !== document.querySelector("form input[data-same]")) wrong.push("a new box, or it lost the keyboard");
+    const retry = document.querySelector("[data-try-again]");
+    if (/retry/.test(location.search) !== Boolean(retry)) wrong.push("why to try again");
+    const ideas = at("[aria-label=Ideas]");
+    if (/ideas|turn-teammate/.test(location.search) !== Boolean(ideas)) wrong.push("ideas");
+    if (ideas && ideas.top < box.bottom - 1) wrong.push("ideas over the box");
+    if (retry && (retry.getBoundingClientRect().top < box.bottom - 1 || retry.getBoundingClientRect().bottom > bottom + 1)) wrong.push("why to try again isn't under the box");
+  }
   // Report, How to play and Sound stay on every screen that isn't the keyboard's (D53).
   if (height >= 430 && document.querySelector("[data-stage], [data-found=all]")) {
     for (const label of ["Report or block a player", "How to play", "Sound"]) {
@@ -115,19 +131,21 @@ const look = () => {
     if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) wrong.push(`${a} over ${b}`);
   }));
   // A banner covers what is between the question and the box, and nothing else, and all its words are on it.
-  const banner = document.querySelector("[data-callout]");
+  // With the keyboard up one that has no room is left out.
+  const leftOut = keyboard && document.querySelector("[data-callout] > [data-left-out]") !== null;
+  const banner = leftOut ? null : document.querySelector("[data-callout]");
   const state = new URLSearchParams(location.search).get("state");
   const stays = /third-miss|steal-(won|lost)|closing-intro/.test(state);
   if (stays !== (banner?.dataset.callout === "banner")) wrong.push(banner ? "a banner" : "no banner");
   const pops = /^(turn-answering(-ideas)?|right-answer|miss(-late)?|tipoff-result)(-long)?$|^round-intro-long$/.test(state);
-  if (pops !== (banner?.dataset.callout === "pop")) wrong.push(banner ? "a pop" : "no pop");
+  if (!leftOut && pops !== (banner?.dataset.callout === "pop")) wrong.push(banner ? "a pop" : "no pop");
   // The first Closing Time covers everything; nobody is answering. With the connection gone it leaves the reason in sight.
   const full = state.startsWith("closing-intro") && !new URLSearchParams(location.search).has("offline");
   if (/steal-(waiting|checking(?!-ours))/.test(location.search) !== Boolean(document.querySelector("[data-panel]"))) wrong.push("the waiting panel");
   if (banner) {
     const b = banner.getBoundingClientRect();
     if (getComputedStyle(banner).overflowY !== "hidden") wrong.push("the banner isn't cut to its room");
-    const others = { question: parts.question, scores: "[data-fx^=score-]", box: parts.box, button: parts.button, message: "[role=status]:not(:empty)" };
+    const others = { question: parts.question, scores: "[data-fx^=score-]", box: parts.box, button: parts.button, clock: keyboard ? "[role=timer]" : "#none", ideas: "[aria-label=Ideas]", message: "[role=status]:not(:empty)" };
     for (const [name, selector] of Object.entries(full ? {} : others)) {
       for (const el of document.querySelectorAll(selector)) {
         const r = el.getBoundingClientRect();
@@ -136,12 +154,12 @@ const look = () => {
     }
     if (/&play/.test(location.search) && !banner.firstElementChild.getAnimations().length) wrong.push("the banner didn't land");
     if (!/&play/.test(location.search)) {
-      for (const el of banner.querySelectorAll("p, span")) {
+      for (const el of banner.querySelectorAll("p, span:not([data-fx=callout-top])")) {
         const r = el.getBoundingClientRect();
         if (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1) wrong.push(`off the banner: ${el.textContent.slice(0, 30)}`);
       }
       // A name may be one very long word. Nothing else should need them.
-      if (banner.firstElementChild.dataset.fit === "8" && !/teammate-long/.test(location.search)) wrong.push("the banner's smallest words");
+      if (banner.firstElementChild.dataset.fit === "8" && !keyboard && !/teammate-long/.test(location.search)) wrong.push("the banner's smallest words");
     }
   }
   for (const el of frame.querySelectorAll("*")) {
@@ -254,13 +272,14 @@ const main = async () => {
         await page.evaluate(() => { document.querySelector("[data-moment]").parentElement.scrollTop = 0; });
         if (keyboard) {
           await page.focus("form input");
+          await page.evaluate(() => document.activeElement.toggleAttribute("data-same", true));
           await page.setViewportSize({ width, height });
           await page.waitForTimeout(SETTLE_MS);
           // What a browser does to a focused box.
           await page.evaluate(() => document.activeElement.scrollIntoView({ block: "nearest" }));
         }
         await page.waitForTimeout(SETTLE_MS);
-        const wrong = await page.evaluate(look);
+        const wrong = await page.evaluate(look, keyboard);
         const where = `${phone}${keyboard ? ", keyboard up" : ""} (${width}×${height})`;
         if (wrong.length) bad.push({ state, where, keyboard, wrong });
         if (shots) await page.screenshot({ path: join(shots, `${state}__${width}x${height}${keyboard ? "-kb" : ""}.png`) });
