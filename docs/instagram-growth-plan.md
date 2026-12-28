@@ -33,7 +33,9 @@ production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **C-CR** (code review of part C and L1) done 2026-12-27: 6 findings, none of them a security, points or data problem (§6d). They are planned as
 C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **C-CR.1** done 2026-12-27 (F20–F23;
 committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pushed), start from
-[its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md). **Next: C-Ship**, which also needs C2's live test.
+[its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md).
+**C-Ship** started 2026-12-27: part C's code ships **with posting switched off**, and the alcohol rules go live. Start from
+[its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -104,7 +106,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C-CR** (done) | Code review of C and L1; fixes become C-CR.1… (**done** 2026-12-27, §6d) | Agent | Opus 5.6 / high | One review for the batch |
 | **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
 | **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
-| **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
+| **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
 | **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
@@ -746,6 +748,9 @@ job will post with, so they cost our server nothing.
 ### C-Ship — Ship part C
 Before the first stage, check in production that each of our own venues is visible and has a subscription or is comped: the job posts nothing for one that isn't, and C-CR didn't check.
 The Hightop Demo Bar is hidden on purpose, so automatic posts never go out for it.
+
+**Stage 0 done 2026-12-27:** the code is in production with posting off. Our two venues were checked and both qualify. Stage 1's exact steps:
+[handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md) §4. It starts only after C2's live test passes.
 
 **Stages:** our own account for a week → 2 or 3 friendly bars for two weeks → everyone. Look at every post in the first two stages.
 
