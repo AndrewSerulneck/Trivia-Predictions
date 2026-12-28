@@ -47,6 +47,8 @@ export type AdvertiseState = {
   ok: true;
   /** Our own switch (SOCIAL_AUTOPOST_ENABLED). Off = nothing goes out whatever the bar chose. */
   posting: boolean;
+  /** False = the bar has no subscription, or is hidden: nothing goes out. */
+  subscribed: boolean;
   instagram: InstagramConnectionView;
   facebook: FacebookConnectionView;
   status: "off" | "on" | "paused";

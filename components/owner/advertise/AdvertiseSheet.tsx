@@ -252,6 +252,7 @@ export const AdvertiseSheet = ({
   const home = () => {
     if (!state) return null;
     const paused = state.status === "paused";
+    const noPosts = state.subscribed ? COPY.noPosts : COPY.notSubscribed;
     // The other reasons are said with the accounts above, beside the button that fixes them.
     const reason = state.pauseReason === "account_changed" ? COPY.pausedReason.account_changed : null;
     const stopped = state.pauseReason !== null && state.pauseReason !== "partner";
@@ -276,7 +277,7 @@ export const AdvertiseSheet = ({
                 <section className="space-y-2" aria-label={COPY.firstPost}>
                   <Heading>{COPY.firstPost}</Heading>
                   {first === null ? <HightopLoader size="sm" className="py-6" /> : first.length === 0 ? (
-                    <p className="text-sm font-bold text-ht-muted">{COPY.noPosts}</p>
+                    <p className="text-sm font-bold text-ht-muted">{noPosts}</p>
                   ) : (
                     <AdvertisePosts posts={first} large />
                   )}
@@ -311,7 +312,7 @@ export const AdvertiseSheet = ({
               <section className="space-y-2" aria-label={COPY.nextPosts}>
                 <Heading>{COPY.nextPosts}</Heading>
                 {state.upcoming.length === 0 ? (
-                  <p className="text-sm font-bold text-ht-muted">{COPY.noPosts}</p>
+                  <p className="text-sm font-bold text-ht-muted">{noPosts}</p>
                 ) : (
                   <AdvertisePosts posts={state.upcoming} busy={busy} onSkip={(postId) => void act({ venueId, action: "skip", postId })} />
                 )}

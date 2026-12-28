@@ -3,6 +3,7 @@ import type { PostStyleId } from "@/lib/promo/posts/postTypes";
 import type { RuleSpec } from "@/lib/social/advertiseChoices";
 import type { AutopostFormat, AutopostPlan } from "@/lib/social/autopostSlots";
 import { isSocialAutopostEnabled } from "@/lib/social/flags";
+import type { SocialConnection } from "@/lib/social/socialConnections";
 import type { SocialProvider } from "@/lib/social/socialTypes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -57,6 +58,21 @@ type Row = {
   last_photo: string | null;
   created_by_owner_id: string | null;
 };
+
+// ── The accounts (one test, for the job and the bar's screen) ────────────────────────────
+
+export type ConnectionProblem = Exclude<AutopostPauseReason, "partner">;
+
+/** Null = we can post to it. */
+export const connectionProblem = (rule: AutopostRule, connection: SocialConnection | null): ConnectionProblem | null => {
+  if (!connection || connection.status === "choose_account") return "not_connected";
+  if (connection.status === "reconnect_needed") return "reconnect";
+  return connection.accountId && rule.accountIds.includes(connection.accountId) ? null : "account_changed";
+};
+
+/** Why a rule with these answers stops. Null = it has an account left to post to. */
+export const stoppedBy = (problems: readonly (ConnectionProblem | null)[]): ConnectionProblem | null =>
+  problems.includes(null) ? null : ((["reconnect", "account_changed", "not_connected"] as const).find((one) => problems.includes(one)) ?? null);
 
 const db = () => {
   if (!supabaseAdmin) throw new Error("Supabase admin client is not configured.");

@@ -31,7 +31,8 @@ production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 [its handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md).
 **L1** (alcohol rules) built 2026-12-27: committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md).
 **C-CR** (code review of part C and L1) done 2026-12-27: 6 findings, none of them a security, points or data problem (§6d). They are planned as
-C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **Both await Andrew's OK**; then C-Ship.
+C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **C-CR.1** done 2026-12-27 (F20–F23;
+committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_C-CR.1_HANDOFF.md). **C-CR.2 awaits Andrew's OK**; then C-Ship.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -100,7 +101,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C3** (done) | Automatic posting engine (**done** 2026-12-27; off) | Agent | Opus 5.6 / xhigh (Andrew ran it at high) | Migration and a scheduled job on bars' real accounts. A mistake posts twice or posts the wrong prize |
 | **C4** (done) | "We'll advertise your games" screen (**done** 2026-12-27; our own venues only) | Agent | Sonnet 5.6 / high | Specified UI, with many states |
 | **C-CR** (done) | Code review of C and L1; fixes become C-CR.1… (**done** 2026-12-27, §6d) | Agent | Opus 5.6 / high | One review for the batch |
-| **C-CR.1** (awaiting Andrew's OK) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
+| **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
 | **C-CR.2** (awaiting Andrew's OK) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
@@ -114,7 +115,7 @@ Four parts, in this order, plus **L**, which ships with C:
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1, C-CR.2, C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2, C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -697,7 +698,7 @@ both clock changes; a rule edited mid-run.
 job will post with, so they cost our server nothing.
 
 ### C-CR.1 — Skip holds, and the screen tells the truth (F20–F23)
-**Awaiting Andrew's OK.** Branch `feat/social-autopost`. No migration, env var or new words except F21's one line. Write each test first and see it fail; all go in
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C-CR.1_HANDOFF.md), which lists two small differences). Branch `feat/social-autopost`. No migration, env var or new words except F21's one line. Write each test first and see it fail; all go in
 `tests/lib.social-autopost.test.ts`, "the bar's screen" (helpers `turnOn`, `go`, `hourLater`, `refusal`, `sends`). A clear refusal there is `refusal("rate_limit", 9)`.
 - **F20,** `skipAdvertised` (`lib/social/advertise.ts`): in its last loop, a row of this format for which `occurrencePostCanTryAgain(row)` is true becomes `skipped` /
   `partner` (a new small function in `socialPosts.ts`, beside `cancelUnsentPost`, using `moveIf(row.id, row.status, …)` so a run that has just restarted it wins).

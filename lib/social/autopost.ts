@@ -18,8 +18,9 @@ import {
   type PostMaterial,
   type PostWords,
 } from "@/lib/social/autopostContent";
-import { changeRule, listActiveRules, listDueRules, ruleStillHeld, type AutopostPauseReason, type AutopostRule } from "@/lib/social/autopostRules";
+import { changeRule, connectionProblem, listActiveRules, listDueRules, ruleStillHeld, stoppedBy, type AutopostRule } from "@/lib/social/autopostRules";
 import { autopostTimeZone, dueSlot, nextGameStart, nextSlots, slotsBetween, type AutopostFormat, type AutopostSlot, type SlotPlace } from "@/lib/social/autopostSlots";
+import { isSubscribed, venueOwnerId } from "@/lib/social/autopostSubscription";
 import { isSocialAutopostEnabled, isSocialPostNowLive } from "@/lib/social/flags";
 import { claimReconnectEmail, loadConnection, type SocialConnection } from "@/lib/social/socialConnections";
 import {
@@ -41,8 +42,6 @@ import {
 import { SOCIAL_DAILY_POST_CAP, socialCaptionProblem } from "@/lib/social/socialPublishRules";
 import { providerSupportsFormat, type SocialPostView, type SocialProvider } from "@/lib/social/socialTypes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { loadBillingForVenue, unbilledVenueStates } from "@/lib/venueBilling";
-import { isBillingCancelled, type VisibilityBillingRow } from "@/lib/venueVisibility";
 import type { OwnerSchedule } from "@/types";
 
 // The automatic posting job (docs/instagram-growth-plan.md Phase C3), run every hour by /api/cron/social-autopost.
@@ -74,6 +73,8 @@ const START_WITHIN_MS = 40_000;
 const READY_CHECKS = 3;
 const READY_CHECK_MS = 5_000;
 const DAY_MS = 86_400_000;
+/** A post Meta refused this recently waits for the next run: another of the bar's rules may come to it seconds later. */
+const REFUSED_REST_MS = 30 * 60_000;
 
 const PROVIDERS: readonly SocialProvider[] = ["instagram", "facebook"];
 
@@ -104,24 +105,6 @@ const db = () => {
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : "unknown");
 
 // ── Reading the bar ──────────────────────────────────────────────────────────────────────
-
-const ownerOf = async (venueId: string): Promise<string | null> => {
-  const { data, error } = await db().from("venue_owner_venues").select("owner_id").eq("venue_id", venueId).limit(1);
-  if (error) throw new Error(`Failed to read the venue's partner: ${error.message}`);
-  return ((data ?? []) as { owner_id: string }[])[0]?.owner_id ?? null;
-};
-
-/** A bill that isn't cancelled covers the bar, or it is one we gave its partner free. */
-const isSubscribed = async (venueId: string): Promise<boolean> => {
-  const billing = await loadBillingForVenue<VisibilityBillingRow & { id: string; venue_id: string; status: string }>(venueId, "stripe_subscription_id, billing_method");
-  if (!billing.ok) throw new Error(billing.error);
-  if (billing.row && !isBillingCancelled(billing.row)) return true;
-  const ownerId = await ownerOf(venueId);
-  if (!ownerId) return false;
-  const states = await unbilledVenueStates([venueId], new Map([[venueId, ownerId]]));
-  if (!states.ok) throw new Error(states.error);
-  return states.byVenue.get(venueId)?.kind === "comped";
-};
 
 const readConnections = async (venueId: string): Promise<VenueRun["connections"]> => {
   const [instagram, facebook] = await Promise.all([loadConnection(venueId, "instagram"), loadConnection(venueId, "facebook")]);
@@ -158,18 +141,11 @@ const placeOf = (rule: AutopostRule, { schedules, venue }: VenueRun): SlotPlace 
 
 // ── The accounts ─────────────────────────────────────────────────────────────────────────
 
-/** Null = we can post to it. */
-const connectionProblem = (rule: AutopostRule, connection: SocialConnection | null): Exclude<AutopostPauseReason, "partner"> | null => {
-  if (!connection || connection.status === "choose_account") return "not_connected";
-  if (connection.status === "reconnect_needed") return "reconnect";
-  return connection.accountId && rule.accountIds.includes(connection.accountId) ? null : "account_changed";
-};
-
 /** One email per break (I21), to whoever connected it. */
 const emailAboutBreak = async (venue: AutopostVenue, connection: SocialConnection): Promise<void> => {
   const broken = await claimReconnectEmail(connection.id);
   if (!broken) return;
-  const ownerId = broken.ownerId ?? (await ownerOf(venue.id));
+  const ownerId = broken.ownerId ?? (await venueOwnerId(venue.id));
   const { data, error } = ownerId ? await db().from("venue_owners").select("email").eq("id", ownerId).maybeSingle() : { data: null, error: null };
   const toEmail = (data as { email: string | null } | null)?.email;
   const sent = toEmail
@@ -319,9 +295,8 @@ class RuleRun {
       if (problem === "reconnect" && connection) await emailAboutBreak(run.venue, connection);
       if (problem && slot && beforePosting) await this.skip(this.targets().filter((target) => target.provider === provider), slot.key, problem);
     }
-    const reasons = problems.map(({ problem }) => problem);
-    if (reasons.some((reason) => reason === null)) return false;
-    const reason = (["reconnect", "account_changed", "not_connected"] as const).find((one) => reasons.includes(one))!;
+    const reason = stoppedBy(problems.map(({ problem }) => problem));
+    if (!reason) return false;
     await changeRule(rule, { status: "paused", pause_reason: reason });
     return true;
   }
@@ -361,8 +336,15 @@ class RuleRun {
         : { key: slot.key, words: await this.ownWords(slot) };
     const { key, words } = plan;
     // Skipped by the bar under the name the post would go by.
-    const open = left.filter(({ provider }) => !isDone(key, provider));
-    if (open.length === 0) return "done";
+    const unposted = left.filter(({ provider }) => !isDone(key, provider));
+    if (unposted.length === 0) return "done";
+    const resting = unposted.filter(({ provider }) => {
+      const row = rowFor(key, provider);
+      return row?.status === "failed" && Date.parse(row.createdAt) > Date.now() - REFUSED_REST_MS;
+    });
+    const rests = resting.length > 0 && this.nextRunIsInTime();
+    const open = unposted.filter((target) => !resting.includes(target));
+    if (open.length === 0) return rests ? "waiting" : "skipped";
     if (format === "post") {
       const today = run.recent.some(
         (post) => post.format !== "story" && post.occurrenceKey !== key && maybeOnTheAccount(post) && localDate(Date.parse(post.createdAt), autopostTimeZone(this.place)) === slot.runDate,
@@ -384,7 +366,7 @@ class RuleRun {
     if (drawn.missing && this.nextRunIsInTime()) return "waiting";
 
     let posted = false;
-    let waiting = false;
+    let waiting = rests;
     for (const { provider } of open) {
       const connection = run.connections[provider];
       if (!connection) continue;

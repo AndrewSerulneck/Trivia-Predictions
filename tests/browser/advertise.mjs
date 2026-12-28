@@ -58,7 +58,7 @@ let asked;
 const changes = () => asked.filter((action) => action !== "get");
 const reset = (over = {}) => {
   asked = [];
-  state = { ok: true, posting: true, instagram: IG, facebook: FB, status: "off", pauseReason: null, subjects: SUBJECTS, choices: { "schedule:s1": CHOICE, "schedule:s2": CHOICE }, upcoming: UPCOMING.slice(0, 1), recent: [], ...over };
+  state = { ok: true, posting: true, subscribed: true, instagram: IG, facebook: FB, status: "off", pauseReason: null, subjects: SUBJECTS, choices: { "schedule:s1": CHOICE, "schedule:s2": CHOICE }, upcoming: UPCOMING.slice(0, 1), recent: [], ...over };
 };
 
 const readAll = async (request) => {
@@ -198,6 +198,20 @@ const run = async (browser, name, width) => {
   assert.match(await sheet.getByRole("button", { name: /^Turn back on/ }).innerText(), /Posts to Joe’s Bar and Grill$/);
   await sound();
   await shot("7b-disconnected");
+
+  reset({ status: "paused", instagram: { state: "connected", username: "joesotherbar" }, pauseReason: "account_changed", upcoming: [] });
+  await page.goto(origin);
+  await sheet.getByText("Your connected account changed.").waitFor();
+  assert.match(await sheet.getByRole("button", { name: /^Turn back on/ }).innerText(), /Posts to @joesotherbar and Joe’s Bar and Grill$/);
+  await sound();
+  await shot("7c-account-changed");
+
+  reset({ status: "on", subscribed: false, upcoming: [] });
+  await page.goto(origin);
+  await sheet.getByText("Posts need an active subscription.").waitFor();
+  assert.equal(await sheet.getByText("No posts coming up.").count(), 0);
+  await sound();
+  await shot("7d-not-subscribed");
 
   reset({ status: "on", choices: { "schedule:s1": CHOICE }, upcoming: UPCOMING });
   await page.goto(`${origin}/?focus=s2`);

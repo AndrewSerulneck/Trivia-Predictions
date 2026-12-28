@@ -378,6 +378,21 @@ describe("never twice", () => {
     expect(sends()).toBe(2);
   });
 
+  it("two games share the day: the refused post waits for the next run, not for the second game's turn", async () => {
+    bar.schedules = [trivia(), trivia({ id: "blitz", gameType: "category_blitz" })];
+    addRule();
+    addRule({ schedule_id: "blitz", game: "category_blitz" });
+    meta.publish = () => refusal("rate_limit", 9);
+    expect(await go(WED_5PM)).toMatchObject({ waiting: 2 });
+    expect(sends()).toBe(1);
+    expect(posts()).toMatchObject([{ status: "failed", attempts: 1 }]);
+    meta.publish = fresh.publish;
+    await hourLater();
+    expect(posts()).toMatchObject([{ status: "published", attempts: 2 }]);
+    await hourLater();
+    expect(sends()).toBe(2);
+  });
+
   it("the second try can work", async () => {
     addRule();
     meta.publish = () => refusal("media", 36003);
@@ -845,5 +860,117 @@ describe("the bar's screen", () => {
     // Turning it all off still works.
     await advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: {}, turnOn: false, accounts: { facebook: "thebar" } });
     expect(rules()).toEqual([]);
+  });
+
+  const connection = (provider: string) => tables.social_connections.find((row) => row.provider === provider)!;
+  const refuseAll = () => Object.assign(meta, { publish: () => refusal("rate_limit", 9), photo: () => refusal("rate_limit", 9) });
+
+  it("Skip holds for a post that was refused and is about to be tried again", async () => {
+    await turnOn();
+    refuseAll();
+    await go(WED_5PM);
+    expect(sends()).toBe(2);
+    Object.assign(meta, fresh);
+    const [again] = (await advertise.readAdvertise(VENUE)).upcoming;
+    expect(again).toMatchObject({ when: "Within the hour", providers: ["instagram", "facebook"] });
+    const state = await advertise.skipAdvertised(VENUE, again.id);
+    expect(state.upcoming.map(({ id }) => id)).not.toContain(again.id);
+    expect(posts().map(({ status, error }) => [status, error])).toEqual([["skipped", "partner"], ["skipped", "partner"]]);
+    await hourLater();
+    expect(sends()).toBe(2);
+  });
+
+  it("Skip holds for an account that is broken now and connected again in time", async () => {
+    await turnOn();
+    connection("instagram").status = "reconnect_needed";
+    vi.setSystemTime(new Date(WED_5PM));
+    const [next] = (await advertise.readAdvertise(VENUE)).upcoming;
+    expect(next.providers).toEqual(["facebook"]);
+    await advertise.skipAdvertised(VENUE, next.id);
+    connection("instagram").status = "active";
+    await go(WED_5PM);
+    expect(sends()).toBe(0);
+  });
+
+  it("Skip tapped while a run is about to try the post again wins", async () => {
+    addRule();
+    tables.social_posts.push({ ...DEFAULTS.social_posts(), venue_id: VENUE, occurrence_key: "schedule:trivia:2027-01-07:day_before", provider: "instagram", format: "post", status: "skipped", error: "reconnect" });
+    hooks.before = (table, op, value) => {
+      if (table === "social_posts" && op === "update" && value.status === "uploading") posts()[0].error = "partner";
+    };
+    await go(WED_5PM);
+    expect(sends()).toBe(0);
+    expect(posts()).toMatchObject([{ status: "skipped", error: "partner" }]);
+  });
+
+  it("another account is connected: the screen says so at once, and only Turn back on moves posting to it", async () => {
+    await turnOn();
+    connection("instagram").external_account_id = "ig-2";
+    connection("facebook").external_account_id = "fb-2";
+    const changed = { status: "paused", pauseReason: "account_changed", upcoming: [] };
+    expect(await advertise.readAdvertise(VENUE)).toMatchObject(changed);
+    // Save in Change doesn't name the accounts.
+    const saved = await advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: { [TRIVIA]: choice({ style: "house-card" }) }, turnOn: false, accounts: ACCOUNTS });
+    expect(saved).toMatchObject(changed);
+    expect(rules().every(({ style }) => style === "house-card")).toBe(true);
+    const on = await turnOn();
+    expect(on).toMatchObject({ status: "on", pauseReason: null });
+    expect(on.upcoming).toHaveLength(3);
+    expect(rules().map(({ account_ids }) => account_ids)).toEqual([["ig-2", "fb-2"], ["ig-2"]]);
+  });
+
+  it("only one of two accounts changed: the other's posts are listed, and it can be turned back on", async () => {
+    await turnOn();
+    connection("instagram").external_account_id = "ig-2";
+    const state = await advertise.readAdvertise(VENUE);
+    expect(state).toMatchObject({ status: "on", pauseReason: "account_changed" });
+    expect(state.upcoming.map(({ format, providers }) => [format, providers])).toEqual([["post", ["facebook"]], ["post", ["facebook"]], ["post", ["facebook"]]]);
+  });
+
+  it.each<[string, () => unknown]>([
+    ["broken", () => (connection("facebook").status = "reconnect_needed")],
+    ["gone", () => (tables.social_connections = tables.social_connections.filter(({ provider }) => provider !== "facebook"))],
+  ])("one of two accounts is %s: next posts name the other only", async (_name, change) => {
+    await turnOn();
+    change();
+    const state = await advertise.readAdvertise(VENUE);
+    expect(state).toMatchObject({ status: "on", pauseReason: null });
+    expect(state.upcoming.map(({ providers }) => providers)).toEqual([["instagram"], ["instagram"], ["instagram"]]);
+  });
+
+  it.each<[string, () => unknown]>([
+    ["whose subscription ended", () => (bar.billing = null)],
+    ["that is hidden", () => (tables.venues[0].hidden = true)],
+  ])("a bar %s has no next posts, before turning on too", async (_name, change) => {
+    expect((await advertise.readAdvertise(VENUE)).subscribed).toBe(true);
+    change();
+    expect(await advertise.readAdvertise(VENUE)).toMatchObject({ status: "off", subscribed: false, upcoming: [] });
+    expect(await advertise.previewAdvertise(VENUE, { [TRIVIA]: choice() })).toEqual([]);
+    expect(await turnOn()).toMatchObject({ status: "on", subscribed: false, upcoming: [] });
+    await go(WED_5PM);
+    expect(sends()).toBe(0);
+  });
+
+  it("a bar its partner has free has next posts", async () => {
+    Object.assign(bar, { billing: null, unbilled: "comped" });
+    expect(await turnOn()).toMatchObject({ subscribed: true, upcoming: [{}, {}, {}] });
+  });
+
+  it("unticking an account drops its waiting post; a new look or time keeps it", async () => {
+    await turnOn();
+    const waiting = (): Row => ({
+      ...DEFAULTS.social_posts(), venue_id: VENUE, rule_id: rules()[0].id, occurrence_key: "schedule:trivia:2027-01-07:day_before", provider: "instagram", format: "post",
+      status: "processing", media_path: "waiting.jpg", container_id: "container-1", external_account_id: "ig-1", connection_id: "connection-instagram", publish_before: "2027-01-07T01:00:00Z",
+    });
+    const save = (over: object) =>
+      advertise.saveAdvertise({ venueId: VENUE, ownerId: "owner-1", choices: { [TRIVIA]: choice(over) }, turnOn: false, accounts: ACCOUNTS });
+    meta.status = "IN_PROGRESS";
+    tables.social_posts.push(waiting());
+    await save({ style: "house-card" });
+    expect(posts()[0].status).toBe("processing");
+    meta.status = "FINISHED";
+    await save({ instagram: false });
+    expect(posts()[0].status).toBe("cancelled");
+    expect(sends()).toBe(0);
   });
 });

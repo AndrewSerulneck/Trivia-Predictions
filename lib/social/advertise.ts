@@ -34,8 +34,9 @@ import {
   type PostMaterial,
   type PostWords,
 } from "@/lib/social/autopostContent";
-import { deleteRules, listVenueRules, pauseVenueRules, saveRule, type AutopostRule, type RuleSave } from "@/lib/social/autopostRules";
+import { connectionProblem, deleteRules, listVenueRules, pauseVenueRules, saveRule, stoppedBy, type AutopostRule, type RuleSave } from "@/lib/social/autopostRules";
 import { autopostTimeZone, dueSlot, nextSlots, type AutopostFormat, type AutopostSlot, type SlotPlace } from "@/lib/social/autopostSlots";
+import { isSubscribed } from "@/lib/social/autopostSubscription";
 import { isSocialAutopostEnabled } from "@/lib/social/flags";
 import { connectionView, facebookConnectionView, loadConnection, type SocialConnection } from "@/lib/social/socialConnections";
 import {
@@ -47,6 +48,7 @@ import {
   listVenuePostsSince,
   occurrencePostCanTryAgain,
   recordSkippedPosts,
+  skipNextTry,
   type OccurrencePost,
 } from "@/lib/social/socialPosts";
 import { providerSupportsFormat, type SocialProvider } from "@/lib/social/socialTypes";
@@ -57,7 +59,7 @@ import type { OwnerSchedule } from "@/types";
 // and photo. The partner's browser draws each picture from those facts with the job's own drawing code, so showing them costs the
 // server nothing to draw.
 //
-// Cost: only while the sheet is open. One read of the bar is about 12 small reads; a change adds its writes. Nothing polls.
+// Cost: only while the sheet is open. One read of the bar is about 13 small reads; a change adds its writes. Nothing polls.
 
 const UPCOMING = 3;
 /** Enough to find the post being skipped, even if the list moved since it was shown. */
@@ -76,6 +78,8 @@ export class AdvertiseError extends Error {
 
 type Bar = {
   venue: AutopostVenue;
+  /** False = the job posts nothing for this bar. */
+  subscribed: boolean;
   instagram: SocialConnection<"instagram"> | null;
   facebook: SocialConnection<"facebook"> | null;
   schedules: OwnerSchedule[];
@@ -108,14 +112,15 @@ const readBar = async (venueId: string): Promise<Bar> => {
   const nowMs = Date.now();
   const venue = await readAutopostVenue(venueId);
   if (!venue) throw new AdvertiseError(404, "Not found.");
-  const [instagram, facebook, schedules, rules] = await Promise.all([
+  const [subscribed, instagram, facebook, schedules, rules] = await Promise.all([
+    isSubscribed(venueId),
     loadConnection(venueId, "instagram"),
     loadConnection(venueId, "facebook"),
     listVenueGameSchedules(venueId, new Date(nowMs)),
     listVenueRules(venueId),
   ]);
   const material = await loadPostMaterial(venue, schedules);
-  return { venue, instagram, facebook, schedules, rules, material, subjects: subjectsOf(material, rules, nowMs) };
+  return { venue, subscribed: subscribed && !venue.hidden, instagram, facebook, schedules, rules, material, subjects: subjectsOf(material, rules, nowMs) };
 };
 
 /** The accounts we can post to now. */
@@ -181,6 +186,8 @@ const draftRules = (bar: Bar, choices: AdvertiseChoices): AutopostRule[] => {
 type Planned = { rule: AutopostRule; place: SlotPlace; slot: AutopostSlot; format: AutopostFormat };
 
 type Upcoming = AdvertisePost & {
+  /** Every account it could go to in time, one that is broken now too. */
+  wanted: SocialProvider[];
   /** Every name the job could post this under, and the rule each belongs to. */
   names: { key: string; rule: AutopostRule }[];
 };
@@ -213,7 +220,14 @@ const whenOf = (slot: AutopostSlot, timeZone: string, nowMs: number): string => 
   return `${date} · ${promoTimeLabel(at.toISOString(), timeZone)}`;
 };
 
-const upcomingPosts = async (bar: Bar, rules: AutopostRule[], count: number, nowMs: number): Promise<Upcoming[]> => {
+type CanPost = (rule: AutopostRule, provider: SocialProvider) => boolean;
+
+/** The job's own test of the bar's accounts, for rules that are saved. Rules not saved yet have no accounts to compare. */
+const canPostOf = (bar: Bar): CanPost => (rule, provider) => connectionProblem(rule, bar[provider]) === null;
+const anyAccount: CanPost = () => true;
+
+const upcomingPosts = async (bar: Bar, rules: AutopostRule[], count: number, nowMs: number, canPost: CanPost): Promise<Upcoming[]> => {
+  if (!bar.subscribed) return [];
   const groups = groupsOf(plannedOf(bar, rules, nowMs, count));
   if (groups.length === 0) return [];
   const keys = [...new Set(groups.flatMap((group) => group.flatMap(({ slot }) => [slot.key, wholeDayKey(slot.runDate)])))];
@@ -228,7 +242,11 @@ const upcomingPosts = async (bar: Bar, rules: AutopostRule[], count: number, now
 
   for (const group of groups) {
     if (posts.length >= count) break;
-    const [{ rule, place, slot, format }] = group;
+    const takes = (one: Planned, provider: SocialProvider) => one.rule.providers.includes(provider) && canPost(one.rule, provider);
+    // The rule that will make it: the first with an account to post to.
+    const lead = group.find((one) => PROVIDERS.some((provider) => takes(one, provider)));
+    if (!lead) continue;
+    const { rule, place, slot, format } = lead;
     const shared = format === "post" && new Set(group.map((one) => one.rule.id)).size > 1;
     const names = [...(shared ? [{ key: wholeDayKey(slot.runDate), rule }] : []), ...group.map((one) => ({ key: one.slot.key, rule: one.rule }))];
     const mine = new Set([...names.map(({ key }) => key), wholeDayKey(slot.runDate)]);
@@ -242,9 +260,8 @@ const upcomingPosts = async (bar: Bar, rules: AutopostRule[], count: number, now
           // A day another post was skipped under doesn't settle this one.
           (names.some(({ key }) => key === row.occurrenceKey) || row.status !== "skipped"),
       );
-    const providers = PROVIDERS.filter(
-      (provider) => providerSupportsFormat(provider, format) && group.some((one) => one.rule.providers.includes(provider)) && !done(provider),
-    );
+    const wanted = PROVIDERS.filter((provider) => providerSupportsFormat(provider, format) && group.some((one) => one.rule.providers.includes(provider)));
+    const providers = wanted.filter((provider) => group.some((one) => takes(one, provider)) && !done(provider));
     if (providers.length === 0) continue;
     const timeZone = autopostTimeZone(place);
     const usedToday = (post: OccurrencePost) =>
@@ -270,6 +287,7 @@ const upcomingPosts = async (bar: Bar, rules: AutopostRule[], count: number, now
       providers,
       // The server's words, so a name our typefaces can't write looks here as it will when posted.
       picture: { ...picture, ...drawableWords({ subject: picture.subject, bar: picture.bar }) },
+      wanted,
       names,
     });
   }
@@ -285,20 +303,27 @@ const PAUSES: readonly AdvertisePauseReason[] = ["reconnect", "account_changed",
 const stateOf = async (bar: Bar): Promise<AdvertiseState> => {
   const nowMs = Date.now();
   const active = bar.rules.filter(({ status }) => status === "active");
-  const status = bar.rules.length === 0 ? "off" : active.length > 0 ? "on" : "paused";
+  // As the job will find them at posting time, which may be days away.
+  const stops = active.map((rule) => {
+    const problems = rule.providers.map((provider) => connectionProblem(rule, bar[provider]));
+    return { stopped: stoppedBy(problems), changed: problems.includes("account_changed") };
+  });
+  const status = bar.rules.length === 0 ? "off" : stops.some(({ stopped }) => !stopped) ? "on" : "paused";
+  const reasons = [...bar.rules.map(({ pauseReason }) => pauseReason), ...stops.flatMap(({ stopped, changed }) => [stopped, changed ? "account_changed" : null])];
   const choices = choicesOf(bar);
   const connected = Object.keys(connectedOf(bar)).length > 0;
   const [upcoming, recent] = await Promise.all([
-    status === "off" ? (connected ? upcomingPosts(bar, draftRules(bar, choices), 1, nowMs) : []) : upcomingPosts(bar, active, UPCOMING, nowMs),
+    status === "off" ? (connected ? upcomingPosts(bar, draftRules(bar, choices), 1, nowMs, anyAccount) : []) : upcomingPosts(bar, active, UPCOMING, nowMs, canPostOf(bar)),
     listRecentSocialPosts(bar.venue.id, { instagram: bar.instagram, facebook: bar.facebook }),
   ]);
   return {
     ok: true,
     posting: isSocialAutopostEnabled(),
+    subscribed: bar.subscribed,
     instagram: connectionView(bar.instagram),
     facebook: facebookConnectionView(bar.facebook),
     status,
-    pauseReason: PAUSES.find((reason) => bar.rules.some((rule) => rule.pauseReason === reason)) ?? null,
+    pauseReason: PAUSES.find((reason) => reasons.includes(reason)) ?? null,
     subjects: bar.subjects,
     choices,
     upcoming: shown(upcoming),
@@ -311,7 +336,7 @@ export const readAdvertise = async (venueId: string): Promise<AdvertiseState> =>
 /** The first post these choices would make. Writes nothing. */
 export const previewAdvertise = async (venueId: string, choices: AdvertiseChoices): Promise<AdvertisePost[]> => {
   const bar = await readBar(venueId);
-  return shown(await upcomingPosts(bar, draftRules(bar, choices), 1, Date.now()));
+  return shown(await upcomingPosts(bar, draftRules(bar, choices), 1, Date.now(), anyAccount));
 };
 
 /** A post we haven't sent yet, waiting at Meta, is dropped with its rule. */
@@ -352,7 +377,15 @@ export const saveAdvertise = async ({ venueId, ownerId, choices, turnOn, account
 
   const current = rulesOfSubjects(bar);
   const barPaused = bar.rules.length > 0 && bar.rules.every(({ status }) => status === "paused");
+  // Only turning it on moves posting to another account: Save doesn't name the accounts.
+  const accountsFor = (provider: SocialProvider): string[] => {
+    const now = connected[provider]?.accountId;
+    if (!now) return [];
+    const changed = turnOn ? [] : bar.rules.filter((rule) => rule.providers.includes(provider) && connectionProblem(rule, bar[provider]) === "account_changed");
+    return changed.length > 0 ? changed.flatMap(({ accountIds }) => accountIds) : [now];
+  };
   const writes: { rule: RuleSave; id: string | null }[] = [];
+  const unticked: { ruleId: string; providers: SocialProvider[] }[] = [];
   const gone: AutopostRule[] = [];
   // Everything is checked before anything is written.
   for (const key of Object.keys(choices)) {
@@ -373,7 +406,9 @@ export const saveAdvertise = async ({ venueId, ownerId, choices, turnOn, account
       const match = existing.find((rule) => !kept.has(rule.id) && rule.formats[0] === spec.formats[0]);
       if (match) kept.add(match.id);
       const pauseReason = turnOn ? null : match ? match.pauseReason : barPaused ? "partner" : null;
-      const accountIds = spec.providers.flatMap((provider) => connected[provider]?.accountId ?? []);
+      const accountIds = [...new Set(spec.providers.flatMap(accountsFor))];
+      const lost = match?.providers.filter((provider) => !spec.providers.includes(provider)) ?? [];
+      if (match && lost.length > 0) unticked.push({ ruleId: match.id, providers: lost });
       writes.push({ rule: { ...spec, accountIds, pauseReason }, id: match?.id ?? null });
     }
     gone.push(...existing.filter((rule) => !kept.has(rule.id)));
@@ -382,6 +417,11 @@ export const saveAdvertise = async ({ venueId, ownerId, choices, turnOn, account
   await cancelOpenPosts(gone);
   await deleteRules(venueId, gone.map(({ id }) => id));
   for (const { rule, id } of writes) await saveRule(venueId, ownerId, rule, id);
+  // Only an account it lost: a cancelled post is never made again, so a new look or time must not cost the bar today's. After the
+  // save, so a run can't add one in between; before the read below, which moves waiting posts on.
+  for (const { ruleId, providers } of unticked) {
+    for (const post of await listOpenRulePosts(ruleId)) if (providers.includes(post.provider)) await cancelUnsentPost(post);
+  }
   return readAdvertise(venueId);
 };
 
@@ -396,12 +436,12 @@ export const pauseAdvertise = async (venueId: string): Promise<AdvertiseState> =
 export const skipAdvertised = async (venueId: string, postId: string): Promise<AdvertiseState> => {
   const bar = await readBar(venueId);
   const active = bar.rules.filter(({ status }) => status === "active");
-  const post = (await upcomingPosts(bar, active, SKIP_SEARCH, Date.now())).find(({ id }) => id === postId);
+  const post = (await upcomingPosts(bar, active, SKIP_SEARCH, Date.now(), canPostOf(bar))).find(({ id }) => id === postId);
   if (!post) throw new AdvertiseError(409, "That post already went out or changed.");
-  const { format, providers, names } = post;
+  const { format, wanted, names } = post;
   await recordSkippedPosts(
     names.flatMap(({ key, rule }) =>
-      providers.map((provider) => ({
+      wanted.map((provider) => ({
         venueId,
         ruleId: rule.id,
         occurrenceKey: key,
@@ -413,9 +453,11 @@ export const skipAdvertised = async (venueId: string, postId: string): Promise<A
       })),
     ),
   );
-  // One already made and waiting is dropped too.
+  // One already made and waiting is dropped too, and one that was refused isn't tried again.
   for (const row of await listOccurrencePosts(venueId, names.map(({ key }) => key))) {
-    if (row.format === format) await cancelUnsentPost(row);
+    if (row.format !== format) continue;
+    await cancelUnsentPost(row);
+    await skipNextTry(row);
   }
   return readAdvertise(venueId);
 };

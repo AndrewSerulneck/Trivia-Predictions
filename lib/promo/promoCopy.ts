@@ -163,6 +163,7 @@ export const ADVERTISE_COPY = {
   firstPost: "First post",
   nextPosts: "Next posts",
   noPosts: "No posts coming up.",
+  notSubscribed: "Posts need an active subscription.",
   change: "Change",
   turnOn: "Turn on",
   turnBackOn: "Turn back on",

@@ -114,7 +114,7 @@ type PostRow = {
 /** A post this request holds the claim for: "publishing", with the claimed_at it wrote (the fencing token). */
 type ClaimedRow = PostRow & { status: "publishing"; claimed_at: string };
 
-type PostPatch = Partial<PostRow> & { published_at?: string | null; rule_id?: string; schedule_id?: string | null; prize_ids?: string[] };
+type PostPatch = Partial<Omit<PostRow, "error">> & { error?: PostRow["error"] | AutopostSkipReason; published_at?: string | null; rule_id?: string; schedule_id?: string | null; prize_ids?: string[] };
 
 type FinalOutcome = { status: "published" | "failed"; error?: SocialPostErrorCode; mediaId?: string; permalink?: string | null };
 
@@ -147,7 +147,7 @@ const asClaimed = (row: PostRow | null): ClaimedRow | null =>
  * Move a post from one status to the next only if it is still where we left it. Null = someone else moved
  * it. `claimedAt` fences the write on the claim we saw; `claimedBefore` takes over an expired lease.
  */
-const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, guard?: { claimedBefore?: string; claimedAt?: string; neverSent?: boolean }): Promise<PostRow | null> => {
+const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, guard?: { claimedBefore?: string; claimedAt?: string; neverSent?: boolean; error?: string }): Promise<PostRow | null> => {
   let query = db()
     .from(TABLE)
     .update({ updated_at: new Date().toISOString(), ...patch })
@@ -155,6 +155,7 @@ const moveIf = async (postId: string, from: SocialPostStatus, patch: PostPatch, 
     .eq("status", from);
   if (guard?.claimedBefore) query = query.lt("claimed_at", guard.claimedBefore);
   if (guard?.claimedAt) query = query.eq("claimed_at", guard.claimedAt);
+  if (guard?.error) query = query.eq("error", guard.error);
   if (guard?.neverSent) query = query.is("publish_sent_at", null);
   const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw new Error(`Failed to update the post: ${error.message}`);
@@ -810,15 +811,21 @@ export const startAutomaticPost = async (input: AutomaticPostInput, jpeg: Buffer
     publish_before: new Date(input.publishBeforeMs).toISOString(),
   };
   if (again) {
-    const restarted = await moveIf(id, again.status, {
-      ...values,
-      attempts: again.attempts + 1,
-      error: null,
-      container_id: null,
-      publish_sent_at: null,
-      // The upload and container clocks start again.
-      created_at: new Date().toISOString(),
-    });
+    const restarted = await moveIf(
+      id,
+      again.status,
+      {
+        ...values,
+        attempts: again.attempts + 1,
+        error: null,
+        container_id: null,
+        publish_sent_at: null,
+        // The upload and container clocks start again.
+        created_at: new Date().toISOString(),
+      },
+      // The bar may have skipped it since it was read: a "skipped" row stays "skipped", with another reason.
+      { error: again.error ?? undefined },
+    );
     if (!restarted) return null;
   } else {
     const { error } = await db()
@@ -839,6 +846,11 @@ export const cancelUnsentPost = async (post: OccurrencePost): Promise<boolean> =
   const cancelled = await moveIf(post.id, post.status, { status: "cancelled", caption: "", media_path: null, error: null }, { neverSent: true });
   if (cancelled) await deleteSocialMedia([socialMediaPath(post.id, post.format)]);
   return cancelled !== null;
+};
+
+/** The bar skipped a post that has a try left: it isn't tried again. A run that has just restarted it wins. */
+export const skipNextTry = async (post: OccurrencePost): Promise<void> => {
+  if (occurrencePostCanTryAgain(post)) await moveIf(post.id, post.status, { status: "skipped", error: "partner" });
 };
 
 export type SkippedPost = Pick<AutomaticPostInput, "venueId" | "ruleId" | "occurrenceKey" | "format" | "templateId" | "scheduleId"> & {
