@@ -7,7 +7,7 @@ import { safeOwnerReturnPath } from "@/lib/ownerAuthCodes";
 
 vi.mock("server-only", () => ({}));
 
-const state = vi.hoisted(() => ({ created: null as string | null, error: null as { message: string } | null }));
+const state = vi.hoisted(() => ({ created: null as string | null, hidden: false as boolean | null, error: null as { message: string } | null }));
 const mocks = vi.hoisted(() => ({ getVenueBrand: vi.fn(), listVenueRules: vi.fn(), from: vi.fn() }));
 
 vi.mock("@/lib/supabaseAdmin", () => ({
@@ -17,7 +17,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
       const builder = {
         select: () => builder,
         eq: () => builder,
-        maybeSingle: async () => ({ data: { self_serve_created_at: state.created }, error: state.error }),
+        maybeSingle: async () => ({ data: { self_serve_created_at: state.created, hidden: state.hidden }, error: state.error }),
       };
       return builder;
     },
@@ -34,6 +34,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 24 * 60 * 60_0
 beforeEach(() => {
   state.created = daysAgo(2);
   state.error = null;
+  state.hidden = false;
   mocks.from.mockReset();
   mocks.getVenueBrand.mockReset().mockResolvedValue({ logo: null, photos: [], color: null });
   mocks.listVenueRules.mockReset().mockResolvedValue([]);
@@ -84,6 +85,12 @@ describe("what the dashboard reads", () => {
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith("venues");
     expect(mocks.getVenueBrand).not.toHaveBeenCalled();
     expect(mocks.listVenueRules).not.toHaveBeenCalled();
+  });
+
+  it.each([true, null])("says nothing to a bar that hasn't paid (hidden: %s)", async (hidden) => {
+    state.hidden = hidden;
+    expect(await readOwnerSetupFacts("venue-unpaid", NOW)).toBeNull();
+    expect(mocks.getVenueBrand).not.toHaveBeenCalled();
   });
 
   it("throws on a failed read, so the route can drop the line", async () => {

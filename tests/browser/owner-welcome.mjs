@@ -46,6 +46,7 @@ const open = async (browser, venue, width) => {
       games.push(request.postDataJSON());
       return json(route, { ok: true, schedule: { id: "schedule-1" } });
     }
+    if (pathname === "/api/owner/schedule") return json(route, { ok: true, schedules: [] });
     if (pathname === "/api/owner/dashboard") {
       return json(route, {
         ok: true,
@@ -117,7 +118,7 @@ const run = async (engine, name, width) => {
 
     // Skipping the last one lands on the dashboard, with what's left in one line.
     await press(page, "Skip");
-    await page.waitForURL("**/owner/dashboard");
+    await page.waitForURL("**/owner/dashboard?socialVenue=venue-new");
     await page.getByText("Finish setting up:").waitFor({ timeout: 60_000 });
     await page.getByRole("button", { name: "Pick a game night" }).waitFor();
     await noSideScroll(page);

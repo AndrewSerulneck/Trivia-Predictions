@@ -31,6 +31,9 @@ vi.mock("next/navigation", async () => {
 });
 vi.mock("@/lib/auth", () => ({ signOut: vi.fn() }));
 vi.mock("@/lib/authFastPath", () => ({ hardClearAuthAndCache: vi.fn() }));
+// Share to social and Automatic posts have their own tests; here only their opening and closing matter.
+vi.mock("@/components/owner/social/ShareToSocialSheet", () => ({ ShareToSocialSheet: () => null }));
+vi.mock("@/components/owner/advertise/AdvertiseSheet", () => ({ AdvertiseSheet: () => null }));
 // The Group Games sheet has its own tests: here it saves at a tap.
 vi.mock("@/components/owner/schedule/ScheduleGameFlow", () => ({
   ScheduleGameFlow: ({ nav, onChanged }: { nav: { sheet: string | null }; onChanged: (change: unknown) => void }) =>
@@ -126,18 +129,40 @@ describe("the setup screens", () => {
     expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
 
     await tap("Skip");
-    expect(router.replace).toHaveBeenCalledWith("/owner/dashboard");
+    expect(router.replace).toHaveBeenCalledWith("/owner/dashboard?socialVenue=venue-new");
   });
 
   it("shows what was scheduled, and Skip becomes Next", async () => {
     stubApi();
     openWelcome();
-    await heading("Pick a game night");
+    await screen.findByRole("button", { name: "Pick a night" });
     await tap("Pick a night");
     await tap("Save it");
     expect(screen.getByRole("status").textContent).toBe("Live Trivia scheduled: Jan 20, 8:00 PM");
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
     expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+  });
+
+  const scheduleReads = (fetchMock: ReturnType<typeof stubApi>) =>
+    fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith("/api/owner/schedule"));
+
+  it("says a venue that already has a game has one, with Next, after one read", async () => {
+    const fetchMock = stubApi({ schedules: [{ id: "schedule-1" }] });
+    openWelcome();
+    expect((await screen.findByRole("status")).textContent).toBe("Game night scheduled.");
+    expect(screen.queryByRole("button", { name: "Pick a night" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+    expect(scheduleReads(fetchMock)).toEqual(["/api/owner/schedule?venueId=venue-new"]);
+  });
+
+  it("offers a night, as before, when the games can't be read", async () => {
+    const fetchMock = stubApi();
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input) => (String(input).startsWith("/api/owner/schedule") ? json({ ok: false }, 500) : answer(input)));
+    openWelcome();
+    expect(await screen.findByRole("button", { name: "Pick a night" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Skip" })).toBeTruthy();
   });
 
   it("says Done on the last screen once it's done, with no Back when the visit started there", async () => {
@@ -228,6 +253,43 @@ describe("the line on the dashboard", () => {
     openDashboard();
     await ready();
     expect(line()).toBeNull();
+  });
+
+  it("looks for the logo again when Share to social closes", async () => {
+    // Its own venue: the browser keeps each venue's brand for the visit.
+    stubApi({ venues: [{ id: "venue-logo-added", name: "Bar" }], setup: { logo: false, advertise: null }, schedules: [game], logo: true });
+    openDashboard();
+    await ready();
+    expect(line()).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Share to social/ }));
+      notifyHistory();
+    });
+    expect(line()).toBeTruthy();
+    await act(async () => {
+      window.history.back();
+      await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+    });
+    await waitFor(() => expect(line()).toBeNull());
+  });
+
+  it("stops offering automatic posts once they're opened from their own entry", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED", "1");
+    stubApi({ venues: [{ id: "venue-pacific-street", name: "Ours" }], setup: { logo: true, advertise: false }, schedules: [game] });
+    openDashboard();
+    await ready();
+    expect(line()).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /We'll advertise your games/ }));
+      notifyHistory();
+    });
+    expect(line()).toBeNull();
+  });
+
+  it("opens on the venue a link names", async () => {
+    const fetchMock = stubApi();
+    open("/owner/dashboard?sheet=advertise&socialVenue=venue-second", OwnerDashboardPage as () => ReactElement);
+    await waitFor(() => expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain("/api/owner/dashboard?venueId=venue-second"));
   });
 
   it("can be dismissed", async () => {

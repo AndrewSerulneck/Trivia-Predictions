@@ -22,10 +22,10 @@ import type { OwnerSchedule } from "@/types";
 // Group Games sheet), the logo, and Instagram where the venue can connect it. Each can be skipped; what's left waits as one line
 // on the dashboard. The step is in the URL, one history entry each, so the phone's Back goes back one screen.
 //
-// Cost: one venue list read per visit, and the brand read on the logo screen. Nothing polls.
+// Cost: one venue list read per visit, one games read on the game screen and the brand read on the logo screen. Nothing polls.
 
 const DASHBOARD = "/owner/dashboard";
-/** A venue that just paid has no games, and this screen lists none. */
+/** What the sheet is given when the games can't be read: as for a venue that just paid. */
 const NO_GAMES: SectionLoad<OwnerSchedule> = { status: "ready", items: [] };
 
 const primaryClass =
@@ -70,6 +70,30 @@ export const WelcomeFlow = () => {
   // Where this visit started: Back goes no further than that (the header's Back leaves).
   const [enteredAt] = useState(at);
   const brandState = useVenueBrand(step === "logo" && venue ? venue.id : "");
+  // The venue may have a game already (a claimed bar, or one saved before the page reloaded).
+  const gamesFor = step === "game" && venue ? venue.id : null;
+  const [games, setGames] = useState<{ venueId: string; load: SectionLoad<OwnerSchedule> } | null>(null);
+  useEffect(() => {
+    if (!gamesFor) return;
+    let cancelled = false;
+    const read = async (): Promise<SectionLoad<OwnerSchedule>> => {
+      try {
+        const response = await fetch(`/api/owner/schedule?venueId=${encodeURIComponent(gamesFor)}`, { cache: "no-store" });
+        const body = (await response.json()) as { ok: boolean; schedules?: OwnerSchedule[] };
+        return body.ok ? { status: "ready", items: body.schedules ?? [] } : NO_GAMES;
+      } catch {
+        return NO_GAMES;
+      }
+    };
+    void read().then((load) => {
+      if (!cancelled) setGames({ venueId: gamesFor, load });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [gamesFor]);
+  const gamesLoad = games && games.venueId === venue?.id ? games.load : null;
+  const hasGame = gamesLoad?.status === "ready" && gamesLoad.items.length > 0;
 
   if (venues.status === "failed") {
     return (
@@ -93,18 +117,23 @@ export const WelcomeFlow = () => {
   if (!venue) return <HightopLoader size="lg" className="py-10" />;
 
   const last = index === steps.length - 1;
-  const done = step === "game" ? scheduled !== null : step === "logo" ? Boolean(brandState.brand?.logo) : false;
+  /** What the sheet just saved wins over what was read. */
+  const gameLine = scheduled ?? (hasGame ? COPY.gameScheduled : null);
+  const done = step === "game" ? gameLine !== null : step === "logo" ? Boolean(brandState.brand?.logo) : false;
   const advance = () => {
-    if (last) router.replace(DASHBOARD);
+    // Named, or a partner with several venues lands on the first one.
+    if (last) router.replace(`${DASHBOARD}?socialVenue=${encodeURIComponent(venue.id)}`);
     else window.history.pushState(null, "", ownerWelcomePath(venue.id, steps[index + 1]));
   };
 
   const body: Record<OwnerSetupStep, () => React.ReactNode> = {
     game: () =>
-      scheduled ? (
+      gameLine ? (
         <p role="status" className="text-base font-black text-ht-emerald-300">
-          {scheduled}
+          {gameLine}
         </p>
+      ) : !gamesLoad ? (
+        <HightopLoader size="sm" className="py-3" />
       ) : (
         <button
           type="button"
@@ -156,7 +185,7 @@ export const WelcomeFlow = () => {
         key={`schedule-${scheduleSession}`}
         venueId={venue.id}
         nav={nav}
-        games={NO_GAMES}
+        games={gamesLoad ?? NO_GAMES}
         nowMs={openedAtMs}
         initialSchedule={null}
         onChanged={(change) => setScheduled(change.message)}

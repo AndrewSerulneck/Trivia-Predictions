@@ -59,7 +59,7 @@ Public reply under the comment, if Meta offers it:
 > Guests scan your QR code and play on their own phones. Games only work inside your place. You choose when group games like trivia night happen, and they run themselves. More here: https://hightopchallenge.com/info
 
 **What does my bar need?**
-> A printed QR code, which we give you, and phone service or Wi-Fi for your guests. No host and no new equipment. A TV is optional: with an Amazon Fire TV Stick it can show the game.
+> Your QR code (a free download you can print), and phone service or Wi-Fi for your guests. No host and no new equipment. A TV is optional: with an Amazon Fire TV Stick it can show the game.
 
 **Can I talk to a person?**
 > Yes. Type your question here and we'll reply. You can also email partnerships@hightopchallenge.com.

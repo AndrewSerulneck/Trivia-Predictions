@@ -56,6 +56,10 @@ export const AdvertiseAccounts = ({
   const states = [state.instagram.state, state.facebook.state];
   const nothing = states.every((one) => one === "not_connected");
   const reconnect = states.includes("reconnect_needed");
+  // The browser outside Instagram must open the same venue, or Connect joins the account to the wrong one.
+  const wayOut = (
+    <OpenInBrowser path={ownerLoginWithReturn(`/owner/dashboard?sheet=advertise&socialVenue=${encodeURIComponent(venueId)}`)} reason={COPY.connectTrouble} />
+  );
   const providers = (["instagram", "facebook"] as const).filter((provider) => choicesFor(state, provider).length > 0);
 
   const pick = async (provider: SocialProvider, id: string) => {
@@ -85,7 +89,7 @@ export const AdvertiseAccounts = ({
         <a href={href} className={primaryLink}>
           {problem ? SOCIAL_POST_COPY.connectAgain : SOCIAL_POST_COPY.connect}
         </a>
-        <OpenInBrowser path={ownerLoginWithReturn("/owner/dashboard?sheet=advertise")} reason={COPY.connectTrouble} />
+        {wayOut}
       </div>
     );
   }
@@ -104,13 +108,16 @@ export const AdvertiseAccounts = ({
   return (
     <>
       {sentence ? (
-        <div className="flex items-center justify-between gap-3">
-          <p role="alert" className="min-w-0 text-sm font-bold text-ht-primary">
-            {sentence}
-          </p>
-          <a href={href} className={`${outlineButton} inline-flex shrink-0 items-center justify-center`}>
-            {reconnect && !problem && !refused ? SOCIAL_POST_COPY.reconnect : SOCIAL_POST_COPY.connectAgain}
-          </a>
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <p role="alert" className="min-w-0 text-sm font-bold text-ht-primary">
+              {sentence}
+            </p>
+            <a href={href} className={`${outlineButton} inline-flex shrink-0 items-center justify-center`}>
+              {reconnect && !problem && !refused ? SOCIAL_POST_COPY.reconnect : SOCIAL_POST_COPY.connectAgain}
+            </a>
+          </div>
+          {wayOut}
         </div>
       ) : null}
       {providers.map((provider) => (

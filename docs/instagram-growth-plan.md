@@ -44,8 +44,10 @@ allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan
 **D3** (the screens after paying) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from [its handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md).
 **D-CR** (code review of part D) done 2026-12-27: 10 findings, none of them a security, points or data problem (§6e). They are planned as D-CR.1 and D-CR.2
 ([its handoff](instagram-growth-plan_PHASE_D-CR_HANDOFF.md)).
-**D-CR.1** (late location, carried link) done 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from
-[its handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md). **Next: D-CR.2. Awaiting Andrew's OK.**
+**D-CR.1** (late location, carried link) done 2026-12-27 on `feat/instagram-signup`: committed, not pushed
+([its handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md)).
+**D-CR.2** (screens after paying, "Open in browser", one text) done 2026-12-27, committed, not pushed. **Next: D-Ship**, start from
+[the D-CR.2 handoff](instagram-growth-plan_PHASE_D-CR.2_HANDOFF.md).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -122,7 +124,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **D3** (built 2026-12-27) | After paying: pick a night, add a logo, connect Instagram | Agent | Sonnet 5.6 / high | Joins screens that already exist |
 | **D-CR** (done) | Code review of D; fixes become D-CR.1… (**done** 2026-12-27, §6e) | Agent | Opus 5.6 / high | One review for the batch |
 | **D-CR.1** (done) | Sign-up: a late location can't move the pin; a carried-over link always works (F26, F27, F32, F35; **done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but it sets where players can play, in a map editor admin and Venue Location share |
-| **D-CR.2** (awaiting Andrew's OK) | After paying: the setup line, screens and links tell the truth and keep to the right venue; one text fix (F28–F31, F33, F34) | Agent | Sonnet 5.6 / medium | Specified UI, a few lines each |
+| **D-CR.2** (done) | After paying: the setup line, screens and links tell the truth and keep to the right venue; one text fix (F28–F31, F33, F34; **done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified UI, a few lines each |
 | **D-Ship** | Ship D | Agent | Sonnet 5.6 / medium | As above |
 | **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
 | **E1** | Compare results and cost, 4 weeks after C-Ship | Agent | Haiku 5.5 / low | Read numbers and report |
@@ -848,7 +850,8 @@ have skipped the email step for the new answers. Branch `feat/instagram-signup`.
 **Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/signup-in-app.mjs` pass.
 
 ### D-CR.2 — The setup steps tell the truth and keep to the right venue (F28–F31, F33, F34)
-**Awaiting Andrew's OK.** Same branch, after D-CR.1. No migration or env var.
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D-CR.2_HANDOFF.md)). As built: a venue already hidden reads nothing for the setup line; for F33, opening Automatic
+posts hides only the line's Instagram step, so a game or logo still to do stays asked for.
 - **F28,** `lib/ownerSetupFacts.ts`: select `self_serve_created_at, hidden`; return null unless `hidden` is false. No extra read. *Test* (`tests/owner-setup.test.ts`; its fake row needs
   `hidden: false`): a new venue with `hidden: true` gives null and reads no brand. Today it gives `{ logo: false, … }`.
 - **F29,** `AdvertiseAccounts.tsx`: the path becomes `/owner/dashboard?sheet=advertise&socialVenue=${encodeURIComponent(venueId)}`, still through `ownerLoginWithReturn`. Show the same

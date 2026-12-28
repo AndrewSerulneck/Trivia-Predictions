@@ -18,10 +18,12 @@ export const readOwnerSetupFacts = async (venueId: string, now: Date = new Date(
   if (!supabaseAdmin) return null;
   const { data, error } = await supabaseAdmin
     .from("venues")
-    .select("self_serve_created_at")
+    .select("self_serve_created_at, hidden")
     .eq("id", venueId)
-    .maybeSingle<{ self_serve_created_at: string | null }>();
+    .maybeSingle<{ self_serve_created_at: string | null; hidden: boolean | null }>();
   if (error) throw new Error(error.message);
+  // A hidden venue hasn't paid: finishing the payment comes first, and unpaid sign-ups are cleared away.
+  if (data?.hidden !== false) return null;
   const created = Date.parse(data?.self_serve_created_at ?? "");
   if (!Number.isFinite(created) || now.getTime() - created > SETUP_WINDOW_MS) return null;
 

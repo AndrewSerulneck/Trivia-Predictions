@@ -32,6 +32,7 @@ export const OWNER_SETUP_COPY = {
     logo: "Add your logo",
     instagram: "We'll advertise your games",
   } satisfies Record<OwnerSetupStep, string>,
+  gameScheduled: "Game night scheduled.",
   pickNight: "Pick a night",
   logoHint: "It goes on your posts.",
   skip: "Skip",
