@@ -142,6 +142,7 @@ const bar = {
   supported: ["live_trivia", "category_blitz", "crowd_sourced"],
   scheduleReadFails: false,
   missing: false,
+  state: "NY" as string | null,
 };
 const drawn: { format: string; style: string; subject: { design: string; title: readonly string[]; prizes?: unknown[] }; photos: { id: string }[] }[] = [];
 const emails: { toEmail: string; network: string }[] = [];
@@ -164,7 +165,7 @@ vi.mock("@/lib/venueBilling", () => ({
 }));
 vi.mock("@/lib/venueBrandStore", () => ({ getVenueBrand: async () => ({ logo: null, photos: [], color: null }) }));
 vi.mock("@/lib/venueShareDetailsStore", () => ({
-  getVenueShareDetails: async () => ({ instagramHandle: "thebar", address: "1 Main St · Brooklyn, NY" }),
+  getVenueShareDetails: async () => ({ instagramHandle: "thebar", address: "1 Main St · Brooklyn, NY", state: bar.state }),
   fillInstagramHandle: async () => undefined,
 }));
 vi.mock("@/lib/promo/server/renderPromoJpeg", () => ({
@@ -235,7 +236,7 @@ beforeEach(() => {
   hooks.before = null;
   for (const list of [reads, drawn, emails, meta.calls, meta.captions, bar.askedAt]) list.length = 0;
   Object.assign(meta, fresh, { status: "FINISHED" });
-  Object.assign(bar, { schedules: [trivia()], campaigns: [], wonOut: new Set(), billing: { status: "active" }, unbilled: "lapsed", supported: ["live_trivia", "crowd_sourced"], scheduleReadFails: false, missing: false });
+  Object.assign(bar, { state: "NY", schedules: [trivia()], campaigns: [], wonOut: new Set(), billing: { status: "active" }, unbilled: "lapsed", supported: ["live_trivia", "crowd_sourced"], scheduleReadFails: false, missing: false });
   connect("instagram");
 });
 afterEach(() => {
@@ -471,6 +472,14 @@ describe("read again just before posting", () => {
     expect(posts()[0]).toMatchObject({ status: "published", prize_ids: [] });
     expect(meta.captions[0]).not.toMatch(/win/i);
     expect(drawn[0].subject.prizes).toEqual([]);
+  });
+
+  it("a New Jersey gift card says it isn't for alcohol, on the picture and in the caption", async () => {
+    addRule();
+    Object.assign(bar, { state: "NJ", campaigns: [prize()] });
+    await go(WED_5PM);
+    expect(meta.captions[0]).toContain("Not valid for alcohol.");
+    expect(drawn[0].subject.prizes).toMatchObject([{ note: "Not valid for alcohol" }]);
   });
 
   it("the bar can leave prizes off", async () => {

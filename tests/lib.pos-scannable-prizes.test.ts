@@ -27,6 +27,8 @@ const from = vi.hoisted(() =>
       },
       select: () => builder,
       eq: () => builder,
+      // The alcohol check reads the prize an edit would leave behind (lib/alcoholPrizeGuard.ts).
+      maybeSingle: async () => ({ data: { name: "R", rules: "r", venue_ids: [] }, error: null }),
       async single() {
         if (table !== "challenge_campaigns") return { data: null, error: { message: "unexpected table" } };
         return {

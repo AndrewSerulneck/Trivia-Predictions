@@ -1,5 +1,5 @@
 import { displayWindow, GAME_LABELS, splitSchedules, WEEKDAY_OPTIONS } from "@/lib/ownerScheduleDisplay";
-import { promoGameOfPrize, prizesForGame, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
+import { campaignsForGame, promoGameOfPrize, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
 import { PROMO_TEMPLATES, promoGameForSchedule, type PromoGameId } from "@/lib/promo/promoTemplates";
 import type { OwnerSchedule } from "@/types";
 
@@ -117,7 +117,7 @@ export type PromoFocus = { scheduleId?: string; rewardId?: string };
 /**
  * The option a focus points at, or null when the list doesn't hold it (yet), so the sheet falls back to
  * its first game. A schedule picks its own option. A prize picks the first option that shows it, which
- * honours a prize pinned to one scheduled game (`prizesForGame`) and covers a game with no schedule.
+ * honours a prize pinned to one scheduled game (`campaignsForGame`) and covers a game with no schedule.
  */
 export const promoFocusOption = (
   options: readonly PromoOption[],
@@ -131,5 +131,5 @@ export const promoFocusOption = (
   }
   const { rewardId } = focus;
   if (!rewardId) return null;
-  return options.find((option) => prizesForGame(prizes, option.game, option.scheduleId).some((prize) => prize.id === rewardId)) ?? null;
+  return options.find((option) => campaignsForGame(prizes, option.game, option.scheduleId).some((prize) => prize.id === rewardId)) ?? null;
 };

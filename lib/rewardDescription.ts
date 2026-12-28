@@ -19,6 +19,7 @@
 // keeps its stored `rules` verbatim.
 
 import type { ChallengeCampaign, ChallengeWinCondition, RewardDescription } from "@/types";
+import { needsNoAlcoholLine, NOT_VALID_FOR_ALCOHOL, type VenueState } from "@/lib/alcoholRules";
 import {
   describeRewardPrizeInSentence,
   getRewardDefinition,
@@ -143,6 +144,8 @@ export type RewardDescriptionInput = Pick<
      * filled (`quotaRemaining === 0`) on a recurring reward.
      */
     nextCycleStart?: string | null;
+    /** `venues.state`: some states make a prize gift card say it isn't for alcohol (lib/alcoholRules.ts). */
+    venueState?: VenueState;
   };
 
 /** What the prize-wallet coupon needs to say what a guest won a reward FOR. */
@@ -899,6 +902,12 @@ const legacyDescription = (input: RewardDescriptionInput): RewardDescription => 
  * stored `rules`, verbatim, with `isCustom: true`.
  */
 export function describeReward(input: RewardDescriptionInput, now: Date): RewardDescription {
+  const description = composeReward(input, now);
+  if (!needsNoAlcoholLine(input.venueState, input)) return description;
+  return { ...description, fineprint: `${description.fineprint ?? ""} ${NOT_VALID_FOR_ALCOHOL}.`.trim() };
+}
+
+function composeReward(input: RewardDescriptionInput, now: Date): RewardDescription {
   const definition = input.rewardDefinitionId ? getRewardDefinition(input.rewardDefinitionId) : null;
   if (!definition) return legacyDescription(input);
 

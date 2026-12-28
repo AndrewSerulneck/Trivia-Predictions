@@ -17,7 +17,7 @@ import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
 import { promoCaption, WHATS_ON_HASHTAGS, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { PROMO_SIZES, SHARE_SOCIAL_COPY as COPY, type PromoSize } from "@/lib/promo/promoCopy";
-import { prizesForGame } from "@/lib/promo/promoPrizes";
+import { prizesForGame, refusedPrizeMessage } from "@/lib/promo/promoPrizes";
 import { DEFAULT_PROMO_MUSIC_ID, PROMO_MUSIC } from "@/lib/promo/promoSounds";
 import { promoFocusOption, type PromoFocus, type PromoOption } from "@/lib/promo/promoSubjects";
 import { promoTemplateFor } from "@/lib/promo/promoTemplates";
@@ -160,12 +160,15 @@ export const ShareToSocialSheet = ({
   const focusOption = useMemo(() => promoFocusOption(options, prizeSources, focus), [options, prizeSources, focus]);
   const entry = entries.find((one) => one.key === (optionKey ?? focusOption?.key)) ?? entries[0] ?? null;
   const template = entry?.option ? promoTemplateFor(entry.option.game) : null;
-  const gamePrizes = useMemo(
-    () => (entry?.option ? prizesForGame(prizeSources, entry.option.game, entry.option.scheduleId) : []),
-    [entry, prizeSources],
-  );
-  const shownPrizes = gamePrizes.filter((prize) => !hiddenPrizeIds.includes(prize.id));
   const details = loadedDetails?.venueId === venueId ? loadedDetails.details : null;
+  /** What the state allows (lib/alcoholRules.ts). Undefined until the details are in, or when they couldn't be read. */
+  const venueState = details ? (details.state ?? null) : undefined;
+  const gamePrizes = useMemo(
+    () => (entry?.option ? prizesForGame(prizeSources, entry.option.game, entry.option.scheduleId, venueState) : []),
+    [entry, prizeSources, venueState],
+  );
+  const refusedPrize = details && entry?.option ? refusedPrizeMessage(prizeSources, entry.option.game, entry.option.scheduleId, venueState) : null;
+  const shownPrizes = gamePrizes.filter((prize) => !hiddenPrizeIds.includes(prize.id));
   const detailsFailed = !details && detailsLoad?.venueId === venueId;
   const savedHandle = details?.instagramHandle ?? null;
   const handleOn = showHandle ?? Boolean(savedHandle);
@@ -483,6 +486,11 @@ export const ShareToSocialSheet = ({
                   </button>
                 ) : null}
               </div>
+              {refusedPrize ? (
+                <p role="status" className="text-footnote font-semibold text-ht-muted">
+                  {refusedPrize}
+                </p>
+              ) : null}
             </section>
 
             {notice ? (
@@ -569,6 +577,7 @@ export const ShareToSocialSheet = ({
                   media,
                   post: subject && captionInput ? { subject, scheduleId: entry.scheduleId, caption: captionInput } : null,
                   shownPrizes,
+                  venueState,
                 })}
                 onCaptionBox={setCaptionInPostNow}
                 onAccountPicked={readDetailsAgain}

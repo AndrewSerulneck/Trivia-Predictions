@@ -49,17 +49,19 @@ export type PrizeEntry = { win: string; how: string | null };
 
 export const MAX_POST_PRIZES = 3;
 
-/** One prize reads "Win a $50 gift card"; several are listed by name, each with how to win it. */
-export const prizeEntries = (prizes: readonly PostPrize[], listed: number): { entries: PrizeEntry[]; more: string | null } => {
+/** One prize reads "Win a $50 gift card"; several are listed by name, each with how to win it. `note` is said once, under them all. */
+export const prizeEntries = (prizes: readonly PostPrize[], listed: number): { entries: PrizeEntry[]; more: string | null; note: string | null } => {
+  const note = prizes.find((prize) => prize.note)?.note ?? null;
   if (prizes.length === 1) {
     const [{ inSentence, howToWin }] = prizes;
-    return { entries: [{ win: `Win ${inSentence}`, how: /^win\b/i.test(howToWin) ? null : howToWin }], more: null };
+    return { entries: [{ win: `Win ${inSentence}`, how: /^win\b/i.test(howToWin) ? null : howToWin }], more: null, note };
   }
   const shown = prizes.slice(0, listed);
   const left = prizes.length - shown.length;
   return {
     entries: shown.map(({ headline, howToWin }) => ({ win: headline, how: howToWin })),
     more: left > 0 ? `+ ${left} more prize${left === 1 ? "" : "s"}` : null,
+    note,
   };
 };
 

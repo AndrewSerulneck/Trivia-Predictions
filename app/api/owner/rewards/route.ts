@@ -1,3 +1,4 @@
+import { AlcoholPrizeError } from "@/lib/alcoholRules";
 import { NextResponse } from "next/server";
 import { announceAfterResponse, announceNewPrize } from "@/lib/push/venueNews";
 import { requireOwnerAuth } from "@/lib/requireOwnerAuth";
@@ -111,7 +112,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to create prize.";
     // A terms violation is always the partner's input, never a server fault.
-    if (error instanceof RewardTermsError) {
+    if (error instanceof RewardTermsError || error instanceof AlcoholPrizeError) {
       return NextResponse.json({ ok: false, error: message }, { status: 400 });
     }
     // A clash with one of the venue's other prizes (Pick 'Em overlap rule): the message names it.

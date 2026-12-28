@@ -66,6 +66,18 @@ describe("SocialPostNowPanel", () => {
     expect(caption().value).toBe("My words");
   });
 
+  it("reminds, and doesn't block, when the caption offers a drink as a prize (L1)", async () => {
+    const REMINDER = "Alcohol can't be a prize in New Jersey. State law doesn't allow it.";
+    render(createElement(SocialPostNowPanel, props({ venueState: "NJ" })));
+    await waitFor(() => caption());
+    expect(screen.queryByText(REMINDER)).toBeNull();
+    fireEvent.change(caption(), { target: { value: "Win trivia, win a free beer." } });
+    expect(screen.getByText(REMINDER)).toBeTruthy();
+    expect((screen.getByText(COPY.postNow("Instagram", "post")) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(caption(), { target: { value: "Half-price wine tonight." } });
+    expect(screen.queryByText(REMINDER)).toBeNull();
+  });
+
   it("flags a caption with too many hashtags and blocks posting", async () => {
     render(createElement(SocialPostNowPanel, props()));
     await waitFor(() => caption());

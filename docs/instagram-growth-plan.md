@@ -22,13 +22,15 @@ B-CR.1 and B-CR.2 ([its handoff](instagram-growth-plan_PHASE_B-CR_HANDOFF.md)).
 about 0.15 s each. Start from [its handoff](instagram-growth-plan_PHASE_C1_HANDOFF.md).
 **C2** built 2026-12-27: Connect and Post now are back for our own two venues, on a private test site only. **Its live test waits on Andrew**
 (steps in [its handoff](instagram-growth-plan_PHASE_C2_HANDOFF.md) §7).
-**M2** (Meta App Review): Meta app ready, submission written; waits on that test, a demo bar for the reviewer and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`).
+**M2** (Meta App Review): Meta app ready, submission written; waits on that test and the recording (`instagram-growth-plan_PHASE_M2_HANDOFF.md`). Its demo bar is merged into
+`feat/social-autopost` (`ec405694`), which is what the test site runs.
 **C3** (automatic posting engine) built 2026-12-27: committed, not pushed, and **switched off**. Its migration `20261227211514` is in
 production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **Alcohol prizes are back in the plan** (Andrew, 2026-12-27; I31): a partner can't offer or advertise one where the law doesn't allow it, and is told why.
 **C4** (the "We'll advertise your games" screen) built 2026-12-27, ahead of L1 at Andrew's request: committed, not pushed. Start from
 [its handoff](instagram-growth-plan_PHASE_C4_HANDOFF.md).
-Next: **L1**, then **C-CR**, both on `feat/social-autopost`.
+**L1** (alcohol rules) built 2026-12-27: committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md).
+Next: **C-CR**, on `feat/social-autopost`.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -70,7 +72,7 @@ Four parts, in this order, plus **L**, which ships with C:
 |---|---|---|---|---|
 | **M1** | Look for Meta's free comment-to-DM tool (Meta has already verified the business) | Andrew | none | Only the owner can see it |
 | **M3** (blocks nothing) | Ask New Jersey's ABC, or a lawyer, the questions in M3 | Andrew, agent drafts | none | We can read a rule; we can't give a legal opinion |
-| **L1** (next) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
+| **L1** (done) | Alcohol rules table (NJ and NY first, then PA, MO). Offering or advertising a drink prize is refused, with the reason. Ships with C | Agent | Opus 5.6 / high | Changes what a won prize is good for, in a shared prize engine |
 | **L2** (after C-Ship) | The other states and DC | Agent | Opus 5.6 / high | Legal text is easy to misread; a wrong "allowed" puts a bar's license at risk |
 | **1** (done) | Mockups: 3 selfie filters and 3 post styles | Agent | Opus 5.6 / high | Looking professional is the point of the project, and every later phase copies it |
 | **2** (done) | Choose the looks: all of them stay | Andrew | none | His call |
@@ -149,12 +151,12 @@ designs (B3, built) should be live by late January 2027 for the February game.
 | I30 | Ready-made photos show **places like our customers': bars, restaurants, hotels and social clubs** (or the sport, for a sports game). Never a concert, stage or festival. | Andrew, 2026-12-26, on seeing a concert behind Live Trivia |
 | I31 | A partner **can't offer an alcohol prize, or advertise one** (by hand or automatically), where local law doesn't allow it. The system refuses **and says why**. | Andrew, 2026-12-27 |
 | I32 | Where we **haven't confirmed** the law, a drink prize is refused too, with different words: we never tell a partner something is illegal when we don't know. | Planner, following I31; Andrew told 2026-12-27 and can change it |
+| I33 | "Not valid for alcohol" shows on gift card prizes **already running or won** too, where the state requires it. | Andrew, 2026-12-27 |
 
 ## 4. Questions for Andrew
 
 1. ~~Should automatic posts mention alcohol prizes?~~ Answered 2026-12-27: only where the law allows it (I31).
-2. **For L1:** where a state says a prize gift card can't buy alcohol, should "Not valid for alcohol" also show on prizes that are already running or
-   already won? Recommended: yes. Until he answers, L1 adds it only to prizes created after it ships.
+2. ~~Should "Not valid for alcohol" also show on prizes already running or won?~~ Answered 2026-12-27: yes (I33).
 
 ---
 
@@ -228,14 +230,16 @@ Pages: [media reference](https://developers.facebook.com/documentation/instagram
 [access levels](https://developers.facebook.com/documentation/instagram-platform/overview.md) ·
 [private replies](https://developers.facebook.com/documentation/instagram-platform/private-replies.md)
 
-## 6a. Alcohol rules read so far (2026-12-25; not legal advice)
+## 6a. Alcohol rules read so far (NJ, MO, PA, NY read again 2026-12-27; not legal advice)
+
+The quoted sentences are in `lib/alcoholRules.ts`, which is what the code follows.
 
 | State | Alcohol as a contest prize | Gift cards and money off | Source |
 |---|---|---|---|
-| **NJ** | **Banned** for bars. One exception: sealed bottles in a licensed raffle | A gift certificate given as a prize can't be good for alcohol, and must say so. A free meal prize can't include alcohol | [N.J.A.C. 13:2-23.16](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16) (a)4; [ABC handbook](https://www.nj.gov/oag/abc/downloads/abchandbook.pdf) (2004 edition) pp. 20, 33, 60 |
-| **MO** | **Banned**, directly or indirectly | Cash, gift cards and coupons count as alcohol unless alcohol is expressly excluded | [ATC circular, 2020-12-28](https://atc.dps.mo.gov/IndustryCircular/circular-promotional-games-and-contests.pdf), 11 CSR 70-2.140(9) |
-| **PA** | **Banned** for bars | Not addressed. Also limits prize value ($2,000 an event, $35,000 in 7 days) and requires a prize list kept 2 years | [40 Pa. Code § 5.32](https://law.cornell.edu/regulations/pennsylvania/40-Pa-Code-SS-5-32) |
-| **NY** | **Not settled.** Banned in games of chance. For skill games nothing was found, but free-drink offers are restricted | Not addressed | [ABC Law 117-a](https://www.nysenate.gov/legislation/laws/ABC/117-A); General Municipal Law 195-d (seen in a search result only) |
+| **NJ** | **Banned** for bars. One exception: sealed bottles in a licensed raffle | A gift certificate given as a prize can't be good for alcohol, and must say so. A free meal prize can't include alcohol | [N.J.A.C. 13:2-23.16](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-2-23-16) (a)4; [ABC handbook](https://www.nj.gov/oag/abc/downloads/abchandbook.pdf) (2004 edition), "Contest prizes" and "Gambling" |
+| **MO** | **Banned**, directly or indirectly | Winners must be told that cash prizes, gift cards, coupons and discounts exclude alcohol | [11 CSR 70-2.140(16)(B)](https://www.law.cornell.edu/regulations/missouri/11-CSR-70-2-140); [ATC circular, 2020-12-28](https://atc.dps.mo.gov/IndustryCircular/circular-promotional-games-and-contests.pdf) |
+| **PA** | **Banned** for bars | Not addressed. Also limits prize value ($2,000 an event, $35,000 in 7 days) and requires a prize list kept 2 years | [40 Pa. Code § 5.32(e)(3)](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/040/chapter5/s5.32.html) |
+| **NY** | **Not settled.** Banned in games of chance. For skill games nothing was found, but free-drink offers are restricted | Not addressed | [ABC Law 117-a](https://www.nysenate.gov/legislation/laws/ABC/117-A); [SLA retail handbook](https://sla.ny.gov/system/files/documents/2025/08/stateliquorauthority-retaillicenseeshandbookrevised7-31-2025.pdf) (silent on both); General Municipal Law 195-d (seen in a search result only) |
 | **TX** | **Not settled** for bars. The rule says alcohol "may not be awarded as a prize", in a section mostly about suppliers | Not addressed | [16 TAC § 45.106](https://law.cornell.edu/regulations/texas/16-Tex-Admin-Code-SS-45-106) |
 | **CA** | **Not settled** for bars. The page read covers suppliers' contests | Not addressed | [ABC advisory](https://www.abc.ca.gov/contests-and-sweepstakes) (2018) |
 
@@ -294,7 +298,9 @@ upload without an extra key (it refused a made-up address for the address only, 
 
 ## 7. Phase details
 
-### L1 — Prizes follow the state's alcohol rules (I31, I32)
+### L1 — Prizes follow the state's alcohol rules (I31, I32, I33) — done 2026-12-27
+As built: [handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md). No county or city override was built (no state needs one yet).
+
 Branch `feat/social-autopost`, before C4 (C4's previews show the prize). No migration, no env var, no running cost.
 
 **Starting facts (production, 2026-12-27):** no prize, running or ended, is a drink. Bars are in NJ and NY only; a few venues have no state.
@@ -632,7 +638,7 @@ set `next_run_at`, delete the file when done. Nothing due = one read.
 - the connection works;
 - the game is still scheduled for that date;
 - the prize is still active and not already won (otherwise post without it);
-- alcohol prizes: C3 posts the game without the prize ("Bottle of Wine", or an "Other" prize that names a drink). L1 replaces
+- alcohol prizes: C3 posts the game without the prize ("Bottle of Wine", or an "Other" prize that names a drink). L1 replaced
   this with the state's rule;
 - no feed post from us today (I10).
 
@@ -744,10 +750,12 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
   checked just before the call Meta can't undo.
 - One automatic post is one row per (venue, `occurrence_key`, provider, format). Only a clear refusal is tried again, once, in the same row; never `unconfirmed`.
 - Code that edits or deletes a scheduled game calls `wakeAutopostRules(scheduleId)`.
-- An automatic post leaves out a prize that names a drink (`lib/promo/drinkPrizes.ts`) until L1 is built. When unsure, it is a drink.
+- What names a drink is decided only in `lib/promo/drinkPrizes.ts`. A drink the state doesn't allow is on no post, caption or automatic post.
 - Nothing posts to a bar's account unless that bar turned it on.
 - The automatic posts screen shows what the job will do: its next posts use the job's slots, words and looks (`lib/social/advertise.ts`). Change one, change both.
 - Saving a bar's choices never drops an account that is only broken or not yet picked.
 - Which venues have Connect and Post now is decided only by `isSocialPostNowLive(venueId)` (`lib/social/flags.ts`). A connection problem is one sentence and one button.
-- (Once L1 is built) Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
+- Alcohol rules live only in `lib/alcoholRules.ts`. Every entry has an official source and a date; no source means `unconfirmed`,
   and `unconfirmed` is refused, never allowed. A refusal always says why, and never calls something illegal unless the entry is `banned`.
+- A drink prize is refused where the row is written (`lib/challengeCampaigns.ts`), so every way in is covered. Never block switching a prize off, or finishing one.
+- "Not valid for alcohol" is worked out when a prize is shown (`needsNoAlcoholLine`), never stored. A new place that shows a prize's terms shows it too.

@@ -1,7 +1,6 @@
 import "server-only";
 import { formatZonedDate, getTimeZoneParts } from "@/lib/categoryBlitzScheduleTime";
 import { isCampaignWindowOpen, listChallengeCampaigns, listWonOutCampaignIds } from "@/lib/challengeCampaigns";
-import { isDrinkPrize } from "@/lib/promo/drinkPrizes";
 import { promoCaption, WHATS_ON_HASHTAGS } from "@/lib/promo/promoCaptions";
 import { prizesForGame, type PromoPrize } from "@/lib/promo/promoPrizes";
 import { scheduleWhen } from "@/lib/promo/promoSubjects";
@@ -23,7 +22,8 @@ import { getVenueShareDetails } from "@/lib/venueShareDetailsStore";
 import type { ChallengeCampaign, OwnerSchedule } from "@/types";
 
 // What an automatic post says and shows (docs/instagram-growth-plan.md Phase C3): the same words, designs and defaults as the
-// Share to social sheet, from facts read as it is posted. A prize that can no longer be won, or is a drink, is left out.
+// Share to social sheet, from facts read as it is posted. A prize that can no longer be won, or that the
+// state doesn't let a bar advertise (lib/alcoholRules.ts), is left out.
 
 export type AutopostVenue = { id: string; name: string; timeZone: string; hidden: boolean };
 
@@ -84,13 +84,14 @@ const coversNight = (campaign: ChallengeCampaign, scheduleId: string, weekday: s
 };
 
 const prizesToShow = async (material: PostMaterial, game: PromoGameId, scheduleId: string | null, at: Date, weekday: string | null): Promise<PromoPrize[]> => {
+  const { state } = material.details;
   const open = material.campaigns
-    .filter((campaign) => prizesForGame([campaign], game, scheduleId).length > 0)
-    .filter((campaign) => isCampaignWindowOpen(campaign, at.getTime()) && !isDrinkPrize(campaign))
+    .filter((campaign) => prizesForGame([campaign], game, scheduleId, state).length > 0)
+    .filter((campaign) => isCampaignWindowOpen(campaign, at.getTime()))
     .filter((campaign) => !scheduleId || !weekday || coversNight(campaign, scheduleId, weekday));
   if (open.length === 0) return [];
   const wonOut = await listWonOutCampaignIds({ campaigns: open, venueTimezone: material.timeZone, at });
-  return prizesForGame(open.filter(({ id }) => !wonOut.has(id)), game, scheduleId);
+  return prizesForGame(open.filter(({ id }) => !wonOut.has(id)), game, scheduleId, state);
 };
 
 /** Null: there is nothing to say (the game is out of season, or fewer than two games are on). */

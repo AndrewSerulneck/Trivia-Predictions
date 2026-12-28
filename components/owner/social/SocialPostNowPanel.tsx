@@ -4,6 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { RecentSocialPosts } from "@/components/owner/social/RecentSocialPosts";
 import { HightopLoader } from "@/components/ui/HightopLoader";
+import type { VenueState } from "@/lib/alcoholRules";
+import { captionAlcoholReminder } from "@/lib/promo/drinkPrizes";
 import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import { SOCIAL_POST_COPY as COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
 import { SOCIAL_POLL_INTERVAL_MS, SOCIAL_POLL_MAX_MS, SOCIAL_RECENT_POSTS, socialCaptionProblem } from "@/lib/social/socialPublishRules";
@@ -42,6 +44,8 @@ export type SocialPostNowPanelProps = {
   scheduleId: string | null;
   prizeIds: readonly string[];
   musicId: string | null;
+  /** For the reminder under a caption that offers a drink as a prize (lib/alcoholRules.ts). Undefined = not read: no reminder. */
+  venueState?: VenueState;
 };
 
 type Events = {
@@ -137,6 +141,7 @@ export const SocialPostNowPanel = ({
   scheduleId,
   prizeIds,
   musicId,
+  venueState,
   onCaptionBox,
   onAccountPicked,
 }: SocialPostNowPanelProps & Events) => {
@@ -156,6 +161,8 @@ export const SocialPostNowPanel = ({
     facebook: format === "story" ? null : socialCaptionProblem(caption, "facebook"),
   };
   const captionMessages = [...new Set(Object.values(captionProblems).filter((problem): problem is string => Boolean(problem)))];
+  // Said, never in the way: "Half-price wine, and win a $50 gift card" is fine, and only a person can tell.
+  const alcoholReminder = venueState === undefined ? null : captionAlcoholReminder(caption, captionInput?.venueName ?? "", venueState);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [sending, setSending] = useState<Record<SocialProvider, Sending>>(IDLE);
@@ -529,6 +536,11 @@ export const SocialPostNowPanel = ({
               {message}
             </p>
           ))}
+          {alcoholReminder ? (
+            <p role="status" className="text-footnote font-semibold text-ht-muted">
+              {alcoholReminder}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

@@ -89,6 +89,7 @@ describe("owner share-details route", () => {
         showAddress: false,
         showInstagram: true,
         address: "1010 Pacific St · Brooklyn, NY",
+        state: "NY",
       },
     });
     expect(mocks.eq).toHaveBeenCalledWith("id", "venue-1");

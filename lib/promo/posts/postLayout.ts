@@ -127,7 +127,7 @@ export const prizePiece = (
   px: { win: number; how: number },
 ): Piece => {
   if (subject.design === "whats_on" || subject.prizes.length === 0) return NOTHING;
-  const { entries, more } = prizeEntries(subject.prizes, listed);
+  const { entries, more, note } = prizeEntries(subject.prizes, listed);
   const line = (text: string, style: TextStyle, size: number) =>
     fit(typeset(text), style, at.width, [oneLine(size, Math.max(FLOOR, size - 4)), { lines: 2, from: Math.max(FLOOR, size - 4), to: FLOOR }]);
   const size = entries.length > 1 ? Math.round(px.win * 0.92) : px.win;
@@ -136,7 +136,8 @@ export const prizePiece = (
       piece: textPiece([line(win, styles.win, size), ...(how ? [line(how, styles.how, px.how)] : [])], at.x, at.align),
       gap: 16,
     })),
-    { piece: more ? textPiece([line(more, styles.how, px.how)], at.x, at.align) : NOTHING, gap: 16 },
+    // One line for both, to leave the photo its room.
+    { piece: more || note ? textPiece([line([more, note].filter(Boolean).join(" · "), styles.how, px.how)], at.x, at.align) : NOTHING, gap: 16 },
   ]);
 };
 

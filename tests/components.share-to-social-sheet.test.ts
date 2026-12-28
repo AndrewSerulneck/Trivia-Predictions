@@ -241,6 +241,23 @@ describe("ShareToSocialSheet", () => {
     expect(screen.getByText("No prize on this picture.")).toBeTruthy();
   });
 
+  it("a prize the state doesn't allow is on no picture or caption, and the sheet says why (L1)", async () => {
+    serve({ ...DETAILS, state: "NJ" });
+    const wine = { ...giftCard, id: "p2", prizeKind: "menu_item", prizeMenuItem: "wine_bottle", prizeDiscountKind: "percent", prizeDiscountValue: 100 } as OwnerCompetition;
+    await show({ venueId: "v-wine", rewards: { status: "ready", items: [wine] } });
+    expect(screen.getByText("Alcohol can't be a prize in New Jersey. State law doesn't allow it.")).toBeTruthy();
+    expect(latest().every((post) => post.subject.prizes?.length === 0)).toBe(true);
+    expect(screen.queryByText(/bottle of wine/i)).toBeNull();
+  });
+
+  it("a gift card in New Jersey says it isn't for alcohol, on the pictures and in the caption (L1)", async () => {
+    serve({ ...DETAILS, state: "NJ" });
+    await show({ venueId: "v-nj" });
+    expect(latest().every((post) => (post.subject.prizes as { note?: string }[])[0].note === "Not valid for alcohol")).toBe(true);
+    expect(screen.getByText(/Win a \$50 gift card\. Not valid for alcohol\./)).toBeTruthy();
+    expect(screen.queryByText(/can't be a prize/)).toBeNull();
+  });
+
   it("Change photo steps to the next one", async () => {
     await show();
     const first = latest()[0].photos[0].id;

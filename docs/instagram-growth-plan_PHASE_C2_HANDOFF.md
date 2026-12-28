@@ -7,6 +7,8 @@ venues (Hightop Test Bar and Pacific Street) have it, and only on a private test
 ## For the next agent
 
 ### 1. Where this phase stands, and what's next
+**2026-12-27, evening:** the test site now runs `ec405694` (C1–C4 and M2's demo bar, not L1). The live test below is unchanged and still waits on the Page.
+
 Code, tests and the test site are done. **Not done: the live test** (section 7). Nothing has ever been posted to Meta by this code, so treat every
 Graph call as unproven until it passes. Production had 0 rows in `social_connections` and `social_posts` on 2026-12-27.
 - **After the live test:** **M2** (Meta App Review; plan §7). Record the screencast on the same test site.

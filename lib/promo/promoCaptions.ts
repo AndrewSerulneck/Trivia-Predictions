@@ -17,7 +17,7 @@ export type PromoCaptionInput = {
   venueName: string;
   /** One line, "1010 Pacific St · Brooklyn, NY"; null when the venue has none. */
   address: string | null;
-  prizes: readonly Pick<PromoPrize, "inSentence" | "howToWin">[];
+  prizes: readonly Pick<PromoPrize, "inSentence" | "howToWin" | "note">[];
 };
 
 /** "every Thursday at 8 PM", "Thursday, Nov 6 at 8 PM", "play any time". */
@@ -43,8 +43,10 @@ const whatLines = (subject: PostSubject): string[] => {
 const prizeLine = (prizes: PromoCaptionInput["prizes"]): string | null => {
   if (prizes.length === 0) return null;
   const [{ inSentence, howToWin }] = prizes;
-  if (prizes.length > 1) return `Win ${inSentence}, and more prizes.`;
-  return /^win\b/i.test(howToWin) ? `Win ${inSentence}.` : `Win ${inSentence}. ${howToWin}.`;
+  const note = prizes.find((prize) => prize.note)?.note;
+  const said = note ? ` ${note}.` : "";
+  if (prizes.length > 1) return `Win ${inSentence}, and more prizes.${said}`;
+  return `${/^win\b/i.test(howToWin) ? `Win ${inSentence}.` : `Win ${inSentence}. ${howToWin}.`}${said}`;
 };
 
 /** "Café Peña" → "cafepena": an accent is taken off its letter, not the letter off the name. */

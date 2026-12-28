@@ -14,6 +14,7 @@
 >   `preview/social-c2` (the test site) runs. **Merge it into `feat/social-autopost` before pushing to `preview/social-c2` or opening the PR**,
 >   or the demo bar loses Connect and Post now.
 > - **Screen recording works:** `screencapture -x -V <seconds> <file.mov>` (checked, picture and video).
+> - **Merged later the same evening:** this branch is in `feat/social-autopost` (`ec405694`), and the test site was rebuilt from it. Work there now.
 > - **Next:** once he has the Page: C2 section 7 steps 5 to 11, delete the test posts, record, submit.
 > - **Checked:** all tests, lint and typecheck pass at `44ebed11` (`node_modules` must be the partner-posts one: the main folder's lacks
 >   `@napi-rs/canvas`). The demo bar's dashboard, scheduling and Share to social work while signed in.

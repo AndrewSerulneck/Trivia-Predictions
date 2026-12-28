@@ -7,7 +7,7 @@ import { formatVenueAddressLine, parseInstagramHandle, type VenueShareDetails } 
 // who may touch the venue first: the owner route (`requireOwnerAuth` + `auth.venueIds`) or the
 // admin route (`requireAdminAuth`). Nothing here checks ownership.
 
-// street/address/city/state are read only, for the address line Share to social can show.
+// street/address/city/state are read only, for the address line Share to social can show and the state's alcohol rules.
 const COLUMNS = "instagram_handle, share_show_name, share_show_address, share_show_instagram, street, address, city, state";
 
 type Row = {
@@ -36,6 +36,7 @@ const fromRow = (row: Row): VenueShareDetails => ({
   showAddress: row.share_show_address,
   showInstagram: row.share_show_instagram,
   address: formatVenueAddressLine(row),
+  state: row.state,
 });
 
 const db = () => {

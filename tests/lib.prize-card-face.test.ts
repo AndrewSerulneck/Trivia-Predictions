@@ -271,6 +271,14 @@ describe("prizeCardBack", () => {
     expect(result.stamp).toBeNull();
   });
 
+  it("gives Not valid for alcohol its own row, never cut with a long Terms", () => {
+    const labels = (noAlcohol?: boolean) =>
+      back({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, claimedAt, prizeExpiresAt, noAlcohol }).rows.map((row) => row.label);
+    expect(labels(true)).toEqual(["Won", "For", "Terms", "Note", "Expires"]);
+    expect(rows({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, noAlcohol: true }).alcohol.value).toBe("Not valid for alcohol");
+    expect(labels()).not.toContain("Note");
+  });
+
   it("For is the wallet's own won-for line (one home)", () => {
     expect(rows({ prizeKind: "gift_card", prizeGiftCertificateAmount: 5 }).for.value).toBe("Won from: Live Trivia");
     expect(rows({ prizeKind: "gift_card", prizeGiftCertificateAmount: 5, place: 2 }).for.value).toBe("2nd place: Live Trivia");

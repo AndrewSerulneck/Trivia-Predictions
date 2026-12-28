@@ -1,4 +1,5 @@
 import type { SocialPostNowPanelProps } from "@/components/owner/social/SocialPostNowPanel";
+import type { VenueState } from "@/lib/alcoholRules";
 import type { PromoCaptionInput } from "@/lib/promo/promoCaptions";
 import type { PostFormat, PostSubject } from "@/lib/promo/posts/postTypes";
 import type { PromoPrize } from "@/lib/promo/promoPrizes";
@@ -21,6 +22,8 @@ export type PostNowSheetState = {
   /** What is posted about: the design ("live_trivia", "whats_on"), its schedule and what the caption says. */
   post: { subject: PostSubject; scheduleId: string | null; caption: PromoCaptionInput } | null;
   shownPrizes: readonly PromoPrize[];
+  /** `venues.state`; undefined = not read. */
+  venueState?: VenueState;
 };
 
 export const postNowProps = (sheet: PostNowSheetState): SocialPostNowPanelProps => ({
@@ -33,4 +36,5 @@ export const postNowProps = (sheet: PostNowSheetState): SocialPostNowPanelProps 
   scheduleId: sheet.post?.scheduleId ?? null,
   prizeIds: sheet.shownPrizes.map((prize) => prize.id),
   musicId: sheet.isReel ? sheet.musicId : null,
+  venueState: sheet.venueState,
 });

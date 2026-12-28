@@ -794,3 +794,28 @@ describe("registry description templates", () => {
     }
   });
 });
+
+// docs/instagram-growth-plan.md L1: said as the details are read, so prizes already running say it too.
+describe("Not valid for alcohol", () => {
+  const LINE = "Not valid for alcohol.";
+  const fineprint = (overrides: Partial<RewardDescriptionInput>) => describeReward(liveTrivia(overrides), NOW).fineprint ?? "";
+
+  it("ends a New Jersey gift card's fine print, once", () => {
+    expect(fineprint({ venueState: "NJ" }).endsWith(LINE)).toBe(true);
+    expect(fineprint({ venueState: "NJ" }).split(LINE)).toHaveLength(2);
+    expectClean(describeReward(liveTrivia({ venueState: "NJ" }), NOW));
+  });
+
+  it("covers an older prize whose own words are shown as they are", () => {
+    const description = describeReward(liveTrivia({ rewardDefinitionId: null, rules: "Win and eat.", venueState: "NJ" }), NOW);
+    expect(description).toMatchObject({ isCustom: true, summary: "Win and eat.", fineprint: LINE });
+  });
+
+  it("is not said elsewhere, or for a named dish", () => {
+    expect(fineprint({ venueState: "NY" })).not.toContain("alcohol");
+    expect(fineprint({})).not.toContain("alcohol");
+    expect(
+      fineprint({ venueState: "NJ", prizeKind: "menu_item", prizeGiftCertificateAmount: undefined, prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 }),
+    ).not.toContain("alcohol");
+  });
+});
