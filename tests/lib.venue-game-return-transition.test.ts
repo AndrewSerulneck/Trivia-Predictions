@@ -22,6 +22,7 @@ const add = (attribute: string): HTMLElement => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers();
   animated = [];
   window.history.replaceState({}, "", "/crowd-sourced");
   window.sessionStorage.setItem(
@@ -41,9 +42,15 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = "";
   window.sessionStorage.clear();
+  vi.useRealTimers();
 });
 
-const goBack = () => runVenueGameReturnTransition({ gameKey: "crowd-sourced", navigate: vi.fn() });
+/** Back, then everything it leaves waiting: it goes on looking for the Venue Home card, which must end inside the test. */
+const goBack = async () => {
+  const done = runVenueGameReturnTransition({ gameKey: "crowd-sourced", navigate: vi.fn() });
+  await vi.runAllTimersAsync();
+  await done;
+};
 
 it("shrinks the Crowd Sourced layer, with the empty wrapper out of sight until it's done", async () => {
   add("data-venue-game-surface");
