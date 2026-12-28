@@ -93,7 +93,7 @@ describe("social publishing contract", () => {
   it("Post now is only for a short list of our own venues, on the sheet and on every route (instagram-growth-plan C2)", async () => {
     const { SOCIAL_POST_NOW_VENUES } = await import("@/lib/social/flags");
     // Another bar's venue goes on this list only at C-Ship, after Meta's App Review.
-    expect([...SOCIAL_POST_NOW_VENUES].sort()).toEqual(["venue-hightop-test", "venue-pacific-street"]);
+    expect([...SOCIAL_POST_NOW_VENUES].sort()).toEqual(["venue-hightop-demo-bar", "venue-hightop-test", "venue-pacific-street"]);
     const sheet = code("components/owner/social/ShareToSocialSheet.tsx");
     expect(sheet).toContain("const postNowLive = isSocialPostNowLive(venueId);");
     expect(sheet).toMatch(/\{postNowLive \? \(\s*<SocialPostNowPanel\b/);

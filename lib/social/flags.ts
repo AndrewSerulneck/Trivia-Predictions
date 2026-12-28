@@ -11,10 +11,11 @@ const truthy = (value: string | undefined): boolean => /^(1|true|yes|on)$/i.test
 export const isSocialPublishEnabled = (): boolean => truthy(process.env.NEXT_PUBLIC_SOCIAL_PUBLISH_ENABLED);
 
 /**
- * Our own two venues. Until Meta's App Review (M2), Meta lets only people with a role on our app connect an account, so
+ * Our own two venues, and Hightop Demo Bar: a hidden venue with its own sign-in, for Meta's App Review (M2; removed once
+ * approved, docs/instagram-growth-plan_M2_SUBMISSION.md section 6). Until Meta's App Review (M2), Meta lets only people with a role on our app connect an account, so
  * another bar would meet an error at Facebook. Opening it to more bars is C-Ship.
  */
-export const SOCIAL_POST_NOW_VENUES: readonly string[] = ["venue-hightop-test", "venue-pacific-street"];
+export const SOCIAL_POST_NOW_VENUES: readonly string[] = ["venue-hightop-test", "venue-pacific-street", "venue-hightop-demo-bar"];
 
 /** The gate for every owner social route (app/api/owner/social) and for the box on the sheet. */
 export const isSocialPostNowLive = (venueId: string): boolean => isSocialPublishEnabled() && SOCIAL_POST_NOW_VENUES.includes(venueId);
