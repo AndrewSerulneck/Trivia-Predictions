@@ -1,7 +1,7 @@
 import "server-only";
 
 import { alcoholPrizeCheck, AlcoholPrizeError } from "@/lib/alcoholRules";
-import { offersDrink } from "@/lib/promo/drinkPrizes";
+import { drinkOffered } from "@/lib/promo/drinkPrizes";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 // The server's side of lib/alcoholRules.ts (docs/instagram-growth-plan.md L1). Called where a prize is written
@@ -30,8 +30,9 @@ export const readVenueState = async (venueId: string): Promise<string | null | u
 };
 
 /** Throws AlcoholPrizeError, with the sentence the partner reads, when this prize offers a drink its state doesn't allow. */
-export const refuseAlcoholPrize = async (prize: Parameters<typeof offersDrink>[0] & { venueIds: readonly string[] }): Promise<void> => {
-  if (!offersDrink(prize)) return;
-  const check = alcoholPrizeCheck(await readVenueStates(prize.venueIds), "offer");
+export const refuseAlcoholPrize = async (prize: Parameters<typeof drinkOffered>[0] & { venueIds: readonly string[] }): Promise<void> => {
+  const drink = drinkOffered(prize);
+  if (!drink) return;
+  const check = alcoholPrizeCheck(await readVenueStates(prize.venueIds), "offer", drink);
   if (!check.ok) throw new AlcoholPrizeError(check.message);
 };

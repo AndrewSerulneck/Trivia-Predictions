@@ -1,4 +1,3 @@
-import { NOT_VALID_FOR_ALCOHOL } from "@/lib/alcoholRules";
 import { isSquareGiftCardPrize, squareGiftCardDollars } from "@/lib/pos/prizeDelivery";
 import { placeOrdinal } from "@/lib/rankedPlaceRewards";
 import { withIndefiniteArticle } from "@/lib/rewardDefinitions";
@@ -260,7 +259,7 @@ export const prizeCardBack = (win: ChallengeCampaignWin, now: number = Date.now(
     { key: "for", label: "For", value: wonForLine(win) },
     terms ? { key: "terms", label: "Terms", value: terms } : null,
     // Its own row: a long "Terms" is cut at two lines, and this must never be.
-    win.noAlcohol ? { key: "alcohol", label: "Note", value: NOT_VALID_FOR_ALCOHOL } : null,
+    win.alcoholNote ? { key: "alcohol", label: "Note", value: win.alcoholNote } : null,
     expiryRowOf(win, now),
   ];
   return { rows: rows.filter((row): row is PrizeCardBackRow => row !== null), stamp: stampOf(win) };

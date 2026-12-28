@@ -7,6 +7,16 @@
 
 **C-Ship is not finished.** Stage 0 (code live, switches off) is done; stages 1 to 3 are below.
 
+> **Update, 2026-12-27 (late): this replaces anything below that disagrees.**
+> - **No separate C2 live test (Andrew's decision).** His first real use on the live site, on his own venues only, is the test: one Post now first, then
+>   automatic posts. He reports problems. Delete any test post. M2 still needs a recording of a real connection and post.
+> - **Facebook Page access rechecked in his Chrome: still missing.** His Facebook account manages no Page, the business portfolio has no Page and no
+>   request waiting, and Meta Business Suite shows only `@thehightopchallenge`, with no Page linked. Being signed in to Business Suite and the developer
+>   portal isn't enough: the Page's manager must give his account full control, he must accept, and Instagram must be linked to the Page.
+> - **Stage 1 step 2 is done:** the production callback address is already in Meta's Valid OAuth Redirect URIs.
+> - **Posting switches stay off in production until he has the Page;** until then Connect could only fail. Then do section 4, steps 1, 3, 4 and 5.
+> - **L2 and L2.1 (alcohol rules for every state) ship in the PR that carries this note.** No migration, env var or data change.
+
 ## For the next agent
 
 ### 1. What's next, in order
@@ -19,7 +29,7 @@
 | 3 | Everyone | stage 2 |
 
 M2 (record and submit) can start as soon as the live test passes; it doesn't wait for stage 1.
-Out of scope: other states' alcohol rules (L2), sign-up from Instagram (D).
+Out of scope: other states' alcohol rules (L2 and L2.1, done; they ride in the next part C PR), sign-up from Instagram (D).
 
 ### 2. State
 - Branch `feat/social-autopost`, worktree `.claude/worktrees/partner-posts`; `origin/main` through PR #133 contained. PR and deploy: §6.
@@ -57,7 +67,13 @@ public repo without Andrew's OK**; if he says no, move the list to an env var. S
 - Cost while off: about 730 near-empty job runs a month. Once on: plan §8.
 
 ### 6. After the merge
-Filled in below once the deploy is checked.
+- PR #134 merged (`c9bf4395`, 2026-12-27); production deploy succeeded. CI green (shard 2 takes about 10 minutes, as before).
+- Live, signed out: `/info`, `/owner/login` and `/owner/dashboard` answer 200; the social routes answer 404 even for our own test bar; the hourly job refuses
+  outsiders (401); Meta's deauthorize address still answers.
+- The alcohol words are in the live scripts. Not tried signed in.
+- `social_connections`, `social_posts` and `social_autopost_rules` still had 0 rows after the deploy.
+- The first hourly run in production (03:00 UTC, 2026-12-28) answered 200, and there were no server errors in the first minutes after the deploy.
+- This update is a local commit on `feat/social-autopost`: take it along in the next PR (no docs-only PR).
 
 ### 7. Open for Andrew
 1. Access to Hightop's Facebook Page, then the live test.

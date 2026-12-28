@@ -272,10 +272,10 @@ describe("prizeCardBack", () => {
   });
 
   it("gives Not valid for alcohol its own row, never cut with a long Terms", () => {
-    const labels = (noAlcohol?: boolean) =>
-      back({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, claimedAt, prizeExpiresAt, noAlcohol }).rows.map((row) => row.label);
-    expect(labels(true)).toEqual(["Won", "For", "Terms", "Note", "Expires"]);
-    expect(rows({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, noAlcohol: true }).alcohol.value).toBe("Not valid for alcohol");
+    const labels = (alcoholNote?: string) =>
+      back({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, claimedAt, prizeExpiresAt, alcoholNote }).rows.map((row) => row.label);
+    expect(labels("Not valid for alcohol")).toEqual(["Won", "For", "Terms", "Note", "Expires"]);
+    expect(rows({ prizeKind: "gift_card", prizeGiftCertificateAmount: 25, alcoholNote: "Not valid for alcohol" }).alcohol.value).toBe("Not valid for alcohol");
     expect(labels()).not.toContain("Note");
   });
 

@@ -811,9 +811,18 @@ describe("Not valid for alcohol", () => {
     expect(description).toMatchObject({ isCustom: true, summary: "Win and eat.", fineprint: LINE });
   });
 
-  it("is not said elsewhere, or for a named dish", () => {
+  it("is not said elsewhere", () => {
     expect(fineprint({ venueState: "NY" })).not.toContain("alcohol");
     expect(fineprint({})).not.toContain("alcohol");
+  });
+
+  it("a bottle says it is sealed where only a sealed one is allowed", () => {
+    const wine = { prizeKind: "menu_item", prizeGiftCertificateAmount: undefined, prizeMenuItem: "wine_bottle", prizeDiscountKind: "percent", prizeDiscountValue: 100 } as const;
+    expect(fineprint({ ...wine, venueState: "IL" }).endsWith("Sealed bottle, to go.")).toBe(true);
+    expect(fineprint({ ...wine, venueState: "NY" })).not.toContain("Sealed");
+  });
+
+  it("is not said for a named dish", () => {
     expect(
       fineprint({ venueState: "NJ", prizeKind: "menu_item", prizeGiftCertificateAmount: undefined, prizeMenuItem: "appetizer", prizeDiscountKind: "percent", prizeDiscountValue: 100 }),
     ).not.toContain("alcohol");

@@ -53,7 +53,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { alcoholPrizeCheck, type VenueState } from "@/lib/alcoholRules";
-import { isDrinkPrize } from "@/lib/promo/drinkPrizes";
+import { drinkInPrize } from "@/lib/promo/drinkPrizes";
 import type { NavTone } from "@/components/navigation/StepBackButton";
 import { WizardFooter } from "@/components/navigation/WizardFooter";
 import { SlideSteps } from "@/components/owner/sheet/SlideSteps";
@@ -943,15 +943,15 @@ export function CreateRewardWizard({
     () => (isPickEmTiers ? derivedPrizes.slice(0, pickemTierCount).map((derived) => derived.prize) : []),
     [isPickEmTiers, derivedPrizes, pickemTierCount],
   );
-  // An alcoholic prize the state doesn't allow, in any place or tier. The server refuses the same ones with the same words.
-  const refusedDrinks = derivedPrizes
-    .slice(0, prizeSlotCount)
-    .flatMap(({ prize: derived }, index) => (isDrinkPrize(placePrizeFromInput(index + 1, derived)) ? [index] : []));
+  // Alcoholic prizes the state doesn't allow, in any place or tier. The server refuses the same ones with the same words.
   const venueState = context?.venueState;
-  const alcoholCheck = refusedDrinks.length > 0 && venueState !== undefined ? alcoholPrizeCheck([venueState], "offer") : null;
-  const alcoholMessage = alcoholCheck && !alcoholCheck.ok ? alcoholCheck.message : null;
-  const refusedHere = Boolean(alcoholMessage) && refusedDrinks.includes(editIndex);
-  const refusedElsewhere = alcoholMessage && !refusedHere ? refusedDrinks[0] : null;
+  const refusedDrinks = derivedPrizes.slice(0, prizeSlotCount).flatMap(({ prize: derived }, index) => {
+    const drink = venueState === undefined ? null : drinkInPrize(placePrizeFromInput(index + 1, derived));
+    const check = drink ? alcoholPrizeCheck([venueState], "offer", drink) : null;
+    return check && !check.ok ? [{ index, message: check.message }] : [];
+  });
+  const refusedHere = refusedDrinks.find(({ index }) => index === editIndex);
+  const refusedElsewhere = refusedHere ? undefined : refusedDrinks[0];
   const firstInvalidPosPlace = derivedPrizes.slice(0, prizeSlotCount).findIndex((derived) => derived.posValueInvalid);
 
   // ── Minimum players (D7) ─────────────────────────────────────────────────────
@@ -2471,7 +2471,7 @@ export function CreateRewardWizard({
               ) : null}
               {refusedHere ? (
                 <p role="alert" className={s.error}>
-                  {alcoholMessage}
+                  {refusedHere.message}
                 </p>
               ) : null}
               <div className="grid grid-cols-2 gap-2">
@@ -2564,9 +2564,9 @@ export function CreateRewardWizard({
             </div>
           )}
 
-          {refusedElsewhere !== null ? (
+          {refusedElsewhere ? (
             <p role="alert" className={s.error}>
-              {isPickEmTiers ? pickemTierLabel(refusedElsewhere) : `${placeOrdinal(refusedElsewhere + 1)} place`}: {alcoholMessage}
+              {isPickEmTiers ? pickemTierLabel(refusedElsewhere.index) : `${placeOrdinal(refusedElsewhere.index + 1)} place`}: {refusedElsewhere.message}
             </p>
           ) : null}
           <WizardFooter
@@ -2582,7 +2582,7 @@ export function CreateRewardWizard({
               goTo("confirm", "forward");
             }}
             nextLabel="Next: Confirm"
-            nextDisabled={alcoholMessage !== null}
+            nextDisabled={refusedDrinks.length > 0}
           />
         </div>
       ) : null}

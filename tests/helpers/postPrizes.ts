@@ -1,3 +1,4 @@
+import { drinkInPrize } from "@/lib/promo/drinkPrizes";
 import type { PostPrize } from "@/lib/promo/posts/postTypes";
 import type { PromoGameId } from "@/lib/promo/promoTemplates";
 import { promoGameOfPrize, promoPrizeOf, type PromoPrizeSource } from "@/lib/promo/promoPrizes";
@@ -75,9 +76,9 @@ export const PRIZE_SOURCES: readonly PromoPrizeSource[] = REWARD_DEFINITIONS.fla
 );
 
 /**
- * Every prize that can ride on this game's post, in the prize system's own words, as a New Jersey bar says it: the longest, with
- * "Not valid for alcohol". A drink is laid out too, for a state that may allow one.
+ * Every prize that can ride on this game's post, in the prize system's own words, as it is at its longest: a New Jersey bar's, with
+ * "Not valid for alcohol", or for a bottle an Illinois bar's, with "Sealed bottle, to go".
  */
 export const prizesOf = (game: PromoGameId): PostPrize[] => {
-  return PRIZE_SOURCES.filter((source) => promoGameOfPrize(source) === game).flatMap((source) => promoPrizeOf(source, "NJ") ?? []);
+  return PRIZE_SOURCES.filter((source) => promoGameOfPrize(source) === game).flatMap((source) => promoPrizeOf(source, drinkInPrize(source) ? "IL" : "NJ") ?? []);
 };
