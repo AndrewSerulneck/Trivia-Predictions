@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import type { AddressPrediction } from "@/components/admin/useAddressLookup";
 import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
@@ -74,6 +74,16 @@ export function AddressStep({ draft, onPatch, onPinSource, onEnter, browserPath 
   const [manual, setManual] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState("");
+  // The pin as it is now, for a location answer that arrives long after the tap.
+  const pinRef = useRef({ latitude: draft.latitude, longitude: draft.longitude });
+  useLayoutEffect(() => {
+    pinRef.current = { latitude: draft.latitude, longitude: draft.longitude };
+  }, [draft.latitude, draft.longitude]);
+  const openRef = useRef(true);
+  useEffect(() => {
+    openRef.current = true;
+    return () => { openRef.current = false; };
+  }, []);
 
   // The same rule the step gate uses (signupStepIssue's "address" branch) — one
   // shared predicate, not a fourth copy (Finding #13).
@@ -118,10 +128,14 @@ export function AddressStep({ draft, onPatch, onPinSource, onEnter, browserPath 
     }
     setLocating(true);
     setLocateError("");
+    const asked = pinRef.current;
     requestPosition(
       navigator.geolocation,
       (position) => {
+        if (!openRef.current) return;
         setLocating(false);
+        // The answer can come minutes later. It never replaces a pin that was set since the tap.
+        if (pinRef.current.latitude !== asked.latitude || pinRef.current.longitude !== asked.longitude) return;
         setLocateError("");
         // A GPS pin no longer belongs to the looked-up Place — same rule
         // ActivateVenueFlow applies when the pin detaches from the lookup.

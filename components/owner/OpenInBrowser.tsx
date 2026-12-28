@@ -26,17 +26,19 @@ type OpenInBrowserProps = {
 export const OpenInBrowser = ({ path, reason, light = false }: OpenInBrowserProps) => {
   const inApp = useInAppBrowser();
   const [tried, setTried] = useState(false);
-  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const [copy, setCopy] = useState<{ url: string; worked: boolean } | null>(null);
   if (!inApp) return null;
 
   const url = `${window.location.origin}${path}`;
   const href = openInBrowserHref(url, window.navigator.userAgent);
-  const copy = async () => {
+  // What they type changes the link, so "Copied" holds only for the link that was copied.
+  const copied = copy?.url === url ? copy.worked : null;
+  const copyLink = async () => {
     try {
       await window.navigator.clipboard.writeText(url);
-      setCopied("yes");
+      setCopy({ url, worked: true });
     } catch {
-      setCopied("no");
+      setCopy({ url, worked: false });
     }
   };
 
@@ -54,11 +56,11 @@ export const OpenInBrowser = ({ path, reason, light = false }: OpenInBrowserProp
         </a>
       ) : null}
       {tried || !href ? (
-        <button type="button" onClick={() => void copy()} className={button}>
-          {copied === "yes" ? "Copied. Paste it in your browser." : "Copy link instead"}
+        <button type="button" onClick={() => void copyLink()} className={button}>
+          {copied === true ? "Copied. Paste it in your browser." : "Copy link instead"}
         </button>
       ) : null}
-      {copied === "no" ? (
+      {copied === false ? (
         <p role="alert" className={quiet}>
           Couldn&apos;t copy. Use the menu at the top of this screen.
         </p>

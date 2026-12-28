@@ -43,7 +43,9 @@ allows it. Committed, not pushed. Start from [its handoff](instagram-growth-plan
 **D2** (the Instagram texts) written 2026-12-27: [texts to paste](instagram-growth-plan_D2_TEXTS.md). **Andrew sets them up**; see [its handoff](instagram-growth-plan_PHASE_D2_HANDOFF.md).
 **D3** (the screens after paying) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from [its handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md).
 **D-CR** (code review of part D) done 2026-12-27: 10 findings, none of them a security, points or data problem (§6e). They are planned as D-CR.1 and D-CR.2
-([its handoff](instagram-growth-plan_PHASE_D-CR_HANDOFF.md)). **Next: D-CR.1. Awaiting Andrew's OK.**
+([its handoff](instagram-growth-plan_PHASE_D-CR_HANDOFF.md)).
+**D-CR.1** (late location, carried link) done 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from
+[its handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md). **Next: D-CR.2. Awaiting Andrew's OK.**
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -119,7 +121,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **D2** (texts written 2026-12-27; setup waits on Andrew) | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
 | **D3** (built 2026-12-27) | After paying: pick a night, add a logo, connect Instagram | Agent | Sonnet 5.6 / high | Joins screens that already exist |
 | **D-CR** (done) | Code review of D; fixes become D-CR.1… (**done** 2026-12-27, §6e) | Agent | Opus 5.6 / high | One review for the batch |
-| **D-CR.1** (awaiting Andrew's OK) | Sign-up: a late location can't move the pin; a carried-over link always works (F26, F27, F32, F35) | Agent | Opus 5.6 / medium | Small and specified, but it sets where players can play, in a map editor admin and Venue Location share |
+| **D-CR.1** (done) | Sign-up: a late location can't move the pin; a carried-over link always works (F26, F27, F32, F35; **done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but it sets where players can play, in a map editor admin and Venue Location share |
 | **D-CR.2** (awaiting Andrew's OK) | After paying: the setup line, screens and links tell the truth and keep to the right venue; one text fix (F28–F31, F33, F34) | Agent | Sonnet 5.6 / medium | Specified UI, a few lines each |
 | **D-Ship** | Ship D | Agent | Sonnet 5.6 / medium | As above |
 | **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
@@ -825,7 +827,8 @@ screen shows only where the venue can connect (`isSocialPostNowLive`), so until 
 turn posting on. The dashboard line is for venues that signed up themselves in the last 30 days.
 
 ### D-CR.1 — A late location can't move the pin, and the carried link always works (F26, F27, F32, F35)
-**Awaiting Andrew's OK.** Branch `feat/instagram-signup`. No migration, env var, new words or cost. Write each test first and see it fail.
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md)). As built, one addition: an email check still running when the link arrives is ignored, or it would
+have skipped the email step for the new answers. Branch `feat/instagram-signup`. No migration, env var, new words or cost. Write each test first and see it fail.
 - **F26,** `GeofenceEditor.tsx`, `useCurrentLocation`: remember the pin (`latitude`, `longitude`) at the tap. When the answer comes, compare it with the pin **now** (a ref kept up to date
   like `readOnlyRef`). If it differs, only `setLocating(false)`: no `emit`, no recentre. That one test covers a drag, typed coordinates and a new address in the admin form. Read the circle
   size from a ref too, not from the tap. On unmount, raise `gpsRequestRef`.

@@ -147,6 +147,19 @@ const run = async (engine, name, inApp, outside, hrefStart) => {
     assert.equal(out.sent[0].venueName, "Zoë’s Café");
     assert.equal(out.sent[0].password, "correct-horse");
 
+    // 2b. The same link pasted into a tab that already has sign-up open: only the part after "#" differs, so nothing reloads.
+    const same = await open(browser, outside);
+    await same.page.goto(`${SITE}/owner/signup?ref=instagram`);
+    await step(same.page, 1);
+    await same.page.waitForTimeout(1500);
+    await same.page.evaluate(() => { window.sameTab = true; });
+    await same.page.goto(url);
+    await step(same.page, 3);
+    assert.equal(await same.page.getByLabel("Email address").inputValue(), "zoe@example.com");
+    await same.page.waitForTimeout(500);
+    assert.equal(same.page.url(), `${SITE}/owner/signup?ref=instagram`, "the answers leave the address");
+    assert.equal(await same.page.evaluate(() => window.sameTab), true, "the page didn't reload");
+
     // 3. Inside Instagram: the payment page offers the way out, through sign-in.
     await ig.page.goto(`${SITE}/owner/billing/setup`);
     const pay = ig.page.getByRole("link", { name: "Open in browser" });

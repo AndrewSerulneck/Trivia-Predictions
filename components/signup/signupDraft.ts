@@ -144,7 +144,7 @@ const HANDOFF_PREFIX = "#d=";
 const HANDOFF_MAX_LENGTH = 6000;
 
 /** `/owner/signup` with what they typed, for the phone's own browser. */
-export function signupHandoffPath(draft: SignupDraft, source: SignupSource | null): string {
+export const signupHandoffPath = (draft: SignupDraft, source: SignupSource | null): string => {
   const query = source ? `?${SIGNUP_SOURCE_PARAM}=${source}` : "";
   const path = `/owner/signup${query}`;
   if (!signupDraftHasAnswers(draft)) return path;
@@ -153,10 +153,10 @@ export function signupHandoffPath(draft: SignupDraft, source: SignupSource | nul
   const bytes = new TextEncoder().encode(JSON.stringify(carried satisfies PersistedDraft));
   const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `${path}${HANDOFF_PREFIX}${encoded}`;
-}
+};
 
 /** The draft carried by this page's address, or null. Always clears it from the address. */
-export function takeSignupHandoff(): SignupDraft | null {
+export const takeSignupHandoff = (): SignupDraft | null => {
   if (typeof window === "undefined") return null;
   const { hash, pathname, search } = window.location;
   if (!hash.startsWith(HANDOFF_PREFIX)) return null;
@@ -168,10 +168,10 @@ export function takeSignupHandoff(): SignupDraft | null {
   } catch {
     return null;
   }
-}
+};
 
 /** Where they came from: this page's `?ref=`, or the one this tab arrived with. */
-export function readSignupSource(): SignupSource | null {
+export const readSignupSource = (): SignupSource | null => {
   if (typeof window === "undefined") return null;
   const fromUrl = parseSignupSource(new URLSearchParams(window.location.search).get(SIGNUP_SOURCE_PARAM));
   try {
@@ -180,4 +180,4 @@ export function readSignupSource(): SignupSource | null {
   } catch {
     return fromUrl;
   }
-}
+};

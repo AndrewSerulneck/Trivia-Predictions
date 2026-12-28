@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignupShell } from "@/components/signup/SignupShell";
 import { BusinessTypeStep } from "@/components/signup/steps/BusinessTypeStep";
@@ -92,28 +92,48 @@ export function SignupWizard() {
   const [hydrated, setHydrated] = useState(false);
   const [source, setSource] = useState<SignupSource | null>(null);
   const inApp = useInAppBrowser();
+  const sendingRef = useRef(false);
+  // Goes up each time a carried link replaces the answers, so an email check for the old ones is ignored.
+  const answersRef = useRef(0);
+
+  const restore = useCallback((restored: SignupDraft, handedOver: boolean) => {
+    if (handedOver) {
+      // Carry on where they stopped, but never past the email step: the answers came in a link, so the person sees and
+      // confirms whose account this is before anything else.
+      const firstOpen = SIGNUP_STEPS.findIndex((one) => signupStepIssue(one, restored) !== null);
+      setIndex(Math.min(firstOpen, SIGNUP_STEPS.indexOf("email")));
+    }
+    // The draft carries coordinates but not where they came from. "existing"
+    // is the honest label for a pin restored from storage.
+    setPinSource(restored.latitude !== null && restored.longitude !== null ? "existing" : "none");
+    setDraft(restored);
+  }, []);
 
   // Restore after mount, never during render: sessionStorage does not exist on
   // the server, and reading it in the initial useState would hydrate a different
   // tree than the server rendered.
   useEffect(() => {
     const handedOver = takeSignupHandoff();
-    const restored = handedOver ?? readSignupDraft();
     setSource(readSignupSource());
-    if (handedOver) {
-      // Carry on where they stopped, but never past the email step: the answers came in a link, so the person sees and
-      // confirms whose account this is before anything else.
-      const firstOpen = SIGNUP_STEPS.findIndex((one) => signupStepIssue(one, handedOver) !== null);
-      setIndex(Math.min(firstOpen, SIGNUP_STEPS.indexOf("email")));
-    }
-    if (restored.latitude !== null && restored.longitude !== null) {
-      // The draft carries coordinates but not where they came from. "existing"
-      // is the honest label for a pin restored from storage.
-      setPinSource("existing");
-    }
-    setDraft(restored);
+    restore(handedOver ?? readSignupDraft(), handedOver !== null);
     setHydrated(true);
-  }, []);
+  }, [restore]);
+
+  // A carried link pasted into a tab already on sign-up differs only after the "#", so the page doesn't load again.
+  useEffect(() => {
+    const onHashChange = () => {
+      const handedOver = takeSignupHandoff();
+      if (!handedOver || sendingRef.current) return;
+      answersRef.current += 1;
+      restore(handedOver, true);
+      setHint("");
+      setEmailError("");
+      setEmailTaken(false);
+      setDuplicate(null);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [restore]);
 
   // Mirror every change back to storage — but only once the restore above has
   // COMMITTED. `hydrated` is state, not a ref, deliberately: a ref flipped
@@ -150,6 +170,7 @@ export function SignupWizard() {
 
   const submit = useCallback(
     async (claimVenueId?: string) => {
+      sendingRef.current = true;
       setSubmitting(true);
       setHint("");
       setEmailError("");
@@ -222,6 +243,7 @@ export function SignupWizard() {
       } catch {
         setHint("Network error. Check your connection and try again.");
       } finally {
+        sendingRef.current = false;
         setSubmitting(false);
       }
     },
@@ -231,7 +253,8 @@ export function SignupWizard() {
   /**
    * Step 2's "is this email already taken?" pre-check.
    *
-   * Returns true when the wizard may advance. Blocking HERE is the whole point:
+   * Returns true when the wizard may advance (never for answers a carried link has
+   * since replaced). Blocking HERE is the whole point:
    * without it a partner whose email already has a `venue_owners` row filled in
    * four more steps, tapped the review step's checkout button, and was thrown back to this
    * field by the review screen's 409 — which reads as the wizard resetting
@@ -245,6 +268,7 @@ export function SignupWizard() {
    * replaces. Only a definite `available: false` stops anyone.
    */
   const checkEmailAvailable = useCallback(async (): Promise<boolean> => {
+    const answers = answersRef.current;
     setCheckingEmail(true);
     try {
       const response = await fetch("/api/signup/email-available", {
@@ -257,6 +281,7 @@ export function SignupWizard() {
         available?: boolean;
         error?: string;
       };
+      if (answers !== answersRef.current) return false;
       if (response.ok && payload.ok && payload.available === false) {
         setEmailTaken(true);
         setEmailError(payload.error ?? "An account with this email already exists.");
@@ -264,7 +289,7 @@ export function SignupWizard() {
       }
       return true;
     } catch {
-      return true;
+      return answers === answersRef.current;
     } finally {
       setCheckingEmail(false);
     }

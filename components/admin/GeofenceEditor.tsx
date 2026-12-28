@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RadiusDial } from "@/components/admin/RadiusDial";
 import { VenueMapPicker, type VenueMapPickerHandle } from "@/components/admin/VenueMapPicker";
 import { adminField, adminLabel } from "@/lib/adminStyles";
@@ -139,6 +139,12 @@ export function GeofenceEditor({
   const readOnly = locked || disabled;
   const readOnlyRef = useRef(readOnly);
   useLayoutEffect(() => { readOnlyRef.current = readOnly; }, [readOnly]);
+  // The pin and circle as they are now, for a location answer that arrives long after the tap.
+  const currentRef = useRef({ latitude, longitude, radius: displayRadius });
+  useLayoutEffect(() => {
+    currentRef.current = { latitude, longitude, radius: displayRadius };
+  }, [latitude, longitude, displayRadius]);
+  useEffect(() => () => { gpsRequestRef.current += 1; }, []);
   useLayoutEffect(() => {
     if (locked && restoreEditFocusRef.current) {
       restoreEditFocusRef.current = false;
@@ -195,17 +201,21 @@ export function GeofenceEditor({
     setLocating(true);
     setLocateError("");
     const requestId = ++gpsRequestRef.current;
+    const asked = currentRef.current;
     requestPosition(
       navigator.geolocation,
       (position) => {
         if (requestId !== gpsRequestRef.current) return;
         setLocating(false);
+        // The answer can come minutes later. It never replaces a pin that was moved since the tap.
+        const current = currentRef.current;
+        if (current.latitude !== asked.latitude || current.longitude !== asked.longitude) return;
         setLocateError("");
         if (readOnlyRef.current) return;
         const lat = position.coords.latitude;
         const lng = position.coords.longitude;
         setAccuracyMeters(position.coords.accuracy);
-        emit({ lat, lng, radius: displayRadius, source: "gps" });
+        emit({ lat, lng, radius: current.radius, source: "gps" });
         mapRef.current?.recenter({ lat, lng });
       },
       (positionError) => {
@@ -219,7 +229,7 @@ export function GeofenceEditor({
       },
       GPS_OPTIONS
     );
-  }, [emit, displayRadius]);
+  }, [emit]);
 
   function commitAdvanced(nextLat: string, nextLng: string) {
     const lat = Number.parseFloat(nextLat);
