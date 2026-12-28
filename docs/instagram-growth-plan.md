@@ -32,7 +32,8 @@ production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 **L1** (alcohol rules) built 2026-12-27: committed, not pushed. Start from [its handoff](instagram-growth-plan_PHASE_L1_HANDOFF.md).
 **C-CR** (code review of part C and L1) done 2026-12-27: 6 findings, none of them a security, points or data problem (§6d). They are planned as
 C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **C-CR.1** done 2026-12-27 (F20–F23;
-committed, not pushed), start from [its handoff](instagram-growth-plan_PHASE_C-CR.1_HANDOFF.md). **C-CR.2 awaits Andrew's OK**; then C-Ship.
+committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pushed), start from
+[its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md). **Next: C-Ship**, which also needs C2's live test.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -102,7 +103,7 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C4** (done) | "We'll advertise your games" screen (**done** 2026-12-27; our own venues only) | Agent | Sonnet 5.6 / high | Specified UI, with many states |
 | **C-CR** (done) | Code review of C and L1; fixes become C-CR.1… (**done** 2026-12-27, §6d) | Agent | Opus 5.6 / high | One review for the batch |
 | **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
-| **C-CR.2** (awaiting Andrew's OK) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
+| **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
 | **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
 | **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
@@ -115,7 +116,7 @@ Four parts, in this order, plus **L**, which ships with C:
 `feat/social-autopost`, `feat/instagram-signup`. Phases commit locally with `npm run test`, `npm run lint` and
 `npx tsc --noEmit` green.
 
-**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2, C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
+**Order:** B-Ship. M1 now. **L1, C4 (built first), C-CR (done), C-CR.1 (done), C-CR.2 (done), C-Ship.** L2 can wait: a state not in the table is refused, not allowed (I32). C needs B, and opens to other bars only after M2. D1 and D2 can move
 earlier if Andrew wants sign-ups sooner, but D's promise ("we advertise for you") is only true once C is live. Squares
 designs (B3, built) should be live by late January 2027 for the February game.
 
@@ -725,7 +726,7 @@ job will post with, so they cost our server nothing.
 **Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/advertise.mjs` pass.
 
 ### C-CR.2 — "Not valid for alcohol" isn't an offer (F24, F25)
-**Awaiting Andrew's OK.** Same branch. No server, data or cost change.
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md)). Same branch. No server, data or cost change.
 - **F24,** `lib/promo/drinkPrizes.ts`: in `namesDrink`, take out words that leave alcohol **out** before anything else, with curly apostrophes made straight first. This list was
   tried in the review and gave every answer below:
   `DRINK` = `(?:alcohol\w*|(?:alcoholic )?(?:drinks?|beverages?)|beers?|wines?|liquors?|spirits?)`, `LIST` = one or more of them joined by a comma, "and" or "or";

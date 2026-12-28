@@ -29,13 +29,30 @@ const NOT_A_DRINK = new RegExp(
     "\\bcold brews?\\b|\\bcoffee brews?\\b|\\bseltzer waters?\\b|\\bscotch (?:eggs?|bonnets?)\\b",
     "\\bmanhattan (?:clam )?chowders?\\b|\\b(?:nfl|fantasy|player) drafts?\\b|\\bbucket hats?\\b|\\b(?:team|holiday|school) spirit\\b|\\bspirit (?:week|day)\\b",
     `\\b${COOKED_WITH}[ -]+${DISH_OR_THING}\\b`,
+    "\\bfor the sake of\\b|\\bbucket list\\b",
     `\\b(?:vodka|alla vodka|penne vodka)(?= (?:pasta|sauce|penne|rigatoni))|\\b(?:penne|rigatoni|pasta) (?:alla |alle )?vodka\\b`,
   ].join("|"),
   "giu",
 );
 
+// Words that leave alcohol out ("not valid for alcohol", "drinks not included") name a drink without offering one. NJ and MO ask a
+// gift card to say so.
+const DRINK = "(?:(?:alcoholic )?(?:drinks?|beverages?)|alcohol\\w*|beers?|wines?|liquors?|spirits?)\\b";
+const LIST = `${DRINK}(?:(?:\\s*,\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)${DRINK})*`;
+const LEFT_OUT = new RegExp(
+  [
+    `\\b(?:not (?:valid|good|redeemable|usable) (?:for|on|toward)|(?:can't|cannot|can not|may not|not to) be (?:used|redeemed|spent) (?:for|on|toward)|excludes|excluding|except(?: for)?|without|no) (?:any )?${LIST}(?: purchases?)?(?: (?:(?:is|are) )?(?:necessary|needed|required))?`,
+    `\\b${LIST} (?:(?:is|are) )?(?:not included|excluded|not covered|extra)\\b`,
+  ].join("|"),
+  "gi",
+);
+
+/** The text without those words. A space, not a comma: "a gift card (not valid for alcohol) and a beer" stays one sentence. */
+const withoutLeftOut = (text: string): string => text.replace(/[‘’]/g, "'").replace(LEFT_OUT, " ");
+
 /** Does this text name an alcoholic drink? */
-export const namesDrink = (text: string | null | undefined): boolean => DRINK_WORDS.test((text ?? "").replace(NOT_A_DRINK, " , "));
+export const namesDrink = (text: string | null | undefined): boolean =>
+  DRINK_WORDS.test(withoutLeftOut(text ?? "").replace(NOT_A_DRINK, " , "));
 
 type Prize = Partial<Pick<RewardPlacePrize, "prizeMenuItem" | "prizeMenuItemName">>;
 
@@ -56,7 +73,8 @@ const PRIZE_WORDS = /\b(prizes?|wins?|won|winners?|winning|free|awards?|awarded|
  * "Prize:". "Half-price wine, and win a $50 gift card" is an ad for wine and a gift card prize: fine.
  */
 export const textOffersDrink = (text: string | null | undefined): boolean => {
-  const said = text ?? "";
+  // Before the split: "not valid for beer, wine or liquor" has commas of its own.
+  const said = withoutLeftOut(text ?? "");
   const listed = /\bprizes?\s*:\s*(.+)/is.exec(said);
   return namesDrink(listed?.[1]) || said.split(/[.,;!?\n]/).some((part) => PRIZE_WORDS.test(part) && namesDrink(part));
 };

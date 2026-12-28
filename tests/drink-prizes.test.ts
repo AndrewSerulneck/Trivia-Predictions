@@ -26,6 +26,14 @@ describe("isDrinkPrize", () => {
     expect(named(name)).toBe(false);
   });
 
+  // C-CR.2 (F24): words that leave alcohol out don't offer it.
+  it.each([
+    "Dinner, drinks not included", "$20 off any food item (excludes alcohol)", "$25 off food, no alcohol", "Meal for two, beer and wine are extra",
+    "Food only, without alcoholic beverages", "Brunch, liquor is not covered", "Dinner for the sake of it", "Bucket list night out",
+  ])("not %s", (name) => {
+    expect(named(name)).toBe(false);
+  });
+
   it("the ready-made bottle of wine, old or new, in any place or tier; a food prize isn't one", () => {
     type Fields = Parameters<typeof isDrinkPrize>[0];
     expect(isDrinkPrize({ prizeMenuItem: "wine_bottle" })).toBe(true);
@@ -48,6 +56,29 @@ describe("a prize's own words", () => {
     "doesn't: %s",
     (text) => expect(textOffersDrink(text)).toBe(false),
   );
+});
+
+// C-CR.2 (F24): NJ and MO ask a gift card to say it isn't for alcohol. Saying so isn't an offer.
+describe("words that leave alcohol out", () => {
+  it.each([
+    "Prize not valid for alcohol",
+    "Gift card prize can’t be used for alcohol or beer",
+    "No drink purchase necessary to win",
+    "Prize: $25 gift card. Not valid for alcohol.",
+    "Win a $25 gift card (not valid for alcohol)",
+    "Winner gets $25, not redeemable for beer, wine, or liquor",
+  ])("not an offer: %s", (text) => {
+    expect(textOffersDrink(text)).toBe(false);
+    expect(captionAlcoholReminder(text, "The Pour House", "NJ")).toBeNull();
+  });
+
+  it.each([
+    "Win a free beer, not valid for wine",
+    "No cover and a free beer",
+    "No limit on free drinks",
+    "Prize: a pitcher of beer. Not valid for alcohol to go",
+    "Win a gift card (not valid for alcohol) and a free beer",
+  ])("still an offer: %s", (text) => expect(textOffersDrink(text)).toBe(true));
 });
 
 describe("captionAlcoholReminder", () => {

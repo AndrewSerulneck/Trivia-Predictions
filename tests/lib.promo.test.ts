@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { captionAlcoholReminder } from "@/lib/promo/drinkPrizes";
 import { promoCaption } from "@/lib/promo/promoCaptions";
 import {
   REEL_ARRIVE_S,
@@ -208,6 +209,12 @@ describe("alcohol rules on a post (docs/instagram-growth-plan.md L1)", () => {
     expect(said([prize()])).toContain("Win a $50 gift card. Not valid for alcohol.");
     expect(said([appetizer, prize(), order]).match(/Not valid for alcohol/g)).toHaveLength(1);
     expect(said([appetizer])).not.toContain("alcohol");
+    // Our own suggested words never get the "alcohol can't be a prize" reminder under them (C-CR.2, F24).
+    for (const state of ["NJ", "MO"] as const) {
+      const caption = promoCaption({ subject, hashtags: [], venueName: "The Pour House", address: null, prizes: prizesForGame([prize()], "live_trivia", null, state) });
+      expect(caption).toContain("Not valid for alcohol.");
+      expect(captionAlcoholReminder(caption, "The Pour House", state)).toBeNull();
+    }
   });
 });
 

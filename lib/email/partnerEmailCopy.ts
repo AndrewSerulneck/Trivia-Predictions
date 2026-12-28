@@ -217,7 +217,7 @@ export const PARTNER_ALERT_EMAIL = {
 export const RECONNECT_EMAIL = {
   subject: "Reconnect {network} to keep your posts going",
   body: "{network} is no longer connected for {venueName}, so we can't post your games there. Reconnect it and we'll pick up where we left off.",
-  /** Opens Share to social, where the Reconnect button is. */
+  /** Opens Automatic posts, where the Reconnect button is. */
   button: "Reconnect {network}",
   signOff: "Hightop Challenge",
 };
