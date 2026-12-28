@@ -34,7 +34,7 @@ production. Start from [its handoff](instagram-growth-plan_PHASE_C3_HANDOFF.md).
 C-CR.1 and C-CR.2 ([its handoff](instagram-growth-plan_PHASE_C-CR_HANDOFF.md)). **C-CR.1** done 2026-12-27 (F20–F23;
 committed, not pushed). **C-CR.2** done 2026-12-27 (F24, F25; committed, not pushed), start from
 [its handoff](instagram-growth-plan_PHASE_C-CR.2_HANDOFF.md).
-**C-Ship** started 2026-12-27: part C's code ships **with posting switched off**, and the alcohol rules go live. Start from
+**C-Ship** started 2026-12-27: part C's code is live (PR #134, `c9bf4395`) **with posting switched off**, and so are the alcohol rules. Start from
 [its handoff](instagram-growth-plan_PHASE_C-Ship_HANDOFF.md). **Next: C2's live test** (waits on Andrew's access to Hightop's Facebook Page), then C-Ship stage 1.
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),

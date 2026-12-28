@@ -57,7 +57,13 @@ public repo without Andrew's OK**; if he says no, move the list to an env var. S
 - Cost while off: about 730 near-empty job runs a month. Once on: plan §8.
 
 ### 6. After the merge
-Filled in below once the deploy is checked.
+- PR #134 merged (`c9bf4395`, 2026-12-27); production deploy succeeded. CI green (shard 2 takes about 10 minutes, as before).
+- Live, signed out: `/info`, `/owner/login` and `/owner/dashboard` answer 200; the social routes answer 404 even for our own test bar; the hourly job refuses
+  outsiders (401); Meta's deauthorize address still answers.
+- The alcohol words are in the live scripts. Not tried signed in.
+- `social_connections`, `social_posts` and `social_autopost_rules` still had 0 rows after the deploy.
+- The first hourly run in production (03:00 UTC, 2026-12-28) answered 200, and there were no server errors in the first minutes after the deploy.
+- This update is a local commit on `feat/social-autopost`: take it along in the next PR (no docs-only PR).
 
 ### 7. Open for Andrew
 1. Access to Hightop's Facebook Page, then the live test.
