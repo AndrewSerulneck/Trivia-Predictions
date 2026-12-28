@@ -19,6 +19,7 @@ import { COLLEGE_FOOTBALL_SPORT_KEY } from "@/lib/pickemCollegeFootball";
 import { payPickEmPoints, PICKEM_POINTS_PER_CORRECT_PICK } from "@/lib/pickemPoints";
 import { deletePlayerAccountByAccount } from "@/lib/playerAccountDeletion";
 import { chunkIds } from "@/lib/postgrestIds";
+import type { SignupSource } from "@/lib/signupSource";
 import { removeVenueBrandFiles } from "@/lib/venueBrandStore";
 import { getVenueNFLPickEmScoringMode, type NFLPickEmScoringMode } from "@/lib/venueGameSettings";
 import { buildGeographicHierarchy, type GeographicHierarchy } from "@/lib/geographicHierarchy";
@@ -2054,6 +2055,8 @@ export async function createAdminVenue(input: {
    * one-hour tier for venues that never reached Stripe. Omitted when undefined.
    */
   checkoutStartedAt?: string;
+  /** Where the partner came from (lib/signupSource.ts). Omitted when undefined. */
+  signupSource?: SignupSource;
 }): Promise<Venue> {
   assertAdminConfigured();
 
@@ -2170,6 +2173,7 @@ export async function createAdminVenue(input: {
         ? {}
         : { self_serve_created_at: input.selfServeCreatedAt }),
       ...(input.checkoutStartedAt === undefined ? {} : { checkout_started_at: input.checkoutStartedAt }),
+      ...(input.signupSource === undefined ? {} : { signup_source: input.signupSource }),
     })
     .select("id, name, display_name, logo_text, icon_emoji, street, address, city, state, zip_code, country, county, region, latitude, longitude, radius, place_id, screen_enabled, screen_brand_image_url, screen_brand_primary, screen_brand_secondary, screen_sponsor_rotation_enabled")
     .single<VenueRow>();

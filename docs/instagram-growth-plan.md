@@ -40,6 +40,17 @@ Andrew has full control of Hightop's Facebook Page (checked 2026-12-27: not yet)
 **L2** (alcohol rules for the other states and DC) done 2026-12-27, ahead of C-Ship at Andrew's request: 28 states ban an alcohol prize, 22 and DC are unsettled, none
 allows it. **L2.1** the same day, on Andrew's decisions (I34, I35, I36): an unsettled state now **allows** a drink prize, and seven of the 28 bans cover drinks only, so
 a sealed bottle is allowed there. Both ship in the second part C PR. Start from [their handoff](instagram-growth-plan_PHASE_L2_HANDOFF.md).
+**D1** (sign-up inside Instagram's browser) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed. **Its phone test waits on Andrew** (steps in
+[its handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md) §8). Its migration `20261228040000` is in production.
+**D2** (the Instagram texts) written 2026-12-27: [texts to paste](instagram-growth-plan_D2_TEXTS.md). **Andrew sets them up**; see [its handoff](instagram-growth-plan_PHASE_D2_HANDOFF.md).
+**D3** (the screens after paying) built 2026-12-27 on `feat/instagram-signup`: committed, not pushed, start from [its handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md).
+**D-CR** (code review of part D) done 2026-12-27: 10 findings, none of them a security, points or data problem (§6e). They are planned as D-CR.1 and D-CR.2
+([its handoff](instagram-growth-plan_PHASE_D-CR_HANDOFF.md)).
+**D-CR.1** (late location, carried link) done 2026-12-27 on `feat/instagram-signup`: committed, not pushed
+([its handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md)).
+**D-CR.2** (screens after paying, "Open in browser", one text) done 2026-12-27.
+**D-Ship** (2026-12-27): D1–D3 and D-CR ship together, one PR (the "not pushed" notes above are from before it). **Left: Andrew's phone test**
+(D1 handoff §8, 10–12) and pasting the D2 texts. Start from [the D-Ship handoff](instagram-growth-plan_PHASE_D-Ship_HANDOFF.md).
 Handoffs: [Phase 1](instagram-growth-plan_PHASE_1_HANDOFF.md), [A1](instagram-growth-plan_PHASE_A1_HANDOFF.md),
 [2](instagram-growth-plan_PHASE_2_HANDOFF.md), [A2](instagram-growth-plan_PHASE_A2_HANDOFF.md),
 [A3](instagram-growth-plan_PHASE_A3_HANDOFF.md), [A-CR](instagram-growth-plan_PHASE_A-CR_HANDOFF.md),
@@ -113,10 +124,13 @@ Four parts, in this order, plus **L**, which ships with C:
 | **C-CR.1** (done 2026-12-27) | Automatic posts: Skip and unticking an account always hold, the screen tells the truth, the retry waits an hour (F20–F23) | Agent | Opus 5.6 / medium | Small and specified, but in the code that posts to bars' real accounts |
 | **C-CR.2** (done 2026-12-27) | "Not valid for alcohol" is no longer read as offering alcohol (F24, F25) | Agent | Sonnet 5.6 / medium | One word list and its tests, all specified |
 | **C-Ship** (stage 0 done 2026-12-27: code live, posting off) | Ship C, our own bar first, then everyone | Agent | Opus 5.6 / medium | Staged switch-on of something that acts by itself |
-| **D1** | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
-| **D2** | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
-| **D3** | After paying: pick a night, connect Instagram, done | Agent | Sonnet 5.6 / high | Joins screens that already exist |
-| **D-CR / D-Ship** | Review, then ship D | Agent | Opus 5.6 / high, then Sonnet 5.6 / medium | As above |
+| **D1** (built 2026-12-27; phone test waits on Andrew) | Sign-up works inside Instagram's browser | Agent + Andrew's phone | Opus 5.6 / high | Sign-up, login and payment |
+| **D2** (texts written 2026-12-27; setup waits on Andrew) | Comment or DM sends the sign-up link | Andrew, agent writes the text | Sonnet 5.6 / low | Meta's own tool, no code |
+| **D3** (built 2026-12-27) | After paying: pick a night, add a logo, connect Instagram | Agent | Sonnet 5.6 / high | Joins screens that already exist |
+| **D-CR** (done) | Code review of D; fixes become D-CR.1… (**done** 2026-12-27, §6e) | Agent | Opus 5.6 / high | One review for the batch |
+| **D-CR.1** (done) | Sign-up: a late location can't move the pin; a carried-over link always works (F26, F27, F32, F35; **done** 2026-12-27) | Agent | Opus 5.6 / medium | Small and specified, but it sets where players can play, in a map editor admin and Venue Location share |
+| **D-CR.2** (done) | After paying: the setup line, screens and links tell the truth and keep to the right venue; one text fix (F28–F31, F33, F34; **done** 2026-12-27) | Agent | Sonnet 5.6 / medium | Specified UI, a few lines each |
+| **D-Ship** (done) | Ship D (**done** 2026-12-27) | Agent | Sonnet 5.6 / medium | As above |
 | **D4** | Our own DM bot (**only if D2 isn't enough**) | Agent | Opus 5.6 / high | Public webhook and message sending |
 | **E1** | Compare results and cost, 4 weeks after C-Ship | Agent | Haiku 5.5 / low | Read numbers and report |
 
@@ -345,6 +359,32 @@ answer from Meta is never retried; a partner can't read or change another bar's 
 only loads pictures from our own bucket; every partner or admin edit or delete of a scheduled game wakes its rules (the admin's "next question" button moves a running game only, so it needn't);
 every way of saving a prize goes through the alcohol check, while paying, finishing, switching off and moving one never do; the email's link survives signing in; `origin/main` (`03ef4c39`) is
 already contained, so there is nothing to merge today.
+
+## 6e. Findings of the part D review (D-CR, 2026-12-27)
+
+Reviewed: `67ac2b5c..e77bcd60` (D1–D3). "Shown" = a throwaway test showed it on `e77bcd60`; they were removed, and §7 says what to write.
+Nothing here is a live security hole, a data leak, wrong points or lost picks. Part D is not live.
+
+| # | Finding | Where | Kind | Severity | What goes wrong | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| F26 | A location that arrives late moves a pin the partner has since placed. Shown | `components/signup/steps/AddressStep.tsx:128`; `components/admin/GeofenceEditor.tsx:208` | Made worse by D1 | Medium | A partner signs up from home and takes over 25 seconds to answer the location question. We say "drop the pin on the next step". They allow it, go on, and drag the pin to the bar. The answer then moves the pin to their home, and saved like that, players at the bar are refused. Admin and Venue Location share the editor. By reading: it also puts back the old circle size | A late answer counts only if the pin hasn't changed since the tap and the screen is still open | D-CR.1 |
+| F27 | A carried-over link does nothing in a tab already on sign-up. Shown | `components/signup/SignupWizard.tsx:100` | Introduced (D1) | Low | They paste the copied link into a tab that has sign-up open. Only the part after `#` differs, so the page doesn't reload: no answers appear, and their name, email and address stay in the address bar | Also take the answers in on `hashchange` | D-CR.1 |
+| F28 | A bar that hasn't paid is told to "Finish setting up: Pick a game night". Shown | `lib/ownerSetupFacts.ts:21` | Introduced (D3) | Medium | They tap Back on the payment page. The dashboard asks for a game, then a logo, and says nothing about paying. Players can't see the bar, and the clean-up of unpaid sign-ups later deletes it with that work | No line while the venue is hidden | D-CR.2 |
+| F29 | "Open in browser" on Automatic posts forgets which venue, and is missing on three of the five connect links. Shown | `components/owner/advertise/AdvertiseAccounts.tsx:88`, `:111`; `components/owner/social/SocialPostNowPanel.tsx:413`, `:559` | Introduced (D1) | Medium | A partner with two bars opens it for the second. The browser shows the first, and Connect joins the second bar's Instagram to the first bar. Separately, Reconnect, and Connect in Share to social, offer no way out of Instagram | Name the venue in the link (`socialVenue`, as the reconnect email does); add the button beside the other three | D-CR.2 |
+| F30 | The game screen doesn't know about games the venue already has. Shown | `components/owner/welcome/WelcomeFlow.tsx:29` | Introduced (D3) | Low | They schedule a night, switch apps, and the page reloads: "Pick a game night" again, only with Skip. They think it wasn't saved. The same for a claimed bar that already has games. The server refuses an overlapping second game | Read the venue's games on that screen | D-CR.2 |
+| F31 | The last setup screen can end on another venue's dashboard | `components/owner/welcome/WelcomeFlow.tsx:98` | Introduced (D3) | Low | A partner with several bars finishes setting up one, and the dashboard opens on the first in the list | Name the venue in the link | D-CR.2 |
+| F32 | "Copied" stays after the answers change. Shown | `components/owner/OpenInBrowser.tsx:58` | Introduced (D1) | Nit | They copy, correct the street, and paste the old link | "Copied" only while the copied link is the current one | D-CR.1 |
+| F33 | The setup line still asks for a logo just added in Share to social | `app/owner/dashboard/page.tsx:293` | Introduced (D3) | Nit | It goes away on the next visit | Look again when that sheet closes | D-CR.2 |
+| F34 | One quick answer promises "A printed QR code, which we give you" | `docs/instagram-growth-plan_D2_TEXTS.md`, "What does my bar need?" | Introduced (D2) | Low | The QR code is a free download to print; we sell the printed products. A bar would expect one in the post | Reword | D-CR.2 |
+| F35 | A comment names a test file that doesn't exist; three new helpers aren't arrow functions | `lib/signupSource.ts:3`; `components/signup/signupDraft.ts:147`, `:159`, `:174` | Introduced (D1) | Nit | Someone adding a source looks for the wrong test | Correct both. The migration has the same wrong name and stays as it is: applied migrations aren't edited | D-CR.1 |
+
+**Seen, and left alone:** an added second venue never gets the setup line unless it is the one the page opens on. "You're subscribed." can show a few seconds before Stripe tells us, as on
+Billing today. Android's link opens Chrome only; without Chrome nothing opens, and "Copy link" is there. Leaving sign-up inside Instagram keeps the answers in that tab without asking (D1's choice).
+
+**Checked and fine:** the password is never in the link; the answers never reach our server or its logs that way; a prepared link can't get past the email step; a sign-in link can only return to
+`/owner/…` pages; `?ref=` can't be anything but the two names, can't stop a sign-up, and on a claimed venue never replaces an earlier one or touches the unpaid clock; the first-payment test
+matches how billing rows are written, and every refusal to charge twice is unchanged; the setup screens show only the partner's own venues; Instagram is offered only where it can be connected;
+a failed setup read never breaks the dashboard; the other texts' price, "cancel anytime", "no host" and "only inside your place" match the code and `/info`.
 
 ## 7. Phase details
 
@@ -784,14 +824,67 @@ The Hightop Demo Bar is hidden on purpose, so automatic posts never go out for i
 - Every signup rule stands: an unpaid sign-up is not an account, and `auth.users` is shared with players.
 - Use Stripe test mode off production. Andrew approves any real payment.
 
+**Built 2026-12-27** from what other developers report about Instagram's browser, before the phone test. "Open in browser" carries the answers in the link (never the password) and shows
+only where Instagram gets in the way. The migration `20261228040000` must be in production before the code. [Handoff](instagram-growth-plan_PHASE_D1_HANDOFF.md).
+
 ### D2 — Comment or DM → link
 Agent writes: the bio line, one pinned post, 3 Reel ideas, the automatic reply and 4 quick answers (price, how it works, what
-the bar needs, talk to a person). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
+the bar needs, talk to a person). **Written 2026-12-27:** [the texts](instagram-growth-plan_D2_TEXTS.md). Andrew sets them up with Meta's tool if M1 found it. If Instagram isn't offered, choose
 between replying by hand, a paid tool, or D4.
 
 ### D3 — After paying
 Three short screens, each with Skip: **pick a game night** (existing schedule flow) → **add your logo** (B1) → **connect
 Instagram and turn on posting** (C4). Skipped steps wait as one line on the dashboard.
+
+**Built 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D3_HANDOFF.md)). As built: the screens are `/owner/welcome`, shown after a **first** payment only. The Instagram
+screen shows only where the venue can connect (`isSocialPostNowLive`), so until then a new bar sees two. Connecting returns to the dashboard with "Automatic posts" open, where they
+turn posting on. The dashboard line is for venues that signed up themselves in the last 30 days.
+
+### D-CR.1 — A late location can't move the pin, and the carried link always works (F26, F27, F32, F35)
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D-CR.1_HANDOFF.md)). As built, one addition: an email check still running when the link arrives is ignored, or it would
+have skipped the email step for the new answers. Branch `feat/instagram-signup`. No migration, env var, new words or cost. Write each test first and see it fail.
+- **F26,** `GeofenceEditor.tsx`, `useCurrentLocation`: remember the pin (`latitude`, `longitude`) at the tap. When the answer comes, compare it with the pin **now** (a ref kept up to date
+  like `readOnlyRef`). If it differs, only `setLocating(false)`: no `emit`, no recentre. That one test covers a drag, typed coordinates and a new address in the admin form. Read the circle
+  size from a ref too, not from the tap. On unmount, raise `gpsRequestRef`.
+  `AddressStep.tsx`: the same comparison with `draft.latitude` / `longitude`, and drop the answer once the step has unmounted (the map step has its own button). Don't touch
+  `lib/positionRequest.ts`: a late answer must still count when nothing has changed (D1's decision).
+  *Tests* (new `tests/components.late-location.test.ts`, jsdom, fake timers, `navigator.geolocation` a stub that keeps the success callback, `VenueMapPicker` a button that calls
+  `onChange(40, -75)`): tap, 25 seconds, unmount `AddressStep`, answer → `onPatch` not called (today it gets the phone's position). Tap, 25 seconds, pick another address, answer → that address
+  stays. Editor: tap, 25 seconds, drag, answer → pin 40, -75, source `map` (today the phone's position, `gps`). Tap, 25 seconds, new circle size, answer → new pin **and** new size.
+  Tap, 25 seconds, answer with nothing changed → the pin is set and the error is gone (passes today; keep it).
+- **F27,** `SignupWizard.tsx`: move the restore out of the mount effect into one function. On `hashchange`, call `takeSignupHandoff()`; if it returns answers and nothing is being submitted, use
+  them exactly as on mount (draft, step, pin source), and clear the hint, email error and duplicate panel. With no answers, change nothing. Remove the listener on unmount.
+  *Test* (in `tests/signup-in-app-browser.test.ts` or a jsdom file beside it): mount at `/owner/signup?ref=instagram`, put `signupHandoffPath(...)` in the address, send `hashchange`: the
+  answers are in and `location.hash` is empty. Today the step stays "business" and the hash stays. A `#other` hash changes nothing.
+- **F32,** `OpenInBrowser.tsx`: keep the **url** that was copied, and show "Copied…" only while it equals the current one. *Test:* copy, new `path`, the button says "Copy link instead" again.
+- **F35:** the comment in `lib/signupSource.ts` names `tests/signup-in-app-browser.test.ts`; `signupHandoffPath`, `takeSignupHandoff` and `readSignupSource` become `const` arrow functions.
+
+**Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/signup-in-app.mjs` pass.
+
+### D-CR.2 — The setup steps tell the truth and keep to the right venue (F28–F31, F33, F34)
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D-CR.2_HANDOFF.md)). As built: a venue already hidden reads nothing for the setup line; for F33, opening Automatic
+posts hides only the line's Instagram step, so a game or logo still to do stays asked for.
+- **F28,** `lib/ownerSetupFacts.ts`: select `self_serve_created_at, hidden`; return null unless `hidden` is false. No extra read. *Test* (`tests/owner-setup.test.ts`; its fake row needs
+  `hidden: false`): a new venue with `hidden: true` gives null and reads no brand. Today it gives `{ logo: false, … }`.
+- **F29,** `AdvertiseAccounts.tsx`: the path becomes `/owner/dashboard?sheet=advertise&socialVenue=${encodeURIComponent(venueId)}`, still through `ownerLoginWithReturn`. Show the same
+  `OpenInBrowser` under the reconnect row (the second `href` link). `SocialPostNowPanel.tsx`: one `OpenInBrowser` for the whole box when nothing is connected or any destination needs a login (its two connect links), with `sheet=social`;
+  check first that the dashboard opens that sheet from the address alone. *Tests:* with Instagram's user agent and `https` as the page's origin (jsdom's default is `http`, where only
+  "Copy link" shows), every link out carries the venue; the dashboard asks for that venue.
+- **F30,** `WelcomeFlow.tsx`: on the game screen, read `/api/owner/schedule?venueId=…` once and pass the real list to `ScheduleGameFlow` instead of `NO_GAMES`. With any game, the screen says
+  "Game night scheduled." and shows Next, not Skip (a new line in `OWNER_SETUP_COPY`; what the sheet just saved still wins). If the read fails, behave as today. Cost: one small read per visit to
+  that screen. *Test* (`tests/components.owner-setup.test.ts`): `stubApi({ schedules: [game] })`, open the screen: no "Pick a night". Today it is there, and nothing is read.
+- **F31,** same file: the last step goes to `/owner/dashboard?socialVenue=<venue id>`. Update the two tests that expect the plain path.
+- **F33,** `app/owner/dashboard/page.tsx`: when the social sheet closes while the line asks for a logo, ask `fetchVenueBrand(venueId)` (it answers from this visit's copy, so it's free) and
+  update the fact. Opening Automatic posts from its own entry puts the line away, as opening it from the line already does.
+- **F34,** `docs/instagram-growth-plan_D2_TEXTS.md`: "Your QR code (a free download you can print), and phone service or Wi-Fi for your guests. No host and no new equipment. …" If Andrew
+  has already set the answers up in Meta, tell him to change that one.
+
+**Done when** those tests, the full suite, lint, typecheck, `npm run build` and `node tests/browser/owner-welcome.mjs` and `advertise.mjs` pass.
+
+### D-Ship — Ship part D
+**Done 2026-12-27** ([handoff](instagram-growth-plan_PHASE_D-Ship_HANDOFF.md)).
+Merge `origin/main` first: on 2026-12-27 it had PR #135 (`cc6eac93`), and only this plan file conflicts. Then one push and one PR. The migration `20261228040000` is already in production.
+After it is live, Andrew does the second half of D1's phone test (D1 handoff §8, 10–12) and pastes the D2 texts.
 
 ### D4 — Our own DM bot (only if needed)
 A **separate** Meta app used only by our own account. Public webhook: check Meta's signature, store the event id once, answer
@@ -847,6 +940,10 @@ Expected to fit current plans at 100 bars. Not chosen: automatic Reels (video on
   the server has opened the file. A changed picture is a new file name. Code that deletes a venue calls `removeVenueBrandFiles`.
 - Text on a bar's color uses `brandInk(color)`, never a fixed color.
 - Prize and schedule facts on an automatic post are read at posting time.
+- `lib/inAppBrowser.ts` is the only code that recognises an app's own browser or builds a link out of it. That link is always a real `<a href>` with "Copy link" behind it, and
+  no screen depends on it.
+- A sign-up carried to another browser never includes the password, and starts at the email step at the latest.
+- The setup screens' steps and words live only in `lib/ownerSetup.ts`. Every step can be skipped. A step is never offered where the venue can't finish it.
 - Automatic posting creates rows and uses `lib/social/socialPosts.ts`; it never calls Meta itself.
 - `lib/social/autopostRules.ts` is the only code that reads or writes `social_autopost_rules`. `next_run_at` is also the job's claim: every edit, pause or
   resume of a rule sets it to now (a pause changes `status`), and the job writes only while it still holds its own value.

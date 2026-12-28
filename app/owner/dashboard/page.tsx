@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdvertiseEntry } from "@/components/owner/advertise/AdvertiseEntry";
 import { AdvertiseSheet } from "@/components/owner/advertise/AdvertiseSheet";
@@ -28,10 +28,12 @@ import { isAddVenueAvailable } from "@/lib/multiVenueBilling";
 import { ownerAuthRecoveryPath, ownerSignInPathFromHere } from "@/lib/ownerAuthCodes";
 import { fetchOwnerVenues } from "@/lib/ownerVenuesClient";
 import { pushSheet } from "@/lib/ownerSheetParams";
+import { fetchVenueBrand } from "@/lib/venueBrandClient";
 import type { MerchCart, MerchVenueRef } from "@/lib/merchPricing";
 import { knownItemIds, resolvePendingHighlight, type PendingHighlight } from "@/lib/ownerDashboardHighlight";
 import { isPartnerMessagesEnabled } from "@/lib/partnerMessageRules";
 import { isPosIntegrationsEnabled } from "@/lib/pos/providers";
+import { OWNER_SETUP_COPY, ownerWelcomePath, pendingSetupStep, type OwnerSetupFacts, type OwnerSetupStep } from "@/lib/ownerSetup";
 import { isSocialPostNowLive } from "@/lib/social/flags";
 import type { SocialStatusResponse } from "@/lib/social/socialTypes";
 import type { OwnerCompetition } from "@/lib/ownerRewardDisplay";
@@ -102,6 +104,8 @@ type DashboardPayload = {
   posAttentionVenueIds?: string[];
   /** Alerts not seen yet, at all the partner's venues. Absent = none. */
   unreadAlerts?: number;
+  /** What a newly signed-up venue has done (instagram-growth-plan D3). Null or absent = no setup line. */
+  setup?: OwnerSetupFacts | null;
 };
 
 /** The first load's answers, fetched with the page, handed to `DashboardBody` as its seed. */
@@ -134,10 +138,14 @@ type DashboardBodyProps = {
   onReady: () => void;
   /** This venue's register (Square) connection needs reconnecting: show the one-line nudge. */
   posNeedsAttention?: boolean;
+  /** A new venue's finished setup steps; null = an older venue, or not the venue the page opened on. */
+  setup?: OwnerSetupFacts | null;
+  /** The venue now has the logo the setup line was asking for. */
+  onLogoAdded: (venueId: string) => void;
 };
 
 // Keyed by venue at the call site: switching venues remounts it with fresh loading state.
-const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAttention = false }: DashboardBodyProps) => {
+const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAttention = false, setup = null, onLogoAdded }: DashboardBodyProps) => {
   const router = useRouter();
   const sheet = useOwnerSheet();
   // The one-round-trip seed, accepted ONLY for the venue it was fetched for: this
@@ -159,6 +167,10 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
   // The POS nudge, dismissible for this mount (it comes back on the next dashboard load while
   // the connection still needs attention).
   const [posNudgeDismissed, setPosNudgeDismissed] = useState(false);
+  // The "Finish setting up" line, dismissible for this mount the same way.
+  const [setupDismissed, setSetupDismissed] = useState(false);
+  // Once Automatic posts has been opened, the line stops asking for it until the next visit.
+  const [advertiseOpened, setAdvertiseOpened] = useState(false);
   // Each open of the schedule sheet mounts a fresh flow (a new `key`) so it never
   // inherits the last game's answers; `scheduleTarget` is the game that was tapped.
   const [scheduleSession, setScheduleSession] = useState(0);
@@ -282,6 +294,43 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
     }
   };
 
+  // Whether there is a game comes from the list itself, so the line moves on as soon as one is scheduled.
+  const setupStep =
+    setup && !setupDismissed && games.status === "ready"
+      ? pendingSetupStep(games.items.length > 0, advertiseOpened ? { ...setup, advertise: null } : setup)
+      : null;
+  // The sheet connects and turns posting on; the line comes back next visit if they didn't.
+  const openAdvertise = (focusScheduleId: string | null = null) => {
+    setAdvertiseFocus(focusScheduleId);
+    setAdvertiseOpened(true);
+    sheet.openSheet("advertise");
+  };
+
+  // A logo can be added inside Share to social: look again when it closes. Free: this visit's copy of the brand answers.
+  const socialOpen = sheet.sheet === "social";
+  const socialWasOpen = useRef(false);
+  const wantsLogo = setup !== null && !setup.logo;
+  useEffect(() => {
+    if (socialOpen) {
+      socialWasOpen.current = true;
+      return;
+    }
+    if (!socialWasOpen.current) return;
+    socialWasOpen.current = false;
+    if (!wantsLogo) return;
+    void fetchVenueBrand(venueId).then(
+      (brand) => {
+        if (brand.logo) onLogoAdded(venueId);
+      },
+      () => undefined,
+    );
+  }, [socialOpen, wantsLogo, venueId, onLogoAdded]);
+  const openSetupStep = (step: OwnerSetupStep) => {
+    if (step === "game") openSchedule();
+    else if (step === "logo") router.push(ownerWelcomePath(venueId, "logo"));
+    else openAdvertise();
+  };
+
   // A game was saved or cancelled: show the result and refetch. The list keeps its
   // current rows until the new ones arrive (no skeleton flash).
   const handleScheduleChanged = (change: ScheduleChange) => {
@@ -331,6 +380,15 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
           {POS_NUDGE_TEXT}
         </DashboardNotice>
       ) : null}
+      {setupStep ? (
+        <DashboardNotice
+          tone="setup"
+          action={{ label: OWNER_SETUP_COPY.reminderAction[setupStep], onClick: () => openSetupStep(setupStep) }}
+          onDismiss={() => setSetupDismissed(true)}
+        >
+          {OWNER_SETUP_COPY.reminder}
+        </DashboardNotice>
+      ) : null}
       <LiveGamesSection
         load={games}
         nowMs={gamesAsOfMs}
@@ -353,12 +411,7 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
         }}
       />
       {advertiseLive ? (
-        <AdvertiseEntry
-          onOpen={() => {
-            setAdvertiseFocus(null);
-            sheet.openSheet("advertise");
-          }}
-        />
+        <AdvertiseEntry onOpen={() => openAdvertise()} />
       ) : null}
       <ShareToSocialEntry
         onOpen={() => {
@@ -383,9 +436,8 @@ const DashboardBody = ({ venueId, venueName, initial = null, onReady, posNeedsAt
                 ? {
                     label: ADVERTISE_COPY.afterSchedule,
                     onClick: () => {
-                      setAdvertiseFocus(toast.advertise ?? null);
                       setToast(null);
-                      sheet.openSheet("advertise");
+                      openAdvertise(toast.advertise);
                     },
                   }
               : toast.share
@@ -538,6 +590,13 @@ const OwnerDashboardPage = () => {
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [alertsSeen, setAlertsSeen] = useState(false);
   const handleAlertsSeen = useCallback(() => setAlertsSeen(true), []);
+  // From the same first-load call, for the venue the page opened on.
+  const [setup, setSetup] = useState<{ venueId: string; facts: OwnerSetupFacts } | null>(null);
+  const handleLogoAdded = useCallback(
+    (venueId: string) =>
+      setSetup((current) => (current?.venueId === venueId ? { venueId, facts: { ...current.facts, logo: true } } : current)),
+    [],
+  );
   const handleBodyReady = useCallback(() => {
     setBodyReady(true);
     // CONSUME the seed. It describes one venue at one moment — the venue this page
@@ -576,6 +635,7 @@ const OwnerDashboardPage = () => {
         setSelectedVenueId((prev) => prev || venueId);
         setPosAttentionVenueIds(Array.isArray(data.posAttentionVenueIds) ? data.posAttentionVenueIds : []);
         setUnreadAlerts(typeof data.unreadAlerts === "number" ? data.unreadAlerts : 0);
+        setSetup(venueId && data.setup ? { venueId, facts: data.setup } : null);
         // Both lists or neither: a partial seed would leave one section stuck on
         // "loading" with nothing on the way, because its effect is suppressed.
         if (venueId && data.schedules && data.competitions) {
@@ -692,6 +752,8 @@ const OwnerDashboardPage = () => {
               initial={initialLists}
               onReady={handleBodyReady}
               posNeedsAttention={isPosIntegrationsEnabled() && posAttentionVenueIds.includes(selectedVenueId)}
+              setup={setup?.venueId === selectedVenueId ? setup.facts : null}
+              onLogoAdded={handleLogoAdded}
             />
           </Suspense>
         </div>

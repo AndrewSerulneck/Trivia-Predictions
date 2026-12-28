@@ -9,13 +9,24 @@ export const VenueBrandLoader = ({
   venueId,
   state,
   withInstagram,
+  logoOnly,
 }: {
   venueId: string;
   state: ReturnType<typeof useVenueBrand>;
   withInstagram?: boolean;
+  logoOnly?: boolean;
 }) => {
   if (state.brand) {
-    return <VenueBrandPanel key={venueId} venueId={venueId} brand={state.brand} onBrand={state.setBrand} withInstagram={withInstagram} />;
+    return (
+      <VenueBrandPanel
+        key={venueId}
+        venueId={venueId}
+        brand={state.brand}
+        onBrand={state.setBrand}
+        withInstagram={withInstagram}
+        logoOnly={logoOnly}
+      />
+    );
   }
   if (!state.failed) return <HightopLoader size="md" className="py-4" />;
   return (

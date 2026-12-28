@@ -2,12 +2,14 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { OpenInBrowser } from "@/components/owner/OpenInBrowser";
 import { RecentSocialPosts } from "@/components/owner/social/RecentSocialPosts";
 import { HightopLoader } from "@/components/ui/HightopLoader";
 import type { VenueState } from "@/lib/alcoholRules";
+import { ownerLoginWithReturn } from "@/lib/ownerAuthCodes";
 import { captionAlcoholReminder } from "@/lib/promo/drinkPrizes";
 import { promoCaption, type PromoCaptionInput } from "@/lib/promo/promoCaptions";
-import { SOCIAL_POST_COPY as COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
+import { ADVERTISE_COPY, SOCIAL_POST_COPY as COPY, type SocialConnectProblem } from "@/lib/promo/promoCopy";
 import { SOCIAL_POLL_INTERVAL_MS, SOCIAL_POLL_MAX_MS, SOCIAL_RECENT_POSTS, socialCaptionProblem } from "@/lib/social/socialPublishRules";
 import {
   providerSupportsFormat,
@@ -382,6 +384,10 @@ export const SocialPostNowPanel = ({
   const destinations = load.status === "ready" ? PROVIDERS.map((provider) => ({ provider, destination: destinationOf(load.data, provider) })) : [];
   const nothingConnected = destinations.length > 0 && destinations.every((entry) => entry.destination.state === "not_connected");
   const captionBox = load.status === "ready" && !nothingConnected && format !== "story";
+  /** The row shows a connect button. */
+  const needsLogin = (provider: SocialProvider, destination: Destination): boolean =>
+    destination.state === "not_connected" || destination.state === "reconnect_needed" || (destination.state === "choose" && problem?.at === provider);
+  const showsConnect = destinations.some((entry) => needsLogin(entry.provider, entry.destination));
   useEffect(() => onCaptionBox?.(captionBox), [captionBox, onCaptionBox]);
 
   const renderDestination = (provider: SocialProvider, destination: Destination) => {
@@ -394,7 +400,6 @@ export const SocialPostNowPanel = ({
     const alreadyPosted = forThisMedia?.phase === "done";
     const supported = providerSupportsFormat(provider, format);
     const rowProblem = problem?.at === provider ? problem.text : null;
-    const needsLogin = destination.state === "not_connected" || destination.state === "reconnect_needed" || (destination.state === "choose" && rowProblem);
 
     return (
       <div key={provider} className="space-y-2 border-t border-ht-hairline pt-3 first:border-t-0 first:pt-0">
@@ -405,7 +410,7 @@ export const SocialPostNowPanel = ({
           ) : null}
         </div>
 
-        {needsLogin ? (
+        {needsLogin(provider, destination) ? (
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-ht-muted">
               {rowProblem ?? (destination.state === "reconnect_needed" ? COPY.reconnectHint(name) : COPY.notConnected)}
@@ -570,6 +575,11 @@ export const SocialPostNowPanel = ({
           {destinations.map((entry) => renderDestination(entry.provider, entry.destination))}
         </>
       )}
+
+      {/* Once for the whole box: connecting often fails inside Instagram's browser. The link keeps the venue. */}
+      {showsConnect ? (
+        <OpenInBrowser path={ownerLoginWithReturn(`/owner/dashboard?sheet=social&socialVenue=${encodeURIComponent(venueId)}`)} reason={ADVERTISE_COPY.connectTrouble} />
+      ) : null}
 
       {load.status === "ready" && !nothingConnected ? (
         <p className="text-xs font-semibold text-ht-muted">{left > 0 ? COPY.leftToday(left) : COPY.noneLeft}</p>

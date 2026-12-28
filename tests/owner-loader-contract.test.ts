@@ -71,6 +71,7 @@ describe("partner route transitions (Phase 4a)", () => {
       "app/owner/dashboard/page.tsx",
       "app/owner/billing/page.tsx",
       "app/owner/billing/setup/page.tsx",
+      "app/owner/welcome/page.tsx",
       "app/owner/account/page.tsx",
       "app/owner/game-settings/page.tsx",
       "app/owner/venue-location/page.tsx",

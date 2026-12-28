@@ -37,12 +37,15 @@ export const VenueBrandPanel = ({
   brand,
   onBrand,
   withInstagram = false,
+  logoOnly = false,
 }: {
   venueId: string;
   brand: VenueBrand;
   onBrand: (brand: VenueBrand) => void;
   /** Off in Share to social, which has its own Instagram box. */
   withInstagram?: boolean;
+  /** The setup screens after sign-up ask for the logo alone (Phase D3). */
+  logoOnly?: boolean;
 }) => {
   const [busy, setBusy] = useState<BrandPictureKind | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export const VenueBrandPanel = ({
   const photoInput = useRef<HTMLInputElement | null>(null);
 
   // The logo's own color is offered only while the bar has picked none.
-  const logoUrl = brand.color ? null : (brand.logo?.url ?? null);
+  const logoUrl = brand.color || logoOnly ? null : (brand.logo?.url ?? null);
   useEffect(() => {
     if (!logoUrl) return;
     let cancelled = false;
@@ -93,7 +96,7 @@ export const VenueBrandPanel = ({
   return (
     <div className="space-y-5" data-venue-brand-panel="">
       <section aria-label={COPY.logo} className="space-y-2">
-        <p className={labelClass}>{COPY.logo}</p>
+        {logoOnly ? null : <p className={labelClass}>{COPY.logo}</p>}
         <input ref={logoInput} type="file" accept={BRAND_PICTURE_ACCEPT} aria-label={COPY.addLogo} onChange={chosen("logo")} className="hidden" />
         {brand.logo ? (
           <div className="flex items-center gap-4">
@@ -121,84 +124,88 @@ export const VenueBrandPanel = ({
         )}
       </section>
 
-      <section aria-label={COPY.photos} className="space-y-2">
-        <p className={labelClass}>{COPY.photos}</p>
-        <input ref={photoInput} type="file" accept={BRAND_PICTURE_ACCEPT} aria-label={COPY.addPhoto} onChange={chosen("photo")} className="hidden" />
-        <div className="grid grid-cols-3 gap-2">
-          {brand.photos.map((photo, index) => (
-            <div key={photo.path} className="relative">
-              <img
-                src={photo.url}
-                crossOrigin="anonymous"
-                alt={`Photo ${index + 1}`}
-                className="aspect-square w-full rounded-xl bg-ht-elevated object-cover"
-              />
+      {logoOnly ? null : (
+        <>
+          <section aria-label={COPY.photos} className="space-y-2">
+            <p className={labelClass}>{COPY.photos}</p>
+            <input ref={photoInput} type="file" accept={BRAND_PICTURE_ACCEPT} aria-label={COPY.addPhoto} onChange={chosen("photo")} className="hidden" />
+            <div className="grid grid-cols-3 gap-2">
+              {brand.photos.map((photo, index) => (
+                <div key={photo.path} className="relative">
+                  <img
+                    src={photo.url}
+                    crossOrigin="anonymous"
+                    alt={`Photo ${index + 1}`}
+                    className="aspect-square w-full rounded-xl bg-ht-elevated object-cover"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={remove(photo.path)}
+                    aria-label={`${COPY.remove} photo ${index + 1}`}
+                    className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end !border-0 !bg-transparent !p-1.5"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+                      <X className="h-4 w-4" aria-hidden />
+                    </span>
+                  </button>
+                </div>
+              ))}
+              {brand.photos.length < MAX_BRAND_PHOTOS ? (
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => photoInput.current?.click()}
+                  className={`${addTileClass} aspect-square w-full`}
+                >
+                  <Plus className="h-5 w-5" aria-hidden />
+                  {busy === "photo" ? COPY.adding : COPY.addPhoto}
+                </button>
+              ) : null}
+            </div>
+          </section>
+
+          <section aria-label={COPY.color} className="space-y-2">
+            <p className={labelClass}>{COPY.color}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {color ? <Swatch color={color} /> : null}
+              {/* The real color input covers the button: a tap anywhere opens the phone's own picker. */}
+              <span className={`${openFormClass} relative overflow-hidden !self-auto focus-within:ring-2 focus-within:ring-ht-cyan-400`}>
+                {color ? COPY.change : COPY.pickColor}
+                <input
+                  type="color"
+                  aria-label={COPY.pickColor}
+                  disabled={busy !== null}
+                  value={color ?? suggestion ?? "#1f6feb"}
+                  onChange={(event) => setDraftColor(event.target.value.toLowerCase())}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </span>
+              {/* Keyed: Save must not turn into Remove under the finger. */}
+              {draftColor && draftColor !== brand.color ? (
+                <button key="save" type="button" disabled={busy !== null} onClick={saveColor(draftColor)} className={saveClass}>
+                  {COPY.save}
+                </button>
+              ) : brand.color ? (
+                <button key="remove" type="button" disabled={busy !== null} onClick={saveColor(null)} className={`${textLinkClass} !self-auto`}>
+                  {COPY.remove}
+                </button>
+              ) : null}
+            </div>
+            {suggestion && !color ? (
               <button
                 type="button"
                 disabled={busy !== null}
-                onClick={remove(photo.path)}
-                aria-label={`${COPY.remove} photo ${index + 1}`}
-                className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end !border-0 !bg-transparent !p-1.5"
+                onClick={saveColor(suggestion)}
+                className="flex min-h-11 items-center gap-3 !border-0 text-left text-sm !font-black text-ht-cyan-300 [&:not(:disabled)]:!px-0"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
-                  <X className="h-4 w-4" aria-hidden />
-                </span>
+                <Swatch color={suggestion} />
+                {COPY.logoColor}
               </button>
-            </div>
-          ))}
-          {brand.photos.length < MAX_BRAND_PHOTOS ? (
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => photoInput.current?.click()}
-              className={`${addTileClass} aspect-square w-full`}
-            >
-              <Plus className="h-5 w-5" aria-hidden />
-              {busy === "photo" ? COPY.adding : COPY.addPhoto}
-            </button>
-          ) : null}
-        </div>
-      </section>
-
-      <section aria-label={COPY.color} className="space-y-2">
-        <p className={labelClass}>{COPY.color}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          {color ? <Swatch color={color} /> : null}
-          {/* The real color input covers the button: a tap anywhere opens the phone's own picker. */}
-          <span className={`${openFormClass} relative overflow-hidden !self-auto focus-within:ring-2 focus-within:ring-ht-cyan-400`}>
-            {color ? COPY.change : COPY.pickColor}
-            <input
-              type="color"
-              aria-label={COPY.pickColor}
-              disabled={busy !== null}
-              value={color ?? suggestion ?? "#1f6feb"}
-              onChange={(event) => setDraftColor(event.target.value.toLowerCase())}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            />
-          </span>
-          {/* Keyed: Save must not turn into Remove under the finger. */}
-          {draftColor && draftColor !== brand.color ? (
-            <button key="save" type="button" disabled={busy !== null} onClick={saveColor(draftColor)} className={saveClass}>
-              {COPY.save}
-            </button>
-          ) : brand.color ? (
-            <button key="remove" type="button" disabled={busy !== null} onClick={saveColor(null)} className={`${textLinkClass} !self-auto`}>
-              {COPY.remove}
-            </button>
-          ) : null}
-        </div>
-        {suggestion && !color ? (
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={saveColor(suggestion)}
-            className="flex min-h-11 items-center gap-3 !border-0 text-left text-sm !font-black text-ht-cyan-300 [&:not(:disabled)]:!px-0"
-          >
-            <Swatch color={suggestion} />
-            {COPY.logoColor}
-          </button>
-        ) : null}
-      </section>
+            ) : null}
+          </section>
+        </>
+      )}
 
       {withInstagram ? <InstagramField venueId={venueId} /> : null}
       {error ? <FeedbackNote feedback={{ kind: "error", text: error }} /> : null}

@@ -15,6 +15,7 @@ import {
   validateSignupDraft,
   type SignupDraft,
 } from "@/lib/selfServeSignup";
+import { parseSignupSource } from "@/lib/signupSource";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   VENUE_CLAIM_COLUMNS,
@@ -64,6 +65,8 @@ type SignupBody = {
    * missing → NULL, present but not one of the five → 400.
    */
   businessType?: unknown;
+  /** `?ref=` of the page they arrived on (lib/signupSource.ts). Unknown → ignored. */
+  source?: unknown;
   /** Set only on the second POST, after the client showed "Is this your venue?". */
   claimVenueId?: unknown;
 };
@@ -233,6 +236,7 @@ export async function POST(request: Request) {
   }
 
   const claimVenueId = text(body.claimVenueId);
+  const signupSource = parseSignupSource(body.source);
 
   // The single rule set — the same function the wizard gates each step on, and
   // the only place on the server path where the 50–200 m signup radius exists
@@ -506,6 +510,7 @@ export async function POST(request: Request) {
         // webhook will never reveal — they must be set together, in the insert.
         hidden: true,
         selfServeCreatedAt: new Date().toISOString(),
+        ...(signupSource ? { signupSource } : {}),
       });
       createdVenueId = venue.id;
       venueId = venue.id;
@@ -577,6 +582,19 @@ export async function POST(request: Request) {
       .eq("id", venueId);
     if (stamped.error) {
       console.error("[OwnerSignup] claim-stamp-refresh-failed", { venueId, message: stamped.error.message });
+    }
+  }
+
+  // 4c. A claimed venue already exists, so where its partner came from is written now. First answer wins, and a failure
+  //     only costs a number in a report: never the signup.
+  if (claimTarget && signupSource) {
+    const noted = await supabaseAdmin
+      .from("venues")
+      .update({ signup_source: signupSource })
+      .eq("id", venueId)
+      .is("signup_source", null);
+    if (noted.error) {
+      console.error("[OwnerSignup] source-not-saved", { venueId, message: noted.error.message });
     }
   }
 
