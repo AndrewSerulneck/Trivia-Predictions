@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { CrowdSourcedScreens } from "@/components/crowd-sourced/CrowdSourcedScreens";
+import { GameLayer } from "@/components/crowd-sourced/GameLayer";
 import { Screen } from "@/components/crowd-sourced/Screen";
 import { CrowdSourcedCardArt } from "@/components/crowd-sourced/tutorial/CardArt";
 import { GameLandingExperience } from "@/components/venue/GameLandingExperience";
@@ -23,9 +24,10 @@ const NightScreens = isCrowdSourcedPrizesEnabled() ? dynamic(() => import("@/com
 const cardArt = (stepIndex: number) => <CrowdSourcedCardArt stepIndex={stepIndex} />;
 
 /**
- * Crowd Sourced's page: the tutorial cards the first time (docs/crowd-sourced-plan.md D50, D51), then the game, inside
- * the same wrapper and venue presence gate as other venue games. A QR that names another bar than this phone's
- * (`initialVenueId`, CR1.1) first goes through the join flow's bar switch, which brings the player back here.
+ * Crowd Sourced's page: the tutorial cards the first time (docs/crowd-sourced-plan.md D50, D51), then the game, with the
+ * same wrapper and venue presence gate as other venue games but drawn over the wrapper (`GameLayer`). A QR that names
+ * another bar than this phone's (`initialVenueId`, CR1.1) first goes through the join flow's bar switch, which brings the
+ * player back here.
  */
 export const CrowdSourced = ({
   initialCode,
@@ -51,9 +53,10 @@ export const CrowdSourced = ({
   }, [initialCode, initialVenueId]);
   const api = useMemo(() => (userId ? createCrowdSourcedApi(userId) : null), [userId]);
 
-  if (devMoments && DevMoments) return <DevMoments />;
+  const dev = devMoments && DevMoments !== null;
+  // Also keeps the server from drawing the game: `GameLayer` needs a page to draw on.
   if (userId === undefined) return <div className="min-h-[100dvh] bg-slate-950" />;
-  if (!api) {
+  if (!dev && !api) {
     return (
       <div data-venue-game-surface className="min-h-[100dvh] bg-slate-950">
         <Screen>
@@ -68,6 +71,8 @@ export const CrowdSourced = ({
       playLabel="Pick your team"
       skipLabel="Skip"
       renderCardArt={cardArt}
+      // The made-up moments are checked inside everything a player's game is inside.
+      initialPlaying={dev}
       autoResume={false}
       showPlayingBackButton={false}
       showShellUserStatus={false}
@@ -75,14 +80,15 @@ export const CrowdSourced = ({
       playingHidesShellNav
       playingContainerClassName="p-0"
     >
-      {/* Edge to edge, past the wrapper's padding; and its larger inherited text, since these screens set their own sizes. */}
-      <div className="fixed inset-0 overflow-hidden bg-slate-950 text-[1rem]">
-        {NightScreens && userId ? (
+      <GameLayer>
+        {dev && DevMoments ? (
+          <DevMoments />
+        ) : api && NightScreens && userId ? (
           <NightScreens api={api} userId={userId} initialCode={initialCode} />
-        ) : (
+        ) : api ? (
           <CrowdSourcedScreens api={api} initialCode={initialCode} />
-        )}
-      </div>
+        ) : null}
+      </GameLayer>
     </GameLandingExperience>
   );
 };

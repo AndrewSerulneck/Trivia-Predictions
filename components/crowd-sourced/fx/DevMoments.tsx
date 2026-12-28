@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { CrowdSourcedGame } from "@/components/crowd-sourced/CrowdSourcedGame";
-import { devMoments, devStates } from "@/components/crowd-sourced/fx/devGames";
+import { devGame, devMoments, devStates } from "@/components/crowd-sourced/fx/devGames";
+import { GameRoom } from "@/components/crowd-sourced/GameRoom";
+import type { CrowdSourcedApi } from "@/lib/crowdSourced/client";
+import type { GamePayload } from "@/lib/crowdSourced/live";
 import type { GameNow } from "@/lib/crowdSourced/words";
 
 const BEFORE_MS = 500;
@@ -39,6 +42,19 @@ const DevState = ({ name }: { name: string }) => {
   );
 };
 
+/** The lobby as the player who names the team sees it, on a server that agrees to everything (`&state=lobby-naming`). */
+const DevLobby = () => {
+  const [{ api, initial }] = useState(() => {
+    const game = devGame({ phase: "lobby", teamNamers: { regulars: "r2", walk_ins: "w1" } });
+    const payload: GamePayload = {
+      ...game, ok: true, gameId: "dev", code: "KRVT", showOnTv: true, serverNowMs: Date.now(), channels: { game: "dev", team: null }, changed: true,
+    };
+    const answer = async () => ({ ok: true as const, body: payload });
+    return { initial: payload, api: { view: answer, act: answer, advance: answer } as unknown as CrowdSourcedApi };
+  });
+  return <GameRoom api={api} initial={initial} notice={null} onGone={() => {}} onPresenceFailure={() => {}} onRematch={null} />;
+};
+
 /** Dev only, at /crowd-sourced?moments: plays any moment on the real screens, with no game and no server. */
 export const DevMoments = () => {
   const [playing, setPlaying] = useState<{ id: number; game: GameNow; moments: readonly string[] } | null>(null);
@@ -51,9 +67,10 @@ export const DevMoments = () => {
     setPlaying({ id, game: startNow(before), moments: NONE });
     setTimeout(go, BEFORE_MS);
   };
+  if (state === "lobby-naming") return <DevLobby />;
   if (state !== null) return <DevState name={state} />;
   return (
-    <div className="bg-slate-950 text-slate-50">
+    <div className="h-full overflow-y-auto bg-slate-950 text-slate-50">
       {playing ? (
         <CrowdSourcedGame
           key={playing.id}
