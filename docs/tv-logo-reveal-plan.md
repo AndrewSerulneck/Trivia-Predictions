@@ -1,7 +1,9 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** planned, nothing built. Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
-`.claude/worktrees/tv-logo-reveal`. **Next: Phase 1** (three moving samples for Andrew to pick from).
+**Status (2026-12-29):** Phase 1 samples built, **waiting for Andrew's pick** (L10 look, L11 chime). Branch
+`feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree `.claude/worktrees/tv-logo-reveal`, not pushed. Samples:
+<https://claude.ai/artifact/9gaQQ5jdPEovX6Cn6fPj8b> (private to Andrew). Handoff:
+`docs/tv-logo-reveal-plan_PHASE_1_HANDOFF.md`. **Next: record the picks, then Phase 2.**
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -69,6 +71,8 @@ nothing about a real stick. **Not tested:** a real stick, and which app version 
 | L7 | **It can never trap a TV.** The cover lifts at whichever comes first: page ready, page finished loading plus 4 s, "Can't connect.", a renderer crash, or 15 s. | Planner, from the "stuck intro" reports of 2026-12-17. |
 | L8 | **One look, three players:** Fire OS, Vega, and a light web version (browser Display URL, dashboard Expand, older app versions). One timeline, pinned by a test. | Planner. |
 | L9 | The small bursts at go-live and final standings stay. They're game moments, not the logo. | Planner; Andrew can overrule. |
+| L10 | **Look:** _awaiting Andrew_ (A, B or C). | |
+| L11 | **Chime:** _awaiting Andrew_ (1, 2 or 3). | |
 
 **Default, tell Andrew in Phase 1:** the chime plays even where a venue's screen sound is off, as today's boom does. The
 app can't know that setting before the page loads.
