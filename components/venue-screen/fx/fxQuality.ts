@@ -16,7 +16,7 @@ export const FX_FRAME_BUDGET_MS = 28;
 export const FX_WATCHDOG_WINDOW_MS = 1_000;
 /** Frame gaps longer than this are a hidden tab or a stall, not a slow draw: ignored. */
 export const FX_FRAME_GAP_IGNORE_MS = 250;
-/** Backing-store cap (same as the intro stinger): keeps fills affordable at 4K. */
+/** Backing-store cap: keeps fills affordable at 4K. */
 export const FX_MAX_CANVAS_LONG_SIDE = 2_880;
 
 export const initialFxTier = ({

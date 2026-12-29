@@ -1,80 +1,105 @@
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  STINGER_EXIT_EASING,
-  STINGER_HARD_STOP_MS,
-  T_OUT,
-  T_REVEAL_END,
-  T_TAG,
-  isIntroDisabled,
-  isIntroSkipped,
-  stageAlpha,
-  taglineAlpha,
-  withIntroDisabled,
-} from "@/components/venue-screen/stingerTimeline";
-import { STINGER_COIN_COUNT, STINGER_SPARK_COUNT, STINGER_TWINKLE_COUNT, stingerParticles } from "@/scripts/stinger-video/stingerFrame";
+  REVEAL_ART,
+  REVEAL_BOXES,
+  REVEAL_CHIME_AT_MS,
+  REVEAL_CHIME_SRC,
+  REVEAL_COVER_FAILSAFE_MS,
+  REVEAL_FADE_MS,
+  REVEAL_HARD_STOP_MS,
+  REVEAL_HOLD_GLOW,
+  REVEAL_MAX_MS,
+  REVEAL_MIN_MS,
+  REVEAL_PAGE_GRACE_MS,
+  REVEAL_START_TIMEOUT_MS,
+  REVEAL_TRACKS,
+  revealLength,
+  revealStartStyle,
+  revealStyle,
+} from "@/components/venue-screen/logoRevealTimeline";
+import { isIntroDisabled, isIntroSkipped } from "@/lib/tvPerf";
+import { SCREEN_COLORS } from "@/lib/venueScreenBrand";
 
-// Contract for docs/venue-display-hype-and-intro-stinger-plan.md §8 (Standing rules).
+// Contract for the TV logo reveal (docs/tv-logo-reveal-plan.md L1–L11) and the display's keep-awake
+// (docs/venue-display-hype-and-intro-stinger-plan.md §8). Behaviour: tests/components.tv-logo-reveal.test.ts.
 
 const root = process.cwd();
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+const reveal = read("components/venue-screen/TvLogoReveal.tsx");
 
-describe("intro stinger timeline", () => {
-  it("never shows the tagline before 2.15 s (Andrew, 2026-10-26)", () => {
-    expect(T_TAG).toBe(2.15);
-    for (let t = -0.5; t < T_TAG; t += 0.005) expect(taglineAlpha(t)).toBe(0);
-    expect(taglineAlpha(T_TAG + 0.6)).toBeGreaterThan(0.95);
+describe("logo reveal timeline", () => {
+  it("lasts 2.5 s plus a 0.35 s fade, with the apps' limits (L6, L7)", () => {
+    expect(REVEAL_MIN_MS).toBe(2_500);
+    expect(REVEAL_FADE_MS).toBe(350);
+    expect(REVEAL_PAGE_GRACE_MS).toBe(4_000);
+    expect(REVEAL_MAX_MS).toBe(15_000);
+    expect(REVEAL_HOLD_GLOW).toEqual({ low: 0.45, periodMs: 2_600 });
   });
 
-  it("ends with the stage gone, inside the hard stop", () => {
-    expect(stageAlpha(0)).toBe(1);
-    expect(stageAlpha(3.3)).toBe(1);
-    expect(stageAlpha(T_REVEAL_END)).toBe(0);
-    expect(taglineAlpha(T_REVEAL_END)).toBe(0);
-    expect(T_REVEAL_END * 1000).toBeLessThan(STINGER_HARD_STOP_MS);
+  it("every movement and the chime's cue finish inside it", () => {
+    for (const track of REVEAL_TRACKS) {
+      expect(track.startMs).toBeGreaterThanOrEqual(0);
+      expect(track.endMs).toBeGreaterThan(track.startMs);
+      expect(track.endMs).toBeLessThanOrEqual(REVEAL_MIN_MS);
+      expect(track.stops[0].at).toBe(0);
+      expect(track.stops.at(-1)?.at).toBe(1);
+    }
+    const glint = REVEAL_TRACKS.find((track) => track.layer === "glint");
+    expect(REVEAL_CHIME_AT_MS).toBeGreaterThan(glint?.startMs ?? Infinity);
+    expect(REVEAL_CHIME_AT_MS).toBeLessThan(glint?.endMs ?? 0);
   });
 
-  it("the exit easing is stageAlpha's easeInOut cubic", () => {
-    expect(STINGER_EXIT_EASING).toBe("cubic-bezier(0.65, 0, 0.35, 1)");
-    // Midpoint of the fade is half-way, as easeInOut is symmetric.
-    expect(stageAlpha((T_OUT + T_REVEAL_END) / 2)).toBeCloseTo(0.5, 5);
+  it("moves only position, scale, rotation and opacity, on at most four pictures (L5)", () => {
+    expect(Object.keys(REVEAL_ART).length).toBeLessThanOrEqual(4);
+    for (const { layer, stops } of REVEAL_TRACKS) {
+      for (const stop of stops) {
+        for (const key of Object.keys(stop)) expect(["at", "opacity", "scale", "x", "rotate"]).toContain(key);
+        for (const key of Object.keys(revealStyle(layer, stop))) expect(["opacity", "transform"]).toContain(key);
+      }
+    }
+    expect(reveal).not.toMatch(/<canvas|<video|requestAnimationFrame|filter|blur\(|boxShadow|mask/);
   });
 
-  it("keeps the ad's deterministic particles (video renderer)", () => {
-    const a = stingerParticles(1000);
-    const b = stingerParticles(1000);
-    expect(a).toEqual(b);
-    expect(a.coins).toHaveLength(STINGER_COIN_COUNT);
-    expect(a.sparks).toHaveLength(STINGER_SPARK_COUNT);
-    expect(a.twinkles).toHaveLength(STINGER_TWINKLE_COUNT);
+  it("the light band never moves the logo inside it: the two movements cancel out at every moment", () => {
+    const band = REVEAL_TRACKS.find((track) => track.layer === "band");
+    const bright = REVEAL_TRACKS.find((track) => track.layer === "bright");
+    expect(band && bright).toBeTruthy();
+    if (!band || !bright) return;
+    expect([bright.startMs, bright.endMs, bright.easing]).toEqual([band.startMs, band.endMs, band.easing]);
+    band.stops.forEach((stop, i) => {
+      expect(bright.stops[i]).toEqual({ at: stop.at, x: -(stop.x ?? 0), rotate: -(stop.rotate ?? 0) });
+    });
+    // Move then turn outside; turn back then move back inside.
+    expect(revealStyle("band", { at: 0, x: 108, rotate: 18 }).transform).toBe("translateX(10vmin) rotate(18deg)");
+    expect(revealStyle("bright", { at: 0, x: -108, rotate: -18 }).transform).toBe("rotate(-18deg) translateX(-10vmin)");
+    expect(REVEAL_BOXES.bright).toEqual(REVEAL_BOXES.logo);
+  });
+
+  it("starts from nothing on screen", () => {
+    expect(revealStartStyle("glow").opacity).toBe(0);
+    expect(revealStartStyle("logo")).toEqual({ opacity: 0, transform: "scale(0.94)" });
+    expect(revealStartStyle("glint").opacity).toBe(0);
+    expect(revealLength(1080)).toBe("100vmin");
   });
 });
 
-describe("intro=0 skip", () => {
-  it("only the exact value 0 disables the intro", () => {
+describe("intro=0 and intro=skip", () => {
+  it("only the exact value 0 is the thumbnail", () => {
     expect(isIntroDisabled("0")).toBe(true);
     expect(isIntroDisabled(["0"])).toBe(true);
     expect(isIntroDisabled(undefined)).toBe(false);
     expect(isIntroDisabled("1")).toBe(false);
+    expect(isIntroDisabled("skip")).toBe(false);
   });
 
-  it("intro=skip skips the stinger without muting the display (D4)", () => {
+  it("intro=skip skips the reveal without muting the display", () => {
     expect(isIntroSkipped("skip")).toBe(true);
     expect(isIntroSkipped(["skip"])).toBe(true);
     expect(isIntroSkipped("0")).toBe(false);
     expect(isIntroSkipped(undefined)).toBe(false);
-    expect(isIntroDisabled("skip")).toBe(false);
-    const client = readFileSync(path.join(process.cwd(), "components/venue-screen/VenueScreenClient.tsx"), "utf8");
-    expect(client).toContain("sound={!thumbnail && state.venue.screenSound === true}");
-  });
-
-  it("appends intro=0 to the thumbnail URL", () => {
-    expect(withIntroDisabled("https://play.example.com/venue/v1/screen")).toBe(
-      "https://play.example.com/venue/v1/screen?intro=0",
-    );
-    expect(withIntroDisabled("/venue/v1/screen?mode=idle")).toBe("/venue/v1/screen?mode=idle&intro=0");
-    expect(withIntroDisabled("")).toBe("");
+    expect(read("components/venue-screen/VenueScreenClient.tsx")).toContain("sound={!thumbnail && state.venue.screenSound === true}");
   });
 });
 
@@ -86,63 +111,40 @@ describe("wiring", () => {
     expect(page).toMatch(/thumbnail=\{isIntroDisabled\(resolvedSearchParams\.intro\)\}/);
   });
 
-  it("VenueScreenClient mounts the stinger by default and queues the go-live takeover behind it", () => {
+  it("VenueScreenClient mounts the reveal by default and queues the go-live takeover behind it", () => {
     const client = read("components/venue-screen/VenueScreenClient.tsx");
     expect(client).toMatch(/intro = true/);
     expect(client).toMatch(/useState\(intro\)/);
-    expect(client).toMatch(/introPlaying \? <TvIntroStinger/);
+    expect(client).toMatch(/introPlaying \? <TvLogoReveal/);
     expect(client).toMatch(/liveTakeover && !introPlaying/);
   });
 
-  it("the stinger is a video; the canvas renderer is only used by the render script", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toContain('STINGER_VIDEO_SRC = "/brand/web/htc-stinger-v1.mp4"');
-    expect(stinger).toMatch(/<video[\s\S]*preload="auto"[\s\S]*playsInline/);
-    expect(stinger).not.toMatch(/<canvas|renderStingerFrame|requestAnimationFrame/);
-    expect(read("scripts/render-stinger-video.mjs")).toContain('from "@/scripts/stinger-video/stingerFrame"');
+  it("a TV waits on the reveal's plain navy, never on the players' loading card", () => {
+    // bg-slate-950 is SCREEN_COLORS.canvas.
+    expect(SCREEN_COLORS.canvas).toBe("#020617");
+    expect(read("app/venue/[venueId]/screen/loading.tsx")).toContain('<div className="fixed inset-0 z-[80] bg-slate-950" />');
   });
 
-  it("the video fails open: start timeout, media error, hard stop from playing", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/if \(!started\) fadeOut\("no start"\);\s*\}, STINGER_START_TIMEOUT_MS\)/);
-    expect(stinger).toMatch(/const onError = \(\) => fadeOut\("video error"\)/);
-    expect(stinger).toMatch(/started = true;\s*later\(finish, STINGER_HARD_STOP_MS\)/);
-    // The reveal is a compositor opacity fade keyed to the video's clock, not a per-frame JS loop.
-    expect(stinger).toMatch(/root\.animate\(\[\{ opacity: 1 \}, \{ opacity: 0 \}\]/);
-    expect(stinger).toMatch(/exit\.currentTime = at \* 1000/);
+  it("a cover that can't get stuck: CSS failsafe after the latest possible end, hard stop after the fade", () => {
+    expect(REVEAL_HARD_STOP_MS).toBeGreaterThan(REVEAL_MIN_MS + REVEAL_FADE_MS);
+    expect(REVEAL_COVER_FAILSAFE_MS).toBeGreaterThanOrEqual(REVEAL_START_TIMEOUT_MS + REVEAL_HARD_STOP_MS);
+    expect(REVEAL_COVER_FAILSAFE_MS).toBeLessThanOrEqual(6_000);
+    expect(reveal).toContain("animate-reveal-cover-failsafe");
+    expect(read("tailwind.config.ts")).toContain(
+      `"reveal-cover-failsafe": "reveal-cover-failsafe 0.4s ease-out ${REVEAL_COVER_FAILSAFE_MS / 1000}s forwards"`,
+    );
   });
 
-  it("ships the video small, network-optimised, under an immutable /brand/web name", () => {
-    const file = path.join(root, "public/brand/web/htc-stinger-v1.mp4");
-    expect(statSync(file).size).toBeLessThan(2_500_000);
-    // moov before mdat, so it starts playing before the whole file arrives.
-    const head = readFileSync(file).subarray(0, 4096).toString("latin1");
-    expect(head.indexOf("moov")).toBeGreaterThan(-1);
-    expect(head.indexOf("moov")).toBeLessThan(head.indexOf("mdat") === -1 ? Infinity : head.indexOf("mdat"));
+  it("ships small pictures and chime under immutable /brand/web names, and no explosion video", () => {
+    const size = (src: string) => statSync(path.join(root, "public", src)).size;
+    const pictures = Object.values(REVEAL_ART);
+    for (const src of [...pictures, REVEAL_CHIME_SRC]) expect(src).toMatch(/^\/brand\/web\/htc-reveal-[a-z]+-v\d+\.(webp|m4a)$/);
+    expect(pictures.reduce((sum, src) => sum + size(src), 0)).toBeLessThanOrEqual(150_000);
+    expect(size(REVEAL_CHIME_SRC)).toBeLessThanOrEqual(30_000);
+    expect(readdirSync(path.join(root, "public/brand/web")).filter((file) => file.includes("stinger"))).toEqual([]);
+    expect(existsSync(path.join(root, "components/venue-screen/TvIntroStinger.tsx"))).toBe(false);
+    expect(size("/brand/web/keep-awake-v1.mp4")).toBeLessThan(10_000);
   });
-
-  it("ships the logo and keep-awake assets under immutable /brand/web names", () => {
-    expect(statSync(path.join(root, "public/brand/web/htc-logo-1254.webp")).size).toBeGreaterThan(0);
-    expect(statSync(path.join(root, "public/brand/web/keep-awake-v1.mp4")).size).toBeLessThan(10_000);
-  });
-});
-
-describe("stinger sound", () => {
-  it("tries with sound, falls back to muted, never throws or prompts", () => {
-    const stinger = read("components/venue-screen/TvIntroStinger.tsx");
-    expect(stinger).toMatch(/video\.muted = !readTvPerfFlags\(\)\.sound;/);
-    expect(stinger).toMatch(/tvPerfMark\("intro sound blocked, muted"\);\s*video\.muted = true;\s*try \{\s*await video\.play\(\);/);
-    expect(stinger).not.toMatch(/new Audio\(/);
-  });
-
-  it("the boom and shine are one track in the video, so the shine can't play without the boom", () => {
-    // The render inputs stay in the repo for re-encoding (scripts/encode-stinger-video.swift).
-    const encoder = read("scripts/encode-stinger-video.swift");
-    expect(encoder).toContain("htc-stinger-boom-v1.m4a");
-    expect(encoder).toContain("htc-stinger-shine-v1.m4a");
-    expect(encoder).toContain("2.15");
-  });
-
 });
 
 describe("keep the TV awake", () => {

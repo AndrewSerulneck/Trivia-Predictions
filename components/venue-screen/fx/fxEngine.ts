@@ -41,7 +41,7 @@ export type FxEngine = {
   tier: () => FxTier;
   /** Listen for tier changes (e.g. the watchdog dropping to `off`); returns the unsubscribe function. */
   subscribeTier: (listener: () => void) => () => void;
-  /** From now on new keys play (FxProvider calls this a beat after the intro stinger). */
+  /** From now on new keys play (FxProvider calls this a beat after the logo reveal). */
   arm: () => void;
   /**
    * Hold the loop while the TV's menu covers the screen (docs/tv-app-smoothness-plan.md Phase 6): the canvas keeps its

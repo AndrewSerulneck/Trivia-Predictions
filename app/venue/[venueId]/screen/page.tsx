@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { VenueScreenClient } from "@/components/venue-screen/VenueScreenClient";
-import { isIntroDisabled, isIntroSkipped } from "@/components/venue-screen/stingerTimeline";
 import { applyVenueScreenDebugMode } from "@/lib/venueScreenDebug";
 import { getVenueScreenState } from "@/lib/venueScreen";
 import { parseVenueScreenDebugMode, parseVenueScreenPreviewSlide } from "@/lib/venueScreenTiming";
+import { isIntroDisabled, isIntroSkipped } from "@/lib/tvPerf";
 import { DEFAULT_TV_VIEW } from "@/lib/tvView";
 
 export default async function VenueScreenPage({

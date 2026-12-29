@@ -1,5 +1,8 @@
 # Venue Display — Brand Hype, Effects & Intro Stinger — PLAN
 
+> **The intro stinger was replaced on 2026-12-29** by the logo reveal in `docs/tv-logo-reveal-plan.md`. The effects and
+> §8 Standing rules still apply.
+
 > **Status (2026-11-13):** Phases 0–6 built. Phases 0–5 committed (`4b4cc05f`, `d71c2e92`, `b395bb25`, `252fa61d`); Phase 6
 > (verification + three fixes) committed on `feature/venue-display-intro-stinger`, PR #12 — see
 > `venue-display-hype-and-intro-stinger-plan_PHASE_6_HANDOFF.md`; results in `docs/venue-display-hype_PHASE_6_after/`.
@@ -319,39 +322,34 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 
 ## 8. Standing rules (for future work on the venue display effects)
 
-- The intro stinger plays on every load of `/venue/[venueId]/screen` except when `intro=0` (dashboard thumbnail only,
-  also silent) or `intro=skip`. "IT'S GAME TIME." never shows before 2.15 s.
-- **In the TV app the intro plays only when the app is opened** (docs/tv-app-smoothness-plan.md D4, Phase 5). Reload,
-  Change venue, the shell's crash restart, a "Can't connect." retry, Back to the start page and the return after 5
-  minutes away all load with `intro=skip`: the page side is `withTvIntroSkipped` (`lib/tvPerf.ts`), the shells' is
-  `withIntroSkipped` (`TvPolicy.kt`, `native-tv-vega/src/policy.ts`), and only the first load of a fresh launch skips
-  it. `intro=skip` is a real display (sound stays on); `intro=0` is the thumbnail and is never forwarded as a skip.
-  Silk (Display URL) and Expand keep the every-open rule.
-- The intro is a pre-rendered video, `/brand/web/htc-stinger-v1.mp4` (docs/tv-app-smoothness-plan.md D3, D5, Phase 4),
-  on every display (TV app, Silk Display URL, dashboard Expand). A new cut gets a new file name (immutable cache),
-  rendered by `scripts/render-stinger-video.mjs` from `scripts/stinger-video/stingerFrame.ts` and encoded by
-  `scripts/encode-stinger-video.swift`. Nothing in `app/` or `components/` imports the canvas renderer.
+- **The explosion intro is gone (2026-12-29).** The display opens with a 2.5 s logo reveal: rules in
+  `docs/tv-logo-reveal-plan.md` (L1–L11). It plays on every load of `/venue/[venueId]/screen` except `intro=0` (the
+  thumbnail, also silent) or `intro=skip`. "IT'S GAME TIME." is not in it; in ads it still never shows before 2.15 s.
+- `intro=skip` is a real display (sound stays on); `intro=0` is the thumbnail and is never forwarded as a skip. The page
+  side is `withTvIntroSkipped` (`lib/tvPerf.ts`), the shells' is `withIntroSkipped` (`TvPolicy.kt`,
+  `native-tv-vega/src/policy.ts`).
+- One timeline, `components/venue-screen/logoRevealTimeline.ts`, for the web (`TvLogoReveal.tsx`) and both apps. Only
+  transform and opacity move, on at most four pictures. New artwork or sound gets a new file name (immutable cache), made
+  by `scripts/make-tv-reveal-art.mjs` and `scripts/make-tv-chime.mjs`.
 - Every effect fires through `useFx` with a stable identity key; nothing fires on a poll tick or replays on reload
-  (except the stinger).
+  (except the logo reveal).
 - Canvas effects use pre-rendered sprites and the single `FxCanvas` loop; no per-frame `shadowBlur`, no animated CSS
   `filter`/`box-shadow`.
 - Every effect has a reduced-motion version and degrades through the `full → lite → off` tiers.
-- The screen never waits on an effect: the stinger is skipped if its video hasn't started playing 1.5 s after mount
-  (`STINGER_START_TIMEOUT_MS`) or errors, hard-stops 4.4 s after `playing` (`STINGER_HARD_STOP_MS`, so at most 5.9 s
-  after mount), and if scripts never run its navy cover fades itself by CSS 6 s after first paint
-  (`STINGER_COVER_FAILSAFE_MS`). That CSS clock starts before hydration, so once the video plays and the compositor exit
-  is scheduled the CSS failsafe is switched off (the exit is the failsafe from then), and an intro whose `playing` comes
-  after the CSS fade has begun is skipped (`"late start"`), never played under a vanishing cover (TV smoothness CR1.2).
-  The reveal is a compositor opacity fade keyed to the video's clock, never a per-frame JS loop. Effect errors drop the
-  effect, not the screen.
+- The screen never waits on an effect. The web reveal plays whole or not at all: pictures not decoded 2.5 s after mount
+  (`REVEAL_START_TIMEOUT_MS`) or missing → a 300 ms fade; once started it's unmounted by 3.5 s (`REVEAL_HARD_STOP_MS`);
+  if scripts never run the cover fades itself by CSS 6 s after first paint (`REVEAL_COVER_FAILSAFE_MS`). That CSS clock
+  starts before hydration, so it's switched off once the real exit is scheduled, and a reveal that would start after the
+  CSS fade has begun is skipped (`"late start"`). Everything runs on the compositor, never a per-frame JS loop. Effect
+  errors drop the effect, not the screen.
 - No new network requests for effects beyond immutable-cached assets loaded once per device.
 - Game moments (plan §4 Phase 5) claim their identity through the engine's gate: canvas effects via `useFx` (`burst`,
   `shower`), CSS ones via `useFxMoment(key)` (`LightStreak`, `OneShotShine` in `fx/MomentOverlays.tsx`). Keys:
   `gameId:round` (question), `gameId:round:reveal`, `gameId:final`, `roundId` (letter slam), `roundId:results`,
   `golive:<takeover key>`; the round-break coin pop compares `fx.remember("leader:<gameId>")` with the new leader. A
-  reload never replays one, because keys claimed before the gate arms are swallowed. The gate arms as the stinger
+  reload never replays one, because keys claimed before the gate arms are swallowed. The gate arms as the reveal
   ends (or 1 s after load with `intro=0`, `FX_ARM_SETTLE_MS` counted from mount), so a go-live held back by the
-  stinger still gets its burst. A moment that needs `remember` + a delayed fire puts the old value back if it's
+  reveal still gets its burst. A moment that needs `remember` + a delayed fire puts the old value back if it's
   cleared before firing.
 - State-driven cues are not moments: the last-5-s edge glow (`EdgeGlow`) and ring heartbeat follow the timer and are
   CSS only (transform/opacity); they show on a reload mid-countdown, by design.
@@ -365,7 +363,7 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
   drops one tier per slow spell (`FX_TIER_HOLD_MS`) and retries one tier up with backoff (`fxTierRetryDelayMs`),
   never above the reduced-motion / core-count ceiling; ambient effects restart when the tier leaves `off`. A slow
   spell must never end effects for the night.
-- The stinger's sound is all-or-nothing: the boom and shine are one track in the video. If the browser refuses sound,
-  the video plays muted; it never blocks or prompts.
+- The reveal's chime is best-effort: if the browser refuses sound, or it can't start within 0.4 s of its cue, it's
+  silent. It never blocks or prompts. It plays even where the venue's screen sound is off (Andrew, 2026-12-29).
 - The display and `/tv` keep the TV awake via `useKeepScreenAwake()` only; it does nothing when embedded (the dashboard
   preview iframes), so an owner's phone is never held awake.

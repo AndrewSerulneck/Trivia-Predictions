@@ -47,8 +47,8 @@ describe("tv perf readout", () => {
     expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain("withTvDebugParams(tvDisplayHref(");
   });
 
-  it("tvsound=0 plays the intro video muted", () => {
-    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("video.muted = !readTvPerfFlags().sound;");
+  it("tvsound=0 plays the logo reveal without its chime", () => {
+    expect(read("components/venue-screen/TvLogoReveal.tsx")).toMatch(/if \(readTvPerfFlags\(\)\.sound\) \{\s*chime = new Audio/);
   });
 });
 

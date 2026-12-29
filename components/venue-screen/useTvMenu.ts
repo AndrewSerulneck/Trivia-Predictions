@@ -387,7 +387,7 @@ export const useTvMenu = ({ venueId, enabled, introPlaying, gamesRef }: TvMenuOp
 
   useEffect(() => () => window.clearTimeout(idleTimer.current), []);
 
-  // The 5 s start once the intro stinger is off the screen.
+  // The 5 s start once the logo reveal is off the screen.
   useEffect(() => {
     if (!available || introPlaying || hintDone) return;
     const id = window.setTimeout(() => setHintDone(true), TV_MENU_HINT_MS);

@@ -322,6 +322,8 @@ describe("the Fire OS app (native-tv/) matches the website", () => {
       expect(webBridge).toContain(`${method}?:`);
       expect(bridge).toMatch(new RegExp(`@JavascriptInterface\\s+fun ${method}\\(`));
     }
+    // The "ready" signal (docs/tv-logo-reveal-plan.md L6): optional, carries no data. The shells add it in Phases 3 and 4.
+    expect(webBridge).toContain("screenReady?: () => void;");
     expect(read(`${nativeRoot}/app/proguard-rules.pro`)).toContain("com.hightopchallenge.tv.TvBridge");
     expect(kotlin("MainActivity.kt")).toContain("addJavascriptInterface(TvBridge(prefs), TV_BRIDGE_NAME)");
   });

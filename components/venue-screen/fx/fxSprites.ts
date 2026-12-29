@@ -1,6 +1,6 @@
 // Pre-rendered effect sprites for the venue display (docs/venue-display-hype-and-intro-stinger-plan.md §4 Phase 0).
 // Every glow is baked in once here, so per-frame drawing never uses `shadowBlur` (too slow on TV sticks).
-// Shared by the intro stinger (exact-size sprites per scene) and the fx engine (cached fixed-size sprites).
+// Used by the fx engine (cached fixed-size sprites).
 // Browser-only: these draw to <canvas>.
 
 import type { FxSpriteId } from "@/components/venue-screen/fx/fxEmitters";

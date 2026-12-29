@@ -15,6 +15,7 @@ vi.mock("@/lib/tvApp", () => ({
   readRememberedTvVenueId: () => null,
   rememberTvVenueId: (venueId: string) => tvApp.rememberTvVenueId(venueId),
   forgetTvVenueId: vi.fn(),
+  notifyTvScreenReady: vi.fn(),
   registerTvRemote: (hooks: { back: () => boolean; menu: () => boolean }) => {
     tvApp.remote = hooks;
     return () => {

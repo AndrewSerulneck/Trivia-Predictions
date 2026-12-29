@@ -11,6 +11,14 @@ const FORWARDED_KEYS = ["tvperf", "tvsound", "intro"] as const;
 /** `intro=skip`: a real display that skips the intro (the app was not just opened). `intro=0` is the thumbnail. */
 export const INTRO_SKIP = "skip";
 
+const firstValue = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value[0] : value);
+
+/** `intro=0`: the thumbnail, which has no logo reveal and never a sound. */
+export const isIntroDisabled = (value: string | string[] | undefined): boolean => firstValue(value) === "0";
+
+/** `intro=skip`: a real display, sound and all, without the logo reveal. */
+export const isIntroSkipped = (value: string | string[] | undefined): boolean => firstValue(value) === INTRO_SKIP;
+
 export type TvPerfFlags = { perf: boolean; sound: boolean };
 
 const parseStored = (raw: string | null | undefined): Record<string, string> => {
