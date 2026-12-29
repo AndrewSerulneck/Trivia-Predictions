@@ -1,9 +1,7 @@
 # Crowd Sourced: see what you type
 
-**Status (2026-12-28):** Phases 1–3 done; they go live together with the merge of `fix/crowd-sourced-typing`. Next: Phase 4, Andrew's check on his iPhone.
-CR1.1 (cosmetic, from the review) is awaiting Andrew's OK.
-Handoff: [crowd-sourced-typing-plan_PHASE_3_HANDOFF.md](crowd-sourced-typing-plan_PHASE_3_HANDOFF.md).
-Branch `fix/crowd-sourced-typing`, worktree `.claude/worktrees/cs-typing`.
+**Status (2026-12-28):** Phases 1–3 live (PR #137). CR1.1 done; it goes live with the merge of `fix/crowd-sourced-exit`. Left: Phase 4, Andrew's check on his iPhone.
+Handoff: [crowd-sourced-typing-plan_PHASE_CR1.1_HANDOFF.md](crowd-sourced-typing-plan_PHASE_CR1.1_HANDOFF.md).
 
 Owner plan: [crowd-sourced-plan.md](crowd-sourced-plan.md). Read its **Standing rules** before any phase. This plan follows
 [crowd-sourced-phone-clarity-plan.md](crowd-sourced-phone-clarity-plan.md) and replaces its P12 and part of P2 while a player is typing (T1).
@@ -48,7 +46,7 @@ today's game before the fix counts.
 | **2** ✓ | The typing screen (T1, T2, T5) | Opus 5.6 / medium | One layout, fully specified, but it's the frame every round shares, and a small mistake closes the keyboard mid-word | Phase 1 |
 | **3** ✓ | Android check, code review, ship | Opus 5.6 / medium | Last check on a live game; usual steps | Phase 2 |
 | **4** | Andrew's check on his iPhone | Andrew | Only a real phone settles it | Phase 3 live |
-| **CR1.1** | Leaving Crowd Sourced shrinks into its card again (F1) | Sonnet 5.6 / medium | Small and fully specified; one guarded line in a helper that every game's Back uses | **Awaiting Andrew's OK** |
+| **CR1.1** ✓ | Leaving Crowd Sourced shrinks into its card again (F1) | Sonnet 5.6 / medium | Small and fully specified; one guarded line in a helper that every game's Back uses | OK'd 2026-12-28 |
 
 Commit after each phase locally. Push once, in Phase 3 (T3). Each phase ends with a handoff: `docs/crowd-sourced-typing-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -140,7 +138,7 @@ Karaoke · Casey                   <- only when there are ideas
 
 One game on his iPhone, in the app. In the Tip-Off, on a turn, when sending an idea, in a Steal and in Closing Time: can he read each letter as he types it?
 
-### Phase CR1.1 — The exit animation (awaiting Andrew's OK)
+### Phase CR1.1 — The exit animation
 
 Review of `119da55e..27761886`, 2026-12-28. One finding:
 

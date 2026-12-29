@@ -583,7 +583,12 @@ export async function runVenueGameReturnTransition({ gameKey, navigate }: Return
     return;
   }
 
-  const sourceSurface = document.querySelector<HTMLElement>("[data-venue-game-surface]");
+  // Crowd Sourced is drawn on the page, over an empty wrapper (`GameLayer`): the layer is what shrinks, unless it has
+  // stepped aside (inert) for the wrapper's "away from the bar" cover.
+  const gameLayer = document.querySelector<HTMLElement>("[data-crowd-sourced-layer]:not([inert])");
+  const surface = document.querySelector<HTMLElement>("[data-venue-game-surface]");
+  const sourceSurface = gameLayer ?? surface;
+  const coveredWrapper = gameLayer ? surface : null;
   const snapshot = readCardViewportSnapshot(gameKey);
   if (!sourceSurface || !snapshot) {
     await Promise.resolve(navigate());
@@ -628,12 +633,15 @@ export async function runVenueGameReturnTransition({ gameKey, navigate }: Return
     borderRadius: sourceSurface.style.borderRadius,
     opacity: sourceSurface.style.opacity,
   };
+  const previousWrapperVisibility = coveredWrapper?.style.visibility ?? "";
 
   sourceSurface.style.transformOrigin = "top left";
   sourceSurface.style.willChange = "transform, border-radius, opacity";
   sourceSurface.style.pointerEvents = "none";
   sourceSurface.style.overflow = "hidden";
   sourceSurface.style.zIndex = "2000";
+  // It is solid, and would show behind the shrinking game.
+  if (coveredWrapper) coveredWrapper.style.visibility = "hidden";
 
   try {
     const shrinkAnimation = playWAAPI(sourceSurface, [
@@ -662,6 +670,7 @@ export async function runVenueGameReturnTransition({ gameKey, navigate }: Return
       sourceSurface.style.transform = previousStyles.transform;
       sourceSurface.style.borderRadius = previousStyles.borderRadius;
       sourceSurface.style.opacity = previousStyles.opacity;
+      if (coveredWrapper) coveredWrapper.style.visibility = previousWrapperVisibility;
     }
   }
 
