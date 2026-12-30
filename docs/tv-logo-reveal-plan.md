@@ -1,9 +1,9 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4 and the code review (CR1) done. The review found 5 small bugs and no way for the logo
-to stay up for good. Their fixes are **CR1.1–CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
+**Status (2026-12-29):** Phases 1–4, the code review (CR1) and CR1.1 done. The review found 5 small bugs and no way for the
+logo to stay up for good. Left: **CR1.2 and CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
 **warm chime** (L10, L11). Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
-`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1_HANDOFF.md`.
+`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.1_HANDOFF.md`.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -101,7 +101,7 @@ of the bright copy instead.
 | 3 | Fire OS app: built-in reveal | Opus 5.6 / high | App lifecycle, and a cover over the whole screen. A mistake strands a bar's TV. |
 | 4 | Vega app: the same reveal | Opus 5.6 / medium | Phase 3 settles the design, but Vega sound can break its keep-awake trick. |
 | CR1 | Code review of the whole plan; fixes become CR1.1… | Opus 5.6 / high | Gates the store builds. |
-| CR1.1 | **Remedial (F1, F5), awaiting Andrew's OK:** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
+| CR1.1 | **Done (F1, F5):** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
 | CR1.2 | **Remedial (F3), awaiting Andrew's OK:** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
 | CR1.3 | **Remedial (F2, F4), awaiting Andrew's OK:** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
 | Ship | One PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
@@ -210,7 +210,7 @@ as soon as the old one moves on.
 - On Vega, a page that first draws just as a reload replaces it could send its "ready" for the new page. The worst
   result is a brief dark screen.
 
-### CR1.1: website (F1, F5)
+### CR1.1: website (F1, F5) — done 2026-12-29
 1. F1: pass `intro={false}` in `TvDemo.tsx`. Try demo isn't the app appearing (L1), so this holds in browsers and older
    app versions too. No other prop changes.
 2. F5, in `TvLogoReveal.tsx`: note `performance.now()` when the reveal starts. In `ring()`, do nothing if more than

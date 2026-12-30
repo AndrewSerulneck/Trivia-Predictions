@@ -79,6 +79,7 @@ export const TvLogoReveal = ({ onDone }: { onDone: () => void }) => {
     let finished = false;
     let started = false;
     let fading = false;
+    let startedAt = 0;
     let chime: HTMLAudioElement | null = null;
     const timers: number[] = [];
     const later = (fn: () => void, ms: number) => timers.push(window.setTimeout(fn, ms));
@@ -115,7 +116,8 @@ export const TvLogoReveal = ({ onDone }: { onDone: () => void }) => {
 
     // Best-effort: never blocks, never prompts, and dropped if it can't start on time.
     const ring = () => {
-      if (!chime) return;
+      // A stalled main thread runs the cue late: by then the logo may be gone.
+      if (!chime || performance.now() - startedAt > REVEAL_CHIME_AT_MS + CHIME_LATE_MS) return;
       const sound = chime;
       later(() => {
         if (sound.currentTime === 0) sound.pause();
@@ -133,6 +135,7 @@ export const TvLogoReveal = ({ onDone }: { onDone: () => void }) => {
         return;
       }
       started = true;
+      startedAt = performance.now();
       later(finish, REVEAL_HARD_STOP_MS);
       for (const { layer: name, startMs, endMs, easing, stops } of REVEAL_TRACKS) {
         layer(name)?.animate(
@@ -174,8 +177,9 @@ export const TvLogoReveal = ({ onDone }: { onDone: () => void }) => {
     }
 
     return () => {
-      // Unmounted by its own finish: let the chime's tail ring out. Unmounted early: silence it.
-      if (!finished) chime?.pause();
+      // Unmounted by its own finish: let a sounding chime's tail ring out. Unmounted early, or the sound still not begun
+      // (downloading): silence it.
+      if (!finished || chime?.currentTime === 0) chime?.pause();
       finished = true;
       timers.forEach((id) => window.clearTimeout(id));
     };

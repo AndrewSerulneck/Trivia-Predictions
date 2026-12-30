@@ -15,6 +15,7 @@ import {
   REVEAL_TRACKS,
 } from "@/components/venue-screen/logoRevealTimeline";
 import { TvConnectScreen } from "@/components/venue-screen/TvConnectScreen";
+import { TvDemo } from "@/components/venue-screen/TvDemo";
 import { TvLogoReveal } from "@/components/venue-screen/TvLogoReveal";
 import { useTvScreenReady } from "@/components/venue-screen/useTvScreenReady";
 
@@ -100,6 +101,33 @@ describe("TvLogoReveal", () => {
     expect(pause).toHaveBeenCalledOnce();
   });
 
+  // A stalled main thread: the clock runs on while the cue's timer waits.
+  it("drops a cue that runs late, so it never rings over the live screen", async () => {
+    await mount();
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => now() + 1_000);
+    await advance(REVEAL_CHIME_AT_MS);
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  const finishAfterCue = async (soundPosition: number) => {
+    vi.spyOn(HTMLMediaElement.prototype, "currentTime", "get").mockReturnValue(soundPosition);
+    const view = await mount();
+    await advance(REVEAL_CHIME_AT_MS);
+    act(() => exit()?.onfinish?.());
+    view.unmount();
+  };
+
+  it("silences a chime that hadn't begun when the reveal ended", async () => {
+    await finishAfterCue(0);
+    expect(pause).toHaveBeenCalledOnce();
+  });
+
+  it("lets a sounding chime ring out after the reveal ends", async () => {
+    await finishAfterCue(0.5);
+    expect(pause).not.toHaveBeenCalled();
+  });
+
   it("a browser that refuses sound still shows the whole reveal", async () => {
     play.mockImplementationOnce(() => Promise.reject(new DOMException("no", "NotAllowedError")));
     await mount();
@@ -154,6 +182,16 @@ describe("TvLogoReveal", () => {
     await advance(REVEAL_STILL_MS + REVEAL_STILL_FADE_MS + 20);
     expect(onDone).toHaveBeenCalledOnce();
     expect(play).not.toHaveBeenCalled();
+  });
+});
+
+describe("Try demo", () => {
+  // Opening it isn't the app appearing (L1), and the new apps have their own logo.
+  it("never plays the logo", async () => {
+    render(createElement(TvDemo));
+    await advance(0);
+    expect(screen.getByTestId("tv-demo-tag")).toBeTruthy();
+    expect(screen.queryByTestId("tv-logo-reveal")).toBeNull();
   });
 });
 
