@@ -96,9 +96,9 @@ type LiveState = {
     firstRoundCategory?: string | null;
   } | null;
   activeQuestion: {
+    id: string;
     questionId?: string;
     question: string;
-    options: string[];
     category?: string | null;
     isClosestGuess?: boolean;
     imageUrl?: string | null;
@@ -1723,7 +1723,7 @@ function LiveShowdownPageContent() {
                   </p>
                 ) : null}
                 {state.activeQuestion.imageUrl ? (
-                  <QuestionImage key={state.activeQuestion.questionId} src={state.activeQuestion.imageUrl} />
+                  <QuestionImage key={state.activeQuestion.id} src={state.activeQuestion.imageUrl} />
                 ) : null}
                 <p className="mt-2 text-3xl font-extrabold tracking-tight leading-tight text-slate-300">
                   {state.activeQuestion.question}
@@ -1792,7 +1792,7 @@ function LiveShowdownPageContent() {
               </p>
             ) : null}
             {state.activeQuestion?.imageUrl ? (
-              <QuestionImage key={state.activeQuestion.questionId} src={state.activeQuestion.imageUrl} />
+              <QuestionImage key={state.activeQuestion.id} src={state.activeQuestion.imageUrl} />
             ) : null}
             <p className="mt-2 text-3xl font-extrabold tracking-tight leading-tight">
               {state.activeQuestion?.question ? (

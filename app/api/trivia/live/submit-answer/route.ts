@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { submitLiveShowdownAnswer } from "@/lib/liveShowdownSubmission";
+import { resolveRequestUserId } from "@/lib/serverSession";
 import { maybeRequireActiveVenuePresence, venuePresenceErrorResponse } from "@/lib/venuePresence";
 
 export async function POST(request: Request) {
@@ -14,7 +15,13 @@ export async function POST(request: Request) {
       occurrenceDate?: string;
     };
 
-    const userId = String(body.userId ?? "").trim();
+    // The player is the signed session's, as on every other route that saves for one.
+    const actor = resolveRequestUserId(request, body.userId);
+    if (actor.forbidden || !actor.userId) {
+      return NextResponse.json({ ok: false, error: "Rejoin your venue to play." }, { status: 403 });
+    }
+
+    const userId = actor.userId;
     const venueId = String(body.venueId ?? "").trim();
     const scheduleId = String(body.scheduleId ?? "").trim();
     const submittedAnswer = String(body.submittedAnswer ?? "").trim();
@@ -23,11 +30,11 @@ export async function POST(request: Request) {
     // Accept client hint but server derives the authoritative value independently.
     const occurrenceDateHint = String(body.occurrenceDate ?? "").trim() || undefined;
 
-    if (!userId || !venueId || !scheduleId || !submittedAnswer || !Number.isFinite(roundNumber) || !Number.isFinite(questionIndex)) {
+    if (!venueId || !scheduleId || !submittedAnswer || !Number.isFinite(roundNumber) || !Number.isFinite(questionIndex)) {
       return NextResponse.json(
         {
           ok: false,
-          error: "userId, venueId, scheduleId, roundNumber, questionIndex, and submittedAnswer are required.",
+          error: "venueId, scheduleId, roundNumber, questionIndex, and submittedAnswer are required.",
         },
         { status: 400 }
       );
