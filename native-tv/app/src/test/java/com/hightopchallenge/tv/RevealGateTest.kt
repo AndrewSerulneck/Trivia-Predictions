@@ -140,6 +140,59 @@ class RevealGateTest {
         assertEquals(cap, gate.liftAtMs())
     }
 
+    /** /tv-app has finished loading and moves on to the venue's display, which is slow to answer. */
+    private fun leavingAtThreeSeconds() {
+        playing()
+        gate.pageFinished(3_000)
+        gate.pageLeaving()
+    }
+
+    @Test
+    fun aPageThatIsLeavingNoLongerCounts() {
+        leavingAtThreeSeconds()
+        assertFalse("the old page's grace is over", gate.lift(13_000))
+        assertTrue(gate.covers)
+        gate.pageReady()
+        gate.pageFinished(3_100)
+        assertEquals("nor does anything it still says", cap, gate.liftAtMs())
+        assertEquals("a button can't end the reveal over it either", RevealKey.SWALLOW, press(ok))
+    }
+
+    @Test
+    fun aReadyPageThatIsLeavingNoLongerCounts() {
+        playing()
+        gate.pageReady()
+        gate.pageLeaving()
+        assertEquals(cap, gate.liftAtMs())
+    }
+
+    @Test
+    fun theNextPageLiftsIt() {
+        leavingAtThreeSeconds()
+        gate.pageLoading()
+        gate.pageFinished(9_000)
+        assertEquals("the grace starts again", 9_000 + REVEAL_PAGE_GRACE_MS, gate.liftAtMs())
+        gate.pageReady()
+        assertTrue(gate.lift(9_000))
+    }
+
+    @Test
+    fun aNextPageThatNeverComesStillLiftsIt() {
+        leavingAtThreeSeconds()
+        assertFalse(gate.lift(cap - 1))
+        assertTrue("by fifteen seconds", gate.lift(cap))
+    }
+
+    @Test
+    fun aNextPageThatFailsOrCrashesStillLiftsIt() {
+        leavingAtThreeSeconds()
+        gate.offline(true)
+        assertEquals("Can't connect.", played, gate.liftAtMs())
+        gate.offline(false)
+        gate.rendererGone()
+        assertTrue(gate.lift(4_000))
+    }
+
     @Test
     fun aShortTripToHomeKeepsReady() {
         playing()

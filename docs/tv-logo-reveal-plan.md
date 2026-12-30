@@ -1,9 +1,9 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4, the code review (CR1) and CR1.1 done. The review found 5 small bugs and no way for the
-logo to stay up for good. Left: **CR1.2 and CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
+**Status (2026-12-29):** Phases 1–4, the code review (CR1), CR1.1 and CR1.2 done. The review found 5 small bugs and no way for
+the logo to stay up for good. Left: **CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
 **warm chime** (L10, L11). Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
-`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.1_HANDOFF.md`.
+`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.2_HANDOFF.md`.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -102,7 +102,7 @@ of the bright copy instead.
 | 4 | Vega app: the same reveal | Opus 5.6 / medium | Phase 3 settles the design, but Vega sound can break its keep-awake trick. |
 | CR1 | Code review of the whole plan; fixes become CR1.1… | Opus 5.6 / high | Gates the store builds. |
 | CR1.1 | **Done (F1, F5):** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
-| CR1.2 | **Remedial (F3), awaiting Andrew's OK:** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
+| CR1.2 | **Done (F3):** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
 | CR1.3 | **Remedial (F2, F4), awaiting Andrew's OK:** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
 | Ship | One PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
 | 5 | Check on the Fire OS stick with Andrew, before the store | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
@@ -220,7 +220,7 @@ as soon as the old one moves on.
    `tv-logo-reveal`; a cue that runs 1 s late never calls `play`; a reveal that finishes with the sound not begun pauses
    it. To fake a stall, stub `performance.now` to jump ahead without running the timers.
 
-### CR1.2: Fire OS (F3)
+### CR1.2: Fire OS (F3) — done 2026-12-29
 1. `RevealGate.kt`: add `pageLeaving()`. It does what `pageLoading()` does and makes `pageFinished` and `pageReady` be
    ignored until the next `pageLoading()`: the old page can still finish after it starts to leave.
 2. `RevealCover.kt`: `pageLeaving()`, then `schedule()`. Call it in `shouldOverrideUrlLoading` where the main frame's

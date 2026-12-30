@@ -385,6 +385,9 @@ describe("the Fire OS app (native-tv/) matches the website", () => {
     expect(activity.match(/cover\.appear\(\)/g)).toHaveLength(1);
     // A "ready" from the previous page never counts.
     expect(activity).toContain("handler.post { if (mainFrame.finishedOk()) cover.pageReady() }");
+    // Nor does the previous page once it moves on: the next one may take seconds to answer.
+    expect(activity).toMatch(/if \(allowed && request\.isForMainFrame\) \{\s*mainFrame\.follow\(url\)\s*cover\.pageLeaving\(\)\s*\}/);
+    expect(activity.match(/cover\.pageLeaving\(\)/g)).toHaveLength(1);
     const layout = read(`${nativeRoot}/app/src/main/res/layout/activity_main.xml`);
     const order = ["@+id/web", "@+id/reveal", "@+id/offline"].map((id) => layout.indexOf(`"${id}"`));
     expect(order).toEqual([...order].sort((a, b) => a - b));

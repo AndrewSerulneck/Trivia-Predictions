@@ -266,7 +266,10 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             val allowed = if (request.isForMainFrame) policy.allowsPage(url) else policy.allowsFrame(url)
             if (!allowed) Log.w(TAG, "Blocked navigation: $url")
-            if (allowed && request.isForMainFrame) mainFrame.follow(url)
+            if (allowed && request.isForMainFrame) {
+                mainFrame.follow(url)
+                cover.pageLeaving()
+            }
             return !allowed
         }
 

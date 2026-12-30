@@ -80,6 +80,7 @@ class RevealCover(private val view: RevealView, private val onChange: () -> Unit
     }
 
     fun pageLoading() = gate.pageLoading().also { schedule() }
+    fun pageLeaving() = gate.pageLeaving().also { log("page leaving") }.also { schedule() }
     fun pageFinished() = gate.pageFinished(SystemClock.uptimeMillis()).also { schedule() }
     fun pageReady() = gate.pageReady().also { log("page ready") }.also { schedule() }
     fun offline(wanted: Boolean) = gate.offline(wanted).also { schedule() }

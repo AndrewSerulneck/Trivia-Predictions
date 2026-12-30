@@ -29,6 +29,9 @@ class RevealGate {
     private var pageReady = false
     private var pageFinishedAt: Long? = null
 
+    /** The page on screen is moving on and the next one hasn't answered yet. */
+    private var leaving = false
+
     private var heldKey: Int? = null
     private var heldKeyLeaves = false
 
@@ -59,14 +62,24 @@ class RevealGate {
     fun pageLoading() {
         pageReady = false
         pageFinishedAt = null
+        leaving = false
+    }
+
+    /**
+     * The page is moving on by itself. Android reports the next one ([pageLoading]) only when its first bytes arrive,
+     * which can take seconds; until then the old page can still finish or say "ready", and neither counts.
+     */
+    fun pageLeaving() {
+        pageLoading()
+        leaving = true
     }
 
     fun pageFinished(nowMs: Long) {
-        pageFinishedAt = nowMs
+        if (!leaving) pageFinishedAt = nowMs
     }
 
     fun pageReady() {
-        pageReady = true
+        if (!leaving) pageReady = true
     }
 
     /** "Can't connect." is wanted, or no longer. */
