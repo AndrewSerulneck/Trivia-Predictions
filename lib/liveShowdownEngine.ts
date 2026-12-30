@@ -33,7 +33,7 @@ const REST_WARNING_MS = 15_000;
 const QUESTION_BLOCK_MS = ANSWERING_MS + REST_WARNING_MS; // 75 sec
 const QUESTION_WINDOW_MS = QUESTIONS_PER_ROUND * QUESTION_BLOCK_MS; // 18 min 45 sec
 const MID_GAME_BREAK_MS = 525_000; // 8 min 45 sec
-/** A guess sent in the last second is still being saved when the answer shows. Nobody is told who was closest before this. */
+/** A guess sent in the last second is still being saved when the answer shows. Nobody is paid, or told who was closest, before this. */
 const CLOSEST_GUESS_HOLD_MS = 2_000;
 const ROUND_MS = QUESTION_WINDOW_MS + MID_GAME_BREAK_MS; // 27 min 30 sec
 const BLOCKED_LIVE_SHOWDOWN_CATEGORIES = new Set(["fantasy epics"]);
@@ -1397,6 +1397,25 @@ async function settleClosestGuessQuestion(
     return null;
   }
 
+  const viewerUserId = String(viewerUserIdRaw ?? "").trim();
+  const own = viewerUserId ? answers.find((row) => row.user_id === viewerUserId) : undefined;
+
+  // Before anything is paid: points can't be taken back when a closer guess is saved a moment later.
+  if (isHeld) {
+    return own
+      ? {
+          userId: viewerUserId,
+          scheduleId,
+          roundNumber,
+          questionIndex,
+          submittedAnswer: own.submitted_answer.trim(),
+          isCorrect: false,
+          pointsAwarded: 0,
+          pendingClosestGuess: true,
+        }
+      : null;
+  }
+
   const userIds = Array.from(new Set(answers.map((row) => row.user_id).filter(Boolean)));
   const { data: usersData } = await admin
     .from("users")
@@ -1481,14 +1500,11 @@ async function settleClosestGuessQuestion(
   // Claiming the points marked the others.
   await setFlags(winnerRows.filter((row) => row.points_awarded > 0 && !row.is_correct), true);
 
-  const viewerUserId = String(viewerUserIdRaw ?? "").trim();
   if (!viewerUserId) return null;
 
-  const own = answers.find((row) => row.user_id === viewerUserId);
   const won = own ? winnerIds.has(own.id) : false;
   // Won, but another phone's refresh is paying it: the points aren't known until the next one.
-  const isPending = isHeld || Boolean(own && won && !paidPoints.has(own.id));
-  if (isPending && !own) return null;
+  const isPending = Boolean(own && won && !paidPoints.has(own.id));
   const closestGuess = isPending ? null : describeClosestGuess(winners, correctAnswer, own?.id ?? null);
   if (!own && !closestGuess) return null;
   return {

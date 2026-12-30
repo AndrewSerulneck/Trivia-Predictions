@@ -157,7 +157,21 @@ describe("closest guess", () => {
     game([answered("jess", "1,450")]);
     expect(await refresh("jess", 60.5)).toMatchObject({ pendingClosestGuess: true, isCorrect: false, pointsAwarded: 0 });
     expect((await refresh("jess", 60.5))?.closestGuess).toBeUndefined();
+    expect(points("jess")).toBe(100);
+    expect(db.tables.live_showdown_answers).toMatchObject([{ points_awarded: 0, is_correct: false }]);
     expect((await refresh("jess", 62.1))?.closestGuess?.outcome).toBe("closest");
+    expect(points("jess")).toBe(110);
+  });
+
+  it("a closer guess saved just after time runs out is the only one paid", async () => {
+    game([answered("sam", "900")]);
+    await refresh("sam", 60.1);
+    await refresh("", 60.1);
+    db.tables.live_showdown_answers.push(answered("jess", "1,450"));
+    await refresh("", 62.1);
+    expect([points("sam"), points("jess")]).toEqual([100, 110]);
+    expect(await refresh("sam", 63)).toMatchObject({ isCorrect: false, pointsAwarded: 0, closestGuess: { outcome: "not_closest", winners: ["Jess"] } });
+    expect(await refresh("jess", 63)).toMatchObject({ isCorrect: true, pointsAwarded: 10 });
   });
 
   it("shows what was paid, not 10", async () => {

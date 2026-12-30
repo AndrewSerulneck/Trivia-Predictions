@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). It found that two players can be paid for one closest guess, live today: **Phase 3.1, awaiting Andrew's OK**. Phase 4 waits only for his mockup choices.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). It found that a closest guess goes unpaid when no phone or TV is awake during its answer: **Phase 3.2, awaiting Andrew's OK**. Phase 4 waits only for his mockup choices.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -109,7 +109,8 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **1** ✅ | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
 | **2** (awaiting Andrew) | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
 | **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
-| **3.1** (awaiting Andrew's OK) | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
+| **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
+| **3.2** (awaiting Andrew's OK) | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Andrew's OK on 2 |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4 |
@@ -295,7 +296,7 @@ happen in 150 random orders now. The screen check passes 12 of 347 (7 before): t
 
 ## Phase 3.1 — Pay the closest guess once every answer is in
 
-**Awaiting Andrew's OK**, because it changes who is paid in one rare case.
+Andrew asked for it on 2026-12-30.
 
 | # | Finding | Where | Kind | Severity | What happens | Fix |
 |---|---|---|---|---|---|---|
@@ -306,6 +307,24 @@ happen in 150 random orders now. The screen check passes 12 of 347 (7 before): t
 2. Test first, in `tests/lib.live-showdown-closest-guess.test.ts`: refresh at 60.1 s with Sam's 900, add Jess's 1,450, refresh at 62.1 s. Today both have 110 points; after, Sam 100 and Jess 110.
 3. The test "nothing is said in the first two seconds" must also find nobody paid at 60.5 s.
 4. Cost: none. Points already paid in past games are not touched.
+
+**Result (2026-12-30).** Done as written. Both tests failed first (110 and 110), and pass now. Step 1's "nothing is left unpaid" is true only for question 15: F2, Phase 3.2.
+
+## Phase 3.2 — Pay a closest guess nobody was awake for
+
+**Awaiting Andrew's OK**, because it changes who is paid.
+
+| # | Finding | Where | Kind | Severity | What happens | Fix |
+|---|---|---|---|---|---|---|
+| F2 | A closest guess is never paid | `getLiveShowdownState`, `lib/liveShowdownEngine.ts` | Pre-existing, live. Phase 3 makes it likelier, and 3.1 slightly (13 seconds to pay in, was 15) | Medium: missing points, rare | Payment happens only when a phone or TV refreshes during that question's own answer. In a bar with no TV display open, everyone answers and locks their phone, which Phase 3 allows. Nobody refreshes, the next question starts, and the 10 points are never paid. Reproduced in a throwaway test on 2026-12-30: refreshes at 80 s, 140 s and in the break leave Jess on 100 | In the break, settle the round's closest-guess questions that were missed |
+
+1. Test first, in `tests/lib.live-showdown-closest-guess.test.ts`: Jess answers question 1, nobody refreshes from 60 to 75 s, one refresh in the break. Today she has 100; after, 110. The file's `game()` seeds one question: add a way to seed more.
+2. In the `mid_game_break` branch, before `loadGameLeaderboard` so the top 10 is right, settle questions 1–14 of the round just played. Reuse `settleClosestGuessQuestion` with an empty viewer.
+3. **Skip a question if any of its rows that isn't a winner has points.** It was settled already, and paying again would bring F1 back. Tied winners not yet paid still are. Claiming by `points_awarded = 0` keeps each row paid once.
+4. **Cost.** Breaks refresh every second per phone, so don't do this on every refresh. Read the round's 14 questions and its answers in one query each, once per round per server instance (a guard like `lazySeedInFlight`,
+   cleared on failure). That is a few reads per round. Then only the missed questions cost more.
+5. Tests: a round already settled pays nobody again; refreshes overtaking each other in the break pay once; a missed tie pays both; the board shown in the same refresh has the points.
+6. Not covered: a game where nobody looks for the whole break. Points missed in past games aren't paid back.
 
 ## Phase 4 — Top bar, question, answer
 
