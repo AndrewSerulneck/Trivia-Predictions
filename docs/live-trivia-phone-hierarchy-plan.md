@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). It found that a closest guess goes unpaid when no phone or TV is awake during its answer: **Phase 3.2, awaiting Andrew's OK**. Phase 4 waits only for his mockup choices.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 4, which waits only for Andrew's mockup choices.**
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -110,7 +110,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **2** (awaiting Andrew) | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
 | **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
-| **3.2** (awaiting Andrew's OK) | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
+| **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Andrew's OK on 2 |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4 |
@@ -312,7 +312,7 @@ Andrew asked for it on 2026-12-30.
 
 ## Phase 3.2 — Pay a closest guess nobody was awake for
 
-**Awaiting Andrew's OK**, because it changes who is paid.
+Andrew asked for it on 2026-12-30.
 
 | # | Finding | Where | Kind | Severity | What happens | Fix |
 |---|---|---|---|---|---|---|
@@ -325,6 +325,12 @@ Andrew asked for it on 2026-12-30.
    cleared on failure). That is a few reads per round. Then only the missed questions cost more.
 5. Tests: a round already settled pays nobody again; refreshes overtaking each other in the break pay once; a missed tie pays both; the board shown in the same refresh has the points.
 6. Not covered: a game where nobody looks for the whole break. Points missed in past games aren't paid back.
+
+**Result (2026-12-30).** Done as written, in `settleMissedClosestGuesses`. The new tests failed first (Jess on 100) and pass now. They also proved F3, fixed here because paying in the break makes it likelier:
+
+| # | Finding | Where | Kind | Severity | What happened | Fix |
+|---|---|---|---|---|---|---|
+| F3 | Two payments to one player at the same moment lose one | `awardTriviaPointsForLiveShowdown`, `lib/liveShowdownEngine.ts` | Pre-existing, live | Medium: missing points, rare | Two servers each read 100 and write 110; the player was owed 120. Reproduced with two copies of the engine in a test | The write happens only if the total is still the one that was read; if not, read again and retry |
 
 ## Phase 4 — Top bar, question, answer
 
@@ -413,6 +419,12 @@ Andrew asked for it on 2026-12-30.
 
 `/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7 and H14, closest-guess points paid exactly once, anything firing twice, the `<input>` surviving, ads still being counted, and that
 `git diff --stat origin/main -- components/venue-screen app/venue native-tv` is **empty** (H1).
+
+Three things Phase 3.2 saw but didn't verify. None is new:
+
+1. **A right answer's points can still be lost as in F3.** `lib/liveShowdownSubmission.ts:245` has its own copy of `awardTriviaPointsForLiveShowdown` that reads the total, then writes it. It needs another payment to the same player at that moment.
+2. **Prize progress has the same shape.** `applyChallengeCampaignPoints` (`lib/challengeCampaigns.ts:3081`) reads `points_earned`, then writes it. Two payments at once could count as one toward a prize.
+3. **The break's top 10 may be short in a big game.** `loadGameLeaderboard` reads every answer of the game in one request with no paging. If the database stops at 1,000 rows, that is 23 players over 3 rounds. `loadOccurrenceFinalStandings`, which decides prizes, does page. Check the project's row limit first.
 
 ## Phase 9 — Ship
 
