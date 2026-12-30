@@ -1,10 +1,15 @@
 import { facesInPicture, searchSquare, searchSquares, withoutRepeats, type FacePoints, type Square } from "./faceGeometry";
+import { TookTooLong, within } from "./patience";
 
 /** Our own copy of the tracker. Cached for a year, so a change is a new folder. */
 export const FACE_FILES = "/face/v1";
 
 /** Side of the picture handed to the tracker, in pixels. Bigger costs time and finds nothing more in a selfie. */
 const SEARCH_SIZE = 512;
+
+/** A search that takes longer never ends: the tracker went silent. The first one also warms it up. */
+const SEARCH_MS = 5000;
+const FIRST_SEARCH_MS = 15_000;
 
 /** Most looks at one place in a photo. */
 const STILL_LOOKS = 4;
@@ -76,6 +81,8 @@ export const createFaceTracker = async ({ delegate, maxFaces, timeoutMs = 30_000
   let onClosed: ((blocked: number) => void) | null = null;
   let nextId = 1;
   let misses = 0;
+  let answered = false;
+  let silent = false;
 
   const stop = (): void => {
     worker.terminate();
@@ -122,6 +129,7 @@ export const createFaceTracker = async ({ delegate, maxFaces, timeoutMs = 30_000
 
   const search = async (draw: (context: CanvasRenderingContext2D) => void, square: Square, time: number): Promise<FoundFaces> => {
     if (!context) throw new Error("No canvas");
+    if (silent) throw new Error("The tracker went silent");
     const scale = SEARCH_SIZE / square.size;
     context.setTransform(scale, 0, 0, scale, -square.x * scale, -square.y * scale);
     draw(context);
@@ -131,9 +139,16 @@ export const createFaceTracker = async ({ delegate, maxFaces, timeoutMs = 30_000
     });
     // Closing can turn this down before anyone is listening.
     reply.catch(() => undefined);
-    const picture = await createImageBitmap(canvas);
-    worker.postMessage({ type: "detect", id, picture, time }, [picture]);
-    const { points, ms } = await reply;
+    const ask = async () => {
+      const picture = await createImageBitmap(canvas);
+      worker.postMessage({ type: "detect", id, picture, time }, [picture]);
+      return reply;
+    };
+    const { points, ms } = await within(answered ? SEARCH_MS : FIRST_SEARCH_MS, ask()).catch((error) => {
+      if (error instanceof TookTooLong) silent = true;
+      throw error;
+    });
+    answered = true;
     return { faces: withoutRepeats(facesInPicture(points, square)), ms };
   };
   // One search at a time: a photo waits for the live picture's last one.

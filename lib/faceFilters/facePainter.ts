@@ -1,7 +1,7 @@
 import type { PhotoCrop } from "@/lib/socialShare/contracts";
-import { eyeSpan, wholeFaces, type FacePoints } from "./faceGeometry";
+import { eyeSpan, facesOn, type FacePoints } from "./faceGeometry";
 import { FACE_FILES } from "./faceTracker";
-import { MAX_FUNNY_FACES, isWholeScene, stageOf, type FunnyFilterId, type SceneId, type Seat } from "./filters";
+import { MAX_FUNNY_FACES, stageOf, type FunnyFilterId, type SceneId, type Seat } from "./filters";
 import { BIG_MOUTH, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, eyebrowsUp, frontFace, headPose, meshShape, mouthWide, type FrontFace, type MeshShape, type Pull } from "./headShape";
 import * as glsl from "./shaders";
 import { FACE_HAIRS, HAIRLINE, HAIR_STRIDE, SKULL_MIDDLE, SKULL_SIZE, faceHair, wildHair } from "./wildHair";
@@ -40,6 +40,8 @@ export interface FacePainter {
   paintOnto: (context: CanvasRenderingContext2D, input: PaintInput) => boolean;
   /** The phone took the drawing engine back (memory, or another app): nothing can be drawn any more. */
   isLost: () => boolean;
+  /** Settles when that happens, whether or not anything is being drawn. Never for our own `dispose`. */
+  lost: Promise<void>;
   dispose: () => void;
 }
 
@@ -111,6 +113,14 @@ export const createFacePainter = async (files = FACE_FILES, luck = Math.random()
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
   if (!context) throw new Error("No WebGL2");
   const gl = context;
+  let gone = false;
+  let sayLost = (): void => undefined;
+  const lost = new Promise<void>((resolve) => {
+    sayLost = () => {
+      if (!gone) resolve();
+    };
+  });
+  canvas.addEventListener("webglcontextlost", sayLost);
   const [list, mesh] = await Promise.all([
     fetch(`${files}/art/art.json`).then((r) => r.json() as Promise<ArtList>),
     fetch(`${files}/art/mesh.json`).then((r) => r.json() as Promise<{ tri: number[]; oval: number[] }>),
@@ -287,7 +297,6 @@ export const createFacePainter = async (files = FACE_FILES, luck = Math.random()
   const art = new Map<string, WebGLTexture>();
   const ready = new Set<FunnyFilterId>();
   const preparing = new Map<FunnyFilterId, Promise<void>>();
-  let gone = false;
 
   const prepare = (filter: FunnyFilterId): Promise<void> => {
     const under = preparing.get(filter);
@@ -846,18 +855,24 @@ export const createFacePainter = async (files = FACE_FILES, luck = Math.random()
       shown = slot;
     },
     paintOnto: (page, { filter, faces, width, height, crop: part, time, mirrored }) => {
-      if (faces.length === 0 || !ready.has(filter) || gl.isContextLost()) return false;
+      if (faces.length === 0 || !ready.has(filter)) return false;
+      if (gl.isContextLost()) {
+        // The browser says so itself, a moment later.
+        sayLost();
+        return false;
+      }
       // As sharp as the picture it goes on: small for the live camera, full size for a photo.
       const [across, down] = [page.canvas.width, Math.round((page.canvas.width * height) / width)];
       if (canvas.width !== across || canvas.height !== down) Object.assign(canvas, { width: across, height: down });
       crop = [part.x, part.y, part.width, part.height];
       mirror = mirrored ? -1 : 1;
       pageHeight = height;
-      paintOne(filter, (isWholeScene(filter) ? wholeFaces(faces, width, height) : faces).slice(0, MAX_FUNNY_FACES), time);
+      paintOne(filter, facesOn(filter, faces, width, height), time);
       page.drawImage(canvas, 0, 0, width, height);
       return true;
     },
     isLost: () => gl.isContextLost(),
+    lost,
     dispose: () => {
       gone = true;
       // iPhones cap total canvas memory; a zero-sized canvas gives its share back at once.

@@ -244,7 +244,10 @@ const cases = {
     await page.evaluate(() => { window.__dead = true; });
     await wait(300);
     await button(page, "Take the picture").click();
-    for (const s of [3, 15]) { await wait(s * 1000); console.log(`F4 about ${s} s later:`, await names(page), "picture:", await page.locator('[role="dialog"] img[src^="blob:"]').count()); }
+    // No tracker ever answers again, the reopened one included. In funny-selfie.mjs the second one does.
+    const start = Date.now();
+    await page.waitForFunction(() => [...document.querySelectorAll("button")].some((item) => item.textContent === "Facebook" && !item.disabled), null, { timeout: 40_000 });
+    console.log(`F4 can share after ${((Date.now() - start) / 1000).toFixed(1)} s:`, await names(page));
     await close();
   },
   async f5(browser) {

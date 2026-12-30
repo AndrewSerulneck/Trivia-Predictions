@@ -11,7 +11,7 @@ import {
 } from "@/lib/analytics";
 import { useNativeBackHandler } from "@/components/navigation/nativeBackButton";
 import { APP_DOWNLOAD_URL } from "@/lib/appDownloadLink";
-import { isFunnyFilter } from "@/lib/faceFilters/filters";
+import { isFunnyFilter, type FunnyFilterId } from "@/lib/faceFilters/filters";
 import { haptic } from "@/lib/haptics";
 import { setScrollLock } from "@/lib/scrollLock";
 import { celebrationEffectsKey, normalizeCelebrationEffects, type CelebrationEffect } from "@/lib/socialShare/celebrationEffects";
@@ -230,26 +230,43 @@ export function StoryCaptureModal({
     [activePreparedStory, allFilters, mirrorPreview, size]
   );
   const { kit: faceKit, onTrouble: onFaceTrouble } = faces;
+  // The last look the camera could draw, and a filter whose drawings didn't come: that one gives way, and can be tapped again.
+  const drawableRef = useRef<SelfieLookId>(DEFAULT_SELFIE_FILTER);
+  const [undrawable, setUndrawable] = useState<{ look: FunnyFilterId; instead: SelfieLookId } | null>(null);
+  const onUndrawable = useCallback((look: FunnyFilterId) => {
+    setUndrawable({ look, instead: reviewing || drawableRef.current === look ? DEFAULT_SELFIE_FILTER : drawableRef.current });
+  }, [reviewing]);
   useEffect(() => {
+    if (!funnyFilter) drawableRef.current = filter;
     if (!faceKit) return;
     let gone = false;
     void (async () => {
-      if (funnyFilter) await faceKit.prepare(funnyFilter);
+      if (funnyFilter) {
+        await faceKit.prepare(funnyFilter);
+        if (!gone) drawableRef.current = funnyFilter;
+      }
       // Then a swipe either way finds its drawings here. If they don't come, choosing that filter asks again.
       const at = filters.indexOf(filter);
       for (const look of [filters[at + 1], filters[at - 1]]) {
         if (!gone && look && isFunnyFilter(look)) void faceKit.prepare(look).catch(() => undefined);
       }
     })().catch(() => {
-      if (!gone) onFaceTrouble("stopped");
+      if (!gone && funnyFilter) onUndrawable(funnyFilter);
     });
     return () => {
       gone = true;
     };
-  }, [faceKit, filter, filters, funnyFilter, onFaceTrouble]);
-  const photoFaces = usePhotoFaces(faceKit, inSelfie ? source : null, funnyFilter, onFaceTrouble);
+  }, [faceKit, filter, filters, funnyFilter, onUndrawable]);
+  const photoFaces = usePhotoFaces({
+    kit: faceKit,
+    source: inSelfie ? source : null,
+    filter: funnyFilter,
+    spec: liveSpecs.get(filter) ?? null,
+    onTrouble: onFaceTrouble,
+    onUndrawable,
+  });
   const lookingForFaces = funnyFilter !== null && photoFaces === null;
-  const nobodyFound = funnyFilter !== null && photoFaces?.faceArtist === null;
+  const nobodyFound = photoFaces?.people === 0;
   const photoFilter = nobodyFound ? DEFAULT_SELFIE_FILTER : filter;
   const faceArtist = photoFaces?.faceArtist ?? null;
   const selfieDrawing = useMemo<SelfieDrawing | null>(() => lookingForFaces ? null : {
@@ -402,11 +419,17 @@ export function StoryCaptureModal({
   const chooseFilter = useCallback((next: SelfieLookId) => {
     setFilter(next);
     if (next === filterRef.current) return;
+    setUndrawable(null);
     haptic("selection");
     resetShare();
   }, [resetShare]);
   const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, disabled: share.sharing, waitForRest: reviewing });
-  const { place } = tray;
+  const { place, moving } = tray;
+  // Not under a moving finger, which would only choose it again.
+  if (undrawable && !moving) {
+    setUndrawable(null);
+    if (undrawable.look === filter) setFilter(undrawable.instead);
+  }
   const liveView = useCallback((): LiveView | null => {
     const { left, right, covered } = place();
     const spec = liveSpecs.get(left);

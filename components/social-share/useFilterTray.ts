@@ -132,7 +132,8 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
       jump(to + (Math.abs(off) < 1 ? off : 0));
       if (dragRef.current) dragRef.current.left += (to - was) * TRAY_STEP_PX;
     } else if (before.filter !== filter) {
-      if (row && !dragRef.current && !slideRef.current && Math.round(row.scrollLeft / TRAY_STEP_PX) !== to) jump(to);
+      const sliding = slideRef.current !== null && slideRef.current.to === to;
+      if (row && !dragRef.current && !sliding && Math.round(row.scrollLeft / TRAY_STEP_PX) !== to) jump(to);
     }
   }, [filter, filters, jump]);
 
@@ -216,7 +217,7 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
   const pictureDrag = useMemo(() => (disabled ? {} : dragBy(true)), [disabled, dragBy]);
   const ringDrag = useMemo(() => (disabled ? {} : dragBy(false)), [disabled, dragBy]);
 
-  return { filters, nearest: passing && filters.includes(passing) ? passing : filter, disabled, attach, onScroll, onTouch, slideTo, place, pictureDrag, ringDrag };
+  return { filters, nearest: passing && filters.includes(passing) ? passing : filter, moving: passing !== null, disabled, attach, onScroll, onTouch, slideTo, place, pictureDrag, ringDrag };
 };
 
 export type FilterTrayState = ReturnType<typeof useFilterTray>;

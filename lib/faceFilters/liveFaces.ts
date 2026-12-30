@@ -15,8 +15,8 @@ export interface LiveFaces {
   stop: () => void;
 }
 
-/** "slow": this phone can't keep up. "stopped": the tracker or the drawing engine went away; opening them again may help. */
-export type FaceTrouble = "slow" | "stopped";
+/** "slow": this phone can't keep up. The others: that part stopped working; opening it again may help. */
+export type FaceTrouble = "slow" | "tracker" | "painter";
 
 export interface LiveFacesInput {
   video: HTMLVideoElement;
@@ -35,6 +35,8 @@ export interface LiveFacesInput {
 /** From frame to faces, ms: slower than the first and it stops keeping step; faster than the second and it starts again. */
 const TOO_SLOW_FOR_STEP_MS = 56;
 const FAST_ENOUGH_FOR_STEP_MS = 36;
+/** The first searches are slow on every phone and say nothing about the next ones. */
+const WARM_UP_SEARCHES = 2;
 
 /** Under this many pictures a second (or searches, while guessing ahead) for BAD_SECONDS in a row is too slow to be fun. */
 const LEAST_DRAWN = 12;
@@ -90,6 +92,7 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
   let found = false;
   let guessing = false;
   let trip = 0;
+  let searches = 0;
   let shown: 0 | 1 | null = null;
   const trouble = (why: FaceTrouble): void => {
     if (stopped) return;
@@ -126,7 +129,8 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
         found = true;
         pace.searched();
         const took = performance.now() - time;
-        trip = trip ? trip * 0.9 + took * 0.1 : took;
+        searches += 1;
+        if (searches > WARM_UP_SEARCHES) trip = trip ? trip * 0.9 + took * 0.1 : took;
         // Only change over well past the line, never back and forth.
         if (trip > TOO_SLOW_FOR_STEP_MS) guessing = true;
         else if (trip < FAST_ENOUGH_FOR_STEP_MS) guessing = false;
@@ -134,13 +138,13 @@ export const createLiveFaces = ({ video, painter, tracker, crop, height, onFresh
         if (inStep) show(next);
         if (missed) search();
       })
-      .catch(() => trouble("stopped"));
+      .catch(() => trouble("tracker"));
   };
 
   return {
     onFrame: (camera) => {
       if (stopped) return;
-      if (painter.isLost()) return trouble("stopped");
+      if (painter.isLost()) return trouble("painter");
       // Starting up is slow for everybody, so the first find starts the clock.
       if (found) pace.frame(performance.now(), camera);
       if (guessing) {

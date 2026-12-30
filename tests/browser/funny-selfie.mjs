@@ -1,6 +1,8 @@
 /** The funny selfie filters in the real share sheet (docs/funny-selfie-filters-plan.md F2), in Chrome and Safari's engine:
- * the real tracker, drawings, camera code and components. The camera is a stand-in: a moving, AI-made photo.
- * Run: node tests/browser/funny-selfie.mjs [folder for pictures]     (about a minute; needs a computer with a real GPU)
+ * the real tracker, drawings, camera code and components. The camera is a stand-in: a moving, AI-made photo. It also breaks
+ * things on purpose (F-CR.1): the graphics engine, the tracker and a download, one at a time.
+ * Run: node tests/browser/funny-selfie.mjs [folder for pictures]     (about a minute and a half; needs a computer with a real GPU)
+ * ENGINE=chrome or ENGINE=safari runs one of the two.
  * Not covered: a real phone's speed, heat and camera. face-tracker-privacy.mjs watches the tracker alone for longer.
  */
 import assert from "node:assert/strict";
@@ -85,7 +87,35 @@ const fakeCamera = ({ photo, sideways }) => {
   };
 };
 
-const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, broken = false, width = 390, height = 844 } = {}) => {
+/** Ways to break what the filters need, for `failures`. */
+const breakable = () => {
+  window.__engines = [];
+  window.__trackers = [];
+  // "gpu": the graphics chip loads the tracker, then can't search. A tracker in `__silent` never answers again.
+  window.__failing = "";
+  window.__silent = null;
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (...args) {
+    const context = getContext.apply(this, args);
+    if (args[0] === "webgl2" && context && !window.__engines.includes(context)) window.__engines.push(context);
+    return context;
+  };
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message.type === "load") window.__trackers.push({ worker: this, delegate: message.delegate });
+    if (message.type === "detect") {
+      if (this === window.__silent) return;
+      const { delegate } = window.__trackers.find(({ worker }) => worker === this);
+      if (window.__failing === "gpu" && delegate === "GPU") {
+        setTimeout(() => this.onmessage({ data: { type: "error", id: message.id, during: "detect", message: "gpu" } }));
+        return;
+      }
+    }
+    post.call(this, message, ...rest);
+  };
+};
+
+const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, broken = false, width = 390, height = 844, block = null } = {}) => {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
@@ -98,7 +128,9 @@ const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, b
     if (url.startsWith(`${site}/face/`)) faceFiles.push(url);
   });
   if (broken) await context.route("**/face/**", (route) => route.abort());
+  if (block) await context.route(block, (route) => route.abort());
   await page.addInitScript(fakeCamera, { photo, sideways });
+  await page.addInitScript(breakable);
   await page.goto(`${site}${path}`);
   await page.getByRole("button", { name: /^Take a/ }).click();
   await page.waitForFunction(() => document.querySelector("canvas")?.classList.contains("opacity-100"));
@@ -280,6 +312,107 @@ const without = async (browser) => {
   await broken.close();
 };
 
+const FUNNY = ["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"];
+const message = (page) => page.getByText("No face found.").count();
+/** When something breaks the player is told the truth and can still share (docs/funny-selfie-filters-plan.md §10). */
+const failures = {
+  // R1: a wide photo whose only face is outside the picture, then one with the face in it.
+  outside: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/ninth");
+    await checked(page, "Dunce");
+    const person = await sharp(join(PHOTOS, "solo.jpg")).resize({ height: 1920 }).toBuffer();
+    const wide = async (left) => {
+      const buffer = await sharp({ create: { width: 2560, height: 1920, channels: 3, background: "#777" } }).composite([{ input: await sharp(person).extract({ left: 0, top: 0, width: 1080, height: 1920 }).toBuffer(), left, top: 0 }]).jpeg().toBuffer();
+      await page.locator('input[type="file"]').setInputFiles({ name: "wide.jpg", mimeType: "image/jpeg", buffer });
+    };
+    await wide(0);
+    await page.getByText("No face found.").waitFor();
+    await ready(page);
+    assert(!isBoard((await saved(page, `${engine}-face-outside`)).at(0.6, 0.172)));
+    await wide(740);
+    await until("the face in the picture is found", async () => (await message(page)) === 0);
+    await ready(page);
+    assert(isBoard((await saved(page, `${engine}-face-inside`)).at(0.6, 0.172)), "a face in the picture lost its filter");
+    assert.deepEqual(problems, []);
+    await close();
+  },
+  // R2: the phone takes the graphics engine, three times in one evening. The picture stays the picture.
+  lost: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/first");
+    await checked(page, "Crown");
+    await button(page, "Take the picture").click();
+    await ready(page);
+    const crown = await saved(page, `${engine}-before-loss`);
+    for (const time of [1, 2, 3]) {
+      const engines = await page.evaluate((time) => {
+        const now = Date.now.bind(Date);
+        if (time > 1) Date.now = () => now() + 60_000;
+        window.__engines.at(-1).getExtension("WEBGL_lose_context").loseContext();
+        return window.__engines.length;
+      }, time);
+      await page.waitForFunction((engines) => window.__engines.length > engines, engines);
+      await ready(page);
+      await button(page, "Post").click();
+      await ready(page);
+      await button(page, "Story").click();
+      await ready(page);
+      await checked(page, "Crown");
+      assert((await saved(page, `${engine}-after-loss-${time}`)).bytes.equals(crown.bytes), `loss ${time} changed the picture`);
+    }
+    assert.deepEqual([await looks(page), problems], [FUNNY, []]);
+    await close();
+  },
+  // R4: the tracker stops answering just before the picture is taken.
+  silent: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/ninth");
+    await until("the chalkboard is drawn", async () => isBoard(await live(page, 0.3, 0.172)));
+    await page.evaluate(() => (window.__silent = window.__trackers.at(-1).worker));
+    await button(page, "Take the picture").click();
+    await ready(page);
+    await checked(page, "Dunce");
+    assert(isBoard((await saved(page, `${engine}-after-silence`)).at(0.3, 0.172)));
+    assert.deepEqual([await message(page), problems], [0, []]);
+    await close();
+  },
+  // R5: the graphics chip can't search, so the plain processor does.
+  chip: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/first");
+    await checked(page, "Crown");
+    const already = await page.evaluate(() => { window.__failing = "gpu"; return window.__trackers.map(({ delegate }) => delegate); });
+    // An engine without a graphics chip for the tracker has moved on by itself.
+    if (already.at(-1) === "GPU") await page.waitForFunction(() => window.__trackers.at(-1).delegate === "CPU");
+    await button(page, "Take the picture").click();
+    await ready(page);
+    await checked(page, "Crown");
+    const asked = await page.evaluate(() => window.__trackers.map(({ delegate }) => delegate));
+    assert.deepEqual([asked, await looks(page), await message(page), problems], [["GPU", "CPU"], FUNNY, 0, []]);
+    await saved(page, `${engine}-plain-processor`);
+    await close();
+  },
+  // R8: one filter's drawing doesn't come. Only that filter is missing, and it can be tried again.
+  drawing: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/first", { block: "**/nerd-head.webp" });
+    await checked(page, "Crown");
+    await pick(page, "Nerd");
+    await checked(page, "Nerd");
+    await checked(page, "Crown");
+    await button(page, "Take the picture").click();
+    await ready(page);
+    await pick(page, "Nerd");
+    await checked(page, "House Lights");
+    await ready(page);
+    await page.context().unroute("**/nerd-head.webp");
+    await pick(page, "Nerd");
+    await checked(page, "Nerd");
+    await ready(page);
+    await page.waitForTimeout(500);
+    await checked(page, "Nerd");
+    await saved(page, `${engine}-nerd-came`);
+    assert.deepEqual([await looks(page), problems], [FUNNY, []]);
+    await close();
+  },
+};
+
 const run = async (engine, type, options) => {
   const browser = await type.launch(options);
   try {
@@ -287,6 +420,7 @@ const run = async (engine, type, options) => {
     const speeds = await winner(engine, browser);
     await ninth(engine, browser);
     await without(browser);
+    for (const fail of Object.values(failures)) await fail(engine, browser);
     console.log(`${engine}: all passed. Live: ${speeds}`);
   } finally {
     await browser.close();

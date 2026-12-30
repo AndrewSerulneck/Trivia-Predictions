@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { facesInCrop, searchSquares, FACE_POINTS } from "@/lib/faceFilters/faceGeometry";
+import { facesDrawn, facesInCrop, searchSquares, FACE_POINTS } from "@/lib/faceFilters/faceGeometry";
 import type { FacePainter } from "@/lib/faceFilters/facePainter";
 import type { FaceTracker } from "@/lib/faceFilters/faceTracker";
 import { stageOf } from "@/lib/faceFilters/filters";
@@ -86,6 +86,15 @@ describe("faces in a photo", () => {
     expect(middle[0]).toBeCloseTo(((955 - 656.64) * 1080) / 606.72, 1);
     expect(middle[1]).toBeCloseTo((545 * 1080) / 606.72, 1);
     expect(middle[2]).toBeCloseTo((4 * 1080) / 606.72, 1);
+  });
+
+  it("are counted as they are drawn: a whole scene leaves out who is half out of it, and nobody draws a fifth", () => {
+    const all = { width: 1080, height: 1920 };
+    const [whole, half] = [at(500, 900), at(-4, 900)];
+    const count = (filter: "crown" | "nerd", faces: Float32Array[]) => facesDrawn(filter, faces, all, { x: 0, y: 0, width: 1, height: 1 }, all).length;
+    expect([count("crown", [whole, half]), count("nerd", [whole, half]), count("nerd", [half])]).toEqual([2, 1, 1]);
+    expect(count("crown", Array(6).fill(whole))).toBe(4);
+    expect(count("crown", [at(2000, 900)])).toBe(0);
   });
 
   it("are looked for in the middle, then higher, then lower; a square photo has one place", () => {
@@ -177,16 +186,36 @@ describe("following the camera", () => {
     expect(painter.keepFrame.mock.calls[1][1]).not.toBe(painter.keepFrame.mock.calls[0][1]);
   });
 
-  it("says so once when the tracker or the drawing engine stops, and never after it is closed", async () => {
+  it("one slow first search doesn't leave a phone guessing where the head is (R9)", async () => {
+    vi.useFakeTimers();
+    const takes = async (times: number[], usual: number) => {
+      const { live, painter } = stage(() => new Promise((resolve) => setTimeout(() => resolve({ faces: [face], ms: 1 }), times.shift() ?? usual)));
+      /** In step: the frame is shown when its search ends, never before. */
+      const inStep: boolean[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        const before = painter.showFrame.mock.calls.length;
+        live.onFrame();
+        inStep.push(painter.showFrame.mock.calls.length === before);
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      return inStep;
+    };
+    expect(await takes([900], 45)).toEqual(Array(8).fill(true));
+    // A phone that really is slow still guesses, from the third search on.
+    expect(await takes([], 100)).toEqual([true, true, true, false, false, false, false, false]);
+    vi.useRealTimers();
+  });
+
+  it("says so once when the tracker or the drawing engine stops, and which, and never after it is closed", async () => {
     const broken = stage(async () => Promise.reject(new Error("gone")));
     broken.live.onFrame();
     await settle();
     broken.live.onFrame();
-    expect(broken.onTrouble.mock.calls).toEqual([["stopped"]]);
+    expect(broken.onTrouble.mock.calls).toEqual([["tracker"]]);
     const lost = stage(async () => ({ faces: [], ms: 1 }));
     lost.painter.isLost.mockReturnValue(true);
     lost.live.onFrame();
-    expect(lost.onTrouble.mock.calls).toEqual([["stopped"]]);
+    expect(lost.onTrouble.mock.calls).toEqual([["painter"]]);
     const closed = stage(async () => Promise.reject(new Error("closed")));
     closed.live.onFrame();
     closed.live.stop();

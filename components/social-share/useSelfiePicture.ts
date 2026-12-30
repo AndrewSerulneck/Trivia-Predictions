@@ -2,15 +2,23 @@
 
 import { useEffect, useState } from "react";
 import type { FacePoints } from "@/lib/faceFilters/faceGeometry";
+import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import type { FaceArtist, StoryRenderSpec } from "@/lib/socialShare/contracts";
 import { webStoryPlatform } from "@/lib/socialShare/platform/webStoryPlatform";
+
+/** One look for the people in a photo. `done`: they are known, whatever becomes of the kit that found them. */
+export interface FaceSearch {
+  by: FaceKit;
+  faces: Promise<FacePoints[]>;
+  done: boolean;
+}
 
 /** The photo under the filter: a still copy of the camera's frame, or a photo chosen on the phone. */
 export interface SelfieSource {
   kind: "selfie" | "photo";
   canvas: HTMLCanvasElement;
   /** Where the faces are, once a funny filter has asked. Kept only here, so they go when the photo goes. */
-  faces?: Promise<FacePoints[]>;
+  search?: FaceSearch;
 }
 
 /** How the photo is drawn: one object per choice. */

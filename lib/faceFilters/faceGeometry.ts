@@ -1,6 +1,8 @@
 // The sums behind face tracking: which part of the picture to search, where the points really are, and keeping them steady.
 // Nothing here is stored or sent (docs/funny-selfie-filters-plan.md G12).
 
+import { MAX_FUNNY_FACES, isWholeScene, type FunnyFilterId } from "./filters";
+
 /** Points the tracker gives for one face. */
 export const FACE_POINTS = 478;
 
@@ -77,16 +79,13 @@ export const withoutRepeats = (faces: FacePoints[]): FacePoints[] => {
 export const eyeSpan = (face: FacePoints): number =>
   Math.hypot(face[263 * 3] - face[33 * 3], face[263 * 3 + 1] - face[33 * 3 + 1], face[263 * 3 + 2] - face[33 * 3 + 2]);
 
+type PartOfPhoto = [photo: { width: number; height: number }, crop: { x: number; y: number; width: number; height: number }, picture: { width: number; height: number }];
+
 /**
  * Points found in a photo, moved to the picture that shows only `crop` of it (shares of the photo). Somebody whose face
  * is mostly outside the picture isn't in it.
  */
-export const facesInCrop = (
-  faces: readonly FacePoints[],
-  photo: { width: number; height: number },
-  crop: { x: number; y: number; width: number; height: number },
-  picture: { width: number; height: number },
-): FacePoints[] => {
+export const facesInCrop = (faces: readonly FacePoints[], ...[photo, crop, picture]: PartOfPhoto): FacePoints[] => {
   const scale = picture.width / (crop.width * photo.width);
   const [left, top] = [crop.x * photo.width, crop.y * photo.height];
   return faces
@@ -109,6 +108,14 @@ export const wholeFaces = (faces: FacePoints[], width: number, height: number): 
   });
   return whole.length > 0 ? whole : faces;
 };
+
+/** The people a filter is drawn on, out of those in the picture. */
+export const facesOn = (filter: FunnyFilterId, faces: FacePoints[], width: number, height: number): FacePoints[] =>
+  (isWholeScene(filter) ? wholeFaces(faces, width, height) : faces).slice(0, MAX_FUNNY_FACES);
+
+/** The people a filter is drawn on in a picture that shows `crop` of a photo. */
+export const facesDrawn = (filter: FunnyFilterId, faces: readonly FacePoints[], ...[photo, crop, picture]: PartOfPhoto): FacePoints[] =>
+  facesOn(filter, facesInCrop(faces, photo, crop, picture), picture.width, picture.height);
 
 export interface TrackedFace {
   /** Stays the same for one person while they are in view. */
