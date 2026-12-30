@@ -217,13 +217,13 @@ const STATE_NAMES: Readonly<Record<string, string>> = {
 /** `venues.state` is loose text: only a real two-letter code counts. */
 export type VenueState = string | null | undefined;
 
-const codeOf = (state: VenueState): string | null => {
+export const stateCodeOf = (state: VenueState): string | null => {
   const code = (state ?? "").trim().toUpperCase();
   return Object.hasOwn(STATE_NAMES, code) ? code : null;
 };
 
 const ruleOf = (state: VenueState, rules: AlcoholRules): AlcoholRule | null => {
-  const code = codeOf(state);
+  const code = stateCodeOf(state);
   return code && Object.hasOwn(rules, code) ? rules[code] : null;
 };
 
@@ -235,7 +235,7 @@ export const NO_STATE_MESSAGE = "Add your address first. Alcohol rules depend on
 type Refusal = { rank: number; message: string };
 
 const refusalOf = (state: VenueState, use: "offer" | "advertise", drink: DrinkOffered, rules: AlcoholRules): Refusal | null => {
-  const code = codeOf(state);
+  const code = stateCodeOf(state);
   if (!code) return { rank: 1, message: NO_STATE_MESSAGE };
   const name = STATE_NAMES[code];
   const rule = ruleOf(state, rules);

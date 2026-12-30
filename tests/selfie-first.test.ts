@@ -69,6 +69,8 @@ vi.mock("@/components/social-share/useShareVenue", () => ({
   }),
 }));
 
+import { scrollLikeABrowser } from "./helpers/filterTray";
+
 const { StoryShareLauncher } = await import("@/components/social-share/StoryShareLauncher");
 
 const root = path.resolve(__dirname, "..");
@@ -132,6 +134,7 @@ beforeEach(() => {
   mocks.loadChosenPhoto.mockReset().mockImplementation(async () => ({ photo: true }) as unknown as HTMLCanvasElement);
   window.sessionStorage.clear();
   window.localStorage.clear();
+  scrollLikeABrowser();
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(xhrSpy);
   let count = 0;
@@ -208,23 +211,27 @@ describe("the camera", () => {
     expect(tracks[1].stop).toHaveBeenCalled();
   });
 
-  it("filters: a tap or a sideways swipe; an up-and-down swipe scrolls", async () => {
+  it("filters: a tap, an arrow key or a sideways swipe; it stops at both ends, and an up-and-down swipe scrolls", async () => {
     await openSelfie();
     expect(filterOn()).toBe("House Lights");
-    fireEvent.click(screen.getByRole("radio", { name: "Bar Print" }));
-    expect(filterOn()).toBe("Bar Print");
     const stage = screen.getByRole("region", { name: "Story camera preview" }).parentElement!;
     const swipe = (dx: number, dy: number) => {
-      fireEvent.pointerDown(stage, { clientX: 200, clientY: 200 });
-      fireEvent.pointerUp(stage, { clientX: 200 + dx, clientY: 200 + dy });
+      fireEvent.pointerDown(stage, { clientX: 200, clientY: 200, isPrimary: true });
+      fireEvent.pointerUp(stage, { clientX: 200 + dx, clientY: 200 + dy, isPrimary: true });
     };
-    swipe(-80, 5);
-    expect(filterOn()).toBe("House Lights");
     swipe(80, 5);
-    expect(filterOn()).toBe("Bar Print");
+    expect(filterOn()).toBe("House Lights");
+    swipe(-80, 5);
+    expect(filterOn()).toBe("Champion Card");
     swipe(50, 200);
     swipe(-10, 0);
+    expect(filterOn()).toBe("Champion Card");
+    fireEvent.click(screen.getByRole("radio", { name: "Bar Print" }));
+    swipe(-80, 5);
     expect(filterOn()).toBe("Bar Print");
+    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
+    expect(filterOn()).toBe("Champion Card");
+    expect(document.activeElement?.textContent).toBe("Champion Card");
   });
 
   it("a new filter or size redraws the same photo, and the old picture can't be shared meanwhile", async () => {
@@ -552,7 +559,7 @@ describe("the photo never leaves the phone (I6)", () => {
 
   it("nothing on the photo's way can send or store it", () => {
     const files = [
-      ...fs.readdirSync(path.join(root, "components/social-share")).filter((file) => /^(Selfie|useSelfie|useStoryCamera|useShutter|CameraViewport|StoryCaptureModal|SharePicture)/.test(file)).map((file) => `components/social-share/${file}`),
+      ...fs.readdirSync(path.join(root, "components/social-share")).filter((file) => /^(Selfie|useSelfie|FilterTray|useFilterTray|useFaceKit|useStoryCamera|useShutter|CameraViewport|StoryCaptureModal|SharePicture)/.test(file)).map((file) => `components/social-share/${file}`),
       "lib/socialShare/chosenPhoto.ts",
       "lib/socialShare/cameraSession.ts",
       "lib/socialShare/livePicture.ts",

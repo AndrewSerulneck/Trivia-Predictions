@@ -10,13 +10,14 @@ import { selfieFiltersFor } from "@/lib/socialShare/selfieFiltersFor";
 import { buildStorySharePayload } from "@/lib/socialShare/storyPayloads";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
-// Funny filters in the share sheet (docs/funny-selfie-filters-plan.md F2). The tracker, camera and drawing are stand-ins;
+// Funny filters in the share sheet (docs/funny-selfie-filters-plan.md F2 and F4). The tracker, camera and drawing are stand-ins;
 // tests/browser/funny-selfie.mjs runs the real ones.
 
 const mocks = vi.hoisted(() => ({
   openFaceKit: vi.fn(),
   captureFrame: vi.fn(),
   live: vi.fn(),
+  fetch: vi.fn(),
   photo: 0,
   venue: { name: "The Pour House", address: null, instagram: null, show: { name: true, address: true, instagram: true } },
 }));
@@ -41,6 +42,8 @@ vi.mock("@/lib/nativeInstagramStories", () => ({ getInstagramStorySupport: async
 vi.mock("@/lib/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/scrollLock", () => ({ setScrollLock: vi.fn() }));
 vi.mock("@/components/social-share/useShareVenue", () => ({ useShareVenue: () => ({ venue: mocks.venue, ready: true }) }));
+
+import { scrollLikeABrowser } from "./helpers/filterTray";
 
 const { StoryShareLauncher } = await import("@/components/social-share/StoryShareLauncher");
 
@@ -72,9 +75,23 @@ const shutter = async () => {
   await flush();
 };
 const liveNow = () => mocks.live.mock.calls.at(-1)![0] as LivePictureInput;
+/** What the camera shows: one look, or two in the middle of a swipe. */
+const showing = () => {
+  const { left, right, covered } = liveNow().view()!;
+  return right ? [left.faceArt ?? "usual", right.faceArt ?? "usual", Math.round(covered * 100)] : (left.faceArt ?? "usual");
+};
+const row = () => sheet().getByRole("radiogroup");
+/** A finger on the row itself: the browser moves it and says so. */
+const scrollRow = (places: number) => act(() => {
+  fireEvent.pointerDown(row());
+  row().scrollLeft = places * 72;
+  fireEvent.scroll(row());
+});
+const asked = () => mocks.fetch.mock.calls.map(([url]) => url).filter((url) => String(url).startsWith("/api/funny-selfies"));
+const answer = (allowed: unknown, ok = true) => mocks.fetch.mockImplementation(async (url) => ({ ok, json: async () => (String(url).startsWith("/api/funny-selfies") ? { allowed } : {}) }));
 const drawn = () => mocks.captureFrame.mock.calls.map(([input]) => input as { source: unknown; spec: StoryRenderSpec; faceArtist: unknown });
-const open = async (payload = result(1), filters = selfieFiltersFor(payload)) => {
-  const view = render(createElement(StoryShareLauncher, { payload, filters }));
+const open = async (payload = result(1)) => {
+  const view = render(createElement(StoryShareLauncher, { payload }));
   fireEvent.click(screen.getByRole("button", { name: /^Take a/ }));
   await flush();
   // Opening the camera, then loading the module, take a few turns.
@@ -85,8 +102,13 @@ const open = async (payload = result(1), filters = selfieFiltersFor(payload)) =>
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.openFaceKit.mockReset();
-  mocks.live.mockReset().mockImplementation(({ onFirstFrame }: LivePictureInput) => {
-    onFirstFrame?.();
+  mocks.fetch.mockReset();
+  answer(true);
+  vi.stubGlobal("fetch", mocks.fetch);
+  vi.stubEnv("NEXT_PUBLIC_FUNNY_SELFIES", "all");
+  scrollLikeABrowser();
+  mocks.live.mockReset().mockImplementation(({ onShown }: LivePictureInput) => {
+    onShown?.(true);
     return () => undefined;
   });
   mocks.captureFrame.mockReset().mockResolvedValue(new Blob(["x"]));
@@ -96,6 +118,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -119,29 +143,118 @@ describe("who gets which filters", () => {
   });
 });
 
-describe("opening", () => {
-  it("a winner starts on Crown, live as soon as the tracker is here", async () => {
-    const kit = makeKit();
-    let arrive: (kit: FaceKit) => void = () => undefined;
-    mocks.openFaceKit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
-    await open();
-    expect(looks()).toEqual(["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"]);
-    expect(on()).toBe("Crown");
-    expect([liveNow().spec.faceArt, liveNow().faceKit]).toEqual(["crown", null]);
-    await act(async () => arrive(kit));
-    expect(kit.prepare).toHaveBeenCalledWith("crown");
-    expect(liveNow().faceKit).toBe(kit);
+const USUAL = ["House Lights", "Champion Card", "Bar Print"];
+
+describe("where they are on", () => {
+  const at = (venueId: string) => ({ ...result(1), venueId });
+
+  it.each([
+    ["off", "venue-hightop-test", false],
+    ["", "venue-hightop-test", false],
+    ["yes", "venue-hightop-test", false],
+    ["own", "somebody-elses-bar", false],
+    ["own", "venue-hightop-test", true],
+    ["all", "somebody-elses-bar", true],
+  ])("switch “%s”, %s: %s", async (setting, venueId, on) => {
+    vi.stubEnv("NEXT_PUBLIC_FUNNY_SELFIES", setting);
+    mocks.openFaceKit.mockResolvedValue(makeKit());
+    await open(at(venueId));
+    expect(looks().includes("Crown")).toBe(on);
+    expect([asked().length, mocks.openFaceKit.mock.calls.length]).toEqual(on ? [1, 1] : [0, 0]);
   });
 
-  it("without funny filters nothing of the tracker is loaded", async () => {
-    render(createElement(StoryShareLauncher, { payload: result(1) }));
-    fireEvent.click(screen.getByRole("button", { name: /^Take a/ }));
-    for (let i = 0; i < 5; i += 1) await flush();
-    expect(looks()).toEqual(["House Lights", "Champion Card", "Bar Print"]);
-    expect(liveNow().spec).not.toHaveProperty("faceArt");
+  it.each([
+    ["no", () => answer(false)],
+    ["an error", () => answer(true, false)],
+    ["nothing", () => mocks.fetch.mockRejectedValue(new Error("offline"))],
+  ])("the server says %s: the usual three, and nothing of the tracker is loaded", async (_name, reply) => {
+    reply();
+    await open();
+    expect([looks(), on()]).toEqual([USUAL, "House Lights"]);
+    expect([asked(), mocks.openFaceKit.mock.calls.length]).toEqual([["/api/funny-selfies?venueId=v"], 0]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("another game, or no place: nobody even asks", async () => {
+    await open(buildStorySharePayload("category-blitz", { venueId: "v", userId: "u", username: "ace", finalRank: 1, finalPoints: 50 }));
+    cleanup();
+    await open(result(null));
+    expect([looks(), asked()]).toEqual([USUAL, []]);
     await shutter();
     expect(drawn()).toHaveLength(1);
+    expect(drawn()[0].spec).not.toHaveProperty("faceArt");
     expect(mocks.openFaceKit).not.toHaveBeenCalled();
+  });
+
+  it("the ready-made designs don't load the tracker", async () => {
+    render(createElement(StoryShareLauncher, { payload: result(1) }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a design" }));
+    for (let i = 0; i < 5; i += 1) await flush();
+    expect(mocks.openFaceKit).not.toHaveBeenCalled();
+  });
+});
+
+describe("opening", () => {
+  /** The tracker, arriving when told to. */
+  const later = () => {
+    let arrive: (kit: FaceKit) => void = () => undefined;
+    mocks.openFaceKit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    return (kit = makeKit()) => act(async () => arrive(kit));
+  };
+
+  it("a winner sees House Lights at once, and Crown as soon as the tracker is here", async () => {
+    const [kit, arrive] = [makeKit(), later()];
+    await open();
+    expect([looks(), on(), showing()]).toEqual([USUAL, "House Lights", "usual"]);
+    expect(mocks.openFaceKit).toHaveBeenCalledWith("crown");
+    await arrive(kit);
+    expect(looks()).toEqual(["Crown", "Brainiac", "Nerd", "Mad Genius", ...USUAL]);
+    expect([on(), showing(), liveNow().faceKit]).toEqual(["Crown", "crown", kit]);
+    // The one on, then the one a swipe away.
+    expect(kit.prepare.mock.calls).toEqual([["crown"], ["brainiac"]]);
+  });
+
+  it.each([
+    [2, "Brainiac"],
+    [4, "Dunce"],
+  ])("place %i opens on %s", async (place, name) => {
+    mocks.openFaceKit.mockResolvedValue(makeKit());
+    await open(result(place));
+    expect(on()).toBe(name);
+  });
+
+  it("never switches once the player has chosen; the funny ones join the row beside it", async () => {
+    const arrive = later();
+    await open();
+    choose("Bar Print");
+    await arrive();
+    expect([looks().length, on(), showing()]).toEqual([7, "Bar Print", "usual"]);
+    expect(row().scrollLeft).toBe(6 * 72);
+  });
+
+  it("choosing House Lights, the one already on, is a choice too", async () => {
+    const arrive = later();
+    await open();
+    choose("House Lights");
+    await arrive();
+    expect(on()).toBe("House Lights");
+  });
+
+  it("never switches once a photo is taken, or the timer is counting for one", async () => {
+    const arrive = later();
+    await open();
+    await shutter();
+    expect(drawn()).toHaveLength(1);
+    await arrive();
+    expect([looks().length, on(), drawn().length]).toEqual([7, "House Lights", 1]);
+    cleanup();
+
+    const again = later();
+    await open();
+    fireEvent.click(sheet().getByRole("button", { name: "Timer, 3 sec" }));
+    fireEvent.click(sheet().getByRole("button", { name: "Take the picture" }));
+    await again();
+    expect(on()).toBe("House Lights");
   });
 
   it("closing the sheet lets the tracker go, even one that arrives later", async () => {
@@ -163,7 +276,7 @@ describe("opening", () => {
 });
 
 describe("when the tracker can't help (G13)", () => {
-  const usual = ["House Lights", "Champion Card", "Bar Print"];
+  const usual = USUAL;
 
   it("not possible on this phone: the usual three, no error", async () => {
     mocks.openFaceKit.mockRejectedValue(new Error("no"));
@@ -172,27 +285,15 @@ describe("when the tracker can't help (G13)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("not here in 8 s: House Lights; it is offered again later but never switched to", async () => {
+  it("not here in 8 s: it is offered later but never switched to", async () => {
     let arrive: (kit: FaceKit) => void = () => undefined;
     mocks.openFaceKit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     await open();
-    await pass(7900);
-    expect(on()).toBe("Crown");
-    await pass(200);
+    await pass(8100);
     expect([looks(), on()]).toEqual([usual, "House Lights"]);
     await act(async () => arrive(makeKit()));
     expect(looks()).toContain("Crown");
     expect(on()).toBe("House Lights");
-  });
-
-  it("a photo taken while it loads is drawn once it can be, or as House Lights after 8 s", async () => {
-    mocks.openFaceKit.mockReturnValue(new Promise(() => undefined));
-    await open();
-    await shutter();
-    expect(drawn()).toHaveLength(0);
-    await pass(8000);
-    expect(drawn()).toHaveLength(1);
-    expect(drawn()[0].spec).not.toHaveProperty("faceArt");
   });
 
   it("too slow: the usual three for good", async () => {
@@ -255,5 +356,91 @@ describe("the finished photo", () => {
     await flush();
     expect(screen.queryByText("No face found.")).toBeNull();
     expect(nobody.spec).toEqual(drawn().at(-1)!.spec);
+  });
+});
+
+describe("the row of filters", () => {
+  const start = async () => {
+    mocks.openFaceKit.mockResolvedValue(makeKit());
+    await open();
+  };
+  const stage = () => screen.getByRole("region", { name: "Story camera preview" }).parentElement!;
+  const at = (clientX: number, clientY = 200) => ({ clientX, clientY, pointerId: 1, isPrimary: true });
+
+  it("a finger on the row: the next filter comes across with it, and is on from halfway", async () => {
+    await start();
+    scrollRow(0.25);
+    expect([showing(), on()]).toEqual([["crown", "brainiac", 25], "Crown"]);
+    scrollRow(0.75);
+    expect([showing(), on()]).toEqual([["crown", "brainiac", 75], "Brainiac"]);
+    scrollRow(1);
+    expect(showing()).toBe("brainiac");
+  });
+
+  it("a finger on the picture moves the same row, one filter for a whole swipe", async () => {
+    await start();
+    Object.defineProperty(stage(), "clientWidth", { value: 360, configurable: true });
+    fireEvent.pointerDown(stage(), at(300));
+    fireEvent.pointerMove(stage(), at(210));
+    expect(showing()).toEqual(["crown", "brainiac", 25]);
+    fireEvent.pointerUp(stage(), at(210));
+    await pass(200);
+    expect([on(), showing()]).toEqual(["Brainiac", "brainiac"]);
+    // Too short: it goes back.
+    fireEvent.pointerDown(stage(), at(300));
+    fireEvent.pointerMove(stage(), at(270));
+    fireEvent.pointerUp(stage(), at(270));
+    await pass(200);
+    expect([on(), showing()]).toEqual(["Brainiac", "brainiac"]);
+  });
+
+  it("stops at both ends", async () => {
+    await start();
+    const swipe = (dx: number) => {
+      fireEvent.pointerDown(stage(), at(200));
+      fireEvent.pointerUp(stage(), at(200 + dx));
+    };
+    swipe(100);
+    expect(on()).toBe("Crown");
+    for (let i = 0; i < 9; i += 1) swipe(-100);
+    expect(on()).toBe("Bar Print");
+  });
+
+  it("dragging the ring moves the row and takes no picture; tapping it does", async () => {
+    await start();
+    const ring = () => sheet().getByRole("button", { name: "Take the picture" });
+    fireEvent.pointerDown(ring(), at(200));
+    fireEvent.pointerMove(ring(), at(56));
+    fireEvent.pointerUp(ring(), at(56));
+    fireEvent.click(ring());
+    await pass(200);
+    expect([on(), drawn().length]).toEqual(["Nerd", 0]);
+    await shutter();
+    expect(drawn().at(-1)!.spec.faceArt).toBe("nerd");
+  });
+
+  it("a finished photo is drawn again only when the row has come to rest", async () => {
+    await start();
+    await shutter();
+    const before = drawn().length;
+    scrollRow(1);
+    scrollRow(2);
+    expect([on(), drawn().length]).toEqual(["Nerd", before]);
+    await pass(200);
+    expect([drawn().length, drawn().at(-1)!.spec.faceArt]).toEqual([before + 1, "nerd"]);
+  });
+
+  it("the events say which filter was shared, and House Lights when nobody was found", async () => {
+    await start();
+    await shutter();
+    const sent = () => (JSON.parse(window.sessionStorage.getItem("tp:analytics-queue:v1") ?? "[]") as { type: string; selfieFilter: string | null }[]).map(({ type, selfieFilter }) => [type, selfieFilter]);
+    expect(sent()).toContainEqual(["story_share_opened", null]);
+    expect(sent()).toContainEqual(["story_capture_completed", "crown"]);
+    cleanup();
+    window.sessionStorage.clear();
+    mocks.openFaceKit.mockResolvedValue(makeKit([]));
+    await open();
+    await shutter();
+    expect(sent()).toContainEqual(["story_capture_completed", "house-lights"]);
   });
 });

@@ -10,7 +10,6 @@ import {
   SHARE_VIDEO_MAKING,
   SHARE_VIDEO_RETRY,
 } from "@/lib/socialShare/copyPresets";
-import { selfieLookName, type SelfieLookId } from "@/lib/socialShare/selfieFilters";
 import { STORY_SHARE_SIZE_ORDER, type StoryShareSize } from "@/lib/socialShare/shareDesigns";
 
 // The choices under a picture. The review of a selfie and the ready-made designs show the same ones.
@@ -23,24 +22,6 @@ const PILL = "tp-player-pressable tp-clean-button h-9 min-h-[36px] rounded-full 
 const ON = "bg-white text-slate-950";
 const OFF_CHIP = "bg-white/[0.08] text-slate-300 hover:text-white";
 const OFF_TOGGLE = "text-slate-300 hover:text-white";
-
-export const FilterPicker = ({ filters, filter, onChoose, disabled }: { filters: readonly SelfieLookId[]; filter: SelfieLookId; onChoose: (next: SelfieLookId) => void; disabled: boolean }) => (
-  <div className="flex shrink-0 flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Filter">
-    {filters.map((option) => (
-      <button
-        key={option}
-        type="button"
-        role="radio"
-        aria-checked={filter === option}
-        onClick={() => onChoose(option)}
-        disabled={disabled}
-        className={`${PILL} whitespace-nowrap px-3 ${filter === option ? ON : OFF_CHIP}`}
-      >
-        {selfieLookName(option)}
-      </button>
-    ))}
-  </div>
-);
 
 export const EffectChips = ({ effects, onToggle, disabled }: { effects: readonly CelebrationEffect[]; onToggle: (effect: CelebrationEffect) => void; disabled: boolean }) => (
   // Two by two on the narrowest phones, one row from 340px.

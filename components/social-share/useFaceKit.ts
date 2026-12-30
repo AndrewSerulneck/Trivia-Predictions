@@ -7,25 +7,30 @@ import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
 import type { FaceArtist } from "@/lib/socialShare/contracts";
 import type { SelfieSource } from "./useSelfiePicture";
 
-/** A funny filter that isn't here by then gives way to the usual look; it goes on loading, for later. */
+/** Filters that aren't here by then are only offered, never switched to; one that stopped gives way to the usual look. */
 const LATE_MS = 8000;
 /** A phone may take its drawing engine back once (another app needed it). Twice, and it is left alone. */
 const MOST_TRIES = 2;
 
 /**
- * The face tracker and the drawings, loaded the first time a funny filter is `wanted` and kept until the sheet closes.
- * `available` is false while they are late, and for good once this phone can't run them or can't keep up: the usual filters
- * are then all there is. `onLate`: move the player to one of those.
+ * The face tracker and the drawings, loaded the first time a funny filter is `wanted` and kept until the sheet closes; the
+ * drawings of `first` come along, so it can be on screen at once. `available` is false until they are here, while they are
+ * late, and for good once this phone can't run them or can't keep up: the usual filters are then all there is. `onLate`:
+ * stay on one of those.
  */
-export const useFaceKit = (wanted: boolean, onLate: () => void) => {
+export const useFaceKit = (wanted: boolean, first: FunnyFilterId | null, onLate: () => void) => {
   const [asked, setAsked] = useState(wanted);
   const [tries, setTries] = useState(1);
   const [kit, setKit] = useState<FaceKit | null>(null);
   const [late, setLate] = useState(false);
   const [failed, setFailed] = useState(false);
+  // It was here once: while it is opened again, its filters stay on offer.
+  const [came, setCame] = useState(false);
   const onLateRef = useRef(onLate);
+  const firstRef = useRef(first);
   useEffect(() => {
     onLateRef.current = onLate;
+    firstRef.current = first;
   });
   if (wanted && !asked) setAsked(true);
 
@@ -38,13 +43,14 @@ export const useFaceKit = (wanted: boolean, onLate: () => void) => {
       onLateRef.current();
     }, LATE_MS);
     void import("@/lib/faceFilters/faceKit")
-      .then(({ openFaceKit }) => openFaceKit())
+      .then(({ openFaceKit }) => openFaceKit(firstRef.current))
       .then(
         (ready) => {
           if (gone) return ready.close();
           clearTimeout(timer);
           opened = ready;
           setLate(false);
+          setCame(true);
           setKit(ready);
         },
         () => {
@@ -64,7 +70,7 @@ export const useFaceKit = (wanted: boolean, onLate: () => void) => {
     if (trouble === "stopped" && tries < MOST_TRIES) setTries(tries + 1);
     else setFailed(true);
   }, [tries]);
-  return { kit, available: !failed && !late, onTrouble };
+  return { kit, available: came && !failed && !late, onTrouble };
 };
 
 interface FoundFaces {

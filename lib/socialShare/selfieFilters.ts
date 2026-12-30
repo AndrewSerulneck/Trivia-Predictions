@@ -33,6 +33,8 @@ export type SelfieLookId = SelfieFilterId | FunnyFilterId;
 /** The order players swipe through; the camera opens on the first (I24). */
 export const SELFIE_FILTER_ORDER: readonly SelfieFilterId[] = ["house-lights", "champion-card", "bar-print"];
 export const DEFAULT_SELFIE_FILTER: SelfieFilterId = SELFIE_FILTER_ORDER[0];
+/** Every look there is; `story_share_events.selfie_filter` takes these and nothing else. */
+export const SELFIE_LOOK_IDS: readonly SelfieLookId[] = [...SELFIE_FILTER_ORDER, ...(Object.keys(FUNNY_FILTER_NAMES) as FunnyFilterId[])];
 
 interface Rect {
   x: number;

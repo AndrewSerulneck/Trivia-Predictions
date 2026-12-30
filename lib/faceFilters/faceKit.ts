@@ -22,9 +22,16 @@ export interface FaceKit {
   close: () => void;
 }
 
-/** Rejects where the phone can't do it, or when something doesn't load. */
-export const openFaceKit = async (): Promise<FaceKit> => {
-  const painting = createFacePainter();
+/**
+ * Rejects where the phone can't do it, or when something doesn't load. `first`: the filter about to show; its pictures are
+ * fetched beside the tracker, not after it.
+ */
+export const openFaceKit = async (first: FunnyFilterId | null = null): Promise<FaceKit> => {
+  const painting = createFacePainter().then(async (painter) => {
+    // Its pictures can fail alone: they are asked for again when it is shown.
+    if (first) await painter.prepare(first).catch(() => undefined);
+    return painter;
+  });
   // The phone's graphics chip is the faster way; where it isn't allowed, the plain one.
   const tracking = createFaceTracker({ delegate: "GPU", maxFaces: MAX_FUNNY_FACES }).catch(() => createFaceTracker({ delegate: "CPU", maxFaces: MAX_FUNNY_FACES }));
   const [painted, tracked] = await Promise.allSettled([painting, tracking]);

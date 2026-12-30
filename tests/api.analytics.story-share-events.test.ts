@@ -101,4 +101,22 @@ describe("POST /api/analytics/events story share events", () => {
       { onConflict: "event_id" }
     );
   });
+
+  it.each([
+    ["genius", { selfie_filter: "genius" }],
+    ["house-lights", { selfie_filter: "house-lights" }],
+    ["potato", {}],
+    [null, {}],
+  ])("the selfie's filter: %s", async (selfieFilter, saved) => {
+    await POST(
+      new Request("http://localhost/api/analytics/events", {
+        method: "POST",
+        body: JSON.stringify({
+          events: [{ requestId: crypto.randomUUID(), type: "story_share_completed", storyShareId: "s", venueId: "venue-a", gameType: "live-trivia", pictureKind: "selfie", selfieFilter }],
+        }),
+      })
+    );
+    const [row] = mocks.storyUpsert.mock.calls[0] as [Record<string, unknown>];
+    expect(Object.fromEntries(Object.entries(row).filter(([key]) => key === "selfie_filter"))).toEqual(saved);
+  });
 });

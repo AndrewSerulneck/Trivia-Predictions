@@ -1,11 +1,12 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** F1 to F3 are built. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md) (read this one first).
+**Status (2026-12-30):** F1 to F4 are built, switched off. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md) (read this one first).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
 **F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. **Andrew hasn't approved Mad Genius's look yet:** [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
-**Next: F4** (the player's side). Players can't see any of this until F4 connects it.
-**Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings and the camera zoom fix still need a phone once F4 can show them.
+**F4 done 2026-12-30:** connected to Live Trivia behind `NEXT_PUBLIC_FUNNY_SELFIES` (missing means off), the swipe row, the usage column (applied to production) and the privacy page.
+**Next: F-CR** (code review of F2 to F4).
+**Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings, the swipe and the camera zoom fix get their phone test in F-Ship.
 Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
@@ -48,7 +49,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F2** | Face tracking inside the real selfie camera: live, saved photo, chosen photo, groups | Agent | Opus 5.6 / high | Shared picture renderer used by every game and prize |
 | **F2.1** (done) | Andrew's changes: natural faces in Brainiac and Empty Head, bigger mouth and braces on Nerd, a readable sign | Agent | Opus 5.6 / high | Same drawing engine as F2 |
 | **F3** (done) | Mad Genius, and final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
-| **F4** | Who gets which filter, the swipe tray, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
+| **F4** (done) | Who gets which filter, the swipe tray, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
 | **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
 | **V1** | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
@@ -96,12 +97,14 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G29 | **A dark photo is brightened before a filter is drawn on it.** Before this, turned faces in a dim room came out nearly black in a whole scene. It is judged by the brightest spots on the face, so dark skin in good light is not changed. Never remove it. | Planner (F3) |
 | G30 | In a whole scene, somebody more than a fifth out of the picture is left out, unless nobody else is there. | Planner (F3) |
 | G31 | S1 to S3 are in. Mad Genius joins S1: eyebrows up, and the hair stands on end. | Q4's default; Mad Genius's part is the planner's |
+| G32 | A funny filter joins the row only once it can be drawn, and the camera never changes filter by itself after the player picks one, takes or chooses a photo, or starts the timer. | Planner (F4) |
+| G33 | A bar with no state on file doesn't get the funny filters. | Planner (F4), from Q2's default |
 
 ## 4. Questions for Andrew
 
 | # | Question | If you don't answer |
 |---|---|---|
-| **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. | Off for Illinois bars until you say a lawyer is happy |
+| **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. Ask the lawyer about Texas and Washington too: as far as we know they have laws about face data (not checked), and the filters are on there. | Off for Illinois bars until you say a lawyer is happy |
 | **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
 | **Q4** | Which of the ideas below do you want? | S1 to S3 are built (F3); S4 to S6 out |
 
@@ -149,15 +152,16 @@ Runs were in headless Chromium on a Mac, CPU.
 | T2 | With `connect-src 'self' blob: data:` it made no outside request and still tracked. | Tested |
 | T3 | Whole 1080×1920 group photo: 3 of 4 people found, one of them twice. `numFaces` 6 or 8 didn't help. Middle 1080×1080 square: all 4, no duplicate, 56 ms against 113 ms (single runs). | Tested |
 | T4 | VIDEO mode, 1080×1920 group: about 39 ms a frame, median. **No phone figure exists**; the F1 page's speed test gives one. In the real share sheet (F2), one face: Chrome 30 pictures a second, Safari's engine 25 to 27. | Tested on the Mac |
-| T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. F1, on the preview: 8.1 MB sent, our art included. | Measured |
+| T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use** (7 MB since F4), then cached. F1, on the preview: 8.1 MB sent, our art included. | Measured |
 | T6 | Only `vision_wasm_internal.*` or its `_module_` twin is needed. Don't ship `mask_tracker_*` (18 MB each). There is no build for phones without WASM SIMD: feature-detect, then G13. | Package contents |
 | T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
 | T9 | The evil-genius head (`evil.js`) draws in WebGL2. The whole 1080×1920 picture took about 50 to 65 ms on an M2 Max, JPEG encoding included. **Too heavy to run as is on a phone**; see F1 step 4. | Measured on the Mac |
 | T10 | A face turned well to the side has little picture on its far side. The example borrows the near side, mirrored. Good up to about the angle of the woman in `group.jpg`; beyond that is untested. | Tested on 4 AI-made faces |
 | T11 | **Likely, not yet confirmed on his phone:** an iPhone held upright can answer a request for a tall camera picture (1080×1920, what `lib/socialShare/cameraSession.ts` asks for) with a sideways 1920×1080 one. Its middle strip fills the tall frame at about 3 times the zoom, so the tracker sees no whole face and Crown runs off the top. A wide request (1920×1080) comes back upright. If so, **today's live selfie camera is zoomed in too**. F2 fixes it on this branch without needing to know which: it looks at the first picture and asks another way if it is sideways. | Reported in [WebKit bug 323550](https://bugs.webkit.org/show_bug.cgi?id=323550) and [Apple's forum](https://developer.apple.com/forums/thread/844826) (no reply from Apple); reproduced with a made-up camera |
+| T12 | Google's face model works without its expressions part (`face_blendshapes.tflite`, 0.96 MB) and gives the same points. First open to Crown on a simulated 12 Mbps connection: 5.5 to 5.8 s, was 6.0 to 6.3 s; again: under 0.6 s. | Measured on the Mac, F4 |
 | T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
 
-**Our code**
+**Our code** (as it was before F4; `FilterPicker` and `filterAfter` are gone, see the F4 handoff)
 - Canvas `filter` is banned (`selfie-filters.test.ts`; Safari). The examples use it. Make soft shadows with gradients, `shadowBlur`, or
   small canvases scaled up (`createBlurrer`), prepared once and not per frame.
 - The words' layer sits on its own canvas, so blend modes there have nothing to blend with. Face art belongs in the photo base, under the words.
@@ -242,7 +246,9 @@ Looks are set by G15 to G22, all approved. Mad Genius is new: show Andrew. All s
 **Proof:** a contact sheet of six filters × solo, group, dark and light skin, Story and Post, using AI-made people. Look at every picture, then
 show Andrew as a private page.
 
-### F4 — The player's side
+### F4 — The player's side (done 2026-12-30)
+
+**As built:** see the F4 handoff. The share sheet asks `selfieFiltersFor` itself, so the Live Trivia page didn't change. Below is the brief it was built from.
 
 1. `selfieFiltersFor(payload)` (built in F2, `lib/socialShare/selfieFiltersFor.ts`; Mad Genius added in F3) returns the order; the camera opens on the first. Connect it: pass it as `filters` to `StoryShareLauncher`, behind the switch in step 4.
 
@@ -279,9 +285,12 @@ show Andrew as a private page.
 after ten open-and-close rounds, a late tracker overriding a choice, and any change to other games' selfies.
 
 ### F-Ship — Ship
+Before merging, add `NEXT_PUBLIC_FUNNY_SELFIES=own` to Vercel production (`vercel env add`). Our own venues are `FUNNY_SELFIE_OWN_VENUES` in `lib/socialShare/funnySelfies.ts`.
+**The switch covers only the funny filters.** The new row, the live camera changes and the privacy wording reach every game's selfies at the merge; undoing those means reverting the PR.
 One push, one PR, CI once, merge with the switch on `own`. Andrew plays a real game at his own venue: one phone finishing top 3, one 4th or lower.
 Check solo, group, chosen photo, sharing to Instagram, airplane mode, and today's three looks. Then `all` (a `NEXT_PUBLIC_*` change needs a redeploy).
-Needs Q2. Undo: set the switch to `off` and redeploy.
+On his iPhone also look at: the camera zoom (T11), how the swipe feels, the wait for Crown the first time, and heat. If the wait is too long, see the brotli idea in the F4 handoff, Traps.
+`all` needs Q2. Undo: set the switch to `off` and redeploy.
 
 ### V1 — Moving clip
 - A **Clip** choice beside the photo: about 4 seconds, silent, 1080×1920, H.264 MP4, made on the phone with `mediabunny` as `celebrationVideo.ts` does.
@@ -301,8 +310,8 @@ Selfies shared by filter; shares per Live Trivia game before and after; bandwidt
 | | |
 |---|---|
 | Per selfie | $0. No AI service, no server work |
-| First use per phone | About 8 MB from our own site, then cached: about 8 GB per 1,000 new phones |
-| Database | One extra column on events already being saved. One small read per sheet opened, only if Illinois is off |
+| First use per phone | About 7 MB from our own site, then cached: about 7 GB per 1,000 new phones |
+| Database | One extra column on events already being saved. At most one small read per venue in ten minutes, however many sheets are opened |
 | Dollar figure | Not known; I haven't checked what bandwidth costs beyond our Vercel plan. F1 measures the real size, E1 the real use |
 
 Because the camera opens on the funny filter (G4), every Live Trivia player who opens it downloads the tracker once. Free public copies of the files exist,
@@ -313,6 +322,7 @@ but they would tell another company who is using it, so we host our own.
 - Face points and camera pictures never leave the phone, are never logged, and are dropped with the photo.
 - The tracker contacts only our own site. The browser test that proves it is never skipped, and runs again on every version bump.
 - Tracker files live in a versioned folder; a new version is a new folder name.
+- The row, the ring and the picture move together, and stop at both ends. Every game's selfies use the same row.
 - `selfieFiltersFor` alone decides who gets which filters. A filter never names a game.
 - A dark photo is brightened before a face is drawn on (G29). Check dark skin, light skin and a dim room side by side after any change to the light.
 - A funny filter is never the only choice, and tracking trouble never blocks a selfie.

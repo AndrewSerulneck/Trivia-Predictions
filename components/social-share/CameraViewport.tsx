@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { AlertTriangle, Camera } from "lucide-react";
 import type { FaceKit } from "@/lib/faceFilters/faceKit";
 import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
-import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
 import { SHARE_CAMERA_COPY } from "@/lib/socialShare/copyPresets";
-import { startLivePicture } from "@/lib/socialShare/livePicture";
+import { startLivePicture, type LiveView } from "@/lib/socialShare/livePicture";
 
 export type CameraViewportState =
   | "idle"
@@ -16,16 +15,13 @@ export type CameraViewportState =
   | "unsupported"
   | "error";
 
-/** How long the last filter may stay on screen while the next one loads. A normal swipe takes far less. */
-const SLOW_FILTER_MS = 500;
-
 interface CameraViewportProps {
   stream: MediaStream | null;
   state: CameraViewportState;
   mirror?: boolean;
   videoRef?: RefObject<HTMLVideoElement | null>;
   /** The picture to draw live over the camera, as it will be saved. Null stops the drawing (a captured photo covers it). */
-  livePicture?: StoryRenderSpec | null;
+  liveView?: (() => LiveView | null) | null;
   /** Draws a funny filter; null while it loads. */
   faceKit?: FaceKit | null;
   onFaceTrouble?: (trouble: FaceTrouble) => void;
@@ -36,7 +32,7 @@ export function CameraViewport({
   state,
   mirror = true,
   videoRef,
-  livePicture = null,
+  liveView = null,
   faceKit = null,
   onFaceTrouble,
 }: CameraViewportProps) {
@@ -75,26 +71,17 @@ export function CameraViewport({
   useEffect(() => {
     const video = activeVideoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || !isActive || !livePicture) return;
-    // The canvas keeps its last frame until the new filter draws: too long, and the view looks frozen.
-    const uncover = setTimeout(() => setDrawnStream(null), SLOW_FILTER_MS);
-    const stop = startLivePicture({
+    if (!video || !canvas || !isActive || !liveView) return;
+    return startLivePicture({
       video,
       canvas,
-      spec: livePicture,
+      view: liveView,
       mirrored: mirror,
       faceKit,
       onFaceTrouble,
-      onFirstFrame: () => {
-        clearTimeout(uncover);
-        setDrawnStream(stream);
-      },
+      onShown: (shown) => setDrawnStream(shown ? stream : null),
     });
-    return () => {
-      clearTimeout(uncover);
-      stop();
-    };
-  }, [activeVideoRef, faceKit, isActive, livePicture, mirror, onFaceTrouble, stream]);
+  }, [activeVideoRef, faceKit, isActive, liveView, mirror, onFaceTrouble, stream]);
 
   return (
     <section className="tp-story-camera-viewport" aria-label="Story camera preview">

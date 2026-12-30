@@ -39,11 +39,17 @@ let lastTime = 0;
 
 const load = async ({ delegate, maxFaces }) => {
   const started = performance.now();
+  // Fetched beside the library, not after it.
+  const model = fetch(here("face_landmarker.task")).then(async (reply) => {
+    if (!reply.ok) throw new Error("The face model didn't load");
+    return new Uint8Array(await reply.arrayBuffer());
+  });
+  model.catch(() => undefined);
   const { FaceLandmarker } = await import(here("vision_bundle.mjs"));
   landmarker = await FaceLandmarker.createFromOptions(
     { wasmLoaderPath: here("vision_wasm_module_internal.js"), wasmBinaryPath: here("vision_wasm_module_internal.wasm") },
     {
-      baseOptions: { modelAssetPath: here("face_landmarker.task"), delegate },
+      baseOptions: { modelAssetBuffer: await model, delegate },
       canvas: new OffscreenCanvas(1, 1),
       runningMode: "VIDEO",
       numFaces: maxFaces,

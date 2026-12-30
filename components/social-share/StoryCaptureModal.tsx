@@ -17,7 +17,7 @@ import { setScrollLock } from "@/lib/scrollLock";
 import { celebrationEffectsKey, normalizeCelebrationEffects, type CelebrationEffect } from "@/lib/socialShare/celebrationEffects";
 import type { CelebrationVideoInput } from "@/lib/socialShare/celebrationVideo";
 import { loadChosenPhoto } from "@/lib/socialShare/chosenPhoto";
-import type { StorySharePictureKind } from "@/lib/socialShare/contracts";
+import type { StoryRenderSpec, StorySharePictureKind } from "@/lib/socialShare/contracts";
 import {
   SHARE_ANOTHER_PHOTO_LABEL,
   SHARE_CAPTURE_FAILED,
@@ -30,6 +30,7 @@ import {
   SHARE_VENUE_LOADING,
   shareTagNudge,
 } from "@/lib/socialShare/copyPresets";
+import type { LiveView } from "@/lib/socialShare/livePicture";
 import { DEFAULT_SELFIE_FILTER, SELFIE_FILTER_ORDER, type SelfieLookId } from "@/lib/socialShare/selfieFilters";
 import {
   buildShareDesignAnimation,
@@ -43,15 +44,17 @@ import type { StorySharePipelineResult } from "@/lib/socialShare/sharePipeline";
 import { snapshotStorySource } from "@/lib/socialShare/storyCanvas";
 import { prepareStorySharePayload, type PreparedStorySharePayload } from "@/lib/socialShare/storyPayloads";
 import { QuietButton } from "./QuietButton";
-import { CameraControls, filterAfter, SelfieStage } from "./SelfieCamera";
+import { FilterTray } from "./FilterTray";
+import { CameraControls, SelfieStage } from "./SelfieCamera";
 import { SelfieReviewPicture } from "./SelfieReview";
 import { ShareActionsSheet } from "./ShareActionsSheet";
 import { ShareDesignsView } from "./ShareDesignsView";
 import { ShareCaption, ShareDestinationRow } from "./ShareDestinations";
-import { EffectChips, FilterPicker, SizeAndMotion, VideoPanel, type StoryMotion } from "./SharePictureControls";
+import { EffectChips, SizeAndMotion, VideoPanel, type StoryMotion } from "./SharePictureControls";
 import { StoryShareStatusToast, type StoryShareStatusTone } from "./StoryShareStatusToast";
 import { useCanMakeVideo, useCelebrationVideo } from "./useCelebrationVideo";
 import { useFaceKit, usePhotoFaces } from "./useFaceKit";
+import { useFilterTray } from "./useFilterTray";
 import { useSelfiePicture, type SelfieDrawing, type SelfieSource } from "./useSelfiePicture";
 import { useShareDestinations } from "./useShareDestinations";
 import { useSharePictures } from "./useSharePictures";
@@ -116,9 +119,11 @@ const buildAnalyticsContext = (
   { payload, templateVariant }: PreparedStorySharePayload,
   storyShareId: string,
   pictureKind: StorySharePictureKind,
+  selfieFilter: SelfieLookId | null,
 ): StoryShareAnalyticsContext => ({
   storyShareId,
   pictureKind,
+  selfieFilter,
   gameType: payload.gameType,
   venueId: payload.venueId,
   userId: payload.userId,
@@ -149,7 +154,8 @@ export function StoryCaptureModal({
   const [mode, setMode] = useState<StoryShareMode>(startWith);
   // The photo that was taken or chosen; null while the camera is live.
   const [source, setSource] = useState<SelfieSource | null>(null);
-  const [chosenFilter, setFilter] = useState<SelfieLookId>(allFilters[0]);
+  // Null until the player picks a filter or takes a photo: until then the camera may still move on to a funny one.
+  const [chosenFilter, setFilter] = useState<SelfieLookId | null>(null);
   const [timerOn, setTimerOn] = useState(false);
   // What went wrong with the last photo.
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
@@ -168,12 +174,20 @@ export function StoryCaptureModal({
 
   const inSelfie = mode === "selfie";
   const reviewing = inSelfie && source !== null;
-  // The funny filters' tracker loads only when one is about to show; without it the usual filters are all there is (G13).
-  const faces = useFaceKit(isOpen && inSelfie && isFunnyFilter(chosenFilter), () => {
-    setFilter((current) => (isFunnyFilter(current) ? DEFAULT_SELFIE_FILTER : current));
+  // The funny filters' tracker starts loading with the camera, for a player who gets one. The usual look shows meanwhile;
+  // without a tracker the usual filters are all there is (G13).
+  const firstFunny = allFilters.find(isFunnyFilter) ?? null;
+  const faces = useFaceKit(isOpen && inSelfie && firstFunny !== null, firstFunny, () => {
+    setFilter((current) => (current === null || isFunnyFilter(current) ? DEFAULT_SELFIE_FILTER : current));
   });
   const filters = useMemo(() => (faces.available ? allFilters : allFilters.filter((look) => !isFunnyFilter(look))), [allFilters, faces.available]);
-  const filter = filters.includes(chosenFilter) ? chosenFilter : DEFAULT_SELFIE_FILTER;
+  const filter = chosenFilter === null ? filters[0] : filters.includes(chosenFilter) ? chosenFilter : DEFAULT_SELFIE_FILTER;
+  const filterRef = useRef(filter);
+  useEffect(() => {
+    filterRef.current = filter;
+  }, [filter]);
+  /** From now on only the player changes the filter. */
+  const keepFilter = useCallback(() => setFilter((current) => current ?? filterRef.current), []);
   const funnyFilter = isFunnyFilter(filter) ? filter : null;
   const pictureKind: StorySharePictureKind = inSelfie ? (source?.kind ?? "selfie") : "design";
 
@@ -198,14 +212,6 @@ export function StoryCaptureModal({
     size,
     mirrorPreview: basePreparedStory.renderSpec.mirrorPreview,
   }), [basePreparedStory, size]);
-  const analytics = useMemo(
-    () => buildAnalyticsContext(activePreparedStory, storyShareId, pictureKind),
-    [activePreparedStory, pictureKind, storyShareId]
-  );
-  const analyticsRef = useRef(analytics);
-  useEffect(() => {
-    analyticsRef.current = analytics;
-  }, [analytics]);
 
   // ── The pictures ──
 
@@ -218,15 +224,29 @@ export function StoryCaptureModal({
   const designReady = designPicture !== null && designPicture.effectsKey === effectsKey;
 
   const { mirrorPreview } = activePreparedStory.renderSpec;
-  // The camera shows the picture without effects; the finished selfie has them. One object per choice: a new one redraws.
-  const liveSpec = useMemo(
-    () => buildShareDesignSpec(activePreparedStory, "selfie", size, { mirrorPreview, filter }),
-    [activePreparedStory, filter, mirrorPreview, size]
+  // The camera shows the picture without effects; the finished selfie has them. One object per look: a new one redraws.
+  const liveSpecs = useMemo(
+    () => new Map(allFilters.map((look): [SelfieLookId, StoryRenderSpec] => [look, buildShareDesignSpec(activePreparedStory, "selfie", size, { mirrorPreview, filter: look })])),
+    [activePreparedStory, allFilters, mirrorPreview, size]
   );
   const { kit: faceKit, onTrouble: onFaceTrouble } = faces;
   useEffect(() => {
-    if (faceKit && funnyFilter) void faceKit.prepare(funnyFilter).catch(() => onFaceTrouble("stopped"));
-  }, [faceKit, funnyFilter, onFaceTrouble]);
+    if (!faceKit) return;
+    let gone = false;
+    void (async () => {
+      if (funnyFilter) await faceKit.prepare(funnyFilter);
+      // Then a swipe either way finds its drawings here. If they don't come, choosing that filter asks again.
+      const at = filters.indexOf(filter);
+      for (const look of [filters[at + 1], filters[at - 1]]) {
+        if (!gone && look && isFunnyFilter(look)) void faceKit.prepare(look).catch(() => undefined);
+      }
+    })().catch(() => {
+      if (!gone) onFaceTrouble("stopped");
+    });
+    return () => {
+      gone = true;
+    };
+  }, [faceKit, filter, filters, funnyFilter, onFaceTrouble]);
   const photoFaces = usePhotoFaces(faceKit, inSelfie ? source : null, funnyFilter, onFaceTrouble);
   const lookingForFaces = funnyFilter !== null && photoFaces === null;
   const nobodyFound = funnyFilter !== null && photoFaces?.faceArtist === null;
@@ -241,6 +261,15 @@ export function StoryCaptureModal({
     faceArtist,
   }, [activePreparedStory, effectsKey, faceArtist, lookingForFaces, mirrorPreview, photoFilter, size]);
   const selfie = useSelfiePicture(inSelfie ? source : null, selfieDrawing);
+
+  const analytics = useMemo(
+    () => buildAnalyticsContext(activePreparedStory, storyShareId, pictureKind, source ? photoFilter : null),
+    [activePreparedStory, photoFilter, pictureKind, source, storyShareId]
+  );
+  const analyticsRef = useRef(analytics);
+  useEffect(() => {
+    analyticsRef.current = analytics;
+  }, [analytics]);
 
   // Counted once per photo, when its first picture is drawn; a new filter or effect is the same photo.
   useEffect(() => {
@@ -298,6 +327,7 @@ export function StoryCaptureModal({
     if (!videoRef.current || camera.state !== "active") return;
     try {
       setSource({ kind: "selfie", canvas: snapshotStorySource(videoRef.current) });
+      keepFilter();
       // A photo still being opened must not take this selfie's place.
       photoRequestRef.current += 1;
       setPhotoProblem(null);
@@ -306,14 +336,17 @@ export function StoryCaptureModal({
       // The camera is open but has no picture yet.
       setPhotoProblem(SHARE_CAPTURE_FAILED);
     }
-  }, [camera.state]);
+  }, [camera.state, keepFilter]);
   const timer = useShutterTimer(takePicture);
   const cancelTimer = timer.cancel;
 
   const pressShutter = () => {
     if (timer.count !== null) cancelTimer();
-    else if (timerOn) timer.start();
-    else takePicture();
+    else if (timerOn) {
+      // The player is posing: nothing may change under them.
+      keepFilter();
+      timer.start();
+    } else takePicture();
   };
 
   const choosePhoto = () => {
@@ -334,6 +367,7 @@ export function StoryCaptureModal({
       resetShare();
       setPhotoProblem(null);
       setSource({ kind: "photo", canvas });
+      keepFilter();
     } catch {
       if (request !== photoRequestRef.current) return;
       // Or the last share's "Copied…" would keep the line.
@@ -366,11 +400,18 @@ export function StoryCaptureModal({
   // ── Choices about the picture. Each one makes a new picture, so what was said about the last one goes. ──
 
   const chooseFilter = useCallback((next: SelfieLookId) => {
-    if (next === filter) return;
-    haptic("selection");
     setFilter(next);
+    if (next === filterRef.current) return;
+    haptic("selection");
     resetShare();
-  }, [filter, resetShare]);
+  }, [resetShare]);
+  const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, disabled: share.sharing, waitForRest: reviewing });
+  const { place } = tray;
+  const liveView = useCallback((): LiveView | null => {
+    const { left, right, covered } = place();
+    const spec = liveSpecs.get(left);
+    return spec ? { left: spec, right: (right && liveSpecs.get(right)) ?? null, covered } : null;
+  }, [liveSpecs, place]);
 
   const chooseDesign = useCallback((next: StoryShareDesign) => {
     setChosenDesign(next);
@@ -498,13 +539,11 @@ export function StoryCaptureModal({
                 stream={camera.stream}
                 mirrored={camera.mirrored}
                 videoRef={videoRef}
-                livePicture={reviewing ? null : liveSpec}
+                liveView={reviewing ? null : liveView}
                 faceKit={faceKit}
                 onFaceTrouble={onFaceTrouble}
                 count={timer.count}
-                onSwipe={(step) => {
-                  if (!sharing && (reviewing || camera.state === "active")) chooseFilter(filterAfter(filter, step, filters));
-                }}
+                drag={reviewing || camera.state === "active" ? tray.pictureDrag : {}}
               >
                 {/* Until a selfie is drawn, the camera's last frame stays; a chosen photo has none. */}
                 {selfie.picture || source?.kind === "photo" ? (
@@ -513,7 +552,8 @@ export function StoryCaptureModal({
                   </SelfieReviewPicture>
                 ) : null}
               </SelfieStage>
-              {reviewing || !cameraFailed ? <FilterPicker filters={filters} filter={filter} onChoose={chooseFilter} disabled={sharing} /> : null}
+              {/* The row runs to both edges of the screen. */}
+              {reviewing ? <div className="-mx-3 shrink-0"><FilterTray tray={tray} /></div> : null}
               {reviewing ? sizeAndMotion : null}
             </>
           ) : (
@@ -605,17 +645,21 @@ export function StoryCaptureModal({
               </div>
             </div>
           ) : (
-            <CameraControls
-              ready={camera.state === "active"}
-              counting={timer.count !== null}
-              timerOn={timerOn}
-              canFlip={camera.canFlip}
-              onShutter={pressShutter}
-              onTimer={() => setTimerOn((on) => !on)}
-              onFlip={() => void camera.flip()}
-              onPhoto={choosePhoto}
-              onDesign={openDesigns}
-            />
+            <div className="flex flex-col gap-2">
+              <div className="-mx-4">
+                <FilterTray tray={tray} shutter={{ ready: camera.state === "active", counting: timer.count !== null, onPress: pressShutter }} />
+              </div>
+              <CameraControls
+                ready={camera.state === "active"}
+                counting={timer.count !== null}
+                timerOn={timerOn}
+                canFlip={camera.canFlip}
+                onTimer={() => setTimerOn((on) => !on)}
+                onFlip={() => void camera.flip()}
+                onPhoto={choosePhoto}
+                onDesign={openDesigns}
+              />
+            </div>
           )}
           {/* The photo is opened in the browser and drawn there; it is never uploaded. */}
           <input ref={fileInputRef} type="file" accept="image/*" onChange={(event) => void onPhotoChosen(event)} className="hidden" tabIndex={-1} aria-hidden="true" />

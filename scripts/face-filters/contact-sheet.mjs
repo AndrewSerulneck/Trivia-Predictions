@@ -1,4 +1,4 @@
-// Every funny filter on one sheet, drawn by the real tracker and the share sheet's own renderer: one person and a group,
+// Every funny filter (or any look, by its id) on one sheet, drawn by the real tracker and the share sheet's own renderer: one person and a group,
 // Story and Post. AI-made people only. Needs a computer with a real GPU. About 10 seconds.
 // Run: node scripts/face-filters/contact-sheet.mjs <out.jpg> [filters, comma separated] [sizes] [photos] [picture width]
 // Photos: solo, group, and made from those two: group-0 to group-3 (one friend alone), group-4 (three of them), solo-dim, solo-dusk, solo-tilt, solo-far, solo-brows (eyebrows up).
@@ -46,7 +46,7 @@ try {
   for (const size of sizes.split(",")) {
     for (const photo of photos.split(",")) {
       for (const [i, filter] of columns.entries()) {
-        const { faces, picture } = await page.evaluate((input) => window.draw(...input), [`/photos/${photo}.jpg`, filter, size, PLACE[filter]]);
+        const { faces, picture } = await page.evaluate((input) => window.draw(...input), [`/photos/${photo}.jpg`, filter, size, PLACE[filter] ?? 1]);
         console.log(`${size} ${photo} ${filter}: ${faces} found`);
         cells.push({ input: await sharp(Buffer.from(picture, "base64")).resize({ width: WIDE }).toBuffer(), left: i * (WIDE + 10), top });
       }

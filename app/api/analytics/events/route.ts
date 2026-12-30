@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { STORY_SHARE_PICTURE_KINDS } from "@/lib/socialShare/contracts";
+import { SELFIE_LOOK_IDS } from "@/lib/socialShare/selfieFilters";
 import { STORY_SHARE_GAME_TYPES } from "@/lib/socialShare/shareGames";
 
 type AnalyticsEvent = {
@@ -27,6 +28,7 @@ type AnalyticsEvent = {
   dataSource?: string | null;
   storyShareId?: string;
   pictureKind?: string | null;
+  selfieFilter?: string | null;
   templateVariant?: string | null;
   fallbackMode?: string | null;
   externalAppTarget?: string | null;
@@ -307,6 +309,7 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
     const correctRate = nullableNumber(event.correctRate);
     const imageWidth = nullableInteger(event.imageWidth);
     const imageHeight = nullableInteger(event.imageHeight);
+    const selfieFilter = nullableEnum(event.selfieFilter, SELFIE_LOOK_IDS);
 
     const { error } = await supabaseAdmin.from("story_share_events").upsert(
       {
@@ -320,6 +323,8 @@ async function handleEvent(event: AnalyticsEvent, request: Request, fallback: { 
         event_type: type,
         event_at: occurredAt,
         picture_kind: nullableEnum(event.pictureKind, STORY_SHARE_PICTURE_KINDS),
+        // Left out when there is none, so an event without a filter never depends on this newer column.
+        ...(selfieFilter ? { selfie_filter: selfieFilter } : {}),
         template_variant: nullableEnum(event.templateVariant, STORY_TEMPLATE_VARIANTS),
         fallback_mode: nullableEnum(event.fallbackMode, STORY_FALLBACK_MODES),
         external_app_target: nullableEnum(event.externalAppTarget, STORY_EXTERNAL_APP_TARGETS),

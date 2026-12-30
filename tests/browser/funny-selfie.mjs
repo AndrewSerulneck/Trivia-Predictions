@@ -22,7 +22,7 @@ const temp = await mkdtemp(join(tmpdir(), "funny-selfie-"));
 
 const buildPage = async () => {
   execFileSync(process.execPath, ["node_modules/tailwindcss/lib/cli.js", "-i", "app/globals.css", "-o", join(temp, "styles.css"), "--content", "./components/social-share/*.{ts,tsx},./tests/browser/funny-selfie.fixture.tsx"], { stdio: "pipe" });
-  const bundle = await build({ entryPoints: ["tests/browser/funny-selfie.fixture.tsx"], bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", define: { "process.env": "{}", "process.env.NODE_ENV": '"development"' } });
+  const bundle = await build({ entryPoints: ["tests/browser/funny-selfie.fixture.tsx"], bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic", define: { "process.env": "{}", "process.env.NODE_ENV": '"development"', "process.env.NEXT_PUBLIC_FUNNY_SELFIES": '"all"' } });
   const css = await readFile(join(temp, "styles.css"), "utf8");
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="root"></div><script>${bundle.outputFiles[0].text.replaceAll("</script", "<\\/script")}</script></body></html>`;
 };
@@ -31,6 +31,7 @@ const html = await buildPage();
 const server = createServer(async ({ url }, reply) => {
   const { pathname } = new URL(url, "http://x");
   if (pathname === "/api/analytics/events") return reply.writeHead(200, { "content-type": "application/json" }).end('{"ok":true}');
+  if (pathname === "/api/funny-selfies") return reply.writeHead(200, { "content-type": "application/json" }).end('{"allowed":true}');
   if (!extname(pathname)) return reply.writeHead(200, { "content-type": "text/html" }).end(html);
   const file = pathname.startsWith("/photos/") ? join(PHOTOS, pathname.slice(8)) : join("public", pathname);
   if (!existsSync(file)) return reply.writeHead(404).end();
@@ -105,6 +106,8 @@ const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, b
 };
 const button = (page, name) => page.getByRole("dialog").getByRole("button", { name, exact: true });
 const radio = (page, name) => page.getByRole("radio", { name, exact: true });
+/** Chooses a filter wherever it is in the row. */
+const pick = (page, name) => radio(page, name).evaluate((item) => item.click());
 const looks = (page) => page.getByRole("radio").allTextContents();
 const checked = (page, name) => page.getByRole("radio", { name, exact: true, checked: true }).waitFor();
 const ready = (page) => page.waitForFunction(() => [...document.querySelectorAll("button")].some((item) => item.textContent === "Facebook" && !item.disabled));
@@ -136,14 +139,14 @@ const shoot = async (page, name) => shots && page.screenshot({ path: join(shots,
 
 const winner = async (engine, browser) => {
   const { page, problems, close } = await open(browser, "/first", { sideways: 1080 });
-  assert.deepEqual(await looks(page), ["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"]);
   await checked(page, "Crown");
+  assert.deepEqual(await looks(page), ["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"]);
   // Asked for a wide picture, the phone gives an upright one: nothing is zoomed in.
   assert.deepEqual(await page.evaluate(() => [window.__asked, document.querySelector("video").videoWidth]), [[1920], 1080]);
   await until("the crown is drawn", async () => (await page.evaluate(() => window.__drawn)) > 5);
   const speeds = [];
   for (const name of ["Crown", "Brainiac", "Nerd", "Mad Genius"]) {
-    await radio(page, name).click();
+    await pick(page, name);
     await page.waitForTimeout(700);
     const before = await page.evaluate(() => [window.__drawn, performance.now()]);
     await page.waitForTimeout(2000);
@@ -151,15 +154,15 @@ const winner = async (engine, browser) => {
     speeds.push(`${name} ${(((after[0] - before[0]) * 1000) / (after[1] - before[1])).toFixed(0)}/s`);
     await shoot(page, `${engine}-live-${name}`);
   }
-  await radio(page, "Crown").click();
+  await pick(page, "Crown");
   await button(page, "Take the picture").click();
   await ready(page);
   const crown = await saved(page, `${engine}-saved-crown`);
-  await radio(page, "House Lights").click();
+  await pick(page, "House Lights");
   await ready(page);
   const plain = await saved(page, `${engine}-saved-house-lights`);
   assert(!crown.bytes.equals(plain.bytes), "the crown is missing from the photo");
-  await radio(page, "Crown").click();
+  await pick(page, "Crown");
   await ready(page);
   assert((await saved(page, `${engine}-again`)).bytes.equals(crown.bytes), "the same photo and filter came out different");
   assert.deepEqual(problems, []);
@@ -167,11 +170,38 @@ const winner = async (engine, browser) => {
   return speeds.join(", ");
 };
 
+/** Halfway through a swipe the left half still shows the chalkboard and the right half already the desert's sky. */
+const swipe = async (engine, page) => {
+  const isSky = ([r, g, b]) => b > r + 20 && b > g;
+  const stage = await page.locator(".tp-story-camera-viewport").boundingBox();
+  const [middle, y] = [stage.x + stage.width / 2, stage.y + stage.height / 2];
+  await page.mouse.move(middle + stage.width / 4, y);
+  await page.mouse.down();
+  await page.mouse.move(middle - stage.width / 5, y, { steps: 8 });
+  await until("both filters are drawn", async () => isBoard(await live(page, 0.3, 0.172)) && isSky(await live(page, 0.93, 0.06)));
+  await shoot(page, `${engine}-swiping`);
+  await page.mouse.up();
+  await checked(page, "Empty Head");
+  await until("the desert is drawn alone", async () => !isBoard(await live(page, 0.3, 0.172)));
+  // The row, moved as the browser moves it for a finger or a trackpad, and its end.
+  await page.waitForTimeout(500);
+  await page.getByRole("radiogroup").evaluate((row) => row.scrollTo({ left: 0, behavior: "smooth" }));
+  await checked(page, "Dunce");
+  await page.mouse.move(middle - 80, y);
+  await page.mouse.down();
+  await page.mouse.move(middle + 80, y, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await checked(page, "Dunce");
+  await until("the chalkboard is back", async () => isBoard(await live(page, 0.3, 0.172)));
+};
+
 const ninth = async (engine, browser) => {
   const { page, problems, close } = await open(browser, "/ninth", { photo: "/photos/group.jpg" });
-  assert.deepEqual(await looks(page), ["Dunce", "Empty Head", "House Lights", "Champion Card", "Bar Print"]);
   await until("the chalkboard is drawn", async () => isBoard(await live(page, 0.3, 0.172)));
+  assert.deepEqual(await looks(page), ["Dunce", "Empty Head", "House Lights", "Champion Card", "Bar Print"]);
   await shoot(page, `${engine}-live-dunce`);
+  await swipe(engine, page);
   await button(page, "Take the picture").click();
   await ready(page);
   const { width, height, at } = await saved(page, `${engine}-saved-dunce`);
@@ -224,7 +254,7 @@ const ninth = async (engine, browser) => {
   await page.getByText("No face found.").waitFor();
   await ready(page);
   const nobody = await saved(page, `${engine}-nobody`);
-  await radio(page, "House Lights").click();
+  await pick(page, "House Lights");
   await until("the message goes", async () => (await page.getByText("No face found.").count()) === 0);
   await ready(page);
   assert(nobody.bytes.equals((await saved(page, `${engine}-nobody-plain`)).bytes), "without a face it isn't House Lights");

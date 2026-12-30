@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import { Camera } from "lucide-react";
 import type { StorySharePayload } from "@/lib/socialShare/contracts";
 import { SHARE_SELFIE_LABEL, SHARE_USE_DESIGN_LABEL, SHARE_VICTORY_SELFIE_LABEL } from "@/lib/socialShare/copyPresets";
-import type { SelfieLookId } from "@/lib/socialShare/selfieFilters";
 import { applyShareVenue } from "@/lib/socialShare/shareVenue";
 import { prepareStorySharePayload, storyPayloadContentKey } from "@/lib/socialShare/storyPayloads";
 import { QuietButton } from "./QuietButton";
 import { StoryCaptureModal, type StoryShareMode } from "./StoryCaptureModal";
+import { useSelfieFilters } from "./useSelfieFilters";
 import { useShareVenue } from "./useShareVenue";
 
 interface StoryShareLauncherProps {
@@ -16,8 +16,6 @@ interface StoryShareLauncherProps {
   className?: string;
   /** For a win screen that would move on by itself: hold it while the sheet is open, or the sheet goes with it. */
   onOpenChange?: (open: boolean) => void;
-  /** The selfie's filters, first one on. Absent: the usual three. */
-  filters?: readonly SelfieLookId[];
 }
 
 /** A win, a prize or a podium place is a victory; 12th place isn't. */
@@ -30,12 +28,13 @@ const isVictory = ({ isChampion, finalRank }: StorySharePayload): boolean =>
  * often the host re-renders with a new object or a new `achievedAtIso`, so the pictures are drawn once and
  * a captured selfie survives (R5). `achievedAtIso` is pinned to the moment the sheet opened.
  */
-function StoryShareSheet({ payload, startWith, filters, onClose }: Pick<StoryShareLauncherProps, "payload" | "filters"> & { startWith: StoryShareMode; onClose: () => void }) {
+function StoryShareSheet({ payload, startWith, onClose }: Pick<StoryShareLauncherProps, "payload"> & { startWith: StoryShareMode; onClose: () => void }) {
   const { venue, ready: venueReady } = useShareVenue(payload.venueId, true);
   const [openedAtIso] = useState(payload.achievedAtIso);
   const contentKey = storyPayloadContentKey(payload);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `contentKey` is the payload's content; the object's identity must not matter.
   const stablePayload = useMemo(() => ({ ...payload, achievedAtIso: openedAtIso }), [contentKey, openedAtIso]);
+  const filters = useSelfieFilters(stablePayload);
   const preparedStory = useMemo(() => prepareStorySharePayload(applyShareVenue(stablePayload, venue)), [stablePayload, venue]);
 
   return (
@@ -53,7 +52,7 @@ function StoryShareSheet({ payload, startWith, filters, onClose }: Pick<StorySha
 }
 
 /** The two share buttons, the same on every win screen: the selfie first, a ready-made design second (I1, I5). */
-export function StoryShareLauncher({ payload, className = "", onOpenChange, filters }: StoryShareLauncherProps) {
+export function StoryShareLauncher({ payload, className = "", onOpenChange }: StoryShareLauncherProps) {
   const [openWith, setOpenWith] = useState<StoryShareMode | null>(null);
   const changeOpen = (next: StoryShareMode | null) => {
     setOpenWith(next);
@@ -74,7 +73,7 @@ export function StoryShareLauncher({ payload, className = "", onOpenChange, filt
         <QuietButton tone="theme" onClick={() => changeOpen("designs")}>{SHARE_USE_DESIGN_LABEL}</QuietButton>
       </div>
 
-      {openWith ? <StoryShareSheet payload={payload} startWith={openWith} filters={filters} onClose={() => changeOpen(null)} /> : null}
+      {openWith ? <StoryShareSheet payload={payload} startWith={openWith} onClose={() => changeOpen(null)} /> : null}
     </>
   );
 }

@@ -1,7 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { StoryShareLauncher } from "../../components/social-share/StoryShareLauncher";
-import { selfieFiltersFor } from "../../lib/socialShare/selfieFiltersFor";
 import { rememberShareVenue } from "../../lib/socialShare/shareVenue";
 import { buildStorySharePayload } from "../../lib/socialShare/storyPayloads";
 
@@ -29,6 +28,6 @@ rememberShareVenue({
 
 createRoot(document.getElementById("root")!).render(
   <main className="p-4">
-    <StoryShareLauncher payload={payload} filters={selfieFiltersFor(payload)} />
+    <StoryShareLauncher payload={payload} />
   </main>,
 );
