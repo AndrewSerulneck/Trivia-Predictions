@@ -6,6 +6,8 @@ production** (`pkmxupsayzshvpirkaav`) and verified; code is committed and pushed
 `docs/supabase-data-api-grants-plan_PHASE_2_HANDOFF.md` (Phase 1's note:
 `docs/supabase-data-api-grants-plan_PHASE_1_HANDOFF.md`).
 
+**Follow-up (2026-12-30):** the public key's access to `trivia_questions` is removed by CR1.2 in [live-trivia-phone-hierarchy-plan.md](live-trivia-phone-hierarchy-plan.md), awaiting Andrew's OK.
+
 ## Summary for Andrew
 
 **What Supabase is changing.** From **2026-10-30**, a *new* table, view or sequence in the

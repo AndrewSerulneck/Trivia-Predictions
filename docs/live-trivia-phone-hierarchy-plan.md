@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). **Next: Phase 8 (CR1).** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). Phase 8 (CR1, the code review) done 2026-12-30: 25 findings, [handoff](live-trivia-phone-hierarchy-plan_PHASE_8_HANDOFF.md). **Next: CR1.1 to CR1.5, awaiting Andrew's OK, then Phase 9.** Recommended: CR1.1 and CR1.2 first and by themselves, because the answers can be read on the live site today. **Don't push this branch before those two are live: the repo is public and this plan describes the hole.**
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -133,8 +133,13 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **5** ✅ | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** ✅ | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** ✅ | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
-| **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
-| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
+| **8** ✅ | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
+| **CR1.1** | The server stops sending the answer early, and stops taking a player's word for who they are (C1, C2, C4). Own branch from `main`, shipped with CR1.2 | Opus 5.6 / high | Live security hole, sign-in code | Andrew's OK |
+| **CR1.2** | Migration: the public key can no longer read `trivia_questions` (C3) | Opus 5.6 / high | Migration on production | Andrew's OK; ships with CR1.1 |
+| **CR1.3** | Points: wrong exact guesses, late answers, lost points, big games (C5–C11) | Opus 5.6 / high | Decides who is paid | Andrew's OK |
+| **CR1.4** | The phone's clock, refreshes and coming back (C12–C14, C20) | Opus 5.6 / high | Forfeits and typing depend on it | Andrew's OK; CR1.3 |
+| **CR1.5** | Ads and animations (C15–C19, C21–C23) | Sonnet 5.6 / medium | Small, well specified, one test each | Andrew's OK; CR1.4 |
+| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | CR1.1 and CR1.2 live, and any other CR1.x he OKs |
 
 Commit after each phase locally. Push once, in Phase 9. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -544,8 +549,109 @@ Three things Phase 3.2 saw but didn't verify, and one odd case from Phase 3.3 (4
 3. **The break's top 10 may be short in a big game.** `loadGameLeaderboard` reads every answer of the game in one request with no paging. If the database stops at 1,000 rows, that is 23 players over 3 rounds. `loadOccurrenceFinalStandings`, which decides prizes, does page. Check the project's row limit first.
 4. **An accepted answer with several numbers makes its first one exact.** "12" is exact for the year 2009, because that key also accepts "June 12, 2009". Known, not a payment fault; nobody is likely to type it.
 
+**Result (2026-12-30).** `/code-review` at high effort on `origin/main...HEAD`; each finding was then checked against the code. The TV files are unchanged from `origin/main` (H1 holds). The answer box survives the keyboard. Four of the findings are on the live site today and let someone cheat: C1–C4.
+
+What the four questions above came to: 1 is C7. 2 is C24. 3 is C9: the limit **is** 1,000 rows (asked production for 5,000 and got 1,000), but the biggest game ever had 83 answers from 4 players. 4 stays as it is.
+
+| # | Finding | Where | Kind | Severity | What happens | Fix | Phase |
+|---|---|---|---|---|---|---|---|
+| C1 | The answer is sent to every phone while the question is open | `toPublicQuestion`, `lib/liveShowdownEngine.ts:989` | Pre-existing, live | **High: cheating, prizes** | `activeQuestion.options` in `/api/trivia/live/state` is the list of accepted answers. Anyone can open that address, no sign-in needed. Nothing reads it | Don't send `options` | CR1.1 |
+| C2 | The question's slug often names the answer | The same function, `questionId` | Pre-existing, live | **High: the same** | `quote-oscar-wilde-themselves`. 1,273 of 4,117 live slugs contain the answer | Send `questionId` only once the answer is shown. Only "Report" uses it, on the answer screen | CR1.1 |
+| C3 | Anyone can read the whole question table, answers included | Policy "Public can view trivia questions", `supabase/migrations/20260214153000_initial_schema.sql:135`, and the grants in `20260923130841_explicit_api_grants_baseline.sql:107` | Pre-existing, live | **High: the same, Speed Trivia too** | The public key is in every browser. Asked with it on 2026-12-30, production returned `options` and `correct_answer` | Take the access away: no browser code uses it | CR1.2 |
+| C4 | A phone can answer or forfeit for another player | `app/api/trivia/live/submit-answer/route.ts:38` | Pre-existing, live | **High: wrong points** | The route believes the `userId` it is sent, and the leaderboard hands out everyone's. The first answer counts, so one forfeit sent in a rival's name costs them the question. Pick 'Em, prizes and Crowd Sourced already check | `resolveRequestUserId` (`lib/serverSession.ts`) | CR1.1 |
+| C5 | A badly wrong number wins as an exact answer | `isAccepted`, `lib/liveShowdownClosestGuess.ts:162` | Introduced, Phase 3.3 | High: wrong points | House seats, 435: "4" is paid as exact and 434 gets nothing, because the key also has "Four hundred thirty-five". Also "2" for 270, 250 and 200, and "5" for 554 | Compare numbers when the accepted answer is in words | CR1.3 |
+| C6 | An answer to a question that has ended is saved for the next one | `lib/liveShowdownSubmission.ts:349` | Pre-existing, live | Medium: a lost question | Wi-Fi drops with "Franklin" typed for question 4. It is sent once question 5 is on, saved there, wrong, and question 5 is gone | Refuse it, as a late forfeit is | CR1.3 |
+| C7 | Points for a right answer can be lost | `awardTriviaPointsForLiveShowdown`, `lib/liveShowdownSubmission.ts:245` | Pre-existing, live | Medium: missing points, rare | F3's fault in the other copy: two payments at once both read 100 and write 110 | Use the engine's safe one | CR1.3 |
+| C8 | A closest-guess winner can be marked paid without the points | `settleClosestGuessQuestion`, `lib/liveShowdownEngine.ts:1475` | Pre-existing, live | Medium: missing points, rare | The row is claimed, then the payment fails. No refresh tries again | Give the claim back when nothing was written | CR1.3 |
+| C9 | In a big game the top 10 and the places can be wrong | `loadGameLeaderboard`, `lib/liveShowdownEngine.ts:2657` | Pre-existing, live | Low today | Over 1,000 answers (23 players, 3 rounds) the rest are missing. Prizes read every page, so the phone could say "4th place" to a prize winner | Read page by page | CR1.3 |
+| C10 | "240k" counts as 240 | `digitsIn`, `lib/liveShowdownClosestGuess.ts:42` | Pre-existing, live | Low | Miles to the Moon, 238,900: "240k" loses to "5000" | Read "k" as thousand in a guess | CR1.3 |
+| C11 | "half a million" is 1,000,000; "one twenty" is 1 | `wordsIn`, `lib/liveShowdownClosestGuess.ts:54` | Nit | Low | A close guess in words loses | Read both | CR1.3 |
+| C12 | A slow refresh wipes what a player is typing | `fetchState`, `app/trivia/live/page.tsx:206` | Pre-existing, live | Medium | A refresh asked for in question 4 arrives late: question 5 goes back to question 4 and returns with an empty box | Ignore a refresh older than the last one used | CR1.4 |
+| C13 | The question's clock stops when the Wi-Fi does | `app/trivia/live/page.tsx:764` | Pre-existing, live | Medium | The clock says 55 for 80 seconds, then "Time's up." | Count on the phone, as the break does | CR1.4 |
+| C14 | A question already answered looks open again | Arriving, `app/trivia/live/page.tsx:284` | Introduced, Phase 6 | Medium, rare | The page reloads while the phone is locked. On return the box is open; leaving again says "Question forfeited", which H14 rules out. The points are safe | Arriving must not undo what was just restored | CR1.4 |
+| C15 | A closed sponsor ad keeps coming back before a game | `app/trivia/live/page.tsx:448` | Pre-existing, live; worse here | Medium | It opens again at every refresh, every 15 seconds. Reproduced: 4 times in 47 seconds. In the last 10 seconds it now asks every second | Once per game | CR1.5 |
+| C16 | A black "Round 3 over" covers "You won!" | `app/trivia/live/page.tsx:705`–`726` | Introduced, Phase 5 | Medium | 6 seconds of confetti, then 2 seconds of black over the result | "Round 3 over" first | CR1.5 |
+| C17 | The sponsor banner is counted while hidden | `components/ui/MobileAdhesionAd.tsx:404` | Introduced, Phase 4 | Medium: ad counts | It arrives during a question, hidden, and counts a view nobody had | Don't mount it for the first time during a question | CR1.5 |
+| C18 | The sponsor pop-up is never counted | `components/live-trivia/SponsorAd.tsx:18` | Pre-existing, live | Medium: ad counts | No views and no clicks in the ad report | Count both, as `AdBanner` does | CR1.5 |
+| C19 | A second win on the same open page has no celebration | `app/trivia/live/page.tsx:703` | Pre-existing | Low | The first win switches it off for good | Once per game | CR1.5 |
+| C20 | The final screen disappears after a reload | `hasPlayed`, `app/trivia/live/page.tsx:154` | Introduced, Phase 7 | Low | Reload in the final results, open the selfie camera: it closes when the game goes off | Having a place counts as having played | CR1.4 |
+| C21 | The "+10" in the animation can be missing or too low | `app/trivia/live/page.tsx:696` | Nit | Low | It plays before the server has written the final points. The screen under it is right | Update it when the points change | CR1.5 |
+| C22 | "Round over" covers "Game over" when a game is called off | `app/trivia/live/page.tsx:715` | Nit | Low | 2 seconds of black | Only while a game is on | CR1.5 |
+| C23 | "Take a victory selfie" with 0 points | `isVictory`, `components/social-share/StoryShareLauncher.tsx:21` | Nit, every game | Low | Everyone on 0 shares 1st place | Needs points too | CR1.5 |
+| C24 | Progress toward a prize can miss points | `applyChallengeCampaignPoints`, `lib/challengeCampaigns.ts:3081` | Pre-existing, live, every game | Medium, rare | Two payments at once count as one | One database statement | **CR-LT1** in [rewards-system-plan.md](rewards-system-plan.md) |
+| C25 | A picture's file name can name the answer | `activeQuestion.imageUrl` | Pre-existing, live | Low | 204 of 334 live pictures ("The_Scream.jpg"). Only someone who inspects the picture's link sees it | None planned: hiding it means sending every picture through our own server, which costs bandwidth | – |
+
+**Beyond the code:** the live questions and answers are also in this public repository (`data/live-trivia/categories/`). CR1.1 and CR1.2 stop the game from handing over the answer; they don't stop someone who finds that file. Andrew chose to keep the repository public.
+
+## CR1.1 — The answer stays on the server (Awaiting Andrew's OK)
+
+C1, C2, C4. **Its own branch from `origin/main`** (`fix/live-trivia-answers`), not this one, so it can be live long before the redesign. Write nothing in that PR or its commits that explains the hole. CR1.2 goes in the same PR.
+
+1. **Failing tests first.** In `tests/lib.live-showdown-closest-guess.test.ts` or a new file with its fake database: the whole state response, as JSON, contains none of the accepted answers and not the slug while `activePhase` is `answering`; the slug is there in `rest_warning`. A route test for step 3.
+2. `toPublicQuestion(question, isRevealed)` in `lib/liveShowdownEngine.ts`: drop `options` altogether (also from `LiveShowdownQuestionPublic`, the phone's `LiveState` and any test fixture); `questionId` only when revealed. Keep `id`: once CR1.2 is live it leads nowhere. `main`'s page uses `questionId` as a React key for the picture (lines 1726 and 1795): use `activeQuestion.id`. This branch no longer does.
+3. In the submit route, `const actor = resolveRequestUserId(request, body.userId)` before anything else, as `lib/crowdSourced/server/http.ts` does. `forbidden` or no user: 403, with a plain sentence for the player ("Rejoin your venue to play."). Pass `actor.userId` on, never the body's. Tests: another player's id, no cookie, and a changed cookie are all refused and save nothing; your own passes. Set `SESSION_SECRET` in the test.
+4. Every player gets the signed cookie when joining (`app/api/join/profile`, `app/api/player/venues/open`), and it lasts 90 days. Check that the phone apps send it on this route: Pick 'Em already depends on it there.
+5. Ship: tests, lint, typecheck, one PR, CI, merge. Then ask the live state address during a game and look for `options` and the slug.
+6. Merge `main` into this branch. In `page.tsx` keep this branch's version.
+
+**Cost:** none; each refresh gets slightly smaller.
+
+## CR1.2 — Close the question table (Awaiting Andrew's OK)
+
+C3. Same branch and PR as CR1.1.
+
+1. Check again that nothing in a browser reads the table: every `from("trivia_questions")` in `app`, `lib` and `components` uses `supabaseAdmin` today, and none subscribes to it. Check `scripts/` and the private writer repo for the public key too.
+2. `supabase migration new close_trivia_questions`: `drop policy "Public can view trivia questions" on public.trivia_questions;` and `revoke all on table public.trivia_questions from anon, authenticated;`. `service_role` keeps its access. Look for views or functions that show the same columns to `anon`.
+3. A contract test: no later migration grants `anon` or `authenticated` anything on this table.
+4. Look at the other question tables (`trivia_session_questions`, `trivia_schedules`) the same way. On 2026-12-30 both returned no rows to the public key.
+5. `supabase migration list` and `supabase db push --dry-run` show only this migration, then `supabase db push`. The live site doesn't need the access, so the order against the deploy doesn't matter.
+6. After: the public key gets an error (`42501`), and a Speed Trivia and a Live Trivia page still load questions.
+7. **Undo:** `create policy "Public can view trivia questions" on public.trivia_questions for select using (true);` and `grant select on table public.trivia_questions to anon, authenticated;` in a new migration. Write it in the handoff.
+
+**Cost:** none.
+
+## CR1.3 — Points (Awaiting Andrew's OK)
+
+C5–C11, on this branch. Test first for each. F1, F2 and F3's tests must keep passing.
+
+1. **C5.** In `isAccepted`: when the accepted answer has no digit but reads as a number (`readGuess`), and the guess does too, it's exact only if the two are equal. Everything else is graded as now. Tried on all 187 number questions on 2026-12-30: it removes "2" (270, 250, 200), "4" (435), "5" (554) and "100" (120 yards), and every accepted answer stays exact.
+   "100" for the 120-yard field is right on the live site and becomes wrong: that departs from H33 on purpose, because 100 is the mistake the question is about. Left alone, by H33: 12 for 24 ribs (12 pairs), 46 for 23 pairs, 23 for 24 perfect games, 11 for 12 yards, 20 for 268 (under par), 98, 23, 3, 26 and 4 for 98.6, 23.5, 3.14, 26.2 and $4.56 million, and 12 for 2009.
+   Test over the real files: for each question, every whole number from 0 to 560 that counts as exact is on that list.
+2. **C6.** In `submitLiveShowdownAnswer`, any schedule, round or question that doesn't match throws "This question has ended." The route already turns it into `question_ended`, and the phone into "Time's up." `tests/lib.live-showdown-submission.test.ts:69` pins the old behaviour ("uses the server's active schedule slot…"): replace it.
+3. **C7.** Export the engine's `awardTriviaPointsForLiveShowdown` and delete the copy. Test as F3's: two copies at once, 100 becomes 120.
+4. **C8.** The payment reads the player first, before prize progress. If **that read** fails, nothing was written: set the row back to 0 where it is still 10, so the next refresh pays. If the write itself fails nobody can tell whether it arrived, and prize progress has been counted: leave the row and log one line with the row's id. Never risk paying twice.
+5. **C9.** `loadGameLeaderboard` reads pages of `FINAL_STANDINGS_PAGE_SIZE` ordered by `id`, as `loadOccurrenceFinalStandings` does. Test with 1,001 rows and a fake that stops at 1,000. **Cost:** a game under 1,000 answers still takes one read; stop on a short page.
+6. **C10, C11.** For guesses only, never for answers: digits then "k" are thousands when the correct answer is 1,000 or more; "half a million"; one digit then a tens word is hundreds ("one twenty"), but "six seven" stays 6. `tests/lib.live-trivia-number-answers.test.ts` pins "10k" as 10: keep that for small answers.
+
+**Cost:** none.
+
+## CR1.4 — The clock, refreshes and coming back (Awaiting Andrew's OK)
+
+C12–C14 and C20, on this branch, in `app/trivia/live/page.tsx`. Test first for each, in the `tests/components.live-trivia-*` files.
+
+1. **C12.** Number the requests in `fetchState`. An answer older than the last one used is dropped whole: the state, the ends, the arrival and the error line. A failed old one must not show "Can't connect" either. Test: type, let a delayed old answer arrive, and the text and the question are still there.
+2. **C13.** The clock and its bar count from `questionEndsAt` with `useSecondsUntil`. At 0 the box locks and says "Time's up." until the next state. Don't let it jump: small corrections are ignored, as `breakEndsAt` does. An answer sent in the last second must still go. The answer screen's "Next question 0:11" has the same fault: give it the same clock.
+3. **C14.** Clear the last game's state only when the phone really had another game before. After arriving, what `onReopen` restored must stand. Test: open hidden with "Rome" answered, become visible, and it says "Locked in"; leave for 6 seconds and nothing is sent.
+4. **C20.** `hasPlayed` is also true when `savedResults` has a place for this player. Someone who only watched still goes back to the screen before a game.
+5. `npm run live-trivia:screens` and `npm run live-trivia:iphone`: this touches the question screen.
+
+**Cost:** none.
+
+## CR1.5 — Ads and animations (Awaiting Andrew's OK)
+
+C15–C19 and C21–C23, on this branch. One failing test first for each.
+
+1. **C15.** Don't clear `lobbyAdKeyRef` while no game is on; key it by `nextOccasion` instead of the schedule's id, so next week's game shows its ad. Make "the sponsor ad is for those who joined" (`tests/components.live-trivia-arriving.test.ts:171`) wait 47 seconds: 4 requests today, 1 after.
+2. **C16, C22.** One effect decides both: only while `isGameActive`, "Round 3 over" first, then the champion animation.
+3. **C17.** `MobileAdhesionAd` doesn't mount `AdBanner` for the first time while `data-live-question` is set. Once shown, hiding it is right: mounting again would count again. It must notice the attribute change without polling.
+4. **C18.** `SponsorAd` posts one view when it's first on screen, and its link goes through `/api/ads/click` with the ad, page and venue, as `components/ui/AdBanner.tsx` does. Reuse that code. Numbers for Live Trivia pop-ups start at 0 on the day this ships: say so in the handoff. **Cost:** one small request per pop-up shown.
+5. **C19.** Remember which game was celebrated, not that one was.
+6. **C21.** `updateAnimationPayload` when `pointsAwarded` changes while it plays.
+7. **C23.** `isVictory` also needs more than 0 points where the payload has points. This is every game's share button: a prize win without points must stay a victory.
+
 ## Phase 9 — Ship
 
+0. CR1.1 and CR1.2 must be live first: this plan, which describes them, becomes public with the push.
 1. Merge `main`. Run the yardstick, the iPhone check, tests, lint and typecheck, then build. Never typecheck and build together.
 2. Android: a question in the `hightop_api36` emulator with the keyboard open.
 3. `scripts/capture-info-shots.cjs`: if a Live Trivia phone picture on `/info` shows an old screen, retake it. New file name (`/brand/web/*` is cached for good).
