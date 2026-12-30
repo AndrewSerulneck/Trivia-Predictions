@@ -1,6 +1,6 @@
 import { TVFocusGuideView } from "@amazon-devices/react-native-kepler";
-import React, { useMemo, useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Animated, Image, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import logo from "../assets/image/htc_logo.png";
 
 // "Can't connect." and the Menu, matching the Fire OS app (native-tv/app/src/main/res, lib/venueScreenBrand.ts).
@@ -38,16 +38,31 @@ const TrappedOverlay = ({ children }: { children: React.ReactNode }) => (
   </TVFocusGuideView>
 );
 
-export const OfflineScreen = ({ onRetry }: { onRetry: () => void }) => {
+/** `fadeInMs`: it takes over from the logo reveal. 0 shows it at once. */
+export const OfflineScreen = ({ onRetry, fadeInMs }: { onRetry: () => void; fadeInMs: number }) => {
   const styles = useStyles();
+  const [fade] = useState(() => new Animated.Value(fadeInMs > 0 ? 0 : 1));
+  useEffect(() => {
+    // Mounted once per showing, so only the first value counts.
+    if (fadeInMs > 0) Animated.timing(fade, { toValue: 1, duration: fadeInMs, useNativeDriver: true }).start();
+  }, []);
   return (
-    <TrappedOverlay>
-      <Image source={logo} style={styles.logo} />
-      <Text style={styles.title}>Can't connect.</Text>
-      <TvButton label="Retry" onPress={onRetry} preferred />
-    </TrappedOverlay>
+    <Animated.View style={[styles.fill, { opacity: fade }]}>
+      <TrappedOverlay>
+        <Image source={logo} style={styles.logo} />
+        <Text style={styles.title}>Can't connect.</Text>
+        <TvButton label="Retry" onPress={onRetry} preferred />
+      </TrappedOverlay>
+    </Animated.View>
   );
 };
+
+/** Holds the remote's focus while the logo reveal is up: Vega hands a button to whatever is focused, so not the page. */
+export const FocusCatcher = () => (
+  <TVFocusGuideView autoFocus trapFocusUp trapFocusDown trapFocusLeft trapFocusRight style={useStyles().fill}>
+    <TouchableOpacity activeOpacity={1} hasTVPreferredFocus accessible={false} style={useStyles().fill} />
+  </TVFocusGuideView>
+);
 
 export const MenuScreen = ({ onChangeVenue, onReload }: { onChangeVenue: () => void; onReload: () => void }) => (
   <TrappedOverlay>
@@ -62,6 +77,7 @@ export const MenuScreen = ({ onChangeVenue, onReload }: { onChangeVenue: () => v
 const DESIGN_WIDTH = 1920;
 
 const createStyles = (unit: number) => StyleSheet.create({
+  fill: StyleSheet.absoluteFillObject,
   overlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: CANVAS },
   logo: { width: 280 * unit, height: 280 * unit, resizeMode: "contain" },
   title: { color: "#f8fafc", fontSize: 80 * unit, fontWeight: "700", marginTop: 56 * unit, marginBottom: 72 * unit },

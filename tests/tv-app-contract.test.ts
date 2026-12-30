@@ -323,7 +323,7 @@ describe("the Fire OS app (native-tv/) matches the website", () => {
       expect(webBridge).toContain(`${method}?:`);
       expect(bridge).toMatch(new RegExp(`@JavascriptInterface\\s+fun ${method}\\(`));
     }
-    // The "ready" signal (docs/tv-logo-reveal-plan.md L6): optional, carries no data. Vega adds it in Phase 4.
+    // The "ready" signal (docs/tv-logo-reveal-plan.md L6): optional, carries no data. Vega: tests/tv-vega-contract.test.ts.
     expect(webBridge).toContain("screenReady?: () => void;");
     expect(bridge).toMatch(/fun screenReady\(\)/);
     const rules = read(`${nativeRoot}/app/proguard-rules.pro`);

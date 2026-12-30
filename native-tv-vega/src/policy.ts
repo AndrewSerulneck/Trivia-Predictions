@@ -79,8 +79,8 @@ export type RemoteButton = "back" | "menu";
 export const changeVenueUrl = (startUrl: string): string => `${startUrl.split("#")[0].split("?")[0]}?change=1`;
 
 /**
- * The same page without the intro (docs/tv-app-smoothness-plan.md D4; twin of `withIntroSkipped` in TvPolicy.kt):
- * the intro plays only when the app is opened. `/tv-app` forwards `intro` to the display. A URL that already says
+ * The same page without its own logo reveal, which the app draws (docs/tv-logo-reveal-plan.md L4; twin of
+ * `withIntroSkipped` in TvPolicy.kt). `/tv-app` forwards `intro` to the display. A URL that already says
  * what it wants for `intro` is left alone.
  */
 export const withIntroSkipped = (url: string): string => {

@@ -1,8 +1,8 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–3 done. Andrew picked **Spotlight** and the **warm chime** (L10, L11). Branch
+**Status (2026-12-29):** Phases 1–4 done. Andrew picked **Spotlight** and the **warm chime** (L10, L11). Branch
 `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree `.claude/worktrees/tv-logo-reveal`, not pushed, nothing live.
-Handoff: `docs/tv-logo-reveal-plan_PHASE_3_HANDOFF.md`. **Next: Phase 4** (Vega app).
+Handoff: `docs/tv-logo-reveal-plan_PHASE_4_HANDOFF.md`. **Next: CR1** (code review).
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of

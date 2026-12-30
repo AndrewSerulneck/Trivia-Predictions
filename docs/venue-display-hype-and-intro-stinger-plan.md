@@ -328,8 +328,8 @@ Device CPU/GPU use rises a little during effects; that's on the venue's hardware
 - `intro=skip` is a real display (sound stays on); `intro=0` is the thumbnail and is never forwarded as a skip. The page
   side is `withTvIntroSkipped` (`lib/tvPerf.ts`), the shells' is `withIntroSkipped` (`TvPolicy.kt`,
   `native-tv-vega/src/policy.ts`).
-- The Fire OS app draws the reveal itself (`native-tv/README.md`), so every page it loads carries `intro=skip`. The page
-  tells it when to uncover the screen: `useTvScreenReady` → `HightopTV.screenReady()`.
+- The Fire OS and Vega apps draw the reveal themselves (`native-tv/README.md`, `native-tv-vega/README.md`), so every page they
+  load carries `intro=skip`. The page tells them when to uncover the screen: `useTvScreenReady` → `HightopTV.screenReady()`.
 - One timeline, `components/venue-screen/logoRevealTimeline.ts`, for the web (`TvLogoReveal.tsx`) and both apps. Only
   transform and opacity move, on at most four pictures. New artwork or sound gets a new file name (immutable cache), made
   by `scripts/make-tv-reveal-art.mjs` and `scripts/make-tv-chime.mjs`.
