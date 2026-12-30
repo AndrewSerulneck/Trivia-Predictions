@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Next: Phase 2 (mockup for Andrew) and Phase 3 (the rule fixes). Both can start now; they don't depend on each other.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) is under way in its own session. Phase 4 needs both.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -107,7 +107,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | **1** ✅ | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
-| **2** | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
+| **2** (awaiting Andrew) | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
 | **3** | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | 3, and Andrew's OK on 2 |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
