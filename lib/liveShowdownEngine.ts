@@ -4,8 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import {
-  buildClosestGuessAnnouncement,
   computeClosestGuessWinners,
+  describeClosestGuess,
   parseLargePureNumberAnswer,
 } from "@/lib/liveShowdownClosestGuess";
 import {
@@ -23,6 +23,7 @@ import {
   type LiveTriviaQuestionProfile,
   type LiveTriviaSourceBand,
 } from "@/lib/liveTriviaSeeding";
+import type { LiveClosestGuess } from "@/lib/liveTriviaShared";
 import { getLiveTriviaCorrectAnswer, isLiveCategoryOffered, isLiveTriviaSeedAnswerAllowed } from "@/lib/liveTriviaCategoryGate";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -32,6 +33,8 @@ const REST_WARNING_MS = 15_000;
 const QUESTION_BLOCK_MS = ANSWERING_MS + REST_WARNING_MS; // 75 sec
 const QUESTION_WINDOW_MS = QUESTIONS_PER_ROUND * QUESTION_BLOCK_MS; // 18 min 45 sec
 const MID_GAME_BREAK_MS = 525_000; // 8 min 45 sec
+/** A guess sent in the last second is still being saved when the answer shows. Nobody is told who was closest before this. */
+const CLOSEST_GUESS_HOLD_MS = 2_000;
 const ROUND_MS = QUESTION_WINDOW_MS + MID_GAME_BREAK_MS; // 27 min 30 sec
 const BLOCKED_LIVE_SHOWDOWN_CATEGORIES = new Set(["fantasy epics"]);
 const RECENT_CATEGORY_COOLDOWN_OCCURRENCES = 3;
@@ -120,7 +123,10 @@ type LiveShowdownViewerResult = {
   submittedAnswer: string;
   isCorrect: boolean;
   pointsAwarded: number;
+  /** Who was closest isn't settled yet. */
   pendingClosestGuess: boolean;
+  /** Only on a closest-guess question somebody won. Someone who didn't answer has it too, with an empty `submittedAnswer`. */
+  closestGuess?: LiveClosestGuess;
 };
 
 type LiveShowdownLeaderboardEntry = {
@@ -157,7 +163,6 @@ type LiveShowdownActiveState = {
   secondsRemaining: number;
   activeQuestion: LiveShowdownQuestionPublic | null;
   revealedAnswer: string | null;
-  emceeAnnouncement: string | null;
   viewerResult: LiveShowdownViewerResult | null;
   isFinalResultsWindow: boolean;
   currentRoundCategory: string | null;
@@ -177,7 +182,6 @@ type LiveShowdownInactiveState = {
   currentQuestionIndex: null;
   activeQuestion: null;
   revealedAnswer: null;
-  emceeAnnouncement: null;
   viewerResult: null;
   nextSchedule: {
     id: string;
@@ -1309,7 +1313,6 @@ async function loadViewerResult(
   scheduleId: string,
   roundNumber: number,
   questionIndex: number,
-  pendingClosestGuessEligible: boolean,
   occurrenceDate: string
 ): Promise<LiveShowdownViewerResult | null> {
   const admin = supabaseAdmin;
@@ -1335,7 +1338,6 @@ async function loadViewerResult(
 
   if (!data) return null;
 
-  const pointsAwarded = Math.max(0, Number(data.points_awarded ?? 0));
   return {
     userId,
     scheduleId,
@@ -1343,18 +1345,24 @@ async function loadViewerResult(
     questionIndex,
     submittedAnswer: String(data.submitted_answer ?? "").trim(),
     isCorrect: Boolean(data.is_correct),
-    pointsAwarded,
-    pendingClosestGuess: pendingClosestGuessEligible && pointsAwarded === 0 && !Boolean(data.is_correct),
+    pointsAwarded: Math.max(0, Number(data.points_awarded ?? 0)),
+    pendingClosestGuess: false,
   };
 }
 
+/**
+ * Pays whoever was closest, and says how this player did, from the same list of answers: a second read could fall in the middle
+ * of another phone's settling. Every phone and the TV run this on every refresh, so any step may be overtaken by another's.
+ */
 async function settleClosestGuessQuestion(
+  viewerUserIdRaw: string,
   scheduleId: string,
   roundNumber: number,
   questionIndex: number,
   correctAnswerRaw: string | null,
-  occurrenceDate: string
-): Promise<string | null> {
+  occurrenceDate: string,
+  isHeld: boolean
+): Promise<LiveShowdownViewerResult | null> {
   const admin = supabaseAdmin;
   if (!admin) return null;
 
@@ -1419,9 +1427,7 @@ async function settleClosestGuessQuestion(
   const winnerIds = new Set(winners.map((winner) => winner.answerId));
   const winnerRows = answers.filter((row) => winnerIds.has(row.id));
 
-  const scoredWinnerIds = new Set(
-    winnerRows.filter((row) => row.points_awarded > 0).map((row) => row.id)
-  );
+  const paidPoints = new Map(answers.filter((row) => row.points_awarded > 0).map((row) => [row.id, row.points_awarded]));
   const unscoredWinnerRows = winnerRows.filter((row) => row.points_awarded <= 0);
 
   for (const winnerRow of unscoredWinnerRows) {
@@ -1457,43 +1463,45 @@ async function settleClosestGuessQuestion(
         throw new Error(finalPointsError.message || "Failed to finalize showdown winner points.");
       }
     }
-    scoredWinnerIds.add(winnerRow.id);
+    paidPoints.set(winnerRow.id, finalPointsAwarded);
   }
 
-  const flagsAlreadyCorrect = answers.every((row) => {
-    const shouldBeCorrect = winnerIds.has(row.id);
-    return shouldBeCorrect ? row.is_correct : !row.is_correct;
-  });
-  if (!flagsAlreadyCorrect) {
-    const { error: clearError } = await admin
+  // Only the rows that are wrong, and never a winner's: another phone may be reading them now.
+  const setFlags = async (rows: typeof answers, isCorrect: boolean) => {
+    if (rows.length === 0) return;
+    const { error: flagError } = await admin
       .from("live_showdown_answers")
-      .update({ is_correct: false })
-      .eq("schedule_id", scheduleId)
-      .eq("occurrence_date", occurrenceDate)
-      .eq("round_number", roundNumber)
-      .eq("question_index", questionIndex);
-
-    if (clearError) {
-      throw new Error(clearError.message || "Failed to clear showdown correctness flags.");
+      .update({ is_correct: isCorrect })
+      .in("id", rows.map((row) => row.id));
+    if (flagError) {
+      throw new Error(flagError.message || "Failed to update showdown correctness flags.");
     }
+  };
+  await setFlags(answers.filter((row) => row.is_correct && !winnerIds.has(row.id)), false);
+  // Claiming the points marked the others.
+  await setFlags(winnerRows.filter((row) => row.points_awarded > 0 && !row.is_correct), true);
 
-    if (winnerIds.size > 0) {
-      const { error: markError } = await admin
-        .from("live_showdown_answers")
-        .update({ is_correct: true })
-        .in("id", Array.from(winnerIds));
+  const viewerUserId = String(viewerUserIdRaw ?? "").trim();
+  if (!viewerUserId) return null;
 
-      if (markError) {
-        throw new Error(markError.message || "Failed to mark showdown winners as correct.");
-      }
-    }
-  }
-
-  if (winnerIds.size > 0 && scoredWinnerIds.size === 0) {
-    return null;
-  }
-
-  return buildClosestGuessAnnouncement(winners, correctAnswer);
+  const own = answers.find((row) => row.user_id === viewerUserId);
+  const won = own ? winnerIds.has(own.id) : false;
+  // Won, but another phone's refresh is paying it: the points aren't known until the next one.
+  const isPending = isHeld || Boolean(own && won && !paidPoints.has(own.id));
+  if (isPending && !own) return null;
+  const closestGuess = isPending ? null : describeClosestGuess(winners, correctAnswer, own?.id ?? null);
+  if (!own && !closestGuess) return null;
+  return {
+    userId: viewerUserId,
+    scheduleId,
+    roundNumber,
+    questionIndex,
+    submittedAnswer: (own?.submitted_answer ?? "").trim(),
+    isCorrect: won && !isPending,
+    pointsAwarded: own && !isPending ? paidPoints.get(own.id) ?? 0 : 0,
+    pendingClosestGuess: isPending,
+    ...(closestGuess ? { closestGuess } : {}),
+  };
 }
 
 export type LiveOccurrenceSeedTarget = {
@@ -2612,7 +2620,6 @@ export async function getLiveShowdownState(
       currentQuestionIndex: null,
       activeQuestion: null,
       revealedAnswer: null,
-      emceeAnnouncement: null,
       viewerResult: null,
       nextSchedule: upcoming
         ? {
@@ -2673,7 +2680,6 @@ export async function getLiveShowdownState(
   let secondsRemaining = 1;
   let activeQuestion: LiveShowdownQuestionInternal | null = null;
   let revealedAnswer: string | null = null;
-  let emceeAnnouncement: string | null = null;
   let viewerResult: LiveShowdownViewerResult | null = null;
 
   if (roundElapsedMs < QUESTION_WINDOW_MS) {
@@ -2692,21 +2698,17 @@ export async function getLiveShowdownState(
     activeQuestion = await loadSessionQuestion(active.id, currentRound, questionIndex, occurrenceDate);
     if (activePhase !== "answering") {
       revealedAnswer = activeQuestion?.correctAnswer ?? null;
-      emceeAnnouncement = await settleClosestGuessQuestion(
-        active.id,
-        currentRound,
-        questionIndex,
-        activeQuestion?.correctAnswer ?? null,
-        occurrenceDate
-      );
-      viewerResult = await loadViewerResult(
-        viewerUserId,
-        active.id,
-        currentRound,
-        questionIndex,
-        activeQuestion?.correctNumericAnswer !== null,
-        occurrenceDate
-      );
+      viewerResult = activeQuestion?.isClosestGuess
+        ? await settleClosestGuessQuestion(
+            viewerUserId,
+            active.id,
+            currentRound,
+            questionIndex,
+            activeQuestion.correctAnswer,
+            occurrenceDate,
+            elapsedInQuestionMs < ANSWERING_MS + CLOSEST_GUESS_HOLD_MS
+          )
+        : await loadViewerResult(viewerUserId, active.id, currentRound, questionIndex, occurrenceDate);
     }
   } else {
     activePhase = "mid_game_break";
@@ -2714,21 +2716,17 @@ export async function getLiveShowdownState(
 
     const previousQuestion = await loadSessionQuestion(active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
     revealedAnswer = previousQuestion?.correctAnswer ?? null;
-    emceeAnnouncement = await settleClosestGuessQuestion(
-      active.id,
-      currentRound,
-      QUESTIONS_PER_ROUND,
-      previousQuestion?.correctAnswer ?? null,
-      occurrenceDate
-    );
-    viewerResult = await loadViewerResult(
-      viewerUserId,
-      active.id,
-      currentRound,
-      QUESTIONS_PER_ROUND,
-      previousQuestion?.correctNumericAnswer !== null,
-      occurrenceDate
-    );
+    viewerResult = previousQuestion?.isClosestGuess
+      ? await settleClosestGuessQuestion(
+          viewerUserId,
+          active.id,
+          currentRound,
+          QUESTIONS_PER_ROUND,
+          previousQuestion.correctAnswer,
+          occurrenceDate,
+          false
+        )
+      : await loadViewerResult(viewerUserId, active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
   }
 
   const isFinalResultsWindow =
@@ -2780,7 +2778,6 @@ export async function getLiveShowdownState(
     secondsRemaining,
     activeQuestion: toPublicQuestion(activeQuestion),
     revealedAnswer,
-    emceeAnnouncement,
     viewerResult,
     isFinalResultsWindow,
     currentRoundCategory,

@@ -22,7 +22,7 @@ const { default: LiveTriviaPage } = await import("@/app/trivia/live/page");
 
 const STATE = {
   isGameActive: true, scheduleId: "s1", totalRounds: 3, currentRound: 1, currentQuestionIndex: 4, activePhase: "answering", secondsRemaining: 42,
-  activeQuestion: { questionId: "q1", question: "Who is on the $100 bill?", options: [] }, revealedAnswer: null, emceeAnnouncement: null,
+  activeQuestion: { questionId: "q1", question: "Who is on the $100 bill?", options: [] }, revealedAnswer: null,
 };
 const root = document.documentElement;
 const full = window.innerHeight;

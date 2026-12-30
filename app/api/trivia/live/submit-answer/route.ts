@@ -50,15 +50,14 @@ export async function POST(request: Request) {
     const presenceResponse = venuePresenceErrorResponse(error);
     if (presenceResponse) return presenceResponse;
 
-    const message = error instanceof Error ? error.message : "Failed to submit Live Showdown answer.";
+    const message = error instanceof Error ? error.message : "Failed to submit answer.";
+    const isOver = /only accepted during the answering phase|currently active|question has ended/i.test(message);
     const status =
       /required|invalid/i.test(message)
         ? 400
-        : /only accepted during the answering phase|currently active|does not match the currently active schedule slot|venue does not match/i.test(
-            message
-          )
+        : isOver || /does not match the currently active schedule slot|venue does not match/i.test(message)
         ? 409
         : 500;
-    return NextResponse.json({ ok: false, error: message }, { status });
+    return NextResponse.json({ ok: false, error: message, ...(isOver ? { code: "question_ended" } : {}) }, { status });
   }
 }

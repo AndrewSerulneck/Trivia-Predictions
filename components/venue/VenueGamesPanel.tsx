@@ -203,7 +203,7 @@ function VenueGamesPanelInner({
                   return (
                     <>
                       <p className="text-caption font-black uppercase tracking-[0.14em] text-ht-countdown-label">
-                        {recurringLabel ?? "Next Live Trivia Showdown In"}
+                        {recurringLabel ?? "Next Live Trivia In"}
                       </p>
                       <p className="mt-1 font-black tabular-nums text-ht-countdown text-[2.2rem] leading-none">
                         {nextLiveTriviaCountdownLabel}

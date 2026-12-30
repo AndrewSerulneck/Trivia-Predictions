@@ -38,16 +38,16 @@ const board = (rounds) => NAMES.map((username, i) => {
 });
 
 const live = (over = {}) => ({
-  isGameActive: true, scheduleId: "s1", scheduleTitle: "Tuesday Trivia", venueName: "The Tap Room", intermissionAdDelaySeconds: 300, lobbyAdEnabled: false,
+  isGameActive: true, scheduleId: "s1", occurrenceDate: "2027-01-12", scheduleTitle: "Tuesday Trivia", venueName: "The Tap Room", intermissionAdDelaySeconds: 300, lobbyAdEnabled: false,
   totalRounds: 3, currentRound: 1, currentQuestionIndex: 4, activePhase: "answering", secondsRemaining: 42, activeQuestion: QUESTION, revealedAnswer: null,
-  emceeAnnouncement: null, viewerResult: null, isFinalResultsWindow: false, currentRoundCategory: "History", upcomingRoundNumber: null,
+  viewerResult: null, isFinalResultsWindow: false, currentRoundCategory: "History", upcomingRoundNumber: null,
   upcomingRoundCategory: null, leaderboard: null, viewerRank: null, viewerRoundByRound: null, ...over,
 });
 
 /** `now`: the phone's clock, so a countdown always says the same. */
 const upcoming = (now, seconds, over = {}) => ({
   isGameActive: false, activePhase: "mid_game_break", secondsRemaining: seconds, totalRounds: 0, currentRound: null, currentQuestionIndex: null,
-  activeQuestion: null, revealedAnswer: null, emceeAnnouncement: null, viewerResult: null,
+  activeQuestion: null, revealedAnswer: null, viewerResult: null,
   nextSchedule: {
     id: "s1", title: "Tuesday Trivia", timezone: "America/New_York", startTime: new Date(now + seconds * 1000).toISOString(),
     numRounds: 3, intermissionAdDelaySeconds: 300, lobbyAdEnabled: false, firstRoundCategory: "History", recurringDays: null, ...over,
@@ -64,10 +64,10 @@ const reveal = (result, over = {}) => live({
   },
   ...over,
 });
-/** `closestGuess` is Phase 3's new field. Until then the phone ignores it. */
+/** `closestGuess`: LiveClosestGuess in lib/liveTriviaShared.ts. */
 const closest = (won, closestGuess) => reveal(
   { submittedAnswer: "1450", isCorrect: won, pointsAwarded: won ? 10 : 0, closestGuess },
-  { activeQuestion: CLOSEST_QUESTION, revealedAnswer: "1,500", emceeAnnouncement: `${closestGuess.winners.join(" and ")} had the closest guess: ${closestGuess.winningGuess}` },
+  { activeQuestion: CLOSEST_QUESTION, revealedAnswer: "1,500" },
 );
 
 const roundBreak = (round, over = {}) => live({

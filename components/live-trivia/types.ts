@@ -1,4 +1,5 @@
 import type { LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
+import type { LiveClosestGuess } from "@/lib/liveTriviaShared";
 
 /** What /api/trivia/live/state answers with, as the phone reads it. */
 export type LeaderboardEntry = {
@@ -26,18 +27,21 @@ export type LiveState = {
   currentRound: number | null;
   currentQuestionIndex: number | null;
   revealedAnswer: string | null;
-  emceeAnnouncement: string | null;
   viewerResult?: {
     userId: string;
     scheduleId: string;
     roundNumber: number;
     questionIndex: number;
+    /** "" for someone who didn't answer a closest-guess question: they are told who won it. */
     submittedAnswer: string;
     isCorrect: boolean;
     pointsAwarded: number;
     pendingClosestGuess: boolean;
+    closestGuess?: LiveClosestGuess;
   } | null;
   scheduleId?: string;
+  /** The day it is played: a weekly game has the same schedule every time. */
+  occurrenceDate?: string;
   scheduleTitle?: string;
   scheduleTimezone?: string;
   venueName?: string | null;
@@ -76,13 +80,6 @@ export type PopupAd = {
   clickUrl: string;
   altText: string;
   advertiserName: string;
-};
-
-export type SubmissionResult = {
-  isCorrect: boolean;
-  forfeited?: boolean;
-  submittedAnswer?: string;
-  pendingClosestGuess?: boolean;
 };
 
 /** This phone's own count of the game. */

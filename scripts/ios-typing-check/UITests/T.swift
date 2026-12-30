@@ -25,6 +25,7 @@ final class T: XCTestCase {
     let tip = app.buttons["Continue"]
     if tip.exists { tip.tap(); usleep(400_000) }
     app.typeText(env["WORD"]!)
+    if name.hasSuffix("-leave") { return leave(app, as: name) }
     if name.hasSuffix("-again") {
       // Sent. A teammate goes on typing in the same box. For the player who is up it goes, and comes back a turn later.
       app.typeText("\n")
@@ -42,6 +43,20 @@ final class T: XCTestCase {
     save(name, app)
     drag(app)
     save("\(name)-dragged", app)
+  }
+
+  /// Goes to the Home Screen for 20 seconds, which freezes the page, and comes back. "answered" sends the word first.
+  private func leave(_ app: XCUIApplication, as name: String) {
+    if name.contains("-answered-") {
+      app.webViews.buttons["Submit"].firstMatch.tap()
+      usleep(1_500_000)
+    }
+    XCUIDevice.shared.press(.home)
+    sleep(20)
+    app.activate()
+    _ = app.webViews.firstMatch.waitForExistence(timeout: 10)
+    usleep(3_000_000)
+    save(name, app)
   }
 
   /// A finger down the page and back up it, between the box and the keyboard.

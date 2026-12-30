@@ -8,6 +8,7 @@ import { SpeedTriviaWrongAnimation } from "@/components/animations/SpeedTriviaWr
 import { SpeedTriviaRoundCompleteAnimation } from "@/components/animations/SpeedTriviaRoundCompleteAnimation";
 import { LiveTriviaCorrectAnimation } from "@/components/animations/LiveTriviaCorrectAnimation";
 import { LiveTriviaWrongAnimation } from "@/components/animations/LiveTriviaWrongAnimation";
+import { LiveTriviaClosestAnimation } from "@/components/animations/LiveTriviaClosestAnimation";
 import { LiveTriviaStreakAnimation } from "@/components/animations/LiveTriviaStreakAnimation";
 import { LiveTriviaRoundBreakAnimation } from "@/components/animations/LiveTriviaRoundBreakAnimation";
 import { LiveTriviaCategoryAnnouncementAnimation } from "@/components/animations/LiveTriviaCategoryAnnouncementAnimation";
@@ -33,6 +34,7 @@ export const ANIMATION_REGISTRY: Record<GameplayAnimationType, AnimationComponen
   LIVE_TRIVIA_CORRECT: LiveTriviaCorrectAnimation,
   LIVE_TRIVIA_WRONG: LiveTriviaWrongAnimation,
   LIVE_TRIVIA_STREAK: LiveTriviaStreakAnimation,
+  LIVE_TRIVIA_CLOSEST: LiveTriviaClosestAnimation,
   LIVE_TRIVIA_ROUND_BREAK: LiveTriviaRoundBreakAnimation,
   LIVE_TRIVIA_NEXT_CATEGORY: LiveTriviaCategoryAnnouncementAnimation,
   FANTASY_SCORE_UP: FantasyScoreUpAnimation,

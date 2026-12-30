@@ -86,7 +86,6 @@ describe("submitLiveShowdownAnswer", () => {
       secondsRemaining: 20,
       activeQuestion: null,
       revealedAnswer: null,
-      emceeAnnouncement: null,
       viewerResult: null,
       isFinalResultsWindow: false,
       currentRoundCategory: null,
@@ -186,5 +185,38 @@ describe("submitLiveShowdownAnswer", () => {
     );
 
     warnSpy.mockRestore();
+  });
+
+  /** An answer already saved, and question 7 of round 2 on now. */
+  const withSaved = (submitted: string | null) => {
+    const inserted: unknown[] = [];
+    mocks.getLiveShowdownState.mockResolvedValue({ isGameActive: true, scheduleId: "s1", occurrenceDate: "2026-06-17", currentRound: 2, currentQuestionIndex: 7, activePhase: "answering" });
+    mocks.gradeLiveShowdownSubmission.mockResolvedValue({ isCorrect: false });
+    const data: Record<string, unknown> = {
+      users: { venue_id: "venue-1" }, trivia_schedules: { venue_id: "venue-1" }, trivia_session_questions: { question_id: "q" },
+      trivia_questions: { id: "id", slug: "q", options: ["Correct Answer"], correct_answer: 0, question_pool: "live_showdown" },
+      live_showdown_answers: submitted === null ? null : { id: "a", submitted_answer: submitted, is_correct: true, points_awarded: 10 },
+    };
+    mocks.from.mockImplementation((table: string) => ({
+      select: vi.fn(() => makeQuery({ data: data[table] ?? null, error: null })),
+      insert: vi.fn((row: unknown) => (inserted.push(row), { error: null })),
+    }));
+    return inserted;
+  };
+  const send = (submittedAnswer: string, questionIndex = 7) =>
+    submitLiveShowdownAnswer({ userId: "user-1", venueId: "venue-1", scheduleId: "s1", roundNumber: 2, questionIndex, submittedAnswer });
+
+  it("a late forfeit never closes the question that is on now", async () => {
+    const inserted = withSaved(null);
+    await expect(send("__FORFEIT__", 6)).rejects.toThrow("This question has ended.");
+    expect(inserted).toEqual([]);
+    await expect(send("__FORFEIT__")).resolves.toMatchObject({ alreadySubmitted: false, submittedAnswer: "__FORFEIT__" });
+    expect(inserted).toHaveLength(1);
+  });
+
+  it("the first answer stands, and is sent back as it was written", async () => {
+    const inserted = withSaved("Franklin");
+    await expect(send("__FORFEIT__")).resolves.toMatchObject({ alreadySubmitted: true, submittedAnswer: "Franklin", isCorrect: true, pointsAwarded: 10 });
+    expect(inserted).toEqual([]);
   });
 });

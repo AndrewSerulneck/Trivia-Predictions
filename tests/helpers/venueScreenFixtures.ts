@@ -44,7 +44,6 @@ export const inactiveLive = (startTime: string | null = START_ISO): VenueScreenS
     currentQuestionIndex: null,
     activeQuestion: null,
     revealedAnswer: null,
-    emceeAnnouncement: null,
     viewerResult: null,
     nextSchedule: startTime ? nextSchedule(startTime) : null,
   }) as unknown as VenueScreenSelectionInput["liveTrivia"];

@@ -1,74 +1,64 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { RevealedAnswerBanner } from "@/components/animations/RevealedAnswerBanner";
-import type { LiveState, SubmissionResult } from "@/components/live-trivia/types";
+import type { LiveState } from "@/components/live-trivia/types";
 import { ReportButton, type useHeldReport } from "@/components/trivia/ReportQuestionSheet";
+import { FORFEIT_TITLE } from "@/lib/liveTriviaPresence";
+import { closestGuessLine, liveTriviaVerdict, ownGuess, type LiveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
+import { getUsername } from "@/lib/storage";
 
-type FeedbackState =
-  | "right"
-  | "wrong"
-  | "pending_closest_guess"
-  | "unsubmitted_late_joiner"
-  | "unsubmitted_inactive";
+const LABEL: Record<LiveTriviaVerdict, string> = {
+  right: "Right",
+  wrong: "Wrong",
+  closest: "Closest guess!",
+  not_closest: "Not the closest",
+  checking: "Checking guesses…",
+  forfeited: FORFEIT_TITLE,
+  no_answer: "No answer",
+};
+
+const TONE: Partial<Record<LiveTriviaVerdict, string>> = {
+  right: "border-emerald-300/70 bg-emerald-500/20 text-emerald-100",
+  closest: "border-cyan-300/70 bg-cyan-500/20 text-cyan-100",
+  wrong: "border-rose-300/70 bg-rose-500/20 text-rose-100",
+};
 
 /** The 15 seconds after a question: how this player did, and the answer. Give it a key for each question. */
 export const AnswerScreen = ({
   state,
   activeKey,
   result,
+  isSending,
   sawQuestion,
   report,
 }: {
   state: LiveState;
   activeKey: string;
   result: SubmissionResult | undefined;
+  /** Their answer is still on its way. */
+  isSending: boolean;
   /** They were here while the question could be answered. */
   sawQuestion: boolean;
   report: ReturnType<typeof useHeldReport>;
 }) => {
+  const verdict = liveTriviaVerdict(result, isSending);
   // Report (D32): only once the answer is revealed and only for a player who answered (not a forfeit). The open
   // sheet (the page's heldReport) outlives this screen: it stays over the next question until the player sends or closes it.
-  const viewerAnsweredThisQuestion = Boolean(
-    (result && !result.forfeited) ||
-      (state.viewerResult &&
-        state.viewerResult.roundNumber === state.currentRound &&
-        state.viewerResult.questionIndex === state.currentQuestionIndex &&
-        state.viewerResult.submittedAnswer !== "__FORFEIT__")
-  );
   const reportSlug =
-    state.activePhase === "rest_warning" && state.revealedAnswer && viewerAnsweredThisQuestion
+    state.activePhase === "rest_warning" && state.revealedAnswer && result && verdict !== "forfeited"
       ? state.activeQuestion?.questionId ?? ""
       : "";
-  const feedbackState: FeedbackState = !result
-    ? sawQuestion
-      ? "unsubmitted_inactive"
-      : "unsubmitted_late_joiner"
-    : result.pendingClosestGuess
-    ? "pending_closest_guess"
-    : result.isCorrect
-    ? "right"
-    : "wrong";
-  const feedbackLabel =
-    feedbackState === "right"
-      ? "RIGHT"
-      : feedbackState === "wrong"
-      ? "WRONG"
-      : feedbackState === "pending_closest_guess"
-      ? "CLOSEST GUESS SCORING"
-      : feedbackState === "unsubmitted_inactive"
-      ? "NO ANSWER LOGGED"
-      : "SKIPPED";
-  const feedbackSubcopy =
-    feedbackState === "right"
-      ? "+10 points"
-      : feedbackState === "wrong"
-      ? "0 points"
-      : feedbackState === "pending_closest_guess"
-      ? (state.emceeAnnouncement ? "See emcee announcement below." : "Evaluating closest numeric guess...")
-      : feedbackState === "unsubmitted_inactive"
-      ? "No answer logged, stay ready for the next one."
-      : "Joining mid-round? Next question is coming right up!";
+  const points = result?.pointsAwarded ?? 0;
+  // Someone who sent no answer is told who won it too.
+  const closestGuess = result ? result.closestGuess : state.viewerResult?.closestGuess;
+  const lines = [
+    // A right answer's points can be a moment behind it.
+    points > 0 ? `+${points} points` : verdict === "wrong" || verdict === "forfeited" ? "0 points" : "",
+    verdict === "closest" ? `You said ${ownGuess(result?.submittedAnswer ?? "", state.revealedAnswer ?? "")}` : "",
+    closestGuess ? closestGuessLine(closestGuess, getUsername() ?? "") : "",
+    verdict === "no_answer" && !sawQuestion ? "You're in for the next question." : "",
+  ].filter(Boolean);
 
   return (
     <motion.section
@@ -85,17 +75,10 @@ export const AnswerScreen = ({
         initial={{ scale: 0.88, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.05 }}
-        className={`mt-3 rounded-xl border p-3 text-center ${
-          feedbackState === "right"
-            ? "border-emerald-300/70 bg-emerald-500/20 text-emerald-100"
-            : feedbackState === "wrong"
-            ? "border-rose-300/70 bg-rose-500/20 text-rose-100"
-            : "border-sky-300/70 bg-sky-500/20 text-sky-100"
-        }`}
+        className={`mt-3 rounded-xl border p-3 text-center ${TONE[verdict] ?? "border-sky-300/70 bg-sky-500/20 text-sky-100"}`}
       >
-        <p className="text-4xl font-black tracking-wide">{feedbackLabel}</p>
-        <p className="text-xl font-bold">{feedbackSubcopy}</p>
-        {!result ? <p className="mt-1 text-xs">Question expired.</p> : null}
+        <p className="text-4xl font-black tracking-wide">{verdict === "checking" && isSending ? "Sending your answer…" : LABEL[verdict]}</p>
+        {lines.map((line) => <p key={line} className="text-xl font-bold">{line}</p>)}
       </motion.div>
       <RevealedAnswerBanner answer={state.revealedAnswer} animationKey={activeKey} />
       {reportSlug ? (
@@ -106,19 +89,6 @@ export const AnswerScreen = ({
           />
         </div>
       ) : null}
-      <AnimatePresence>
-        {state.emceeAnnouncement ? (
-          <motion.p
-            key={`emcee-${activeKey}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mt-3 rounded-xl border border-amber-300/70 bg-amber-950/50 p-3 text-base font-bold text-amber-100"
-          >
-            Emcee: {state.emceeAnnouncement}
-          </motion.p>
-        ) : null}
-      </AnimatePresence>
     </motion.section>
   );
 };

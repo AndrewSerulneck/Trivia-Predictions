@@ -25,6 +25,7 @@ const HAPTIC_BY_ANIMATION: Partial<Record<AnimationType, HapticKind>> = {
   SPEED_TRIVIA_WRONG: "warning",
   LIVE_TRIVIA_CORRECT: "success",
   LIVE_TRIVIA_STREAK: "success",
+  LIVE_TRIVIA_CLOSEST: "success",
   LIVE_TRIVIA_CHAMPION: "celebrate",
   CATEGORY_BLITZ_CHAMPION: "celebrate",
   FANTASY_SCORE_UP: "tap",

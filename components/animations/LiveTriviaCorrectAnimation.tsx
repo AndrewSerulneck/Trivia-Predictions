@@ -9,7 +9,8 @@ import type { GameplayAnimationProps } from "@/types/animation";
 const DURATION_MS = 5550;
 const COMPLETE_DELAY_MS = DURATION_MS + 100;
 
-export function LiveTriviaCorrectAnimation({ onComplete }: GameplayAnimationProps) {
+export function LiveTriviaCorrectAnimation({ onComplete, payload }: GameplayAnimationProps) {
+  const points = payload?.pointsAwarded ?? 0;
   const cancelledRef = useRef<boolean>(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -122,8 +123,8 @@ export function LiveTriviaCorrectAnimation({ onComplete }: GameplayAnimationProp
         </motion.div>
       </div>
 
-      {/* "+10" floating up from centre */}
-      <motion.div
+      {/* The points paid, floating up from centre. A challenge can pay more than 10. */}
+      {points > 0 ? <motion.div
         style={{
           position: "fixed",
           left: "50%",
@@ -151,8 +152,8 @@ export function LiveTriviaCorrectAnimation({ onComplete }: GameplayAnimationProp
           ease: [0.22, 1, 0.36, 1],
         }}
       >
-        +10
-      </motion.div>
+        +{points}
+      </motion.div> : null}
     </>
   );
 }

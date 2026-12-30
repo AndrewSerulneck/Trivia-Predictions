@@ -110,9 +110,10 @@ const canRead = (text, seen) => {
  * Opens every state in the app's web view (`app`) and in Safari (`safari`), types `word`, and fails on what `judge(state, lines,
  * keyboard, dragged)` finds. `lines`: the words above the keyboard on the picture, `{ text, top, bottom }`, 0 the top of the
  * screen and 1 the bottom. `keyboard`: where it begins. `dragged`: the picture after a finger went down and up the page.
+ * A state that ends in "-leave" is left for 20 seconds after typing instead, and `judgeBack(state, lines)` gets the whole picture.
  * `path(state)`: the page. `tapFirst`: a button that may stand before the box.
  */
-const checkTyping = async ({ name, word, app, safari, path, judge, player = "iphone", api = () => ({}), storage, tapFirst, env }) => {
+const checkTyping = async ({ name, word, app, safari, path, judge, judgeBack, player = "iphone", api = () => ({}), storage, tapFirst, env }) => {
   refuseSecrets();
   // One for each checkout. Not in the checkout: macOS tags files under ~/Documents, and tagged apps can't be signed.
   const cache = join(tmpdir(), `${name}-iphone-${createHash("sha1").update(process.cwd()).digest("hex").slice(0, 8)}`);
@@ -147,22 +148,25 @@ const checkTyping = async ({ name, word, app, safari, path, judge, player = "iph
 
   say(`${jobs.length} screens typed on`);
   // Each screen twice: as typed, and after the page has been dragged up and down.
-  const pictures = jobs.flatMap(([where, state]) => ["", "-dragged"].map((end) => join(shots, `${where}-${state}${end}.png`)));
+  const picture = ([where, state], end = "") => join(shots, `${where}-${state}${end}.png`);
+  const isLeft = ([, state]) => state.endsWith("-leave");
+  const pictures = jobs.flatMap((job) => (isLeft(job) ? [picture(job)] : [picture(job), picture(job, "-dragged")]));
   const read = JSON.parse(await run(reader, pictures.filter((file) => existsSync(file))));
   let bad = 0;
-  jobs.forEach(([where, state], i) => {
+  jobs.forEach((job) => {
+    const [where, state] = job;
     const look = (file, dragged) => {
       if (!read[file]) return ["no picture: the box never appeared"];
       const { keyboard } = JSON.parse(readFileSync(file.replace(/png$/, "json"), "utf8"));
       return keyboard ? judge(state, read[file].filter((line) => line.bottom <= keyboard), keyboard, dragged) : ["the keyboard didn't open"];
     };
-    const typed = look(pictures[i * 2], false);
+    const typed = !isLeft(job) ? look(picture(job), false) : read[picture(job)] ? judgeBack(state, read[picture(job)]) : ["no picture: the box never appeared"];
     // Said once: a fault that was there before the drag isn't the drag's.
-    const wrong = [...typed, ...look(pictures[i * 2 + 1], true).filter((fault) => !typed.includes(fault)).map((fault) => `dragged: ${fault}`)];
+    const wrong = isLeft(job) ? typed : [...typed, ...look(picture(job, "-dragged"), true).filter((fault) => !typed.includes(fault)).map((fault) => `dragged: ${fault}`)];
     if (wrong.length) bad += 1;
     console.log(`${wrong.length ? "FAIL" : "ok  "} ${where.padEnd(6)} ${state.padEnd(22)} ${wrong.join("; ")}`);
   });
-  console.log(`${jobs.length} screens: ${jobs.length - bad} readable while typing, ${bad} not. Pictures: ${shots}`);
+  console.log(`${jobs.length} screens: ${jobs.length - bad} fine, ${bad} not. Pictures: ${shots}`);
   process.exit(bad ? 1 : 0);
 };
 

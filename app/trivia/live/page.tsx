@@ -11,7 +11,8 @@ import { JoinScreen, RULE_LINES } from "@/components/live-trivia/JoinScreen";
 import { LobbyScreen } from "@/components/live-trivia/LobbyScreen";
 import { QuestionScreen } from "@/components/live-trivia/QuestionScreen";
 import { RoundBreakScreen } from "@/components/live-trivia/RoundBreakScreen";
-import type { FinalStandings, LiveState, PlayedStats, PopupAd, SubmissionResult } from "@/components/live-trivia/types";
+import { useLeaving } from "@/components/live-trivia/useLeaving";
+import type { FinalStandings, LiveState, PlayedStats, PopupAd } from "@/components/live-trivia/types";
 import { selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
 import { getUserId, getVenueId, getUsername } from "@/lib/storage";
 import { useScheduleUpdatedFlash } from "@/lib/hooks/useScheduleUpdatedBroadcast";
@@ -21,9 +22,11 @@ import {
   type LiveTriviaVenueSource,
 } from "@/lib/liveTriviaClientState";
 import {
-  selectLiveShowdownComment,
-  type LiveShowdownCommentTrigger,
-} from "@/lib/liveShowdownComments";
+  FORFEIT_TITLE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
+} from "@/lib/liveTriviaPresence";
+import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
+import { liveTriviaReaction, liveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { ReadyPrompt } from "@/components/trivia/ReadyPrompt";
 import { RoundStartCountdownOverlay } from "@/components/animations/RoundStartCountdownOverlay";
 import { ReportSheet, useHeldReport } from "@/components/trivia/ReportQuestionSheet";
@@ -42,6 +45,9 @@ function debugLiveTrivia(message: string, details: Record<string, unknown>) {
   if (!SHOULD_DEBUG_LIVE_TRIVIA) return;
   console.info(`[live-trivia][live-page] ${message}`, details);
 }
+
+/** Its message is for the player. Anything else that goes wrong is a lost connection. */
+class SendError extends Error {}
 
 function toLiveIntermissionVariant(roundNumber: number): number {
   const safeRound = Math.max(1, Math.floor(roundNumber));
@@ -67,30 +73,24 @@ function LiveShowdownPageContent() {
   const report = useHeldReport();
   const reportSheetOpen = Boolean(report.held) && !report.minimized;
   const reportSheetOpenRef = useRef(reportSheetOpen);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  /** The question whose answer is on its way. */
+  const [sendingKey, setSendingKey] = useState("");
   const [resultByKey, setResultByKey] = useState<Record<string, SubmissionResult>>({});
   const [rulesVisibleCount, setRulesVisibleCount] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
-  const [commentEventKey, setCommentEventKey] = useState("");
-  const [commentText, setCommentText] = useState("");
   const [popupAd, setPopupAd] = useState<PopupAd | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
   const [hasOnboarded, setHasOnboarded] = useState(false);
   const [hasJoinedSession, setHasJoinedSession] = useState(false);
   const [participatingQuestionKeys, setParticipatingQuestionKeys] = useState<Record<string, true>>({});
-  const forfeitInFlight = useRef(false);
   const joinedScheduleRef = useRef("");
   const intermissionAdKeyRef = useRef("");
   const intermissionAdTimerRef = useRef<number | null>(null);
   const lobbyAdKeyRef = useRef("");
-  // Refs used by the stable forfeit listener so it never re-mounts and never
-  // clears the 2-second grace timer when the 1-second poll fires a re-render.
-  const forfeitKeyRef = useRef("");
   const activeKeyRef = useRef("");
-  const submitRef = useRef<(submittedAnswer: string, isForfeit?: boolean) => Promise<void>>(
-    () => Promise.resolve()
-  );
-  const forfeitEligibleRef = useRef(false);
+  const submitRef = useRef<(submittedAnswer: string) => Promise<void>>(() => Promise.resolve());
+  /** When the question stops taking answers, by the phone's clock. 0 when it takes none. */
+  const [questionEndsAt, setQuestionEndsAt] = useState(0);
   const boosterArmedRef = useRef(false);
   const [fetchFailureCategory, setFetchFailureCategory] = useState<
     "missing_venue" | "network" | "non_ok_payload" | "missing_fields" | "invalid_date" | null
@@ -103,6 +103,7 @@ function LiveShowdownPageContent() {
   });
   const resolvedVenueId = venueContext.venueId;
   const venuePresence = useVenuePresence();
+  const isNativeApp = useIsNativeApp();
   const resolvedVenueSource: LiveTriviaVenueSource = venueContext.source;
   const answerInputRef = useRef<HTMLInputElement>(null);
   const typing = useVisibleFrame("lt", isTyping, false);
@@ -132,7 +133,7 @@ function LiveShowdownPageContent() {
       const parts = key.split(":");
       const round = Number(parts[parts.length - 2]);
       const result = resultByKey[key];
-      const isCorrect = Boolean(result?.isCorrect) && !result?.forfeited;
+      const isCorrect = Boolean(result?.isCorrect);
       if (isCorrect) { correct++; streak++; bestStreak = Math.max(bestStreak, streak); }
       else { streak = 0; }
       if (Number.isFinite(round)) {
@@ -191,7 +192,7 @@ function LiveShowdownPageContent() {
     if (!isPostGame || !postGameStats) return null;
 
     const username = (getUsername() ?? "").trim() || "Player";
-    const venueName = state?.venueName ?? state?.scheduleTitle ?? null;
+    const venueName = state?.venueName ?? null;
     const finalRank = (state?.viewerRank ?? savedViewerRank) ?? null;
     const finalPoints = postGameLeaderboard?.viewerScore ?? postGameStats.correct * 10;
     const correctRate = postGameLeaderboard?.correctRate ?? postGameStats.correctRate;
@@ -214,7 +215,6 @@ function LiveShowdownPageContent() {
     postGameStats,
     resolvedVenueId,
     savedViewerRank,
-    state?.scheduleTitle,
     state?.venueName,
     state?.viewerRank,
     viewerId,
@@ -268,6 +268,7 @@ function LiveShowdownPageContent() {
       if (resolvedVenueId) params.set("venueId", resolvedVenueId);
       if (userId) params.set("userId", userId);
       const query = params.size > 0 ? `?${params.toString()}` : "";
+      const askedAt = Date.now();
       const response = await fetch(`/api/trivia/live/state${query}`, { cache: "no-store" });
       const payload = (await response.json()) as { ok: boolean; state?: LiveState; error?: string };
       if (!payload.ok) {
@@ -279,7 +280,7 @@ function LiveShowdownPageContent() {
           ok: payload.ok,
           error: payload.error ?? null,
         });
-        throw new Error(payload.error || "Failed to sync live state.");
+        throw new Error("Can't connect. Trying again.");
       }
       if (!payload.state) {
         failureReason = "missing_fields";
@@ -312,11 +313,14 @@ function LiveShowdownPageContent() {
         nextStartTime: nextStartTimeRaw || null,
       });
 
+      // With the state, never before it: this time belongs to that question.
       setState(payload.state);
+      setQuestionEndsAt(payload.state.isGameActive && payload.state.activePhase === "answering" ? askedAt + payload.state.secondsRemaining * 1000 : 0);
       setFetchFailureCategory(null);
       const viewerResult = payload.state.viewerResult;
       if (
         viewerResult &&
+        viewerResult.submittedAnswer &&
         viewerResult.scheduleId &&
         Number.isFinite(viewerResult.roundNumber) &&
         Number.isFinite(viewerResult.questionIndex)
@@ -327,7 +331,9 @@ function LiveShowdownPageContent() {
           [viewerKey]: {
             isCorrect: Boolean(viewerResult.isCorrect),
             submittedAnswer: viewerResult.submittedAnswer,
+            pointsAwarded: Number(viewerResult.pointsAwarded) || 0,
             pendingClosestGuess: Boolean(viewerResult.pendingClosestGuess),
+            closestGuess: viewerResult.closestGuess,
           },
         }));
       }
@@ -341,7 +347,7 @@ function LiveShowdownPageContent() {
         resolvedVenueId: resolvedVenueId || null,
         error: e instanceof Error ? e.message : "unknown",
       });
-      setError(e instanceof Error ? e.message : "Failed to sync live state.");
+      setError(reason === "missing_fields" || reason === "invalid_date" ? "Live Trivia isn't ready. Trying again." : "Can't connect. Trying again.");
     } finally {
       setLoading(false);
     }
@@ -525,12 +531,6 @@ function LiveShowdownPageContent() {
   }, [reportSheetOpen]);
 
   useEffect(() => {
-    if (!state?.isGameActive || state.activePhase !== "answering" || !activeKey) return;
-    setCommentEventKey("");
-    setCommentText("");
-  }, [activeKey, state?.activePhase, state?.isGameActive]);
-
-  useEffect(() => {
     if (!hasOnboarded || !hasJoinedSession) return;
     if (!state?.isGameActive || state.activePhase !== "answering" || !activeKey) return;
     setParticipatingQuestionKeys((current) => {
@@ -676,9 +676,10 @@ function LiveShowdownPageContent() {
   }, [hasOnboarded]);
 
   const submit = useCallback(
-    async (submittedAnswer: string, isForfeit = false) => {
+    async (submittedAnswer: string) => {
       if (venuePresence.isInteractionBlocked) return;
       if (!state?.isGameActive || !state.scheduleId || !state.currentRound || !state.currentQuestionIndex) return;
+      const isForfeiting = isForfeit(submittedAnswer);
       const userId = (getUserId() ?? "").trim();
       const venueId = resolvedVenueId;
       if (!userId) {
@@ -690,7 +691,15 @@ function LiveShowdownPageContent() {
         return;
       }
 
-      setIsSubmitting(true);
+      const key = activeKey;
+      const game = liveTriviaGame(userId, state);
+      /** An answer that lands after the next question is up changes nothing there. */
+      const isStillOn = () => activeKeyRef.current === key;
+      setSubmitMessage("");
+      if (!isForfeiting) {
+        setSendingKey(key);
+        rememberLiveTrivia(game, { last: { key, status: "sending", text: submittedAnswer } });
+      }
       try {
         const response = await fetch("/api/trivia/live/submit-answer", {
           method: "POST",
@@ -709,101 +718,78 @@ function LiveShowdownPageContent() {
           code?: string;
           error?: string;
           userMessage?: string;
-          result?: { isCorrect: boolean; alreadySubmitted?: boolean; pendingClosestGuess?: boolean };
+          result?: { isCorrect: boolean; submittedAnswer: string; pointsAwarded: number; pendingClosestGuess: boolean };
         };
         const presenceFailure = venuePresence.capturePresenceFailure(payload);
-        if (presenceFailure) throw new Error(presenceFailure.userMessage);
-        if (!payload.ok || !payload.result) throw new Error(payload.error || "Submission failed.");
+        if (presenceFailure) throw new SendError(presenceFailure.userMessage);
+        if (!payload.ok || !payload.result) throw new SendError(payload.code === "question_ended" ? TIMES_UP : NOT_SENT);
 
-        const nextResult: SubmissionResult = {
-          isCorrect: isForfeit ? false : Boolean(payload.result.isCorrect),
-          forfeited: isForfeit,
-          submittedAnswer,
-          pendingClosestGuess: Boolean(payload.result.pendingClosestGuess),
-        };
-        setResultByKey((current) => ({ ...current, [activeKey]: nextResult }));
-
-        if (isForfeit) {
-          setSubmitMessage("Forfeited Question. No closing your browser or changing tabs during Live Trivia!");
-        } else {
-          setSubmittedKey(activeKey);
+        // The first answer counts, whatever was sent now: an answer that was thought lost, or one from before a reload.
+        const { isCorrect, pointsAwarded, pendingClosestGuess } = payload.result;
+        const saved = payload.result.submittedAnswer || submittedAnswer;
+        const forfeited = isForfeit(saved);
+        setResultByKey((current) => ({ ...current, [key]: { isCorrect, submittedAnswer: saved, pointsAwarded, pendingClosestGuess } }));
+        if (!isStillOn()) return;
+        rememberLiveTrivia(game, { last: { key, status: forfeited ? "forfeited" : "answered", text: forfeited ? "" : saved } });
+        setForfeitKey(forfeited ? key : "");
+        if (!forfeited) {
+          setSubmittedKey(key);
+          setAnswer(saved);
         }
       } catch (e) {
-        setSubmitMessage(e instanceof Error ? e.message : "Submission failed.");
+        // A forfeit that doesn't arrive leaves no answer, which is the same.
+        if (isForfeiting || !isStillOn()) return;
+        rememberLiveTrivia(game, { last: null });
+        setSubmitMessage(e instanceof SendError ? e.message : NOT_SENT);
       } finally {
-        setIsSubmitting(false);
+        if (!isForfeiting) setSendingKey((current) => (current === key ? "" : current));
       }
     },
     [activeKey, resolvedVenueId, state, venuePresence]
   );
 
-  // Keep refs in sync so the stable forfeit listener always reads the freshest
-  // values without re-mounting (and cancelling the grace timer) on every 1-second poll.
-  useEffect(() => { forfeitKeyRef.current = forfeitKey; }, [forfeitKey]);
   useEffect(() => { activeKeyRef.current = activeKey; }, [activeKey]);
   useEffect(() => { submitRef.current = submit; }, [submit]);
+
+  // Leaving before answering forfeits the question; after, nothing (docs/live-trivia-phone-hierarchy-plan.md, Phase 3 A).
+  const game = liveTriviaGame(viewerId, state);
+  const isPlaying = hasOnboarded && isEngineReady && hasJoinedSession;
+  const questionStatus: QuestionStatus =
+    // Back to the venue isn't leaving: they are still in the app.
+    !isPlaying || isLeaving || !activeKey || state?.activePhase !== "answering" ? "none"
+    : forfeitKey === activeKey ? "forfeited"
+    : submittedKey === activeKey ? "answered"
+    : sendingKey === activeKey ? "sending"
+    : "open";
   useEffect(() => {
-    forfeitEligibleRef.current =
-      Boolean(state?.isGameActive) &&
-      state?.activePhase === "answering" &&
-      Boolean(activeKey) &&
-      hasOnboarded &&
-      isEngineReady &&
-      hasJoinedSession &&
-      screen !== "lobby" &&
-      forfeitKey !== activeKey;
-  }, [activeKey, forfeitKey, hasJoinedSession, hasOnboarded, isEngineReady, screen, state]);
+    if (isPlaying) rememberLiveTrivia(game);
+  }, [game, isPlaying]);
 
-  // Stable visibilitychange listener — registered once on mount, never torn down
-  // by poll cycles. All live values are read from refs so the 2-second grace timer
-  // survives re-renders triggered by the 1-second state poll.
-  useEffect(() => {
-    let forfeitTimer: ReturnType<typeof setTimeout> | null = null;
+  const onForfeit = useCallback((key: string) => {
+    if (activeKeyRef.current !== key) return;
+    setForfeitKey(key);
+    rememberLiveTrivia(liveTriviaGame((getUserId() ?? "").trim(), state), { last: { key, status: "forfeited", text: "" } });
+    void submitRef.current(LIVE_FORFEIT);
+  }, [state]);
 
-    const triggerForfeit = () => {
-      const key = activeKeyRef.current;
-      if (forfeitInFlight.current || forfeitKeyRef.current === key || !key) return;
-      forfeitInFlight.current = true;
-      setForfeitKey(key);
-      void submitRef.current("__FORFEIT__", true).finally(() => {
-        forfeitInFlight.current = false;
-      });
-    };
+  /** The page was closed or reloaded in a game: straight back in, with the last question as it was left. */
+  const onReopen = useCallback(({ last }: LiveTriviaMemory) => {
+    joinedScheduleRef.current = state?.scheduleId ?? "";
+    setHasOnboarded(true);
+    setHasJoinedSession(true);
+    if (!last || last.key !== activeKeyRef.current || state?.activePhase !== "answering") return;
+    if (last.status === "forfeited") {
+      setForfeitKey(last.key);
+      return;
+    }
+    setAnswer(last.text);
+    // It may not have arrived. If it did, the server keeps the first and says so.
+    if (last.status === "sending") void submitRef.current(last.text);
+    else setSubmittedKey(last.key);
+  }, [state?.activePhase, state?.scheduleId]);
 
-    const scheduleForfeit = () => {
-      if (forfeitTimer !== null || forfeitInFlight.current) return;
-      // 5-second grace — gives time to return from notification banners or accidental swipes.
-      forfeitTimer = setTimeout(() => {
-        forfeitTimer = null;
-        if (forfeitEligibleRef.current) triggerForfeit();
-      }, 5000);
-    };
-
-    const cancelForfeit = () => {
-      if (forfeitTimer !== null) {
-        clearTimeout(forfeitTimer);
-        forfeitTimer = null;
-      }
-    };
-
-    const onVisibility = () => {
-      if (!forfeitEligibleRef.current) {
-        cancelForfeit();
-        return;
-      }
-      if (document.visibilityState !== "visible") {
-        scheduleForfeit();
-      } else {
-        cancelForfeit();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      cancelForfeit();
-    };
-  }, []);
+  const onBack = useCallback(() => void fetchState(), [fetchState]);
+  useLeaving({ game, questionKey: activeKey, status: questionStatus, endsAt: questionEndsAt, onForfeit, onBack, onReopen });
 
   const goHome = useCallback(async () => {
     if (isLeaving) return;
@@ -819,114 +805,26 @@ function LiveShowdownPageContent() {
     });
   }, [isLeaving, resolvedVenueId]);
 
-  const nextCommentEvent = useMemo((): { key: string; trigger: LiveShowdownCommentTrigger } | null => {
-    if (!hasOnboarded) return null;
-    if (!state) return null;
-
-    if (!state.isGameActive) {
-      return {
-        key: `pregame:${state.nextSchedule?.id ?? "none"}`,
-        trigger: "pregame_intro",
-      };
+  // Right, wrong or closest: once for each question, and only when it's settled.
+  const isRevealing = Boolean(hasOnboarded && activeKey && state?.activePhase === "rest_warning");
+  const revealed = isRevealing ? resultByKey[activeKey] : undefined;
+  const streak = useMemo(() => {
+    if (!isRevealing || !state?.scheduleId || !state.currentRound) return 0;
+    let count = 0;
+    for (let index = state.currentQuestionIndex ?? 0; index >= 1; index -= 1) {
+      if (!resultByKey[`${state.scheduleId}:${state.currentRound}:${index}`]?.isCorrect) break;
+      count += 1;
     }
-
-    if (state.activePhase === "answering" && state.currentQuestionIndex === 1 && state.scheduleId && state.currentRound) {
-      return {
-        key: `round_start:${state.scheduleId}:${state.currentRound}`,
-        trigger: "round_start",
-      };
-    }
-
-    if (state.activePhase === "rest_warning" && activeKey) {
-      const result = resultByKey[activeKey];
-      if (!result) {
-        const wasParticipatingForThisQuestion = Boolean(participatingQuestionKeys[activeKey]);
-        return {
-          key: `answer_eval:${activeKey}:${wasParticipatingForThisQuestion ? "inactive" : "late_joiner"}`,
-          trigger: wasParticipatingForThisQuestion ? "answer_unsubmitted_inactive" : "answer_unsubmitted_late_joiner",
-        };
-      }
-      if (result.pendingClosestGuess) {
-        return {
-          key: `answer_eval:${activeKey}:closest_guess_pending`,
-          trigger: "closest_guess_pending",
-        };
-      }
-      const isCorrect = Boolean(result.isCorrect);
-
-      // Final question of the game takes priority
-      if (state.currentRound === state.totalRounds && state.currentQuestionIndex === 15) {
-        return {
-          key: `answer_eval:${activeKey}:final_question`,
-          trigger: "game_final_question",
-        };
-      }
-
-      // Scoring streak: 3+ correct in a row within the round
-      if (isCorrect && state.scheduleId && state.currentRound && state.currentQuestionIndex) {
-        let streak = 0;
-        for (let qi = state.currentQuestionIndex; qi >= 1; qi--) {
-          const r = resultByKey[`${state.scheduleId}:${state.currentRound}:${qi}`];
-          if (!r?.isCorrect) break;
-          streak++;
-        }
-        if (streak >= 3) {
-          return {
-            key: `answer_eval:${activeKey}:streak:${streak}`,
-            trigger: "scoring_streak",
-          };
-        }
-      }
-
-      return {
-        key: `answer_eval:${activeKey}:${isCorrect ? "correct" : "incorrect"}`,
-        trigger: isCorrect ? "answer_correct" : "answer_incorrect",
-      };
-    }
-
-    if (state.activePhase === "mid_game_break" && state.scheduleId && state.currentRound) {
-      if (state.isFinalResultsWindow) {
-        return {
-          key: `post_game:${state.scheduleId}`,
-          trigger: "post_game",
-        };
-      }
-      return {
-        key: `round_break:${state.scheduleId}:${state.currentRound}`,
-        trigger: "round_break",
-      };
-    }
-
-    return null;
-  }, [activeKey, hasOnboarded, participatingQuestionKeys, resultByKey, state]);
-
+    return count;
+  }, [isRevealing, resultByKey, state?.currentQuestionIndex, state?.currentRound, state?.scheduleId]);
+  const reaction = isRevealing ? liveTriviaReaction(liveTriviaVerdict(revealed), streak) : null;
+  const reactedKeyRef = useRef("");
   useEffect(() => {
-    if (!nextCommentEvent) return;
-    if (nextCommentEvent.key === commentEventKey) return;
+    if (!reaction || reactedKeyRef.current === activeKey) return;
+    reactedKeyRef.current = activeKey;
+    triggerAnimation(reaction, { pointsAwarded: revealed?.pointsAwarded });
+  }, [activeKey, reaction, revealed?.pointsAwarded, triggerAnimation]);
 
-    setCommentEventKey(nextCommentEvent.key);
-    setCommentText(
-      selectLiveShowdownComment({
-        trigger: nextCommentEvent.trigger,
-        eventKey: nextCommentEvent.key,
-      })
-    );
-    if (nextCommentEvent.trigger === "scoring_streak") {
-      triggerAnimation("LIVE_TRIVIA_STREAK");
-    } else if (
-      nextCommentEvent.trigger === "answer_correct" ||
-      nextCommentEvent.trigger === "answer_incorrect"
-    ) {
-      if (correctWrongFiredForKeyRef.current !== activeKey) {
-        correctWrongFiredForKeyRef.current = activeKey ?? null;
-        triggerAnimation(
-          nextCommentEvent.trigger === "answer_correct" ? "LIVE_TRIVIA_CORRECT" : "LIVE_TRIVIA_WRONG"
-        );
-      }
-    }
-  }, [activeKey, commentEventKey, nextCommentEvent, triggerAnimation]);
-
-  const correctWrongFiredForKeyRef = useRef<string | null>(null);
   const championAnimationFired = useRef(false);
 
   useEffect(() => {
@@ -960,7 +858,7 @@ function LiveShowdownPageContent() {
   if (loading) {
     return (
       <main className={`${FRAME} p-4`}>
-        {hasOnboarded ? "Loading Lobby..." : "Syncing Live Trivia Showdown..."}
+        {hasOnboarded ? "Loading Lobby..." : "Loading Live Trivia..."}
       </main>
     );
   }
@@ -1036,7 +934,7 @@ function LiveShowdownPageContent() {
         <header className="rounded-2xl border border-cyan-400/60 bg-slate-900 p-4">
           <div className="flex items-center gap-3">
             <ExitBackButton onExit={() => void goHome()} disabled={isLeaving} label="Back to venue" />
-            <h1 className="text-3xl font-black tracking-wide text-cyan-300">Live Trivia Showdown</h1>
+            <h1 className="text-3xl font-black tracking-wide text-cyan-300">Live Trivia</h1>
           </div>
         </header>
 
@@ -1072,7 +970,7 @@ function LiveShowdownPageContent() {
             inputRef={answerInputRef}
             locked={locked}
             submitted={submittedKey === activeKey}
-            isSubmitting={isSubmitting}
+            isSubmitting={sendingKey === activeKey}
             report={report}
           />
         ) : screen === "answer" ? (
@@ -1081,6 +979,7 @@ function LiveShowdownPageContent() {
             state={state}
             activeKey={activeKey}
             result={activeKey ? resultByKey[activeKey] : undefined}
+            isSending={sendingKey === activeKey}
             sawQuestion={Boolean(activeKey && participatingQuestionKeys[activeKey])}
             report={report}
           />
@@ -1088,12 +987,6 @@ function LiveShowdownPageContent() {
           <RoundBreakScreen key="intermission" state={state} viewerId={viewerId} />
         )}
         </AnimatePresence>
-
-        {hasOnboarded && commentText ? (
-          <div className="rounded-xl border border-cyan-400/50 bg-cyan-950/30 p-3 text-sm font-semibold text-cyan-100">
-            {commentText}
-          </div>
-        ) : null}
 
         {hasOnboarded && submitMessage ? (
           <div className="rounded-xl border border-cyan-400/50 bg-cyan-950/40 p-3 text-sm font-semibold">{submitMessage}</div>
@@ -1104,9 +997,9 @@ function LiveShowdownPageContent() {
       {hasOnboarded && Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-rose-500 bg-rose-950 p-6 text-center">
-            <p className="text-2xl font-black text-rose-200">Forfeited Question</p>
+            <p className="text-2xl font-black text-rose-200">{FORFEIT_TITLE}</p>
             <p className="mt-2 text-sm font-semibold text-rose-100">
-              Forfeited Question. No closing your browser or changing tabs during Live Trivia!
+              {forfeitMessage(isNativeApp)}
             </p>
           </div>
         </div>

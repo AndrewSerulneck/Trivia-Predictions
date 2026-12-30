@@ -42,7 +42,7 @@ export const FinalScreen = ({
               </p>
               <p className="truncate text-xl font-black leading-tight text-white">{viewerUsername}</p>
               <p className="truncate text-caption text-slate-500">
-                {state.venueName ?? state.scheduleTitle ?? "Live Trivia Showdown"}
+                {state.venueName ?? "Live Trivia"}
                 {state.totalRounds
                   ? ` · ${state.totalRounds * LIVE_TRIVIA_QUESTIONS_PER_ROUND} questions · ${state.totalRounds} round${
                       state.totalRounds !== 1 ? "s" : ""
@@ -202,7 +202,7 @@ export const FinalScreen = ({
               <p className="text-caption font-black uppercase tracking-[0.14em] text-amber-500">Game Over</p>
               <p className="truncate text-xl font-black leading-tight text-white">{viewerUsername}</p>
               <p className="truncate text-caption text-slate-500">
-                {state.venueName ?? state.scheduleTitle ?? "Live Trivia Showdown"}
+                {state.venueName ?? "Live Trivia"}
                 {state.totalRounds
                   ? ` · ${state.totalRounds * LIVE_TRIVIA_QUESTIONS_PER_ROUND} questions · ${state.totalRounds} round${
                       state.totalRounds !== 1 ? "s" : ""

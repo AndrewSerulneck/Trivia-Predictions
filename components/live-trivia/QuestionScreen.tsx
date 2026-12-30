@@ -97,7 +97,7 @@ export const QuestionScreen = ({
             : "bg-emerald-500 disabled:opacity-50"
         }`}
       >
-        {submitted ? "Answer Locked!" : isSubmitting ? "Submitting..." : "Submit"}
+        {submitted ? "Locked in" : isSubmitting ? "Submitting..." : "Submit"}
       </button>
     </motion.section>
   );

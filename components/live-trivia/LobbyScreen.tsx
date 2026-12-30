@@ -63,11 +63,11 @@ export const LobbyScreen = ({
         <ul className="mt-3 space-y-2">
           <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
             <span className="mt-0.5 text-xl">⏱</span>
-            <span className="text-base font-semibold text-slate-100">60 seconds to type your answer for each question. Don&apos;t close or switch tabs during live play.</span>
+            <span className="text-base font-semibold text-slate-100">60 seconds to type your answer for each question. Leave before answering and you forfeit it.</span>
           </li>
           <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
             <span className="mt-0.5 text-xl">🏆</span>
-            <span className="text-base font-semibold text-slate-100">Correct answers earn +10 points. Closest numeric guess wins if no one gets it exactly right.</span>
+            <span className="text-base font-semibold text-slate-100">Correct answers earn +10 points. Some number questions go to the closest guess.</span>
           </li>
           <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
             <span className="mt-0.5 text-xl">🚀</span>

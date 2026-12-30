@@ -30,6 +30,25 @@ export const LIVE_TRIVIA_ROUND_MS = QUESTION_WINDOW_MS + MID_GAME_BREAK_MS;
  */
 export const REVEAL_HOLD_SECONDS = REST_WARNING_MS / 1000;
 
+/** What is saved as the answer of a player who left the question. */
+export const LIVE_FORFEIT = "__FORFEIT__";
+
+/** A number the way the answer on the screen is written: "1,450" beside "1,500", but "1910" beside "1912". */
+export const likeTheAnswer = (guess: number, correctAnswer: string): string =>
+  guess.toLocaleString("en-US", { useGrouping: correctAnswer.includes(","), maximumFractionDigits: 20 });
+
+/** How a closest-guess question ended, for one player. Names only: no player id leaves the server. */
+export type LiveClosestGuess = {
+  outcome: "exact" | "closest" | "not_closest";
+  /** Whoever won had it exactly. */
+  exact: boolean;
+  tied: boolean;
+  /** Everyone who won, this player too. */
+  winners: string[];
+  /** Ready to show, written the way the answer is. */
+  winningGuess: string;
+};
+
 /** Questions in one Live Trivia round (engine QUESTIONS_PER_ROUND). */
 export const LIVE_TRIVIA_QUESTIONS_PER_ROUND = QUESTIONS_PER_ROUND;
 

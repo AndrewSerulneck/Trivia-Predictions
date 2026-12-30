@@ -1,5 +1,7 @@
 import "server-only";
 
+import { likeTheAnswer, type LiveClosestGuess } from "@/lib/liveTriviaShared";
+
 export type ClosestGuessCandidate = {
   answerId: string;
   userId: string;
@@ -144,39 +146,21 @@ export function computeClosestGuessWinners(
   return numericRows.filter((row) => row.difference === smallestDifference);
 }
 
-function formatDifference(difference: number): string {
-  if (difference === 0) return "exactly right";
-  const formatted = difference.toLocaleString("en-US");
-  return `off by ${formatted}`;
-}
-
-export function buildClosestGuessAnnouncement(
+/** How a closest-guess question ended for one answer, or for someone who sent none. Null when nobody sent a number. */
+export const describeClosestGuess = (
   winners: ClosestGuessWinner[],
-  correctAnswerDisplay: string
-): string | null {
-  if (winners.length === 0) {
-    return null;
-  }
-
-  const exactWinners = winners.filter((w) => w.isExact);
-
-  if (exactWinners.length > 0) {
-    if (exactWinners.length === 1) {
-      const w = exactWinners[0]!;
-      return `🎯 ${w.username} nailed the exact answer — ${correctAnswerDisplay}! PERFECT GUESS!`;
-    }
-    const names = exactWinners.map((w) => w.username).join(", ");
-    return `🎯 ${names} ALL nailed it with ${correctAnswerDisplay} — GREAT MINDS THINK ALIKE!`;
-  }
-
-  const diff = formatDifference(winners[0]!.difference);
-  const submission = winners[0]!.submittedAnswer;
-
-  if (winners.length === 1) {
-    const w = winners[0]!;
-    return `🏆 ${w.username} was closest with ${submission}! ${diff.charAt(0).toUpperCase() + diff.slice(1)}. The exact answer was ${correctAnswerDisplay}.`;
-  }
-
-  const names = winners.map((w) => w.username).join(", ");
-  return `🎯 ${names} TIED for closest with ${submission} — GREAT MINDS THINK ALIKE! The exact answer was ${correctAnswerDisplay}.`;
-}
+  correctAnswer: string,
+  answerId: string | null
+): LiveClosestGuess | null => {
+  const [first] = winners;
+  if (!first) return null;
+  const inOrder = [...winners].sort((a, b) => a.username.localeCompare(b.username));
+  const guesses = [...new Set(inOrder.map((winner) => winner.numericGuess))].sort((a, b) => a - b);
+  return {
+    outcome: !winners.some((winner) => winner.answerId === answerId) ? "not_closest" : first.isExact ? "exact" : "closest",
+    exact: first.isExact,
+    tied: winners.length > 1,
+    winners: inOrder.map((winner) => winner.username),
+    winningGuess: first.isExact ? correctAnswer : guesses.map((guess) => likeTheAnswer(guess, correctAnswer)).join(" and "),
+  };
+};

@@ -8,9 +8,9 @@ export const RULE_LINES = [
   "60 seconds to type your answer.",
   "15 seconds between questions.",
   "Correct answers award +10 points.",
-  "If the answer is a number, and no one gets it right, the closest guess wins 10 points.",
+  "Some number questions go to the closest guess.",
   "New players can join any time.",
-  "Do not close your browser or switch tabs during live play.",
+  "Leave before answering and you forfeit the question. Once you've answered, you're free to go until the next one.",
   "If you wish to leave the game, click 'Back to Home Page' any time.",
   "Click 'Join Live Trivia!' to enter the lobby."
 ];
@@ -43,7 +43,7 @@ export const JoinScreen = ({
         </div>
         {!state.isGameActive ? (
           <p className="mt-2 text-2xl font-black tabular-nums text-amber-200">
-            Next Live Trivia Showdown in {formatCountdown(secondsRemaining)}
+            Next Live Trivia in {formatCountdown(secondsRemaining)}
           </p>
         ) : null}
         {!state.isGameActive && !state.nextSchedule ? (

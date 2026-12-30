@@ -1,4 +1,5 @@
 import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
+import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
 import { callJson, claimFor, jsonOf } from "@/lib/openai/responses.cjs";
 
 // The AI answer judge for Live Trivia write-ins (docs/admin-simplification-plan.md Phase 10, D13). It asks OpenAI
@@ -39,8 +40,6 @@ export interface LiveJudgeItem {
   question: string;
   answers: readonly string[];
 }
-
-export const LIVE_FORFEIT = "__FORFEIT__";
 
 /** What the player typed, as sent: control and format characters and runs of spaces become one space; capped. */
 export const cleanTyped = (text: unknown): string =>

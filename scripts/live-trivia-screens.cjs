@@ -76,9 +76,9 @@ const STATES = {
   "answer-wrong": { state: reveal({}), before: live(), wants: answer(/^wrong$/i) },
   "answer-none": { state: reveal(null), before: live(), wants: answer(/^no answer/i) },
   "answer-closest-pending": { state: reveal({ pendingClosestGuess: true }, { activeQuestion: CLOSEST_QUESTION }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^checking guesses/i) },
-  "answer-closest-won": { state: closest(true, { outcome: "closest", tied: false, winners: [PLAYER.name], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "their guess": /1,450/ }) },
-  "answer-closest-tied": { state: closest(true, { outcome: "closest", tied: true, winners: [PLAYER.name, LONG_NAME], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "who tied": says(`tied with ${LONG_NAME}`) }) },
-  "answer-closest-lost": { state: closest(false, { outcome: "not_closest", tied: false, winners: [LONG_NAME], winningGuess: "1,490" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^not the closest$/i, { "correct answer": /1,500/, "who won": says(`${LONG_NAME} was closest`) }) },
+  "answer-closest-won": { state: closest(true, { outcome: "closest", exact: false, tied: false, winners: [PLAYER.name], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "their guess": /1,450/ }) },
+  "answer-closest-tied": { state: closest(true, { outcome: "closest", exact: false, tied: true, winners: [PLAYER.name, LONG_NAME], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "who tied": says(`tied with ${LONG_NAME}`) }) },
+  "answer-closest-lost": { state: closest(false, { outcome: "not_closest", exact: false, tied: false, winners: [LONG_NAME], winningGuess: "1,490" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^not the closest$/i, { "correct answer": /1,500/, "who won": says(`${LONG_NAME} was closest`) }) },
   "answer-no-category": { state: reveal({}, { currentRoundCategory: null }), before: live({ currentRoundCategory: null }), wants: answer(/^wrong$/i, { category: says("Live Trivia") }) },
   "break": { state: roundBreak(1), wants: theBreak },
   "break-long-category": { state: roundBreak(1, { upcomingRoundCategory: LONG_CATEGORY }), wants: { ...theBreak, shows: { ...theBreak.shows, "next category": says(LONG_CATEGORY) } } },
@@ -217,7 +217,7 @@ const open = async (browser, base, name) => {
   await context.route(`${base}/api/**`, (route) => {
     const url = route.request().url();
     if (url.includes("/live/state")) return route.fulfill({ json: { ok: true, state: says_ } });
-    if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false } } });
+    if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false, submittedAnswer: route.request().postDataJSON().submittedAnswer, pointsAwarded: 0, pendingClosestGuess: false } } });
     const wantsAd = ad && url.includes("popup-on-entry") && url.includes("round-end");
     return route.fulfill({ json: { ok: true, ad: wantsAd ? { id: "a1", imageUrl: "/brand/hightop-challenge-header.jpeg", clickUrl: "#", altText: "Ad", advertiserName: "Local Brewing" } : null } });
   });

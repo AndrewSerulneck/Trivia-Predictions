@@ -4,6 +4,7 @@ import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
+import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
 import { gradeLiveShowdownSubmission } from "@/lib/liveTriviaJudging";
 import { trackLiveShowdownQuestionExposure } from "@/lib/liveShowdown";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -25,6 +26,7 @@ type TriviaQuestionRow = {
 
 type ExistingAnswerRow = {
   id: string;
+  submitted_answer: string | null;
   is_correct: boolean;
   points_awarded: number;
 };
@@ -88,6 +90,8 @@ export type SubmitLiveShowdownAnswerResult = {
   isCorrect: boolean;
   pointsAwarded: number;
   alreadySubmitted: boolean;
+  /** What is saved: the first answer, when there already was one. */
+  submittedAnswer: string;
   activePhase: "answering";
   normalizedAnswer: string;
   pendingClosestGuess: boolean;
@@ -338,6 +342,10 @@ export async function submitLiveShowdownAnswer(
     roundNumber !== authoritativeRoundNumber ||
     questionIndex !== authoritativeQuestionIndex
   ) {
+    // A late forfeit is for a question that is over. Saved here it would close the one the player is looking at.
+    if (submittedAnswer === LIVE_FORFEIT) {
+      throw new Error("This question has ended.");
+    }
     console.warn(
       `[live-trivia][submission] Client slot mismatch ignored for user ${userId}: ` +
         `client=${scheduleId}/${roundNumber}/${questionIndex} server=${authoritativeScheduleId}/${authoritativeRoundNumber}/${authoritativeQuestionIndex}`
@@ -384,7 +392,7 @@ export async function submitLiveShowdownAnswer(
     () =>
       admin
         .from("live_showdown_answers")
-        .select("id, is_correct, points_awarded")
+        .select("id, submitted_answer, is_correct, points_awarded")
         .eq("user_id", userId)
         .eq("schedule_id", effectiveScheduleId)
         .eq("occurrence_date", occurrenceDate)
@@ -395,7 +403,7 @@ export async function submitLiveShowdownAnswer(
     () =>
       admin
         .from("live_showdown_answers")
-        .select("id, is_correct, points_awarded")
+        .select("id, submitted_answer, is_correct, points_awarded")
         .eq("user_id", userId)
         .eq("schedule_id", effectiveScheduleId)
         .eq("round_number", effectiveRoundNumber)
@@ -414,6 +422,7 @@ export async function submitLiveShowdownAnswer(
       isCorrect: Boolean(existing.is_correct),
       pointsAwarded: Math.max(0, Number(existing.points_awarded ?? 0)),
       alreadySubmitted: true,
+      submittedAnswer: String(existing.submitted_answer ?? ""),
       activePhase: "answering",
       normalizedAnswer: normalizeWriteInForStorage(submittedAnswer),
       pendingClosestGuess: closestGuessEligible && Math.max(0, Number(existing.points_awarded ?? 0)) === 0,
@@ -474,7 +483,7 @@ export async function submitLiveShowdownAnswer(
       () =>
         admin
           .from("live_showdown_answers")
-          .select("id, is_correct, points_awarded")
+          .select("id, submitted_answer, is_correct, points_awarded")
           .eq("user_id", userId)
           .eq("schedule_id", effectiveScheduleId)
           .eq("occurrence_date", occurrenceDate)
@@ -485,7 +494,7 @@ export async function submitLiveShowdownAnswer(
       () =>
         admin
           .from("live_showdown_answers")
-          .select("id, is_correct, points_awarded")
+          .select("id, submitted_answer, is_correct, points_awarded")
           .eq("user_id", userId)
           .eq("schedule_id", effectiveScheduleId)
           .eq("round_number", effectiveRoundNumber)
@@ -500,6 +509,7 @@ export async function submitLiveShowdownAnswer(
       isCorrect: Boolean(conflict?.is_correct),
       pointsAwarded: Math.max(0, Number(conflict?.points_awarded ?? 0)),
       alreadySubmitted: true,
+      submittedAnswer: String(conflict?.submitted_answer ?? ""),
       activePhase: "answering",
       normalizedAnswer,
       pendingClosestGuess: closestGuessEligible && Math.max(0, Number(conflict?.points_awarded ?? 0)) === 0,
@@ -546,6 +556,7 @@ export async function submitLiveShowdownAnswer(
     isCorrect,
     pointsAwarded,
     alreadySubmitted: false,
+    submittedAnswer,
     activePhase: "answering",
     normalizedAnswer,
     pendingClosestGuess: closestGuessEligible,

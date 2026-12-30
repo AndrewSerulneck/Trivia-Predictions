@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) is under way in its own session. Phase 4 needs both.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). It found that two players can be paid for one closest guess, live today: **Phase 3.1, awaiting Andrew's OK**. Phase 4 waits only for his mockup choices.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -108,8 +108,9 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 |---|---|---|---|---|
 | **1** ✅ | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
 | **2** (awaiting Andrew) | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
-| **3** | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
-| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | 3, and Andrew's OK on 2 |
+| **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
+| **3.1** (awaiting Andrew's OK) | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
+| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Andrew's OK on 2 |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
@@ -175,7 +176,7 @@ Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverla
 
 ```
 npm run live-trivia:screens      # 35 states, every size, keyboard down and up: 347 checks, about 20 seconds
-npm run live-trivia:iphone       # the real iPhone keyboard, in the simulator: 6 screens, several minutes. Needs Xcode
+npm run live-trivia:iphone       # the real iPhone keyboard, and leaving for 20 seconds, in the simulator: 10 screens, several minutes. Needs Xcode
 ```
 
 Both start their own `next dev` in this worktree, which has no `.env.local`. Add `-- --shots <dir>` for pictures, `-- --only <state>` for one state, `-- --url http://localhost:<port>` for a server you
@@ -288,6 +289,23 @@ as it is, and several say "Live Showdown": show players a plain sentence instead
 `venueHubShared.tsx:253` *reads* the word in old titles: leave it.
 
 **Done when:** every row above has a test; tests, lint and typecheck pass; the TV code is untouched; and in the iPhone simulator, in the app and in Safari: answer, leave for 20 seconds, return, and see no "Forfeited" and no "Wrong".
+
+**Result (2026-12-30).** All of it holds, in the app's web view and in Safari, and leaving **without** answering still forfeits there. "Wrong" for the winner was reproduced first, by letting refreshes overtake each other, and doesn't
+happen in 150 random orders now. The screen check passes 12 of 347 (7 before): the forfeit screen passes at every size, the rest needs Phases 4–7. Found on the way: F1, Phase 3.1.
+
+## Phase 3.1 — Pay the closest guess once every answer is in
+
+**Awaiting Andrew's OK**, because it changes who is paid in one rare case.
+
+| # | Finding | Where | Kind | Severity | What happens | Fix |
+|---|---|---|---|---|---|---|
+| F1 | Two players are paid for one closest guess | `settleClosestGuessQuestion`, `lib/liveShowdownEngine.ts` | Pre-existing, live | Medium: wrong points, rare | Sam guesses 900, Jess sends 1,450 in the last second. The first refresh after time runs out pays Sam 10. Jess's answer is saved a moment later and the next refresh pays her 10 too. Sam keeps his. Reproduced in a test on 2026-12-30 | Don't pay in the first 2 seconds of the answer |
+
+1. Phase 3 already shows nobody a result in those 2 seconds (`CLOSEST_GUESS_HOLD_MS`). In `settleClosestGuessQuestion`, when `isHeld`, return the pending result **before** the loop that claims the points.
+   The first refresh after 2 seconds, from any phone or the TV, pays as today. The break also settles question 15, so nothing is left unpaid.
+2. Test first, in `tests/lib.live-showdown-closest-guess.test.ts`: refresh at 60.1 s with Sam's 900, add Jess's 1,450, refresh at 62.1 s. Today both have 110 points; after, Sam 100 and Jess 110.
+3. The test "nothing is said in the first two seconds" must also find nobody paid at 60.5 s.
+4. Cost: none. Points already paid in past games are not touched.
 
 ## Phase 4 — Top bar, question, answer
 

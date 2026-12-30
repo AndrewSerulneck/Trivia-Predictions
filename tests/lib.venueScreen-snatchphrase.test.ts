@@ -74,7 +74,6 @@ const inactiveLive = (startTime: string | null = START_ISO) =>
     currentQuestionIndex: null,
     activeQuestion: null,
     revealedAnswer: null,
-    emceeAnnouncement: null,
     viewerResult: null,
     nextSchedule: startTime
       ? {

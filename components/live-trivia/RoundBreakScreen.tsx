@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { EmceeTypeInAnnouncement } from "@/components/animations/EmceeTypeInAnnouncement";
 import { LiveTriviaLeaderboardRow } from "@/components/animations/LiveTriviaLeaderboardRow";
 import type { LeaderboardEntry, LiveState } from "@/components/live-trivia/types";
 import { RankBadge } from "@/components/trivia/RankBadge";
@@ -100,9 +99,6 @@ export const RoundBreakScreen = ({ state, viewerId }: { state: LiveState; viewer
 
       {/* Divider */}
       <div className="h-px w-full bg-slate-800" />
-
-      {/* Emcee announcement */}
-      <EmceeTypeInAnnouncement text={state.emceeAnnouncement} />
 
       {/* In-game leaderboard (this game only, not lifetime venue points) */}
       {state.leaderboard && state.leaderboard.length > 0 ? (
