@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Funny filter looks</title>
+<meta name="claude:search" content="Example funny trivia selfie filters with a phone mock-up you can swipe, Snapchat style: drag the picture or the row of round filter buttons along the bottom to change the look. Shows a crown, a nerd, an evil genius with a brain under glass, a dunce, an empty head with moths and a For Rent sign, and an old computer stuck loading a brain at 3%. Dark violet page with large moving pictures.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=League+Gothic&display=swap">
+<style>
+body{color-scheme:dark;--bg:#17123a;--deep:#0c0920;--ink:#fff;--gold:#ffd24a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header,section,footer{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+header>*,section>*,footer>*{max-width:1000px;margin-inline:auto}
+h1,h2{font-family:"League Gothic",Impact,sans-serif;font-weight:400;line-height:1.02;margin-block:0}
+h1{font-size:clamp(44px,7vw,60px)}h2{font-size:clamp(34px,5vw,46px)}
+p{margin-block:8px 0}
+section:nth-of-type(even){background:var(--deep)}
+b{display:inline-block;background:var(--gold);color:#1a1238;padding:2px 10px;border-radius:4px;font:700 15px/1.5 Archivo,sans-serif;vertical-align:5px;margin-left:6px}
+button{appearance:none;border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
+button:focus-visible,#tray:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+
+.demo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center}
+.seg{display:inline-flex;gap:4px;background:var(--deep);border-radius:99px;padding:5px;margin-top:20px}
+.seg button{min-height:44px;padding:0 20px;border-radius:99px;font-weight:700}
+.seg [aria-pressed=true]{background:var(--gold);color:#1a1238}
+.phone{--w:min(340px,calc(100vw - 32px),calc((100dvh - 210px)*9/16));width:calc(var(--w) + 16px);background:#000;border-radius:44px;padding:8px 8px 14px;box-shadow:0 0 0 2px #4a4380,0 24px 60px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
+#pic{position:relative;aspect-ratio:9/16;border-radius:36px;overflow:hidden;background:#111;touch-action:pan-y;cursor:grab}
+#pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#name{text-align:center;font-weight:700;margin:8px 0 2px;font-size:16px;line-height:1.3}
+.row{position:relative;height:84px}
+.row::after{content:"";position:absolute;left:50%;top:50%;width:78px;height:78px;margin:-39px;border:5px solid #fff;border-radius:50%;pointer-events:none}
+#tray{display:flex;gap:12px;height:84px;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc(50% - 30px);border-radius:12px}
+#tray::-webkit-scrollbar{display:none}
+#tray button{flex:none;width:60px;height:60px;border-radius:50%;overflow:hidden;scroll-snap-align:center;outline-offset:-4px}
+#tray img{display:block;width:100%;height:100%;pointer-events:none}
+
+.pics{display:grid;gap:clamp(10px,2.4vw,30px);margin-top:20px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:840px}
+.pics button{display:block;width:100%;cursor:zoom-in}
+.pics img,dialog img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#000}
+dialog{border:0;padding:0;background:none;max-width:none;max-height:none;margin:auto}
+dialog::backdrop{background:rgba(6,4,16,.92)}
+dialog button{display:block;cursor:zoom-out;width:min(92vw,calc(94dvh*9/16))}
+footer{background:var(--deep);border-top:2px solid var(--bg)}
+@media(max-width:700px){.demo{grid-template-columns:minmax(0,1fr);justify-items:center;gap:20px}.demo>div:first-child{justify-self:start}b{vertical-align:3px}}
+</style></head><body>
+<header class="demo">
+<div><h1>Swipe to change filters</h1><p>Drag the picture, or the row under it. The filter in the ring is the one you're wearing, and tapping the ring takes the picture.</p>
+<div class="seg" role="group" aria-label="Result"><button type="button" id="win" aria-pressed="true">1st place</button><button type="button" id="lose" aria-pressed="false">9th place</button></div></div>
+<div class="phone"><div id="pic"><img id="under" alt="" draggable="false"><img id="over" alt="" draggable="false"><div id="flash"></div></div><div id="name" aria-live="polite"></div><div class="row"><div id="tray" tabindex="0" role="group" aria-label="Filters"></div></div></div>
+</header>
+<main>
+<section><h2>Empty Head <b>New</b></h2><p>The top flips open, moths fly out, and there's a sign up: “For rent. Never been used.”</p><div class="pics">
+<button type="button"><picture><source media="(prefers-reduced-motion:reduce)" srcset="empty.jpg"><img src="empty.webp" alt="Player with a hollow, hinged-open head, a For Rent sign inside and moths flying out, in an empty desert"></picture></button>
+<button type="button"><img loading="lazy" src="empty-many.jpg" alt="Three friends with empty, hinged-open heads"></button>
+<button type="button"><img loading="lazy" src="empty-0.jpg" alt="Empty Head on a man with a beard"></button>
+<button type="button"><img loading="lazy" src="empty-2.jpg" alt="Empty Head on a woman with dark skin"></button>
+</div></section>
+<section><h2>Brain Loading <b>New</b></h2><p>Your real photo, with an old computer where your brain should be. It never gets past 3%.</p><div class="pics">
+<button type="button"><picture><source media="(prefers-reduced-motion:reduce)" srcset="loading.jpg"><img loading="lazy" src="loading.webp" alt="Player with an old computer for the top of their head, stuck loading at 3%"></picture></button>
+<button type="button"><img loading="lazy" src="loading-group.jpg" alt="Four friends, each with an old computer on their head"></button>
+</div></section>
+<section><h2>Dunce</h2><p>The word fits inside the cap.</p><div class="pics">
+<button type="button"><img loading="lazy" src="dunce-toon.jpg" alt="Dunce filter: cartoon body, dunce cap and I'm with stupid shirt"></button>
+</div></section>
+<section><h2>Crown</h2><p>For 1st place. You keep your real photo.</p><div class="pics">
+<button type="button"><picture><source media="(prefers-reduced-motion:reduce)" srcset="crown.jpg"><img loading="lazy" src="crown.webp" alt="Winner wearing a gold crown with jewels as gold confetti falls"></picture></button>
+<button type="button"><img loading="lazy" src="crown-group.jpg" alt="Four friends, each wearing a gold crown"></button>
+</div></section>
+<section><h2>Nerd</h2><p>Thick glasses that magnify your eyes, and a propeller that spins.</p><div class="pics">
+<button type="button"><picture><source media="(prefers-reduced-motion:reduce)" srcset="nerd.jpg"><img loading="lazy" src="nerd.webp" alt="Nerd with a spinning propeller beanie, giant taped glasses, braces and a bow tie"></picture></button>
+<button type="button"><img loading="lazy" src="nerd-many.jpg" alt="Three nerds together in a library"></button>
+<button type="button"><img loading="lazy" src="nerd-0.jpg" alt="Nerd filter on a man with a beard"></button>
+<button type="button"><img loading="lazy" src="nerd-2.jpg" alt="Nerd filter on a woman with dark skin"></button>
+</div></section>
+<section><h2>Brainiac</h2><p>The glass dome you picked.</p><div class="pics">
+<button type="button"><picture><source media="(prefers-reduced-motion:reduce)" srcset="dome.jpg"><img loading="lazy" src="dome.webp" alt="Evil genius with a pink brain under a glass dome"></picture></button>
+<button type="button"><img loading="lazy" src="dome-many.jpg" alt="Three evil geniuses together"></button>
+</div></section>
+</main>
+<footer><p>The people are AI-made and the bar is made up. These were drawn on a computer from still photos. None of it has run on a phone's camera yet. Mad Genius, the last winners' filter, isn't drawn yet.</p></footer>
+<dialog id="big" aria-label="Full size picture"></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const moving=(name,f)=>({name,src:f+(still?'.jpg':'.webp'),thumb:`t-${f}.jpg`});
+const today=k=>['House Lights','Champion Card','Bar Print'].map((name,i)=>({name,src:`look${i+1}${k}.jpg`,thumb:`t-look${i+1}${k}.jpg`}));
+const sets={
+ win:[moving('Brainiac','dome'),moving('Crown','crown'),moving('Nerd','nerd'),...today('w')],
+ lose:[{name:'Dunce',src:'dunce-toon.jpg',thumb:'t-dunce-toon.jpg'},moving('Empty Head','empty'),moving('Brain Loading','loading'),...today('l')]};
+const tray=$('tray'),pic=$('pic'),under=$('under'),over=$('over'),STEP=72;
+let set=sets.win,at=-1;
+const put=(img,f)=>{if(img.dataset.f!==f.src){img.dataset.f=f.src;img.src=f.src}};
+// The row's scroll position is the one source of truth: between two filters, the next wipes over the last.
+const draw=()=>{const p=Math.max(0,Math.min(set.length-1,tray.scrollLeft/STEP)),a=Math.floor(p),b=Math.min(set.length-1,a+1),near=Math.round(p);
+ put(under,set[a]);put(over,set[b]);over.style.clipPath=`inset(0 0 0 ${(1-(p-a))*100}%)`;
+ if(near!==at){at=near;$('name').textContent=set[at].name;[...tray.children].forEach((c,i)=>c.setAttribute('aria-pressed',i===at))}};
+const go=i=>tray.scrollTo({left:Math.max(0,Math.min(set.length-1,i))*STEP,behavior:still?'auto':'smooth'});
+const show=k=>{set=sets[k];at=-1;$('win').setAttribute('aria-pressed',k==='win');$('lose').setAttribute('aria-pressed',k==='lose');
+ tray.innerHTML=set.map(f=>`<button type="button" tabindex="-1" aria-label="${f.name}"><img src="${f.thumb}" alt="" draggable="false"></button>`).join('');
+ for(const f of set)new Image().src=f.src;tray.scrollLeft=0;draw()};
+$('win').onclick=()=>show('win');$('lose').onclick=()=>show('lose');
+tray.addEventListener('scroll',draw,{passive:true});
+tray.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();go(at+d)}});
+tray.addEventListener('click',e=>{const i=[...tray.children].indexOf(e.target.closest('button'));if(i<0||moved)return;if(i===at)$('flash').animate([{opacity:.9},{opacity:0}],{duration:450,easing:'ease-out'});else go(i)});
+// Drag the picture (finger or mouse) or, with a mouse, the row. Fingers scroll the row by themselves.
+let from=null,moved=false;
+const drag=(el,scale,mouseOnly)=>{
+ el.addEventListener('pointerdown',e=>{moved=false;if(mouseOnly&&e.pointerType!=='mouse')return;from={x:e.clientX,left:tray.scrollLeft,at,t:e.timeStamp,el}});
+ el.addEventListener('pointermove',e=>{if(!from||from.el!==el)return;const dx=e.clientX-from.x;if(!moved&&Math.abs(dx)<6)return;if(!moved){moved=true;el.setPointerCapture(e.pointerId);tray.style.scrollSnapType='none'}tray.scrollLeft=from.left-dx*scale()});
+ const end=e=>{if(!from||from.el!==el)return;const f=from;from=null;if(!moved)return;const dx=e.clientX-f.x,p=f.left/STEP-dx*scale()/STEP;const to=Math.abs(dx)>=40&&Math.abs(p-f.at)<1?f.at-Math.sign(dx):Math.round(p);go(to);setTimeout(()=>{if(!from)tray.style.scrollSnapType=''},600);setTimeout(()=>moved=false,0)};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)};
+drag(pic,()=>STEP/pic.clientWidth);drag(tray,()=>1,true);
+addEventListener('resize',draw);show('win');
+const big=$('big');
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.cloneNode(true);c.setAttribute('aria-label','Close');big.replaceChildren(c);big.showModal()});
+big.addEventListener('click',()=>big.close());
+}
+</script></body></html>
