@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). **Next: Phase 5.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). **Next: Phase 6.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -130,7 +130,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
 | **3.3** ✅ | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
 | **4** ✅ | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
-| **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
+| **5** ✅ | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
 | **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
@@ -456,6 +456,13 @@ That makes 187 closest-guess questions, was 91. Still graded as words: 19th, 6th
 8. **Ad (S5):** countdown above it, and it closes when the phase leaves `mid_game_break`. Its timing, tracking and links don't change. `useNativeBackHandler("overlay", popupAd ?` stays.
 
 **Tests:** each buzz once, none after a reload at 0:40 except the 0:10 one, none in the final; the ad gone when a question starts; the countdown moving with no refresh for 5 s; the pop-up once per break, not after a reload, not in the final, not under 3 minutes, never at the same time as the ad.
+
+**Result (2026-12-30).** Done as written; every break state passes the yardstick at every size. Four things the steps didn't say:
+
+- **Awake uses only the screen lock** (`lib/useScreenWakeLock.ts`, now shared with the coupon), never the silent video: whether that stops a player's music can't be tested without a real iPhone.
+- **An iPhone refuses the lock unless the page is being tapped the first time it asks** (iOS 27 simulator, app web view and Safari). Join therefore asks once and gives it back; after that it's granted at any time. If refused, the next tap or key asks again.
+- "Round 1 over" and "Up next" are one animation (`LIVE_TRIVIA_ROUND_BREAK`); `LIVE_TRIVIA_NEXT_CATEGORY` is gone.
+- An ad opened **before** the game also closes when a question starts. It had fault 5 too.
 
 ## Phase 6 — Before the game, and arriving in the middle
 

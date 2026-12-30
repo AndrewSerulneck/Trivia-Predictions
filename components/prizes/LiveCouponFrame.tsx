@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/haptics";
 import { formatCouponClock, formatCouponDate, msUntilNextSecond } from "@/lib/liveCouponClock";
+import { useScreenWakeLock } from "@/lib/useScreenWakeLock";
 
 /**
  * The "live" coupon (docs/reward-live-redemption-plan.md Phase 2).
@@ -36,60 +37,6 @@ const SPARKS: ReadonlyArray<{ direction: string; color: string }> = [
   { direction: "[--sx:26px] [--sy:-80px]", color: "bg-cyan-300" },
   { direction: "[--sx:68px] [--sy:-49px]", color: "bg-amber-300" },
 ];
-
-type WakeLockHandle = { release: () => Promise<void> };
-type WakeLockSource = { request: (type: "screen") => Promise<WakeLockHandle> };
-
-/** Keep the screen on while the coupon is up. Feature-detected; any failure is ignored. */
-const useScreenWakeLock = (): void => {
-  useEffect(() => {
-    let cancelled = false;
-    let handle: WakeLockHandle | null = null;
-
-    const release = () => {
-      const held = handle;
-      handle = null;
-      if (!held) return;
-      try {
-        void held.release().catch(() => undefined);
-      } catch {
-        // Already released (the browser drops it when the page is hidden).
-      }
-    };
-
-    const acquire = async () => {
-      const source = (navigator as { wakeLock?: WakeLockSource }).wakeLock;
-      if (!source || document.visibilityState !== "visible") return;
-      try {
-        const next = await source.request("screen");
-        // Unmounted, or an overlapping acquire (a quick app switch) already holds one: keep
-        // a single lock so unmount's release() can't leak the other.
-        if (cancelled || handle) {
-          void next.release().catch(() => undefined);
-          return;
-        }
-        handle = next;
-      } catch {
-        // Denied (low battery, unsupported context) — the coupon works without it.
-      }
-    };
-
-    // The browser drops the lock whenever the page is hidden, so take it again on return.
-    const onVisibility = () => {
-      if (document.visibilityState !== "visible") return;
-      release();
-      void acquire();
-    };
-
-    void acquire();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisibility);
-      release();
-    };
-  }, []);
-};
 
 /** The corrected (server-based) time, re-rendered exactly once per second. */
 const useCorrectedNow = (clockOffsetMs: number): number => {

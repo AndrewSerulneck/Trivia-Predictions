@@ -11,7 +11,6 @@ export type GameplayAnimationType =
   | "LIVE_TRIVIA_STREAK"
   | "LIVE_TRIVIA_CLOSEST"
   | "LIVE_TRIVIA_ROUND_BREAK"
-  | "LIVE_TRIVIA_NEXT_CATEGORY"
   | "FANTASY_SCORE_UP"
   | "FANTASY_LIVE_COLLECT"
   | "LIVE_TRIVIA_CHAMPION"
@@ -31,6 +30,8 @@ export interface AnimationPayload {
   inputRect?: DOMRect | null;
   categoryName?: string;
   roundNumber?: number;
+  /** LIVE_TRIVIA_ROUND_BREAK: absent after the last round. */
+  nextRoundNumber?: number;
   /** Which full-screen flip treatment CategoryBlitzModeFlipTakeover should play
    *  (docs/category-blitz-mode-b-plan.md §4b) — dev-selectable via
    *  lib/categoryBlitzModes.ts until one variant is picked as the shipped default. */

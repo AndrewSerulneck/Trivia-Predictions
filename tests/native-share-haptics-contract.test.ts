@@ -57,7 +57,7 @@ describe("native haptics", () => {
   it("maps wins and correct answers to haptics and leaves other animations silent", () => {
     expect(hapticForAnimation("SPEED_TRIVIA_CORRECT")).toBe("success");
     expect(hapticForAnimation("BINGO_WIN")).toBe("celebrate");
-    expect(hapticForAnimation("LIVE_TRIVIA_NEXT_CATEGORY")).toBeNull();
+    expect(hapticForAnimation("LIVE_TRIVIA_ROUND_BREAK")).toBeNull();
   });
 
   it("fires through the plugin in the app", async () => {

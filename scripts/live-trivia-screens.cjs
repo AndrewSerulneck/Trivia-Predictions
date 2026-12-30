@@ -53,7 +53,8 @@ const pictureQuestion = (words, picture) => {
   return { ...question(words), shows, picture };
 };
 const answer = (first, over = {}) => ({ first, shows: { ...CATEGORY, "correct answer": says(ANSWER), ...over } });
-const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "next category": says("Science & Tech") } };
+// 312 seconds, counted on the phone's own clock, and never reset between sizes.
+const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "which round": /^round \d starts in$/i, "back by": /^back by 6:05 PM$/i, "next category": says("Science & Tech") } };
 const final = { first: /^(\d+(st|nd|rd|th)|you won!?)$/i, scrolls: true, shows: { points: /\b270\b/ } };
 const waiting = { first: /^you join in 0:32$/i, shows: { "from which question": /from question 5/i, ...CATEGORY } };
 
@@ -92,9 +93,13 @@ const STATES = {
   "break": { state: roundBreak(1), wants: theBreak },
   "break-long-category": { state: roundBreak(1, { upcomingRoundCategory: LONG_CATEGORY }), wants: { ...theBreak, shows: { ...theBreak.shows, "next category": says(LONG_CATEGORY) } } },
   "break-round-4": { state: roundBreak(4, { totalRounds: 5 }), wants: theBreak },
+  "break-no-category": { state: roundBreak(1, { upcomingRoundCategory: null }), wants: { ...theBreak, shows: { countdown: COUNTDOWN, "back by": theBreak.shows["back by"] } } },
+  // Opened in the break, so the pop-up comes a second later and stays: the clock is held.
+  "break-pop-up": { state: roundBreak(1), held: true, popUp: true, wants: { ...theBreak, shows: { ...theBreak.shows, "pop-up": /^good time to order another round or use the restroom\.$/i } } },
+  "break-pop-up-long-category": { state: roundBreak(1, { upcomingRoundCategory: LONG_CATEGORY }), held: true, popUp: true, wants: { ...theBreak, shows: { ...theBreak.shows, "next category": says(LONG_CATEGORY), "pop-up": /^good time to order another round/i } } },
   "break-outside-top-10": { state: roundBreak(1, { viewerRank: 14, leaderboard: roundBreak(1).leaderboard.map((row, i) => ({ ...row, userId: `p${i}`, username: i === 3 ? "SamB" : row.username })) }), wants: theBreak },
-  "break-ad": { state: roundBreak(1, { intermissionAdDelaySeconds: 1 }), ad: true, wants: { shows: { countdown: COUNTDOWN, Close: /^close$/i } } },
-  "round-start": { state: roundBreak(1, { secondsRemaining: 7 }), wants: { first: /^\d$/, shows: { "next category": says("Science & Tech") } } },
+  "break-ad": { state: roundBreak(1, { intermissionAdDelaySeconds: 1 }), ad: true, wants: { ...theBreak, shows: { ...theBreak.shows, Close: /^close$/i } } },
+  "round-start": { state: roundBreak(1, { secondsRemaining: 7 }), wants: { first: /^\d$/, scrolls: true, shows: { "next category": says("Science & Tech") } } },
   "final": { state: finalResults(), before: live(), wants: final },
   // A few minutes later the server stops sending the standings. The phone's own count is of the one question it saw.
   "final-no-standings": { state: { ...finalResults(), leaderboard: null, viewerRank: null, viewerRoundByRound: null }, before: live(), wants: { ...final, shows: {} } },
@@ -223,7 +228,7 @@ const look = ({ wants, names, keyboard }) => {
 };
 
 const open = async (browser, base, name) => {
-  const { state, before, join: joins = true, act, ad } = STATES[name];
+  const { state, before, join: joins = true, act, ad, popUp } = STATES[name];
   const context = await browser.newContext({
     viewport: { width: 393, height: 793 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce", timezoneId: "America/New_York", locale: "en-US",
   });
@@ -270,6 +275,12 @@ const open = async (browser, base, name) => {
   const button = page.getByRole("button", { name: /^join/i }).first();
   // A game in play may open without it.
   if (joins && await button.isVisible()) await button.click();
+  // The pop-up lasts 6 seconds. The leaderboard is looked at without it, and the ad waits for it.
+  if (name.startsWith("break") && !popUp) await pass(8_000);
+  if (popUp) {
+    await pass(1_500);
+    return { context, page, pass };
+  }
   await pass(joins ? 1_500 : 8_000);
   await new Promise((done) => setTimeout(done, 80));
   await pass(500);

@@ -11,9 +11,14 @@ import { JoinScreen, RULE_LINES } from "@/components/live-trivia/JoinScreen";
 import { LobbyScreen } from "@/components/live-trivia/LobbyScreen";
 import { QuestionScreen } from "@/components/live-trivia/QuestionScreen";
 import { RoundBreakScreen } from "@/components/live-trivia/RoundBreakScreen";
+import { BreakPopUp } from "@/components/live-trivia/BreakPopUp";
 import { ClockNumber } from "@/components/live-trivia/Clock";
+import { SponsorAd } from "@/components/live-trivia/SponsorAd";
 import { TopBar } from "@/components/live-trivia/TopBar";
 import { useLeaving } from "@/components/live-trivia/useLeaving";
+import { useRoundBreak, useSecondsUntil } from "@/components/live-trivia/useRoundBreak";
+import { breakEndsAt } from "@/lib/liveTriviaBreak";
+import { allowScreenWakeLock, useScreenWakeLock } from "@/lib/useScreenWakeLock";
 import type { FinalStandings, LiveState, PlayedStats, PopupAd } from "@/components/live-trivia/types";
 import { selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
 import { getUserId, getVenueId, getUsername } from "@/lib/storage";
@@ -87,13 +92,13 @@ function LiveShowdownPageContent() {
   const [hasJoinedSession, setHasJoinedSession] = useState(false);
   const [participatingQuestionKeys, setParticipatingQuestionKeys] = useState<Record<string, true>>({});
   const joinedScheduleRef = useRef("");
-  const intermissionAdKeyRef = useRef("");
-  const intermissionAdTimerRef = useRef<number | null>(null);
   const lobbyAdKeyRef = useRef("");
   const activeKeyRef = useRef("");
   const submitRef = useRef<(submittedAnswer: string) => Promise<void>>(() => Promise.resolve());
   /** When the question stops taking answers, by the phone's clock. 0 when it takes none. */
   const [questionEndsAt, setQuestionEndsAt] = useState(0);
+  /** When the round break ends, by the phone's clock. */
+  const [breakEnd, setBreakEnd] = useState(0);
   const boosterArmedRef = useRef(false);
   const [fetchFailureCategory, setFetchFailureCategory] = useState<
     "missing_venue" | "network" | "non_ok_payload" | "missing_fields" | "invalid_date" | null
@@ -276,6 +281,7 @@ function LiveShowdownPageContent() {
       const askedAt = Date.now();
       const response = await fetch(`/api/trivia/live/state${query}`, { cache: "no-store" });
       const payload = (await response.json()) as { ok: boolean; state?: LiveState; error?: string };
+      const heardAt = Date.now();
       if (!payload.ok) {
         failureReason = "non_ok_payload";
         setFetchFailureCategory(failureReason);
@@ -321,6 +327,8 @@ function LiveShowdownPageContent() {
       // With the state, never before it: this time belongs to that question.
       setState(payload.state);
       setQuestionEndsAt(payload.state.isGameActive && payload.state.activePhase === "answering" ? askedAt + payload.state.secondsRemaining * 1000 : 0);
+      const { isGameActive: isOn, activePhase, secondsRemaining: seconds } = payload.state;
+      setBreakEnd((known) => (isOn && activePhase === "mid_game_break" ? breakEndsAt(known, { askedAt, heardAt, seconds }) : 0));
       setFetchFailureCategory(null);
       const viewerResult = payload.state.viewerResult;
       if (
@@ -538,12 +546,7 @@ function LiveShowdownPageContent() {
       setHasJoinedSession(false);
       setForfeitKey("");
       clearReport();
-      intermissionAdKeyRef.current = "";
       lobbyAdKeyRef.current = "";
-      if (intermissionAdTimerRef.current !== null) {
-        window.clearTimeout(intermissionAdTimerRef.current);
-        intermissionAdTimerRef.current = null;
-      }
       return;
     }
 
@@ -570,64 +573,42 @@ function LiveShowdownPageContent() {
     }
   }, [activeKey, clearReport, hasOnboarded, isEngineReady, state]);
 
+  // The round break. "" in the final results: nothing comes after them.
+  const breakId =
+    state?.isGameActive && state.activePhase === "mid_game_break" && !state.isFinalResultsWindow && state.scheduleId && state.currentRound && state.currentRound < state.totalRounds
+      ? [viewerId, state.scheduleId, state.occurrenceDate ?? "", state.currentRound].join("|")
+      : "";
+  const breakSeconds = useSecondsUntil(breakId ? breakEnd : 0);
+  const breakIdRef = useRef("");
+  useEffect(() => { breakIdRef.current = breakId; }, [breakId]);
+  const currentRound = state?.currentRound ?? 0;
+  const onAdDue = useCallback((id: string) => {
+    const variantRound = toLiveIntermissionVariant(currentRound);
+    window.dispatchEvent(new CustomEvent("tp:trivia-round-banner", { detail: { pageKey: "live-trivia", roundNumber: variantRound } }));
+    void loadPopupAd({ displayTrigger: "round-end", roundNumber: variantRound })
+      .then((ad) => {
+        if (ad && breakIdRef.current === id) setPopupAd(ad);
+      })
+      .catch(() => undefined);
+  }, [currentRound, loadPopupAd]);
+  const { isPopUpOpen, closePopUp } = useRoundBreak({
+    id: breakId,
+    secondsLeft: breakSeconds,
+    isInQuestion: screen === "question" || screen === "answer",
+    isOnScreen: screen === "break",
+    adDelaySeconds: Math.max(0, Math.min(300, Math.floor(Number(state?.intermissionAdDelaySeconds ?? 10)))),
+    isAdOpen: Boolean(popupAd),
+    onAdDue,
+  });
+
+  // An ad never covers a question, whether it was opened in the break or before the game.
+  const isPlayingRound = Boolean(state?.isGameActive && (state.activePhase === "answering" || state.activePhase === "rest_warning"));
   useEffect(() => {
-    if (!state?.isGameActive || state.activePhase !== "mid_game_break" || !state.scheduleId || !state.currentRound) {
-      if (intermissionAdTimerRef.current !== null) {
-        window.clearTimeout(intermissionAdTimerRef.current);
-        intermissionAdTimerRef.current = null;
-      }
-      return;
-    }
-    if (state.currentRound >= state.totalRounds) {
-      return;
-    }
+    if (isPlayingRound && popupAd) setPopupAd(null);
+  }, [isPlayingRound, popupAd]);
 
-    const currentRound = Number(state.currentRound);
-    if (!Number.isFinite(currentRound) || currentRound < 1) {
-      return;
-    }
-    const adEventKey = `${state.scheduleId}:${currentRound}`;
-    if (intermissionAdKeyRef.current === adEventKey) {
-      return;
-    }
-
-    const delaySeconds = Math.max(
-      0,
-      Math.min(300, Math.floor(Number(state.intermissionAdDelaySeconds ?? 10)))
-    );
-
-    intermissionAdKeyRef.current = adEventKey;
-    intermissionAdTimerRef.current = window.setTimeout(() => {
-      const variantRound = toLiveIntermissionVariant(currentRound);
-      window.dispatchEvent(
-        new CustomEvent("tp:trivia-round-banner", {
-          detail: { pageKey: "live-trivia", roundNumber: variantRound },
-        })
-      );
-      void loadPopupAd({ displayTrigger: "round-end", roundNumber: variantRound })
-        .then((ad) => {
-          if (ad) {
-            setPopupAd(ad);
-          }
-        })
-        .catch(() => undefined);
-    }, delaySeconds * 1000);
-
-    return () => {
-      if (intermissionAdTimerRef.current !== null) {
-        window.clearTimeout(intermissionAdTimerRef.current);
-        intermissionAdTimerRef.current = null;
-      }
-    };
-  }, [
-    loadPopupAd,
-    state?.activePhase,
-    state?.currentRound,
-    state?.intermissionAdDelaySeconds,
-    state?.isGameActive,
-    state?.scheduleId,
-    state?.totalRounds,
-  ]);
+  // A locked phone forfeits the question, and misses the end of the break.
+  useScreenWakeLock(hasOnboarded && isGameActive && !isFinalResultsWindow);
 
   useEffect(() => {
     if (!hasOnboarded || state?.isGameActive || !state?.nextSchedule?.id) {
@@ -838,18 +819,13 @@ function LiveShowdownPageContent() {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = state?.activePhase ?? null;
     if (prev && prev !== "mid_game_break" && state?.activePhase === "mid_game_break") {
-      triggerAnimation("LIVE_TRIVIA_ROUND_BREAK");
-      if (state.upcomingRoundCategory) {
-        const upcomingRound = (state.currentRound ?? 0) + 1;
-        setTimeout(() => {
-          triggerAnimation("LIVE_TRIVIA_NEXT_CATEGORY", {
-            categoryName: state.upcomingRoundCategory ?? undefined,
-            roundNumber: upcomingRound,
-          });
-        }, 1600);
-      }
+      triggerAnimation("LIVE_TRIVIA_ROUND_BREAK", {
+        roundNumber: state.currentRound ?? undefined,
+        nextRoundNumber: state.upcomingRoundNumber ?? undefined,
+        categoryName: state.upcomingRoundCategory ?? undefined,
+      });
     }
-  }, [state?.activePhase, state?.upcomingRoundCategory, state?.currentRound, triggerAnimation]);
+  }, [state?.activePhase, state?.currentRound, state?.upcomingRoundCategory, state?.upcomingRoundNumber, triggerAnimation]);
 
   // Android's Back inside the app closes the sponsor popup, like its Close button.
   useNativeBackHandler("overlay", popupAd ? () => setPopupAd(null) : null);
@@ -914,11 +890,11 @@ function LiveShowdownPageContent() {
   );
   const showRoundStartPrompt = Boolean(
     hasOnboarded &&
-    state.isGameActive &&
-    state.activePhase === "mid_game_break" &&
-    state.upcomingRoundNumber &&
-    state.secondsRemaining > 0 &&
-    state.secondsRemaining <= 10
+    breakId &&
+    breakEnd &&
+    breakSeconds <= 10 &&
+    // "Go!" until the question arrives. If it doesn't, the screen under this says why.
+    breakSeconds > -3
   );
   const showReadyPrompt = showGameStartPrompt;
   const isInQuestion = screen === "question" || screen === "answer";
@@ -947,8 +923,8 @@ function LiveShowdownPageContent() {
           ) : null
         }
       />
-      {/* A question and its answer always fit. The others scroll. */}
-      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${isInQuestion ? "overflow-hidden" : "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4"}`}>
+      {/* A question and its answer always fit. In a break only the leaderboard scrolls. The others scroll. */}
+      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${isInQuestion || screen === "break" ? "overflow-hidden" : "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4"}`}>
 
         <AnimatePresence mode="wait">
         {screen === "join" ? (
@@ -959,7 +935,10 @@ function LiveShowdownPageContent() {
             shouldPulse={joinButtonShouldPulse}
             rulesVisibleCount={rulesVisibleCount}
             scheduleJustUpdated={scheduleJustUpdated}
-            onJoin={() => setHasOnboarded(true)}
+            onJoin={() => {
+              void allowScreenWakeLock();
+              setHasOnboarded(true);
+            }}
           />
         ) : screen === "final" && postGameStats ? (
           <FinalScreen
@@ -1000,7 +979,16 @@ function LiveShowdownPageContent() {
             report={report}
           />
         ) : (
-          <RoundBreakScreen key="intermission" state={state} viewerId={viewerId} />
+          <RoundBreakScreen
+            key="intermission"
+            state={state}
+            viewerId={viewerId}
+            viewerName={(getUsername() ?? "").trim()}
+            secondsLeft={breakSeconds}
+            endsAt={breakEnd}
+            popUp={<BreakPopUp isOpen={isPopUpOpen} onClose={closePopUp} />}
+            ad={popupAd ? <SponsorAd ad={popupAd} isInBreak onClose={() => setPopupAd(null)} /> : null}
+          />
         )}
         </AnimatePresence>
 
@@ -1027,32 +1015,11 @@ function LiveShowdownPageContent() {
       <RoundStartCountdownOverlay
         categoryName={state.upcomingRoundCategory}
         roundNumber={state.upcomingRoundNumber}
-        secondsRemaining={state.secondsRemaining}
+        secondsRemaining={breakSeconds}
         isVisible={showRoundStartPrompt}
       />
 
-      {popupAd ? (
-        <div className="fixed inset-0 z-[1250] flex items-center justify-center bg-black/80 p-4">
-          <div className="relative w-full max-w-md rounded-2xl border border-cyan-300/60 bg-slate-950 p-4 shadow-2xl">
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-cyan-200">Sponsor Spotlight</p>
-            <button
-              type="button"
-              onClick={() => setPopupAd(null)}
-              className="absolute right-8 top-6 rounded border border-slate-500 px-2 py-0.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-            >
-              Close
-            </button>
-            <a href={popupAd.clickUrl} target="_blank" rel="noreferrer noopener" className="mt-3 block">
-              <img
-                src={popupAd.imageUrl}
-                alt={popupAd.altText || popupAd.advertiserName}
-                className="h-auto w-full rounded-xl border border-slate-700 object-contain"
-              />
-            </a>
-            <p className="mt-2 text-center text-xs text-slate-300">{popupAd.advertiserName}</p>
-          </div>
-        </div>
-      ) : null}
+      {popupAd && screen !== "break" && !isPlayingRound ? <SponsorAd ad={popupAd} isInBreak={false} onClose={() => setPopupAd(null)} /> : null}
       {report.held && !report.minimized ? (
         <ReportSheet
           key={report.held.key}
