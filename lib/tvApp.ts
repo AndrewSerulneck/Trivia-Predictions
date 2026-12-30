@@ -39,6 +39,7 @@ type TvBridge = {
   getVenueId?: () => string | null | undefined;
   setVenueId?: (venueId: string) => void;
   clearVenueId?: () => void;
+  screenReady?: () => void;
 };
 
 const readBridge = (): TvBridge | null => {
@@ -94,6 +95,18 @@ export const forgetTvVenueId = (): void => {
     safeLocalStorage()?.removeItem(TV_VENUE_STORAGE_KEY);
   } catch {
     // Nothing remembered to clear.
+  }
+};
+
+/**
+ * Tells the shell this page has something to show, so it can lift its logo reveal (docs/tv-logo-reveal-plan.md L6).
+ * Carries no data. Does nothing in a browser or an app version without a built-in reveal. Only `useTvScreenReady` calls it.
+ */
+export const notifyTvScreenReady = (): void => {
+  try {
+    readBridge()?.screenReady?.();
+  } catch {
+    // The shell lifts its cover by itself soon after the page has loaded (L7).
   }
 };
 

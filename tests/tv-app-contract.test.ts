@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as reveal from "@/components/venue-screen/logoRevealTimeline";
 import { classifyPage } from "@/lib/domainSplit";
 import { isNativeUserAgent } from "@/lib/nativeApp";
 import { webOnlyPageFor } from "@/lib/nativeLinkOut";
@@ -318,12 +319,81 @@ describe("the Fire OS app (native-tv/) matches the website", () => {
     expect(policy).toContain('const val TV_BRIDGE_NAME = "HightopTV"');
     const bridge = kotlin("TvBridge.kt");
     const webBridge = read("lib/tvApp.ts");
-    for (const method of ["getVenueId", "setVenueId", "clearVenueId"]) {
+    for (const method of ["getVenueId", "setVenueId", "clearVenueId", "screenReady"]) {
       expect(webBridge).toContain(`${method}?:`);
       expect(bridge).toMatch(new RegExp(`@JavascriptInterface\\s+fun ${method}\\(`));
     }
-    expect(read(`${nativeRoot}/app/proguard-rules.pro`)).toContain("com.hightopchallenge.tv.TvBridge");
-    expect(kotlin("MainActivity.kt")).toContain("addJavascriptInterface(TvBridge(prefs), TV_BRIDGE_NAME)");
+    // The "ready" signal (docs/tv-logo-reveal-plan.md L6): optional, carries no data. Vega: tests/tv-vega-contract.test.ts.
+    expect(webBridge).toContain("screenReady?: () => void;");
+    expect(bridge).toMatch(/fun screenReady\(\)/);
+    const rules = read(`${nativeRoot}/app/proguard-rules.pro`);
+    expect(rules).toContain("com.hightopchallenge.tv.TvBridge");
+    expect(rules).toContain("@android.webkit.JavascriptInterface <methods>;");
+    expect(kotlin("MainActivity.kt")).toContain("addJavascriptInterface(bridge, TV_BRIDGE_NAME)");
+  });
+
+  // docs/tv-logo-reveal-plan.md L4, L8: drawn by the app from bundled files, with the website's numbers and pictures.
+  it("draws the same logo reveal as the website", () => {
+    const timeline = kotlin("RevealTimeline.kt");
+    const compact = (source: string) => source.replace(/\/\/.*$/gm, "").replace(/\s+/g, "").replace(/,\)/g, ")");
+    const f = (value: number) => `${value}f`;
+
+    for (const [name, value] of Object.entries({
+      REVEAL_MIN_MS: reveal.REVEAL_MIN_MS,
+      REVEAL_FADE_MS: reveal.REVEAL_FADE_MS,
+      REVEAL_CHIME_AT_MS: reveal.REVEAL_CHIME_AT_MS,
+      REVEAL_PAGE_GRACE_MS: reveal.REVEAL_PAGE_GRACE_MS,
+      REVEAL_MAX_MS: reveal.REVEAL_MAX_MS,
+      REVEAL_HOLD_GLOW_PERIOD_MS: reveal.REVEAL_HOLD_GLOW.periodMs,
+      REVEAL_STILL_MS: reveal.REVEAL_STILL_MS,
+      REVEAL_STILL_FADE_MS: reveal.REVEAL_STILL_FADE_MS,
+    })) {
+      expect(timeline).toContain(`const val ${name} = ${value}L\n`);
+    }
+    expect(timeline).toContain(`const val REVEAL_HOLD_GLOW_LOW = ${f(reveal.REVEAL_HOLD_GLOW.low)}\n`);
+    expect(timeline).toContain(`const val REVEAL_STAGE_HEIGHT = ${f(reveal.REVEAL_STAGE.height)}\n`);
+
+    for (const [layer, box] of Object.entries(reveal.REVEAL_BOXES)) {
+      expect(timeline).toContain(
+        `${layer.toUpperCase()}(RevealBox(${[box.width, box.height, box.x, box.y].map(f).join(", ")}))`,
+      );
+    }
+
+    const tracks = reveal.REVEAL_TRACKS.map(({ layer, startMs, endMs, easing, stops }) => {
+      const stopList = stops.map((stop) => {
+        const moves = (["opacity", "scale", "x", "rotate"] as const)
+          .filter((key) => stop[key] !== undefined)
+          .map((key) => `${key}=${f(stop[key] ?? 0)}`);
+        return `RevealStop(${[f(stop.at), ...moves].join(",")})`;
+      });
+      return `RevealTrack(RevealLayer.${layer.toUpperCase()},${startMs},${endMs},RevealEasing(${easing.map(f).join(",")}),listOf(${stopList.join(",")}))`;
+    });
+    expect(compact(timeline)).toContain(`valREVEAL_TRACKS:List<RevealTrack>=listOf(${tracks.join(",")})`);
+
+    const bytes = (file: string) => readFileSync(path.resolve(repoRoot, file));
+    const res = `${nativeRoot}/app/src/main/res`;
+    for (const [name, src] of Object.entries(reveal.REVEAL_ART)) {
+      expect(bytes(`${res}/drawable-nodpi/htc_reveal_${name}_v1.webp`).equals(bytes(`public${src}`))).toBe(true);
+    }
+    expect(bytes(`${res}/raw/htc_reveal_chime_v1.m4a`).equals(bytes(`public${reveal.REVEAL_CHIME_SRC}`))).toBe(true);
+  });
+
+  it("plays the reveal whenever the app appears, over the page and under \"Can't connect.\"", () => {
+    const activity = kotlin("MainActivity.kt");
+    expect(activity).toMatch(/override fun onStart\(\) \{[^}]*if \(revealOnStart\) cover\.appear\(\)/);
+    expect(activity).toMatch(/override fun onStop\(\) \{[^}]*cover\.park\(\)/);
+    expect(activity.match(/cover\.appear\(\)/g)).toHaveLength(1);
+    // A "ready" from the previous page never counts.
+    expect(activity).toContain("handler.post { if (mainFrame.finishedOk()) cover.pageReady() }");
+    // Nor does the previous page once it moves on: the next one may take seconds to answer.
+    expect(activity).toMatch(/if \(allowed && request\.isForMainFrame\) \{\s*mainFrame\.follow\(url\)\s*cover\.pageLeaving\(\)\s*\}/);
+    expect(activity.match(/cover\.pageLeaving\(\)/g)).toHaveLength(1);
+    const layout = read(`${nativeRoot}/app/src/main/res/layout/activity_main.xml`);
+    const order = ["@+id/web", "@+id/reveal", "@+id/offline"].map((id) => layout.indexOf(`"${id}"`));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.every((at) => at > 0)).toBe(true);
+    // Its own clock: Android animators finish at once when the device has animations turned off.
+    expect(kotlin("RevealView.kt")).not.toMatch(/ObjectAnimator|ValueAnimator|\.animate\(\)/);
   });
 
   it("starts on /tv-app, allows only the site's hosts, and its versionName parses as a UA version", () => {

@@ -18,6 +18,7 @@ Separate from the phone app (`native/`, Capacitor, players only). Package `com.h
 | Back and ☰ ask the page first (1.1.0+, `docs/tv-remote-control-plan.md` D7): `window.HightopTvRemote.back(deadline)` / `.menu(deadline)` (`deadline` = epoch ms when the shell stops waiting; a page asked too late answers `false` without acting, Phase 9.4); `true` = handled. No hooks, `false`, an error or no answer in 1 s → the shell's own action below | `MainActivity.remotePressed`, `TvPolicy.kt` `remoteAskScript` / `RemoteQuestion`, web side `lib/tvApp.ts` `registerTvRemote` |
 | Back (unhandled): leaves Try demo (`/tv-app/...` sub-pages); on Connect or the display, exits | `backActionFor` |
 | Menu (☰, unhandled): Change venue (clears the stored venue, loads `/tv-app?change=1`) and Reload | `MainActivity.showMenu` |
+| The logo reveal, drawn by the app from bundled pictures and a chime, every time the app appears (launch, back from Home, wake); never after Reload, Change venue, a crash restart or a retry. It covers the page while it loads and lifts when the page says it's ready (`window.HightopTV.screenReady()`), at the latest after 15 s; "Can't connect." waits for it to finish. Every page loads with `intro=skip` | Rules `RevealGate.kt`, numbers `RevealTimeline.kt` (the website's `logoRevealTimeline.ts`), drawing `RevealView.kt`, wiring `RevealCover.kt`; `docs/tv-logo-reveal-plan.md` |
 | Remembered venue in app storage: `window.HightopTV.getVenueId()` / `setVenueId(id)` / `clearVenueId()` | `TvBridge.kt` |
 | Back after 5+ minutes away (Home, sleep, HDMI off): the page reloads | `isStaleAfterBackground` |
 | In the background, page timers and retries pause: a TV on the Home screen makes no requests; opening it again retries at once | `MainActivity.onPause` / `onResume` |
@@ -44,7 +45,7 @@ The `--project-cache-dir` flag keeps Gradle's `.gradle/` out of iCloud too.
 ADB=~/Library/Android/sdk/platform-tools/adb     # adb is not on PATH
 $ADB connect <stick-ip>:5555                    # approve "Allow USB debugging?" on the TV
 $ADB install -r ~/Library/Caches/hightop-native-tv/app/outputs/apk/debug/app-debug.apk
-$ADB logcat -s HightopTV                         # shell logs (blocked navigations, Back)
+$ADB logcat -s HightopTV                         # shell logs (blocked navigations, Back, logo reveal steps)
 ```
 
 Debug builds allow Chrome DevTools: `adb forward tcp:9339 localabstract:webview_devtools_remote_<pid>` (the socket
@@ -108,5 +109,7 @@ banner (`res/drawable-xhdpi/tv_banner.png`, 320×180) and launcher icons, plus s
 ## Tests
 
 - `app/src/test/.../TvPolicyTest.kt`: URL allow-list, UA string, Back rule, bridge input, retry delays.
-- `tests/tv-app-contract.test.ts` (Vitest, repo root): `native-tv/` never contains the phone app's token, and its UA
-  token, bridge name and methods, start URL, hosts, permissions and package id match the website.
+- `RevealGateTest.kt`, `RevealTimelineTest.kt`: when the logo reveal shows, every way it lifts, and how it moves.
+- `tests/tv-app-contract.test.ts` (Vitest, repo root): `native-tv/` never contains the phone app's token; its UA token,
+  bridge name and methods, start URL, hosts, permissions and package id match the website; and the reveal's numbers,
+  pictures and chime equal the website's.

@@ -310,7 +310,7 @@ describe("the hint", () => {
     expect(screen.queryByTestId("tv-menu-hint")).toBeNull();
   });
 
-  it("starts its 5 s once the intro stinger has ended", async () => {
+  it("starts its 5 s once the logo reveal has ended", async () => {
     const hook = renderHook((introPlaying: boolean) => useTvMenu({ venueId: "venue-1", enabled: true, introPlaying, gamesRef: { current: () => null } }), { initialProps: true });
     await advance(TV_MENU_HINT_MS * 2);
     expect(hook.result.current.showHint).toBe(false);

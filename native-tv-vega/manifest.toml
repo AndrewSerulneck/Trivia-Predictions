@@ -36,7 +36,7 @@ id = "com.amazon.network.service"
 [[wants.module]]
 id = "/com.amazon.kepler.net.net_manager@INetManager"
 
-# The intro stinger's sound (WebView) and the silent keep-awake audio (src/keepAwake.ts).
+# The display's sounds (WebView), the logo reveal's chime (src/chime.ts) and the silent keep-awake audio (src/keepAwake.ts).
 [[wants.service]]
 id = "com.amazon.media.server"
 

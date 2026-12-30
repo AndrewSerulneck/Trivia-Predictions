@@ -221,8 +221,8 @@ const config: Config = {
           "0%": { transform: "rotateX(90deg)" },
           "100%": { transform: "rotateX(0deg)" },
         },
-        // TvIntroStinger's no-JS fail-safe (STINGER_COVER_FAILSAFE_MS in components/venue-screen/stingerTimeline.ts).
-        "stinger-cover-failsafe": {
+        // TvLogoReveal's no-JS fail-safe (REVEAL_COVER_FAILSAFE_MS in components/venue-screen/logoRevealTimeline.ts).
+        "reveal-cover-failsafe": {
           "0%": { opacity: "1" },
           "100%": { opacity: "0", visibility: "hidden" },
         },
@@ -245,7 +245,7 @@ const config: Config = {
         "coupon-shimmer": "coupon-shimmer 2.6s linear infinite",
         "coupon-spark": "coupon-spark 0.6s ease-out forwards",
         "coupon-flash": "coupon-flash 0.5s ease-out forwards",
-        "stinger-cover-failsafe": "stinger-cover-failsafe 0.4s ease-out 6s forwards",
+        "reveal-cover-failsafe": "reveal-cover-failsafe 0.4s ease-out 6s forwards",
         "snatchphrase-flip": "snatchphrase-flip 0.28s ease-out both",
         "ask-dot": "ask-dot 0.32s ease-out both",
         "ask-in": "ask-in 0.26s ease-out both",

@@ -3,7 +3,7 @@
 //
 //   - a key fires at most once per page load ("duplicate" afterwards), so a poll tick never re-fires it;
 //   - keys seen before the gate is armed are remembered but not played ("swallow"). FxProvider arms the gate
-//     a beat after the intro stinger ends, so the moment that was already on screen when the page loaded
+//     a beat after the logo reveal ends, so the moment that was already on screen when the page loaded
 //     (a reload mid-reveal) never replays — only moments that happen while someone is watching do.
 //
 // Pure; FxProvider owns one gate per page load.

@@ -2,7 +2,7 @@
 
 > **Purpose:** Everything in Phases 8–11 was verified in headless Chromium at 1920×1080 (rendering, animation idempotency, `prefers-reduced-motion`, the `/tv` pairing flow, the answer-reveal beat, and the Category Blitz next-round countdown). **This checklist covers only what a headless browser cannot judge:** real-panel color, across-the-room legibility, QR scan-ability, pairing on an actual TV remote, and multi-hour burn-in. It must be run by someone physically on-site with the hardware. Claude cannot execute it.
 >
-> **2026-11 update:** section F covers the intro stinger, its sound, keep-awake and the new effects (`docs/venue-display-hype-and-intro-stinger-plan.md`).
+> **2026-11 update:** section F covers the logo reveal, its sound, keep-awake and the new effects (`docs/venue-display-hype-and-intro-stinger-plan.md`).
 >
 > Companion: `docs/tv-display-brand-and-animation-plan.md` (§0 has the automated-coverage summary).
 
@@ -53,26 +53,22 @@ Record for each: device, browser/engine + version, panel size, and viewing dista
 - [ ] Confirm the screen recovers gracefully from a network blip (unplug/replug Wi-Fi): it keeps the last frame and resumes polling, no crash-to-blank.
 - [ ] Confirm a live game that ends returns the screen to idle (or the next scheduled/continuous state) without manual intervention.
 
-## F. Intro stinger, sound and effects (2026-11 hype update)
+## F. Logo reveal, sound and effects
 
-Plan: `docs/venue-display-hype-and-intro-stinger-plan.md` (§8 Standing rules). Headless results:
+Plans: `docs/tv-logo-reveal-plan.md` and `docs/venue-display-hype-and-intro-stinger-plan.md` (§8). Headless results:
 `docs/venue-display-hype_PHASE_6_after/README.md`. Test on a **Fire TV Stick first** (the weakest target).
 
-**Intro stinger (every time the display opens)**
-- [ ] Power on the TV / reopen the display URL → the logo bursts in with coins, then **"IT'S GAME TIME."**, then the
-  navy fades away to the venue screen in about 4–5 s. It never gets stuck (worst case it vanishes at 5 s).
-- [ ] The stinger runs smoothly enough to read as one motion. If it stutters badly, note how many seconds of
-  stutter and the device (this is the heaviest thing on the screen).
-- [ ] Reload while a game is live → the stinger plays, the game is fully visible right after it, and no game effect
+**Logo reveal (every time the display opens)**
+- [ ] Reopen the display URL → a blue glow, the logo settles in, a band of light crosses it, a star glints on the top
+  coin, then the venue screen, in about 3 s. No explosion, no "IT'S GAME TIME.".
+- [ ] It's one smooth motion. If it stutters, note the device and for how long.
+- [ ] On slow Wi-Fi it plays whole or is skipped. It never freezes halfway and never gets stuck.
+- [ ] Reload while a game is live → the reveal plays, the game is fully visible right after it, and no game effect
   (burst, streak, confetti) replays for what was already on screen.
-- [ ] Dashboard (`/owner/display`): the small preview **never** plays the stinger; **Expand** does.
 
 **Sound**
-- [ ] On the TV: the stinger is usually **silent** (TV browsers block sound that starts by itself). That's expected;
-  the screen must still play normally. If the TV does play sound, note whether the boom (logo hit) and shine
-  ("IT'S GAME TIME.") are in sync and not too loud for the room.
-- [ ] On a phone (Chrome and iOS Safari): tap **Expand** on `/owner/display` → the boom plays with the logo hit and
-  the shine with the tagline.
+- [ ] The chime rings with the star's glint, soft enough for the room. In a TV browser it may be **silent** (they block
+  sound that starts by itself); the reveal must still play normally.
 
 **Keep-awake**
 - [ ] Leave the display on an evening with nobody touching the remote → no screensaver, no dimming, no sleep.

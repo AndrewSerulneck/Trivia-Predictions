@@ -7,6 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { askRemoteScript, bridgeScript, createNonce, navigateScript, parseShellMessage } from "./bridge";
 import { APP_VERSION, SITE_HOSTS, START_URL } from "./config";
 import { useKeepAwake } from "./keepAwake";
+import { LogoReveal } from "./LogoReveal";
 import { MainFrameLoad } from "./mainFrameLoad";
 import {
   allowsPage,
@@ -24,7 +25,10 @@ import {
   tvUserAgent,
   withIntroSkipped,
 } from "./policy";
-import { CANVAS, MenuScreen, OfflineScreen } from "./Screens";
+import { REVEAL_FADE_MS } from "./revealTimeline";
+import { CANVAS, FocusCatcher, MenuScreen, OfflineScreen } from "./Screens";
+import { stopTimer } from "./timer";
+import { useRevealCover } from "./useRevealCover";
 
 // Hightop Challenge TV for Vega OS (docs/fire-tv-app-plan.md Phase 13): the same thin shell as native-tv/'s
 // MainActivity.kt. One full-screen WebView on /tv-app; every screen is a page on the website (plan D5).
@@ -34,6 +38,10 @@ const VENUE_KEY = "venue_id";
 const STORAGE_TIMEOUT_MS = 2_000;
 /** A press can arrive twice (the focused button and the key event). */
 const PRESS_GUARD_MS = 600;
+/** Buttons the logo reveal keeps from the shell. Not volume, and not the focus changes that arrive as events too. */
+const REVEAL_BUTTONS: ReadonlySet<string> = new Set([
+  "select", "enter", "up", "down", "left", "right", "menu", "context_menu", "playpause", "skip_backward", "skip_forward",
+]);
 
 type WebViewHandle = React.ElementRef<typeof WebView> & { injectJavaScript: (script: string) => void };
 /** The first load goes through `source`, later ones (a new `id`) through `location.replace`. */
@@ -45,11 +53,8 @@ type RemoteQuestion = { id: number; timer: ReturnType<typeof setTimeout>; ownAct
  * One WebView for the app's life, never a second one: while the first one's renderer is still stopping, Vega can't start
  * another and Chromium ends the app ("RendererService died, killing browser process").
  */
-const SOURCE = { uri: START_URL };
-
-const stopTimer = (timer: ReturnType<typeof setTimeout> | undefined): void => {
-  if (timer !== undefined) clearTimeout(timer);
-};
+// The app draws the logo reveal; the page never plays its own.
+const SOURCE = { uri: withIntroSkipped(START_URL) };
 
 const readVenueId = async (): Promise<string | null> => {
   try {
@@ -98,28 +103,35 @@ export const App = () => {
     lostTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   }).current;
 
+  const { phase: revealPhase, appearance, holding, actions: reveal } = useRevealCover();
+  /** Nothing under the cover shows, "Can't connect." included. */
+  const covered = revealPhase === "up" || revealPhase === "parked";
+  /** The page gets no button while the cover is there, or while one pressed under it is still down. */
+  const keepsFocus = covered || (!offline && !menuOpen && (revealPhase === "lifting" || holding));
+
   useKeepAwake(active);
 
   const showOverlay = useCallback((visible: boolean) => {
     shell.offline = visible;
     setOffline(visible);
-  }, [shell]);
+    reveal.offline(visible);
+  }, [reveal, shell]);
 
   const showMenu = useCallback((visible: boolean) => {
     shell.menuOpen = visible;
     setMenuOpen(visible);
   }, [shell]);
 
-  // `appOpened`: this load is the app being opened. Every other load skips the intro (D4).
-  const load = useCallback((rawUrl: string, appOpened = false) => {
-    const url = appOpened ? rawUrl : withIntroSkipped(rawUrl);
+  const load = useCallback((rawUrl: string) => {
+    const url = withIntroSkipped(rawUrl);
     stopTimer(shell.retryTimer);
     shell.pendingUrl = url;
     shell.currentUrl = url;
     shell.historyDepth = 1;
     shell.load.begin(url);
+    reveal.pageLoading();
     setPage((previous) => ({ url, id: (previous?.id ?? 0) + 1 }));
-  }, [shell]);
+  }, [reveal, shell]);
 
   // After the render, so the new page gets the new bridge script. Works on Chromium's own error page too.
   useEffect(() => {
@@ -217,7 +229,7 @@ export const App = () => {
     void readVenueId().then((stored) => {
       if (!mounted) return;
       setVenueId(stored);
-      load(START_URL, true);
+      load(START_URL);
     });
     return () => {
       mounted = false;
@@ -257,11 +269,13 @@ export const App = () => {
         cancelRemote();
         showMenu(false);
         setActive(false);
+        reveal.park();
         return;
       }
       if (!shell.paused) return;
       shell.paused = false;
       setActive(true);
+      reveal.appear();
       if (shell.offline) {
         shell.attempt = 0;
         load(shell.pendingUrl);
@@ -272,7 +286,7 @@ export const App = () => {
     };
     const subscription = appState.addAppStateListener("change", onChange);
     return () => subscription.remove();
-  }, [appState, cancelRemote, load, shell, showMenu, watchForLoss]);
+  }, [appState, cancelRemote, load, reveal, shell, showMenu, watchForLoss]);
 
   useEffect(() => {
     const ownBack = () => {
@@ -286,6 +300,9 @@ export const App = () => {
       }
     };
     const subscription = backHandler.addEventListener("hardwareBackPress", () => {
+      const press = reveal.back();
+      if (press === "leave-app") backHandler.exitApp();
+      if (press !== "pass") return true;
       // The shell's own screens first; "Can't connect." has no page to ask.
       if (shell.menuOpen) showMenu(false);
       else if (shell.offline) backHandler.exitApp();
@@ -293,11 +310,15 @@ export const App = () => {
       return true;
     });
     return () => subscription.remove();
-  }, [askPage, backHandler, load, shell, showMenu]);
+  }, [askPage, backHandler, load, reveal, shell, showMenu]);
 
   useTVEventHandler((event) => {
     // 1 = released: act once, on the press.
-    if (event.eventKeyAction === 1) return;
+    if (event.eventKeyAction === 1) {
+      reveal.release(event.eventType);
+      return;
+    }
+    if (REVEAL_BUTTONS.has(event.eventType) && reveal.press(event.eventType) !== "pass") return;
     if (event.eventType === "menu") {
       if (shell.menuOpen) showMenu(false);
       else if (shell.offline) showMenu(true);
@@ -315,7 +336,7 @@ export const App = () => {
           style={styles.web}
           source={SOURCE}
           userAgent={tvUserAgent(APP_VERSION)}
-          hasTVPreferredFocus={!offline && !menuOpen}
+          hasTVPreferredFocus={!offline && !menuOpen && !keepsFocus}
           javaScriptEnabled
           domStorageEnabled
           mediaPlaybackRequiresUserAction={false}
@@ -334,12 +355,16 @@ export const App = () => {
           onLoadStart={(event) => {
             const { url } = event.nativeEvent;
             shell.load.onStarted(url);
+            // Also when the page moves on by itself: /tv-app opening the remembered venue's display.
+            reveal.pageLoading();
             if (allowsPage(url, SITE_HOSTS)) shell.currentUrl = url;
           }}
           onLoad={(event) => {
             const { url } = event.nativeEvent;
             if (allowsPage(url, SITE_HOSTS)) shell.currentUrl = url;
-            if (shell.load.finishedOk()) hideOffline();
+            if (!shell.load.finishedOk()) return;
+            hideOffline();
+            reveal.pageFinished();
           }}
           onError={(event) => {
             const { code, url } = event.nativeEvent;
@@ -369,11 +394,27 @@ export const App = () => {
               shell.historyDepth = message.depth;
             } else if (message?.type === "remote-answer") {
               settleRemote(message.id, message.handled);
+            } else if (message?.type === "screen-ready" && shell.load.finishedOk()) {
+              // Until the new page has started, a "ready" is the previous page's.
+              reveal.pageReady();
             }
           }}
         />
       ) : null}
-      {offline ? <OfflineScreen onRetry={retryPressed} /> : null}
+      {revealPhase === "down" ? null : (
+        <LogoReveal
+          key={appearance}
+          phase={revealPhase}
+          canStart={page !== null}
+          offline={offline}
+          onPlaying={reveal.playing}
+          onUnusable={reveal.unusable}
+        />
+      )}
+      {keepsFocus ? <FocusCatcher key={`focus-${appearance}`} /> : null}
+      {offline && !covered ? (
+        <OfflineScreen onRetry={retryPressed} fadeInMs={revealPhase === "lifting" ? REVEAL_FADE_MS : 0} />
+      ) : null}
       {menuOpen ? <MenuScreen onChangeVenue={changeVenue} onReload={reload} /> : null}
     </View>
   );

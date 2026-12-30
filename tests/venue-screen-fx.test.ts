@@ -276,7 +276,7 @@ describe("engine contract (plan §3, §8)", () => {
     expect(engine).toContain("cancelAnimationFrame");
   });
 
-  it("the canvas never takes pointer events and sits below the intro stinger", () => {
+  it("the canvas never takes pointer events and sits below the logo reveal", () => {
     const canvas = read(`${fxDir}/FxCanvas.tsx`);
     expect(canvas).toContain("pointer-events-none");
     expect(canvas).toMatch(/FX_CANVAS_Z_INDEX = (\d+)/);

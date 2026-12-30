@@ -8,14 +8,14 @@ import { createFxEngine, type FxEngine } from "@/components/venue-screen/fx/fxEn
 // 2304×1296 stage and particles stay sharp at 4K. Panels fire effects with useFx().
 //
 // `armed`: pass `!introPlaying`. Keys fired before the gate arms (the page's first render, a reload mid-reveal,
-// anything under the intro stinger) are remembered but never played. The gate arms when `armed` is true AND
-// FX_ARM_SETTLE_MS have passed since mount: right as the stinger ends (panels on screen at load claimed their keys
-// under it, so a go-live held back by the stinger still gets its burst), or 1 s after load with `intro=0`.
+// anything under the logo reveal) are remembered but never played. The gate arms when `armed` is true AND
+// FX_ARM_SETTLE_MS have passed since mount: right as the reveal ends (panels on screen at load claimed their keys
+// under it, so a go-live held back by the reveal still gets its burst), or 1 s after load with `intro=0`.
 
 /** Least time after mount before the gate arms, so panels' first-render keys are swallowed even with `intro=0`. */
 export const FX_ARM_SETTLE_MS = 1_000;
 
-/** Above the stage and the go-live takeover, below the intro stinger (z 80). */
+/** Above the stage and the go-live takeover, below the logo reveal (z 80). */
 export const FX_CANVAS_Z_INDEX = 60;
 
 export const FxContext = createContext<FxEngine | null>(null);

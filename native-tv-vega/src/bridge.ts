@@ -1,12 +1,13 @@
 // `window.HightopTV` on Vega. lib/tvApp.ts reads the venue synchronously, but Vega only has one-way string messages, so
 // the bridge is injected before the page runs with the remembered venue already inside, and writes are posted back.
-// That gives the page the same three methods as Fire OS, so the website needs no Vega code. It holds a venue id only.
+// That gives the page the same methods as Fire OS, so the website needs no Vega code. It holds a venue id only.
 
 import { isStorableVenueId, type RemoteButton, TV_BRIDGE_NAME, TV_REMOTE_NAME } from "./policy";
 
 export type ShellMessage =
   | { type: "set-venue"; venueId: string }
   | { type: "clear-venue" }
+  | { type: "screen-ready" }
   | { type: "location"; url: string; depth: number }
   | { type: "remote-answer"; id: number; handled: boolean };
 
@@ -19,6 +20,7 @@ export const createNonce = (): string =>
  * `askRemote` is for the shell only (askRemoteScript): it asks the page's Back / ☰ hooks and posts the answer, so the
  * nonce never leaves the bridge. It hands the hooks the shell's deadline, so a page asked too late leaves the press to
  * the shell (lib/tvApp.ts `registerTvRemote`, Phase 9.4). Iframes get no bridge.
+ * `screenReady` lifts the logo reveal (docs/tv-logo-reveal-plan.md L6).
  */
 export const bridgeScript = (venueId: string | null, nonce: string): string => `(function () {
   if (window.top !== window || window.${TV_BRIDGE_NAME}) return;
@@ -32,6 +34,7 @@ export const bridgeScript = (venueId: string | null, nonce: string): string => `
     getVenueId: function () { return venueId; },
     setVenueId: function (id) { venueId = String(id).trim(); send({ type: "set-venue", venueId: venueId }); },
     clearVenueId: function () { venueId = null; send({ type: "clear-venue" }); },
+    screenReady: function () { send({ type: "screen-ready" }); },
     askRemote: function (button, id, deadline) {
       if ((button !== "back" && button !== "menu") || typeof id !== "number") return;
       var handled = false;
@@ -73,6 +76,7 @@ export const parseShellMessage = (data: unknown, nonce: string): ShellMessage | 
     if (fields.nonce !== nonce) return null;
     if (fields.type === "set-venue" && isStorableVenueId(fields.venueId)) return { type: "set-venue", venueId: fields.venueId };
     if (fields.type === "clear-venue") return { type: "clear-venue" };
+    if (fields.type === "screen-ready") return { type: "screen-ready" };
     if (fields.type === "location" && typeof fields.url === "string" && typeof fields.depth === "number") {
       return { type: "location", url: fields.url, depth: fields.depth };
     }

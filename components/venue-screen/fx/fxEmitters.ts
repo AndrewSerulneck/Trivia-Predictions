@@ -2,9 +2,9 @@
 // §4 Phase 0). Each emitter is `(tSeconds) → draw list`: no DOM, no clock, no Math.random, so frames are
 // unit-testable (tests/venue-screen-fx.test.ts) and two TVs firing the same key draw the same burst.
 // Coordinates are CSS pixels in the viewport; FxCanvas scales them to its backing store.
-// Physics and look follow the ad stinger (`stingerTimeline.ts`): same RNG, drag, gravity and colours.
+// Physics and look follow the explosion in our ads (`fxMath.ts`): same RNG, drag, gravity and colours.
 
-import { easeOut, prog, rng } from "@/components/venue-screen/stingerTimeline";
+import { easeOut, prog, rng } from "@/components/venue-screen/fx/fxMath";
 
 export type FxPoint = { x: number; y: number };
 export type FxRect = { x: number; y: number; w: number; h: number };

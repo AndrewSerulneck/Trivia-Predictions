@@ -6,6 +6,7 @@ import { isNativeUserAgent } from "@/lib/nativeApp";
 import {
   forgetTvVenueId,
   isTvApp,
+  notifyTvScreenReady,
   readRememberedTvVenueId,
   registerTvRemote,
   rememberTvVenueId,
@@ -91,12 +92,12 @@ describe("the Vega app matches the Fire OS app and the website", () => {
     expect(read(`${root}/scripts/build.sh`)).toContain('grep -q "Skipping module lineage"');
   });
 
-  it("keeps the screen on only through the one switchable workaround", () => {
+  it("makes sound only with the chime and the one switchable keep-awake workaround", () => {
     const keepAwake = read(`${root}/src/keepAwake.ts`);
     expect(keepAwake).toContain("if (!SILENT_AUDIO_KEEP_AWAKE || !active) return;");
-    expect(listFiles(root).filter((file) => /\.tsx?$/.test(file) && read(file).includes("w3cmedia"))).toEqual([
-      path.join(root, "src", "keepAwake.ts"),
-    ]);
+    expect(listFiles(root).filter((file) => /\.tsx?$/.test(file) && read(file).includes("w3cmedia"))).toEqual(
+      ["chime.ts", "keepAwake.ts"].map((file) => path.join(root, "src", file)),
+    );
   });
 
   it("sizes Can't connect. and Menu from the screen's width: Vega's layout width depends on the device", () => {
@@ -178,7 +179,7 @@ describe("remote, retry and staleness rules", () => {
     expect(changeVenueUrl(`${START_URL}?x=1#y`)).toBe(`${START_URL}?change=1`);
   });
 
-  it("skips the intro on every load except the app being opened (D4)", () => {
+  it("skips the page's own logo reveal on every load: the app draws it", () => {
     expect(withIntroSkipped(START_URL)).toBe(`${START_URL}?intro=skip`);
     expect(withIntroSkipped(`${START_URL}?change=1`)).toBe(`${START_URL}?change=1&intro=skip`);
     expect(withIntroSkipped("https://hightopchallenge.com/venue/a/screen?tvperf=1#x")).toBe(
@@ -189,8 +190,8 @@ describe("remote, retry and staleness rules", () => {
     );
     expect(page(withIntroSkipped(START_URL))).toBe(true);
     const app = readFileSync(path.join(process.cwd(), "native-tv-vega/src/App.tsx"), "utf8");
-    expect(app).toContain("load(START_URL, true)");
-    expect(app.match(/load\(START_URL\)/g) ?? []).toHaveLength(1); // the Back fallback; it skips the intro
+    expect(app).toContain("const SOURCE = { uri: withIntroSkipped(START_URL) };");
+    expect(app).toContain("const url = withIntroSkipped(rawUrl);");
   });
 
   it("backs off to 30 s, reloads after 5 minutes away, and only 5xx is an outage", () => {
@@ -355,6 +356,13 @@ describe("the injected bridge is what lib/tvApp.ts reads", () => {
       expect(parseShellMessage(JSON.stringify({ type: "remote-answer", ...bad, nonce }), nonce)).toBeNull();
     }
     expect(askRemoteScript("back", 7.9, 1234.9)).toContain('askRemote("back",7,1234)');
+  });
+
+  it("passes on the page's ready signal, which carries nothing (tv-logo-reveal-plan L6)", () => {
+    const { messages } = open(null);
+    notifyTvScreenReady();
+    expect(messages().at(-1)).toEqual({ type: "screen-ready" });
+    expect(parseShellMessage(JSON.stringify({ type: "screen-ready", nonce: "x" }), nonce)).toBeNull();
   });
 
   it("never injects a value that isn't a plain venue id", () => {

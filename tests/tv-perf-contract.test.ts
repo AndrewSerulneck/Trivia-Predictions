@@ -47,8 +47,8 @@ describe("tv perf readout", () => {
     expect(read("components/venue-screen/TvConnectScreen.tsx")).toContain("withTvDebugParams(tvDisplayHref(");
   });
 
-  it("tvsound=0 plays the intro video muted", () => {
-    expect(read("components/venue-screen/TvIntroStinger.tsx")).toContain("video.muted = !readTvPerfFlags().sound;");
+  it("tvsound=0 plays the logo reveal without its chime", () => {
+    expect(read("components/venue-screen/TvLogoReveal.tsx")).toMatch(/if \(readTvPerfFlags\(\)\.sound\) \{\s*chime = new Audio/);
   });
 });
 
@@ -78,10 +78,12 @@ describe("intro only when the TV app is opened (D4)", () => {
     );
   });
 
-  it("the shells skip the intro on every load but the app being opened", () => {
+  // docs/tv-logo-reveal-plan.md L4: the Fire OS app draws the reveal itself, so its pages never play the web one.
+  it("the Fire OS shell skips the web reveal on every load", () => {
     const fireOs = read("native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt");
-    expect(fireOs).toContain("withIntroSkipped(url)");
-    expect(fireOs).toContain("appOpened = savedInstanceState == null");
+    expect(fireOs).toMatch(/private fun load\(url: String\) \{[^}]*val target = withIntroSkipped\(url\)/);
+    expect(fireOs.match(/webView\.loadUrl\(/g)).toHaveLength(1);
+    expect(fireOs).toContain("webView.loadUrl(target)");
     expect(fireOs).toContain("load(url)"); // reload() reopens the page instead of replaying it
   });
 });

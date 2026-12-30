@@ -24,7 +24,8 @@ import { TvLiveTriviaPregame } from "@/components/venue-screen/TvLiveTriviaPrega
 import { TvChangeVenue } from "@/components/venue-screen/TvChangeVenue";
 import { TvGameBarStage, tvGameBarContent, type TvGameOnScreen } from "@/components/venue-screen/TvGameBar";
 import { TvMenu, TvMenuHint } from "@/components/venue-screen/TvMenu";
-import { TvIntroStinger } from "@/components/venue-screen/TvIntroStinger";
+import { TvLogoReveal } from "@/components/venue-screen/TvLogoReveal";
+import { useTvScreenReady } from "@/components/venue-screen/useTvScreenReady";
 import { useSnatchphraseTvChannel } from "@/components/venue-screen/useSnatchphraseTvChannel";
 import { useCrowdSourcedTvChannel } from "@/components/venue-screen/useCrowdSourcedTvChannel";
 import { VenueScreenStatus } from "@/components/venue-screen/VenueScreenStatus";
@@ -77,7 +78,7 @@ type VenueScreenClientProps = {
   debugMode?: VenueScreenDebugMode | null;
   /** Pin one idle carousel slide (`?mode=carousel&slide=pick-em`, Try demo). Null = the carousel rotates. */
   previewSlide?: VenueScreenPreviewSlide | null;
-  /** Play the intro stinger on open. False only for the dashboard thumbnail (`intro=0`). */
+  /** Play the logo reveal on open. False for `intro=skip` (the TV app after Reload and the like) and `intro=0`. */
   intro?: boolean;
   /** The dashboard thumbnail (`intro=0`): no intro and never a sound. `intro=skip` is a real display without the intro. */
   thumbnail?: boolean;
@@ -480,11 +481,12 @@ export function VenueScreenClient({
   poll = true,
 }: VenueScreenClientProps) {
   const [state, setState] = useState(initialState);
-  // The intro stinger plays over the screen on every open (docs/venue-display-hype-and-intro-stinger-plan.md
-  // §8); the poll loop runs underneath. A go-live takeover that lands meanwhile waits for it.
+  // The logo reveal plays over the screen on every open (docs/tv-logo-reveal-plan.md); the poll loop runs underneath.
+  // A go-live takeover that lands meanwhile waits for it.
   const [introPlaying, setIntroPlaying] = useState(intro);
   const endIntro = useCallback(() => setIntroPlaying(false), []);
   useKeepScreenAwake();
+  useTvScreenReady(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
   // The screen menu, inside a TV app that can drive it (never in the Try demo, which has its own arrow keys).
   const gamesRef = useRef<(view: TvView) => TvMenuGames | null>(() => null);
@@ -813,7 +815,7 @@ export function VenueScreenClient({
         </main>
       </ViewportFitCanvas>
       {/* Outside the scaled canvas: a fixed element inside a transformed parent isn't viewport-fixed. */}
-      {introPlaying ? <TvIntroStinger onDone={endIntro} /> : null}
+      {introPlaying ? <TvLogoReveal onDone={endIntro} /> : null}
       {awakeDebug ? <KeepAwakeReadout /> : null}
       <TvPerfReadout />
     </FxProvider>

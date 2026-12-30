@@ -15,7 +15,7 @@ import {
   type FxRect,
 } from "@/components/venue-screen/fx/fxEmitters";
 import type { FxTier } from "@/components/venue-screen/fx/fxQuality";
-import { STINGER_SEED } from "@/components/venue-screen/stingerTimeline";
+import { FX_SEED } from "@/components/venue-screen/fx/fxMath";
 
 // Panels fire canvas effects through this hook (docs/venue-display-hype-and-intro-stinger-plan.md §4 Phase 0, §8).
 //
@@ -172,7 +172,7 @@ const buildApi = (engine: FxEngine, ambientStops: Set<() => void>): FxApi => ({
       // The area is measured each time the engine (re)builds the field, so a resize re-lays it out.
       const stopEngine = engine.startAmbient((density) =>
         createTwinkleField({
-          area: resolveFxArea(o.area), seed: o.seed ?? STINGER_SEED, count: o.count, starSize: o.starSize, colors: o.colors, density,
+          area: resolveFxArea(o.area), seed: o.seed ?? FX_SEED, count: o.count, starSize: o.starSize, colors: o.colors, density,
         }),
       );
       const stop = () => {
@@ -207,7 +207,7 @@ export const useFx = (): FxApi => {
 
 /**
  * True once, and only if `key` is a moment that happens while someone is watching: the same gate as `burst`
- * (never twice per page load, never for what was already on screen at load or under the intro stinger).
+ * (never twice per page load, never for what was already on screen at load or under the logo reveal).
  * Use it to mount a one-shot CSS moment; `null` = nothing to claim yet.
  */
 export const useFxMoment = (key: string | null | undefined): boolean => {

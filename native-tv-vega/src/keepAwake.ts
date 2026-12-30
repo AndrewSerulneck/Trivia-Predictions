@@ -9,9 +9,10 @@ import { SILENT_AUDIO_KEEP_AWAKE } from "./config";
 // staff say so (docs/fire-tv-app-plan_PHASE_13_HANDOFF.md §5). One switch turns it off: config.ts.
 
 /**
- * The WebView takes the audio focus for the intro stinger and keeps it after the sound ends, which stops this player for
- * good. So every check that finds the time standing still starts a new player, which takes the focus back. Late enough
- * never to cut the intro, early enough for a 5-minute screensaver.
+ * Any other sound takes the audio focus and stops this player for good; the WebView even keeps the focus after its sound
+ * ends. So every check that finds the time standing still starts a new player, which takes the focus back. The first one
+ * starts a whole check after the app appears: long after the logo reveal's chime (chime.ts), which must never meet this
+ * player, and early enough for a 5-minute screensaver.
  */
 const CHECK_MS = 30_000;
 

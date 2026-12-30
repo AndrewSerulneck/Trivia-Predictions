@@ -1,5 +1,8 @@
 # Hightop Challenge TV app: smooth intro, remote and screen switching
 
+**The intro parts (D3–D7) are replaced by `docs/tv-logo-reveal-plan.md` (2026-12-29).** Its Phase 5 also does the intro
+part of Phase 11 here.
+
 **Status (2026-12-18):** Phase 1 shipped (PR #99). **Ship done:** Phases 3–7 and CR1.1–CR1.3 merged to `main` in one
 PR from `feat/tv-smoothness`. Andrew approved the intro video (Phase 3). Phase 8 skipped (measured; see
 `docs/TV_APP_SMOOTHNESS_PHASE_8_HANDOFF.md`). Phase 2 folded into Phase 11 (D12). **Next: Release** (D11; see

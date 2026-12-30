@@ -8,6 +8,7 @@ import { gameHref } from "@/lib/domainSplit";
 import { readTvPerfFlags, searchWithoutChange, withTvDebugParams } from "@/lib/tvPerf";
 import { TV_NEARBY_NONE_COPY, TvVenuePickerView, useTvVenuePicker } from "@/components/venue-screen/TvNearbyPicker";
 import { useTvPairing, type TvPairing } from "@/components/venue-screen/useTvPairing";
+import { useTvScreenReady } from "@/components/venue-screen/useTvScreenReady";
 import {
   forgetTvVenueId,
   installTvTestKeys,
@@ -209,6 +210,8 @@ export const TvConnectScreen = () => {
   const { pairing, nearby, createPairing, canRenew } = useTvPairing({ active: view === "connect", onConnected: goToDisplay });
   const picker = useTvVenuePicker({ nearby, onConnect: goToDisplay });
   const picking = picker.pick !== null;
+  // Not while "checking": a remembered venue is about to replace this page.
+  useTvScreenReady(view === "connect");
   const pickerRef = useRef(picker);
   useEffect(() => {
     pickerRef.current = picker;
