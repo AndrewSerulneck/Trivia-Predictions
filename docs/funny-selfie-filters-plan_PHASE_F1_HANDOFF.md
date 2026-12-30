@@ -2,6 +2,9 @@
 
 ## For Andrew
 
+**Update, 2026-12-30:** you found the picture zoomed in far too much on your phone, but not on your laptop. The likely cause is how iPhones answer our
+camera request. The test page now asks differently, and a **Camera** button compares three ways. Please try again and paste the speed test results.
+
 The test page is built. It shows your five filters (Brainiac, Crown, Nerd, Dunce, Empty Head) live on the camera, with the swipe tray.
 It is on a private preview address, not on the live site. Nothing players see has changed.
 
@@ -33,14 +36,20 @@ F2 in short: an optional `faceArt` on `StoryRenderSpec`, painted by `storyCanvas
 fallbacks (G13); load only when a funny filter is about to show.
 **Out of scope for F2:** Mad Genius and final art (F3), who gets which filter, the tray in the real sheet, privacy page, switch (F4), the clip (V1).
 
+**Camera shape (added after Andrew's first try).** Read T11 in the plan's §6 and step 0 of F2. The speed test report lists the size each request gives
+on his phone: camera 1 = 1920×1080, camera 2 = 1080×1920 (what the real app asks for), camera 3 = 1440×1080. The page starts on 1 on a phone and moves on
+by itself if the picture is sideways. Camera 2 sideways and camera 1 upright confirms T11. If all three are upright and it still looks zoomed, T11 is wrong: look
+at the lens the phone picked. **Nothing in `lib/` was changed**; that waits for his result. Checked with made-up cameras in Safari's engine only.
+With a face up to about 90% of the picture's width, only Crown changes with distance; the other four scenes stay right.
+
 ### 2. Starting state
 - Worktree `.claude/worktrees/funny-selfies`, branch `feat/funny-selfie-filters`: **local only, not pushed**, based on `origin/main` `509073bf`.
   F1's code is commit `15c82df9`; this note and the plan update are the commit after it.
-- Branch `preview/funny-selfies-f1`: pushed. It is the feature branch at `15c82df9` plus one commit, `00fdfc03`, with the test page.
+- Branch `preview/funny-selfies-f1`: pushed. It is the feature branch at `15c82df9` plus two commits, `00fdfc03` (the test page) and `9c3c8e56` (camera choices).
   **Never merge it and never open a PR from it.** Delete it, local and remote, once F1 is decided.
 - The page's files, `scripts/face-filters/test-page/` and `public/face-test/`, exist **only** there. `tests/face-filters.test.ts` fails if `public/face-test` reaches the feature branch,
   so that one test fails on the preview branch by design.
-- Preview address: `https://hightop-challenge-6y0kia6fn-andrewserulnecks-projects.vercel.app/face-test/index.html`. It needs a Vercel login or a share link. Share links last 23 hours;
+- Preview address: `https://hightop-challenge-oytkwjid9-andrewserulnecks-projects.vercel.app/face-test/index.html`. It needs a Vercel login or a share link. Share links last 23 hours;
   make a new one with the Vercel tool `get_access_to_vercel_url` and give it to Andrew directly. **Don't write one in this public repo.**
 - No database, env var, migration or production change.
 

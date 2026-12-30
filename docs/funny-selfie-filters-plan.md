@@ -2,6 +2,7 @@
 
 **Status (2026-12-30):** F1 is built and on a private preview page; **waiting on Andrew's phone test**. Handoff: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only. The page is on `preview/funny-selfies-f1`, which is never merged.
+**His first try (2026-12-30): the picture was zoomed in far too much on his phone, fine on his laptop.** Likely cause and test fix: T11. He is asked to try again.
 **Next: F2, once his phone passes the go rule** (§7 F1). It has run only on a Mac so far. Andrew is happy with every look drawn, except Brain Loading, which is dropped (G23).
 Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head are drawn; Mad Genius isn't yet (F3).
 
@@ -142,6 +143,7 @@ Runs were in headless Chromium on a Mac, CPU.
 | T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
 | T9 | The evil-genius head (`evil.js`) draws in WebGL2. The whole 1080×1920 picture took about 50 to 65 ms on an M2 Max, JPEG encoding included. **Too heavy to run as is on a phone**; see F1 step 4. | Measured on the Mac |
 | T10 | A face turned well to the side has little picture on its far side. The example borrows the near side, mirrored. Good up to about the angle of the woman in `group.jpg`; beyond that is untested. | Tested on 4 AI-made faces |
+| T11 | **Likely, not yet confirmed on his phone:** an iPhone held upright can answer a request for a tall camera picture (1080×1920, what `lib/socialShare/cameraSession.ts` asks for) with a sideways 1920×1080 one. Its middle strip fills the tall frame at about 3 times the zoom, so the tracker sees no whole face and Crown runs off the top. A wide request (1920×1080) comes back upright. If so, **today's live selfie camera is zoomed in too**. | Reported in [WebKit bug 323550](https://bugs.webkit.org/show_bug.cgi?id=323550) and [Apple's forum](https://developer.apple.com/forums/thread/844826) (no reply from Apple); reproduced with a made-up camera |
 | T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
 
 **Our code**
@@ -185,6 +187,10 @@ a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still b
 **Out of scope:** the real share sheet, final art, Mad Genius.
 
 ### F2 — Tracking in the real selfie camera
+
+0. **Camera shape first (T11).** Once Andrew's phone says which request works, use it in `cameraSession.ts` for phones held upright. Check the size of the first
+   picture, not `getSettings()`, and ask another way if it is still sideways. Laptops keep today's request. `openCamera` on the preview branch's `page.ts` does this.
+   Update `tests/lib.socialShare.cameraSession.test.ts`, which pins 1080×1920. This changes the selfie camera for every game, so check House Lights and the back camera too.
 
 1. A new optional part of `StoryRenderSpec`, e.g. `faceArt: { id }`, painted by `storyCanvas.ts` straight after the photo layers. A painter
    receives faces, time and size, so **live, saved and video use the same code**. No faces or no `faceArt`: identical to today, pixel for pixel.
