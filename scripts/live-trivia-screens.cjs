@@ -60,7 +60,7 @@ const pictureQuestion = (words, picture) => {
 const answer = (first, over = {}) => ({ first, shows: { ...CATEGORY, "correct answer": says(ANSWER), ...over } });
 // 312 seconds, counted on the phone's own clock, and never reset between sizes.
 const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "which round": /^round \d starts in$/i, "back by": /^back by 6:05 PM$/i, "next category": says("Science & Tech") } };
-const final = { first: /^(\d+(st|nd|rd|th)|you won!?)$/i, scrolls: true, shows: { points: /\b270\b/ } };
+const final = { first: /^(\d+(st|nd|rd|th) place|you won!)$/i, scrolls: true, shows: { points: /\b270\b/ } };
 const waiting = (words = "Question 4 has already started. You'll play from question 5.", category = "History") => ({
   first: /^you join in 0:\d\d$/i, shows: { why: says(words), "in progress": /^game in progress$/i, category: says(category) }, hides: { "the question": says(QUESTION.question), "a button": /^submit$/i },
 });
@@ -122,10 +122,13 @@ const STATES = {
   "break-ad": { state: roundBreak(1, { intermissionAdDelaySeconds: 1 }), ad: true, wants: { ...theBreak, shows: { ...theBreak.shows, Close: /^close$/i } } },
   "round-start": { state: roundBreak(1, { secondsRemaining: 7 }), wants: { first: /^\d$/, scrolls: true, shows: { "next category": says("Science & Tech") } } },
   "final": { state: finalResults(), before: live(), wants: final },
-  // A few minutes later the server stops sending the standings. The phone's own count is of the one question it saw.
-  "final-no-standings": { state: { ...finalResults(), leaderboard: null, viewerRank: null, viewerRoundByRound: null }, before: live(), wants: { ...final, shows: {} } },
+  "final-winner": { state: { ...finalResults(), viewerRank: 1 }, before: live(), wants: { ...final, shows: { points: /\b270\b/, selfie: /^take a victory selfie$/i, design: /^design a victory post$/i } } },
+  // The phone slept through the results: it says nothing it wasn't told.
+  "final-no-standings": { state: { ...finalResults(), leaderboard: null, viewerRank: null, viewerRoundByRound: null }, before: live(), wants: { first: /^game over$/i, shows: { "Back to venue": /^back to venue$/i }, hides: { points: /points/i } } },
   // Someone who opens it after the last question: the standings, and no next round.
-  "final-opened-late": { state: finalResults(), wants: { scrolls: true, hides: { "a next round": /next round/i }, shows: { "who won": says(LONG_NAME) } } },
+  // No server, no game: one sentence and a way to try again.
+  "unavailable": { state: null, wants: { first: /^live trivia is unavailable\.$/i, shows: { "Try again": /^try again$/i } } },
+  "final-opened-late": { state: { ...finalResults(), viewerRank: null }, wants: { first: says(LONG_NAME), bigger: /^\d+ points$/, scrolls: true, hides: { "a next round": /next round/i }, shows: { "who won": says(LONG_NAME) } } },
 };
 
 /** Runs in the page. Everything wrong with what is on screen, in words. */
@@ -255,7 +258,7 @@ const open = async (browser, base, name) => {
   });
   await context.addCookies([["tp_user_id", PLAYER.id], ["tp_venue_id", "v1"]].map(([key, val]) => ({ name: key, value: val, url: base })));
   // In the game already, unless it's about someone new. Then a question with 42 seconds left is theirs to answer.
-  const memory = (before ?? state).isGameActive && !isNew ? { "tp:live-trivia-game": JSON.stringify({ game: `${PLAYER.id}|s1|2027-01-12`, leaving: null, last: null }) } : {};
+  const memory = (before ?? state)?.isGameActive && !isNew ? { "tp:live-trivia-game": JSON.stringify({ game: `${PLAYER.id}|s1|2027-01-12`, leaving: null, last: null }) } : {};
   await context.addInitScript((kept) => {
     for (const [key, val] of Object.entries(kept)) localStorage.setItem(key, val);
   }, { "tp:user-id": PLAYER.id, "tp:venue-id": "v1", "tp:username": PLAYER.name, "tp:god-mode": "1", ...memory });
@@ -263,7 +266,7 @@ const open = async (browser, base, name) => {
   await context.route((url) => url.protocol.startsWith("http") && url.origin !== base, (route) => route.abort());
   await context.route(`${base}/api/**`, (route) => {
     const url = route.request().url();
-    if (url.includes("/live/state")) return route.fulfill({ json: { ok: true, state: says_ } });
+    if (url.includes("/live/state")) return route.fulfill({ json: says_ ? { ok: true, state: says_ } : { ok: false, error: "down" } });
     if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false, submittedAnswer: route.request().postDataJSON().submittedAnswer, pointsAwarded: 0, pendingClosestGuess: false } } });
     const wantsAd = (ad && url.includes("popup-on-entry") && url.includes("round-end")) || (banner && url.includes("slot=mobile-adhesion") && url.includes("on-load"));
     return route.fulfill({ json: { ok: true, ad: wantsAd ? { id: "a1", imageUrl: "/brand/hightop-challenge-header.jpeg", clickUrl: "#", altText: "Ad", advertiserName: "Local Brewing" } : null } });
@@ -282,12 +285,12 @@ const open = async (browser, base, name) => {
   };
   await page.goto(`${base}/trivia/live?venueId=v1`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  const main_ = page.locator("main main");
+  const main_ = page.locator("main main:not([aria-busy])");
   // In real time, with the page's clock still: a busy Mac may be compiling, and a countdown must not depend on that. React
   // sometimes waits for a timer of its own before it draws, so now and then the clock gets a push.
   const until = Date.now() + 60_000;
   let push = Date.now() + 1_000;
-  while (!(await main_.filter({ hasNotText: /^(Syncing|Loading)/ }).count())) {
+  while (!(await main_.count())) {
     if (Date.now() > until) throw new Error(`${name}: the page never loaded.`);
     if (Date.now() > push) {
       await pass(250);

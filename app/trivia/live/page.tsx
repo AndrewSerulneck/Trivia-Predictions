@@ -17,9 +17,11 @@ import { SponsorAd } from "@/components/live-trivia/SponsorAd";
 import { TopBar } from "@/components/live-trivia/TopBar";
 import { useLeaving } from "@/components/live-trivia/useLeaving";
 import { useRoundBreak, useSecondsUntil } from "@/components/live-trivia/useRoundBreak";
+import { HightopLoader } from "@/components/ui/HightopLoader";
 import { breakEndsAt } from "@/lib/liveTriviaBreak";
+import { liveTriviaResult } from "@/lib/liveTriviaFinal";
 import { allowScreenWakeLock, useScreenWakeLock } from "@/lib/useScreenWakeLock";
-import type { FinalStandings, LiveState, PlayedStats, PopupAd } from "@/components/live-trivia/types";
+import type { FinalResults, LiveState, PopupAd } from "@/components/live-trivia/types";
 import { arrivesLate, lateWords, liveTriviaDay, selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
 import { getUserId, getVenueId, getUsername } from "@/lib/storage";
 import { useScheduleUpdatedFlash } from "@/lib/hooks/useScheduleUpdatedBroadcast";
@@ -83,11 +85,8 @@ function LiveShowdownPageContent() {
   const [answer, setAnswer] = useState("");
   const [submittedKey, setSubmittedKey] = useState("");
   const [forfeitKey, setForfeitKey] = useState("");
-  // Retain the last known leaderboard so the post-game screen can show Final
-  // Standings even after the engine stops returning leaderboard data.
-  const [savedLeaderboard, setSavedLeaderboard] = useState<typeof state extends null ? never : NonNullable<typeof state>["leaderboard"]>(null);
-  const [savedViewerRank, setSavedViewerRank] = useState<number | null>(null);
-  const [savedViewerRoundByRound, setSavedViewerRoundByRound] = useState<typeof state extends null ? never : NonNullable<typeof state>["viewerRoundByRound"]>(null);
+  /** Kept for after the game is off, when the server stops sending it. */
+  const [savedResults, setSavedResults] = useState<FinalResults | null>(null);
   const [submitMessage, setSubmitMessage] = useState("");
   // The open report sheet lives here, not in the question's panel, so the next question doesn't close it.
   const report = useHeldReport();
@@ -162,101 +161,30 @@ function LiveShowdownPageContent() {
   });
   const isPostGame = screen === "final";
 
-  const postGameStats = useMemo((): PlayedStats | null => {
-    const keys = Object.keys(participatingQuestionKeys);
-    if (keys.length === 0) return null;
-    let correct = 0;
-    let streak = 0;
-    let bestStreak = 0;
-    const byRound: Record<number, { correct: number; total: number }> = {};
-    for (const key of keys) {
-      const parts = key.split(":");
-      const round = Number(parts[parts.length - 2]);
-      const result = resultByKey[key];
-      const isCorrect = Boolean(result?.isCorrect);
-      if (isCorrect) { correct++; streak++; bestStreak = Math.max(bestStreak, streak); }
-      else { streak = 0; }
-      if (Number.isFinite(round)) {
-        byRound[round] = byRound[round] ?? { correct: 0, total: 0 };
-        byRound[round].total++;
-        if (isCorrect) byRound[round].correct++;
-      }
-    }
-    return {
-      total: keys.length,
-      correct,
-      correctRate: keys.length > 0 ? Math.round((correct / keys.length) * 100) : 0,
-      bestStreak,
-      byRound,
-    };
-  }, [participatingQuestionKeys, resultByKey]);
-
-  // Post-game standings derived from the venue leaderboard + viewer recap.
-  // Falls back to the last saved leaderboard when state no longer carries live data.
-  const postGameLeaderboard = useMemo((): FinalStandings | null => {
-    const board = (state?.leaderboard && state.leaderboard.length > 0 ? state.leaderboard : savedLeaderboard) ?? null;
-    if (!board || board.length === 0) return null;
-
-    const champion = board[0] ?? null;
-    const podium = board.slice(0, 3);
-
-    const rounds = (state?.viewerRoundByRound ?? savedViewerRoundByRound) ?? [];
-    const totalCorrect = rounds.reduce((sum, round) => sum + round.correctCount, 0);
-    const totalAnswered = rounds.reduce((sum, round) => sum + round.totalAnswered, 0);
-    const correctRate = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
-
-    // Rank gained = standings as of round 1 vs. final rank (positive = climbed).
-    // Approximate: round-1 standing is computed among the returned (top) entries.
-    let rankGained: number | null = null;
-    const finalRank = (state?.viewerRank ?? savedViewerRank) ?? null;
-    const viewerEntry = viewerId ? board.find((entry) => entry.userId === viewerId) : null;
-    if (finalRank != null && viewerEntry) {
-      const viewerRoundOne = viewerEntry.roundPoints[1] ?? 0;
-      const aheadAtRoundOne = board.filter((entry) => (entry.roundPoints[1] ?? 0) > viewerRoundOne).length;
-      rankGained = aheadAtRoundOne + 1 - finalRank;
-    }
-
-    // Viewer's total score: prefer leaderboard entry; fall back to summing round-by-round.
-    const viewerScore =
-      viewerEntry?.totalPoints ??
-      rounds.reduce((sum, r) => sum + r.points, 0);
-
-    const isChampion = Boolean(viewerId && champion?.userId === viewerId);
-
-    return { champion, podium, totalCorrect, totalAnswered, correctRate, rankGained, viewerEntry, viewerScore, isChampion };
-  }, [state?.leaderboard, state?.viewerRoundByRound, state?.viewerRank, viewerId, savedLeaderboard, savedViewerRank, savedViewerRoundByRound]);
+  // Only the final results: a round break's standings aren't how the game ended.
+  const liveResults = useMemo((): FinalResults | null => {
+    if (!state?.isFinalResultsWindow || !state.leaderboard?.length) return null;
+    return { board: state.leaderboard, rank: state.viewerRank ?? null, rounds: state.viewerRoundByRound ?? [], venueName: state.venueName ?? null };
+  }, [state]);
+  useEffect(() => {
+    if (liveResults) setSavedResults(liveResults);
+  }, [liveResults]);
+  const results = liveResults ?? savedResults;
+  const result = useMemo(() => (results ? liveTriviaResult(results, viewerId) : null), [results, viewerId]);
 
   const liveTriviaStorySharePayload = useMemo(() => {
-    if (!isPostGame || !postGameStats) return null;
-
-    const username = (getUsername() ?? "").trim() || "Player";
-    const venueName = state?.venueName ?? null;
-    const finalRank = (state?.viewerRank ?? savedViewerRank) ?? null;
-    const finalPoints = postGameLeaderboard?.viewerScore ?? postGameStats.correct * 10;
-    const correctRate = postGameLeaderboard?.correctRate ?? postGameStats.correctRate;
-
+    if (!isPostGame || !result) return null;
     return buildLiveTriviaStorySharePayload({
       venueId: resolvedVenueId || "unknown-venue",
-      venueName,
+      venueName: results?.venueName ?? null,
       userId: viewerId || "unknown-user",
-      username,
-      finalRank,
-      finalPoints,
-      correctRate,
-      isChampion: postGameLeaderboard?.isChampion ?? false,
+      username: (getUsername() ?? "").trim() || "Player",
+      finalRank: result.rank,
+      finalPoints: result.points,
+      correctRate: result.correctRate,
+      isChampion: result.won,
     });
-  }, [
-    isPostGame,
-    postGameLeaderboard?.correctRate,
-    postGameLeaderboard?.isChampion,
-    postGameLeaderboard?.viewerScore,
-    postGameStats,
-    resolvedVenueId,
-    savedViewerRank,
-    state?.venueName,
-    state?.viewerRank,
-    viewerId,
-  ]);
+  }, [isPostGame, resolvedVenueId, result, results?.venueName, viewerId]);
 
   useEffect(() => {
     setForfeitKey("");
@@ -365,9 +293,7 @@ function LiveShowdownPageContent() {
         setResultByKey({});
         setSubmittedKey("");
         setForfeitKey("");
-        setSavedLeaderboard(null);
-        setSavedViewerRank(null);
-        setSavedViewerRoundByRound(null);
+        setSavedResults(null);
       }
 
       // With the state, never before it: this time belongs to that question.
@@ -474,18 +400,6 @@ function LiveShowdownPageContent() {
       setForfeitKey("");
     }
   }, [state?.activePhase, state?.isGameActive]);
-
-  // Persist leaderboard data so the post-game screen can display Final Standings
-  // even after the engine stops returning live leaderboard state.
-  useEffect(() => {
-    if (state?.leaderboard && state.leaderboard.length > 0) {
-      setSavedLeaderboard(state.leaderboard);
-    }
-    if (state?.viewerRank != null) setSavedViewerRank(state.viewerRank);
-    if (state?.viewerRoundByRound && state.viewerRoundByRound.length > 0) {
-      setSavedViewerRoundByRound(state.viewerRoundByRound);
-    }
-  }, [state?.leaderboard, state?.viewerRank, state?.viewerRoundByRound]);
 
   // The sponsor banner lies over the bottom of the screen: it gives way to the answer box, and comes back with the answer.
   const isQuestionUp = screen === "question";
@@ -791,11 +705,11 @@ function LiveShowdownPageContent() {
   const championAnimationFired = useRef(false);
 
   useEffect(() => {
-    if (isPostGame && postGameLeaderboard?.isChampion && !championAnimationFired.current) {
+    if (isPostGame && result?.won && !championAnimationFired.current) {
       championAnimationFired.current = true;
       triggerAnimation("LIVE_TRIVIA_CHAMPION");
     }
-  }, [isPostGame, postGameLeaderboard?.isChampion, triggerAnimation]);
+  }, [isPostGame, result?.won, triggerAnimation]);
 
   const prevPhaseRef = useRef<LiveTriviaPhase | null>(null);
   useEffect(() => {
@@ -815,8 +729,8 @@ function LiveShowdownPageContent() {
 
   if (loading || screen === "loading") {
     return (
-      <main className={`${FRAME} p-4`}>
-        Loading Live Trivia...
+      <main aria-busy="true" className={`${FRAME} items-center justify-center`}>
+        <HightopLoader label="Loading" showLabel />
       </main>
     );
   }
@@ -824,32 +738,22 @@ function LiveShowdownPageContent() {
   if (!state) {
     const missingVenue = fetchFailureCategory === "missing_venue";
     return (
-      <main className={`${FRAME} p-4`}>
-        <div className="mx-auto flex h-full w-full max-w-md items-center justify-center">
-          <section className="w-full rounded-2xl border border-rose-400/40 bg-slate-900 p-5 text-center">
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-rose-300">Live Trivia Unavailable</p>
-            <p className="mt-2 text-sm font-semibold text-slate-100">
-              {error || "Unable to load Live Trivia right now."}
-            </p>
-            <p className="mt-2 text-xs text-slate-400">
-              {missingVenue
-                ? "Rejoin your venue from the venue page, then open Live Trivia again."
-                : "Try syncing again. If this keeps happening, go back to your venue page and retry."}
-            </p>
-            <div className="mt-4 flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoading(true);
-                  void fetchState();
-                }}
-                className="tp-clean-button rounded-xl border border-cyan-400/45 bg-cyan-500/15 px-3 py-2 text-xs font-black uppercase tracking-[0.08em] text-cyan-200"
-              >
-                Retry Sync
-              </button>
-              <ExitBackButton onExit={() => void goHome()} label="Back to venue" />
-            </div>
-          </section>
+      <main className={FRAME}>
+        <TopBar title="Live Trivia" onExit={() => void goHome()} disabled={isLeaving} />
+        <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center gap-[20px] px-[16px] pb-[56px] text-center">
+          <p className="text-balance text-[26px] font-black leading-[1.25]">{missingVenue ? "Rejoin your venue to play Live Trivia." : "Live Trivia is unavailable."}</p>
+          {missingVenue ? null : (
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                void fetchState();
+              }}
+              className="tp-clean-button h-[52px] rounded-[14px] bg-cyan-400 !px-[28px] text-[18px] font-black text-slate-950"
+            >
+              Try again
+            </button>
+          )}
         </div>
       </main>
     );
@@ -874,7 +778,7 @@ function LiveShowdownPageContent() {
     : "Live Trivia";
   const isLocked = submittedKey === activeKey;
   const playerName = (getUsername() ?? "").trim();
-  const hint = isLocked ? (firstAnswerKey === activeKey ? MAY_LEAVE : "") : firstAnswerKey ? "" : LEAVE_WARNING;
+  const hint = forfeitKey === activeKey ? "" : isLocked ? (firstAnswerKey === activeKey ? MAY_LEAVE : "") : firstAnswerKey ? "" : LEAVE_WARNING;
 
   return (
     <motion.main
@@ -894,8 +798,10 @@ function LiveShowdownPageContent() {
           ) : null
         }
       />
-      {/* Every screen fits, and scrolls inside itself if it must. Only the final one is longer. */}
-      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${screen === "final" ? "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4" : "overflow-hidden"}`}>
+      {/* At the top, where it covers nothing: the sponsor banner lies over the bottom. */}
+      {error ? <p role="alert" className="shrink-0 px-[16px] pb-[6px] text-center text-[15px] font-bold leading-tight text-amber-300">{error}</p> : null}
+      {/* Every screen fits, and scrolls inside itself if it must. */}
+      <div className="mx-auto min-h-0 w-full max-w-md flex-1 overflow-hidden">
 
         <AnimatePresence mode="wait">
         {screen === "none" || screen === "later" || screen === "join" || screen === "joined" ? (
@@ -914,11 +820,11 @@ function LiveShowdownPageContent() {
               rememberLiveTrivia(nextMemoryKey);
             }}
           />
-        ) : screen === "final" && postGameStats ? (
+        ) : screen === "final" ? (
           <FinalScreen
-            state={state}
-            standings={postGameLeaderboard}
-            stats={postGameStats}
+            key="final"
+            results={results}
+            viewerId={viewerId}
             sharePayload={liveTriviaStorySharePayload}
             onExit={() => void goHome()}
           />
@@ -972,13 +878,12 @@ function LiveShowdownPageContent() {
         </AnimatePresence>
 
       </div>
-      {error ? <p role="alert" className="shrink-0 px-[16px] pb-[10px] text-center text-[15px] font-bold leading-tight text-amber-300">{error}</p> : null}
 
       {Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-rose-500 bg-rose-950 p-6 text-center">
-            <p className="text-2xl font-black text-rose-200">{FORFEIT_TITLE}</p>
-            <p className="mt-2 text-sm font-semibold text-rose-100">
+            <p className="text-[26px] font-black leading-tight text-rose-200">{FORFEIT_TITLE}</p>
+            <p className="mt-[8px] text-[17px] font-semibold leading-[1.35] text-rose-100">
               {forfeitMessage(isNativeApp)}
             </p>
           </div>

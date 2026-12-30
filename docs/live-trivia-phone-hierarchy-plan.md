@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). **Next: Phase 7.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). **Next: Phase 8 (CR1).** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -132,7 +132,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **4** ✅ | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** ✅ | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** ✅ | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
-| **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
+| **7** ✅ | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
 | **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
 | **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
 
@@ -524,6 +524,13 @@ A page left open overnight must grow its Join button when the game's day comes. 
 6. **Share buttons (H29).** The words live in `lib/socialShare/copyPresets.ts` (`SHARE_USE_DESIGN_LABEL`) and `StoryShareLauncher.tsx:68–70`, and **every game uses them**, so this changes all of them. "Won" is the existing `isVictory`: first, second or third.
    `SelfieCamera.tsx:119` and `StoryCaptureModal.tsx:446` use the same label: "Design a post" there. Tests that look for "Use a design": `tests/selfie-first.test.ts`, `tests/share-pictures-stability.test.ts`, `tests/browser/victory-selfie.mjs`.
    Branch `feat/funny-selfie-filters` edits `StoryShareLauncher.tsx` too, without touching these lines: expect a small merge.
+
+**Result (2026-12-30).** Done. The whole yardstick passes (537 of 537 before the last small fix, then 73 of 73 on the states it touched). Where the steps and the approved mockup differ, the mockup won (H34):
+
+- **No stats line.** The mockup has none, so rank gained, correct rate and best streak are gone from the screen.
+- **One layout.** Results are kept from the final window only, so round 2's standings can never be shown as the final ones. A phone that slept through them says "Game over".
+- **"You won!" needs 1st place and more than 0 points.** Ties for first both win.
+- The lost-connection line moved under the top bar, where the sponsor banner can't cover it.
 
 ## Phase 8 — CR1
 

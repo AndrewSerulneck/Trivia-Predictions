@@ -293,7 +293,8 @@ describe("arriving while a game is on", () => {
     expect(screen.getByText("This is the last question. Results are next.")).toBeTruthy();
     server = roundBreak(FINAL);
     await wait(1_500);
-    expect(screen.getByText("Jess")).toBeTruthy();
+    // Who won, and the standings.
+    expect(screen.getByText("Winner")).toBeTruthy();
     expect(screen.queryByRole("timer")).toBeNull();
   });
 
@@ -319,7 +320,7 @@ describe("arriving while a game is on", () => {
   it.each([
     ["the answer", () => reveal(), "Paris"],
     ["a break", () => roundBreak(), "Sports"],
-    ["the final results", () => roundBreak(FINAL), "Jess"],
+    ["the final results", () => roundBreak(FINAL), "Winner"],
   ])("opened during %s: straight in, and leaving costs nothing", async (_, state, words) => {
     server = state();
     await open();
@@ -425,5 +426,38 @@ describe("looking isn't playing (H12)", () => {
     await reload();
     await leave();
     expect(sent).toEqual(["Rome", "__FORFEIT__"]);
+  });
+});
+
+describe("the final screen", () => {
+  const RANKED = [
+    { rank: 1, userId: "u2", username: "Jess", pointsThisRound: 100, totalPoints: 300, roundPoints: {} },
+    { rank: 2, userId: "u3", username: "Sam", pointsThisRound: 90, totalPoints: 280, roundPoints: {} },
+    { rank: 3, userId: "u4", username: "Rosa", pointsThisRound: 80, totalPoints: 270, roundPoints: {} },
+    { rank: 4, userId: "u5", username: "Lou", pointsThisRound: 70, totalPoints: 260, roundPoints: {} },
+  ];
+  const ended = (over: Json = {}) => roundBreak({ ...FINAL, leaderboard: RANKED, viewerRank: 4, viewerRoundByRound: [{ roundNumber: 1, category: "History", correctCount: 9, totalAnswered: 15, points: 90 }], ...over });
+
+  it("says the server's place and points, and still does once the game is off", async () => {
+    server = question(50);
+    await open();
+    server = ended();
+    await wait(1_500);
+    expect(screen.getByText("4th place")).toBeTruthy();
+    expect(screen.getByText("90 points")).toBeTruthy();
+    expect(screen.getByText("Rosa")).toBeTruthy();
+    expect(screen.queryByText("Lou")).toBeNull();
+    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 0, totalRounds: 0, currentRound: null, nextSchedule: null });
+    await wait(16_000);
+    expect(screen.getByText("4th place")).toBeTruthy();
+  });
+
+  it("a phone that never heard how it ended says only that it did", async () => {
+    server = question(50);
+    await open();
+    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 0, totalRounds: 0, currentRound: null, nextSchedule: null });
+    await wait(16_000);
+    expect(screen.getByText("Game over")).toBeTruthy();
+    expect(screen.queryByText(/points|place/)).toBeNull();
   });
 });

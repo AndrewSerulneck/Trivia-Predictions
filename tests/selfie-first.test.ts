@@ -150,7 +150,7 @@ afterEach(() => {
 describe("the win screen", () => {
   it("offers the selfie first and a design second, and touches the camera only after a tap", async () => {
     render(createElement(StoryShareLauncher, { payload: payload() }));
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Take a victory selfie", "Use a design"]);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Take a victory selfie", "Design a victory post"]);
     await settle();
     expect(mocks.requestCameraSession).not.toHaveBeenCalled();
   });
@@ -166,9 +166,9 @@ describe("the win screen", () => {
     expect(maybe(label)).not.toBeNull();
   });
 
-  it("Use a design never asks for the camera", async () => {
+  it("The design button never asks for the camera", async () => {
     render(createElement(StoryShareLauncher, { payload: payload() }));
-    tap("Use a design");
+    tap("Design a victory post");
     await waitFor(() => expect(named("Instagram Story").hasAttribute("disabled")).toBe(false));
     expect(mocks.requestCameraSession).not.toHaveBeenCalled();
     expect(kinds()).toEqual([["story_share_opened", "design"]]);
@@ -339,7 +339,7 @@ describe("the timer", () => {
 
   it.each([
     ["the shutter again", () => tap("Stop the timer")],
-    ["Use a design", () => tap("Use a design")],
+    ["Design a post", () => tap("Design a post")],
     ["closing", () => tap("Close sharing")],
     ["choosing a photo", () => tap("Choose a photo")],
   ])("%s stops it", async (_name, stop) => {
@@ -368,7 +368,7 @@ describe("no camera is never a dead end (I5)", () => {
 
     await pickPhoto();
     await waitFor(() => expect(named("Instagram Story").hasAttribute("disabled")).toBe(false));
-    tap("Use a design");
+    tap("Design a post");
     await waitFor(() => expect(named("Instagram Story").hasAttribute("disabled")).toBe(false));
   });
 
@@ -385,7 +385,7 @@ describe("no camera is never a dead end (I5)", () => {
     await openSelfie();
     expect(named("Take the picture").hasAttribute("disabled")).toBe(true);
     expect(named("Choose a photo").hasAttribute("disabled")).toBe(false);
-    expect(named("Use a design").hasAttribute("disabled")).toBe(false);
+    expect(named("Design a post").hasAttribute("disabled")).toBe(false);
   });
 
   it("a camera another app takes away leaves the same way on", async () => {
@@ -437,7 +437,7 @@ describe("a photo from the phone", () => {
     mocks.loadChosenPhoto.mockImplementation(() => new Promise((resolve) => (open = resolve)));
     await openSelfie();
     await pickPhoto();
-    tap("Use a design");
+    tap("Design a post");
     await act(async () => open({ photo: true } as unknown as HTMLCanvasElement));
     expect(mocks.captureFrame).not.toHaveBeenCalled();
     expect(named("Take a selfie instead")).toBeTruthy();
@@ -499,7 +499,7 @@ describe("Back on Android steps back one thing at a time", () => {
 
   it("the other way in: designs → camera → designs → closed", async () => {
     render(createElement(StoryShareLauncher, { payload: payload() }));
-    tap("Use a design");
+    tap("Design a victory post");
     await settle();
     tap("Take a selfie instead");
     await settle();
@@ -511,9 +511,9 @@ describe("Back on Android steps back one thing at a time", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("from the camera's Use a design, Back returns to the camera", async () => {
+  it("from the camera's Design a post, Back returns to the camera", async () => {
     await openSelfie();
-    tap("Use a design");
+    tap("Design a post");
     await settle();
     back();
     await settle();

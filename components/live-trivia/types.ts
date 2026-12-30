@@ -84,24 +84,11 @@ export type PopupAd = {
   advertiserName: string;
 };
 
-/** This phone's own count of the game. */
-export type PlayedStats = {
-  total: number;
-  correct: number;
-  correctRate: number;
-  bestStreak: number;
-  byRound: Record<number, { correct: number; total: number }>;
-};
-
-/** The game's last leaderboard, and this player on it. */
-export type FinalStandings = {
-  champion: LeaderboardEntry | null;
-  podium: LeaderboardEntry[];
-  totalCorrect: number;
-  totalAnswered: number;
-  correctRate: number;
-  rankGained: number | null;
-  viewerEntry: LeaderboardEntry | null | undefined;
-  viewerScore: number;
-  isChampion: boolean;
+/** How the game ended, as the server told it. */
+export type FinalResults = {
+  board: LeaderboardEntry[];
+  /** null: this player sent nothing all game. */
+  rank: number | null;
+  rounds: ViewerRoundSummary[];
+  venueName: string | null;
 };

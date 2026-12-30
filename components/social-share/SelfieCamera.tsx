@@ -3,7 +3,7 @@
 import { useRef, type ComponentType, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Image as ImageIcon, LayoutTemplate, SwitchCamera, Timer } from "lucide-react";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
-import { SHARE_CHOOSE_PHOTO_LABEL, SHARE_USE_DESIGN_LABEL } from "@/lib/socialShare/copyPresets";
+import { SHARE_CHOOSE_PHOTO_LABEL, SHARE_DESIGN_LABEL } from "@/lib/socialShare/copyPresets";
 import { SELFIE_FILTER_ORDER, type SelfieFilterId } from "@/lib/socialShare/selfieFilters";
 import { CameraViewport, type CameraViewportState } from "./CameraViewport";
 import { SHUTTER_TIMER_SECONDS } from "./useShutterTimer";
@@ -116,6 +116,6 @@ export const CameraControls = ({ ready, counting, timerOn, canFlip, onShutter, o
       <span className={counting ? "h-6 w-6 rounded-md bg-white" : "h-full w-full rounded-full bg-white"} aria-hidden="true" />
     </button>
     {canFlip ? <Control icon={SwitchCamera} text="Flip" label="Flip camera" onClick={onFlip} disabled={!ready || counting} /> : <span />}
-    <Control icon={LayoutTemplate} text="Design" label={SHARE_USE_DESIGN_LABEL} onClick={onDesign} />
+    <Control icon={LayoutTemplate} text="Design" label={SHARE_DESIGN_LABEL} onClick={onDesign} />
   </div>
 );

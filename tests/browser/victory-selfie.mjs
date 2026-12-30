@@ -116,7 +116,7 @@ const withCamera = async (html) => {
       await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
       await page.waitForTimeout(400);
       // Dark words on the light theme's pale page: #334155.
-      assert.equal(await page.getByRole("button", { name: "Use a design" }).evaluate((item) => getComputedStyle(item).color), "rgb(51, 65, 85)");
+      assert.equal(await page.getByRole("button", { name: "Design a post" }).evaluate((item) => getComputedStyle(item).color), "rgb(51, 65, 85)");
       await shoot(page, `${width}-1-win-light`);
       await page.evaluate(() => document.documentElement.removeAttribute("data-theme"));
       await page.getByRole("button", { name: "Take a victory selfie" }).click();
@@ -162,7 +162,7 @@ const withCamera = async (html) => {
 
       await button(page, "Retake").click();
       await button(page, "Take the picture").waitFor();
-      await button(page, "Use a design").click();
+      await button(page, "Design a post").click();
       await ready(page);
       await checkLayout(page, `${width} designs`);
       await shoot(page, `${width}-8-designs`);

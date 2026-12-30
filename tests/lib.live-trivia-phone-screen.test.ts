@@ -27,8 +27,7 @@ const ROWS: [string, LiveTriviaPhoneScreenInput, LiveTriviaPhoneScreen][] = [
   ["final results", { ...playing, ...finalResults }, "final"],
   ["the game is over", { ...between, hasPlayed: true }, "final"],
   ["the game is over, and there is another one tonight", { ...between, hasPlayed: true, nextGame: "today" }, "final"],
-  // Fault 1 of the plan: Phase 7 changes this row to "final".
-  ["final results, opened after the last question", { ...playing, ...finalResults, hasPlayed: false }, "break"],
+  ["final results, opened after the last question: there is no next round", { ...playing, ...finalResults, hasPlayed: false }, "final"],
 ];
 
 describe("which screen the phone shows", () => {

@@ -27,7 +27,8 @@ export const selectLiveTriviaPhoneScreen = ({
   hasPlayed, isGameActive, activePhase, isFinalResultsWindow, arrival, nextGame, hasJoined,
 }: LiveTriviaPhoneScreenInput): LiveTriviaPhoneScreen => {
   if (isGameActive && arrival === "unknown") return "loading";
-  if (hasPlayed && (!isGameActive || isFinalResultsWindow)) return "final";
+  // After the last round everyone sees the results, whether or not they played. Once the game is off, only those who did.
+  if (isGameActive ? isFinalResultsWindow : hasPlayed) return "final";
   if (!isGameActive) return nextGame !== "today" ? nextGame : hasJoined ? "joined" : "join";
   if (activePhase === "answering") return arrival === "late" ? "late" : "question";
   if (activePhase === "rest_warning") return "answer";
