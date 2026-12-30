@@ -88,6 +88,10 @@ function brain(x,real,t){const p=Math.pow(Math.max(0,Math.sin(t*TAU)),2),D=184*(
 function cutout(feather){const[c,x]=mk(W,HH);const o=OVAL.map(i=>F[i]);x.filter=`blur(${feather}px)`;poly(x,o);x.fill();x.filter='none';x.globalCompositeOperation='source-in';x.drawImage(photo,0,0,W,HH);return c}
 let OVAL;
 function placeFace(x,X,Y,z,feather){x.save();x.translate(X,Y);x.scale(z/k,z/k);x.rotate(-rot+.05);x.translate(-cx,-cy);x.drawImage(cutout(feather),0,0);x.restore()}
+// "DUNCE" bent to the cap: every row is as wide as the cone there (less a margin), and the letters follow the curved brim.
+function capWord(x,ax,ay,l,r,by,rise){const w=900,h=300,[a,p]=mk(w,h),[b,q]=mk(w,h+80);p.font='300px "League Gothic"';p.textAlign='left';p.textBaseline='alphabetic';p.fillStyle='#e5243b';const m=p.measureText('DUNCE'),up=m.actualBoundingBoxAscent,bw=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;p.save();p.scale(w/bw,h/up);p.fillText('DUNCE',m.actualBoundingBoxLeft,up);p.restore();
+ const H=118,bow=34,sc=h/H;for(let i=0;i<w;i++){const u=i/w*2-1;q.drawImage(a,i,0,1,h,i,(1-u*u)*bow*sc*.999,1,h)}
+ const y0=by-H-36;for(let j=0;j<H+bow;j+=.5){const y=y0+j,t=(y-ay)/(by-ay),L=ax+(l-ax)*t,R=ax+(r-ax)*t,pad=(R-L)*.13;x.drawImage(b,0,Math.min(h+79,j*sc),w,Math.max(1,sc*.5),L+pad,y,R-L-2*pad,.9)}}
 function dunceToon(x){const O='#15131c';
  // chalkboard corner
  x.fillStyle='#f2b84b';x.fillRect(0,0,W,HH);x.fillStyle='#e3a233';for(let i=0;i<14;i++)x.fillRect(i*84,0,38,HH);
@@ -107,7 +111,7 @@ function dunceToon(x){const O='#15131c';
  x.beginPath();x.ellipse(X,Y+66,186,248,0,0,TAU);x.fillStyle=rgb(sk);x.fill();st();x.save();x.beginPath();x.ellipse(X,Y+66,180,242,0,0,TAU);x.clip();placeFace(x,X,Y+6,z,9);x.restore();
  // hat
  const ht=new Path2D();ht.moveTo(X+28,150);ht.lineTo(X+192,Y-92);ht.quadraticCurveTo(X,Y-20,X-192,Y-92);ht.closePath();x.fillStyle='#fff';x.fill(ht);x.save();x.clip(ht);x.fillStyle='#d5dbe8';x.beginPath();x.moveTo(X+28,140);x.lineTo(X+60,Y+20);x.lineTo(X+240,Y);x.fill();x.restore();st(15,ht);
- x.fillStyle='#e5243b';x.save();x.translate(X-3,Y-118);x.rotate(-.015);x.font='138px "League Gothic"';x.fillText('DUNCE',0,0);x.restore();
+ capWord(x,X+28,150,X-192,X+192,Y-92,72);
  x.beginPath();x.arc(X+28,152,32,0,TAU);x.fillStyle='#e5243b';x.fill();st(12)}
 function dunceReal(x){const X=540,Y=620,z=2.02;
  // a real-looking board, out of focus

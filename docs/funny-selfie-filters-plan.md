@@ -1,7 +1,7 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-29):** plan written, nothing built. Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only.
-**Next: F1**, awaiting Andrew's OK. Look chosen: Mixed (G15). Brainiac was redrawn as an evil genius (G16); which head (Q1) can be answered any time before F3.
+**Status (2026-12-30):** plan written, nothing built. Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only.
+**Next: F1**, awaiting Andrew's OK. Looks: Brainiac under a glass dome (G17), a new Crown for 1st place (G18), Nerd redrawn as a full scene (G19), Dunce lettering fixed (G20).
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
@@ -13,8 +13,9 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 
 | Filter | Who gets it | What it does |
 |---|---|---|
-| **Brainiac** (opens first) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain, in a villain's collar with lightning |
-| **Nerd** | Top 3 | Huge taped glasses that magnify the eyes, and braces |
+| **Brainiac** (opens first) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
+| **Crown** | 1st place | Their real photo with a jeweled gold crown, sparkles and gold confetti |
+| **Nerd** | Top 3 | A full scene: huge taped glasses that magnify the eyes, braces, bow tie and a spinning propeller beanie, in a library |
 | **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
 | **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
 | **Empty Head** | 4th and below | The top of the head flips open and a moth flies out |
@@ -32,15 +33,15 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** which Brainiac head (Q1), trying the F1 page on your phone, and the Illinois question (Q2).
+**What needs you:** your OK for F1, trying that page on your phone, and the Illinois question (Q2).
 
 ## 2. Phases, model and effort
 
 | Phase | What | Who | Model / effort | Why this level |
 |---|---|---|---|---|
-| **F1** | Private test page: Nerd, Brainiac and Dunce, live on a phone | Agent, then Andrew's phone | Opus 5.6 / high | Decides whether the rest is worth building; new technology on phones |
+| **F1** | Private test page: Crown, Nerd, Brainiac and Dunce, live on a phone | Agent, then Andrew's phone | Opus 5.6 / high | Decides whether the rest is worth building; new technology on phones |
 | **F2** | Face tracking inside the real selfie camera: live, saved photo, chosen photo, groups | Agent | Opus 5.6 / high | Shared picture renderer used by every game and prize |
-| **F3** | Final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
+| **F3** | Final art for all seven filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; seven drawings on one engine |
 | **F4** | Who gets which filter, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
 | **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
@@ -70,14 +71,18 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G12 | Face points are never stored, logged or sent. They are dropped with the photo. | Planner |
 | G13 | If tracking can't load, is too slow or isn't supported, the camera still works with today's three looks and no error. | Planner, follows I5 |
 | G14 | Tests and examples use only AI-made people, never a real person's photo. | Planner |
-| G15 | The look is **Mixed**: realistic Nerd on the real face, cartoon Dunce body. Both approved as drawn. | Andrew, 2026-12-29 |
+| G15 | The look is **Mixed**: realistic Nerd on the real face, cartoon Dunce body. Nerd was later changed by G19. | Andrew, 2026-12-29 |
 | G16 | The first Brainiac is rejected ("doesn't look good"). It becomes an **evil genius that takes over the whole frame**: only the player's face is kept. | Andrew, 2026-12-29 |
+| G17 | Brainiac's head is **B, Glass dome** (`mode` 2 in `evil.js`). Veiny is out. | Andrew, 2026-12-30 |
+| G18 | New filter: **a crown for when they win**. | Andrew, 2026-12-30 |
+| G18a | "Win" means 1st place in Live Trivia; everyone tied for 1st gets it. It sits on the real photo, hair and all. In a group, everyone gets one. Brainiac still opens first (G4) and Crown is one swipe away. | Planner, told to Andrew 2026-12-30 |
+| G19 | He asked for a better-looking Nerd to match Brainiac. It becomes a **whole scene**: glasses, beanie, braces, bow tie, library. Shown to him 2026-12-30; not yet approved. | Andrew asked; planner drew |
+| G20 | "DUNCE" must stay inside the cap. Fixed in `art.js` `capWord`: each row fits the cone and follows the brim. | Andrew, 2026-12-30 |
 
 ## 4. Questions for Andrew
 
 | # | Question | If you don't answer |
 |---|---|---|
-| **Q1** | Which Brainiac head: **A Veiny** (brain folds and veins under their own skin) or **B Glass dome** (pink brain under glass)? [See both](https://claude.ai/artifact/WodNGZaQMwAki4ybZfh3wk) (private). Needed before F3. | A, Veiny |
 | **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. | Off for Illinois bars until you say a lawyer is happy |
 | **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
 | **Q4** | Which of the ideas below do you want? | S1 to S3 in; S4 to S6 out |
@@ -161,21 +166,22 @@ Runs were in headless Chromium on a Mac, CPU.
 4. **Brainiac's speed is the hard part.** `evil.js` walks a ray through a 3D shape for every pixel of every frame. Don't port that. Work the head out
    once (shape, surface direction, folds, veins) into a few small pictures, then each frame only light those pictures, add the pulse and lay the live
    face on top. If a phone still can't keep up, use a ready-made head picture tinted to the player's skin.
-   Without WebGL2, skip Brainiac and open on Nerd.
-5. A bare page: camera, buttons for Nerd, Brainiac (Q1's head, or both if unanswered) and Dunce (port `art.js`), and a small readout: frames a second, detection time, load
+   Nerd and Crown (`props.js`) are drawn the same way and need the same treatment. Crown is the easy one: a small object, no face to redraw.
+   Without WebGL2, use ready-made pictures of the props, placed and tilted with the head.
+5. A bare page: camera, buttons for Nerd, Brainiac (glass dome), Crown and Dunce (port `art.js`), and a small readout: frames a second, detection time, load
    time, faces found.
 6. Put it on a `preview/…` branch so a phone can open it over HTTPS. **Never merge the page.** It must not read or write the database.
 
 **Try on:** Andrew's iPhone (Safari and inside our app), and an older Android if one is around.
 **Go:** at least 20 drawn frames a second on his iPhone, no visible lag behind the head, ready within 5 s on cell data, phone not hot after
 a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still bad:** draw on the captured photo only, no live tracking. Ask Andrew first.
-**Out of scope:** the real share sheet, final art, the other three filters.
+**Out of scope:** the real share sheet, final art, Mad Genius, Empty Head, Brain Loading.
 
 ### F2 — Tracking in the real selfie camera
 
 1. A new optional part of `StoryRenderSpec`, e.g. `faceArt: { id }`, painted by `storyCanvas.ts` straight after the photo layers. A painter
    receives faces, time and size, so **live, saved and video use the same code**. No faces or no `faceArt`: identical to today, pixel for pixel.
-2. Two kinds: **on the face** (Nerd, Mad Genius, Empty Head, Brain Loading) and **whole scene** (Brainiac and Dunce: replace the photo with a
+2. Two kinds: **on the photo** (Crown, Mad Genius, Empty Head, Brain Loading) and **whole scene** (Brainiac, Nerd and Dunce: replace the photo with a
    backdrop, and one body per face). Hair, hats and the real background vanish in a whole scene, so T7 matters less there.
 3. `startLivePicture` takes a tracker. Drawing never waits for detection; it uses the newest faces.
 4. On capture and for a chosen photo, detect again on the still copy and keep those points beside `source.canvas`. Changing filters reuses them.
@@ -188,7 +194,7 @@ and a real-browser test that **fails if anything but our own origin is contacted
 
 ### F3 — Final art
 
-**Needs Q1.** Nerd and Dunce are approved as drawn (G15). All six, in `lib/faceFilters/art/`, one file each, drawn in code.
+Looks are set by G15 to G20; confirm Andrew is happy with the new Nerd and Crown first. All seven, in `lib/faceFilters/art/`, one file each, drawn in code.
 - One shared head space: origin between the eyes, x along the eyes, eye span = 100 (as `art.js`).
 - **Must hold for:** tilted and turned heads, glasses already on, beards, long hair, bald heads, hats, **every skin tone**, dim bar light, one to four faces, Story
   and Post sizes. Skin colour is sampled from the face; check dark and light skin side by side, and never let the brain or fake body look a different colour from its owner.
@@ -196,12 +202,16 @@ and a real-browser test that **fails if anything but our own origin is contacted
 - Brainiac's parts, from `evil.js`: the face turned to the front, inner eyebrows pulled down and outer ones up, chin narrowed; the head in the player's
   skin colour; purple light from the sides; collar, coat, coils and lightning. Groups: up to four heads, nearest face biggest and in front.
 - Keep Mad Genius clearly different from the evil genius: Einstein hair and chalk, daylight, no lair.
+- Nerd's parts, from `props.js` (`kind` 0): beanie, thick lenses that magnify the player's real eyes, braces on the upper teeth (only when the mouth is
+  open), ears and side hair in their eyebrow colour, 2D shirt and library behind.
+- Crown (`kind` 1, `photo` 1): follows the head's turn and tilt, and its gold reflects the player's own photo. The red velvet inside hides whatever hair is on top.
+  **Untested:** tall hair, hats, bald heads. Big hair may need the crown widened or Google's hair finder (another download; ask first).
 - Dunce: up to four bodies side by side, each with cap, shirt and an arrow pointing at its own face.
 - Brain Loading and Empty Head animate live and have one chosen, funny still moment for photos.
 - S1 to S3, unless Andrew says otherwise.
 - The joke is the result and never the person: no art about looks, race, sex, disability or drinking.
 
-**Proof:** a contact sheet of six filters × solo, group, dark and light skin, Story and Post, using AI-made people. Look at every picture, then
+**Proof:** a contact sheet of seven filters × solo, group, dark and light skin, Story and Post, using AI-made people. Look at every picture, then
 show Andrew as a private page.
 
 ### F4 — The player's side
@@ -210,12 +220,13 @@ show Andrew as a private page.
 
    | Live Trivia result | Order |
    |---|---|
-   | Place 1–3, points above 0 | Brainiac, Nerd, Mad Genius, then today's three |
+   | Place 1, points above 0 | Brainiac, Crown, Nerd, Mad Genius, then today's three |
+   | Place 2–3, points above 0 | Brainiac, Nerd, Mad Genius, then today's three |
    | Place 4+, or 0 points | Dunce, Empty Head, Brain Loading, then today's three |
    | No place, another game, switched off, or phone can't | Today's three |
 
 2. While the tracker loads, show the camera in House Lights, then switch. **Never switch** if the player has already swiped or taken the photo.
-3. Six names fit the picker at 350 px (12px floor). No new instructions on screen.
+3. Up to seven names fit the picker at 350 px (12px floor). No new instructions on screen.
 4. One switch, `NEXT_PUBLIC_FUNNY_SELFIES` = `off` / `own` (our own venues) / `all`. Missing means `off`.
 5. Q2: if Illinois is off, decide it on the server with `readVenueState`; one read when the share sheet opens, never on the game's poll. Unknown state counts as off.
 6. **Which filter was shared:** migration adds a nullable, checked `selfie_filter` column to `story_share_events`, sent by the events that

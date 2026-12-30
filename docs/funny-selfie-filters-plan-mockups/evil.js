@@ -91,13 +91,14 @@ function init(meta){TRI=meta.tri;OV=meta.oval;cv=document.createElement('canvas'
  fbo=gl.createFramebuffer();quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)}
 
 let info;
-function face(img,P,w,h,evil=1){
+function face(img,P,w,h,evil=1,warp=null){
  const X=N3(sub(P[263],P[33]));let Y=sub(P[152],P[10]);Y=N3(sub(Y,X.map(v=>v*dot(X,Y))));const Z=cross(X,Y),O=P[33].map((v,i)=>(v+P[263][i])/2),K=Math.hypot(...sub(P[263],P[33]))/100;
  const Q=P.map(p=>{const d=sub(p,O);return[dot(d,X)/K,dot(d,Y)/K,-dot(d,Z)/K]});
  const mx=(Q[234][0]+Q[454][0])/2*.6;for(const q of Q)q[0]-=mx;
  const chin=Q[152][1],B=[[107,[4,9],15],[336,[-4,9],15],[66,[2,5],11],[296,[-2,5],11],[63,[-3,-7],13],[293,[3,-7],13],[70,[-7,-13],14],[300,[7,-13],14],[61,[-5,-5],13],[291,[5,-5],13],[152,[0,9],24]].map(([i,d,s])=>[[...Q[i]],d,s]);
+ if(warp)B.splice(0,B.length,...warp.map(([i,d,s])=>[[...Q[i]],d,s]));
  const sm=(a,b,x)=>smooth(a,b,x);
- const T=Q.map(q=>{let[x,y,z]=q;for(const[c,d,s]of B){const e=evil*Math.exp(-((q[0]-c[0])**2+(q[1]-c[1])**2)/(2*s*s));x+=d[0]*e;y+=d[1]*e}x*=1-.15*evil*sm(chin*.45,chin,q[1]);x*=1+.12*evil*sm(-15,-55,q[1]);y-=6*evil*sm(-25,-60,q[1]);return[x,y,z]});
+ const T=Q.map(q=>{let[x,y,z]=q;for(const[c,d,s]of B){const e=(warp?1:evil)*Math.exp(-((q[0]-c[0])**2+(q[1]-c[1])**2)/(2*s*s));x+=d[0]*e;y+=d[1]*e}x*=1-.15*evil*sm(chin*.45,chin,q[1]);x*=1+.12*evil*sm(-15,-55,q[1]);y-=6*evil*sm(-25,-60,q[1]);return[x,y,z]});
  const nn=T.map(()=>[0,0,0]);for(const t of TRI){const a=T[t[0]],b=T[t[1]],c=T[t[2]];let m=cross(sub(b,a),sub(c,a));if(m[2]<0)m=m.map(v=>-v);for(const i of t)for(let e=0;e<3;e++)nn[i][e]+=m[e]}
  const sn=P.map(()=>[0,0,0]);for(const t of TRI){const a=P[t[0]],b=P[t[1]],c=P[t[2]],a2=T[t[0]],b2=T[t[1]],c2=T[t[2]];let m=cross(sub(b,a),sub(c,a)).map(v=>-v);if(cross(sub(b2,a2),sub(c2,a2))[2]<0===false)m=m.map(v=>-v);for(const i of t)for(let e=0;e<3;e++)sn[i][e]+=m[e]}for(const q of sn)q[2]=q[2];
  const data=[];for(const t of TRI)for(const i of t){data.push(...T[i],P[i][0]/w,P[i][1]/h,...N3(nn[i]),1-smooth(.12,.5,N3(sn[i])[2]))}
@@ -114,7 +115,7 @@ function face(img,P,w,h,evil=1){
  gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(const k of['face','nrm']){gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.generateMipmap(gl.TEXTURE_2D)}
  // skin colour: cheeks and forehead, middle of the brightness range
  const[pc,px_]=mk(w,h);px_.drawImage(img,0,0,w,h);const S=[];for(const i of[151,108,337,9,50,280,205,425,117,346,101,330]){const d=px_.getImageData(P[i][0]-3|0,P[i][1]-3|0,7,7).data;const a=[0,0,0];for(let j=0;j<d.length;j+=4)for(let e=0;e<3;e++)a[e]+=d[j+e]/49;S.push(a)}S.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const md=S.slice(2,8),sk=[0,1,2].map(e=>md.reduce((a,b)=>a+b[e],0)/md.length);
- info={skin:sk.map(v=>(v/255)**2.2),chin:chin+9*evil,roll:Math.atan2(P[263][1]-P[33][1],P[263][0]-P[33][0])}}
+ info={T,Q,pose:{O,X,Y,Z,K,mx},chin0:chin,skin:sk.map(v=>(v/255)**2.2),chin:chin+9*evil,roll:Math.atan2(P[263][1]-P[33][1],P[263][0]-P[33][0])}}
 function head(o){gl.viewport(0,0,W,HH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,quad);const l=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  const u=(n,...v)=>{const q=gl.getUniformLocation(prog,n);if(q)gl['uniform'+v.length+'f'](q,...v)};u('res',W,HH);u('org',o.x,o.y);u('scl',o.s);u('roll',o.roll);u('pulse',o.pulse);u('mode',o.mode);u('yc',info.chin+3);u('skin',...info.skin);
  ['face','nrm','mask','fold','vein'].forEach((k,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[k]);gl.uniform1i(gl.getUniformLocation(prog,k),i)});gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(l);return cv}
@@ -159,4 +160,4 @@ function scene(x,{mode=1,t=.25,lead='I just won',many}={}){const p=Math.max(0,Ma
  if(many)for(const m of many){m.load();one(x,{X:m.X,Y:m.Y,S:m.S,mode,p})}
  else{bolt(x,[40,610],[262,430],5,40+sd,.3);bolt(x,[1040,610],[826,450],5,90+sd,.3);one(x,{X:540,Y:mode>1.5?818:806,S:mode>1.5?2.06:2.2,mode,p});bolt(x,[30,640],[205,520],3,140+sd,.35,0);bolt(x,[1050,650],[872,540],3,190+sd,.35,0)}
  words(x,lead,'LIVE TRIVIA');x.restore()}
-return{init,face,scene,head,get info(){return info}}})();
+return{init,face,scene,head,kit:{VS,link,texOf,tex,glow,N3,get gl(){return gl},get cv(){return cv},get quad(){return quad}},get info(){return info}}})();
