@@ -32,19 +32,19 @@ describe("Phase 9c — sharing a win", () => {
   });
 
   it("Live Trivia and Category Blitz keep their own launcher", () => {
-    expect(read("app/trivia/live/page.tsx")).toContain("StoryShareLauncher");
+    expect(read("components/live-trivia/FinalScreen.tsx")).toContain("StoryShareLauncher");
     expect(read("components/category-blitz/CategoryBlitzGame.tsx")).toContain("StoryShareLauncher");
   });
 
   // Its finish screen changes layout a few minutes in. The same key keeps the open sheet, and the selfie in it (A-CR.2, F7).
   it("Live Trivia's two finish layouts share one launcher", () => {
-    const launchers = read("app/trivia/live/page.tsx").match(/<StoryShareLauncher\b[^>]*>/g) ?? [];
+    const launchers = read("components/live-trivia/FinalScreen.tsx").match(/<StoryShareLauncher\b[^>]*>/g) ?? [];
     expect(launchers).toHaveLength(2);
     for (const launcher of launchers) expect(launcher).toContain('key="share"');
   });
 
   it("every brand picture Live Trivia names exists", () => {
-    const pictures = [...read("app/trivia/live/page.tsx").matchAll(/["'`](\/brand\/[^"'`?]+)/g)].map((match) => match[1]);
+    const pictures = [...read("components/live-trivia/FinalScreen.tsx").matchAll(/["'`](\/brand\/[^"'`?]+)/g)].map((match) => match[1]);
     expect(pictures.length).toBeGreaterThan(0);
     expect(pictures.filter((picture) => !fs.existsSync(path.join(root, "public", picture)))).toEqual([]);
   });

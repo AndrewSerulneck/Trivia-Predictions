@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30, additions from Andrew the same day):** Planned, nothing built. Next: Phase 1 (the check and the iPhone keyboard) and Phase 2 (mockup for Andrew); they don't depend on each other. Phase 3 (the rule fixes) needs only Phase 1.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Next: Phase 2 (mockup for Andrew) and Phase 3 (the rule fixes). Both can start now; they don't depend on each other.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -106,7 +106,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
-| **1** | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
+| **1** ✅ | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
 | **2** | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
 | **3** | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | 3, and Andrew's OK on 2 |
@@ -122,17 +122,19 @@ Commit after each phase locally. Push once, in Phase 9. Each phase ends with `do
 
 ## How it works today
 
-One file, `app/trivia/live/page.tsx`, holds every phone screen. Which one shows is decided in this order (line numbers at `509073bf`):
+Since Phase 1, `app/trivia/live/page.tsx` keeps the state, refreshing, submitting, forfeits and overlays. Each screen is a file in `components/live-trivia/`. `lib/liveTriviaPhoneScreen.ts` picks one; the
+first line that holds wins:
 
-| Screen | When | Line |
+| Screen | When | File |
 |---|---|---|
-| Join | `!hasOnboarded` | 1279 |
-| Final | `isPostGame && postGameStats` | 1351 |
-| Lobby | `isPreGameLobby` | 1635 |
-| Spectating | `isSpectatingActiveBlock` | 1699. **Dead:** `setSpectatingBlockKey` is only ever called with `""`. It shows the question with a greyed-out box; H17's screen replaces it |
-| Question | `answering` | 1772 |
-| Answer | `restWarning` | 1839 |
-| Round break | anything else | 1890 |
+| Join | Hasn't tapped Join | `JoinScreen.tsx` |
+| Final | Has played, and the game is over or in its final results | `FinalScreen.tsx` |
+| Lobby | No game on, or `pre_game` | `LobbyScreen.tsx` |
+| Question | `answering` | `QuestionScreen.tsx` |
+| Answer | `rest_warning` | `AnswerScreen.tsx` |
+| Round break | Anything else. Fault 1: also the final results, for someone who hasn't played | `RoundBreakScreen.tsx` |
+
+Line numbers below and in the later phases are the old page's, at `509073bf` (`git show 509073bf:app/trivia/live/page.tsx`). The Phase 1 handoff says where each part is now.
 
 Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverlay` (last 10 s of a break), the `LIVE_TRIVIA_*` animations, the sponsor ad, the forfeit notice, the report sheet.
 
@@ -171,16 +173,19 @@ Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverla
 
 ## The yardstick
 
-`scripts/live-trivia-screens.cjs` (a working draft from planning) draws 14 states with mocked data and prints how far each runs off the screen. About 20 seconds.
+```
+npm run live-trivia:screens      # 35 states, every size, keyboard down and up: 347 checks, about 20 seconds
+npm run live-trivia:iphone       # the real iPhone keyboard, in the simulator: 6 screens, several minutes. Needs Xcode
+```
 
-```
-npx next dev -p 4377          # in this worktree, which has no .env.local. Never Andrew's :3000
-node scripts/live-trivia-screens.cjs --url http://localhost:4377 --shots <dir>
-```
+Both start their own `next dev` in this worktree, which has no `.env.local`. Add `-- --shots <dir>` for pictures, `-- --only <state>` for one state, `-- --url http://localhost:<port>` for a server you
+started (never Andrew's :3000). `live-trivia:iphone -- --box` asks only for what Phase 1 gives: the box, the button and the clock.
+
+**After Phase 1:** 7 of 347 checks pass and no state passes at every size, as expected: the screens still look the same. Each later phase makes its own states pass.
 
 The worktree's `node_modules` is a copy (`cp -cR` from the main checkout): Turbopack refuses a link.
 
-**Today, px off the bottom:**
+**Before Phase 1, px off the bottom:**
 
 | State | iPhone 16 in the app (393×793, typing 393×424) | iPhone SE in the browser (375×553, typing 375×290) |
 |---|---|---|
@@ -212,6 +217,9 @@ The worktree's `node_modules` is a copy (`cp -cR` from the main checkout): Turbo
 5. Prove the split: every yardstick picture before and after is the same.
 
 **Done when:** the iPhone check passes; pictures match except the keyboard states; tests, lint, typecheck pass.
+
+**Result (2026-12-30).** iPhone, before: the page slid about 80 px too far and hid the top of the question; on the longest question the box was cut in half and Submit was gone. After: the box, the button and the clock are visible on
+all 6 screens (`--box`). The whole question isn't yet, and the page still scrolls inside its frame when dragged: Phase 4's layout fixes both, and is measured without `--box`. Keyboard-down pictures are identical.
 
 ## Phase 2 — Mockup
 

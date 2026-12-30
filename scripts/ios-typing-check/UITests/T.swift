@@ -1,7 +1,7 @@
 import XCTest
 
 /// Opens each screen on a simulated iPhone, taps its box, types, and saves a picture. Run by
-/// scripts/crowd-sourced-iphone.cjs, which reads the pictures. Nothing is judged here: an iPhone says a box is on screen
+/// scripts/lib/iphoneTyping.cjs, which reads the pictures. Nothing is judged here: an iPhone says a box is on screen
 /// when it hasn't painted it.
 final class T: XCTestCase {
   private let env = ProcessInfo.processInfo.environment
@@ -11,6 +11,12 @@ final class T: XCTestCase {
 
   private func type(in app: XCUIApplication, as name: String) {
     let box = app.webViews.textFields.firstMatch
+    // A game may have a button to tap first ("Join"), or open without it.
+    if let first = env["TAP_FIRST"], !first.isEmpty {
+      let button = app.webViews.buttons[first].firstMatch
+      for _ in 0..<100 where !box.exists && !button.exists { usleep(400_000) }
+      if !box.exists { usleep(400_000); button.tap() }
+    }
     guard box.waitForExistence(timeout: 40) else { return save("\(name)-nothing-to-tap", app) }
     usleep(700_000)
     box.tap()

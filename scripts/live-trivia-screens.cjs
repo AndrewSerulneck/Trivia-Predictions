@@ -1,146 +1,336 @@
 #!/usr/bin/env node
 /**
- * Pictures of every Live Trivia phone screen, and how much of each is off the bottom.
- * DRAFT from planning (docs/live-trivia-phone-hierarchy-plan.md). Phase 1 turns it into the check that fails.
+ * Does every Live Trivia phone screen fit, and is the right thing the biggest? (docs/live-trivia-phone-hierarchy-plan.md, "The yardstick")
  *
- *   npx next dev -p 4377        in a checkout with NO .env.local (a worktree has none); never Andrew's :3000
- *   node scripts/live-trivia-screens.cjs --url http://localhost:4377 --shots <dir> [--only break,lobby]
+ *   npm run live-trivia:screens                       every state, keyboard down and up
+ *   npm run live-trivia:screens -- --only break       only these states (comma between)
+ *   ... -- --keyboard                                 only with the keyboard up
+ *   ... -- --shots <dir>                              keep a picture of every check
+ *   ... -- --url http://localhost:<port>              a dev server you started (never Andrew's on :3000)
  *
- * Every /api call is answered here and every other site is blocked, so nothing is read or written.
- * The keyboard is stood in for by a shorter window. That can't prove an iPhone shows the answer box: see Phase 1.
+ * Run it from a checkout with NO .env.local (a worktree has none): it starts its own `next dev` on a free port and stops it.
+ * Every /api call is answered here and every other site is blocked, so nothing is read or written. The page's clock is held
+ * and moved by hand, so a picture is the same on every run.
+ *
+ * The keyboard is stood in for by a shorter window. That can't prove an iPhone shows the answer box: npm run live-trivia:iphone.
  */
 const { mkdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
+const { DOWN, UP, devServer, flag, value } = require("./lib/phoneCheck.cjs");
+const {
+  ANSWER, CLOSEST_QUESTION, LONG_CATEGORY, LONG_NAME, LONG_QUESTION, NAMES, PICTURE_QUESTION, PLAYER, QUESTION,
+  closest, finalResults, live, nothingScheduled, reveal, roundBreak, upcoming,
+} = require("./lib/liveTriviaStates.cjs");
 
-const value = (name) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "" : "");
-const BASE = value("url") ? new URL(value("url")).origin : "";
-const SHOTS = value("shots");
-const ONLY = value("only").split(",").filter(Boolean);
+const PAGES = 8;
+/** The phone's clock: a Tuesday, 6 PM in the bar. */
+const NOW = Date.parse("2027-01-12T23:00:00Z");
+const DAY = 86_400;
 
-/** [width, height, height with the keyboard up]: Andrew's iPhone 16 in the app, and an iPhone SE in the browser. */
-const SIZES = [[393, 793, 424], [375, 553, 290]];
+/** What each screen must say. Words are matched against a whole line of text, whatever its case. */
+const COUNTDOWN = /^\d{1,2}:\d\d(:\d\d)?$/;
+const CLOCK = /^(0:)?42s?$/;
+const A_DAY = /(day|tomorrow|[a-z]{3} \d+)\b.* · \d{1,2}:\d\d [AP]M$/i;
+const says = (words) => new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+const CATEGORY = { category: says("History") };
 
-const QUESTION = {
-  questionId: "q1", options: [], category: "History", isClosestGuess: false, imageUrl: null,
-  question: "Which founding father appears on the front of the one-hundred-dollar bill, even though he never held the office?",
-};
-const LONG_QUESTION = {
-  ...QUESTION, isClosestGuess: true,
-  question: "In what year did the Titanic, the largest passenger ship in the world at the time, strike an iceberg and sink on its very first voyage?",
-};
-const NAMES = ["TapRoomTina", "BigMike", "QuizKhalifa", "Andrew", "HopHead", "LagerLarry", "SamA", "PintSizePete", "JessT", "Rosa"];
-const board = (rounds) => NAMES.map((username, i) => {
-  const points = 120 - i * 10;
-  return {
-    rank: i + 1, userId: username === "Andrew" ? "u1" : `p${i}`, username, pointsThisRound: points, totalPoints: points * rounds,
-    roundPoints: Object.fromEntries(Array.from({ length: rounds }, (_, r) => [r + 1, points])),
-  };
+/**
+ * `first`: what the biggest words on the screen must be (the plan's hierarchy table). `shows`: what must be on the screen, whole.
+ * `scrolls`: what is under those two may run off the bottom.
+ */
+const join_ = { first: COUNTDOWN, shows: { ...CATEGORY, "Join button": /^join/i } };
+const lobby = { first: COUNTDOWN, shows: CATEGORY };
+const none = { first: /^no game scheduled/i, shows: { "check back": /check back/i } };
+// The clock's number may be bigger than the question: it is two characters, and the question is most of the screen.
+const question = (words = QUESTION.question, category = "History") => ({
+  first: says(words), bigger: CLOCK, box: true, shows: { question: says(words), clock: CLOCK, category: says(category) },
 });
-const live = (over) => ({
-  isGameActive: true, scheduleId: "s1", scheduleTitle: "Tuesday Trivia", venueName: "The Tap Room", intermissionAdDelaySeconds: 300, lobbyAdEnabled: false,
-  totalRounds: 3, currentRound: 1, currentQuestionIndex: 4, activePhase: "answering", secondsRemaining: 42, activeQuestion: QUESTION, revealedAnswer: null,
-  emceeAnnouncement: null, viewerResult: null, isFinalResultsWindow: false, currentRoundCategory: "History", upcomingRoundNumber: null,
-  upcomingRoundCategory: null, leaderboard: null, viewerRank: null, viewerRoundByRound: null, ...over,
-});
-const upcoming = (seconds, scheduled = true) => ({
-  isGameActive: false, activePhase: "mid_game_break", secondsRemaining: seconds, totalRounds: 0, currentRound: null, currentQuestionIndex: null,
-  activeQuestion: null, revealedAnswer: null, emceeAnnouncement: null, viewerResult: null,
-  nextSchedule: scheduled ? {
-    id: "s1", title: "Tuesday Trivia", timezone: "America/New_York", startTime: new Date(Date.now() + seconds * 1000).toISOString(),
-    numRounds: 3, intermissionAdDelaySeconds: 300, lobbyAdEnabled: false, firstRoundCategory: "History",
-  } : null,
-});
-const reveal = (isCorrect) => live({
-  activePhase: "rest_warning", secondsRemaining: 11, revealedAnswer: "Benjamin Franklin",
-  viewerResult: { userId: "u1", scheduleId: "s1", roundNumber: 1, questionIndex: 4, submittedAnswer: "Franklin", isCorrect, pointsAwarded: isCorrect ? 10 : 0, pendingClosestGuess: false },
-});
-const roundBreak = (round, over = {}) => live({
-  activePhase: "mid_game_break", currentRound: round, currentQuestionIndex: null, activeQuestion: null, secondsRemaining: 312, revealedAnswer: "Paris",
-  upcomingRoundNumber: round + 1, upcomingRoundCategory: "Science & Nature", leaderboard: board(round), viewerRank: 4, ...over,
-});
-const FINAL = {
-  isFinalResultsWindow: true, upcomingRoundNumber: null, upcomingRoundCategory: null,
-  viewerRoundByRound: ["History", "Science & Nature", "Sports"].map((category, i) => ({ roundNumber: i + 1, category, correctCount: 9, totalAnswered: 15, points: 90 })),
-};
+const answer = (first, over = {}) => ({ first, shows: { ...CATEGORY, "correct answer": says(ANSWER), ...over } });
+const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "next category": says("Science & Tech") } };
+const final = { first: /^(\d+(st|nd|rd|th)|you won!?)$/i, scrolls: true, shows: { points: /\b270\b/ } };
+const waiting = { first: /^you join in 0:32$/i, shows: { "from which question": /from question 5/i, ...CATEGORY } };
 
-/** `join: false`: stay on the first screen. `first`: what the server says before `state`, so the player has taken part. */
+/**
+ * `join: false`: stay on the first screen. `before`: what the server says until the player is in, so that they have taken part.
+ * `act`: done last. `keyboard`: checked with the keyboard up too. `held`: the clock stands still between sizes.
+ */
 const STATES = {
-  "join": { state: () => upcoming(754), join: false },
-  "join-none-scheduled": { state: () => upcoming(0, false), join: false },
-  "join-game-in-play": { state: () => live({}), join: false },
-  "lobby": { state: () => upcoming(754) },
-  "lobby-three-days": { state: () => upcoming(3 * 86_400 + 7_200) },
-  "question": { state: () => live({}) },
-  "question-typing": { state: () => live({}), keyboard: true },
-  "question-long-typing": { state: () => live({ activeQuestion: LONG_QUESTION }), keyboard: true },
-  "answer-right": { state: () => reveal(true) },
-  "answer-wrong": { state: () => reveal(false) },
-  "break": { state: () => roundBreak(1) },
-  "break-round-4": { state: () => roundBreak(4, { totalRounds: 5 }) },
-  "final": { state: () => roundBreak(3, FINAL), first: () => live({}) },
-  "final-opened-late": { state: () => roundBreak(3, FINAL) },
+  "join": { state: upcoming(NOW, 754), join: false, wants: join_ },
+  "join-long-category": { state: upcoming(NOW, 754, { firstRoundCategory: LONG_CATEGORY }), join: false, wants: { ...join_, shows: { ...join_.shows, category: says(LONG_CATEGORY) } } },
+  "join-another-day": { state: upcoming(NOW, 3 * DAY + 7_200), join: false, wants: { ...join_, first: A_DAY } },
+  "join-none-scheduled": { state: nothingScheduled(), join: false, wants: none },
+  "open-in-play": { state: live(), join: false, wants: question() },
+  "open-mid-question": { state: live({ secondsRemaining: 32 }), join: false, wants: waiting },
+  "lobby": { state: upcoming(NOW, 754), wants: lobby },
+  "lobby-another-day": { state: upcoming(NOW, 3 * DAY + 7_200), wants: { ...lobby, first: A_DAY } },
+  "ready": { state: upcoming(NOW, 11), held: true, wants: { first: /^\d+$/, shows: {} } },
+  "question": { state: live(), keyboard: true, wants: question() },
+  "question-longest": { state: live({ activeQuestion: LONG_QUESTION, currentRoundCategory: LONG_CATEGORY }), keyboard: true, wants: question(LONG_QUESTION.question, LONG_CATEGORY) },
+  "question-closest": { state: live({ activeQuestion: CLOSEST_QUESTION }), keyboard: true, wants: { ...question(CLOSEST_QUESTION.question), shows: { ...question(CLOSEST_QUESTION.question).shows, "closest guess": /closest guess/i } } },
+  "question-picture": { state: live({ activeQuestion: PICTURE_QUESTION }), keyboard: true, wants: question(PICTURE_QUESTION.question) },
+  "question-no-category": { state: live({ currentRoundCategory: null }), keyboard: true, wants: question(undefined, "Live Trivia") },
+  "question-locked": { state: live(), act: "answer", wants: { ...question(), shows: { ...question().shows, "locked in": /locked/i } } },
+  "question-forfeited": { state: live(), act: "leave", wants: { first: /forfeited/i, shows: {} } },
+  "answer-right": { state: reveal({ isCorrect: true, pointsAwarded: 10 }), before: live(), wants: answer(/^right!?$/i, { points: /\+?10 points/i }) },
+  "answer-wrong": { state: reveal({}), before: live(), wants: answer(/^wrong$/i) },
+  "answer-none": { state: reveal(null), before: live(), wants: answer(/^no answer/i) },
+  "answer-closest-pending": { state: reveal({ pendingClosestGuess: true }, { activeQuestion: CLOSEST_QUESTION }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^checking guesses/i) },
+  "answer-closest-won": { state: closest(true, { outcome: "closest", tied: false, winners: [PLAYER.name], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "their guess": /1,450/ }) },
+  "answer-closest-tied": { state: closest(true, { outcome: "closest", tied: true, winners: [PLAYER.name, LONG_NAME], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "who tied": says(`tied with ${LONG_NAME}`) }) },
+  "answer-closest-lost": { state: closest(false, { outcome: "not_closest", tied: false, winners: [LONG_NAME], winningGuess: "1,490" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^not the closest$/i, { "correct answer": /1,500/, "who won": says(`${LONG_NAME} was closest`) }) },
+  "answer-no-category": { state: reveal({}, { currentRoundCategory: null }), before: live({ currentRoundCategory: null }), wants: answer(/^wrong$/i, { category: says("Live Trivia") }) },
+  "break": { state: roundBreak(1), wants: theBreak },
+  "break-long-category": { state: roundBreak(1, { upcomingRoundCategory: LONG_CATEGORY }), wants: { ...theBreak, shows: { ...theBreak.shows, "next category": says(LONG_CATEGORY) } } },
+  "break-round-4": { state: roundBreak(4, { totalRounds: 5 }), wants: theBreak },
+  "break-outside-top-10": { state: roundBreak(1, { viewerRank: 14, leaderboard: roundBreak(1).leaderboard.map((row, i) => ({ ...row, userId: `p${i}`, username: i === 3 ? "SamB" : row.username })) }), wants: theBreak },
+  "break-ad": { state: roundBreak(1, { intermissionAdDelaySeconds: 1 }), ad: true, wants: { shows: { countdown: COUNTDOWN, Close: /^close$/i } } },
+  "round-start": { state: roundBreak(1, { secondsRemaining: 7 }), wants: { first: /^\d$/, shows: { "next category": says("Science & Tech") } } },
+  "final": { state: finalResults(), before: live(), wants: final },
+  // A few minutes later the server stops sending the standings. The phone's own count is of the one question it saw.
+  "final-no-standings": { state: { ...finalResults(), leaderboard: null, viewerRank: null, viewerRoundByRound: null }, before: live(), wants: { ...final, shows: {} } },
+  // Someone who opens it after the last question: the standings, and no next round.
+  "final-opened-late": { state: finalResults(), wants: { scrolls: true, hides: { "a next round": /next round/i }, shows: { "who won": says(LONG_NAME) } } },
 };
 
-const measure = () => {
-  const scroller = document.querySelector("main .overflow-y-auto");
-  const shown = [...document.querySelectorAll("main *")].filter((el) => el.getBoundingClientRect().width > 60);
-  return {
-    offScreen: scroller ? scroller.scrollHeight - scroller.clientHeight : null,
-    boxes: shown.filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0).length,
-    words: document.querySelector("main")?.innerText.split(/\s+/).filter(Boolean).length ?? 0,
+/** Runs in the page. Everything wrong with what is on screen, in words. */
+const look = ({ wants, names, keyboard }) => {
+  const wrong = [];
+  const [width, height] = [window.innerWidth, window.innerHeight];
+  const styleOf = (el) => getComputedStyle(el);
+  const matches = ({ source, flags }, text) => new RegExp(source, flags).test(text);
+
+  /** The part of the screen `el` can be seen in: what is outside it has been cut off, or scrolled away. */
+  const windowOf = (el) => {
+    const seen = { top: 0, left: 0, bottom: height, right: width };
+    for (let up = el; up && up !== document.body; up = up.parentElement) {
+      const style = styleOf(up);
+      if (up !== el && (style.overflowX !== "visible" || style.overflowY !== "visible")) {
+        const r = up.getBoundingClientRect();
+        seen.top = Math.max(seen.top, r.top); seen.left = Math.max(seen.left, r.left);
+        seen.bottom = Math.min(seen.bottom, r.bottom); seen.right = Math.min(seen.right, r.right);
+      }
+      if (style.position === "fixed") break;
+    }
+    return seen;
   };
+  const covered = (el, x, y) => {
+    const hit = document.elementFromPoint(x, y);
+    return !hit || !(el === hit || el.contains(hit) || hit.contains(el));
+  };
+  /** none, part or all of these boxes of `el`. */
+  const seenOf = (el, rects) => {
+    const pane = windowOf(el);
+    const whole = rects.filter((r) => r.top >= pane.top - 1 && r.bottom <= pane.bottom + 1 && r.left >= pane.left - 1 && r.right <= pane.right + 1);
+    const open = rects.filter((r) => {
+      const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+      return y > pane.top && y < pane.bottom && x > pane.left && x < pane.right && !covered(el, x, y);
+    });
+    return !open.length ? "none" : whole.length === rects.length && open.length === rects.length ? "all" : "part";
+  };
+  const linesOf = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+  };
+
+  // Every line of text, by the block it stands in: a question drawn word by word is one.
+  const blocks = new Set();
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.closest("nextjs-portal, script, style, noscript, svg, .sr-only")) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    let block = el;
+    while (/^(SPAN|B|STRONG|EM|A)$/.test(block.tagName) && /^inline/.test(styleOf(block).display) && styleOf(block.parentElement).fontSize === styleOf(el).fontSize) block = block.parentElement;
+    blocks.add(block);
+  }
+  const text = [...blocks].map((el) => {
+    const rects = linesOf(el);
+    return { el, rects, says: el.innerText.replace(/\s+/g, " ").trim(), size: parseFloat(styleOf(el).fontSize), seen: rects.length ? seenOf(el, rects) : "none" };
+  }).filter(({ rects }) => rects.length);
+
+  const parts = [];
+  for (const [name, words] of Object.entries(wants.shows)) {
+    const found = text.filter((t) => matches(words, t.says));
+    const best = found.find((t) => t.seen === "all") ?? found.find((t) => t.seen === "part") ?? found[0];
+    if (!best) wrong.push(`no ${name}`);
+    else if (best.seen !== "all") wrong.push(`${name} ${best.seen === "none" ? "off" : "not all on"} screen`);
+    if (best && /question$|clock/.test(name)) parts.push([name, best.rects]);
+  }
+  for (const [name, words] of Object.entries(wants.hides ?? {})) if (text.some((t) => t.seen !== "none" && matches(words, t.says))) wrong.push(`says ${name}`);
+
+  if (wants.box) {
+    const box = document.querySelector("input:not([type=hidden])");
+    const button = [...document.querySelectorAll("button")].find((b) => box && /submit|send|lock/i.test(b.innerText));
+    for (const [name, el] of [["answer box", box], ["button", button]]) {
+      const rects = el ? [el.getBoundingClientRect()] : [];
+      const seen = el ? seenOf(el, rects) : "";
+      if (seen !== "all") wrong.push(el ? `${name} ${seen === "none" ? "off" : "not all on"} screen` : `no ${name}`);
+      parts.push([name, rects]);
+    }
+    if (keyboard && (!box || document.activeElement !== box || !box.hasAttribute("data-same"))) wrong.push("a new box, or it lost the keyboard");
+  }
+  parts.forEach(([a, x], i) => parts.slice(i + 1).forEach(([b, y]) => {
+    if (x.some((p) => y.some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3))) wrong.push(`${a} over ${b}`);
+  }));
+
+  // The biggest words. Whatever is as big as them has to be them too.
+  if (wants.first) {
+    const rest = text.filter((t) => t.seen !== "none" && !(wants.bigger && matches(wants.bigger, t.says)));
+    const size = Math.max(0, ...rest.map((t) => t.size));
+    const biggest = rest.filter((t) => t.size > size - 0.5 && !matches(wants.first, t.says));
+    if (biggest.length || !rest.length) wrong.push(`biggest is "${(biggest[0]?.says ?? "").slice(0, 32)}"`);
+  }
+
+  // iPhones scroll a page that is longer than the screen when the keyboard opens, whatever its overflow says.
+  const page = document.scrollingElement;
+  if (page.scrollHeight > height + 1) wrong.push(`page ${page.scrollHeight - height}px longer than the screen`);
+  const off = [...document.querySelectorAll("main *")].filter((el) => /auto|scroll/.test(styleOf(el).overflowY)).map((el) => el.scrollHeight - el.clientHeight).filter((px) => px > 1);
+  if (off.length && !wants.scrolls) wrong.push(`${Math.max(...off)}px off screen`);
+
+  const quote = (said) => `"${said.slice(0, 24)}"`;
+  const small = text.filter((t) => t.size < 12);
+  if (small.length) wrong.push(`under 12px: ${quote(small[0].says)}`);
+  const cut = text.filter((t) => {
+    if (names.includes(t.says)) return false;
+    const style = styleOf(t.el);
+    const clips = style.overflowX !== "visible" || style.overflowY !== "visible";
+    if (clips && !/auto|scroll/.test(style.overflowY) && (t.el.scrollWidth > t.el.clientWidth + 1 || t.el.scrollHeight > t.el.clientHeight + 2)) return true;
+    const pane = windowOf(t.el);
+    return t.rects.some((r) => r.right > pane.right + 1 || r.left < pane.left - 1);
+  });
+  if (cut.length) wrong.push(`cut off: ${quote(cut[0].says)}${cut.length > 1 ? ` and ${cut.length - 1} more` : ""}`);
+  return wrong;
 };
 
-const shoot = async (browser, name, [width, tall, short]) => {
-  const { state, first, join: joins = true, keyboard } = STATES[name];
-  const context = await browser.newContext({ viewport: { width, height: tall }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
-  await context.addCookies([["tp_user_id", "u1"], ["tp_venue_id", "v1"]].map(([key, val]) => ({ name: key, value: val, url: BASE })));
-  await context.addInitScript(() => {
-    for (const [key, val] of Object.entries({ "tp:user-id": "u1", "tp:venue-id": "v1", "tp:username": "Andrew", "tp:god-mode": "1" })) localStorage.setItem(key, val);
+const open = async (browser, base, name) => {
+  const { state, before, join: joins = true, act, ad } = STATES[name];
+  const context = await browser.newContext({
+    viewport: { width: 393, height: 793 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce", timezoneId: "America/New_York", locale: "en-US",
   });
-  let answer = first ?? state;
-  await context.route((url) => url.protocol.startsWith("http") && url.origin !== BASE, (route) => route.abort());
-  await context.route(`${BASE}/api/**`, (route) => route.fulfill({ json: route.request().url().includes("/live/state") ? { ok: true, state: answer() } : { ok: true, ad: null } }));
+  await context.addCookies([["tp_user_id", PLAYER.id], ["tp_venue_id", "v1"]].map(([key, val]) => ({ name: key, value: val, url: base })));
+  await context.addInitScript(({ id, name: username }) => {
+    for (const [key, val] of Object.entries({ "tp:user-id": id, "tp:venue-id": "v1", "tp:username": username, "tp:god-mode": "1" })) localStorage.setItem(key, val);
+  }, PLAYER);
+  let says_ = before ?? state;
+  await context.route((url) => url.protocol.startsWith("http") && url.origin !== base, (route) => route.abort());
+  await context.route(`${base}/api/**`, (route) => {
+    const url = route.request().url();
+    if (url.includes("/live/state")) return route.fulfill({ json: { ok: true, state: says_ } });
+    if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false } } });
+    const wantsAd = ad && url.includes("popup-on-entry") && url.includes("round-end");
+    return route.fulfill({ json: { ok: true, ad: wantsAd ? { id: "a1", imageUrl: "/brand/hightop-challenge-header.jpeg", clickUrl: "#", altText: "Ad", advertiserName: "Local Brewing" } : null } });
+  });
   const page = await context.newPage();
-  await page.goto(`${BASE}/trivia/live?venueId=v1`, { waitUntil: "domcontentloaded" });
+  page.setDefaultTimeout(15_000);
+  await page.clock.install({ time: NOW });
+  await page.clock.pauseAt(NOW);
+  /** Moves the page's clock, and lets what that started arrive. */
+  const pass = async (ms) => {
+    for (let gone = 0; gone < ms; gone += 250) {
+      await page.clock.runFor(250);
+      await page.evaluate(() => new Promise((done) => { const { port1, port2 } = new MessageChannel(); port1.onmessage = done; port2.postMessage(0); }));
+    }
+    await page.evaluate(() => document.getAnimations().forEach((a) => { if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish(); }));
+  };
+  await page.goto(`${base}/trivia/live?venueId=v1`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-  const button = page.getByText("Join Live Trivia!").first();
-  await button.waitFor({ timeout: 40_000 });
-  if (joins) await button.click();
-  // The rules appear one at a time, 0.9 s each.
-  await page.waitForTimeout(joins ? 1_500 : 8_000);
-  if (first) {
-    answer = state;
-    await page.waitForTimeout(2_500);
+  const main_ = page.locator("main main");
+  // In real time, with the page's clock still: a busy Mac may be compiling, and a countdown must not depend on that. React
+  // sometimes waits for a timer of its own before it draws, so now and then the clock gets a push.
+  const until = Date.now() + 60_000;
+  let push = Date.now() + 1_000;
+  while (!(await main_.filter({ hasNotText: /^(Syncing|Loading)/ }).count())) {
+    if (Date.now() > until) throw new Error(`${name}: the page never loaded.`);
+    if (Date.now() > push) {
+      await pass(250);
+      push = Date.now() + 1_000;
+    }
+    await new Promise((done) => setTimeout(done, 40));
   }
-  if (keyboard) {
-    await page.setViewportSize({ width, height: short });
-    await page.waitForTimeout(600);
+  const button = page.getByRole("button", { name: /^join/i }).first();
+  // A game in play may open without it.
+  if (joins && await button.isVisible()) await button.click();
+  await pass(joins ? 1_500 : 8_000);
+  await new Promise((done) => setTimeout(done, 80));
+  await pass(500);
+  if (before) {
+    says_ = state;
+    await pass(1_250);
+    await page.waitForTimeout(80);
+    await pass(1_250);
   }
-  if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}__${width}.png`) });
-  const seen = await page.evaluate(measure);
-  await context.close();
-  return `${name.padEnd(22)} ${width}x${keyboard ? short : tall}  ${String(seen.offScreen).padStart(4)} px off screen  ${String(seen.boxes).padStart(2)} boxes  ${seen.words} words`;
+  if (act === "answer") {
+    await page.fill("input", "Franklin");
+    await page.getByRole("button", { name: /submit|lock|send/i }).click();
+    await page.waitForTimeout(80);
+    await pass(500);
+  }
+  if (act === "leave") {
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await pass(5_250);
+    await page.waitForTimeout(80);
+    await pass(500);
+  }
+  return { context, page, pass };
 };
 
 const main = async () => {
-  if (!BASE || /:3000$/.test(BASE)) throw new Error("Pass --url with a dev server you started. Never Andrew's on :3000.");
-  if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-  const names = Object.keys(STATES).filter((name) => !ONLY.length || ONLY.includes(name));
-  const jobs = names.flatMap((name) => SIZES.map((size) => [name, size]));
+  const shots = value("shots");
+  const only = value("only").split(",").filter(Boolean);
+  if (shots) mkdirSync(shots, { recursive: true });
+  const names = Object.keys(STATES).filter((name) => (!only.length || only.includes(name)) && (!flag("keyboard") || STATES[name].keyboard));
+  if (!names.length) throw new Error(`No such state. There are: ${Object.keys(STATES).join(", ")}.`);
+  const base = `http://localhost:${await devServer()}`;
   const browser = await chromium.launch();
+  const bad = [];
+  let total = 0;
   // The first visit compiles the page.
-  const warm = await browser.newPage();
-  await warm.goto(`${BASE}/trivia/live?venueId=v1`);
-  await warm.close();
-  const lines = [];
+  await fetch(`${base}/trivia/live?venueId=v1`, { headers: { cookie: "tp_user_id=u1; tp_venue_id=v1" } });
+
+  const jobs = [...names];
   const work = async () => {
-    for (let job = jobs.shift(); job; job = jobs.shift()) lines.push(await shoot(browser, ...job));
+    for (let name = jobs.shift(); name; name = jobs.shift()) {
+      const { context, page, pass } = await open(browser, base, name);
+      const sizes = [
+        ...(flag("keyboard") ? [] : DOWN.map((size) => [size, false])),
+        ...(STATES[name].keyboard ? UP.map((size) => [size, true]) : []),
+      ];
+      for (const [[phone, width, height], keyboard] of sizes) {
+        await page.evaluate(() => { document.activeElement?.blur(); document.querySelectorAll("main *").forEach((el) => { if (el.scrollTop) el.scrollTop = 0; }); });
+        await page.setViewportSize({ width, height: DOWN.find(([other]) => other === phone)[2] });
+        if (keyboard) {
+          const box = page.locator("input").first();
+          await box.focus();
+          await box.evaluate((el) => el.toggleAttribute("data-same", true));
+          await page.setViewportSize({ width, height });
+        }
+        await page.waitForTimeout(40);
+        if (!STATES[name].held) await pass(1_000);
+        // What a browser does to a focused box.
+        if (keyboard) await page.evaluate(() => document.activeElement.scrollIntoView({ block: "nearest" }));
+        const { wants } = STATES[name];
+        const plain = (words) => words && { source: words.source, flags: words.flags };
+        const list = (words) => Object.fromEntries(Object.entries(words ?? {}).map(([key, val]) => [key, plain(val)]));
+        const wrong = await page.evaluate(look, { keyboard, names: NAMES, wants: { ...wants, first: plain(wants.first), bigger: plain(wants.bigger), shows: list(wants.shows), hides: list(wants.hides) } });
+        total += 1;
+        if (wrong.length) bad.push({ name, keyboard, where: `${phone}${keyboard ? ", typing" : ""} (${width}×${height})`, wrong });
+        if (shots) await page.screenshot({ path: join(shots, `${name}__${width}x${height}${keyboard ? "-typing" : ""}.png`), animations: "disabled", caret: "hide" });
+      }
+      await context.close();
+    }
   };
-  await Promise.all(Array.from({ length: 8 }, work));
+  await Promise.all(Array.from({ length: PAGES }, work));
   await browser.close();
-  console.log(lines.sort().join("\n"));
+  bad.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
+  for (const { name, where, wrong } of bad) console.log(`${name.padEnd(22)} ${where}: ${wrong.join("; ")}`);
+  const passed = names.filter((name) => !bad.some((b) => b.name === name));
+  console.log(`States that pass at every size: ${passed.join(", ") || "none"}.`);
+  console.log(`${total} checks: ${total - bad.length} pass, ${bad.length} don't (${bad.filter((b) => b.keyboard).length} while typing).`);
+  process.exit(bad.length ? 1 : 0);
 };
 
 main().catch((error) => {

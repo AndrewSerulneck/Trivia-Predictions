@@ -1,20 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Flag } from "lucide-react";
 import { useNativeBackHandler } from "@/components/navigation/nativeBackButton";
 import { AnimatePresence, motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
-import { RankBadge } from "@/components/trivia/RankBadge";
-import { AnimatedQuestionText } from "@/components/animations/AnimatedQuestionText";
-import { LiveTriviaCountdownTimer } from "@/components/animations/LiveTriviaCountdownTimer";
-import { RevealedAnswerBanner } from "@/components/animations/RevealedAnswerBanner";
-import { EmceeTypeInAnnouncement } from "@/components/animations/EmceeTypeInAnnouncement";
-import { LiveTriviaLeaderboardRow } from "@/components/animations/LiveTriviaLeaderboardRow";
+import { AnswerScreen } from "@/components/live-trivia/AnswerScreen";
+import { FinalScreen } from "@/components/live-trivia/FinalScreen";
+import { JoinScreen, RULE_LINES } from "@/components/live-trivia/JoinScreen";
+import { LobbyScreen } from "@/components/live-trivia/LobbyScreen";
+import { QuestionScreen } from "@/components/live-trivia/QuestionScreen";
+import { RoundBreakScreen } from "@/components/live-trivia/RoundBreakScreen";
+import type { FinalStandings, LiveState, PlayedStats, PopupAd, SubmissionResult } from "@/components/live-trivia/types";
+import { selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
 import { getUserId, getVenueId, getUsername } from "@/lib/storage";
 import { useScheduleUpdatedFlash } from "@/lib/hooks/useScheduleUpdatedBroadcast";
-import ScheduleUpdatedToast from "@/components/ui/ScheduleUpdatedToast";
 import { navigateBackToVenue } from "@/lib/venueGameTransition";
 import {
   resolveLiveTriviaVenueContext,
@@ -26,119 +26,16 @@ import {
 } from "@/lib/liveShowdownComments";
 import { ReadyPrompt } from "@/components/trivia/ReadyPrompt";
 import { RoundStartCountdownOverlay } from "@/components/animations/RoundStartCountdownOverlay";
-import { QuestionImage } from "@/components/trivia/QuestionImage";
-import { ReportButton, ReportSheet, useHeldReport } from "@/components/trivia/ReportQuestionSheet";
+import { ReportSheet, useHeldReport } from "@/components/trivia/ReportQuestionSheet";
 import { useAnimationTrigger } from "@/components/animations/AnimationTriggerProvider";
-import { InviteFriendButton } from "@/components/social-share/InviteFriendButton";
-import { StoryShareLauncher } from "@/components/social-share/StoryShareLauncher";
 import { VenuePresenceBoundary, useVenuePresence } from "@/components/venue/VenuePresenceBoundary";
 import { buildLiveTriviaStorySharePayload } from "@/lib/socialShare/storyPayloads";
+import { useVisibleFrame, type FrameSize } from "@/lib/useVisibleFrame";
 
-type Phase = "answering" | "rest_warning" | "mid_game_break" | "pre_game";
+/** Exactly what the player can see: the keyboard shrinks it, and the page behind it is too short to scroll. */
+const FRAME = "fixed inset-x-0 top-[var(--lt-top,0px)] flex h-[var(--lt-height,100dvh)] flex-col overflow-hidden bg-slate-950 text-white";
+const isTyping = ({ keyboard }: FrameSize): boolean => keyboard;
 
-type LeaderboardEntry = {
-  rank: number;
-  userId: string;
-  username: string;
-  roundPoints: Record<number, number>;
-  totalPoints: number;
-  pointsThisRound: number;
-};
-
-type ViewerRoundSummary = {
-  roundNumber: number;
-  category: string | null;
-  correctCount: number;
-  totalAnswered: number;
-  points: number;
-};
-
-type LiveState = {
-  isGameActive: boolean;
-  activePhase: Phase;
-  secondsRemaining: number;
-  totalRounds: number;
-  currentRound: number | null;
-  currentQuestionIndex: number | null;
-  revealedAnswer: string | null;
-  emceeAnnouncement: string | null;
-  viewerResult?: {
-    userId: string;
-    scheduleId: string;
-    roundNumber: number;
-    questionIndex: number;
-    submittedAnswer: string;
-    isCorrect: boolean;
-    pointsAwarded: number;
-    pendingClosestGuess: boolean;
-  } | null;
-  scheduleId?: string;
-  scheduleTitle?: string;
-  scheduleTimezone?: string;
-  venueName?: string | null;
-  intermissionAdDelaySeconds?: number;
-  lobbyAdEnabled?: boolean;
-  currentRoundCategory?: string | null;
-  upcomingRoundNumber?: number | null;
-  upcomingRoundCategory?: string | null;
-  isFinalResultsWindow?: boolean;
-  leaderboard?: LeaderboardEntry[] | null;
-  viewerRank?: number | null;
-  viewerRoundByRound?: ViewerRoundSummary[] | null;
-  nextSchedule?: {
-    id: string;
-    title: string;
-    startTime: string;
-    timezone: string;
-    numRounds: number;
-    intermissionAdDelaySeconds?: number;
-    lobbyAdEnabled?: boolean;
-    firstRoundCategory?: string | null;
-  } | null;
-  activeQuestion: {
-    questionId?: string;
-    question: string;
-    options: string[];
-    category?: string | null;
-    isClosestGuess?: boolean;
-    imageUrl?: string | null;
-  } | null;
-};
-
-type PopupAd = {
-  id: string;
-  imageUrl: string;
-  clickUrl: string;
-  altText: string;
-  advertiserName: string;
-};
-
-type SubmissionResult = {
-  isCorrect: boolean;
-  forfeited?: boolean;
-  submittedAnswer?: string;
-  pendingClosestGuess?: boolean;
-};
-
-type FeedbackState =
-  | "right"
-  | "wrong"
-  | "pending_closest_guess"
-  | "unsubmitted_late_joiner"
-  | "unsubmitted_inactive";
-
-const RULE_LINES = [
-  "60 seconds to type your answer.",
-  "15 seconds between questions.",
-  "Correct answers award +10 points.",
-  "If the answer is a number, and no one gets it right, the closest guess wins 10 points.",
-  "New players can join any time.",
-  "Do not close your browser or switch tabs during live play.",
-  "If you wish to leave the game, click 'Back to Home Page' any time.",
-  "Click 'Join Live Trivia!' to enter the lobby."
-];
-
-const QUESTIONS_PER_ROUND = 15;
 const SHOULD_DEBUG_LIVE_TRIVIA = process.env.NODE_ENV !== "production";
 
 function debugLiveTrivia(message: string, details: Record<string, unknown>) {
@@ -146,50 +43,9 @@ function debugLiveTrivia(message: string, details: Record<string, unknown>) {
   console.info(`[live-trivia][live-page] ${message}`, details);
 }
 
-function formatCountdown(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
-function formatMmSs(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 function toLiveIntermissionVariant(roundNumber: number): number {
   const safeRound = Math.max(1, Math.floor(roundNumber));
   return ((safeRound - 1) % 12) + 1;
-}
-
-// Derives each player's rank change vs the standings as of the previous round
-// (positive = moved up). Computed from the displayed entries' round points, so it
-// is approximate when players sit outside the returned set.
-function computeRankMovement(entries: LeaderboardEntry[]): Map<string, number> {
-  const previousRankByUser = new Map<string, number>();
-  const previousStandings = entries
-    .map((entry) => ({ userId: entry.userId, previousTotal: entry.totalPoints - entry.pointsThisRound }))
-    .sort((a, b) => b.previousTotal - a.previousTotal);
-
-  let previousPoints: number | null = null;
-  let previousRank = 0;
-  previousStandings.forEach((entry, index) => {
-    const rank = previousPoints !== null && entry.previousTotal === previousPoints ? previousRank : index + 1;
-    previousPoints = entry.previousTotal;
-    previousRank = rank;
-    previousRankByUser.set(entry.userId, rank);
-  });
-
-  const movement = new Map<string, number>();
-  for (const entry of entries) {
-    const before = previousRankByUser.get(entry.userId);
-    if (before != null) movement.set(entry.userId, before - entry.rank);
-  }
-  return movement;
 }
 
 function LiveShowdownPageContent() {
@@ -221,10 +77,6 @@ function LiveShowdownPageContent() {
   const [isEngineReady, setIsEngineReady] = useState(false);
   const [hasOnboarded, setHasOnboarded] = useState(false);
   const [hasJoinedSession, setHasJoinedSession] = useState(false);
-  const [joinState, setJoinState] = useState<"pending_onboarding" | "spectating_active_block" | "active_participant">(
-    "pending_onboarding"
-  );
-  const [spectatingBlockKey, setSpectatingBlockKey] = useState("");
   const [participatingQuestionKeys, setParticipatingQuestionKeys] = useState<Record<string, true>>({});
   const forfeitInFlight = useRef(false);
   const joinedScheduleRef = useRef("");
@@ -239,9 +91,6 @@ function LiveShowdownPageContent() {
     () => Promise.resolve()
   );
   const forfeitEligibleRef = useRef(false);
-  // Tracks whether the user is in any spectating state so submit() and the
-  // forfeit path can gate on it without reading React state from a stale closure.
-  const spectatingRef = useRef(false);
   const boosterArmedRef = useRef(false);
   const [fetchFailureCategory, setFetchFailureCategory] = useState<
     "missing_venue" | "network" | "non_ok_payload" | "missing_fields" | "invalid_date" | null
@@ -256,19 +105,23 @@ function LiveShowdownPageContent() {
   const venuePresence = useVenuePresence();
   const resolvedVenueSource: LiveTriviaVenueSource = venueContext.source;
   const answerInputRef = useRef<HTMLInputElement>(null);
+  const typing = useVisibleFrame("lt", isTyping, false);
 
   const activeKey = useMemo(() => {
     if (!state?.isGameActive || !state.scheduleId || !state.currentRound || !state.currentQuestionIndex) return "";
     return `${state.scheduleId}:${state.currentRound}:${state.currentQuestionIndex}`;
   }, [state]);
 
-  const isPostGame = Boolean(
-    hasOnboarded &&
-    Object.keys(participatingQuestionKeys).length > 0 &&
-    (!state?.isGameActive || state?.isFinalResultsWindow)
-  );
+  const screen = selectLiveTriviaPhoneScreen({
+    hasJoined: hasOnboarded,
+    hasPlayed: Object.keys(participatingQuestionKeys).length > 0,
+    isGameActive: Boolean(state?.isGameActive),
+    activePhase: state?.activePhase ?? null,
+    isFinalResultsWindow: Boolean(state?.isFinalResultsWindow),
+  });
+  const isPostGame = screen === "final";
 
-  const postGameStats = useMemo(() => {
+  const postGameStats = useMemo((): PlayedStats | null => {
     const keys = Object.keys(participatingQuestionKeys);
     if (keys.length === 0) return null;
     let correct = 0;
@@ -297,17 +150,11 @@ function LiveShowdownPageContent() {
     };
   }, [participatingQuestionKeys, resultByKey]);
 
-  // Rank movement is only meaningful once at least one full round precedes the
-  // round that just completed.
-  const rankMovement = useMemo(() => {
-    if ((state?.currentRound ?? 0) < 2) return new Map<string, number>();
-    return computeRankMovement(state?.leaderboard ?? []);
-  }, [state?.leaderboard, state?.currentRound]);
   const viewerId = (getUserId() ?? "").trim();
 
   // Post-game standings derived from the venue leaderboard + viewer recap.
   // Falls back to the last saved leaderboard when state no longer carries live data.
-  const postGameLeaderboard = useMemo(() => {
+  const postGameLeaderboard = useMemo((): FinalStandings | null => {
     const board = (state?.leaderboard && state.leaderboard.length > 0 ? state.leaderboard : savedLeaderboard) ?? null;
     if (!board || board.length === 0) return null;
 
@@ -372,15 +219,6 @@ function LiveShowdownPageContent() {
     state?.viewerRank,
     viewerId,
   ]);
-
-  const isPreGameLobby = Boolean(hasOnboarded && !isPostGame && (!state?.isGameActive || state?.activePhase === "pre_game"));
-  const isSpectatingActiveBlock = Boolean(
-    hasOnboarded &&
-      spectatingBlockKey &&
-      state?.isGameActive &&
-      activeKey &&
-      spectatingBlockKey === activeKey
-  );
 
   useEffect(() => {
     setForfeitKey("");
@@ -665,6 +503,11 @@ function LiveShowdownPageContent() {
     return () => cancelAnimationFrame(frame);
   }, [activeKey]);
 
+  // The keyboard has taken its room: show the end of the question, the box and the button above it.
+  useEffect(() => {
+    if (typing) answerInputRef.current?.closest("section")?.scrollIntoView({ block: "end" });
+  }, [typing]);
+
   // A new question while the sheet is open: shrink it to the "Finish report" bar (the draft stays).
   const { held: heldReport, minimize: minimizeReport, clearAll: clearReport } = report;
   useEffect(() => {
@@ -688,23 +531,13 @@ function LiveShowdownPageContent() {
   }, [activeKey, state?.activePhase, state?.isGameActive]);
 
   useEffect(() => {
-    if (!spectatingBlockKey) return;
-    // Keep spectating only while the exact same question is still active.
-    // When activeKey goes empty (mid_game_break, game over, etc.) OR a new
-    // question arrives, exit spectating so the correct screen can render.
-    if (activeKey && activeKey === spectatingBlockKey) return;
-    setSpectatingBlockKey("");
-    setJoinState("active_participant");
-  }, [activeKey, spectatingBlockKey]);
-
-  useEffect(() => {
     if (!hasOnboarded || !hasJoinedSession) return;
-    if (!state?.isGameActive || state.activePhase !== "answering" || !activeKey || isSpectatingActiveBlock) return;
+    if (!state?.isGameActive || state.activePhase !== "answering" || !activeKey) return;
     setParticipatingQuestionKeys((current) => {
       if (current[activeKey]) return current;
       return { ...current, [activeKey]: true };
     });
-  }, [activeKey, hasJoinedSession, hasOnboarded, isSpectatingActiveBlock, state]);
+  }, [activeKey, hasJoinedSession, hasOnboarded, state]);
 
   useEffect(() => {
     if (!state?.isGameActive || !state.scheduleId) {
@@ -730,7 +563,6 @@ function LiveShowdownPageContent() {
 
     if (
       hasOnboarded &&
-      !isSpectatingActiveBlock &&
       isEngineReady &&
       state.activePhase === "answering" &&
       activeKey &&
@@ -742,9 +574,8 @@ function LiveShowdownPageContent() {
       }
       joinedScheduleRef.current = state.scheduleId;
       setHasJoinedSession(true);
-      setJoinState("active_participant");
     }
-  }, [activeKey, clearReport, hasOnboarded, isEngineReady, isSpectatingActiveBlock, state]);
+  }, [activeKey, clearReport, hasOnboarded, isEngineReady, state]);
 
   useEffect(() => {
     if (!state?.isGameActive || state.activePhase !== "mid_game_break" || !state.scheduleId || !state.currentRound) {
@@ -846,9 +677,6 @@ function LiveShowdownPageContent() {
 
   const submit = useCallback(
     async (submittedAnswer: string, isForfeit = false) => {
-      // Explicit spectator guard — do not submit answers or forfeits on behalf of spectators.
-      // This is intentional, not just inferred from disabled button state.
-      if (spectatingRef.current) return;
       if (venuePresence.isInteractionBlocked) return;
       if (!state?.isGameActive || !state.scheduleId || !state.currentRound || !state.currentQuestionIndex) return;
       const userId = (getUserId() ?? "").trim();
@@ -915,11 +743,6 @@ function LiveShowdownPageContent() {
   useEffect(() => { activeKeyRef.current = activeKey; }, [activeKey]);
   useEffect(() => { submitRef.current = submit; }, [submit]);
   useEffect(() => {
-    // Covers both the narrow isSpectatingActiveBlock window (activeKey matches) and
-    // the joinState that persists briefly after activeKey goes empty.
-    spectatingRef.current = isSpectatingActiveBlock || joinState === "spectating_active_block";
-  }, [isSpectatingActiveBlock, joinState]);
-  useEffect(() => {
     forfeitEligibleRef.current =
       Boolean(state?.isGameActive) &&
       state?.activePhase === "answering" &&
@@ -927,11 +750,9 @@ function LiveShowdownPageContent() {
       hasOnboarded &&
       isEngineReady &&
       hasJoinedSession &&
-      !isSpectatingActiveBlock &&
-      joinState !== "spectating_active_block" &&
-      !isPreGameLobby &&
+      screen !== "lobby" &&
       forfeitKey !== activeKey;
-  }, [activeKey, forfeitKey, hasJoinedSession, hasOnboarded, isEngineReady, isPreGameLobby, isSpectatingActiveBlock, joinState, state]);
+  }, [activeKey, forfeitKey, hasJoinedSession, hasOnboarded, isEngineReady, screen, state]);
 
   // Stable visibilitychange listener — registered once on mount, never torn down
   // by poll cycles. All live values are read from refs so the 2-second grace timer
@@ -1000,7 +821,6 @@ function LiveShowdownPageContent() {
 
   const nextCommentEvent = useMemo((): { key: string; trigger: LiveShowdownCommentTrigger } | null => {
     if (!hasOnboarded) return null;
-    if (isSpectatingActiveBlock) return null;
     if (!state) return null;
 
     if (!state.isGameActive) {
@@ -1078,7 +898,7 @@ function LiveShowdownPageContent() {
     }
 
     return null;
-  }, [activeKey, hasOnboarded, isSpectatingActiveBlock, participatingQuestionKeys, resultByKey, state]);
+  }, [activeKey, hasOnboarded, participatingQuestionKeys, resultByKey, state]);
 
   useEffect(() => {
     if (!nextCommentEvent) return;
@@ -1116,7 +936,7 @@ function LiveShowdownPageContent() {
     }
   }, [isPostGame, postGameLeaderboard?.isChampion, triggerAnimation]);
 
-  const prevPhaseRef = useRef<Phase | null>(null);
+  const prevPhaseRef = useRef<LiveTriviaPhase | null>(null);
   useEffect(() => {
     const prev = prevPhaseRef.current;
     prevPhaseRef.current = state?.activePhase ?? null;
@@ -1139,10 +959,7 @@ function LiveShowdownPageContent() {
 
   if (loading) {
     return (
-      <main
-        className="flex flex-col bg-slate-950 p-4 text-white overflow-hidden"
-        style={{ height: "var(--tp-vh, 100dvh)", minHeight: "100dvh" }}
-      >
+      <main className={`${FRAME} p-4`}>
         {hasOnboarded ? "Loading Lobby..." : "Syncing Live Trivia Showdown..."}
       </main>
     );
@@ -1151,10 +968,7 @@ function LiveShowdownPageContent() {
   if (!state) {
     const missingVenue = fetchFailureCategory === "missing_venue";
     return (
-      <main
-        className="flex flex-col bg-slate-950 p-4 text-white overflow-hidden"
-        style={{ height: "var(--tp-vh, 100dvh)", minHeight: "100dvh" }}
-      >
+      <main className={`${FRAME} p-4`}>
         <div className="mx-auto flex h-full w-full max-w-md items-center justify-center">
           <section className="w-full rounded-2xl border border-rose-400/40 bg-slate-900 p-5 text-center">
             <p className="text-xs font-black uppercase tracking-[0.14em] text-rose-300">Live Trivia Unavailable</p>
@@ -1186,7 +1000,6 @@ function LiveShowdownPageContent() {
   }
 
   const answering = state.isGameActive && state.activePhase === "answering";
-  const restWarning = state.isGameActive && state.activePhase === "rest_warning";
   // Pre-game countdown uses the locally-ticked value so the display is smooth
   // even when the server is only polled every 15 seconds.
   const preGameSecondsRemaining = state.isGameActive ? state.secondsRemaining : localSecondsRemaining;
@@ -1196,32 +1009,6 @@ function LiveShowdownPageContent() {
   const joinButtonShouldPulse = state.isGameActive || pregameJoinWindowActive;
   const locked = forfeitKey === activeKey || submittedKey === activeKey || !answering;
   const progressPct = answering ? Math.max(0, Math.min(100, (state.secondsRemaining / 60) * 100)) : 0;
-  const currentResult = isSpectatingActiveBlock ? undefined : activeKey ? resultByKey[activeKey] : undefined;
-  // Report (D32): only once the answer is revealed and only for a player who answered (not a forfeit). The open
-  // sheet (heldReport) outlives the panel: it stays over the next question until the player sends or closes it.
-  const viewerAnsweredThisQuestion =
-    !isSpectatingActiveBlock &&
-    Boolean(
-      (currentResult && !currentResult.forfeited) ||
-        (state.viewerResult &&
-          state.viewerResult.roundNumber === state.currentRound &&
-          state.viewerResult.questionIndex === state.currentQuestionIndex &&
-          state.viewerResult.submittedAnswer !== "__FORFEIT__")
-    );
-  const reportSlug =
-    state.activePhase === "rest_warning" && state.revealedAnswer && viewerAnsweredThisQuestion
-      ? state.activeQuestion?.questionId ?? ""
-      : "";
-  const unsubmittedIsInactive = Boolean(activeKey && participatingQuestionKeys[activeKey]);
-  const feedbackState: FeedbackState = !currentResult
-    ? unsubmittedIsInactive
-      ? "unsubmitted_inactive"
-      : "unsubmitted_late_joiner"
-    : currentResult.pendingClosestGuess
-    ? "pending_closest_guess"
-    : currentResult.isCorrect
-    ? "right"
-    : "wrong";
   const showGameStartPrompt = Boolean(
     hasOnboarded &&
     !state.isGameActive &&
@@ -1237,34 +1024,13 @@ function LiveShowdownPageContent() {
     state.secondsRemaining <= 10
   );
   const showReadyPrompt = showGameStartPrompt;
-  const feedbackLabel =
-    feedbackState === "right"
-      ? "RIGHT"
-      : feedbackState === "wrong"
-      ? "WRONG"
-      : feedbackState === "pending_closest_guess"
-      ? "CLOSEST GUESS SCORING"
-      : feedbackState === "unsubmitted_inactive"
-      ? "NO ANSWER LOGGED"
-      : "SKIPPED";
-  const feedbackSubcopy =
-    feedbackState === "right"
-      ? "+10 points"
-      : feedbackState === "wrong"
-      ? "0 points"
-      : feedbackState === "pending_closest_guess"
-      ? (state.emceeAnnouncement ? "See emcee announcement below." : "Evaluating closest numeric guess...")
-      : feedbackState === "unsubmitted_inactive"
-      ? "No answer logged, stay ready for the next one."
-      : "Joining mid-round? Next question is coming right up!";
 
   return (
     <motion.main
       initial={{ opacity: 1, scale: 1 }}
       animate={isLeaving ? { opacity: 0, scale: 0.85, y: -60 } : { opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="flex flex-col overflow-hidden bg-slate-950 text-white touch-none"
-      style={{ height: "var(--tp-vh, 100dvh)", minHeight: "100dvh" }}
+      className={`${FRAME} touch-none`}
     >
       <div className="mx-auto w-full max-w-md flex-1 min-h-0 overflow-y-auto touch-pan-y space-y-4 px-4 pt-4 pb-4">
         <header className="rounded-2xl border border-cyan-400/60 bg-slate-900 p-4">
@@ -1274,729 +1040,52 @@ function LiveShowdownPageContent() {
           </div>
         </header>
 
-
         <AnimatePresence mode="wait">
-        {!hasOnboarded ? (
-          <>
-            <section className="rounded-2xl border border-amber-400/60 bg-slate-900 p-4 text-center">
-              <p className="text-xs uppercase tracking-[0.14em] text-amber-300">Live Trivia Status</p>
-              <div className="mt-2 flex justify-center">
-                <ScheduleUpdatedToast show={scheduleJustUpdated} />
-              </div>
-              {!state.isGameActive ? (
-                <p className="mt-2 text-2xl font-black tabular-nums text-amber-200">
-                  Next Live Trivia Showdown in {formatCountdown(preGameSecondsRemaining)}
-                </p>
-              ) : null}
-              {!state.isGameActive && !state.nextSchedule ? (
-                <p className="mt-2 text-sm font-semibold text-amber-100">No live session is scheduled for this venue yet.</p>
-              ) : null}
-              {state.isGameActive ? (
-                <p className="mt-2 text-sm font-semibold text-emerald-200">Live game detected. You can join now.</p>
-              ) : null}
-              {state.nextSchedule?.firstRoundCategory ? (
-                <p className="mt-4 rounded-xl border border-amber-300/50 bg-amber-950/30 p-4 text-2xl font-bold text-amber-100">
-                  Opening category: {state.nextSchedule.firstRoundCategory}
-                </p>
-              ) : null}
-            </section>
-
-            <button
-              type="button"
-              disabled={!canJoinLobby}
-              onClick={() => {
-                setHasOnboarded(true);
-                setJoinState("active_participant");
-              }}
-              className={`tp-clean-button w-full rounded-xl py-10 text-3xl font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-50 ${
-                joinButtonShouldPulse ? "animate-pulse border-2 border-rose-300 bg-rose-300" : "bg-cyan-400"
-              }`}
-            >
-              Join Live Trivia!
-            </button>
-
-            <section className="rounded-2xl border border-cyan-400/60 bg-slate-900 p-5">
-              <p className="text-sm font-black uppercase tracking-[0.14em] text-cyan-300">Live Trivia Rules</p>
-              <ul className="mt-3 space-y-2 text-xl font-semibold leading-snug text-slate-100">
-                {RULE_LINES.map((rule, index) => {
-                  const visible = index < rulesVisibleCount;
-                  return (
-                    <li
-                      key={rule}
-                      className={`rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3 transition-all duration-500 ${
-                        visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
-                      }`}
-                    >
-                      {rule}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-
-            <button
-              type="button"
-              disabled={!canJoinLobby}
-              onClick={() => {
-                setHasOnboarded(true);
-                setJoinState("active_participant");
-              }}
-              className={`tp-clean-button w-full rounded-xl py-10 text-3xl font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-50 ${
-                joinButtonShouldPulse ? "animate-pulse border-2 border-rose-300 bg-rose-300" : "bg-cyan-400"
-              }`}
-            >
-              Join Live Trivia!
-            </button>
-          </>
-        ) : isPostGame && postGameStats ? (
-          /* ── Post-game results screen ── */
-          (() => {
-            const viewerUsername = getUsername() ?? "—";
-            return (
-              <div className="space-y-3">
-                {state.leaderboard && state.leaderboard.length > 0 && postGameLeaderboard ? (
-                  <>
-                    {/* Section 1 — Game Over banner (viewer's own stats) */}
-                    <div className="flex items-center gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-br from-[#1c1400] to-[#2d1f00] px-4 py-4">
-                      <img
-                        src="/brand/live-trivia-icon.png"
-                        alt=""
-                        aria-hidden="true"
-                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-caption font-black uppercase tracking-[0.14em] text-amber-500">
-                          {postGameLeaderboard.isChampion ? "Game Over · Champion" : "Game Over"}
-                        </p>
-                        <p className="truncate text-xl font-black leading-tight text-white">{viewerUsername}</p>
-                        <p className="truncate text-caption text-slate-500">
-                          {state.venueName ?? state.scheduleTitle ?? "Live Trivia Showdown"}
-                          {state.totalRounds
-                            ? ` · ${state.totalRounds * QUESTIONS_PER_ROUND} questions · ${state.totalRounds} round${
-                                state.totalRounds !== 1 ? "s" : ""
-                              }`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-3xl font-black tabular-nums leading-none text-amber-300">
-                          {postGameLeaderboard.viewerScore}
-                        </p>
-                        <p className="text-caption font-black uppercase tracking-[0.12em] text-amber-600">Points</p>
-                      </div>
-                    </div>
-
-                    {/* Section 2 — Final standings podium (left = 2nd, center = 1st, right = 3rd) */}
-                    <div className="rounded-2xl border border-slate-700/70 bg-slate-900 px-4 py-4">
-                      <p className="mb-3 text-caption font-black uppercase tracking-[0.14em] text-slate-500">Final Standings</p>
-                      <div className="flex items-end justify-center gap-2">
-                        {[postGameLeaderboard.podium[1], postGameLeaderboard.podium[0], postGameLeaderboard.podium[2]].map(
-                          (entry, slot) => {
-                            if (!entry) return <div key={`empty-${slot}`} className="flex-1" />;
-                            const ordinal = entry.rank === 1 ? "1ST" : entry.rank === 2 ? "2ND" : "3RD";
-                            const cardClass =
-                              entry.rank === 1
-                                ? "min-h-36 border-amber-400/60 bg-amber-500/10"
-                                : entry.rank === 2
-                                ? "min-h-28 border-slate-600 bg-slate-800/50"
-                                : "min-h-24 border-slate-700 bg-slate-800/30";
-                            const badgeClass =
-                              entry.rank === 1
-                                ? "bg-amber-400 text-slate-900"
-                                : entry.rank === 2
-                                ? "bg-slate-300 text-slate-900"
-                                : "bg-amber-700 text-amber-50";
-                            return (
-                              <div
-                                key={entry.userId}
-                                className={`flex flex-1 flex-col items-center justify-end rounded-xl border px-2 pb-3 pt-3 text-center ${cardClass}`}
-                              >
-                                <span
-                                  className={`inline-flex items-center justify-center rounded-md px-2 py-0.5 text-caption font-black tracking-wider ${badgeClass}`}
-                                >
-                                  {ordinal}
-                                </span>
-                                <p className="mt-2 w-full truncate text-xs font-bold text-slate-100">{entry.username}</p>
-                                <p className="mt-0.5 text-lg font-black tabular-nums text-white">{entry.totalPoints}</p>
-                              </div>
-                            );
-                          }
-                        )}
-                      </div>
-                      {/* Viewer row — shown only when viewer is not in the top 3 */}
-                      {state.viewerRank != null && state.viewerRank > 3 && (
-                        <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/50 px-3 py-2.5">
-                          <RankBadge rank={state.viewerRank} />
-                          <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-100">{viewerUsername}</span>
-                          <span className="shrink-0 text-base font-black tabular-nums text-white">
-                            {postGameLeaderboard.viewerScore}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Section 3 — Your round-by-round */}
-                    {state.viewerRoundByRound && state.viewerRoundByRound.length > 0 ? (
-                      <div className="rounded-2xl border border-slate-700/70 bg-slate-900 px-4 py-4">
-                        <p className="mb-3 text-caption font-black uppercase tracking-[0.14em] text-slate-500">
-                          Your Round-by-Round{state.viewerRank ? ` · #${state.viewerRank}` : ""}
-                        </p>
-                        <div className="space-y-4">
-                          {state.viewerRoundByRound.map((round) => {
-                            const pct = (round.correctCount / QUESTIONS_PER_ROUND) * 100;
-                            const barColor = pct >= 70 ? "bg-emerald-500" : pct >= 40 ? "bg-cyan-500" : "bg-rose-500";
-                            return (
-                              <div key={round.roundNumber}>
-                                <div className="mb-1.5 flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <p className="text-sm font-black text-slate-200">Round {round.roundNumber}</p>
-                                    {round.category ? (
-                                      <p className="truncate text-caption text-slate-500">{round.category}</p>
-                                    ) : null}
-                                  </div>
-                                  <span className="shrink-0 text-xl font-black tabular-nums text-slate-100">{round.points}</span>
-                                </div>
-                                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                                  <div
-                                    className={`h-full rounded-full transition-all duration-700 ${barColor}`}
-                                    style={{ width: `${pct}%` }}
-                                  />
-                                </div>
-                                <p className="mt-1 text-caption text-slate-600">
-                                  {round.correctCount} of {QUESTIONS_PER_ROUND} correct
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {/* Section 4 — Stats bar */}
-                    <div className="grid grid-cols-3 gap-2">
-                      <div className="flex flex-col items-center rounded-2xl border border-emerald-400/30 bg-emerald-600/15 py-3">
-                        <span className="text-xl font-black tabular-nums text-emerald-300">
-                          {postGameLeaderboard.rankGained != null
-                            ? postGameLeaderboard.rankGained > 0
-                              ? `▲ ${postGameLeaderboard.rankGained}`
-                              : postGameLeaderboard.rankGained < 0
-                              ? `▼ ${Math.abs(postGameLeaderboard.rankGained)}`
-                              : "—"
-                            : "—"}
-                        </span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-emerald-600">Rank Gained</span>
-                      </div>
-                      <div className="flex flex-col items-center rounded-2xl border border-cyan-400/30 bg-cyan-600/15 py-3">
-                        <span className="text-xl font-black tabular-nums text-cyan-300">{postGameLeaderboard.correctRate}%</span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-cyan-600">Correct Rate</span>
-                      </div>
-                      <div className="flex flex-col items-center rounded-2xl border border-amber-400/30 bg-amber-900/20 py-3">
-                        <span className="text-xl font-black tabular-nums text-amber-300">×{postGameStats.bestStreak}</span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-amber-600">Best Streak</span>
-                      </div>
-                    </div>
-
-                    {/* The same key in both layouts: the screen switches between them a few minutes in, and an open sheet must survive it. */}
-                    {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher key="share" payload={liveTriviaStorySharePayload} />
-                    ) : null}
-                    {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
-
-                    {/* Section 5 — Back to venue */}
-                    <button
-                      type="button"
-                      onClick={() => void goHome()}
-                      className="w-full rounded-2xl bg-rose-500 px-4 py-3.5 text-sm font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-rose-400"
-                    >
-                      Back to venue
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {/* No venue standings available — fall back to individual stats. */}
-                    {/* Section 1 — Game Over banner (viewer's own stats) */}
-                    <div
-                      className="flex items-center gap-3 rounded-2xl px-4 py-4"
-                      style={{ background: "linear-gradient(135deg, #1c1400, #2d1f00)", border: "1px solid rgba(251,191,36,0.35)" }}
-                    >
-                      <div
-                        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl"
-                        style={{ background: "linear-gradient(135deg, #78350f, #b45309, #f59e0b)", border: "2px solid rgba(251,191,36,0.5)" }}
-                        aria-hidden="true"
-                      >
-                        ⭐
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-caption font-black uppercase tracking-[0.14em] text-amber-500">Game Over</p>
-                        <p className="truncate text-xl font-black leading-tight text-white">{viewerUsername}</p>
-                        <p className="truncate text-caption text-slate-500">
-                          {state.venueName ?? state.scheduleTitle ?? "Live Trivia Showdown"}
-                          {state.totalRounds
-                            ? ` · ${state.totalRounds * QUESTIONS_PER_ROUND} questions · ${state.totalRounds} round${
-                                state.totalRounds !== 1 ? "s" : ""
-                              }`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-3xl font-black tabular-nums leading-none text-amber-300">
-                          {postGameStats.correct * 10}
-                        </p>
-                        <p className="text-caption font-black uppercase tracking-[0.12em] text-amber-600">Points</p>
-                      </div>
-                    </div>
-
-                    {/* Round-by-round breakdown */}
-                    {Object.keys(postGameStats.byRound).length > 0 ? (
-                      <div
-                        className="rounded-2xl px-4 py-4"
-                        style={{ background: "#111827", border: "1px solid rgba(51,65,85,0.7)" }}
-                      >
-                        <p className="mb-3 text-caption font-black uppercase tracking-[0.14em] text-slate-500">
-                          Your Round-by-Round
-                        </p>
-                        <div className="space-y-4">
-                          {Object.entries(postGameStats.byRound)
-                            .sort(([a], [b]) => Number(a) - Number(b))
-                            .map(([roundNum, data]) => {
-                              const score = data.correct * 10;
-                              const pct = data.total > 0 ? (data.correct / data.total) * 100 : 0;
-                              const barBg =
-                                pct >= 70
-                                  ? "linear-gradient(90deg, #10b981, #34d399)"
-                                  : pct >= 40
-                                  ? "linear-gradient(90deg, #0891b2, #22d3ee)"
-                                  : "linear-gradient(90deg, #be123c, #f43f5e)";
-                              return (
-                                <div key={roundNum}>
-                                  <div className="mb-1.5 flex items-baseline justify-between">
-                                    <span className="text-sm font-black text-slate-200">Round {roundNum}</span>
-                                    <span className="text-xl font-black tabular-nums text-slate-100">{score}</span>
-                                  </div>
-                                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                                    <div
-                                      className="h-full rounded-full transition-all duration-700"
-                                      style={{ width: `${pct}%`, background: barBg }}
-                                    />
-                                  </div>
-                                  <p className="mt-1 text-caption text-slate-600">
-                                    {data.correct} of {data.total} correct
-                                  </p>
-                                </div>
-                              );
-                            })}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {/* Stat pills */}
-                    <div className="grid grid-cols-3 gap-2">
-                      <div
-                        className="flex flex-col items-center rounded-2xl py-3"
-                        style={{ background: "rgba(5,150,105,0.15)", border: "1px solid rgba(52,211,153,0.3)" }}
-                      >
-                        <span className="text-xl font-black tabular-nums text-emerald-300">{postGameStats.correctRate}%</span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-emerald-600">Correct Rate</span>
-                      </div>
-                      <div
-                        className="flex flex-col items-center rounded-2xl py-3"
-                        style={{ background: "rgba(8,145,178,0.15)", border: "1px solid rgba(34,211,238,0.3)" }}
-                      >
-                        <span className="text-xl font-black tabular-nums text-cyan-300">{postGameStats.total}</span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-cyan-600">Answered</span>
-                      </div>
-                      <div
-                        className="flex flex-col items-center rounded-2xl py-3"
-                        style={{ background: "rgba(120,53,15,0.2)", border: "1px solid rgba(251,191,36,0.3)" }}
-                      >
-                        <span className="text-xl font-black tabular-nums text-amber-300">×{postGameStats.bestStreak}</span>
-                        <span className="mt-0.5 text-caption font-black uppercase tracking-[0.1em] text-amber-600">Best Streak</span>
-                      </div>
-                    </div>
-
-                    {liveTriviaStorySharePayload ? (
-                      <StoryShareLauncher key="share" payload={liveTriviaStorySharePayload} />
-                    ) : null}
-                    {liveTriviaStorySharePayload ? <InviteFriendButton tone="game" /> : null}
-
-                    {/* Back to venue */}
-                    <button
-                      type="button"
-                      onClick={() => void goHome()}
-                      className="w-full rounded-2xl bg-rose-500 px-4 py-3.5 text-sm font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-rose-400"
-                    >
-                      Back to Venue
-                    </button>
-                  </>
-                )}
-              </div>
-            );
-          })()
-        ) : isPreGameLobby ? (
-          (() => {
-            const lobbyUsername = getUsername();
-            return (
-              <>
-                {/* ── Check-in confirmation card ── */}
-                <section className="rounded-2xl border-2 border-emerald-400 bg-emerald-500/10 p-5 text-center">
-                  <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-400/60 bg-emerald-500/20 text-4xl">
-                    ✓
-                  </div>
-                  <p className="text-xl font-black uppercase tracking-[0.16em] text-emerald-400">You&apos;re In the Lobby</p>
-                  {lobbyUsername ? (
-                    <p className="mt-1 text-3xl font-black text-white">{lobbyUsername}</p>
-                  ) : null}
-                  <p className="mt-2 text-xl font-semibold text-emerald-100/90">
-                    You&apos;re checked in and ready. Keep this screen open — you&apos;ll be placed into the game automatically when it begins.
-                  </p>
-                  <p className="mt-2 text-lg font-semibold text-emerald-300/70">No further action needed.</p>
-                </section>
-
-                {/* ── Countdown ── */}
-                <section className="rounded-2xl border border-amber-400/60 bg-slate-900 p-4 text-center">
-                  <div className="mb-2 flex justify-center">
-                    <ScheduleUpdatedToast show={scheduleJustUpdated} />
-                  </div>
-                  {state.nextSchedule ? (
-                    <>
-                      <p className="text-sm uppercase tracking-[0.14em] text-amber-300">Game Begins In</p>
-                      <p className="mt-2 text-4xl font-black tabular-nums text-amber-200">{formatCountdown(preGameSecondsRemaining)}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm uppercase tracking-[0.14em] text-amber-300">Live Trivia Status</p>
-                      <p className="mt-2 text-lg font-black text-amber-100">No Live Trivia is currently scheduled for this venue.</p>
-                    </>
-                  )}
-                  {state.nextSchedule?.firstRoundCategory ? (
-                    <p className="mt-4 rounded-xl border border-amber-300/50 bg-amber-950/30 p-4 text-3xl font-bold text-amber-100">
-                      Opening category: {state.nextSchedule.firstRoundCategory}
-                    </p>
-                  ) : null}
-                </section>
-
-                {/* ── What to expect ── */}
-                <section className="rounded-2xl border border-slate-700 bg-slate-900 p-5">
-                  <p className="text-sm font-black uppercase tracking-[0.14em] text-slate-400">What to Expect</p>
-                  <ul className="mt-3 space-y-2">
-                    <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
-                      <span className="mt-0.5 text-xl">⏱</span>
-                      <span className="text-base font-semibold text-slate-100">60 seconds to type your answer for each question. Don&apos;t close or switch tabs during live play.</span>
-                    </li>
-                    <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
-                      <span className="mt-0.5 text-xl">🏆</span>
-                      <span className="text-base font-semibold text-slate-100">Correct answers earn +10 points. Closest numeric guess wins if no one gets it exactly right.</span>
-                    </li>
-                    <li className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-3">
-                      <span className="mt-0.5 text-xl">🚀</span>
-                      <span className="text-base font-semibold text-slate-100">The game will start automatically. You&apos;ll see the first question appear on this screen.</span>
-                    </li>
-                  </ul>
-                </section>
-              </>
-            );
-          })()
-        ) : isSpectatingActiveBlock || joinState === "spectating_active_block" ? (
-          <section className="rounded-2xl border border-sky-400/60 bg-slate-900 p-4">
-            {/* Explanation banner — tells the late joiner exactly why they can't play */}
-            <div className="mb-3 rounded-xl border border-sky-400/40 bg-sky-950/40 p-3 text-center">
-              <p className="text-xs uppercase tracking-[0.14em] text-sky-300">You Joined Mid-Game</p>
-              <p className="mt-1 text-sm font-semibold text-sky-100/90">
-                You joined while a question was in progress, so you&apos;re spectating this one.
-                You&apos;ll be able to answer starting with the next question.
-              </p>
-            </div>
-
-            {state.activeQuestion ? (
-              <>
-                <p className="text-base font-black uppercase tracking-[0.14em] text-slate-400">
-                  Round {state.currentRound} · Question {state.currentQuestionIndex}
-                </p>
-                {state.currentRoundCategory ? (
-                  <p className="mt-1 text-base font-bold uppercase tracking-[0.1em] text-slate-400/80">
-                    Category: {state.currentRoundCategory}
-                  </p>
-                ) : null}
-                {state.activeQuestion.isClosestGuess ? (
-                  <p className="mt-2 inline-block rounded-lg border border-amber-400/40 bg-amber-950/30 px-2 py-1 text-sm font-black uppercase tracking-wide text-amber-300/70">
-                    🎯 Closest Guess — nearest answer wins 10 points
-                  </p>
-                ) : null}
-                {state.activeQuestion.imageUrl ? (
-                  <QuestionImage key={state.activeQuestion.questionId} src={state.activeQuestion.imageUrl} />
-                ) : null}
-                <p className="mt-2 text-3xl font-extrabold tracking-tight leading-tight text-slate-300">
-                  {state.activeQuestion.question}
-                </p>
-
-                {/* Phase-aware lower section */}
-                {restWarning && state.revealedAnswer ? (
-                  /* Answer has been revealed — show it clearly */
-                  <div className="mt-4 rounded-xl border border-emerald-400/50 bg-emerald-950/40 p-4 text-center">
-                    <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-400">Answer Revealed</p>
-                    <p className="mt-2 text-3xl font-black text-emerald-200">{state.revealedAnswer}</p>
-                    <p className="mt-2 text-sm font-semibold text-emerald-300/70">
-                      Next question in {state.secondsRemaining}s
-                    </p>
-                  </div>
-                ) : (
-                  /* Answering phase — show the live countdown and locked input */
-                  <>
-                    <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div className="h-full bg-sky-600 transition-all duration-700" style={{ width: `${progressPct}%` }} />
-                    </div>
-                    <p className="mt-1 text-sm font-semibold text-sky-400/70">
-                      Answer period — {state.secondsRemaining}s remaining
-                    </p>
-                    <input
-                      value=""
-                      disabled
-                      readOnly
-                      placeholder="Answer input disabled for this question"
-                      className="mt-3 w-full cursor-not-allowed rounded-xl border border-slate-700 bg-slate-800/50 px-3 py-3 text-xl font-semibold text-slate-500 opacity-50"
-                    />
-                    <button
-                      type="button"
-                      disabled
-                      className="tp-clean-button mt-3 w-full cursor-not-allowed rounded-xl bg-slate-700 py-3 text-2xl font-black text-slate-500 opacity-50"
-                    >
-                      Submit
-                    </button>
-                  </>
-                )}
-              </>
-            ) : (
-              <p className="text-sm font-semibold text-sky-300/70">Syncing question from server…</p>
-            )}
-          </section>
-        ) : answering ? (
-          <motion.section
+        {screen === "join" ? (
+          <JoinScreen
+            state={state}
+            secondsRemaining={preGameSecondsRemaining}
+            canJoin={canJoinLobby}
+            shouldPulse={joinButtonShouldPulse}
+            rulesVisibleCount={rulesVisibleCount}
+            scheduleJustUpdated={scheduleJustUpdated}
+            onJoin={() => setHasOnboarded(true)}
+          />
+        ) : screen === "final" && postGameStats ? (
+          <FinalScreen
+            state={state}
+            standings={postGameLeaderboard}
+            stats={postGameStats}
+            sharePayload={liveTriviaStorySharePayload}
+            onExit={() => void goHome()}
+          />
+        ) : screen === "lobby" ? (
+          <LobbyScreen state={state} secondsRemaining={preGameSecondsRemaining} scheduleJustUpdated={scheduleJustUpdated} />
+        ) : screen === "question" ? (
+          <QuestionScreen
             key={`question-${activeKey}`}
-            initial={{ opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -28 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-2xl border border-emerald-400/60 bg-slate-900 p-4"
-          >
-            <p className="text-base font-black uppercase tracking-[0.14em] text-emerald-300">
-              Round {state.currentRound} · Question {state.currentQuestionIndex}
-            </p>
-            {state.currentRoundCategory ? (
-              <p className="mt-1 text-base font-bold uppercase tracking-[0.1em] text-emerald-100/90">
-                Category: {state.currentRoundCategory}
-              </p>
-            ) : null}
-            {state.activeQuestion?.isClosestGuess ? (
-              <p className="mt-2 inline-block rounded-lg border border-amber-400/60 bg-amber-950/40 px-2 py-1 text-sm font-black uppercase tracking-wide text-amber-200">
-                🎯 Closest Guess — nearest answer wins 10 points
-              </p>
-            ) : null}
-            {state.activeQuestion?.imageUrl ? (
-              <QuestionImage key={state.activeQuestion.questionId} src={state.activeQuestion.imageUrl} />
-            ) : null}
-            <p className="mt-2 text-3xl font-extrabold tracking-tight leading-tight">
-              {state.activeQuestion?.question ? (
-                <AnimatedQuestionText text={state.activeQuestion.question} />
-              ) : (
-                "Question loading…"
-              )}
-            </p>
-            {!state.activeQuestion ? (
-              <p className="mt-1 text-sm text-slate-400">Hang tight — syncing question from server.</p>
-            ) : null}
-            <LiveTriviaCountdownTimer secondsRemaining={state.secondsRemaining} progressPct={progressPct} />
-            {report.held && report.minimized ? (
-              <button
-                type="button"
-                onClick={report.restore}
-                className="tp-clean-button mt-3 inline-flex items-center gap-1.5 rounded-full border border-slate-600 px-3 py-1.5 text-footnote font-bold text-slate-200"
-              >
-                <Flag aria-hidden="true" className="h-3.5 w-3.5" />
-                Finish report
-              </button>
-            ) : null}
-            <input
-              ref={answerInputRef}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              disabled={locked || isSubmitting}
-              placeholder="Type your answer..."
-              className="mt-3 w-full rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-2xl font-semibold"
-            />
-            <button
-              type="button"
-              disabled={locked || isSubmitting || answer.trim().length === 0}
-              onClick={() => void submit(answer)}
-              className={`tp-clean-button mt-3 w-full rounded-xl py-3 text-2xl font-black text-slate-950 ${
-                submittedKey === activeKey
-                  ? "cursor-default bg-emerald-600"
-                  : "bg-emerald-500 disabled:opacity-50"
-              }`}
-            >
-              {submittedKey === activeKey ? "Answer Locked!" : isSubmitting ? "Submitting..." : "Submit"}
-            </button>
-          </motion.section>
-        ) : restWarning ? (
-          <motion.section
+            state={state}
+            progressPct={progressPct}
+            answer={answer}
+            onAnswerChange={setAnswer}
+            onSubmit={() => void submit(answer)}
+            inputRef={answerInputRef}
+            locked={locked}
+            submitted={submittedKey === activeKey}
+            isSubmitting={isSubmitting}
+            report={report}
+          />
+        ) : screen === "answer" ? (
+          <AnswerScreen
             key={`rest-${activeKey}`}
-            initial={{ opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -28 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-2xl border border-fuchsia-400/60 bg-slate-900 p-4 text-center"
-          >
-            <p className="text-base font-black uppercase tracking-[0.14em] text-fuchsia-300">Next question in:</p>
-            <p className="mt-2 text-5xl font-black tabular-nums text-fuchsia-200">{state.secondsRemaining}s</p>
-            <motion.div
-              key={`feedback-${activeKey}`}
-              initial={{ scale: 0.88, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.05 }}
-              className={`mt-3 rounded-xl border p-3 text-center ${
-                feedbackState === "right"
-                  ? "border-emerald-300/70 bg-emerald-500/20 text-emerald-100"
-                  : feedbackState === "wrong"
-                  ? "border-rose-300/70 bg-rose-500/20 text-rose-100"
-                  : "border-sky-300/70 bg-sky-500/20 text-sky-100"
-              }`}
-            >
-              <p className="text-4xl font-black tracking-wide">{feedbackLabel}</p>
-              <p className="text-xl font-bold">{feedbackSubcopy}</p>
-              {!currentResult ? <p className="mt-1 text-xs">Question expired.</p> : null}
-            </motion.div>
-            <RevealedAnswerBanner answer={state.revealedAnswer} animationKey={activeKey} />
-            {reportSlug ? (
-              <div className="mt-2 flex justify-center">
-                <ReportButton
-                  reported={Boolean(report.reportedKeys[activeKey])}
-                  onOpen={() => report.open(activeKey, { game: "live", slug: reportSlug })}
-                />
-              </div>
-            ) : null}
-            <AnimatePresence>
-              {state.emceeAnnouncement ? (
-                <motion.p
-                  key={`emcee-${activeKey}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="mt-3 rounded-xl border border-amber-300/70 bg-amber-950/50 p-3 text-base font-bold text-amber-100"
-                >
-                  Emcee: {state.emceeAnnouncement}
-                </motion.p>
-              ) : null}
-            </AnimatePresence>
-          </motion.section>
+            state={state}
+            activeKey={activeKey}
+            result={activeKey ? resultByKey[activeKey] : undefined}
+            sawQuestion={Boolean(activeKey && participatingQuestionKeys[activeKey])}
+            report={report}
+          />
         ) : (
-          /* ── Round break / intermission ── */
-          <motion.section
-            key="intermission"
-            initial={{ opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -28 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-4"
-          >
-            {/* Header: round label + title + break countdown (no card border — sits on page bg) */}
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-caption font-black uppercase tracking-[0.16em] text-fuchsia-400">
-                  {typeof state.currentRound === "number" && state.totalRounds
-                    ? `Round ${state.currentRound} of ${state.totalRounds} · Intermission`
-                    : "Intermission"}
-                </p>
-                <p className="mt-1 text-[1.75rem] font-black leading-tight text-white">
-                  Next round begins in
-                </p>
-              </div>
-              <div className="shrink-0 pt-0.5 text-right">
-                <p className="text-caption font-black uppercase tracking-[0.16em] text-amber-500">Break</p>
-                <p className="text-3xl font-black tabular-nums leading-none text-amber-300">
-                  {formatMmSs(state.secondsRemaining)}
-                </p>
-              </div>
-            </div>
-
-            {/* Round category tabs */}
-            {(typeof state.currentRound === "number" || typeof state.upcomingRoundNumber === "number") ? (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {typeof state.currentRound === "number" ? (
-                  <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/50 px-3 py-2 text-caption font-black uppercase tracking-[0.1em] text-slate-400">
-                    R{state.currentRound}
-                    {state.currentRoundCategory ? <span className="ml-1 text-slate-500">· {state.currentRoundCategory}</span> : null}
-                  </div>
-                ) : null}
-                {typeof state.upcomingRoundNumber === "number" ? (
-                  <div
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-caption font-black uppercase tracking-[0.1em] text-fuchsia-200"
-                    style={{ borderColor: "rgba(168,85,247,0.6)", background: "rgba(88,28,135,0.35)" }}
-                  >
-                    R{state.upcomingRoundNumber}
-                    {state.upcomingRoundCategory ? <span className="ml-1">· {state.upcomingRoundCategory} ↑</span> : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Divider */}
-            <div className="h-px w-full bg-slate-800" />
-
-            {/* Emcee announcement */}
-            <EmceeTypeInAnnouncement text={state.emceeAnnouncement} />
-
-            {/* In-game leaderboard (this game only, not lifetime venue points) */}
-            {state.leaderboard && state.leaderboard.length > 0 ? (
-              <div
-                key={state.currentRound ?? "lb"}
-                className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900"
-              >
-                <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                  <p className="text-caption font-black uppercase tracking-[0.16em] text-slate-400">Leaderboard</p>
-                  <p className="text-caption font-bold uppercase tracking-[0.12em] text-slate-600">This game only</p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="text-caption font-black uppercase tracking-[0.1em] text-slate-500">
-                        <th className="px-3 py-2">Rank</th>
-                        <th className="px-3 py-2">Player</th>
-                        {Array.from({ length: state.currentRound ?? 0 }, (_, i) => (
-                          <th key={i + 1} className="px-2 py-2 text-right tabular-nums">
-                            R{i + 1}
-                          </th>
-                        ))}
-                        <th className="px-3 py-2 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {state.leaderboard.slice(0, 10).map((player, index) => (
-                        <LiveTriviaLeaderboardRow
-                          key={player.userId}
-                          player={player}
-                          index={index}
-                          isViewer={Boolean(viewerId) && player.userId === viewerId}
-                          movement={rankMovement.get(player.userId) ?? 0}
-                          currentRound={state.currentRound ?? 0}
-                        />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {/* Viewer outside the top 10 — minimal rank row (full row data not in state) */}
-                {state.viewerRank && state.viewerRank > 10 ? (
-                  <div className="flex items-center gap-2 border-t border-slate-800 bg-fuchsia-950/30 px-3 py-2.5 ring-1 ring-inset ring-fuchsia-500/50">
-                    <RankBadge rank={state.viewerRank} />
-                    <span className="rounded bg-fuchsia-500 px-1.5 py-0.5 text-caption font-black uppercase tracking-wide text-white">
-                      You
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">
-                      You&apos;re ranked #{state.viewerRank} this game
-                    </span>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </motion.section>
+          <RoundBreakScreen key="intermission" state={state} viewerId={viewerId} />
         )}
         </AnimatePresence>
 
@@ -2011,8 +1100,6 @@ function LiveShowdownPageContent() {
         ) : null}
         {error ? <div className="rounded-xl border border-rose-400/50 bg-rose-950/40 p-3 text-sm">{error}</div> : null}
       </div>
-
-
 
       {hasOnboarded && Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 p-4">

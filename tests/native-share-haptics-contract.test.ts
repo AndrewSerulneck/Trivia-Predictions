@@ -106,7 +106,7 @@ describe("wiring", () => {
       "components/leaderboard/LeaderboardTable.tsx",
       "components/navigation/AccountMenuList.tsx",
       "components/category-blitz/CategoryBlitzGame.tsx",
-      "app/trivia/live/page.tsx",
+      "components/live-trivia/FinalScreen.tsx",
     ]) {
       expect(read(file)).toContain("<InviteFriendButton");
     }

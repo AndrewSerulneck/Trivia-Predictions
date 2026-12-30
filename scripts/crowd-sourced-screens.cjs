@@ -13,34 +13,22 @@
  * Every /api call is answered here and every other site is blocked, so nothing is read or written.
  * The keyboard is stood in for by a shorter window. Real keyboard heights are measured in the plan.
  */
-const { spawn } = require("node:child_process");
-const { existsSync, mkdirSync } = require("node:fs");
-const { createServer } = require("node:net");
+const { mkdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
+const { DOWN: PHONES, UP, devServer, flag, value } = require("./lib/phoneCheck.cjs");
 
 const PAGES = 4;
 const SETTLE_MS = 120;
 
-/** Visible CSS px: [name, width, height]. The app's were measured in the iOS 27 simulator; the browsers' are estimates. */
 const DOWN = [
-  ["iPhone SE, browser", 375, 553], ["small Android, browser", 360, 640], ["iPhone, browser", 390, 664],
-  ["iPhone SE, app", 375, 647], ["iPhone 16, app", 393, 793], ["large Android, browser", 412, 780], ["iPhone Pro Max, app", 440, 894],
-  ["narrow phone", 350, 600], ["narrowest phone", 289, 560],
+  ...PHONES,
   ["iPhone 16 on its side, app", 852, 393],
   // An iPhone SE with Display Zoom: in the browser, and in the app.
   ["iPhone SE zoomed, browser", 320, 454], ["iPhone SE zoomed, app", 320, 568],
 ];
 /** Android's own large text, on its smallest phone. */
 const ZOOMED = "small Android, browser";
-const UP = [
-  ["iPhone SE, browser", 375, 290], ["small Android, browser", 360, 330], ["iPhone, browser", 390, 330],
-  ["iPhone SE, app", 375, 346], ["iPhone 16, app", 393, 424],
-  // The same phone with a keyboard a little shorter than iOS 27's: the size that used to get the full screen.
-  ["iPhone 16, app", 393, 457],
-  ["large Android, browser", 412, 480], ["iPhone Pro Max, app", 440, 506],
-  ["narrow phone", 350, 330], ["narrowest phone", 289, 330],
-];
 const STATES = [
   "round-intro", "tipoff-answering", "tipoff-watching", "tipoff-checking", "tipoff-no-match", "turn-answering", "turn-answering-ideas", "turn-retry", "turn-teammate", "turn-other-team",
   "third-miss-ours", "third-miss-teammate", "third-miss-theirs", "third-miss-late", "third-miss-empty",
@@ -61,10 +49,6 @@ const STATES = [
 );
 /** The screens with a box to type in. */
 const TYPING = /answering|turn-retry|(turn|steal)-teammate/;
-
-const flag = (name) => process.argv.includes(`--${name}`);
-const value = (name) => (flag(name) ? process.argv[process.argv.indexOf(`--${name}`) + 1] ?? "" : "");
-let BASE = value("url") ? new URL(value("url")).origin : "";
 
 /** Runs in the page. Everything wrong with what is on screen, in words. `keyboard`: it is up, and this player has a box. */
 const look = (keyboard) => {
@@ -184,33 +168,11 @@ const look = (keyboard) => {
   return wrong;
 };
 
-const startServer = async () => {
-  if (existsSync(join(process.cwd(), ".env.local"))) throw new Error("This checkout has a .env.local. Run it from a worktree or a copy without one.");
-  // Other sessions run servers on this Mac too.
-  const port = await new Promise((done) => {
-    const probe = createServer().listen(0, () => { const { port: free } = probe.address(); probe.close(() => done(free)); });
-  });
-  BASE = `http://localhost:${port}`;
-  // In a group of its own, so that stopping it stops what it started.
-  const server = spawn(join("node_modules", ".bin", "next"), ["dev", "--turbopack", "-p", String(port)], {
-    stdio: "ignore", detached: true, env: { ...process.env, NEXT_PUBLIC_CROWD_SOURCED_ENABLED: "true" },
-  });
-  const stop = () => { try { process.kill(-server.pid); } catch { /* already gone */ } };
-  process.on("exit", stop);
-  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => process.exit(1));
-  for (let i = 0; i < 60; i += 1) {
-    if (await fetch(BASE, { redirect: "manual" }).then(() => true, () => false)) return;
-    await new Promise((done) => setTimeout(done, 500));
-  }
-  throw new Error("The dev server didn't start.");
-};
-
 const main = async () => {
   const shots = value("shots");
   const only = value("only").split(",").filter(Boolean);
   if (shots) mkdirSync(shots, { recursive: true });
-  if (/:3000$/.test(BASE)) throw new Error("Refusing :3000: that is Andrew's dev server on the production database.");
-  if (!value("url")) await startServer();
+  const BASE = `http://localhost:${await devServer({ NEXT_PUBLIC_CROWD_SOURCED_ENABLED: "true" })}`;
   const states = STATES.filter((s) => !only.length || only.includes(s) || only.includes(s.replace(/(-long)?(&.*)?$/, "")));
   // One page load per state; its sizes follow each other in the same page.
   const jobs = states.map((state) => ({
