@@ -1,11 +1,9 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** plan written, nothing built. Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only.
-**Next: F1. Andrew gave the go-ahead 2026-12-30** and is starting it in a new session. He is happy with every look drawn so far, except Brain Loading, which is dropped (G23).
+**Status (2026-12-30):** F1 is built and on a private preview page; **waiting on Andrew's phone test**. Handoff: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md).
+Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only. The page is on `preview/funny-selfies-f1`, which is never merged.
+**Next: F2, once his phone passes the go rule** (§7 F1). It has run only on a Mac so far. Andrew is happy with every look drawn, except Brain Loading, which is dropped (G23).
 Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head are drawn; Mad Genius isn't yet (F3).
-
-**Starting F1:** work in the worktree above; its commits aren't pushed and there is no PR. Read §5 to §7 and the mockups README first. F1 needs a `preview/…` branch so his phone
-can open it, and that push is part of his go-ahead; merging is not. Nothing has run on a phone yet.
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
@@ -139,7 +137,7 @@ Runs were in headless Chromium on a Mac, CPU.
 | T2 | With `connect-src 'self' blob: data:` it made no outside request and still tracked. | Tested |
 | T3 | Whole 1080×1920 group photo: 3 of 4 people found, one of them twice. `numFaces` 6 or 8 didn't help. Middle 1080×1080 square: all 4, no duplicate, 56 ms against 113 ms (single runs). | Tested |
 | T4 | VIDEO mode, 1080×1920 group: about 39 ms a frame, median. **No phone figure exists.** | Tested on the Mac |
-| T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. | Measured |
+| T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. F1, on the preview: 8.1 MB sent, our art included. | Measured |
 | T6 | Only `vision_wasm_internal.*` or its `_module_` twin is needed. Don't ship `mask_tracker_*` (18 MB each). There is no build for phones without WASM SIMD: feature-detect, then G13. | Package contents |
 | T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
 | T9 | The evil-genius head (`evil.js`) draws in WebGL2. The whole 1080×1920 picture took about 50 to 65 ms on an M2 Max, JPEG encoding included. **Too heavy to run as is on a phone**; see F1 step 4. | Measured on the Mac |
