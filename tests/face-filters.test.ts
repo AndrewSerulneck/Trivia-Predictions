@@ -1,10 +1,11 @@
 import { readFileSync, statSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FACE_POINTS, createFaceFollower, faceBox, facesInPicture, searchSquare, withoutRepeats, type FacePoints } from "@/lib/faceFilters/faceGeometry";
+import { FACE_POINTS, createFaceFollower, faceBox, facesInPicture, searchSquare, wholeFaces, withoutRepeats, type FacePoints } from "@/lib/faceFilters/faceGeometry";
 import { FACE_FILES } from "@/lib/faceFilters/faceTracker";
 import { FUNNY_FILTER_NAMES, MAX_FUNNY_FACES, SEATS } from "@/lib/faceFilters/filters";
-import { BIG_MOUTH, FRONT_STRIDE, MESH_POINTS, RISE, VACANT, frontFace, headPose, meshShape } from "@/lib/faceFilters/headShape";
+import { BIG_MOUTH, FRONT_STRIDE, MESH_POINTS, RISE, VACANT, eyebrowsUp, frontFace, headPose, meshShape, mouthWide } from "@/lib/faceFilters/headShape";
+import { FACE_HAIRS, HAIR_STRIDE, faceHair, hairline, wildHair } from "@/lib/faceFilters/wildHair";
 import nextConfig from "../next.config";
 
 const root = process.cwd();
@@ -36,6 +37,17 @@ describe("where the tracker looks", () => {
     expect(a[2]).toBeCloseTo(-108);
     expect([b[0], b[1]]).toEqual([1080, 1500]);
     expect(facesInPicture(new Float32Array(0), { x: 0, y: 0, size: 10 })).toEqual([]);
+  });
+
+  it("draws a body only for somebody whose whole face is in the picture, unless there is nobody else", () => {
+    const { left, right } = faceBox(solo);
+    const half = moved(solo, -(left + right) / 2);
+    expect(wholeFaces([solo, half], 1080, 1920)).toEqual([solo]);
+    expect(wholeFaces([half], 1080, 1920)).toEqual([half]);
+    expect(wholeFaces([moved(solo, -left - 5)], 1080, 1920)).toHaveLength(1);
+    // The missing side is borrowed from the other one, never smeared.
+    const { corners } = frontFace(half, 1080, 1920, shape, []);
+    for (let i = 0; i < MESH_POINTS; i += 1) if (corners[i * FRONT_STRIDE + 3] < 0) expect(corners[i * FRONT_STRIDE + 5]).toBe(1);
   });
 
   it("drops one person found twice and keeps four neighbours", () => {
@@ -137,6 +149,60 @@ describe("the straightened head", () => {
   });
 });
 
+describe("what a face sets off (S1)", () => {
+  const raised = (face: FacePoints, by: number): FacePoints => {
+    const { y, scale } = headPose(face);
+    const up = face.slice();
+    for (const i of [105, 334, 66, 296]) for (const e of [0, 1, 2]) up[i * 3 + e] -= y[e] * by * scale;
+    return up;
+  };
+  it("nothing at rest, the whole way with the eyebrows up", () => {
+    for (const face of [solo, ...group]) {
+      expect(eyebrowsUp(face)).toBe(0);
+      expect(eyebrowsUp(raised(face, 15))).toBe(1);
+    }
+  });
+
+  it("a wide open mouth counts, a closed one doesn't", () => {
+    const front = frontFace(solo, 1080, 1920, shape, []);
+    expect(mouthWide({ ...front, mouthOpen: 5 })).toBe(0);
+    expect(mouthWide({ ...front, mouthOpen: 40 })).toBe(1);
+  });
+});
+
+describe("Mad Genius's hair", () => {
+  const strands = (data: Float32Array): number[][] => Array.from({ length: data.length / HAIR_STRIDE }, (_, i) => [...data.subarray(i * HAIR_STRIDE, (i + 1) * HAIR_STRIDE)]);
+
+  it("is the same wig every time, and grows only where hair grows", () => {
+    const wig = wildHair(3000);
+    expect(wildHair(3000)).toEqual(wig);
+    expect(wig.every(Number.isFinite)).toBe(true);
+    for (const [tx, ty, tz, dx, dy, dz] of strands(wig)) expect(ty + dy).toBeLessThan(hairline(tx + dx, tz + dz) + 5.01);
+  });
+
+  it("combs hair next to the face backwards, so a turned head keeps its face clear", () => {
+    const front = strands(wildHair(9000)).filter(([, , z]) => z > 20);
+    expect(front.length).toBeGreaterThan(100);
+    expect(front.reduce((sum, s) => sum + s[8], 0) / front.length).toBeLessThan(-0.15);
+    expect(front.filter((s) => s[8] < 0.25).length / front.length).toBeGreaterThan(0.9);
+  });
+
+  it("puts the moustache between nose and mouth, and the brows on the brows, for every face", () => {
+    for (const face of [solo, ...group]) {
+      const pose = headPose(face);
+      const down = (i: number): number => [0, 1, 2].reduce((sum, e) => sum + (face[i * 3 + e] - pose.origin[e]) * pose.y[e], 0) / pose.scale;
+      const hairs = strands(faceHair(face, pose));
+      expect(hairs).toHaveLength(FACE_HAIRS);
+      const root = (s: number[]): number => s[1] + s[4];
+      for (const s of hairs.slice(0, 1000)) {
+        expect(root(s)).toBeGreaterThan(down(2) - 14);
+        expect(root(s)).toBeLessThan(Math.max(down(61), down(291), down(0)) + 3);
+      }
+      for (const s of hairs.slice(1000)) expect(root(s)).toBeLessThan(-8);
+    }
+  });
+});
+
 describe("the filters", () => {
   it("has a seat for one to four people in every scene, inside the picture", () => {
     for (const rows of Object.values(SEATS)) {
@@ -149,14 +215,24 @@ describe("the filters", () => {
     }
   });
 
+  it("keeps every head in a group clear of our logo", () => {
+    // How far right of its middle and how far up each head reaches, in head units (the glass dome, the beanie, the cap, the open lid).
+    const reach = { brainiac: 215, nerd: 118, dunce: 75, empty: 192 };
+    for (const [scene, right] of Object.entries(reach) as [keyof typeof reach, number][]) {
+      for (const row of SEATS[scene].slice(2)) for (const { x, scale } of row.slice(0, 2)) expect(x + right * scale, scene).toBeLessThan(884);
+    }
+    const [{ x, scale }] = SEATS.empty[0];
+    expect(x + reach.empty * scale).toBeLessThan(884);
+  });
+
   it("never names a game, and never brings back Brain Loading (G23)", () => {
-    expect(Object.values(FUNNY_FILTER_NAMES)).toEqual(["Brainiac", "Crown", "Nerd", "Dunce", "Empty Head"]);
+    expect(Object.values(FUNNY_FILTER_NAMES)).toEqual(["Brainiac", "Crown", "Nerd", "Mad Genius", "Dunce", "Empty Head"]);
     expect(read("lib/faceFilters/filters.ts")).not.toMatch(/live trivia|loading/i);
   });
 
   it("has every picture the painter asks for, and keeps them small", () => {
     const painter = read("lib/faceFilters/facePainter.ts");
-    const names = [...painter.matchAll(/"((?:brainiac|nerd|empty|dunce)-[a-z]+|star)"/g)].map(([, name]) => name);
+    const names = [...painter.matchAll(/"((?:brainiac|nerd|empty|dunce|genius)-[a-z]+|star)"/g)].map(([, name]) => name);
     const list = JSON.parse(read("public/face/v1/art/art.json")) as Record<string, unknown>;
     for (const name of new Set(names)) {
       expect(existsSync(join(root, `public/face/v1/art/${name}.webp`)), name).toBe(true);

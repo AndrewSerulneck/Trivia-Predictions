@@ -1,11 +1,12 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** F1 and F2 are built. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md).
+**Status (2026-12-30):** F1 to F3 are built. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md) (read this one first).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
-**Next: F3** (Mad Genius and final art). Players can't see any of this until F4 connects it.
-**Still wanted from Andrew:** the F1 page's speed test on his phone. He started F2 without sending it, so F2 was built to cope with a slow phone or a sideways camera by itself.
-Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head work in the real selfie camera; Mad Genius isn't drawn yet (F3).
+**F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. **Andrew hasn't approved Mad Genius's look yet:** [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
+**Next: F4** (the player's side). Players can't see any of this until F4 connects it.
+**Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings and the camera zoom fix still need a phone once F4 can show them.
+Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
@@ -20,7 +21,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **Brainiac** (opens first for 2nd and 3rd) | Top 3 | Their own natural face under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
 | **Crown** (opens first) | 1st place | Their real photo with a jeweled gold crown, sparkles and gold confetti |
 | **Nerd** | Top 3 | A full scene: huge taped glasses that magnify the eyes, a giant grin with big colorful braces, bow tie and a spinning propeller beanie, in a library |
-| **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
+| **Mad Genius** | Top 3 | Their real photo with wild white hair, a bushy moustache and chalk equations floating by |
 | **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
 | **Empty Head** | 4th and below | A full scene: the top of the head is hinged open and hollow, with moths flying out and a "For rent. Never been used" sign, in an empty desert |
 
@@ -37,7 +38,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** the speed test on your phone (F1 page), and the Illinois question (Q2).
+**What needs you:** a look at Mad Genius, and the Illinois question (Q2).
 
 ## 2. Phases, model and effort
 
@@ -46,7 +47,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F1** | Private test page: the five filters drawn so far, live on a phone, with the swipe tray | Agent, then Andrew's phone | Opus 5.6 / high | Decides whether the rest is worth building; new technology on phones |
 | **F2** | Face tracking inside the real selfie camera: live, saved photo, chosen photo, groups | Agent | Opus 5.6 / high | Shared picture renderer used by every game and prize |
 | **F2.1** (done) | Andrew's changes: natural faces in Brainiac and Empty Head, bigger mouth and braces on Nerd, a readable sign | Agent | Opus 5.6 / high | Same drawing engine as F2 |
-| **F3** | Mad Genius, and final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
+| **F3** (done) | Mad Genius, and final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
 | **F4** | Who gets which filter, the swipe tray, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
 | **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
@@ -91,6 +92,10 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G25 | **Keep the player's own face.** Crown is the favorite because the face stays theirs. Brainiac: no scowl, nothing narrowed, less evil, all else kept. Empty Head: distort less. Replaces the "scowling" part of G16. Applies to Mad Genius too. | Andrew, 2026-12-30 |
 | G26 | **Nerd is exaggerated on purpose:** much bigger mouth and teeth, big obvious braces. | Andrew, 2026-12-30 |
 | G27 | Empty Head's "Never been used" must be readable on a phone, in groups too. | Andrew, 2026-12-30 |
+| G28 | **Mad Genius is drawn on the player's own photo:** only the hair, eyebrows, moustache and chalk are added. | Planner (F3); Andrew to look |
+| G29 | **A dark photo is brightened before a filter is drawn on it.** Before this, turned faces in a dim room came out nearly black in a whole scene. It is judged by the brightest spots on the face, so dark skin in good light is not changed. Never remove it. | Planner (F3) |
+| G30 | In a whole scene, somebody more than a fifth out of the picture is left out, unless nobody else is there. | Planner (F3) |
+| G31 | S1 to S3 are in. Mad Genius joins S1: eyebrows up, and the hair stands on end. | Q4's default; Mad Genius's part is the planner's |
 
 ## 4. Questions for Andrew
 
@@ -98,15 +103,15 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 |---|---|---|
 | **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. | Off for Illinois bars until you say a lawyer is happy |
 | **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
-| **Q4** | Which of the ideas below do you want? | S1 to S3 in; S4 to S6 out |
+| **Q4** | Which of the ideas below do you want? | S1 to S3 are built (F3); S4 to S6 out |
 
 **Ideas**
 
 | # | Idea | Cost to add |
 |---|---|---|
-| **S1** | **Faces trigger things.** Raise your eyebrows and the brain swells. Open your mouth and the lid flips and the moth escapes. The tracker already reports both. | Small, in F3 |
-| **S2** | **The chalkboard changes.** Behind the dunce, a different line each time: "I will study before trivia." "Pluto is not a dog." "I will not shout wrong answers." | Tiny, in F3 |
-| **S3** | **Groups join in.** Everyone in the photo gets the filter, up to four. In Brainiac the player nearest the camera gets the biggest brain. | Small; groups are already in F2 |
+| **S1** | **Faces trigger things.** Raise your eyebrows and the brain swells. Open your mouth and the lid flips and the moth escapes. The tracker already reports both. | Built in F3 |
+| **S2** | **The chalkboard changes.** Behind the dunce, a different line each time: "I will study before trivia." "Pluto is not a dog." "I will not shout wrong answers." | Built in F3 |
+| **S3** | **Groups join in.** Everyone in the photo gets the filter, up to four. In Brainiac the player nearest the camera gets the biggest brain. | Built in F3 |
 | **S4** | **Dead Last.** Last place gets a gold-plated dunce cap. | Medium: the phone isn't told how many people played |
 | **S5** | **Winner and dunce together.** One photo: a brain on the winner, the cap on their friend. | Medium: a player would tap a face to choose |
 | **S6** | The same idea for Speed Trivia. | Small once this is live |
@@ -211,7 +216,9 @@ a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still b
 **Tests:** the merged-duplicate and crop-mapping maths; no `faceArt` → same draw calls as before; mirroring; points dropped when the photo is;
 and a real-browser test that **fails if anything but our own origin is contacted** over 70 s and after `close()`. All existing selfie tests stay green.
 
-### F3 — Final art
+### F3 — Final art (done 2026-12-30)
+
+**As built:** see the F3 handoff. The six share one engine (`lib/faceFilters/facePainter.ts`, `shaders.ts`), not one file each: they share the head, the light and the skin color. Below is the brief it was built from.
 
 Looks are set by G15 to G22, all approved. Mad Genius is new: show Andrew. All six, in `lib/faceFilters/art/`, one file each, drawn in code.
 - One shared head space: origin between the eyes, x along the eyes, eye span = 100 (as `art.js`).
@@ -237,7 +244,7 @@ show Andrew as a private page.
 
 ### F4 — The player's side
 
-1. `selfieFiltersFor(payload)` (built in F2, `lib/socialShare/selfieFiltersFor.ts`, without Mad Genius) returns the order; the camera opens on the first. Connect it: pass it as `filters` to `StoryShareLauncher`, behind the switch in step 4.
+1. `selfieFiltersFor(payload)` (built in F2, `lib/socialShare/selfieFiltersFor.ts`; Mad Genius added in F3) returns the order; the camera opens on the first. Connect it: pass it as `filters` to `StoryShareLauncher`, behind the switch in step 4.
 
    | Live Trivia result | Order |
    |---|---|
@@ -307,6 +314,7 @@ but they would tell another company who is using it, so we host our own.
 - The tracker contacts only our own site. The browser test that proves it is never skipped, and runs again on every version bump.
 - Tracker files live in a versioned folder; a new version is a new folder name.
 - `selfieFiltersFor` alone decides who gets which filters. A filter never names a game.
+- A dark photo is brightened before a face is drawn on (G29). Check dark skin, light skin and a dim room side by side after any change to the light.
 - A funny filter is never the only choice, and tracking trouble never blocks a selfie.
 - Live, saved and moving pictures use the same drawing code.
 - Tests and examples use AI-made people only.

@@ -151,7 +151,9 @@ export const frontFace = (points: FacePoints, width: number, height: number, sha
     corners[o + 2] = front[i * 3 + 2];
     corners[o + 3] = points[i * 3] / width;
     corners[o + 4] = points[i * 3 + 1] / height;
-    corners[o + 5] = 1 - smooth(0.12, 0.5, facing[i * 3 + 2] / length);
+    // What is outside the photo has no picture at all, like the far side of a turned face.
+    const outside = Math.min(corners[o + 3], corners[o + 4], 1 - corners[o + 3], 1 - corners[o + 4]) < 0.01;
+    corners[o + 5] = outside ? 1 : 1 - smooth(0.12, 0.5, facing[i * 3 + 2] / length);
     corners[o + 6] = shape.inside[i];
   }
   return {
@@ -162,3 +164,12 @@ export const frontFace = (points: FacePoints, width: number, height: number, sha
     mouthOpen: Math.hypot(front[14 * 3] - front[13 * 3], front[14 * 3 + 1] - front[13 * 3 + 1]),
   };
 };
+
+/** How far the eyebrows are up, 0 to 1. At rest they sit 22 to 28 units above the eyes on the example faces. */
+export const eyebrowsUp = (points: FacePoints): number => {
+  const { origin, y, scale } = headPose(points);
+  const high = [105, 334, 66, 296].reduce((sum, i) => sum - dot(minus(at(points, i), origin), y) / scale / 4, 0);
+  return smooth(29.5, 36, high);
+};
+/** How far the mouth is open, 0 to 1: nothing for a smile, all the way for a shout. */
+export const mouthWide = (face: FrontFace): number => smooth(12, 38, face.mouthOpen);

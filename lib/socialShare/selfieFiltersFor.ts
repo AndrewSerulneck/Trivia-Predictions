@@ -6,8 +6,8 @@ import { SELFIE_FILTER_ORDER, type SelfieLookId } from "./selfieFilters";
  * The only place that decides it: a filter never names a game. Without a sure result there are no funny filters, so
  * nobody is called a dunce by mistake. The usual three always follow.
  */
-const FIRST_PLACE: readonly SelfieLookId[] = ["crown", "brainiac", "nerd"];
-const TOP_THREE: readonly SelfieLookId[] = ["brainiac", "nerd"];
+const FIRST_PLACE: readonly SelfieLookId[] = ["crown", "brainiac", "nerd", "genius"];
+const TOP_THREE: readonly SelfieLookId[] = ["brainiac", "nerd", "genius"];
 const EVERYONE_ELSE: readonly SelfieLookId[] = ["dunce", "empty"];
 
 export const selfieFiltersFor = ({ gameType, finalRank, finalPoints }: Pick<StorySharePayload, "gameType" | "finalRank" | "finalPoints">): readonly SelfieLookId[] => {

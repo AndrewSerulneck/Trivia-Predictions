@@ -1,9 +1,10 @@
 import type { PhotoCrop } from "@/lib/socialShare/contracts";
-import { eyeSpan, type FacePoints } from "./faceGeometry";
+import { eyeSpan, wholeFaces, type FacePoints } from "./faceGeometry";
 import { FACE_FILES } from "./faceTracker";
-import { MAX_FUNNY_FACES, stageOf, type FunnyFilterId, type Seat } from "./filters";
-import { BIG_MOUTH, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, frontFace, headPose, meshShape, type FrontFace, type MeshShape, type Pull } from "./headShape";
+import { MAX_FUNNY_FACES, isWholeScene, stageOf, type FunnyFilterId, type SceneId, type Seat } from "./filters";
+import { BIG_MOUTH, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, eyebrowsUp, frontFace, headPose, meshShape, mouthWide, type FrontFace, type MeshShape, type Pull } from "./headShape";
 import * as glsl from "./shaders";
+import { FACE_HAIRS, HAIRLINE, HAIR_STRIDE, SKULL_MIDDLE, SKULL_SIZE, faceHair, wildHair } from "./wildHair";
 
 /**
  * Draws a funny filter with WebGL2. The heavy drawings were made once, on a computer (scripts/face-filters); here they
@@ -57,8 +58,9 @@ const PIECES: Record<FunnyFilterId, readonly string[]> = {
   brainiac: ["brainiac-bg", "brainiac-bolts", "brainiac-collar", "brainiac-head", "brainiac-dome", "brainiac-coat"],
   nerd: ["nerd-bg", "nerd-shirt", "nerd-head", "nerd-bow", "nerd-propeller"],
   empty: ["empty-bg", "empty-shirt", "empty-head", "empty-lid", "empty-web", "empty-moth", "empty-weed"],
-  dunce: ["dunce-bg", "dunce-body", "dunce-hat"],
+  dunce: ["dunce-bg", "dunce-lines", "dunce-body", "dunce-hat"],
   crown: ["star"],
+  genius: ["genius-chalk"],
 };
 /** Stored without see-through parts, so not to be multiplied. */
 const OPAQUE = /-(bg|bolts|head|lid|bow|propeller|body)$/;
@@ -67,6 +69,18 @@ const TAU = Math.PI * 2;
 const FRONT_SIZE = 512;
 const ENV_SIZE = 256;
 const WHOLE = [0, 0, 1, 1] as const;
+/** The dunce's punishment: which line of `dunce-lines` is on the board, a new one each time the share sheet opens. */
+const BOARD_LINES = 3;
+/**
+ * Chalk sums around a genius on a Story: the middle, the cell of `genius-chalk` and its half width in that picture, the
+ * size and the tilt. Clear of the logo and the words. Any that would touch a face fade out.
+ */
+const CHALK: readonly (readonly [x: number, y: number, cell: number, half: number, size: number, tilt: number])[] = [
+  [205, 105, 0, 150, 0.95, -0.09], [560, 70, 1, 140, 0.85, 0.05], [905, 135, 7, 75, 1, 0.1], [885, 495, 3, 230, 0.68, -0.07], [105, 330, 8, 70, 0.95, -0.12],
+  [185, 985, 2, 210, 0.72, -0.08], [890, 730, 4, 175, 0.8, 0.09], [120, 745, 9, 135, 0.85, 0.1], [870, 1010, 5, 200, 0.75, -0.06],
+];
+/** Strands in one wig. A group's are smaller, so each gets fewer. */
+const WIG_HAIRS = 9000;
 
 type Uniforms = Record<string, number | readonly number[] | Float32Array>;
 interface Program {
@@ -92,7 +106,7 @@ const loadImage = async (src: string): Promise<HTMLImageElement> => {
   return image;
 };
 
-export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter> => {
+export const createFacePainter = async (files = FACE_FILES, luck = Math.random()): Promise<FacePainter> => {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
   if (!context) throw new Error("No WebGL2");
@@ -134,6 +148,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   };
   const quad = build(glsl.QUAD_VS, glsl.QUAD_FS);
   const photo = build(glsl.QUAD_VS, glsl.PHOTO_FS);
+  const litPhoto = build(glsl.LIT_PHOTO_VS, glsl.LIT_PHOTO_FS);
   const front = build(glsl.FRONT_VS, glsl.FRONT_FS);
   const headProgram = build(glsl.HEAD_VS, glsl.HEAD_FS);
   const toon = build(glsl.TOON_VS, glsl.TOON_FS);
@@ -141,6 +156,9 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   const skull = build(glsl.SKULL_VS, glsl.SKULL_FS);
   const crown = build(glsl.CROWN_VS, glsl.CROWN_FS);
   const fleck = build(glsl.FLECK_VS, glsl.FLECK_FS);
+  const hair = build(glsl.HAIR_VS, glsl.HAIR_FS);
+  const felt = build(glsl.SKULL_VS, glsl.FELT_FS);
+  const hairShade = build(glsl.SKULL_VS, glsl.HAIR_SHADE_FS);
 
   const bind = ({ program, uniforms }: Program, values: Uniforms, textures: Record<string, WebGLTexture>): void => {
     gl.useProgram(program);
@@ -186,7 +204,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     return made;
   };
   const corners = buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
-  const cornerOf = new Map([quad, photo, headProgram, toon].map((p) => [p, reader(p, corners, 8, [["corner", 2, gl.FLOAT, false, 0]])]));
+  const cornerOf = new Map([quad, photo, litPhoto, headProgram, toon].map((p) => [p, reader(p, corners, 8, [["corner", 2, gl.FLOAT, false, 0]])]));
   let pageHeight = 1920;
   const drawQuad = (program: Program, values: Uniforms, textures: Record<string, WebGLTexture>): void => {
     bind(program, { page: [PICTURE_WIDTH, pageHeight], flipPage: 1, turn: [1, 0], part: WHOLE, place: [0, 0, 1], ...values }, textures);
@@ -214,6 +232,17 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     return { reader: reader(skull, buffer(new Float32Array(points)), 12, [["ball", 3, gl.FLOAT, false, 0]], buffer(new Uint16Array(triangles), gl.ELEMENT_ARRAY_BUFFER)), count: triangles.length };
   })();
   let crownReader: WebGLVertexArrayObject | null = null;
+  /** One thin strip drawn once for each strand. */
+  const strands = (data: WebGLBuffer): WebGLVertexArrayObject => {
+    const made = reader(hair, data, HAIR_STRIDE * 4, [["tuft", 3, gl.FLOAT, false, 0], ["root", 3, gl.FLOAT, false, 12], ["way", 3, gl.FLOAT, false, 24], ["look", 4, gl.FLOAT, false, 36], ["curl", 1, gl.FLOAT, false, 52]]);
+    gl.bindVertexArray(made);
+    for (const name of ["tuft", "root", "way", "look", "curl"]) gl.vertexAttribDivisor(hair.attributes.get(name) ?? 0, 1);
+    gl.bindVertexArray(null);
+    return made;
+  };
+  const faceHairData = gl.createBuffer();
+  const faceHairReader = strands(faceHairData);
+  let wigReader: WebGLVertexArrayObject | null = null;
 
   // ── Pictures ──
   const texture = (mips: boolean): WebGLTexture => {
@@ -278,6 +307,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
         const split = list.crown.vertices * 12;
         crownReader = reader(crown, buffer(new Uint8Array(bytes, 0, split)), 12, [["pos", 4, gl.SHORT, false, 0], ["nrm", 4, gl.BYTE, true, 8]], buffer(new Uint8Array(bytes, split), gl.ELEMENT_ARRAY_BUFFER));
       }
+      if (filter === "genius") wigReader = strands(buffer(wildHair(WIG_HAIRS)));
       ready.add(filter);
     })();
     preparing.set(filter, work);
@@ -309,7 +339,8 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     drawQuad(quad, { box: [x0 * stretch, y0, x1 * stretch, y1], place, turn: [Math.cos(angle), Math.sin(angle)], part, strength, glow }, { art: picture });
   };
   /** The scene behind everybody. A Post shows its middle. */
-  const background = (scene: Exclude<FunnyFilterId, "crown">): number[] => {
+  const background = (scene: SceneId): number[] => {
+    lookAround();
     const place = [0, -stageOf(scene, 1, pageHeight).up, 1];
     sprite(`${scene}-bg`, place);
     return place;
@@ -321,7 +352,26 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     sprite(name, [x, y, scale], { box: [x0, y0, x1, bottom], part: [0, 0, 1, (bottom - y0) / (y1 - y0)] });
   };
 
-  const straighten = (face: FrontFace): void => {
+  /** Where a face is brightest: forehead, nose, cheeks, chin, both sides of each iris, the upper teeth. */
+  const SHINE = [10, 151, 9, 108, 337, 69, 299, 168, 6, 5, 4, 1, 50, 280, 205, 425, 117, 346, 101, 330, 36, 266, 199, 200, 0, 17];
+  const lightSpots = (points: FacePoints): number[] => {
+    const uv = (i: number, j = i, t = 0): number[] => {
+      const [px, py] = [0, 1].map((e) => points[i * 3 + e] + (points[j * 3 + e] - points[i * 3 + e]) * t);
+      return [(mirror > 0 ? px : PICTURE_WIDTH - px) / PICTURE_WIDTH, py / pageHeight];
+    };
+    const eyes = [[LEFT_IRIS, 33], [LEFT_IRIS, 133], [RIGHT_IRIS, 263], [RIGHT_IRIS, 362]].map(([iris, corner]) => uv(iris, corner, 0.6));
+    return [...SHINE.map((i) => uv(i)), ...eyes, uv(13, 14, 0.2), uv(13, 14, 0.35)].flat();
+  };
+  /** A small copy of the picture on show, softened: it lights what is put on top, and says how dark the room is. */
+  const lookAround = (): void => {
+    toTarget(env.frame, ENV_SIZE);
+    // Upside down in the target, so its top row is the picture's top.
+    drawQuad(photo, { box: [0, pageHeight, PICTURE_WIDTH, 0], part: cropPart(), flipPage: mirror }, { art: frames[shown] });
+    toScreen();
+    gl.bindTexture(gl.TEXTURE_2D, env.textures[0]);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
+  const straighten = (face: FrontFace, points: FacePoints): void => {
     gl.bindBuffer(gl.ARRAY_BUFFER, faceData);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, face.corners);
     toTarget(straight.frame, FRONT_SIZE);
@@ -329,7 +379,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
-    bind(front, { crop }, { photo: frames[shown] });
+    bind(front, { crop, "spots[0]": lightSpots(points) }, { photo: frames[shown], env: env.textures[0] });
     gl.bindVertexArray(frontReader);
     gl.drawElements(gl.TRIANGLES, shape.triangles.length, gl.UNSIGNED_SHORT, 0);
     gl.disable(gl.DEPTH_TEST);
@@ -347,11 +397,13 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     face: FrontFace | null;
     roll: number;
     pulse?: number;
+    /** The brain grows past its picture's edge. */
+    spill?: number;
     /** Added to the live chin to match how the head was baked. */
     chinBelow?: number;
     cellPart?: { at: [number, number]; size: [number, number]; max: number; box: readonly number[] };
   }
-  const head = (name: string, place: readonly number[], { kind, face, roll, pulse = 0, chinBelow = 0, cellPart }: HeadOptions): void => {
+  const head = (name: string, place: readonly number[], { kind, face, roll, pulse = 0, spill = 1, chinBelow = 0, cellPart }: HeadOptions): void => {
     const { info, box, picture } = piece(name);
     const cells = info.at ?? {};
     const max = (info.max ?? {}) as Record<string, number>;
@@ -385,6 +437,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
         browB: brow([105, 52, 334, 282]),
         browC: brow([66, 65, 296, 295]),
         pulse,
+        spill,
         mirror,
         side: face?.pose.side ?? 0,
         eyes: mirror > 0 ? [...a, ...b] : [-b[0], b[1], -a[0], a[1]],
@@ -394,7 +447,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   };
 
   /** Nearest person to the front seat; the others keep their order from left to right. */
-  const seated = (faces: FacePoints[], filter: Exclude<FunnyFilterId, "crown">): { face: FacePoints; seat: Seat }[] => {
+  const seated = (faces: FacePoints[], filter: SceneId): { face: FacePoints; seat: Seat }[] => {
     const near = [...faces].sort((a, b) => eyeSpan(b) - eyeSpan(a)).slice(0, MAX_FUNNY_FACES);
     const { seats } = stageOf(filter, near.length, pageHeight);
     const x = (face: FacePoints): number => mirror * headPose(face).origin[0];
@@ -418,7 +471,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   const tilt = (face: FrontFace): number => mirror * Math.max(-0.3, Math.min(0.3, face.pose.roll * 0.45));
   const straightened = (points: FacePoints, pulls: readonly Pull[], mouth = 1): FrontFace => {
     const face = frontFace(points, PICTURE_WIDTH, pageHeight, shape, pulls, mouth);
-    straighten(face);
+    straighten(face, points);
     return face;
   };
 
@@ -430,16 +483,19 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       const [u, v] = [(step % 2) / 2, (step >> 1) / 2];
       sprite("brainiac-bolts", behind, { box: [0, 330, 1080, 930], part: [u, v, u + 0.5, v + 0.5], glow: 1, strength: 0.75 + 0.25 * Math.sin(time * 31) });
     }
-    for (const { face: points, seat } of seated(faces, "brainiac")) {
+    const placed = seated(faces, "brainiac");
+    placed.forEach(({ face: points, seat }, n) => {
+      // Eyebrows up and the brain swells. In a group whoever is nearest has the biggest brain.
+      const swell = Math.max(2.2 * eyebrowsUp(points), n > 0 && n === placed.length - 1 ? 1.6 : 0);
       const face = straightened(points, []);
       const moved = sway(face, seat, faces.length === 1);
       const roll = tilt(face);
       const place = [moved.x, moved.y, seat.scale];
       sprite("brainiac-collar", [seat.x, seat.y, seat.scale]);
-      head("brainiac-head", place, { kind: 1, face, roll, pulse, chinBelow: 3 });
+      head("brainiac-head", place, { kind: 1, face, roll, pulse: pulse + swell, spill: 1.15, chinBelow: 3 });
       sprite("brainiac-dome", place, { angle: roll });
       body("brainiac-coat", seat);
-    }
+    });
   };
 
   // ── Braces: drawn small in 2D, only while the mouth is open ──
@@ -536,7 +592,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       body("nerd-shirt", seat);
       head("nerd-head", place, { kind: 0, face, roll });
       braces(face, place, roll);
-      // Faster when the player laughs.
+      // Friends' propellers aren't in step.
       const step = Math.floor((time * 1.6 + points[0] * 0.01) * steps) % steps;
       head("nerd-propeller", place, { kind: 0, face: null, roll, cellPart: { at: [(step % 3) / 3, Math.floor(step / 3) / 4], size: [1 / 6, 1 / 4], max: (info.max as number[])[step], box: info.box ?? WHOLE } });
       head("nerd-bow", [seat.x, seat.y, seat.scale], { kind: 0, face: null, roll: 0 });
@@ -557,8 +613,9 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       const s = seat.scale;
       const on = (x: number, y: number): [number, number] => [moved.x + (x * Math.cos(roll) - y * Math.sin(roll)) * s, moved.y + (x * Math.sin(roll) + y * Math.cos(roll)) * s];
       body("empty-shirt", seat);
-      // The lid rocks on its hinge, and lifts when the player opens their mouth.
-      const rock = 0.05 * Math.sin(time * 2.1) + Math.min(0.16, face.mouthOpen * 0.004);
+      // The lid rocks on its hinge. Open your mouth and it flips back, and a moth gets out, on the side away from the sign.
+      const open = mouthWide(face);
+      const rock = 0.05 * Math.sin(time * 2.1) + 0.2 * open;
       const hinge = on(74, -103);
       const lid = roll + rock;
       const lidPlace = [hinge[0] - (74 * Math.cos(lid) + 103 * Math.sin(lid)) * s, hinge[1] - (74 * Math.sin(lid) - 103 * Math.cos(lid)) * s, s];
@@ -566,6 +623,8 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       head("empty-head", place, { kind: -1, face, roll });
       sprite("empty-web", place, { angle: roll });
       const loop = time * 1.5;
+      const flight = (time * 0.55 + n * 0.37) % 1;
+      if (open > 0.05) moth(...on(34 + flight * 84 + Math.sin(flight * 9) * 8, -100 - flight * 125), (0.3 + 0.36 * flight) * s * open, Math.sin(flight * 9) * 0.4, 0.1);
       if (placed.length === 1) moth(...on(-140 + Math.cos(loop) * 9, -84 + Math.sin(loop) * 7), 0.6 * s, -0.5 + Math.sin(loop) * 0.16, 0);
       moth(...on(24 + Math.cos(loop + 2.5) * 7, -272 + Math.sin(loop + 2.5) * 6), 0.34 * s, 0.35 + Math.sin(loop + 2.5) * 0.16, 0.4);
       moth(...on(-96 + Math.cos(loop + 4.4) * 5, -272 + Math.sin(loop + 4.4) * 4), 0.24 * s, -0.25, 0.7);
@@ -574,7 +633,10 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   };
 
   const dunce = (faces: FacePoints[]): void => {
-    background("dunce");
+    const behind = background("dunce");
+    const line = Math.min(BOARD_LINES - 1, Math.floor(luck * BOARD_LINES));
+    const [, , wide, tall] = piece("dunce-lines").box;
+    for (let i = 0; i < 9; i += 1) sprite("dunce-lines", [behind[0] + (i % 3) * 7, behind[1] + 300 + i * 94, 1], { box: [0, -tall / 2 - 16, wide, tall / 2 - 16], part: [0, line / BOARD_LINES, 1, (line + 1) / BOARD_LINES] });
     for (const { face: points, seat } of seated(faces, "dunce")) {
       const face = straightened(points, []);
       const place = [seat.x, seat.y, seat.scale];
@@ -585,8 +647,8 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       const size = seat.scale / scale;
       bind(
         patch,
-        { page: [PICTURE_WIDTH, pageHeight], flipPage: mirror, crop, size: [PICTURE_WIDTH, pageHeight], eyesAt: [origin[0], origin[1]], place: [mirror > 0 ? seat.x : PICTURE_WIDTH - seat.x, seat.y, size], turn: [Math.cos(-roll), Math.sin(-roll)], oval: [0, 60 * (seat.scale / 2.02), 180 * (seat.scale / 2.02), 242 * (seat.scale / 2.02)] },
-        { photo: frames[shown] },
+        { page: [PICTURE_WIDTH, pageHeight], flipPage: mirror, crop, "spots[0]": lightSpots(points), size: [PICTURE_WIDTH, pageHeight], eyesAt: [origin[0], origin[1]], place: [mirror > 0 ? seat.x : PICTURE_WIDTH - seat.x, seat.y, size], turn: [Math.cos(-roll), Math.sin(-roll)], oval: [0, 60 * (seat.scale / 2.02), 180 * (seat.scale / 2.02), 242 * (seat.scale / 2.02)] },
+        { photo: frames[shown], env: env.textures[0] },
       );
       gl.bindVertexArray(patchReader);
       gl.drawElements(gl.TRIANGLES, shape.triangles.length, gl.UNSIGNED_SHORT, 0);
@@ -630,17 +692,15 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     gl.bindVertexArray(fleckReader);
     gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
   };
+  /** The player's own photo, for what sits on top of it. Whoever is nearest says how dark the room is. */
+  const ownPhoto = (faces: FacePoints[]): void => {
+    lookAround();
+    const near = faces.reduce((a, b) => (eyeSpan(b) > eyeSpan(a) ? b : a));
+    drawQuad(litPhoto, { box: [0, 0, PICTURE_WIDTH, pageHeight], part: cropPart(), flipPage: mirror, "spots[0]": lightSpots(near) }, { art: frames[shown], env: env.textures[0] });
+  };
   const crowns = (faces: FacePoints[], time: number): void => {
-    drawQuad(photo, { box: [0, 0, PICTURE_WIDTH, pageHeight], part: cropPart(), flipPage: mirror }, { art: frames[shown] });
+    ownPhoto(faces);
     if (!crownReader) return;
-    if (faces.length) {
-      toTarget(env.frame, ENV_SIZE);
-      // Upside down in the target, so its top row is the picture's top.
-      drawQuad(photo, { box: [0, pageHeight, PICTURE_WIDTH, 0], part: cropPart(), flipPage: mirror }, { art: frames[shown] });
-      toScreen();
-      gl.bindTexture(gl.TEXTURE_2D, env.textures[0]);
-      gl.generateMipmap(gl.TEXTURE_2D);
-    }
     for (const points of [...faces].sort((a, b) => eyeSpan(a) - eyeSpan(b))) {
       const pose = headPose(points);
       const { x, y, z, origin, scale, middle } = pose;
@@ -681,6 +741,84 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     }
     flecks(time, faces);
   };
+
+  // ── Mad Genius: wild white hair, moustache and eyebrows on the real photo, chalk sums behind ──
+  /** How much of its length hair may have on each side, so it stays off the face of whoever stands there. */
+  const spaceBeside = (points: FacePoints, everyone: FacePoints[]): [number, number] => {
+    const own = headPose(points);
+    const space: [number, number] = [1, 1];
+    for (const other of everyone) {
+      if (other === points) continue;
+      const { origin, scale } = headPose(other);
+      const [dx, dy] = [origin[0] - own.origin[0], origin[1] - own.origin[1]];
+      // From this skull to the other person's cheek, in this head's units.
+      const gap = (Math.hypot(dx, dy) - 62 * scale) / own.scale - 85;
+      const side = dx < 0 ? 0 : 1;
+      space[side] = Math.min(space[side], Math.max(0.3, gap / 75));
+    }
+    return space;
+  };
+  const strip = (reader_: WebGLVertexArrayObject | null, count: number): void => {
+    gl.bindVertexArray(reader_);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (glsl.HAIR_STEPS + 1) * 2, count);
+  };
+  const chalk = (faces: FacePoints[], time: number): void => {
+    const heads = faces.map((points) => {
+      const { origin, scale } = headPose(points);
+      return { x: mirror > 0 ? origin[0] : PICTURE_WIDTH - origin[0], y: origin[1] + 35 * scale, wide: 140 * scale, tall: 125 * scale };
+    });
+    // Our logo, which is higher on a Post.
+    heads.push({ x: 949, y: pageHeight < 1920 ? 131 : 330, wide: 60, tall: 60 });
+    for (const [x0, y0, cell, half, size, tilt] of CHALK) {
+      const x = x0 + Math.sin(time * 0.5 + cell * 2) * 12;
+      const y = y0 * (pageHeight / 1920) + Math.cos(time * 0.65 + cell) * 10;
+      const clear = Math.min(...heads.map((head) => Math.max(Math.abs(x - head.x) - head.wide - half * size, Math.abs(y - head.y) - head.tall - 45 * size)));
+      const strength = 0.92 * Math.min(1, Math.max(0, clear / 45));
+      const [u, v] = [(cell % 2) / 2, Math.floor(cell / 2) / 5];
+      if (strength > 0.02) sprite("genius-chalk", [x, y, size], { angle: tilt + Math.sin(time * 0.4 + cell) * 0.03, strength, part: [u, v, u + 0.5, v + 0.2] });
+    }
+  };
+  const geniuses = (faces: FacePoints[], time: number): void => {
+    ownPhoto(faces);
+    chalk(faces, time);
+    // The live picture is smaller, and so is everybody in a group: fewer, thicker strands look the same.
+    const share = (canvas.width < 900 ? 0.6 : 1) * (faces.length > 1 ? 0.6 : 1);
+    const lit = { env: env.textures[0] };
+    for (const points of [...faces].sort((a, b) => eyeSpan(a) - eyeSpan(b))) {
+      const pose = headPose(points);
+      const { x, y, z, origin, scale, middle } = pose;
+      const toCam = [x[0], x[1], -x[2], y[0], y[1], -y[2], -z[0], -z[1], z[2]];
+      // Eyebrows up: his hair stands on end.
+      const shared = { page: [PICTURE_WIDTH, pageHeight], flipPage: mirror, toCam, org: [origin[0], origin[1], scale], mid: SKULL_MIDDLE, rad: SKULL_SIZE, line: HAIRLINE, time, lift: eyebrowsUp(points) };
+      const onHead = { ...shared, off: [-middle, 0, 45] };
+      const chin = Math.max(60, frontChin(points, pose));
+      const front = { mid: [0, (chin - 62) * 0.5 + 1, -18], rad: [80, (chin + 62) * 0.49, 82], shade: 0 };
+      const ballOf = (program: Program, values: Uniforms): void => {
+        bind(program, { ...onHead, ...values }, lit);
+        gl.bindVertexArray(ball.reader);
+        gl.drawElements(gl.TRIANGLES, ball.count, gl.UNSIGNED_SHORT, 0);
+      };
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.colorMask(false, false, false, false);
+      ballOf(skull, front);
+      ballOf(skull, { rad: SKULL_SIZE.map((v) => v * 0.985), shade: 0 });
+      gl.colorMask(true, true, true, true);
+      gl.depthMask(false);
+      ballOf(hairShade, {});
+      gl.depthMask(true);
+      ballOf(felt, {});
+      bind(hair, { ...onHead, far: 1100, wig: 1, space: spaceBeside(points, faces), thick: 1 / Math.sqrt(share) }, lit);
+      strip(wigReader, Math.round(WIG_HAIRS * share));
+      // On the face itself: exactly where the tracker sees the lip and brows.
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, faceHairData);
+      gl.bufferData(gl.ARRAY_BUFFER, faceHair(points, pose), gl.DYNAMIC_DRAW);
+      bind(hair, { ...shared, off: [0, 0, 0], far: 1e5, wig: 0, space: [1, 1], thick: 1 }, lit);
+      strip(faceHairReader, FACE_HAIRS);
+      gl.disable(gl.DEPTH_TEST);
+    }
+  };
   const frontChin = (points: FacePoints, { origin, y, scale }: ReturnType<typeof headPose>): number => {
     const i = 152 * 3;
     return ((points[i] - origin[0]) * y[0] + (points[i + 1] - origin[1]) * y[1] + (points[i + 2] - origin[2]) * y[2]) / scale;
@@ -693,6 +831,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     else if (filter === "nerd") nerd(faces, time);
     else if (filter === "empty") empty(faces, time);
     else if (filter === "dunce") dunce(faces);
+    else if (filter === "genius") geniuses(faces, time);
     else crowns(faces, time);
   };
 
@@ -714,7 +853,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       crop = [part.x, part.y, part.width, part.height];
       mirror = mirrored ? -1 : 1;
       pageHeight = height;
-      paintOne(filter, faces.slice(0, MAX_FUNNY_FACES), time);
+      paintOne(filter, (isWholeScene(filter) ? wholeFaces(faces, width, height) : faces).slice(0, MAX_FUNNY_FACES), time);
       page.drawImage(canvas, 0, 0, width, height);
       return true;
     },

@@ -136,13 +136,13 @@ const shoot = async (page, name) => shots && page.screenshot({ path: join(shots,
 
 const winner = async (engine, browser) => {
   const { page, problems, close } = await open(browser, "/first", { sideways: 1080 });
-  assert.deepEqual(await looks(page), ["Crown", "Brainiac", "Nerd", "House Lights", "Champion Card", "Bar Print"]);
+  assert.deepEqual(await looks(page), ["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"]);
   await checked(page, "Crown");
   // Asked for a wide picture, the phone gives an upright one: nothing is zoomed in.
   assert.deepEqual(await page.evaluate(() => [window.__asked, document.querySelector("video").videoWidth]), [[1920], 1080]);
   await until("the crown is drawn", async () => (await page.evaluate(() => window.__drawn)) > 5);
   const speeds = [];
-  for (const name of ["Crown", "Brainiac", "Nerd"]) {
+  for (const name of ["Crown", "Brainiac", "Nerd", "Mad Genius"]) {
     await radio(page, name).click();
     await page.waitForTimeout(700);
     const before = await page.evaluate(() => [window.__drawn, performance.now()]);
@@ -210,7 +210,15 @@ const ninth = async (engine, browser) => {
   const choose = (file) => page.locator('input[type="file"]').setInputFiles(join(PHOTOS, file));
   await choose("solo.jpg");
   await ready(page);
-  assert(isBoard((await saved(page, `${engine}-chosen`)).at(0.3, 0.172)));
+  const lit = await saved(page, `${engine}-chosen`);
+  assert(isBoard(lit.at(0.3, 0.172)));
+  // The same photo taken in a dark room: the face is put right, not left black on a bright scene.
+  await page.locator('input[type="file"]').setInputFiles({ name: "dark.jpg", mimeType: "image/jpeg", buffer: await sharp(join(PHOTOS, "solo.jpg")).linear(0.3, 2).jpeg().toBuffer() });
+  await until("the dark photo is drawn", async () => { await ready(page); const now = await saved(page, `${engine}-dark`).catch(() => null); return now !== null && !now.bytes.equals(lit.bytes); });
+  await ready(page);
+  const cheek = async (name, picture) => (picture ?? (await saved(page, name))).at(0.458, 0.308).reduce((a, b) => a + b);
+  const [bright, dark] = [await cheek("", lit), await cheek(`${engine}-dark`)];
+  assert(dark > bright * 0.6, `a dark room makes a dark face: ${dark} against ${bright}`);
   assert.equal(await page.getByText("No face found.").count(), 0);
   await choose("food.jpg");
   await page.getByText("No face found.").waitFor();

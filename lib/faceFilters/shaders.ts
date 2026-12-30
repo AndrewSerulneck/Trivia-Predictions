@@ -18,11 +18,26 @@ void main(){vec4 c=texture(art,uv)*strength;o=vec4(c.rgb,c.a*(1.-glow));}`;
 export const PHOTO_FS = `${HEAD}in vec2 uv;in vec2 at;uniform sampler2D art;out vec4 o;
 void main(){o=vec4(texture(art,uv).rgb,1.);}`;
 
+/**
+ * How much to brighten a face in a dark room. Judged by its brightest spots (teeth, eye whites, shine), which are bright
+ * on every skin in good light: so a dark room is put right, and dark skin is left exactly as it is.
+ */
+export const LIGHT_SPOTS = 32;
+const LIGHT = `uniform vec2 spots[${LIGHT_SPOTS}];uniform sampler2D env;
+float brighten(){float a=0.,b=0.,c=0.,d=0.;for(int i=0;i<${LIGHT_SPOTS};i++){float y=dot(textureLod(env,spots[i],0.).rgb,vec3(.30,.55,.15));if(y>a){d=c;c=b;b=a;a=y;}else if(y>b){d=c;c=b;b=y;}else if(y>c){d=c;c=y;}else if(y>d)d=y;}return clamp(.60/max((a+b+c+d)*.25,.02),1.,3.4);}`;
+
+/** The player's whole photo under a crown or a wig, put right the same way. Lamps stay as they are. */
+export const LIT_PHOTO_VS = `${HEAD}${TO_CLIP}${LIGHT}
+in vec2 corner;uniform vec4 box;uniform vec4 part;out vec2 uv;flat out float gain;
+void main(){gain=brighten();uv=mix(part.xy,part.zw,corner);gl_Position=clip(mix(box.xy,box.zw,corner),0.);}`;
+export const LIT_PHOTO_FS = `${HEAD}in vec2 uv;flat in float gain;uniform sampler2D art;out vec4 o;
+void main(){vec3 c=texture(art,uv).rgb;o=vec4(c*gain/(1.+c*(gain-1.)),1.);}`;
+
 /** Straightens the live face into its own small picture. */
-export const FRONT_VS = `${HEAD}in vec3 a;in vec2 st;in vec2 k;uniform vec4 crop;out vec2 uv;out vec2 e;
-void main(){uv=crop.xy+st*crop.zw;e=k;gl_Position=vec4((a.xy+vec2(145.,115.))/290.*2.-1.,-a.z/400.,1.);}`;
-export const FRONT_FS = `${HEAD}in vec2 uv;in vec2 e;uniform sampler2D photo;layout(location=0)out vec4 c;layout(location=1)out vec4 n;
-void main(){c=vec4(texture(photo,uv).rgb,1.);n=vec4(e,0.,1.);}`;
+export const FRONT_VS = `${HEAD}${LIGHT}in vec3 a;in vec2 st;in vec2 k;uniform vec4 crop;out vec2 uv;out vec2 e;flat out float gain;
+void main(){gain=brighten();uv=crop.xy+st*crop.zw;e=k;gl_Position=vec4((a.xy+vec2(145.,115.))/290.*2.-1.,-a.z/400.,1.);}`;
+export const FRONT_FS = `${HEAD}in vec2 uv;in vec2 e;flat in float gain;uniform sampler2D photo;layout(location=0)out vec4 c;layout(location=1)out vec4 n;
+void main(){c=vec4(min(texture(photo,uv).rgb*gain,1.),1.);n=vec4(e,0.,1.);}`;
 
 const SKIN = `
 uniform sampler2D face;
@@ -37,8 +52,8 @@ vec3 browTone(){vec2 at[6];at[0]=browA.xy;at[1]=browA.zw;at[2]=browB.xy;at[3]=br
 
 /** A ready-made head: always-there light + skin × its part + live face × its part + hair × its part. */
 export const HEAD_VS = `${HEAD}${TO_CLIP}${SKIN}
-in vec2 corner;uniform vec4 box;uniform vec3 place;uniform vec2 turn;out vec2 q;flat out vec3 skin;flat out vec3 hair;
-void main(){q=mix(box.xy,box.zw,corner);skin=lin(skinTone());hair=lin(browTone());vec2 r=vec2(q.x*turn.x-q.y*turn.y,q.x*turn.y+q.y*turn.x);gl_Position=clip(place.xy+r*place.z,0.);}`;
+in vec2 corner;uniform vec4 box;uniform vec3 place;uniform vec2 turn;uniform float spill;out vec2 q;flat out vec3 skin;flat out vec3 hair;
+void main(){q=mix(box.xy,box.zw,corner)*spill;skin=lin(skinTone());hair=lin(browTone());vec2 r=vec2(q.x*turn.x-q.y*turn.y,q.x*turn.y+q.y*turn.x);gl_Position=clip(place.xy+r*place.z,0.);}`;
 export const HEAD_FS = `${HEAD}${SKIN}
 in vec2 q;flat in vec3 skin;flat in vec3 hair;out vec4 o;
 uniform sampler2D art,aux;uniform vec4 box;uniform vec2 cell,px,atA,atS,atF,atH,atM;uniform vec4 top;uniform float hasFace,hasHair,kind,chin,chinLive,pulse,mirror,side,lens;uniform vec4 eyes;
@@ -61,7 +76,7 @@ void main(){
   if(lens>.5&&m.g>.02){float s=q.x<0.?-1.:1.,bz=74.-q.x*q.x*.0019;vec2 e=s<0.?eyes.xy:eyes.zw,d=q*(1.-bz/1100.)-vec2(46.5*s,6.);vec2 g=e+vec2(0.,1.5)+d*mix(.52,.86,smoothstep(.15,1.2,length(d/vec2(37.5,31.))));if(s*side*mirror>.5)g.x=-g.x;vec3 big=live(g,around);c=mix(c,big,smoothstep(.3,.7,m.g));}
   col+=f*c;}
  if(hasHair>.5){float k=kind>-.5?1.:mix(.42,.9,smoothstep(.02,.25,dot(hair,vec3(.33))));col+=part(atH,p,top.w)*hair*k;}
- if(kind>.5)col+=m.g*vec3(.9,.12,.25)*.14*(pulse-.15);
+ if(kind>.5)col+=m.g*vec3(.9,.12,.25)*.14*(min(pulse,1.)-.15);
  {vec3 ta=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);float y=dot(col,vec3(.2126,.7152,.0722));float ty=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14);col=mix(ta,min(col*ty/max(y,1e-4),1.),.45);}
  col=pow(clamp(col,0.,1.),vec3(1./2.2));o=vec4(col*m.r,m.r);}`;
 
@@ -73,11 +88,11 @@ in vec2 corner;uniform vec4 box;uniform vec3 place;uniform vec2 turn;out vec2 uv
 void main(){vec2 q=mix(box.xy,box.zw,corner);at=q;uv=corner;tone=skinTone();gl_Position=clip(place.xy+q*place.z,0.);}`;
 
 /** The real face as it is, tilted upright, inside the cartoon head's outline. */
-export const PATCH_VS = `${HEAD}${TO_CLIP}
-in vec3 a;in vec2 st;in vec2 k;uniform vec4 crop;uniform vec2 eyesAt,size,turn;uniform vec3 place;out vec2 uv;out vec2 at;out float inside;
-void main(){vec2 d=(st*size-eyesAt)*place.z;d=vec2(d.x*turn.x-d.y*turn.y,d.x*turn.y+d.y*turn.x);at=d;inside=k.y;uv=crop.xy+st*crop.zw;gl_Position=clip(place.xy+d*vec2(1.),0.);}`;
-export const PATCH_FS = `${HEAD}in vec2 uv;in vec2 at;in float inside;uniform sampler2D photo;uniform vec4 oval;out vec4 o;
-void main(){float e=length((at-oval.xy)/oval.zw);float a=smoothstep(0.,.55,inside)*smoothstep(1.,.97,e);o=vec4(texture(photo,uv).rgb*a,a);}`;
+export const PATCH_VS = `${HEAD}${TO_CLIP}${LIGHT}
+in vec3 a;in vec2 st;in vec2 k;uniform vec4 crop;uniform vec2 eyesAt,size,turn;uniform vec3 place;out vec2 uv;out vec2 at;out float inside;flat out float gain;
+void main(){gain=brighten();vec2 d=(st*size-eyesAt)*place.z;d=vec2(d.x*turn.x-d.y*turn.y,d.x*turn.y+d.y*turn.x);at=d;inside=k.y;uv=crop.xy+st*crop.zw;gl_Position=clip(place.xy+d*vec2(1.),0.);}`;
+export const PATCH_FS = `${HEAD}in vec2 uv;in vec2 at;in float inside;flat in float gain;uniform sampler2D photo;uniform vec4 oval;out vec4 o;
+void main(){float e=length((at-oval.xy)/oval.zw);float a=smoothstep(0.,.55,inside)*smoothstep(1.,.97,e);o=vec4(min(texture(photo,uv).rgb*gain,1.)*a,a);}`;
 
 /** The player's head as a blocker: hides the far side of the crown, and takes its shadow. */
 export const SKULL_VS = `${HEAD}${TO_CLIP}
@@ -114,3 +129,32 @@ void main(){vec3 N=normalize(n),V=normalize(v);if(dot(N,V)<0.)N=-N;
 export const FLECK_VS = `${HEAD}${TO_CLIP}
 in vec2 a;in vec4 c;out vec4 k;void main(){k=c;gl_Position=clip(a,0.);}`;
 export const FLECK_FS = `${HEAD}in vec4 k;out vec4 o;void main(){o=vec4(k.rgb*k.a,k.a);}`;
+
+/** Mad Genius's hair (wildHair.ts): one thin ribbon a strand, always turned to the camera, tapering to nothing. `lift` 1 = standing on end. */
+export const HAIR_STEPS = 11;
+/** The light where the player is: the photo's own colour and brightness, never fully dark. */
+const ROOM = `vec3 roomLight(sampler2D env){vec3 c=pow(textureLod(env,vec2(.5,.4),7.).rgb,vec3(2.2));float y=dot(c,vec3(.2126,.7152,.0722));return mix(vec3(1),c/max(y,.004),.16)*clamp(pow(y/.06,.42),.5,1.16);}`;
+export const HAIR_VS = `${HEAD}${TO_CLIP}${ROOM}
+in vec3 tuft,root,way;in vec4 look;in float curl;uniform mat3 toCam;uniform vec3 off,org,mid,rad;uniform vec2 space;uniform float far,time,lift,wig,thick;uniform sampler2D env;out vec3 T,N;out float shade,t,edge,deep;flat out vec3 room;
+vec3 at(float u){vec3 w=normalize(way+vec3(way.x*.6,-.9,0.)*lift*wig);float side=(toCam*w).x;float L=look.x*(1.+.42*lift*wig)*mix(1.,mix(1.,side<0.?space.x:space.y,smoothstep(.1,.6,abs(side))),wig);
+ vec3 a=normalize(cross(w,vec3(.31,.17,1.))),b=cross(w,a);float c=curl*(1.-.6*lift*wig),u2=u*u;
+ vec3 p=tuft+root*mix(1.,.30,u2*(3.-2.*u))+w*L*u;p.y+=L*u2*mix(.16,.40*(1.-lift),wig);
+ p+=(a*(sin(look.w+u*4.6*c)-sin(look.w))+b*(cos(look.w*1.7+u*3.8)-cos(look.w*1.7)))*L*mix(.07,.17,wig)*c;
+ return p+a*sin(time*1.9+look.w*2.)*L*.035*u2;}
+void main(){t=float(gl_VertexID>>1)/${HAIR_STEPS}.;edge=float(gl_VertexID&1)*2.-1.;vec3 q=at(t),n=at(t+.04);room=roomLight(env);
+ vec3 p=toCam*(q-off);T=normalize(toCam*(n-q));vec3 side=normalize(cross(T,vec3(0,0,1))+vec3(1e-5,0,0));
+ vec3 o=(q-mid)/rad;deep=mix(smoothstep(-.1,.75,t),mix(smoothstep(.98,1.6,length(o)),1.,.55*smoothstep(.2,.75,o.z)),wig);N=normalize(mix(vec3(0,0,1),toCam*o,wig));shade=look.z;
+ p+=side*edge*look.y*thick*(1.-t*t*.85)*smoothstep(-.12,.2,t);float w=far/(far-p.z);vec4 c=clip(org.xy+p.xy*w*org.z,0.);c.z=-p.z/600.;gl_Position=c;}`;
+export const HAIR_FS = `${HEAD}in vec3 T,N;in float shade,t,edge,deep;flat in vec3 room;uniform float wig;out vec4 o;
+void main(){vec3 H=normalize(T),n=normalize(N);const vec3 key=vec3(-.4506,-.6208,.6408),kc=vec3(1.04,.97,.88);
+ float d=dot(H,key),along=sqrt(max(0.,1.-d*d)),face=clamp((dot(n,key)+.45)/1.45,0.,1.);vec3 h=normalize(key+vec3(0,0,1));float s=dot(H,h),sp=sqrt(max(0.,1.-s*s));
+ vec3 L=kc*face*mix(.45,1.,along)*1.12+vec3(.42,.36,.30)*max(dot(n,vec3(.922,-.248,-.297)),0.)+vec3(.30,.27,.24)*max(dot(n,vec3(-.923,-.149,-.357)),0.)+vec3(.17,.18,.21);
+ vec3 col=vec3(.90,.89,.87)*shade*shade*1.28*L*mix(vec3(.16,.14,.14),vec3(1.),deep)*(1.-.22*edge*edge)+kc*(pow(sp,70.)*.42+pow(sp,14.)*.08)*face*deep*shade;
+ col*=room;col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;
+/** Under the loose strands: the same hair, close to the skull, so no head shows through. */
+export const FELT_FS = `${HEAD}${ROOM}in vec3 p;in vec3 n;uniform sampler2D env;uniform vec4 line;out vec4 o;
+void main(){float front=line.x+p.x*p.x*line.y;float at=front+(line.z-front)*smoothstep(26.,-6.,p.z);if(p.y>at-8.-4.*sin(p.x*.9+p.z*.7))discard;
+ vec3 c=vec3(.26,.25,.24)*(.65+.35*sin(p.x*1.7+sin(p.y*.2)*3.))*(.4+.6*clamp(-n.y+.3*n.z,0.,1.))*roomLight(env);o=vec4(pow(c,vec3(1./2.2)),1.);}`;
+/** The hair's soft shadow on the player's own forehead and temples. */
+export const HAIR_SHADE_FS = `${HEAD}in vec3 p;in vec3 n;uniform vec4 line;out vec4 o;
+void main(){float front=line.x+p.x*p.x*line.y;float at=front+(line.z-front)*smoothstep(26.,-6.,p.z);float a=.34*exp(-max(p.y-at,0.)/9.)*smoothstep(-14.,2.,p.y-at)*smoothstep(.05,.45,normalize(n).z);o=vec4(vec3(.03,.012,.006)*a,a);}`;

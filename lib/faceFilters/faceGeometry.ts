@@ -97,6 +97,19 @@ export const facesInCrop = (
     });
 };
 
+/**
+ * A drawn body needs a whole face: a friend who is partly out of the picture (over a fifth of the face) is left out,
+ * unless there is nobody else.
+ */
+export const wholeFaces = (faces: FacePoints[], width: number, height: number): FacePoints[] => {
+  const whole = faces.filter((face) => {
+    let out = 0;
+    for (let i = 0; i < face.length; i += 3) if (face[i] < 0 || face[i] > width || face[i + 1] < 0 || face[i + 1] > height) out += 1;
+    return out < face.length / 15;
+  });
+  return whole.length > 0 ? whole : faces;
+};
+
 export interface TrackedFace {
   /** Stays the same for one person while they are in view. */
   id: number;

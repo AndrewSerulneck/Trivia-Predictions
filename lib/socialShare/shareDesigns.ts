@@ -20,7 +20,7 @@ import type {
 } from "./contracts";
 import { storyShareGame } from "./shareGames";
 import { measurePictureText, pictureFontOf } from "./pictureFonts";
-import { isFunnyFilter, type FunnyFilterId } from "@/lib/faceFilters/filters";
+import { isFunnyFilter, isWholeScene, type FunnyFilterId } from "@/lib/faceFilters/filters";
 import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieLookId } from "./selfieFilters";
 import { SHARE_LOGO_SRC } from "./storyAssets";
 import type { PreparedStorySharePayload as PreparedPayload } from "./storyPayloads";
@@ -554,6 +554,11 @@ const night = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =
 /** Selfie: the photo under one of the filters (selfieFilters.ts), which own its whole look. */
 const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieLookId): DesignParts => {
   const { photo, people: _people, ...layout } = buildSelfieLayout(prepared.payload, filter, frame);
+  if (isFunnyFilter(filter) && !isWholeScene(filter)) {
+    // What sits on a head needs room above it: a Post, cut from a taller photo, keeps more of the top.
+    const roomAbove = photo.map((layer) => ("photo" in layer && layer.photo ? { ...layer, photo: { ...layer.photo, focusY: 0.25 } } : layer));
+    return { background: null, photoLayers: roomAbove, faceArt: filter, ...layout };
+  }
   return { background: null, photoLayers: photo, ...(isFunnyFilter(filter) ? { faceArt: filter } : {}), ...layout };
 };
 

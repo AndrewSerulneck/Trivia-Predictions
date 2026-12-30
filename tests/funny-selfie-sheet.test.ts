@@ -102,9 +102,9 @@ afterEach(() => {
 describe("who gets which filters", () => {
   const usual = [...SELFIE_FILTER_ORDER];
   it.each([
-    ["1st", result(1), ["crown", "brainiac", "nerd", ...usual]],
-    ["2nd", result(2), ["brainiac", "nerd", ...usual]],
-    ["3rd", result(3), ["brainiac", "nerd", ...usual]],
+    ["1st", result(1), ["crown", "brainiac", "nerd", "genius", ...usual]],
+    ["2nd", result(2), ["brainiac", "nerd", "genius", ...usual]],
+    ["3rd", result(3), ["brainiac", "nerd", "genius", ...usual]],
     ["4th", result(4), ["dunce", "empty", ...usual]],
     ["12th", result(12), ["dunce", "empty", ...usual]],
     ["1st with no points", result(1, 0), ["dunce", "empty", ...usual]],
@@ -125,7 +125,7 @@ describe("opening", () => {
     let arrive: (kit: FaceKit) => void = () => undefined;
     mocks.openFaceKit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     await open();
-    expect(looks()).toEqual(["Crown", "Brainiac", "Nerd", "House Lights", "Champion Card", "Bar Print"]);
+    expect(looks()).toEqual(["Crown", "Brainiac", "Nerd", "Mad Genius", "House Lights", "Champion Card", "Bar Print"]);
     expect(on()).toBe("Crown");
     expect([liveNow().spec.faceArt, liveNow().faceKit]).toEqual(["crown", null]);
     await act(async () => arrive(kit));

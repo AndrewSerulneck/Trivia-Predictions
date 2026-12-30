@@ -31,7 +31,7 @@ const recorder = () => {
 };
 const photo = () => Object.assign(document.createElement("canvas"), { width: 1200, height: 1920 });
 const story = prepareStorySharePayload(buildStorySharePayload("live-trivia", { venueId: "v", userId: "u", username: "ace", finalRank: 1, finalPoints: 9 }));
-const specOf = (filter: "crown" | "nerd" | "house-lights"): StoryRenderSpec => ({ ...buildShareDesignSpec(story, "selfie", "story", { filter }), images: [], textBlocks: [] });
+const specOf = (filter: "crown" | "genius" | "nerd" | "house-lights"): StoryRenderSpec => ({ ...buildShareDesignSpec(story, "selfie", "story", { filter }), images: [], textBlocks: [] });
 const baseOf = async (spec: StoryRenderSpec, faceArtist?: Parameters<typeof prepareStoryPainter>[0]["faceArtist"], exportMirrored = false) => {
   const { calls, context } = recorder();
   (await prepareStoryPainter({ source: photo(), spec, faceArtist, exportMirrored })).paintBase(context);
@@ -59,6 +59,7 @@ describe("in the renderer", () => {
     const crown = await baseOf(specOf("crown"), () => true);
     expect([drawsOf(usual), drawsOf(crown)]).toEqual([1, 0]);
     expect(fillsOf(crown)).toBe(fillsOf(usual));
+    expect((await baseOf(specOf("genius"), () => true)).length).toBe(crown.length);
     expect(await baseOf(specOf("nerd"), () => true)).toEqual([]);
   });
 
@@ -67,11 +68,12 @@ describe("in the renderer", () => {
     for (const mirrored of [true, false]) await baseOf(specOf("crown"), (_context, input) => seen.push(input) > 0, mirrored);
     expect(seen.map(({ mirrored }) => mirrored)).toEqual([true, false]);
     expect(seen[0]).toMatchObject({ filter: "crown", width: 1080, height: 1920, crop: { x: 0.05, y: 0, width: 0.9, height: 1 } });
-    // A Post keeps more of the top than the bottom, as House Lights does.
-    const post = buildShareDesignSpec(story, "selfie", "post", { filter: "crown" });
-    const { y, height } = shownPart(1080, 1920, post);
-    expect(height).toBeCloseTo(1350 / 1920);
-    expect(y).toBeCloseTo((1 - 1350 / 1920) * 0.35);
+    // A Post keeps more of the top than the bottom, and more still when something sits on the head.
+    for (const [filter, focus] of [["house-lights", 0.35], ["nerd", 0.35], ["crown", 0.25], ["genius", 0.25]] as const) {
+      const { y, height } = shownPart(1080, 1920, buildShareDesignSpec(story, "selfie", "post", { filter }));
+      expect(height).toBeCloseTo(1350 / 1920);
+      expect(y, filter).toBeCloseTo((1 - 1350 / 1920) * focus);
+    }
   });
 });
 

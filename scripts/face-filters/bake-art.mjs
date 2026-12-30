@@ -1,5 +1,5 @@
 // Bakes the heavy funny-filter drawings into ready-made pictures, so a phone only adds them up.
-//   node scripts/face-filters/bake-art.mjs            (all, about 20 s)   or   ... brainiac,nerd,empty,dunce,extras
+//   node scripts/face-filters/bake-art.mjs            (all, about 20 s)   or   ... brainiac,nerd,empty,dunce,genius,extras
 // Source drawings: docs/funny-selfie-filters-plan-mockups (evil.js, props.js, heads.js, art.js). How it works: docs/funny-selfie-filters-plan_PHASE_F1_HANDOFF.md.
 //
 // A head picture is a grid of cells. Every cell is linear light, stored as (value / max) ^ (1 / 2.2):
@@ -12,7 +12,7 @@ import { chromium } from "playwright";
 import sharp from "sharp";
 
 const SRC = "docs/funny-selfie-filters-plan-mockups", PHOTOS = "docs/instagram-growth-plan-mockups/photos", FONT = "public/fonts/picture", OUT = "public/face/v1/art";
-const only = process.argv[2]?.split(",") ?? ["brainiac", "nerd", "empty", "dunce", "extras"];
+const only = process.argv[2]?.split(",") ?? ["brainiac", "nerd", "empty", "dunce", "genius", "extras"];
 const read = (name) => readFile(join(SRC, name), "utf8");
 const swap = (text, from, to) => {
   if (!text.includes(from)) throw new Error(`Drawing changed, can't find: ${from.slice(0, 80)}`);
@@ -58,7 +58,8 @@ const toon = between(art, "function dunceToon(x){", "\nfunction dunceReal");
 const bodyAt = toon.indexOf(" const X=540"), hatAt = toon.indexOf(" // hat");
 if (bodyAt < 0 || hatAt < 0) throw new Error("The dunce drawing changed");
 const setupLine = toon.slice(bodyAt, toon.indexOf("\n // arms + shirt"));
-const dunceJs = `function dunceBg(x){${toon.slice(0, bodyAt)}}\nfunction dunceBody(x){const O='#15131c';${toon.slice(bodyAt, hatAt)}}\nfunction dunceHat(x){const O='#15131c';${setupLine}\n${toon.slice(hatAt, toon.lastIndexOf("}"))}}`;
+const boardWords = "for(let i=0;i<9;i++)x.fillText('I will study before trivia.',34+(i%3)*7,300+i*94);";
+const dunceJs = `function dunceBg(x){${swap(toon.slice(0, bodyAt), boardWords, "")}}\nfunction dunceBody(x){const O='#15131c';${toon.slice(bodyAt, hatAt)}}\nfunction dunceHat(x){const O='#15131c';${setupLine}\n${toon.slice(hatAt, toon.lastIndexOf("}"))}}`;
 
 // ── Runs in the page ──
 const inPage = ({ evilFS, propsFS }) => {
@@ -183,6 +184,11 @@ const jobs = {
   dunce: () => {
     const real = window.placeFace; window.placeFace = () => {}; const S = 2.02, out = {}, keep = avgSkin;
     out["dunce-bg"] = B.full((x) => dunceBg(x));
+    { // The board's lines, one a row; the phone writes one of them nine times (BOARD_LINES in the painter).
+      const lines = ["I will study before trivia.", "Pluto is not a dog. Pluto is not a dog.", "I will not shout wrong answers."], [c, x] = mk(920, 96 * lines.length);
+      x.fillStyle = "rgba(255,255,255,.88)"; x.font = "46px Chalkduster"; x.textAlign = "left"; lines.forEach((l, i) => x.fillText(l, 34, 64 + i * 96, 880));
+      out["dunce-lines"] = { png: c.toDataURL("image/png").split(",")[1], meta: { box: [0, 0, 920, 96], px: [c.width, c.height] } };
+    }
     const at = (paint) => (x, X, Y) => { x.save(); x.translate(X - 540, Y - 626); paint(x); x.restore(); };
     const layer = (v) => { avgSkin = v; const r = B.sprite(at(dunceBody), S, { shrink: 0.75, box: [-210, -120, 210, 560] }); avgSkin = keep; return r; };
     const a = layer(0), s = layer(1);
@@ -192,6 +198,22 @@ const jobs = {
       x.putImageData(im, 0, 0); out["dunce-body"] = { png: c.toDataURL("image/png").split(",")[1], meta: { box: a.meta.box, px: [w, h], opaque: 1 } };
       out["dunce-hat"] = B.sprite(at(dunceHat), S, { shrink: 0.75 }); window.placeFace = real; return out;
     });
+  },
+  // Mad Genius's chalk sums: ten cells, two across. The painter's CHALK list says how wide each one is.
+  genius: () => {
+    const [w, h] = [520, 170], [c, x] = mk(w * 2, h * 5), inks = ["#ffffff", "#ffe98a", "#ffffff", "#a8e4ff", "#ffc4dd"], r = rnd(9);
+    const lines = ["E = mc\u00b2", "IQ = \u221e", "a\u00b2 + b\u00b2 = c\u00b2", "\u03c0 = 3.14159", "me > you", "\u221a144 = 12", "\u0394x \u2265 genius", "atom", "bulb", "Q.E.D."];
+    lines.forEach((line, i) => {
+      x.save(); x.translate((i % 2) * w + w / 2, Math.floor(i / 2) * h + h / 2); x.beginPath(); x.rect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6); x.clip();
+      x.fillStyle = x.strokeStyle = inks[i % 5]; x.lineWidth = 5; x.lineCap = "round"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 9;
+      if (line === "atom") { for (const a of [0, 1, 2]) { x.beginPath(); x.ellipse(0, 0, 68, 25, (a * Math.PI) / 3, 0, TAU); x.stroke(); } x.beginPath(); x.arc(0, 0, 9, 0, TAU); x.fill(); }
+      else if (line === "bulb") { x.beginPath(); x.arc(0, -12, 34, Math.PI * 0.72, Math.PI * 0.28); x.lineTo(13, 34); x.lineTo(-13, 34); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(-11, 45); x.lineTo(11, 45); x.moveTo(-10, -6); x.lineTo(-4, 4); x.lineTo(4, -6); x.lineTo(10, 4); x.stroke(); for (let k = 0; k < 7; k++) { const a = Math.PI * (0.95 + k * 0.183); x.beginPath(); x.moveTo(Math.cos(a) * 48, -12 + Math.sin(a) * 48); x.lineTo(Math.cos(a) * 63, -12 + Math.sin(a) * 63); x.stroke(); } }
+      else { x.font = "66px Chalkduster"; x.fillText(line, 0, 4, w - 30); }
+      x.restore();
+    });
+    // Chalk skips on a rough board.
+    x.globalCompositeOperation = "destination-out"; for (let k = 0; k < 9000; k++) { x.globalAlpha = 0.25 + r() * 0.5; x.beginPath(); x.arc(r() * w * 2, r() * h * 5, 0.5 + r() * 1.1, 0, TAU); x.fill(); }
+    return { "genius-chalk": { png: c.toDataURL("image/png").split(",")[1], meta: { box: [-w / 2, -h / 2, w / 2, h / 2], px: [w * 2, h * 5] } } };
   },
   extras: () => ({ star: B.sprite((x, X, Y) => PR.star(x, X, Y, 100, 1), 1, { box: [-100, -100, 100, 100] }) }),
 };
