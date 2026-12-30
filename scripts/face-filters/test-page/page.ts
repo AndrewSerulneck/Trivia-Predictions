@@ -4,7 +4,6 @@ import { createFaceFollower } from "@/lib/faceFilters/faceGeometry";
 import { createFacePainter, STORY_HEIGHT, STORY_WIDTH, type Crop, type FacePainter } from "@/lib/faceFilters/facePainter";
 import { canTrackFaces, createFaceTracker, type FaceTracker, type TrackerDelegate } from "@/lib/faceFilters/faceTracker";
 import { FUNNY_FILTER_NAMES, MAX_FUNNY_FACES, type FunnyFilterId } from "@/lib/faceFilters/filters";
-import { requestCameraSession, type StoryCameraSession } from "@/lib/socialShare/cameraSession";
 
 const ORDER: FunnyFilterId[] = ["brainiac", "crown", "nerd", "dunce", "empty"];
 const LEAD: Record<FunnyFilterId, string> = { brainiac: "I just won", crown: "I just won", nerd: "I finished 3rd in", dunce: "I finished 9th in", empty: "I finished 9th in" };
@@ -22,7 +21,7 @@ const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 let painter: FacePainter;
 let tracker: FaceTracker | null = null;
-let camera: StoryCameraSession | null = null;
+let camera: { facing: string; stop: () => void } | null = null;
 let facing: "user" | "environment" = "user";
 const follower = createFaceFollower();
 let slot: 0 | 1 = 0;
@@ -226,7 +225,7 @@ setInterval(() => {
   if (tracker) message = "";
   if (!tracker || message) return;
   read.hidden = false;
-  read.textContent = `${Math.round(s.frames / seconds)} a second · finds in ${Math.round(average(s.search, s.searches))} ms · ready in ${(tracker.loadMs / 1000).toFixed(1)} s · ${s.faces} ${s.faces === 1 ? "face" : "faces"}`;
+  read.textContent = `${Math.round(s.frames / seconds)} a second · finds in ${Math.round(average(s.search, s.searches))} ms · ready in ${(tracker.loadMs / 1000).toFixed(1)} s · ${s.faces} ${s.faces === 1 ? "face" : "faces"} · ${cameraSize()}`;
 }, 1000);
 
 // ── Words, as in the example drawings ──
@@ -310,11 +309,42 @@ $("share").onclick = async () => {
 };
 
 // ── Starting ──
-const openCamera = async (): Promise<void> => {
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+/**
+ * Ways to ask for the camera. Held upright, an iPhone can answer a request for a tall picture (2, what the real selfie
+ * camera asks for) with a sideways one. The middle strip of that looks zoomed in about three times. Asked for a wide
+ * picture (1, 3) it turns it upright itself.
+ */
+const ASKS: MediaTrackConstraints[] = [
+  { width: { ideal: 1920 }, height: { ideal: 1080 } },
+  { width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } },
+  { width: { ideal: 1440 }, height: { ideal: 1080 }, aspectRatio: { ideal: 4 / 3 } },
+];
+const phoneUpright = (): boolean => matchMedia("(pointer:coarse) and (orientation:portrait)").matches;
+let ask = phoneUpright() ? 0 : 1;
+let chosen = false;
+const openAsk = async (): Promise<void> => {
   camera?.stop();
-  camera = await requestCameraSession(facing);
-  video.srcObject = camera.stream;
+  const open = (facingMode: ConstrainDOMString): Promise<MediaStream> => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode, ...ASKS[ask] } });
+  const stream = await open({ exact: facing }).catch((error: Error) => {
+    if (error.name !== "OverconstrainedError") throw error;
+    return open(facing);
+  });
+  camera = { facing: stream.getVideoTracks()[0]?.getSettings().facingMode ?? facing, stop: () => stream.getTracks().forEach((track) => track.stop()) };
+  video.srcObject = stream;
   await video.play();
+  // The size is only right once a picture has arrived.
+  await Promise.race([wait(1500), new Promise<void>((done) => (typeof video.requestVideoFrameCallback === "function" ? video.requestVideoFrameCallback(() => done()) : setTimeout(done, 500)))]);
+  $("camera").textContent = `Camera ${ask + 1}`;
+};
+const cameraSize = (): string => `camera ${ask + 1}: ${video.videoWidth}×${video.videoHeight}`;
+const openCamera = async (): Promise<void> => {
+  await openAsk();
+  // A sideways picture on an upright phone: ask another way, unless this one was picked by hand.
+  for (let tries = 1; tries < ASKS.length && !chosen && phoneUpright() && video.videoWidth > video.videoHeight; tries += 1) {
+    ask = (ask + 1) % ASKS.length;
+    await openAsk();
+  }
   follower.reset();
   watch();
 };
@@ -353,6 +383,14 @@ const start = async (): Promise<void> => {
   }
 };
 $("go").onclick = () => void start();
+$("camera").onclick = async () => {
+  const button = $<HTMLButtonElement>("camera");
+  button.disabled = true;
+  chosen = true;
+  ask = (ask + 1) % ASKS.length;
+  await openCamera().catch(() => say("That camera didn't open"));
+  button.disabled = false;
+};
 $("flip").onclick = () => {
   facing = facing === "user" ? "environment" : "user";
   openCamera().catch(() => say("No other camera"));
@@ -363,13 +401,21 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ── Speed test: every filter on each engine, about a minute ──
-const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const LEG_MS = Number(new URLSearchParams(location.search).get("leg")) || 4000;
 const runTest = async (): Promise<void> => {
   const button = $<HTMLButtonElement>("test");
   if (!tracker || button.disabled) return;
   button.disabled = true;
-  const lines = [navigator.userAgent, `Screen ${screen.width}×${screen.height} @${devicePixelRatio}, camera ${video.videoWidth}×${video.videoHeight}`, `First ready in ${(tracker.loadMs / 1000).toFixed(1)} s`];
+  const lines = [navigator.userAgent, `Screen ${screen.width}×${screen.height} @${devicePixelRatio}, used ${cameraSize()}`, `First ready in ${(tracker.loadMs / 1000).toFixed(1)} s`];
+  // Which picture each way of asking gives on this phone; then back to the one in use.
+  const used = ask;
+  const wasChosen = chosen;
+  chosen = true;
+  for (let i = 1; i <= ASKS.length; i += 1) {
+    ask = (used + i) % ASKS.length;
+    await openCamera().then(() => lines.push(cameraSize()), (error: Error) => lines.push(`camera ${ask + 1}: ${error.message}`));
+  }
+  chosen = wasChosen;
   const speeds: Partial<Record<TrackerDelegate, number>> = {};
   const measure = async (label: string): Promise<number> => {
     await wait(500);
