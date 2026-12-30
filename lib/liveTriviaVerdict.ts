@@ -35,6 +35,9 @@ export const liveTriviaReaction = (verdict: LiveTriviaVerdict, streak: number): 
   return verdict === "wrong" ? "LIVE_TRIVIA_WRONG" : null;
 };
 
+/** H26, on the screen and in the animation. */
+export const CLOSEST_TITLE = "Your guess was the closest!";
+
 const NAMES_SHOWN = 3;
 const list = (names: string[]): string => {
   const shown = names.length > NAMES_SHOWN ? [...names.slice(0, NAMES_SHOWN - 1), `${names.length - NAMES_SHOWN + 1} others`] : names;

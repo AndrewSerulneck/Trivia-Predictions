@@ -14,7 +14,7 @@ const questionFiles = () => {
   const dir = join(__dirname, "..", "..", "data", "live-trivia", "categories");
   return readdirSync(dir).filter((name) => name.endsWith(".json")).flatMap((name) => JSON.parse(readFileSync(join(dir, name), "utf8")).questions);
 };
-const longest = (key) => questionFiles().map((row) => String(row[key] ?? "")).reduce((a, b) => (b.length > a.length ? b : a), "");
+const longest = (key, among = () => true) => questionFiles().filter(among).map((row) => String(row[key] ?? "")).reduce((a, b) => (b.length > a.length ? b : a), "");
 
 const QUESTION = {
   questionId: "q1", options: [], category: "History", isClosestGuess: false, imageUrl: null,
@@ -25,8 +25,11 @@ const CLOSEST_QUESTION = {
   ...QUESTION, isClosestGuess: true,
   question: "In what year did the Titanic, the largest passenger ship in the world at the time, strike an iceberg and sink on its very first voyage?",
 };
-const PICTURE_QUESTION = { ...QUESTION, question: "Which game is this picture for?", imageUrl: "/brand/hightop-challenge-header.jpeg" };
+/** Most picture questions are this map one. The words go up to the longest there is. */
+const PICTURE_QUESTION = { ...QUESTION, question: "Which U.S. state is shown highlighted on this map?", imageUrl: "/maps/geography-map-texas.png" };
+const LONG_PICTURE_QUESTION = { ...PICTURE_QUESTION, question: longest("question", (row) => row.imageUrl) };
 const LONG_CATEGORY = longest("category");
+const LONG_ANSWER = longest("answer");
 
 const NAMES = [LONG_NAME, "BigMike", "QuizKhalifa", PLAYER.name, "HopHead", "LagerLarry", "SamA", "PintSizePete", "JessT", "Rosa"];
 const board = (rounds) => NAMES.map((username, i) => {
@@ -80,6 +83,6 @@ const finalResults = () => roundBreak(3, {
 });
 
 module.exports = {
-  ANSWER, CLOSEST_QUESTION, LONG_CATEGORY, LONG_NAME, LONG_QUESTION, NAMES, PICTURE_QUESTION, PLAYER, QUESTION,
+  ANSWER, CLOSEST_QUESTION, LONG_ANSWER, LONG_CATEGORY, LONG_NAME, LONG_PICTURE_QUESTION, LONG_QUESTION, NAMES, PICTURE_QUESTION, PLAYER, QUESTION,
   closest, finalResults, live, nothingScheduled, reveal, roundBreak, upcoming,
 };

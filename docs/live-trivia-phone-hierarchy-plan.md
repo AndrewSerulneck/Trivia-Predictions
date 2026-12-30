@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). **Next: Phase 4.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). **Next: Phase 5.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -129,7 +129,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
 | **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
 | **3.3** ✅ | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
-| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
+| **4** ✅ | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
@@ -194,8 +194,8 @@ Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverla
 ## The yardstick
 
 ```
-npm run live-trivia:screens      # 35 states, every size, keyboard down and up: 347 checks, about 20 seconds
-npm run live-trivia:iphone       # the real iPhone keyboard, and leaving for 20 seconds, in the simulator: 10 screens, several minutes. Needs Xcode
+npm run live-trivia:screens      # every state, every size, keyboard down and up: 384 checks
+npm run live-trivia:iphone       # the real iPhone keyboard, and leaving for 20 seconds, in the simulator: 14 screens, about 5 minutes. Needs Xcode
 ```
 
 Both start their own `next dev` in this worktree, which has no `.env.local`. Add `-- --shots <dir>` for pictures, `-- --only <state>` for one state, `-- --url http://localhost:<port>` for a server you
@@ -431,6 +431,8 @@ That makes 187 closest-guess questions, was 91. Still graded as words: 19th, 6th
 10. **"Your guess was the closest!" (H26):** `AnswerScreen.tsx:14`, `components/animations/LiveTriviaClosestAnimation.tsx:56` and `tests/components.live-trivia-leaving.test.ts:283–292`.
 
 **Done when:** the yardstick and the iPhone check pass for these states.
+
+**Result (2026-12-30):** all 18 question and answer states pass at every size; the iPhone check passes 14 of 14. In Android's Chrome the keyboard opens by itself too. Not checked: a real phone, the Android app, older iOS.
 
 ## Phase 5 — Round break
 

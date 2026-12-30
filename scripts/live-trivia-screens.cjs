@@ -19,7 +19,7 @@ const { join } = require("node:path");
 const { chromium } = require("playwright");
 const { DOWN, UP, devServer, flag, value } = require("./lib/phoneCheck.cjs");
 const {
-  ANSWER, CLOSEST_QUESTION, LONG_CATEGORY, LONG_NAME, LONG_QUESTION, NAMES, PICTURE_QUESTION, PLAYER, QUESTION,
+  ANSWER, CLOSEST_QUESTION, LONG_ANSWER, LONG_CATEGORY, LONG_NAME, LONG_PICTURE_QUESTION, LONG_QUESTION, NAMES, PICTURE_QUESTION, PLAYER, QUESTION,
   closest, finalResults, live, nothingScheduled, reveal, roundBreak, upcoming,
 } = require("./lib/liveTriviaStates.cjs");
 
@@ -42,10 +42,16 @@ const CATEGORY = { category: says("History") };
 const join_ = { first: COUNTDOWN, shows: { ...CATEGORY, "Join button": /^join/i } };
 const lobby = { first: COUNTDOWN, shows: CATEGORY };
 const none = { first: /^no game scheduled/i, shows: { "check back": /check back/i } };
-// The clock's number may be bigger than the question: it is two characters, and the question is most of the screen.
+// The clock's number may be bigger than the question: it is two characters, and the question is most of the screen. So may the bar
+// and the button (22 px at most) be, over a long question: the approved mockup draws them so.
 const question = (words = QUESTION.question, category = "History") => ({
-  first: says(words), bigger: CLOCK, box: true, shows: { question: says(words), clock: CLOCK, category: says(category) },
+  first: says(words), bigger: new RegExp(`${CLOCK.source}|^${category}$|^Submit$|^4 of 15$`, "i"), box: true, shows: { question: says(words), clock: CLOCK, category: says(category), warning: /if you close the game before answering/i },
 });
+// Over a picture the warning is gone once the keyboard is up, so it isn't asked for there.
+const pictureQuestion = (words, picture) => {
+  const { warning: _, ...shows } = question(words).shows;
+  return { ...question(words), shows, picture };
+};
 const answer = (first, over = {}) => ({ first, shows: { ...CATEGORY, "correct answer": says(ANSWER), ...over } });
 const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "next category": says("Science & Tech") } };
 const final = { first: /^(\d+(st|nd|rd|th)|you won!?)$/i, scrolls: true, shows: { points: /\b270\b/ } };
@@ -68,16 +74,19 @@ const STATES = {
   "question": { state: live(), keyboard: true, wants: question() },
   "question-longest": { state: live({ activeQuestion: LONG_QUESTION, currentRoundCategory: LONG_CATEGORY }), keyboard: true, wants: question(LONG_QUESTION.question, LONG_CATEGORY) },
   "question-closest": { state: live({ activeQuestion: CLOSEST_QUESTION }), keyboard: true, wants: { ...question(CLOSEST_QUESTION.question), shows: { ...question(CLOSEST_QUESTION.question).shows, "closest guess": /closest guess/i } } },
-  "question-picture": { state: live({ activeQuestion: PICTURE_QUESTION }), keyboard: true, wants: question(PICTURE_QUESTION.question) },
+  "question-picture": { state: live({ activeQuestion: PICTURE_QUESTION }), keyboard: true, wants: pictureQuestion(PICTURE_QUESTION.question, 90) },
+  "question-picture-longest": { state: live({ activeQuestion: LONG_PICTURE_QUESTION }), keyboard: true, wants: pictureQuestion(LONG_PICTURE_QUESTION.question, 38) },
   "question-no-category": { state: live({ currentRoundCategory: null }), keyboard: true, wants: question(undefined, "Live Trivia") },
-  "question-locked": { state: live(), act: "answer", wants: { ...question(), shows: { ...question().shows, "locked in": /locked/i } } },
+  "question-locked": { state: live(), act: "answer", wants: { ...question(), shows: { question: question().shows.question, clock: CLOCK, ...CATEGORY, "locked in": /^locked in$/i, "may leave": /you can leave until the next question/i } } },
   "question-forfeited": { state: live(), act: "leave", wants: { first: /forfeited/i, shows: {} } },
   "answer-right": { state: reveal({ isCorrect: true, pointsAwarded: 10 }), before: live(), wants: answer(/^right!?$/i, { points: /\+?10 points/i }) },
+  "answer-longest": { state: reveal({ isCorrect: true, pointsAwarded: 10 }, { revealedAnswer: LONG_ANSWER, currentRoundCategory: LONG_CATEGORY }), before: live(), wants: answer(/^right!?$/i, { category: says(LONG_CATEGORY), "correct answer": says(LONG_ANSWER) }) },
+  "answer-last-of-round": { state: reveal({}, { currentQuestionIndex: 15, viewerResult: { userId: PLAYER.id, scheduleId: "s1", roundNumber: 1, questionIndex: 15, submittedAnswer: "Franklin", isCorrect: false, pointsAwarded: 0, pendingClosestGuess: false } }), before: live({ currentQuestionIndex: 15 }), wants: { ...answer(/^wrong$/i, { "what is next": /^standings next 0:11$/i }), hides: { "a next question": /next question/i } } },
   "answer-wrong": { state: reveal({}), before: live(), wants: answer(/^wrong$/i) },
   "answer-none": { state: reveal(null), before: live(), wants: answer(/^no answer/i) },
   "answer-closest-pending": { state: reveal({ pendingClosestGuess: true }, { activeQuestion: CLOSEST_QUESTION }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^checking guesses/i) },
-  "answer-closest-won": { state: closest(true, { outcome: "closest", exact: false, tied: false, winners: [PLAYER.name], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "their guess": /1,450/ }) },
-  "answer-closest-tied": { state: closest(true, { outcome: "closest", exact: false, tied: true, winners: [PLAYER.name, LONG_NAME], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^closest guess!?$/i, { "correct answer": /1,500/, "who tied": says(`tied with ${LONG_NAME}`) }) },
+  "answer-closest-won": { state: closest(true, { outcome: "closest", exact: false, tied: false, winners: [PLAYER.name], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^your guess was the closest!$/i, { "correct answer": /1,500/, "their guess": /1,450/ }) },
+  "answer-closest-tied": { state: closest(true, { outcome: "closest", exact: false, tied: true, winners: [PLAYER.name, LONG_NAME], winningGuess: "1,450" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^your guess was the closest!$/i, { "correct answer": /1,500/, "who tied": says(`tied with ${LONG_NAME}`) }) },
   "answer-closest-lost": { state: closest(false, { outcome: "not_closest", exact: false, tied: false, winners: [LONG_NAME], winningGuess: "1,490" }), before: live({ activeQuestion: CLOSEST_QUESTION }), wants: answer(/^not the closest$/i, { "correct answer": /1,500/, "who won": says(`${LONG_NAME} was closest`) }) },
   "answer-no-category": { state: reveal({}, { currentRoundCategory: null }), before: live({ currentRoundCategory: null }), wants: answer(/^wrong$/i, { category: says("Live Trivia") }) },
   "break": { state: roundBreak(1), wants: theBreak },
@@ -159,6 +168,16 @@ const look = ({ wants, names, keyboard }) => {
   }
   for (const [name, words] of Object.entries(wants.hides ?? {})) if (text.some((t) => t.seen !== "none" && matches(words, t.says))) wrong.push(`says ${name}`);
 
+  if (wants.picture) {
+    const img = document.querySelector("main main img");
+    const r = img?.getBoundingClientRect();
+    if (!r || seenOf(img, [r]) === "none") wrong.push("no picture");
+    else {
+      const shown = Math.min(r.height, (r.width * img.naturalHeight) / img.naturalWidth);
+      if (shown < wants.picture) wrong.push(`picture ${Math.round(shown)}px high`);
+      parts.push(["picture", [r]]);
+    }
+  }
   if (wants.box) {
     const box = document.querySelector("input:not([type=hidden])");
     const button = [...document.querySelectorAll("button")].find((b) => box && /submit|send|lock/i.test(b.innerText));

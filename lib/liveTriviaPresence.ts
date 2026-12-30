@@ -6,6 +6,10 @@ import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
  * localStorage. components/live-trivia/useLeaving.ts listens for the player going and coming back.
  */
 
+/** The line under the answer box: the first until they have answered once, the second on that first answer only (H14, H23). */
+export const LEAVE_WARNING = "If you close the game before answering, you forfeit the question.";
+export const MAY_LEAVE = "You can leave until the next question.";
+
 /** Time to come back from a notification or a slip of the thumb. */
 export const AWAY_GRACE_MS = 5_000;
 
@@ -53,6 +57,8 @@ export type LiveTriviaMemory = {
   leaving: { key: string; at: number } | null;
   /** The last question that is done with. `sending`: it may not have arrived. */
   last: { key: string; status: "sending" | "answered" | "forfeited"; text: string } | null;
+  /** The first question they answered. None: they are still told that leaving forfeits. */
+  firstAnswer?: string;
 };
 
 /** "" until there is a game. The same schedule is played again next week, so its date is part of it. */
@@ -79,6 +85,7 @@ export const recallLiveTrivia = (game: string): LiveTriviaMemory | null => {
         (last.status === "sending" || last.status === "answered" || last.status === "forfeited")
           ? { key: last.key, status: last.status, text: last.text }
           : null,
+      firstAnswer: typeof kept.firstAnswer === "string" ? kept.firstAnswer : undefined,
     };
   } catch {
     return null;

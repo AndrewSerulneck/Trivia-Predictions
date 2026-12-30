@@ -26,7 +26,7 @@ const STATE = {
 };
 const root = document.documentElement;
 const full = window.innerHeight;
-const box = () => screen.getByPlaceholderText<HTMLInputElement>("Type your answer...");
+const box = () => screen.getByPlaceholderText<HTMLInputElement>("Type your answer");
 const resize = async (height: number) => {
   Object.defineProperty(window, "innerHeight", { value: height, configurable: true, writable: true });
   await act(async () => {
@@ -34,11 +34,9 @@ const resize = async (height: number) => {
   });
 };
 
-const scrollIntoView = vi.fn();
 beforeEach(() => {
   localStorage.setItem("tp:user-id", "u1");
   localStorage.setItem("tp:god-mode", "1");
-  Element.prototype.scrollIntoView = scrollIntoView;
   vi.stubGlobal("fetch", vi.fn(async () => ({ json: async () => ({ ok: true, state: STATE }) })));
 });
 afterEach(async () => {
@@ -50,7 +48,7 @@ afterEach(async () => {
 it("the keyboard shrinks the frame, and the box and its words stay", async () => {
   const view = render(createElement(LiveTriviaPage));
   fireEvent.click((await screen.findAllByRole("button", { name: "Join Live Trivia!" }))[0]);
-  const input = await screen.findByPlaceholderText("Type your answer...");
+  const input = await screen.findByPlaceholderText("Type your answer");
   const frame = view.container.querySelector("main");
   // Fixed, so that the page behind it is too short for an iPhone to scroll. No level of its own: the "away from the bar" cover is above it.
   expect(frame?.className).toContain("fixed");
@@ -60,16 +58,17 @@ it("the keyboard shrinks the frame, and the box and its words stay", async () =>
 
   input.focus();
   fireEvent.change(input, { target: { value: "Frank" } });
-  expect(scrollIntoView).not.toHaveBeenCalled();
   await resize(340);
   expect(root.style.getPropertyValue("--lt-height")).toBe("340px");
   expect(box()).toBe(input);
   expect(document.activeElement).toBe(input);
   expect(box().value).toBe("Frank");
-  // The box and the button are brought above the keyboard, once.
-  expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  // The typing layout: the seconds take the place of "4 of 15" in the bar. Same box, button and all.
+  expect(screen.queryByText("4 of 15")).toBeNull();
+  expect(screen.getByRole("banner").textContent).toContain("42");
 
   await resize(full);
+  expect(screen.getByText("4 of 15")).toBeTruthy();
   expect(box()).toBe(input);
   expect(box().value).toBe("Frank");
   view.unmount();

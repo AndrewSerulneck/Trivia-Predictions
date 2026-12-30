@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { CLOSEST_TITLE } from "@/lib/liveTriviaVerdict";
 import type { GameplayAnimationProps } from "@/types/animation";
 
-const DURATION_S = 2.6;
+/** S8: gone while there is time to read the answer under it. */
+const DURATION_S = 2;
 const RINGS = [0, 0.16, 0.32];
 const SPARKS = Array.from({ length: 14 }, (_, i) => {
   const angle = (i / 14) * Math.PI * 2;
@@ -48,12 +50,12 @@ export const LiveTriviaClosestAnimation = ({ onComplete, payload }: GameplayAnim
         />
       ))}
       <motion.div
-        className="relative rounded-3xl border-4 border-cyan-300 bg-cyan-950 px-8 py-6 text-center text-white shadow-2xl"
+        className="relative max-w-[320px] rounded-3xl border-4 border-cyan-300 bg-cyan-950 px-8 py-6 text-center text-white shadow-2xl"
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: [0, 1.15, 1, 1, 0.9], opacity: [0, 1, 1, 1, 0] }}
         transition={{ duration: DURATION_S, times: [0.16, 0.26, 0.32, 0.88, 1] }}
       >
-        <p className="text-4xl font-black">Closest guess!</p>
+        <p className="text-[34px] font-black leading-tight">{CLOSEST_TITLE}</p>
         {points > 0 ? <p className="mt-1 text-3xl font-black tabular-nums text-cyan-300">+{points}</p> : null}
       </motion.div>
     </div>

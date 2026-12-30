@@ -11,6 +11,8 @@ import { JoinScreen, RULE_LINES } from "@/components/live-trivia/JoinScreen";
 import { LobbyScreen } from "@/components/live-trivia/LobbyScreen";
 import { QuestionScreen } from "@/components/live-trivia/QuestionScreen";
 import { RoundBreakScreen } from "@/components/live-trivia/RoundBreakScreen";
+import { ClockNumber } from "@/components/live-trivia/Clock";
+import { TopBar } from "@/components/live-trivia/TopBar";
 import { useLeaving } from "@/components/live-trivia/useLeaving";
 import type { FinalStandings, LiveState, PlayedStats, PopupAd } from "@/components/live-trivia/types";
 import { selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
@@ -22,9 +24,9 @@ import {
   type LiveTriviaVenueSource,
 } from "@/lib/liveTriviaClientState";
 import {
-  FORFEIT_TITLE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
+  FORFEIT_TITLE, LEAVE_WARNING, MAY_LEAVE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
 } from "@/lib/liveTriviaPresence";
-import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
+import { LIVE_FORFEIT, LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { liveTriviaReaction, liveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { ReadyPrompt } from "@/components/trivia/ReadyPrompt";
@@ -37,7 +39,9 @@ import { useVisibleFrame, type FrameSize } from "@/lib/useVisibleFrame";
 
 /** Exactly what the player can see: the keyboard shrinks it, and the page behind it is too short to scroll. */
 const FRAME = "fixed inset-x-0 top-[var(--lt-top,0px)] flex h-[var(--lt-height,100dvh)] flex-col overflow-hidden bg-slate-950 text-white";
-const isTyping = ({ keyboard }: FrameSize): boolean => keyboard;
+/** The keyboard is up, or the screen is as short as if it were (a phone on its side). */
+const COMPACT_BELOW_PX = 430;
+const isCompact = ({ height, keyboard }: FrameSize): boolean => keyboard || height < COMPACT_BELOW_PX;
 
 const SHOULD_DEBUG_LIVE_TRIVIA = process.env.NODE_ENV !== "production";
 
@@ -72,7 +76,6 @@ function LiveShowdownPageContent() {
   // The open report sheet lives here, not in the question's panel, so the next question doesn't close it.
   const report = useHeldReport();
   const reportSheetOpen = Boolean(report.held) && !report.minimized;
-  const reportSheetOpenRef = useRef(reportSheetOpen);
   /** The question whose answer is on its way. */
   const [sendingKey, setSendingKey] = useState("");
   const [resultByKey, setResultByKey] = useState<Record<string, SubmissionResult>>({});
@@ -106,7 +109,9 @@ function LiveShowdownPageContent() {
   const isNativeApp = useIsNativeApp();
   const resolvedVenueSource: LiveTriviaVenueSource = venueContext.source;
   const answerInputRef = useRef<HTMLInputElement>(null);
-  const typing = useVisibleFrame("lt", isTyping, false);
+  const compact = useVisibleFrame("lt", isCompact, false);
+  /** The first question this player answered in this game. */
+  const [firstAnswer, setFirstAnswer] = useState({ game: "", key: "" });
 
   const activeKey = useMemo(() => {
     if (!state?.isGameActive || !state.scheduleId || !state.currentRound || !state.currentQuestionIndex) return "";
@@ -494,25 +499,12 @@ function LiveShowdownPageContent() {
     }
   }, [state?.leaderboard, state?.viewerRank, state?.viewerRoundByRound]);
 
-  // Auto-focus the answer input whenever a new question becomes active.
-  // If the input isn't rendered (non-answering phase), the ref is null and this is a no-op.
-  // Not while a report sheet is open: the player may be typing in it.
+  // The sponsor banner lies over the bottom of the screen: it gives way to the answer box, and comes back with the answer.
+  const isQuestionUp = screen === "question";
   useEffect(() => {
-    reportSheetOpenRef.current = reportSheetOpen;
-  }, [reportSheetOpen]);
-  useEffect(() => {
-    if (!activeKey) return;
-    const frame = requestAnimationFrame(() => {
-      if (reportSheetOpenRef.current) return;
-      answerInputRef.current?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [activeKey]);
-
-  // The keyboard has taken its room: show the end of the question, the box and the button above it.
-  useEffect(() => {
-    if (typing) answerInputRef.current?.closest("section")?.scrollIntoView({ block: "end" });
-  }, [typing]);
+    document.documentElement.toggleAttribute("data-live-question", isQuestionUp);
+    return () => document.documentElement.removeAttribute("data-live-question");
+  }, [isQuestionUp]);
 
   // A new question while the sheet is open: shrink it to the "Finish report" bar (the draft stays).
   const { held: heldReport, minimize: minimizeReport, clearAll: clearReport } = report;
@@ -520,15 +512,16 @@ function LiveShowdownPageContent() {
     if (heldReport && activeKey && heldReport.key !== activeKey) minimizeReport();
   }, [activeKey, heldReport, minimizeReport]);
 
-  // The sheet leaving the screen (closed, sent or shrunk) hands focus back to the answer box.
+  // The sheet leaving the screen (closed, sent or shrunk) hands focus back to the answer box. A picture stays large.
+  const hasPicture = Boolean(state?.activeQuestion?.imageUrl);
   const sheetWasOpenRef = useRef(false);
   useEffect(() => {
     const wasOpen = sheetWasOpenRef.current;
     sheetWasOpenRef.current = reportSheetOpen;
-    if (!wasOpen || reportSheetOpen) return;
-    const frame = requestAnimationFrame(() => answerInputRef.current?.focus());
+    if (!wasOpen || reportSheetOpen || hasPicture) return;
+    const frame = requestAnimationFrame(() => answerInputRef.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [reportSheetOpen]);
+  }, [hasPicture, reportSheetOpen]);
 
   useEffect(() => {
     if (!hasOnboarded || !hasJoinedSession) return;
@@ -729,6 +722,7 @@ function LiveShowdownPageContent() {
         const saved = payload.result.submittedAnswer || submittedAnswer;
         const forfeited = isForfeit(saved);
         setResultByKey((current) => ({ ...current, [key]: { isCorrect, submittedAnswer: saved, pointsAwarded, pendingClosestGuess } }));
+        if (!forfeited) setFirstAnswer((current) => (current.game === game ? current : { game, key }));
         if (!isStillOn()) return;
         rememberLiveTrivia(game, { last: { key, status: forfeited ? "forfeited" : "answered", text: forfeited ? "" : saved } });
         setForfeitKey(forfeited ? key : "");
@@ -764,6 +758,10 @@ function LiveShowdownPageContent() {
   useEffect(() => {
     if (isPlaying) rememberLiveTrivia(game);
   }, [game, isPlaying]);
+  const firstAnswerKey = firstAnswer.game === game ? firstAnswer.key : "";
+  useEffect(() => {
+    if (firstAnswerKey) rememberLiveTrivia(game, { firstAnswer: firstAnswerKey });
+  }, [firstAnswerKey, game]);
 
   const onForfeit = useCallback((key: string) => {
     if (activeKeyRef.current !== key) return;
@@ -773,10 +771,11 @@ function LiveShowdownPageContent() {
   }, [state]);
 
   /** The page was closed or reloaded in a game: straight back in, with the last question as it was left. */
-  const onReopen = useCallback(({ last }: LiveTriviaMemory) => {
+  const onReopen = useCallback(({ game: remembered, last, firstAnswer: key }: LiveTriviaMemory) => {
     joinedScheduleRef.current = state?.scheduleId ?? "";
     setHasOnboarded(true);
     setHasJoinedSession(true);
+    if (key) setFirstAnswer({ game: remembered, key });
     if (!last || last.key !== activeKeyRef.current || state?.activePhase !== "answering") return;
     if (last.status === "forfeited") {
       setForfeitKey(last.key);
@@ -922,6 +921,13 @@ function LiveShowdownPageContent() {
     state.secondsRemaining <= 10
   );
   const showReadyPrompt = showGameStartPrompt;
+  const isInQuestion = screen === "question" || screen === "answer";
+  const barTitle = isInQuestion ? state.currentRoundCategory || "Live Trivia"
+    : screen === "final" || (state.isGameActive && state.isFinalResultsWindow) ? "Final results"
+    : screen === "break" && state.currentRound ? `Round ${state.currentRound} of ${state.totalRounds} done`
+    : "Live Trivia";
+  const isLocked = submittedKey === activeKey;
+  const hint = isLocked ? (firstAnswerKey === activeKey ? MAY_LEAVE : "") : firstAnswerKey ? "" : LEAVE_WARNING;
 
   return (
     <motion.main
@@ -930,13 +936,19 @@ function LiveShowdownPageContent() {
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className={`${FRAME} touch-none`}
     >
-      <div className="mx-auto w-full max-w-md flex-1 min-h-0 overflow-y-auto touch-pan-y space-y-4 px-4 pt-4 pb-4">
-        <header className="rounded-2xl border border-cyan-400/60 bg-slate-900 p-4">
-          <div className="flex items-center gap-3">
-            <ExitBackButton onExit={() => void goHome()} disabled={isLeaving} label="Back to venue" />
-            <h1 className="text-3xl font-black tracking-wide text-cyan-300">Live Trivia</h1>
-          </div>
-        </header>
+      <TopBar
+        title={barTitle}
+        onExit={() => void goHome()}
+        disabled={isLeaving}
+        right={
+          screen === "question" && compact ? <ClockNumber seconds={state.secondsRemaining} className="text-[42px]" />
+          : isInQuestion && state.currentQuestionIndex ? (
+            <span className="shrink-0 whitespace-nowrap text-[16px] font-bold text-slate-400">{state.currentQuestionIndex} of {LIVE_TRIVIA_QUESTIONS_PER_ROUND}</span>
+          ) : null
+        }
+      />
+      {/* A question and its answer always fit. The others scroll. */}
+      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${isInQuestion ? "overflow-hidden" : "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4"}`}>
 
         <AnimatePresence mode="wait">
         {screen === "join" ? (
@@ -964,13 +976,16 @@ function LiveShowdownPageContent() {
             key={`question-${activeKey}`}
             state={state}
             progressPct={progressPct}
+            compact={compact}
             answer={answer}
             onAnswerChange={setAnswer}
             onSubmit={() => void submit(answer)}
             inputRef={answerInputRef}
             locked={locked}
-            submitted={submittedKey === activeKey}
+            submitted={isLocked}
             isSubmitting={sendingKey === activeKey}
+            hint={hint}
+            message={submitMessage}
             report={report}
           />
         ) : screen === "answer" ? (
@@ -981,6 +996,7 @@ function LiveShowdownPageContent() {
             result={activeKey ? resultByKey[activeKey] : undefined}
             isSending={sendingKey === activeKey}
             sawQuestion={Boolean(activeKey && participatingQuestionKeys[activeKey])}
+            message={submitMessage}
             report={report}
           />
         ) : (
@@ -988,11 +1004,8 @@ function LiveShowdownPageContent() {
         )}
         </AnimatePresence>
 
-        {hasOnboarded && submitMessage ? (
-          <div className="rounded-xl border border-cyan-400/50 bg-cyan-950/40 p-3 text-sm font-semibold">{submitMessage}</div>
-        ) : null}
-        {error ? <div className="rounded-xl border border-rose-400/50 bg-rose-950/40 p-3 text-sm">{error}</div> : null}
       </div>
+      {error ? <p role="alert" className="shrink-0 px-[16px] pb-[10px] text-center text-[15px] font-bold leading-tight text-amber-300">{error}</p> : null}
 
       {hasOnboarded && Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 p-4">

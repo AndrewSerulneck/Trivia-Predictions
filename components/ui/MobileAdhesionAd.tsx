@@ -400,7 +400,8 @@ export function MobileAdhesionAd() {
 
   return (
     <div
-      className={`tp-mobile-adhesion-ad pointer-events-none fixed inset-x-0 bottom-0 z-[1600] px-2 md:hidden ${
+      // Hidden, not removed, while a Live Trivia question is up: it would lie over the answer box, and mounting it again counts it twice.
+      className={`tp-mobile-adhesion-ad pointer-events-none fixed inset-x-0 bottom-0 z-[1600] px-2 md:hidden [html[data-live-question]_&]:hidden ${
         isExiting ? "animate-tp-popup-sheet-down" : "animate-tp-popup-sheet-up"
       }`}
       style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}

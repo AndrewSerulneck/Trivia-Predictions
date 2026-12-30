@@ -44,7 +44,7 @@ const show = async (state: "visible" | "hidden") => {
   Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
   await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
 };
-const box = () => screen.getByPlaceholderText<HTMLInputElement>("Type your answer...");
+const box = () => screen.getByPlaceholderText<HTMLInputElement>("Type your answer");
 const submit = async (text: string) => {
   fireEvent.change(box(), { target: { value: text } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Submit" })); });
@@ -153,7 +153,7 @@ describe("leaving a question", () => {
     await wait(1_000);
     expect(sent).toEqual([]);
     expect(screen.queryByText(/forfeited/i)).toBeNull();
-    expect(screen.getByText(/Question 5/)).toBeTruthy();
+    expect(screen.getByText("5 of 15")).toBeTruthy();
     expect(box().disabled).toBe(false);
   });
 
@@ -280,7 +280,7 @@ describe("the reaction to a question", () => {
   const closestGuess = { outcome: "closest", exact: false, tied: false, winners: ["Andrew"], winningGuess: "1,450" };
   const reactions = () => triggerAnimation.mock.calls.map(([name, payload]) => [name, payload?.pointsAwarded]);
 
-  it("closest: 'Closest guess!' once, with the points paid, after it's settled", async () => {
+  it("closest: 'Your guess was the closest!' once, with the points paid, after it's settled", async () => {
     await start();
     server = reveal({ pendingClosestGuess: true });
     await wait(1_500);
@@ -289,7 +289,7 @@ describe("the reaction to a question", () => {
     server = reveal({ isCorrect: true, pointsAwarded: 20, closestGuess });
     await wait(3_000);
     expect(reactions()).toEqual([["LIVE_TRIVIA_CLOSEST", 20]]);
-    for (const words of ["Closest guess!", "+20 points", "You said 1,450"]) expect(screen.getByText(words)).toBeTruthy();
+    for (const words of ["Your guess was the closest!", "+20 points", "You said 1,450"]) expect(screen.getByText(words)).toBeTruthy();
   });
 
   it("not the closest: who was, and no red stamp", async () => {

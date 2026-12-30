@@ -18,9 +18,14 @@ final class T: XCTestCase {
       if !box.exists { usleep(400_000); button.tap() }
     }
     guard box.waitForExistence(timeout: 40) else { return save("\(name)-nothing-to-tap", app) }
+    // "next": the box of the question after this one, 24 seconds on.
+    if name.contains("-next-") { sleep(24) }
     usleep(700_000)
-    box.tap()
+    // "untapped": the page opens the keyboard. Where it doesn't, nothing is typed, and the picture says so.
+    let isUntapped = name.hasSuffix("-untapped")
+    if !isUntapped { box.tap() }
     _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+    if isUntapped && !app.keyboards.firstMatch.exists { return save(name, app) }
     // The first keyboard on a new simulator opens under a tip.
     let tip = app.buttons["Continue"]
     if tip.exists { tip.tap(); usleep(400_000) }

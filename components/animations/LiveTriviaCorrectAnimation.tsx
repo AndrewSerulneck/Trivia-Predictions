@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import type { GameplayAnimationProps } from "@/types/animation";
 
-// 250ms pop-in + 5000ms hold + 300ms exit = 5550ms
+// 250ms pop-in + 1450ms hold + 300ms exit = 2000ms: it covers the correct answer (S8).
 // Add 100ms buffer so onComplete fires AFTER the exit animation fully renders
-const DURATION_MS = 5550;
+const DURATION_MS = 2000;
 const COMPLETE_DELAY_MS = DURATION_MS + 100;
 
 export function LiveTriviaCorrectAnimation({ onComplete, payload }: GameplayAnimationProps) {
@@ -25,12 +25,12 @@ export function LiveTriviaCorrectAnimation({ onComplete, payload }: GameplayAnim
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Normalised keyframe times over 5.55s total:
+  // Normalised keyframe times over 2s total:
   //   t=0ms     (0.000): initial
-  //   t=250ms   (0.045): pop-in complete
-  //   t=5250ms  (0.946): hold ends, exit begins
-  //   t=5550ms  (1.000): gone
-  const times = [0, 0.045, 0.946, 1] as const;
+  //   t=250ms   (0.125): pop-in complete
+  //   t=1700ms  (0.85): hold ends, exit begins
+  //   t=2000ms  (1.000): gone
+  const times = [0, 0.125, 0.85, 1] as const;
 
   return (
     <>
@@ -91,12 +91,12 @@ export function LiveTriviaCorrectAnimation({ onComplete, payload }: GameplayAnim
             backgroundColor: "rgba(6,78,59,0.85)",
             border: "3px solid rgba(52,211,153,1)",
             borderRadius: "1.5rem",
-            paddingLeft: "3.5rem",
-            paddingRight: "3.5rem",
+            paddingLeft: "min(3.5rem, 7vw)",
+            paddingRight: "min(3.5rem, 7vw)",
             paddingTop: "1.75rem",
             paddingBottom: "1.75rem",
             color: "rgba(236,253,245,1)",
-            fontSize: "3rem",
+            fontSize: "min(3rem, 10vw)",
             fontWeight: 900,
             textTransform: "uppercase",
             letterSpacing: "0.14em",
