@@ -7,13 +7,13 @@ It also fixes a second way to lose points: when one player was paid twice at the
 
 Not live yet: it ships with everything else in Phase 9. Points missed in past games are not paid back. If nobody opens the game for the whole break (almost 9 minutes), that round's missed points are still lost.
 
-Your mockup changes arrived later on 2026-12-30, so Phase 4 can start.
+Your mockup answers arrived later on 2026-12-30. Next is Phase 3.3 (the closest guess wins on every number question), then Phase 4.
 
 ## For the next agent
 
 ### 1. Next phase
 
-**Phase 4** (Opus 5.6 / medium): top bar, question and answer screens. Andrew's mockup choices are in: H21–H30 in the plan. Out of scope there: the break (5), joining and waiting (6), the final screen (7), any TV file (H1).
+**Phase 3.3** (Opus 5.6 / high): every number answer goes to the closest guess. It builds straight on this phase's code: read its section in the plan, and keep every test here passing. Then **Phase 4** (Opus 5.6 / medium): top bar, question and answer screens. Andrew's mockup choices are in: H21–H30 in the plan. Out of scope there: the break (5), joining and waiting (6), the final screen (7), any TV file (H1).
 
 ### 2. Starting state
 
@@ -64,8 +64,8 @@ npm run test ; npm run lint ; npx tsc --noEmit
 
 ### 7. Waiting on Andrew
 
-Only Q1 in the plan (which number questions go to the closest guess). Phase 6 needs it, Phase 4 doesn't.
+Nothing. Q1 is answered: Phase 3.3.
 
 ### 8. First steps
 
-Read his choices in the plan, then the sizes in the Phase 2 handoff. Start with `TopBar.tsx`.
+Phase 3.3: its failing tests, in `tests/lib.live-showdown-closest-guess.test.ts`. Phase 4 later: his choices in the plan, the sizes in the Phase 2 handoff, then `TopBar.tsx`.

@@ -4,13 +4,13 @@
 
 Your changes are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg). Nothing in the game changed and nothing is live. The next phase can start.
 
-**One question for you, not urgent:** "If the answer is a number, the player with the closest guess wins" isn't true today for answers under 100. Change the words, or change the game's rule? (Q1 in the plan. The words are the simpler fix.)
+You approved everything else in the mockup as shown, and chose to change the game's rule so the closest guess wins on every number question. That is the new Phase 3.3. No questions are open.
 
 ## For the next agent
 
 ### 1. Next phase
 
-**Phase 4** (Opus 5.6 / medium): top bar, question and answer screens, and the keyboard that opens by itself. Nothing blocks it. Out of scope: the break (5), joining and waiting (6), the final screen and share buttons (7), any TV file (H1).
+**Phase 3.3** (Opus 5.6 / high; every number answer goes to the closest guess) is new and comes next. It's written out in the plan and touches the server only. Then **Phase 4** (Opus 5.6 / medium): top bar, question and answer screens, and the keyboard that opens by itself. Nothing blocks it. Out of scope: the break (5), joining and waiting (6), the final screen and share buttons (7), any TV file (H1).
 
 ### 2. State
 
@@ -18,7 +18,7 @@ Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-
 
 ### 3. Decisions
 
-Andrew's changes are **H21–H30** in the plan. They win over older wording anywhere in it. He didn't mark S1–S8 or the forfeit message, so those are built as the mockup shows them: S1 in the top row, and H15's app and browser messages. Q1 is open and only Phase 6 needs it.
+Andrew's changes are **H21–H30** in the plan. They win over older wording anywhere in it. Everything he didn't comment on is **approved as shown** (H34, his words of 2026-12-30): S1 in the top row, S2–S8, and H15's app and browser messages. Q1 is answered: H31–H33 and Phase 3.3.
 
 ### 4. Files
 
@@ -57,9 +57,10 @@ The cause and the fix are in Phase 4, step 9. It was run with a throwaway XCTest
 ### 7. Checks and traps
 
 - Checked by script and by eye, in Chromium only, at both phone sizes: nothing cut off, nothing too wide. The published page itself wasn't opened.
+- The mockup's list of choices still shows Q1 as a question. It's settled: ignore the list.
 - `scripts/live-trivia-screens.cjs` still expects the old words where H21–H28 change them. Each phase updates its own states.
 - The test suite, lint and typecheck weren't run: no product code changed.
 
 ### 8. First steps
 
-Read H21–H30, then Phase 4. Start with `TopBar.tsx`, then step 9 with its failing test first.
+Phase 3.3: read H31–H33 and its section in the plan, and start with its failing tests. Phase 4: read H21–H30, then its section. Start with `TopBar.tsx`, then step 9 with its failing test first.

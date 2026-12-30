@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 4. Nothing blocks it.** One question is open for Andrew, needed by Phase 6: which number questions go to the closest guess (Q1).
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 3.3 (every number answer goes to the closest guess), then Phase 4.** Neither needs the other, and nothing blocks them. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -37,13 +37,13 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
    shows "Wrong", and never takes the animation back. Found by reading the code; Phase 3 reproduces it before fixing it.
 8. **Everyone else on that question is told nothing.** Their phone says "CLOSEST GUESS SCORING" until the next question.
 9. **The last question of the game has no right-or-wrong animation.** A joke line took its place.
-10. The rules say any number question goes to the closest guess. In fact only answers of 100 or more do: 91 of the 190 answers that begin with a number.
+10. The rules say any number question goes to the closest guess. In fact only answers of 100 or more do: 91 of the 190 answers that begin with a number. The rule changes to match the words: Phase 3.3.
 
 **Cost:** none. No new requests, no database change, no app store release (the apps load the website).
 
 ### Suggestions, for you to accept or drop in the mockup (Phase 2)
 
-Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as the mockup shows them (S1: in the top row) unless he says otherwise. He said he likes everything on the break except what H28 changes, which covers S2, S4, S5 and S6.
+**All eight are approved as the mockup shows them** (S1: in the top row). Andrew, 2026-12-30: "For anything that I didn't comment on, keep it as it was shown in the mockup. That means I approve." The mockup's own list of choices is settled; nobody needs to fill it in.
 
 | # | Suggestion | Why |
 |---|---|---|
@@ -68,7 +68,7 @@ Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as
 | H6 | **The joke lines ("emcee comments") are removed everywhere**, and so is the word "Emcee" | Andrew, 2026-12-30, twice |
 | H7 | A game in play opens **straight into the game**, with no Join tap. A reload in mid-game no longer asks to join again | Andrew, 2026-12-30 (confirmed) |
 | H8 | Who won a closest-guess question stays, in plain words: "Jess was closest: 1,450". The server's joke wording around it ("GREAT MINDS THINK ALIKE!") goes | Planner. It says who got the points |
-| H9 | Scoring, timing, prizes and the 1-second refresh don't change. Forfeits change only as in H12, H14 and H15. A sponsor ad may wait a few seconds for the break pop-up (H18) | Planner |
+| H9 | Except for H31, scoring, timing, prizes and the 1-second refresh don't change. Forfeits change only as in H12, H14 and H15. A sponsor ad may wait a few seconds for the break pop-up (H18) | Planner |
 | H10 | H4 hides the rule about not switching apps, so the answer box carries it until the player's first answer: "Leave before answering and you forfeit the question." | Planner. It's the one rule that costs a question |
 | H11 | Everything ships together, the fixes too: one push, one PR, one production build | Andrew, 2026-12-30 (offered "fixes first") |
 | H12 | **A player who goes straight in counts as playing from their first tap in the answer box**, not from opening the page | Planner. Otherwise a peek would count towards a partner's minimum players for a weekly prize |
@@ -82,7 +82,7 @@ Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as
 | H20 | Closing the app fully counts as leaving, the same as switching away. Today a full close escapes the forfeit | Planner. Follows from H15's message being true |
 | H21 | **A game on another day has no Join button.** In its place: "See you then!" Join appears on the day of the game (`showCountdown` in `formatNextLiveTriviaWhen`) | Andrew, 2026-12-30 |
 | H22 | **There is no "lobby".** After Join: "You're in, Andrew. Stay on this screen." The word appears nowhere a player can see | Andrew, 2026-12-30 |
-| H23 | **"How to play" is these three lines, word for word:** "60 seconds to answer. 10 points each." "If the answer is a number, the player with the closest guess wins." "If you close the game before answering, you forfeit the question." The third also replaces H10's warning on the question. The second isn't true of every number: Q1 | Andrew, 2026-12-30 |
+| H23 | **"How to play" is these three lines, word for word:** "60 seconds to answer. 10 points each." "If the answer is a number, the player with the closest guess wins." "If you close the game before answering, you forfeit the question." The third also replaces H10's warning on the question. The second becomes true with H31 | Andrew, 2026-12-30 |
 | H24 | **The keyboard opens by itself when a question appears**, so the player starts on the typing layout. The keyboard-down layout is for a player who closes it, or a phone that won't open it | Andrew, 2026-12-30. Tested: Phase 4, step 9 |
 | H25 | **Except on a picture question.** The keyboard stays closed until the box is tapped, so the picture is seen large first. While typing, the words shrink (20 px down to 15) and the picture takes all the room left | Planner, from Andrew's worry about small pictures |
 | H26 | **A closest-guess winner reads "Your guess was the closest!"** (was "Closest guess!"), on the answer and in the animation. Tied: the same, with "Tied with Jess" | Andrew, 2026-12-30. Replaces H16's words |
@@ -90,10 +90,10 @@ Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as
 | H28 | **The break opens with "Round 1 over", then "Up next: Round 2" and the category** | Andrew, 2026-12-30 |
 | H29 | **Share buttons.** Won: "Take a victory selfie" and "Design a victory post". Otherwise: "Take a selfie" and "Design a post". Never "Use a design" | Andrew, 2026-12-30, for "Take a victory selfie" and dropping "Use a design". The "Design…" words are the planner's, which he asked for |
 | H30 | The $100 question reads "Which founding father appears on the front of the one-hundred-dollar bill, even though he was never president?" It's made up for the mockup and the screen check, and isn't in the game's questions | Andrew, 2026-12-30 |
-
-**Open: Q1. Which number questions go to the closest guess?** Today only answers of 100 or more do (`parseLargePureNumberAnswer`): 90 of the 160 answers that are just a number. The other 70, such as "How many wives did Henry VIII have?", need the exact number, but H23's second line promises them to the closest guess.
-- **A (recommended):** the rule stays, and the line says "If the answer is 100 or more, the player with the closest guess wins."
-- **B:** every number answer goes to the closest guess, and H23 stays as it is. That changes who is paid, so it needs its own phase (3.3, Opus 5.6 / high) before Phase 6. Trap: the closest-guess code reads only digits, so "six" would lose where today it's right.
+| H31 | **If the answer is a number, the closest guess wins, whatever the number.** The game's rule changes to match H23's second line, which stays word for word. Phase 3.3 | Andrew, 2026-12-30 (Q1, option B) |
+| H32 | **"A number" means an amount, a year, an age, a score or a code:** 6, "Six", "12 yards", 1969, 007, jersey 42. Not a name with a number in it ("1984" the novel, "Twenty-One" the quiz show, "60 Minutes"), and not "19th", "1970s" or "3/4" | Planner, from H31 |
+| H33 | **Nobody who would be right today becomes wrong.** Whatever the grading rules accept today for a number question still counts as exact: "six", "98" for 98.6°F, "46" where the key also accepts it | Planner, from H31 |
+| H34 | **Everything in the mockup Andrew didn't comment on is approved as shown:** S1–S8, both forfeit messages (H15), the picture question's keyboard (H25), the "Design…" button words (H29) | Andrew, 2026-12-30 |
 
 **Out of scope:** the TV, Speed Trivia, other games, Venue Home's card (except the name and S7), the tutorial card, questions and categories themselves.
 
@@ -128,11 +128,12 @@ Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as
 | **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
 | **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
+| **3.3** | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
-| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4, and Andrew's answer to Q1 |
+| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
-| **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7 |
+| **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
 | **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
 
 Commit after each phase locally. Push once, in Phase 9. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
@@ -255,7 +256,7 @@ Wording to propose, his to change: **"No game scheduled. Check back regularly."*
 
 **Done when:** Andrew has approved it. Phases 4–7 follow the mockup where it differs from this page.
 
-**Result (2026-12-30).** He sent changes, not a list of keeps and drops. All are in the mockup and in H21–H30, which win over older wording anywhere in this plan. Q1 is open.
+**Result (2026-12-30).** He sent changes, not a list of keeps and drops. All are in the mockup and in H21–H30, which win over older wording anywhere in this plan. The same day he approved everything else as shown (H34) and answered Q1 (H31).
 
 ## Phase 3 — The rule fixes
 
@@ -351,6 +352,56 @@ Andrew asked for it on 2026-12-30.
 |---|---|---|---|---|---|---|
 | F3 | Two payments to one player at the same moment lose one | `awardTriviaPointsForLiveShowdown`, `lib/liveShowdownEngine.ts` | Pre-existing, live | Medium: missing points, rare | Two servers each read 100 and write 110; the player was owed 120. Reproduced with two copies of the engine in a test | The write happens only if the total is still the one that was read; if not, read again and retry |
 
+## Phase 3.3 — Every number answer goes to the closest guess
+
+Andrew asked for it on 2026-12-30 (H31–H33). It ships with everything else in Phase 9, so the new rule and "How to play" (Phase 6) go live together.
+
+**What changes for players.** "How many wives did Henry VIII have?" Today only 6 is right. After: anyone with 6 gets the points, as now. If nobody has 6, the nearest guess gets them, and 5 and 7 tie. As with years today, someone playing alone wins every number question with any number.
+
+**Which questions** (`data/live-trivia/categories/`, 4,117 questions, counted 2026-12-30):
+
+| Answers | How many | Today | After |
+|---|---|---|---|
+| Digits, 100 or more, and "753 BC" | 91 | Closest | Closest, except the three "1984" below |
+| Digits under 100 | 70 | Exact | Closest |
+| In words ("Six", "Twenty-seven") | 16 | Exact | Closest |
+| With a unit: 12 yards, 23 pairs, 2 points, 120 yards, 18 inches, 26.2 miles, 10km, 10 minutes, 15 minutes, 98.6°F, 0 K, $4.56 million, "Four years" | 13 | Exact | Closest |
+| Names (H32), by slug: `it-was-a-bright-cold-day`, `1984-classic`, `1984-truth-is-what-state-says`, `quiz-show-scandals-1950s-show-name`, `eminem-lose-yourself-movie` (8 Mile), `first-tv-network-news-magazine` (60 Minutes) | 6 | The three "1984" go to the closest guess: "1983" can win, "Nineteen Eighty-Four" can't | Graded like any other answer |
+
+That makes 187 closest-guess questions, was 91. Still graded as words: 19th, 6th, "18th Amendment", 1970s, 3/4, 4D, 76ers, 49ers, "1972 Dolphins", "2 Point Conversion".
+
+**Where it's decided.** `parseLargePureNumberAnswer` (`lib/liveShowdownClosestGuess.ts:66`) is the only test, and six places call it. They must all agree, or a question is graded one way and paid another:
+
+| Caller | Uses it for |
+|---|---|
+| `mapQuestionInternal`, `lib/liveShowdownEngine.ts:964` | `isClosestGuess`: the phone's label, who settles, and Phase 3.2's check in the break |
+| `settleClosestGuessQuestion`, `lib/liveShowdownEngine.ts:1394` | Who is paid |
+| `getCorrectAnswerForScheduleSlot`, `lib/liveShowdownSubmission.ts:241` | Whether an answer is graded when it's sent |
+| `liveJudgeable`, `lib/liveTriviaAiJudge.ts:61` | Never asks the AI judge about these |
+| `isClosestGuess`, `lib/liveTriviaAnswerAudit.ts:66` | Never adds accepted answers to these |
+| `isLiveTriviaSeedAnswerAllowed`, `lib/liveTriviaCategoryGate.ts:31` | Which questions can fill a round. This must not change |
+
+**Steps**
+
+1. **Tests first**, in `tests/lib.live-showdown-closest-guess.test.ts`; its `game()` already takes any answer, but needs accepted answers and a slug added. Failing today: answer 6, Jess 5, Sam 9, and Jess is paid; answer "Six" and answer "12 yards", the same. Also: "six" typed for answer 6 is still exact, and "Nineteen Eighty-Four" is right for the novel.
+2. **One function decides**, in `lib/liveShowdownClosestGuess.ts`: given the question's slug and official answer, the number, or null. It replaces `parseLargePureNumberAnswer` in every caller above, and the old name goes. It accepts digits (commas, decimals, `$`), numbers in words, "million", "billion", BC / BCE / AD / CE, and the units in the table, and only when **nothing else** is in the answer.
+   The six names are a list of slugs beside it: "60 Minutes" and "8 Mile" look exactly like amounts. `LiveJudgeItem` and the settle function don't carry the slug today, so pass it through. No database column, no change to the question files.
+3. **Guesses in words mostly work already, by a side door.** `extractNumericValue` sees only digits, but `computeClosestGuessWinners` then tries the saved `normalized_answer`, where "six" is 6 and "one hundred" is 100 (checked 2026-12-30). Keep that fallback and pin it with a test. Wrong today: "one hundred twenty" reads as 100, "nineteen eighty-four" as 19, and ".5" as 5. Fix those in `lib/liveShowdownClosestGuess.ts`, because "120 yards" joins.
+   Don't change `normalizeSpelledNumbersToDigits` (`lib/text/answerMatching.ts`): Crowd Sourced shares it. `__FORFEIT__` must stay "no number". Don't read "k" or "m" as thousand or million: "10k" and "100m" are races.
+4. **Exact comes first (H33).** A guess is exact when its number equals the answer's, or when `gradeWriteInAnswer` accepts it for the official answer or any accepted one (`options`). If anyone is exact, only they win. Otherwise the smallest distance from the **official** answer wins; ties all win, as today.
+   Compare the text for accepted answers, not their numbers: "12 pairs" is accepted for 24 ribs, "11 meters" for 12 yards, "46" for 23 pairs, "23" for 24 perfect games.
+   `computeClosestGuessWinners` gets the accepted answers from both of its callers: the settle function and the check in the break.
+5. **Nothing else about paying changes:** the 2-second hold (F1), the check in the break (F2), the safe write (F3), 10 points, each row paid once.
+6. **What the phone does differently, with no code:** these questions show the "Closest Guess" label, say "Checking guesses…" for the first 2 seconds of the answer, and use Phase 3's outcomes. An exact answer still says "Right". The last lines on Join and in the lobby ("Some number questions…") stay until Phase 6 replaces them.
+7. **A test over the real question files:** the counts above, the six names, and the words-only list. Plus a guard for new questions: an answer that is only a number, in a question without "how many", "how old", "what year", "number" and the like, fails until someone says whether it's an amount or a name.
+8. Before finishing, run the new function over the live questions in the database, read only: they can differ from the files. List any that change and aren't in the table.
+
+**Cost:** no migration, no new scheduled job. A closest-guess question costs one more small read per phone refresh during its 15-second answer. About 1 question in 40 joins them, so about one more in a 45-question game. The AI judge is asked slightly less.
+
+**Not covered:** a guess only the AI judge would have accepted, such as "half a dozen", now loses unless it holds a number. A two-digit year ("69" for 1969) is far off, as today. Past games aren't rescored.
+
+**Done when:** every caller uses the one function; the new tests fail before and pass after; Phase 3–3.2's tests still pass, including the 150 random orders; no TV file changes (H1); `npm run test`, lint and typecheck pass; and the handoff lists the questions that changed.
+
 ## Phase 4 — Top bar, question, answer
 
 1. **`TopBar.tsx`**, on all six screens: `ExitBackButton`, category, and at the right "4 of 15" (questions) or nothing. The category never ends in "…": two lines or a smaller size. The h1 title goes.
@@ -413,7 +464,7 @@ A page left open overnight must grow its Join button when the game's day comes. 
 1. Dates: `formatNextLiveTriviaWhen` in `lib/venueScreenIdleLine.ts` already writes these lines and says when to show a countdown. Import it; don't change it (H1). The payload's `nextSchedule` has `recurringDays`; add
    it to the page's type.
 2. Countdown without leading zeros: "12:26", "2:05:10".
-3. **"How to play"** is a sheet, one component for all the screens before a game. Its words are H23's, with Q1's answer. `RULE_LINES` and "What to Expect" go, with the one-at-a-time animation. Android's Back closes it.
+3. **"How to play"** is a sheet, one component for all the screens before a game. Its words are H23's, word for word. They are true only once Phase 3.3 is in. `RULE_LINES` and "What to Expect" go, with the one-at-a-time animation. Android's Back closes it.
 4. **After Join (`LobbyScreen.tsx`; players never see "lobby", H22):** "You're in, Andrew", countdown, category, "Stay on this screen." Nothing else. A schedule change still shows `ScheduleUpdatedToast`.
 5. **Straight in:** `hasOnboarded` becomes true when a game is in play. Check each of these:
    - A player sitting on Join when the game starts goes in.
@@ -450,7 +501,7 @@ A page left open overnight must grow its Join button when the game's day comes. 
 
 ## Phase 8 — CR1
 
-`/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7 and H14, closest-guess points paid exactly once, anything firing twice, the `<input>` surviving, ads still being counted, and that
+`/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7 and H14, closest-guess points paid exactly once, who wins a number question after Phase 3.3, anything firing twice, the `<input>` surviving, ads still being counted, and that
 `git diff --stat origin/main -- components/venue-screen app/venue native-tv` is **empty** (H1).
 
 Three things Phase 3.2 saw but didn't verify. None is new:
@@ -467,4 +518,4 @@ Three things Phase 3.2 saw but didn't verify. None is new:
 4. One push, one PR, CI once, merge. After the deploy, open the live page once.
 5. Add **Standing rules** to this plan and a row in `CLAUDE.md`: every phone screen has one biggest thing; the category is always in the bar; changes to the question screen need the iPhone check.
 6. **Andrew, one real game:** is the category obvious at a glance? Can you read what you type? At a break, do you know when to come back without looking for it? Does it buzz at 1:00 and 0:10 in the app?
-   Answer, leave the app, come back: is it quiet? Win on a closest guess: does it feel like a win? Have a friend tap Live Trivia mid-question: do they know what's going on?
+   Answer, leave the app, come back: is it quiet? Win on a closest guess: does it feel like a win? On a small number ("How many wives did Henry VIII have?"), does the nearest guess win when nobody has it? Have a friend tap Live Trivia mid-question: do they know what's going on?
