@@ -1,5 +1,7 @@
 # TV logo reveal: Ship handoff (2026-12-29)
 
+**Plan closed 2026-12-29 (Andrew).** No phases remain; the Phase 5 and Release steps below are reference only.
+
 **For Andrew:** the website now has the new logo reveal and the explosion video is gone. The reopen fix (logo every time
 the app appears) needs the app update, which is not released yet. Next is a short check at your Fire Stick.
 
