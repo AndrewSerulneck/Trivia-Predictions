@@ -363,7 +363,7 @@ export interface StorySharePlatformAdapter<
   id: string;
   detectCapabilities: () => StoryShareCapabilitySnapshot;
   getCameraPermissionState: () => Promise<CameraPermissionState>;
-  requestCameraSession: (facing: StoryCameraFacing) => Promise<CameraSession>;
+  requestCameraSession: (facing: StoryCameraFacing, signal?: AbortSignal) => Promise<CameraSession>;
   /** More than one camera to flip between. Ask once a camera is open: before that, a browser may not say. */
   hasSecondCamera: () => Promise<boolean>;
   captureFrame: (input: StoryShareFrameCaptureInput<FrameSource>) => Promise<Blob>;

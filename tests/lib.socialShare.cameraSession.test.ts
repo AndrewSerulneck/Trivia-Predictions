@@ -197,3 +197,85 @@ describe("social share camera session", () => {
     expect(track.stop).toHaveBeenCalledTimes(1);
   });
 });
+
+// docs/funny-selfie-filters-plan.md T11: an iPhone held upright can answer a request for a tall picture with a sideways one.
+describe("a phone held upright", () => {
+  type Size = [width: number, height: number];
+  /** `answers`: the size each way of asking gives, by the width asked for. */
+  const phone = (answers: Record<number, Size | "fails">, upright = true) => {
+    const opened: number[] = [];
+    let live = 0;
+    const getUserMedia = vi.fn(async ({ video }: { video: { width: { ideal: number } } }) => {
+      const asked = video.width.ideal;
+      const size = answers[asked];
+      if (size === "fails") throw namedError("NotReadableError");
+      opened.push(asked);
+      live += 1;
+      expect(live).toBe(1);
+      return { size, getTracks: () => [{ stop: () => (live -= 1) }] };
+    });
+    installNavigator({ mediaDevices: { getUserMedia } as unknown as MediaDevices });
+    installWindow({ isSecureContext: true, matchMedia: () => ({ matches: upright }) } as unknown as Window);
+    const video = () => {
+      const made = {
+        srcObject: null as { size: Size } | null,
+        videoWidth: 0,
+        videoHeight: 0,
+        play: async () => undefined,
+        requestVideoFrameCallback: (seen: () => void) => setTimeout(() => {
+          [made.videoWidth, made.videoHeight] = made.srcObject!.size;
+          seen();
+        }, 0),
+      };
+      return made;
+    };
+    Object.defineProperty(globalThis, "document", { value: { createElement: video }, configurable: true });
+    return { opened, live: () => live };
+  };
+  const sizeOf = async (session: Promise<{ stream: MediaStream }>) => ((await session).stream as unknown as { size: Size }).size;
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, "document");
+    Reflect.deleteProperty(globalThis, "navigator");
+    Reflect.deleteProperty(globalThis, "window");
+  });
+
+  it("is asked for a wide picture, which it turns upright, once", async () => {
+    const { opened } = phone({ 1920: [1080, 1920], 1080: [1920, 1080], 1440: [1080, 1440] });
+    expect(await sizeOf(requestCameraSession("user"))).toEqual([1080, 1920]);
+    expect(opened).toEqual([1920]);
+  });
+
+  it("is asked another way when the first picture is sideways, with one camera on at a time", async () => {
+    const { opened, live } = phone({ 1920: [1920, 1080], 1080: [1080, 1920], 1440: [1440, 1080] });
+    expect(await sizeOf(requestCameraSession("environment"))).toEqual([1080, 1920]);
+    expect(opened).toEqual([1920, 1080]);
+    expect(live()).toBe(1);
+  });
+
+  it("keeps the least cropped picture when every answer is sideways", async () => {
+    phone({ 1920: [1920, 1080], 1080: [1920, 1080], 1440: [1440, 1080] });
+    expect(await sizeOf(requestCameraSession("user"))).toEqual([1440, 1080]);
+  });
+
+  it("still has a camera when another way of asking fails", async () => {
+    const { live } = phone({ 1920: [1920, 1080], 1080: "fails", 1440: "fails" });
+    expect(await sizeOf(requestCameraSession("user"))).toEqual([1920, 1080]);
+    expect(live()).toBe(1);
+  });
+
+  it("lets go of the camera, and asks no more, once the player has left", async () => {
+    const { opened, live } = phone({ 1920: [1920, 1080], 1080: [1080, 1920], 1440: [1080, 1440] });
+    const leaving = new AbortController();
+    const session = requestCameraSession("user", leaving.signal);
+    leaving.abort();
+    await session;
+    expect(opened).toEqual([1920]);
+    expect(live()).toBe(0);
+  });
+
+  it("a laptop, or a phone on its side, is asked as before and never checked", async () => {
+    const { opened } = phone({ 1080: [1280, 720] }, false);
+    expect(await sizeOf(requestCameraSession("user"))).toEqual([1280, 720]);
+    expect(opened).toEqual([1080]);
+  });
+});

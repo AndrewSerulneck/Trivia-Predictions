@@ -11,15 +11,50 @@ export type {
   StoryCameraSessionError,
 } from "./contracts";
 
-const cameraConstraints = (facingMode: ConstrainDOMString): MediaStreamConstraints => ({
-  audio: false,
-  video: {
-    facingMode,
-    width: { ideal: 1080 },
-    height: { ideal: 1920 },
-    aspectRatio: { ideal: 9 / 16 },
-  },
-});
+/** The tall picture we want, as asked of a laptop, or a phone on its side. */
+const TALL: MediaTrackConstraints = { width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } };
+/**
+ * For a phone held upright, best first. An iPhone can answer a request for a tall picture with a sideways one, whose middle
+ * strip then fills the screen about three times too close (docs/funny-selfie-filters-plan.md T11). Asked for a wide
+ * picture, it turns it upright itself. The last also crops least if every answer is sideways.
+ */
+const UPRIGHT_PHONE: readonly MediaTrackConstraints[] = [
+  { width: { ideal: 1920 }, height: { ideal: 1080 } },
+  TALL,
+  { width: { ideal: 1440 }, height: { ideal: 1080 } },
+];
+/** Longest wait for a camera's first picture. */
+const FIRST_PICTURE_MS = 1500;
+
+const isUprightPhone = (): boolean =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse) and (orientation: portrait)").matches;
+
+/** Is this camera's picture sideways? Its settings can't be trusted to say, so look at the first picture. No picture: no. */
+const isSideways = async (stream: MediaStream): Promise<boolean> => {
+  if (typeof document === "undefined") return false;
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  try {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, FIRST_PICTURE_MS);
+      const seen = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(seen);
+      else video.addEventListener("playing", seen, { once: true });
+      video.srcObject = stream;
+      // Refused (low power mode): the size may still come with the first data; the timer ends the wait.
+      Promise.resolve(video.play()).catch(() => undefined);
+    });
+    return video.videoWidth > video.videoHeight;
+  } catch {
+    return false;
+  } finally {
+    video.srcObject = null;
+  }
+};
 
 function getNavigator(): Navigator | null {
   if (typeof navigator === "undefined") {
@@ -155,10 +190,14 @@ function streamFacing(stream: MediaStream, asked: StoryCameraFacing, exact: bool
   return exact ? asked : "user";
 }
 
-/** Opens the front or back camera; where the phone can't promise that one, whichever camera it has. */
-export async function requestCameraSession(facing: StoryCameraFacing): Promise<StoryCameraSession> {
+/**
+ * Opens the front or back camera; where the phone can't promise that one, whichever camera it has. On a phone held upright
+ * the picture is upright too, if the phone has any way to give one. `signal`: the player left; the camera is let go.
+ */
+export async function requestCameraSession(facing: StoryCameraFacing, signal?: AbortSignal): Promise<StoryCameraSession> {
   const nav = assertCameraSupported();
-  const open = async (constraints: MediaStreamConstraints, exact: boolean): Promise<StoryCameraSession> => {
+  const open = async (shape: MediaTrackConstraints, exact: boolean): Promise<StoryCameraSession> => {
+    const constraints: MediaStreamConstraints = { audio: false, video: { facingMode: exact ? { exact: facing } : facing, ...shape } };
     const stream = await nav.mediaDevices.getUserMedia(constraints);
     return {
       stream,
@@ -168,17 +207,27 @@ export async function requestCameraSession(facing: StoryCameraFacing): Promise<S
       stop: () => stopCameraStream(stream),
     };
   };
-
-  try {
-    return await open(cameraConstraints({ exact: facing }), true);
-  } catch (error) {
-    if (!isConstraintRejection(error)) {
-      throw normalizeCameraSessionError(error);
+  const openAny = async (shape: MediaTrackConstraints): Promise<StoryCameraSession> => {
+    try {
+      return await open(shape, true);
+    } catch (error) {
+      if (!isConstraintRejection(error)) throw error;
     }
-  }
+    return open(shape, false);
+  };
 
   try {
-    return await open(cameraConstraints(facing), false);
+    if (!isUprightPhone()) return await openAny(TALL);
+    const [first, ...others] = UPRIGHT_PHONE;
+    let session = await openAny(first);
+    for (const shape of others) {
+      if (signal?.aborted || !(await isSideways(session.stream)) || signal?.aborted) break;
+      // Let go first: a phone runs one camera at a time. If another way of asking fails, a sideways picture beats none.
+      session.stop();
+      session = await openAny(shape).catch(() => openAny(first));
+    }
+    if (signal?.aborted) session.stop();
+    return session;
   } catch (error) {
     throw normalizeCameraSessionError(error);
   }

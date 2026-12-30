@@ -179,7 +179,7 @@ describe("the camera", () => {
   it("opens with the tap, takes the picture, and shares that picture", async () => {
     await openSelfie();
     expect(mocks.requestCameraSession).toHaveBeenCalledTimes(1);
-    expect(mocks.requestCameraSession).toHaveBeenCalledWith("user");
+    expect(mocks.requestCameraSession).toHaveBeenCalledWith("user", expect.any(AbortSignal));
     expect(maybe("Instagram Story")).toBeNull();
     await takeSelfie();
     tap("Instagram Story");
@@ -282,7 +282,7 @@ describe("the camera", () => {
     await openSelfie();
     tap("Flip camera");
     await settle();
-    expect(mocks.requestCameraSession).toHaveBeenLastCalledWith("environment");
+    expect(mocks.requestCameraSession).toHaveBeenLastCalledWith("environment", expect.any(AbortSignal));
     expect(tracks[0].stop).toHaveBeenCalled();
     mocks.requestCameraSession.mockRejectedValueOnce(cameraError("unknown"));
     tap("Flip camera");
