@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Planned, nothing built. Next: Phase 1 (the check and the iPhone keyboard) and Phase 2 (mockup for Andrew); they don't depend on each other.
+**Status (2026-12-30, additions from Andrew the same day):** Planned, nothing built. Next: Phase 1 (the check and the iPhone keyboard) and Phase 2 (mockup for Andrew); they don't depend on each other. Phase 3 (the rule fixes) needs only Phase 1.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -31,6 +31,13 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 3. A game three days away shows **"73:59:59"**.
 4. By round 3 the leaderboard is too wide, and the **totals are cut off**.
 5. A sponsor ad opened during the break never closes by itself, so it can **cover the first question** of the next round.
+6. **Leaving after you've answered still says "Forfeited"**, then "Wrong", until the phone catches up and shows the right result. The points are right: the server keeps
+   the first answer. The phone's rule simply never checks whether you've answered.
+7. **The closest guess can be told "Wrong".** While the server settles the winner it marks everyone wrong for a moment, then the winner right. A phone that asks in that moment
+   shows "Wrong", and never takes the animation back. Found by reading the code; Phase 3 reproduces it before fixing it.
+8. **Everyone else on that question is told nothing.** Their phone says "CLOSEST GUESS SCORING" until the next question.
+9. **The last question of the game has no right-or-wrong animation.** A joke line took its place.
+10. The rules say any number question goes to the closest guess. In fact only answers of 100 or more do: 91 of the 190 answers that begin with a number.
 
 **Cost:** none. No new requests, no database change, no app store release (the apps load the website).
 
@@ -44,6 +51,8 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **S4** | The full-screen "Round 2: Science & Nature" at the start of a break lasts 3 seconds, not 8 | It hides the countdown just when people decide whether to get up |
 | **S5** | The countdown stays visible above a sponsor ad, and the ad closes when the round starts | Fixes fault 5 and keeps the ad's time on screen |
 | **S6** | The leaderboard shows place, name, this round and total. The round-by-round columns go | Fixes fault 4. Your own rounds are still on the final screen |
+| **S7** | Venue Home's button says "Join game" while a game is on, not "Enter lobby" | There's no lobby during a game, so the button would promise the wrong thing |
+| **S8** | The Right / Wrong stamp shows for 2 seconds, not 5½ | It sits over the middle of the screen, where the correct answer is |
 
 ## Decisions
 
@@ -54,15 +63,23 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | H3 | **The lobby exists only when no game is in play.** Then it says when the next game is. With nothing scheduled: no game is scheduled, check back regularly | Andrew, 2026-12-30 |
 | H4 | **Before a game: two short screens, Join and Lobby, with the rules behind "How to play".** "I like cleaner" | Andrew, 2026-12-30 |
 | H5 | **The phone stays awake in the break and buzzes at 1:00 and 0:10.** Only with the game open; no notification, no app release | Andrew, 2026-12-30 |
-| H6 | **The joke lines are removed everywhere** | Andrew, 2026-12-30 |
-| H7 | A game in play opens **straight into the game**, with no Join tap. A reload in mid-game no longer asks to join again | Planner's reading of H3; shown in the mockup so Andrew can say otherwise |
-| H8 | The closest-guess result ("Nobody had it. Jess was closest.") is not a joke line and stays | Planner. It says who got the points |
-| H9 | Scoring, timing, prizes, forfeits (but see H12), ads' timing and the 1-second refresh don't change | Planner |
-| H10 | H4 hides the rule about not switching apps, so the answer box carries it until the player's first answer: "Leaving the app forfeits the question." | Planner. It's the one rule that costs a question |
-| H11 | Everything ships together: one push, one PR, one production build | Project rule |
+| H6 | **The joke lines ("emcee comments") are removed everywhere**, and so is the word "Emcee" | Andrew, 2026-12-30, twice |
+| H7 | A game in play opens **straight into the game**, with no Join tap. A reload in mid-game no longer asks to join again | Andrew, 2026-12-30 (confirmed) |
+| H8 | Who won a closest-guess question stays, in plain words: "Jess was closest: 1,450". The server's joke wording around it ("GREAT MINDS THINK ALIKE!") goes | Planner. It says who got the points |
+| H9 | Scoring, timing, prizes and the 1-second refresh don't change. Forfeits change only as in H12, H14 and H15. A sponsor ad may wait a few seconds for the break pop-up (H18) | Planner |
+| H10 | H4 hides the rule about not switching apps, so the answer box carries it until the player's first answer: "Leave before answering and you forfeit the question." | Planner. It's the one rule that costs a question |
+| H11 | Everything ships together, the fixes too: one push, one PR, one production build | Andrew, 2026-12-30 (offered "fixes first") |
 | H12 | **A player who goes straight in counts as playing from their first tap in the answer box**, not from opening the page | Planner. Otherwise a peek would count towards a partner's minimum players for a weekly prize |
+| H13 | **The game is called Live Trivia.** "Live Trivia Showdown" appears nowhere a player can see. Code names (`live_showdown`) stay | Andrew, 2026-12-30 |
+| H14 | **Once an answer is in, the player may leave**: switch tabs, close the app or the browser. No forfeit, no "Wrong", then or on return | Andrew, 2026-12-30 |
+| H15 | **The forfeit message fits where the player is.** App: "Question forfeited. Stay in the app until you've answered." Browser: "Question forfeited. Stay on this page until you've answered." | Andrew asked for an app version, or one message for all: "No closing the app, your browser, or changing tabs between questions." Planner's wording, because H14 *allows* leaving between questions. His to change in the mockup |
+| H16 | **Winning on the closest guess gets its own reaction: "Closest guess!" with the points.** Never "Wrong", never plain "Right" unless it was exact | Andrew, 2026-12-30 |
+| H17 | **Arriving during a question:** 45 or more of the 60 seconds left, they go in. Less, they wait for it to end, on a screen that says why and counts down | Andrew, 2026-12-30 |
+| H18 | **Between rounds a pop-up animation says it's a good time to order another round or use the restroom** | Andrew, 2026-12-30 |
+| H19 | **Someone already in the game never waits.** Coming back to a later question, however late, they can answer it | Andrew, 2026-12-30. He was told this leaves a way to look up a question seen on the TV, and chose it |
+| H20 | Closing the app fully counts as leaving, the same as switching away. Today a full close escapes the forfeit | Planner. Follows from H15's message being true |
 
-**Out of scope:** the TV, Speed Trivia, other games, Venue Home's card, the tutorial card, questions and categories themselves.
+**Out of scope:** the TV, Speed Trivia, other games, Venue Home's card (except the name and S7), the tutorial card, questions and categories themselves.
 
 ## The rules every screen follows
 
@@ -73,9 +90,10 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | Join | Countdown, or the day and time | Round 1 category | Join button | "How to play" link |
 | Lobby | Countdown, or the day and time | Round 1 category | "You're in" | "How to play" link |
 | Nothing scheduled | "No game scheduled" | "Check back regularly." | – | – |
+| Arrived mid-question | "You join in 0:32" | "Question 4 has already started. You'll play from question 5." | Category | – |
 | Question | Question | Clock | Answer box and button | Category and question number, in the top bar |
-| Answer | Right / Wrong, with points | The correct answer | "Next question 0:11" | Report |
-| Round break | Countdown | Next category | Top 10, yours highlighted | "Round 1 of 3 done" |
+| Answer | Right / Wrong / Closest guess, with points | The correct answer | "Next question 0:11" | Report |
+| Round break | Countdown | Next category | Top 10, yours highlighted | "Round 1 of 3 done". The pop-up (H18) never covers the 1st or 2nd |
 | Final | Your place and points | Top 3 | Share | Your rounds, invite, Back to venue |
 
 2. **The same top bar everywhere:** Back, the category, "Question 4 of 15" (S1). One row, about 48 px.
@@ -90,14 +108,15 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 |---|---|---|---|---|
 | **1** | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
 | **2** | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
-| **3** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | 1, and Andrew's OK on 2 |
-| **4** | Round break, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 3 |
-| **5** | Join, lobby, nothing scheduled, straight in | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3 |
-| **6** | Final screen, joke lines, small messages | Sonnet 5.6 / medium | Well specified below | 4, 5 |
-| **7** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–6 |
-| **8** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 7, and any CR1.x he OKs |
+| **3** | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
+| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | 3, and Andrew's OK on 2 |
+| **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
+| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4 |
+| **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
+| **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7 |
+| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
 
-Commit after each phase locally. Push once, in Phase 8. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
+Commit after each phase locally. Push once, in Phase 9. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
 
 ---
 
@@ -110,7 +129,7 @@ One file, `app/trivia/live/page.tsx`, holds every phone screen. Which one shows 
 | Join | `!hasOnboarded` | 1279 |
 | Final | `isPostGame && postGameStats` | 1351 |
 | Lobby | `isPreGameLobby` | 1635 |
-| Spectating | `isSpectatingActiveBlock` | 1699. **Dead:** `setSpectatingBlockKey` is only ever called with `""` |
+| Spectating | `isSpectatingActiveBlock` | 1699. **Dead:** `setSpectatingBlockKey` is only ever called with `""`. It shows the question with a greyed-out box; H17's screen replaces it |
 | Question | `answering` | 1772 |
 | Answer | `restWarning` | 1839 |
 | Round break | anything else | 1890 |
@@ -121,11 +140,26 @@ Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverla
 - **The server already sends everything needed:** `currentRoundCategory`, `upcomingRoundCategory`, `upcomingRoundNumber`, `nextSchedule.firstRoundCategory`. A category can be null: then the bar says "Live Trivia".
 - **Refresh:** 1 s during a game, whether or not Join was tapped; 15 s otherwise.
 
+### Why faults 6–9 happen (line numbers at `509073bf`)
+
+- **6, forfeit after answering.** `forfeitEligibleRef` (page, 923–933) checks everything except `submittedKey`. After 5 s hidden, `triggerForfeit` sends `__FORFEIT__`. The server finds the first answer and
+  keeps it (`alreadySubmitted`), but `submit` (890–892) writes `isCorrect: false, forfeited: true` on the phone. That is the "Forfeited" notice, then `LIVE_TRIVIA_WRONG`. The next refresh brings the true result.
+- **7, "Wrong" for the closest guess.** `settleClosestGuessQuestion` (`lib/liveShowdownEngine.ts`, 1351) runs on **every** refresh of **every** phone and the TV. Any of them that read the answers before the
+  winner was marked sets `is_correct = false` on all rows, then `true` on the winners. Another phone's `loadViewerResult` (1307) can read between the two: points 10, `is_correct` false, so
+  `pendingClosestGuess` is false and the phone shows "wrong". `correctWrongFiredForKeyRef` then stops the right animation from ever playing.
+- **8.** `loadViewerResult` calls a loser "pending" for good: 0 points and not correct is also what losing looks like.
+- **9.** `nextCommentEvent` returns `game_final_question` in place of `answer_correct` / `answer_incorrect`, and only those two play an animation.
+
 ### Traps
 
-- **The joke lines drive the animations.** The effect that picks a line (`nextCommentEvent`, line 1083) also fires `LIVE_TRIVIA_CORRECT`, `_WRONG` and `_STREAK`, and those carry the
+- **iPhones freeze a hidden page.** The 5-second forfeit timer may fire on return, before or after the page learns it's visible again. Don't count time away with a timer (Phase 3).
+- `submit` returns the **first** answer's result when the player has already answered, whatever was sent.
+- `AnimationOverlay` ignores taps (`pointer-events-none`), so anything that can be closed by a tap can't be a `triggerAnimation`.
+- "+10" is written into the page and the animation, but a challenge can pay more. `pointsAwarded` is in the answers already.
+
+- **The joke lines drive the animations.** `nextCommentEvent` (1001) and the effect after it (1083) also fire `LIVE_TRIVIA_CORRECT`, `_WRONG` and `_STREAK`, and those carry the
   buzz (`lib/nativeHaptics.ts`). Remove the words, keep the events. Test it.
-- **`emceeAnnouncement` isn't a joke line** (H8). `lib/liveShowdownEmcee.ts`, which is jokes, is imported nowhere.
+- **`emceeAnnouncement` is who won a closest-guess question** (H8), wrapped in joke wording. The TV doesn't use it. `lib/liveShowdownEmcee.ts`, which is jokes, is imported nowhere.
 - `LiveTriviaRoundBreakAnimation` finds the player's row with `tr[class*="bg-fuchsia-950"]`. Changing that row's colour or tag silently kills the highlight. Give the row a `data-` attribute.
 - **Tests read the page's source**, so moved code must stay visible to them or they must follow it: `tests/share-win-button.test.ts` (two `StoryShareLauncher`, both `key="share"`: an open sheet
   must survive the final screen's layout change), `tests/components.report-question-sheet.test.ts`, `tests/native-back-review-fixes.test.ts`, `tests/native-share-haptics-contract.test.ts`.
@@ -167,14 +201,14 @@ The worktree's `node_modules` is a copy (`cp -cR` from the main checkout): Turbo
 1. **Make the yardstick fail.** Turn the draft into a check with exit code 1: anything clipped; the question, clock, answer box or button not fully on screen; two of them overlapping; text under 12 px;
    the category missing on question, answer and break; the biggest text not the "1st" in the table above. Expect it to fail on today's code. It opens its own `next dev`, as
    `scripts/crowd-sourced-screens.cjs` does. Add `npm run live-trivia:screens`. Add states: picture question, answer locked, closest guess pending, no answer, a 16-letter name,
-   the longest live question, the longest category, category null, ad open, `ReadyPrompt`, `RoundStartCountdownOverlay`.
+   the longest live question, the longest category, category null, ad open, arrived mid-question, forfeited, closest guess won / tied / lost, `ReadyPrompt`, `RoundStartCountdownOverlay`.
 2. **Real iPhone.** Whether the answer box can be seen while typing is **not known**: it hid in Crowd Sourced, and this page has both ingredients. `minHeight: "100dvh"`
    (line 1267) keeps the page full height when the keyboard opens, and `.tp-app-shell` adds 5.75rem under it. Extend `scripts/crowd-sourced-iphone.cjs` and `scripts/ios-typing-check/` to take a
    Live Trivia page (types with the real keyboard, reads the words off a picture). **Don't trust DOM measurements for this.** Record the result before changing anything.
 3. **Fix the frame.** Follow the visible area, as `components/crowd-sourced/useGameFrame.ts` does (move its generic part to `lib/`, don't copy it). The page never scrolls behind the keyboard. If
    the wrapper clips it, use the portal (`GameLayer.tsx`) and keep `VenueAccessOverlay` winning.
 4. **Split the page, changing nothing on screen.** The page keeps state, polling, submitting, forfeits and overlays; each screen moves to `components/live-trivia/`: `JoinScreen`, `LobbyScreen`,
-   `QuestionScreen`, `AnswerScreen`, `RoundBreakScreen`, `FinalScreen`. The choice above becomes one pure function, `lib/liveTriviaPhoneScreen.ts`, with a test per row. Delete the spectating screen and its state.
+   `QuestionScreen`, `AnswerScreen`, `RoundBreakScreen`, `FinalScreen`. The choice above becomes one pure function, `lib/liveTriviaPhoneScreen.ts`, with a test per row. Delete the spectating screen and its state (Phase 6 adds H17's in its place).
 5. Prove the split: every yardstick picture before and after is the same.
 
 **Done when:** the iPhone check passes; pictures match except the keyboard states; tests, lint, typecheck pass.
@@ -183,31 +217,87 @@ The worktree's `node_modules` is a copy (`cp -cR` from the main checkout): Turbo
 
 One HTML page in `docs/live-trivia-phone-hierarchy-mockups/`, published as a private artifact. **Today beside new** for each screen, at 393×793, typing at 393×424, and 375×553. Real words, a real question.
 
-- Every row of the hierarchy table, plus: straight into a game (H7), "How to play" open, a picture question, a long question, the ad over a break.
+- Every row of the hierarchy table, plus: "How to play" open, a picture question, a long question, the ad over a break.
 - Join in all three forms: starts today (countdown), another day ("Thursday · 8:00 PM"), nothing scheduled.
-- S1–S6, each with keep / drop. S1 in two strengths: category as the bar's title, and as a large line under it.
-- Andrew's answers become decisions here. Ask about H7 by name.
+- The pop-up (H18), **moving**, over a real break screen, so he can judge the timing. "Good time to order another round or use the restroom."
+- "Closest guess!" won, tied and lost; the forfeit message in the app and in a browser (H15), with his own wording beside it.
+- S1–S8, each with keep / drop. S1 in two strengths: category as the bar's title, and as a large line under it.
+- Andrew's answers become decisions here.
 
-Wording to propose, his to change: **"No game scheduled. Check back regularly."**; "How to play": "60 seconds to answer. 10 points each. No right number? The closest guess wins. Leaving the app forfeits the question."
+Wording to propose, his to change: **"No game scheduled. Check back regularly."**; "How to play": "60 seconds to answer. 10 points each. Some number questions go to the closest guess. Leave before answering and you forfeit the question. Once you've answered, you're free to go until the next one."
 
-**Done when:** Andrew has approved it. Phases 3–6 follow the mockup where it differs from this page.
+**Done when:** Andrew has approved it. Phases 4–7 follow the mockup where it differs from this page.
 
-## Phase 3 — Top bar, question, answer
+## Phase 3 — The rule fixes
+
+No new look: today's screens with the right words and the right behaviour. Write each failing test first.
+
+**A. Leaving (H14, H15, H19, H20, fault 6).** Put the rules in one pure file, `lib/liveTriviaPresence.ts`, with a test per row. The page only calls it.
+
+| The player leaves, then comes back | Result |
+|---|---|
+| Answered, or the answer was still sending | Nothing. The box still says "Locked in" |
+| Not answered, away 5 s or less | Carries on |
+| Not answered, away longer, same question still on | Forfeited |
+| Not answered, now a later question | The old question is forfeited; they can answer this one (H19) |
+| Left during the answer or a break | Nothing |
+
+1. **Measure by the clock.** On hide, store the time and the question; on return, compare. Keep the 5-second timer as well, for browsers that keep running, but it too must ask the pure function. Listen to `pagehide`
+   as well as `visibilitychange`. For a reload, "away" ends when the new page **starts** loading (`performance.timeOrigin`), so slow Wi-Fi can't forfeit anyone.
+2. **Remember across a full close**, in `localStorage`, keyed by player, `scheduleId` and `occurrenceDate`: in this game (for H17 and H19), the question being answered and when they left, and the last question
+   answered with the text. Clear it when another game starts. A reopened app then shows "Locked in", not an empty box. No extra server read.
+3. **An answer still sending counts as answered.** Today a forfeit can overtake a slow answer and be saved in its place. If sending fails, no forfeit: the text stays in the box with "Didn't send. Try again."
+4. A late forfeit (the later-question row) is shown nowhere and sent nowhere: the server accepts only the current question, so **sending it would forfeit the wrong one**.
+   Check the key again at the moment of sending: `submitLiveShowdownAnswer` ignores the question number the phone sends and writes to whichever is on now.
+5. `alreadySubmitted` on a forfeit never overwrites the phone's result. On a normal answer it locks the box with the stored text.
+6. On return, refresh at once instead of waiting for the next second.
+7. The message (H15) uses `useIsNativeApp()`. One sentence, once: today the box repeats its own title.
+
+**B. Closest guess (H16, H8, faults 7–9).** Server: `lib/liveShowdownEngine.ts`. Who wins, ties and points must not change.
+
+1. Reproduce first: a test that interleaves two refreshes and gets `isCorrect: false` for the winner.
+2. In `settleClosestGuessQuestion`, stop clearing everyone. Set `is_correct = false` only on rows that are true and aren't winners. A winner is never false, even for a moment.
+3. Return the outcome as data in place of the joke text, and work out the viewer's result from **that same list**, not from a second read. New optional field on `viewerResult`:
+   `closestGuess: { outcome: "exact" | "closest" | "not_closest", tied: boolean, winners: string[], winningGuess: string }`. Names only, never user ids. Someone who didn't answer still gets the winners' names.
+   Remove `emceeAnnouncement` and `buildClosestGuessAnnouncement` once nothing reads them (`tests/` fixtures name the field).
+4. No new database reads and no migration.
+5. The phone:
+
+| Outcome | Words | Reaction |
+|---|---|---|
+| Exact | "Right", points | As any right answer |
+| Closest, not exact | **"Closest guess!"**, points, "You said 1,450" | New `LIVE_TRIVIA_CLOSEST`: a celebration in the accent colour, `success` buzz |
+| Tied for closest | The same, with "Tied with Jess" | The same |
+| Not closest | "Not the closest", "Jess was closest: 1,450", or "Jess got it exactly" | No red stamp |
+| Not settled yet | "Checking guesses…" | None. Never show a result early and correct it |
+
+6. Closest beats the streak animation. The last question of the game gets the normal animation (fault 9). Points shown are `pointsAwarded`, not a written-in 10.
+
+**C. Joke lines (H6).** Delete the words and the box, `lib/liveShowdownComments.ts`'s lists, and `lib/liveShowdownEmcee.ts` (unused). Keep the events that play the animations (see Traps), as a pure function with a test per event.
+
+**D. The name (H13).** Page lines 1146, 1273, 1288, 1373, 1533 and `components/venue/VenueGamesPanel.tsx:206`. The two fallbacks that could print a schedule's own title say "Live Trivia" instead. `submit` prints the server's error
+as it is, and several say "Live Showdown": show players a plain sentence instead ("Time's up." when the question has ended, "Didn't send. Try again." otherwise). Add a test that no player screen contains "Showdown" as words.
+`venueHubShared.tsx:253` *reads* the word in old titles: leave it.
+
+**Done when:** every row above has a test; tests, lint and typecheck pass; the TV code is untouched; and in the iPhone simulator, in the app and in Safari: answer, leave for 20 seconds, return, and see no "Forfeited" and no "Wrong".
+
+## Phase 4 — Top bar, question, answer
 
 1. **`TopBar.tsx`**, on all six screens: `ExitBackButton`, category, and at the right "4 of 15" (questions) or nothing. The category never ends in "…": two lines or a smaller size. The h1 title goes.
 2. **Question, keyboard down:** question 28–32 px, dropping by length and never cut. The clock is a number of at least 40 px with its bar. Then the box and the button.
 3. **Typing:** Back, category and clock in one row; question; box and button side by side. "Closest guess wins" is one short line. A picture shrinks to a strip; a tap still opens it.
 4. **Never remount the `<input>`** between the two layouts, or the keyboard closes. Keep the tree, reorder with `order-*`, and test that it is the same element.
 5. Clock colour starts at 8 s and 4 s today; the TV uses 10 and 5. Match the TV's timing, in the phone's own code (H1).
-6. **Answer:** "Right" with "+10 points", or "Wrong"; the correct answer large; then "Next question 0:11", small. "No answer" and "Closest guess" follow the same shape. The category stays in the bar.
-7. After an answer is locked: the box shows it with "Locked in", so the player knows it's done.
+6. **Answer:** "Right" with "+10 points", or "Wrong"; the correct answer large; then "Next question 0:11", small. "No answer" and Phase 3's closest-guess outcomes follow the same shape. The category stays in the bar.
+   The stamp animation is short enough, or high enough, that the correct answer can be read (S8).
+7. After an answer is locked: the box shows it with "Locked in", and under it, once a game, "You can leave until the next question." (H14).
 8. H10's line under the box until the first answer of the game.
 
 **Done when:** the yardstick and the iPhone check pass for these states.
 
-## Phase 4 — Round break
+## Phase 5 — Round break
 
-1. **Pinned at the top:** "Round 2 starts in", the countdown at 88 px or more, "Back by 8:42 PM" (S2), the category at 28 px or more. The top 10 scrolls under it on small phones. No "Break", no tabs, no divider.
+1. **Pinned at the top:** "Round 2 starts in", the countdown at 88 px or more, "Back by 8:42 PM" (S2), the category at 28 px or more. The top 10 scrolls under it on small phones. No "Break", no tabs, no divider, no closest-guess line.
 2. **The countdown runs on the phone.** Today it only moves when a refresh arrives, so weak Wi-Fi freezes it. Work out the end time from each refresh and tick locally; ignore corrections under 2 s. "Back by"
    rounds **down** to the minute and must not flicker between two.
 3. **Leaderboard (S6):** place, name, this round, total. Your row is highlighted; outside the top 10 it's a last row. Up and down arrows stay.
@@ -216,15 +306,25 @@ Wording to propose, his to change: **"No game scheduled. Check back regularly."*
 5. **Awake:** `useKeepScreenAwake(enabled)`, in the break, or for the whole game if S3 is approved; never in the lobby or on the final screen. It falls back to a tiny silent video meant for TVs: check on a
    real iPhone that this doesn't stop a player's music. If it does, use only the screen lock, as `LiveCouponFrame.tsx` does.
 6. **Category announcement (S4):** 3 s. The next-round overlay for the last 10 s stays: it's already the right hierarchy. Recolour both to the accent.
-7. **Ad (S5):** countdown above it, and it closes when the phase leaves `mid_game_break`. Its timing, tracking and links don't change. `useNativeBackHandler("overlay", popupAd ?` stays.
+7. **The pop-up (H18):** "Good time to order another round or use the restroom."
+   - It slides up from the bottom, over the leaderboard only. **It never covers the countdown, "Back by" or the category.** A small drawn glass and door icon, one gentle movement, no loop. Reduce Motion: a fade.
+   - It stays 6 seconds and leaves by itself; a tap closes it. No buzz: buzzing means "come back" (H5).
+   - Once per break per phone (`scheduleId:round`, remembered across a reload), only with 3 minutes or more left, and never in the final results.
+   - **One thing at a time, in this order:** "Round over", the category (S4), the pop-up, then the sponsor ad. The ad's delay is the partner's setting (10 s by default, 0–300): if the ad is due while the
+     pop-up is up, it waits for it. If the ad comes first, the pop-up follows once it's closed, if 3 minutes are left.
+   - It's its own component in `components/live-trivia/`, not a `triggerAnimation` (see Traps). Phone only (H1).
+   - The store listings already declare mild alcohol references, so this wording needs no new store answers.
+8. **Ad (S5):** countdown above it, and it closes when the phase leaves `mid_game_break`. Its timing, tracking and links don't change. `useNativeBackHandler("overlay", popupAd ?` stays.
 
-**Tests:** each buzz once, none after a reload at 0:40 except the 0:10 one, none in the final; the ad gone when a question starts; the countdown moving with no refresh for 5 s.
+**Tests:** each buzz once, none after a reload at 0:40 except the 0:10 one, none in the final; the ad gone when a question starts; the countdown moving with no refresh for 5 s; the pop-up once per break, not after a reload, not in the final, not under 3 minutes, never at the same time as the ad.
 
-## Phase 5 — Before the game
+## Phase 6 — Before the game, and arriving in the middle
 
 | Situation | What the player sees |
 |---|---|
-| Game in play | Straight into it (H7), at whatever moment it is |
+| Game in play: a break, an answer, or a question with 45 s or more left | Straight into it (H7) |
+| Game in play: a question with less than 45 s left, first time in this game | The waiting screen (H17) |
+| Game in play, and they were already in it | Straight back in, whatever the clock says (H19) |
 | Game later today | Join: countdown, Round 1 category, Join. Then the lobby |
 | Game another day | The same, with "Thursday · 8:00 PM" in place of the countdown |
 | Nothing scheduled | "No game scheduled. Check back regularly." No Join button, no lobby |
@@ -243,25 +343,33 @@ Wording to propose, his to change: **"No game scheduled. Check back regularly."*
      answer box, typed or answered in this game, leaving for 5 s locks the question on the phone and sends nothing. The automatic focus doesn't count. Once they have, it's remembered for that game across a
      reload, and forfeits work as today.
    - iPhones don't open a keyboard without a tap. The box must look tappable; don't fight it.
-6. The lobby's sponsor ad (`lobbyAdEnabled`) shows as today, and not for someone going straight in.
+6. **The waiting screen (H17).** It must be impossible to mistake for a broken page:
+   - Top bar with the category. Then "Game in progress". Large: **"You join in 0:32"**, ticking on the phone. Under it: "Question 4 has already started. You'll play from question 5."
+   - It doesn't show the question or a greyed-out box: both look like something to do.
+   - Question 15: "You'll play from round 2." The last question of the game: "This is the last question. Results are next."
+   - The countdown runs to the end of the question, then the answer screen shows the correct answer and "Next question 0:15", with no verdict on them (not "Wrong", not "No answer").
+   - The choice is made **once**, on the first state received: a player let in at 46 s is never moved to the waiting screen at 44. It's a row in `lib/liveTriviaPhoneScreen.ts`; 45 is one named constant.
+   - Waiting sends nothing, can't forfeit, and isn't "in this game" until the wait ends. Joining from the lobby is, from the tap.
+7. **Venue Home (S7):** while a game is on, the button at `VenueGamesPanel.tsx:235` says "Join game". `liveTriviaStatus.live` is already there. Fits at 350 and 289 px.
+8. The lobby's sponsor ad (`lobbyAdEnabled`) shows as today, and not for someone going straight in.
 
-**Tests:** the table above, each arrival moment, a reload mid-game keeps the player in, a peek sends nothing to `submit-answer`, and a player who has typed still forfeits after a reload.
+**Tests:** the table above, each arrival moment, a reload mid-game keeps the player in, 46 / 45 / 44 seconds left, a returning player at 5 seconds left, the wait ending in an answer, a break and the final results, a peek sends nothing to `submit-answer`, and a player who has typed still forfeits after a reload.
 
-## Phase 6 — Final screen and small messages
+## Phase 7 — Final screen and small messages
 
 1. **Final:** place ("4th") and points largest, then the top 3, then Share, then your rounds as a plain list, then Invite and Back to venue. The three stat boxes become one line. A winner gets "You won!".
 2. **Fault 1:** the screen follows `isFinalResultsWindow`, whether or not this phone took part. The two layouts (with and without standings) become one if the open share sheet still survives; else keep both and their `key="share"`.
    Someone who didn't play sees the standings only.
-3. **Joke lines (H6):** delete the words and `lib/liveShowdownComments.ts`'s lists, and `lib/liveShowdownEmcee.ts` (unused). Keep the events that fire the animations (see Traps).
+3. **Use the server's numbers** (`viewerRoundByRound`, the leaderboard), not the phone's own count. Players may now leave between questions (H14), so a phone can miss closest-guess results.
 4. **Messages:** loading uses `HightopLoader`; "Live Trivia unavailable" is one sentence and "Try again"; a lost connection is one line that never covers the question; the forfeit notice doesn't say the same thing twice.
 5. Remove every inline `style` on the page and its screens.
 
-## Phase 7 — CR1
+## Phase 8 — CR1
 
-`/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7, anything firing twice, the `<input>` surviving, ads still being counted, and that
+`/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7 and H14, closest-guess points paid exactly once, anything firing twice, the `<input>` surviving, ads still being counted, and that
 `git diff --stat origin/main -- components/venue-screen app/venue native-tv` is **empty** (H1).
 
-## Phase 8 — Ship
+## Phase 9 — Ship
 
 1. Merge `main`. Run the yardstick, the iPhone check, tests, lint and typecheck, then build. Never typecheck and build together.
 2. Android: a question in the `hightop_api36` emulator with the keyboard open.
@@ -269,3 +377,4 @@ Wording to propose, his to change: **"No game scheduled. Check back regularly."*
 4. One push, one PR, CI once, merge. After the deploy, open the live page once.
 5. Add **Standing rules** to this plan and a row in `CLAUDE.md`: every phone screen has one biggest thing; the category is always in the bar; changes to the question screen need the iPhone check.
 6. **Andrew, one real game:** is the category obvious at a glance? Can you read what you type? At a break, do you know when to come back without looking for it? Does it buzz at 1:00 and 0:10 in the app?
+   Answer, leave the app, come back: is it quiet? Win on a closest guess: does it feel like a win? Have a friend tap Live Trivia mid-question: do they know what's going on?
