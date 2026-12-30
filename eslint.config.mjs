@@ -8,6 +8,8 @@ const config = [
       'native-tv-vega/**',
       'tmp/**',
       '.claude/worktrees/**',
+      // Google's face tracker, as published (public/face/v1/README.md).
+      'public/face/v*/vision_*',
     ],
   },
   ...nextVitals,
