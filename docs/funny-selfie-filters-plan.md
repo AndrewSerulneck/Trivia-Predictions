@@ -247,6 +247,10 @@ show Andrew as a private page.
    | No place, another game, switched off, or phone can't | Today's three |
 
 2. While the tracker loads, show the camera in House Lights, then switch. **Never switch** if the player has already swiped or taken the photo.
+   **Shorten the first wait.** Andrew's phone, 2026-12-30 (F1 page): the first open is "pretty slow" to find a face and show anything; after that it isn't choppy.
+   Start loading (`useFaceKit`'s `wanted`) when an eligible player opens the share sheet, not when the camera opens. Not earlier, on the results screen: most
+   players never open the sheet, and each download costs bandwidth. The camera picture must show at once, with or without the tracker. Time the first and
+   second open on a slowed connection, before and after; the goal is F1's, ready within 5 s on cell data.
 3. **The swipe tray (G21a)**, one component, replaces `FilterPicker` in the camera and in the review. Working model: the page linked in the mockups README.
    - A native sideways scroller with snap points. Its scroll position decides everything: which filter is on, and how far the next one has wiped across. Dragging the picture moves the same scroller. A drag of 40 px or more moves one filter, as `SelfieStage` does now.
    - Live, draw both filters only while a swipe is in progress; if a phone can't, switch at the halfway point with no wipe.

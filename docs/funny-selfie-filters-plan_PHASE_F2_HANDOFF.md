@@ -12,7 +12,8 @@ Story and Post size, and in the Animated Story.
 - **If a phone can't manage it** (too old, too slow, files not here in 8 seconds), the player gets today's three looks and no error.
 - I made Dunce a little smaller and higher: "LIVE TRIVIA" was covering "I'm with stupid".
 
-**Still needed from you:** the speed test on the F1 page. The link lasts about 23 hours from 1:30 am on December 30; ask for a new one after that.
+**Your phone test, 2026-12-30 (F1 page, older drawings):** smooth once running, "it works pretty well"; slow the first time it opens. The first wait is now a
+step in F4 (plan, §7 F4, step 2). No speed numbers were reported, and the F2.1 drawings and the camera zoom fix haven't been tried on a phone.
 
 **Your changes, same day (F2.1):**
 - **Brainiac:** no scowl and no squeezed jaw. It is the player's own face now, and a little bigger.
