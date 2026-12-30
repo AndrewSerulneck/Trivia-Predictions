@@ -1,7 +1,7 @@
 import { REEL_FPS, REEL_VIDEO_BITRATE } from "@/lib/promo/promoReel";
 import { canEncodeStoryVideo } from "@/lib/promo/promoReelSupport";
 import { CELEBRATION_HERO_T } from "./celebrationEffects";
-import type { StoryEffectLayers, StoryRenderSpec } from "./contracts";
+import type { FaceArtist, StoryEffectLayers, StoryRenderSpec } from "./contracts";
 import { paintEffectShapes, prepareStoryPainter } from "./storyCanvas";
 
 /**
@@ -38,6 +38,8 @@ export interface CelebrationVideoInput {
   effectsAt: (t: number) => StoryEffectLayers;
   /** The selfie's still copy; absent for a ready-made design. */
   source?: CanvasImageSource | null;
+  /** Draws the spec's `faceArt`. */
+  faceArtist?: FaceArtist | null;
 }
 
 const layerCanvas = (width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } => {
@@ -51,14 +53,14 @@ const layerCanvas = (width: number, height: number): { canvas: HTMLCanvasElement
 
 /** Makes the MP4. `onProgress` gets 0…1; aborting `signal` stops it with an AbortError. */
 export const encodeCelebrationVideo = async (
-  { spec, effectsAt, source = null }: CelebrationVideoInput,
+  { spec, effectsAt, source = null, faceArtist = null }: CelebrationVideoInput,
   { onProgress, signal }: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {}
 ): Promise<Blob> => {
   const abortIfNeeded = () => {
     if (signal?.aborted) throw new DOMException("Video cancelled.", "AbortError");
   };
   const { width, height } = spec;
-  const [mb, painter] = await Promise.all([import("mediabunny"), prepareStoryPainter({ source, spec })]);
+  const [mb, painter] = await Promise.all([import("mediabunny"), prepareStoryPainter({ source, spec, faceArtist })]);
   abortIfNeeded();
   if (!(await mb.canEncodeVideo("avc", { width, height, bitrate: REEL_VIDEO_BITRATE }))) throw new CelebrationVideoUnsupportedError();
   abortIfNeeded();

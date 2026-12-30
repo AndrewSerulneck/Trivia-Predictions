@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
-import { LIVE_PICTURE_WIDTH, startLivePicture } from "@/lib/socialShare/livePicture";
+import { LIVE_PICTURE_WIDTH, startLivePicture, type LiveView } from "@/lib/socialShare/livePicture";
 import { prepareStoryPainter, renderStoryImage } from "@/lib/socialShare/storyCanvas";
 
 // The selfie drawn live over the camera (docs/instagram-growth-plan.md A2), on a canvas that records its calls.
@@ -71,14 +71,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const only = (left: StoryRenderSpec) => () => ({ left, right: null, covered: 0 });
 const names = (canvas: HTMLCanvasElement) => (calls.get(canvas) ?? []).map(([name]) => name);
 
 describe("the live picture", () => {
   it("waits for the camera, then draws every frame, with the words drawn once", async () => {
     const { video, size } = camera(false);
     const canvas = document.createElement("canvas");
-    const onFirstFrame = vi.fn();
-    const stop = startLivePicture({ video, canvas, spec, mirrored: true, onFirstFrame });
+    const onShown = vi.fn();
+    const stop = startLivePicture({ video, canvas, view: only(spec), mirrored: true, onShown });
     await nextFrame();
     expect(calls.size).toBe(0);
     Object.assign(size, { readyState: 4, videoWidth: 1280, videoHeight: 720 });
@@ -87,7 +88,7 @@ describe("the live picture", () => {
     await nextFrame();
     await nextFrame();
     expect([canvas.width, canvas.height]).toEqual([LIVE_PICTURE_WIDTH, 1280]);
-    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+    expect(onShown).toHaveBeenCalledTimes(1);
     const log = calls.get(canvas)!;
     expect(log.filter(([name, source]) => name === "drawImage" && source === video)).toHaveLength(3);
     expect(names(canvas)).not.toContain("fillText");
@@ -102,7 +103,7 @@ describe("the live picture", () => {
   it("shows the photo as a mirror and never mirrors the words", async () => {
     const { video } = camera();
     const canvas = document.createElement("canvas");
-    startLivePicture({ video, canvas, spec, mirrored: true });
+    startLivePicture({ video, canvas, view: only(spec), mirrored: true });
     await nextFrame();
     await nextFrame();
     expect(calls.get(canvas)).toContainEqual(["scale", -1, 1]);
@@ -113,7 +114,7 @@ describe("the live picture", () => {
   it("draws the photo with exactly the steps the saved picture uses", async () => {
     const { video } = camera();
     const live = document.createElement("canvas");
-    startLivePicture({ video, canvas: live, spec, mirrored: false });
+    startLivePicture({ video, canvas: live, view: only(spec), mirrored: false });
     await nextFrame();
     await nextFrame();
     const saved = document.createElement("canvas");
@@ -134,12 +135,76 @@ describe("the live picture", () => {
     const broken = vi.fn();
     vi.stubGlobal("Image", BrokenImage);
     const { video } = camera();
-    const onFirstFrame = vi.fn();
+    const onShown = vi.fn();
     const withLogo = { ...spec, images: [{ src: "/logo.png", x: 0, y: 0, width: 10, height: 10 }] };
-    startLivePicture({ video, canvas: document.createElement("canvas"), spec: withLogo, mirrored: true, onFirstFrame });
+    startLivePicture({ video, canvas: document.createElement("canvas"), view: only(withLogo), mirrored: true, onShown });
     for (let i = 0; i < 4; i += 1) await nextFrame();
-    expect(onFirstFrame).not.toHaveBeenCalled();
+    expect(onShown).not.toHaveBeenCalledWith(true);
     expect(broken).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("a swipe", () => {
+  const other: StoryRenderSpec = { ...spec, shapes: [], textBlocks: [{ ...spec.textBlocks[0], text: "OTHER" }] };
+  const setUp = () => {
+    const now = { value: 0 };
+    vi.spyOn(performance, "now").mockImplementation(() => now.value);
+    const { video } = camera();
+    const canvas = document.createElement("canvas");
+    const at: { view: LiveView } = { view: { left: spec, right: null, covered: 0 } };
+    const onShown = vi.fn();
+    startLivePicture({ video, canvas, view: () => at.view, mirrored: false, onShown });
+    const photos = () => calls.get(canvas)!.filter(([name, source]) => name === "drawImage" && source === video).length;
+    const frames = async (count: number, ms: number) => {
+      for (let i = 0; i < count; i += 1) {
+        now.value += ms;
+        await nextFrame();
+      }
+    };
+    return { canvas, at, onShown, photos, frames };
+  };
+
+  it("draws the next look over the part it has reached, and one look again when it is over", async () => {
+    const { canvas, at, photos, frames } = setUp();
+    await frames(2, 33);
+    at.view = { left: spec, right: other, covered: 0.25 };
+    await frames(1, 33); // the next look is prepared
+    let before = photos();
+    await frames(1, 33);
+    expect(photos() - before).toBe(2);
+    expect(calls.get(canvas)).toContainEqual(["rect", 540, 0, 180, 1280]);
+    at.view = { left: other, right: null, covered: 0 };
+    before = photos();
+    await frames(1, 33);
+    expect(photos() - before).toBe(1);
+  });
+
+  it("changes halfway instead on a phone too slow for two looks", async () => {
+    const { at, photos, frames } = setUp();
+    await frames(2, 33);
+    at.view = { left: spec, right: other, covered: 0.4 };
+    await frames(8, 120);
+    const before = photos();
+    await frames(3, 120);
+    expect(photos() - before).toBe(3);
+  });
+
+  it("uncovers the camera when a look isn't here in half a second", async () => {
+    vi.stubGlobal("Image", class {
+      set src(_value: string) {}
+    });
+    const { at, onShown, frames } = setUp();
+    await frames(2, 33);
+    expect(onShown.mock.calls).toEqual([[true]]);
+    at.view = { left: { ...other, images: [{ src: "/logo.png", x: 0, y: 0, width: 10, height: 10 }] }, right: null, covered: 0 };
+    await frames(5, 100);
+    expect(onShown.mock.calls).toEqual([[true]]);
+    await frames(1, 100);
+    expect(onShown.mock.calls).toEqual([[true], [false]]);
+    at.view = { left: spec, right: null, covered: 0 };
+    await frames(1, 33);
+    expect(onShown.mock.calls).toEqual([[true], [false], [true]]);
     vi.unstubAllGlobals();
   });
 });
@@ -161,9 +226,9 @@ describe("a logo that fails to load once", () => {
     let now = 10_000;
     vi.spyOn(performance, "now").mockImplementation(() => now);
     const { video } = camera();
-    const onFirstFrame = vi.fn();
+    const onShown = vi.fn();
     const withLogo = { ...spec, images: [{ src: "/logo.png", x: 0, y: 0, width: 10, height: 10 }] };
-    startLivePicture({ video, canvas: document.createElement("canvas"), spec: withLogo, mirrored: true, onFirstFrame });
+    startLivePicture({ video, canvas: document.createElement("canvas"), view: only(withLogo), mirrored: true, onShown });
     await nextFrame();
     now += 1999;
     await nextFrame();
@@ -172,7 +237,7 @@ describe("a logo that fails to load once", () => {
     await nextFrame(); // loads
     await nextFrame();
     expect(asked).toHaveBeenCalledTimes(2);
-    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+    expect(onShown).toHaveBeenLastCalledWith(true);
   });
 });
 

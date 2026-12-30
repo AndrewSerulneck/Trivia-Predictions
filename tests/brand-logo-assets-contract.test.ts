@@ -38,6 +38,7 @@ describe("brand logo assets (speed plan Phase 2)", () => {
     const rules = await nextConfig.headers?.();
     expect(rules?.filter((rule) => rule.headers.some((header) => header.value.includes("immutable"))).map((rule) => rule.source))
       // /promo: Share to social sounds, versioned by name (-v1); tests/promo-coverage-contract.test.ts.
-      .toEqual(["/brand/web/:path*", "/promo/:path*", "/fonts/:path*"]);
+      // /face: the funny selfie filters' tracker and art, versioned by folder (/face/v1); tests/face-filters.test.ts.
+      .toEqual(["/brand/web/:path*", "/promo/:path*", "/fonts/:path*", "/face/:path*"]);
   });
 });

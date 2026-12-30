@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
 import type { LivePictureInput } from "@/lib/socialShare/livePicture";
 
@@ -13,44 +13,30 @@ vi.mock("@/lib/socialShare/livePicture", () => ({ startLivePicture: mocks.start 
 const { CameraViewport } = await import("@/components/social-share/CameraViewport");
 
 const stream = {} as MediaStream;
-const filter = (): StoryRenderSpec => ({ width: 1080, height: 1920, mirrorPreview: true, textBlocks: [] });
-const view = (livePicture: StoryRenderSpec) => createElement(CameraViewport, { stream, state: "active", livePicture });
+const spec: StoryRenderSpec = { width: 1080, height: 1920, mirrorPreview: true, textBlocks: [] };
+const liveView = () => ({ left: spec, right: null, covered: 0 });
 const covered = () => document.querySelector("canvas")!.classList.contains("opacity-100");
-const drawFirstFrame = () => act(() => mocks.start.mock.calls.at(-1)![0].onFirstFrame?.());
-const pass = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const say = (shown: boolean) => act(() => mocks.start.mock.calls.at(-1)![0].onShown?.(shown));
 
 beforeEach(() => {
-  vi.useFakeTimers();
   mocks.start.mockClear();
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
 });
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-describe("a new filter", () => {
-  it("that takes over half a second uncovers the camera until it is drawn", () => {
-    const { rerender } = render(view(filter()));
-    drawFirstFrame();
-    expect(covered()).toBe(true);
-    rerender(view(filter()));
-    pass(499);
-    expect(covered()).toBe(true);
-    pass(1);
-    expect(covered()).toBe(false);
-    drawFirstFrame();
-    expect(covered()).toBe(true);
-  });
-
-  it("that comes in time never uncovers it", () => {
-    const { rerender } = render(view(filter()));
-    drawFirstFrame();
-    rerender(view(filter()));
-    pass(300);
-    drawFirstFrame();
-    pass(5000);
-    expect(covered()).toBe(true);
-  });
+it("the plain camera shows until the picture is drawn, and again while a slow filter keeps it standing still", () => {
+  const { rerender } = render(createElement(CameraViewport, { stream, state: "active", liveView }));
+  expect(covered()).toBe(false);
+  say(true);
+  expect(covered()).toBe(true);
+  say(false);
+  expect(covered()).toBe(false);
+  say(true);
+  // Drawing goes on through a new filter: only a new camera, size or tracker starts it again.
+  rerender(createElement(CameraViewport, { stream, state: "active", liveView }));
+  expect(covered()).toBe(true);
+  expect(mocks.start).toHaveBeenCalledTimes(1);
 });

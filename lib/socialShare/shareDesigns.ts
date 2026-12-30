@@ -20,7 +20,8 @@ import type {
 } from "./contracts";
 import { storyShareGame } from "./shareGames";
 import { measurePictureText, pictureFontOf } from "./pictureFonts";
-import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieFilterId } from "./selfieFilters";
+import { isFunnyFilter, isWholeScene, seatedFaces, type FunnyFilterId } from "@/lib/faceFilters/filters";
+import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieLookId } from "./selfieFilters";
 import { SHARE_LOGO_SRC } from "./storyAssets";
 import type { PreparedStorySharePayload as PreparedPayload } from "./storyPayloads";
 
@@ -94,13 +95,15 @@ interface DesignParts {
   background: StoryFill | null;
   /** The selfie's photo windows and color treatment. */
   photoLayers?: readonly StoryPhotoLayer[];
+  /** The funny filter drawn on the players' faces. */
+  faceArt?: FunnyFilterId;
   shapes: StoryShapeBlock[];
   images: StoryImageBlock[];
   textBlocks: StoryTextBlock[];
   /** Content drawn as shapes (the venue panel, the gift card): celebration effects stay off it. */
   contentShapes: EffectRect[];
   /** Where the faces are on a selfie: celebration effects stay off them. */
-  face?: EffectRect;
+  faces?: EffectRect[];
 }
 
 interface Frame {
@@ -549,9 +552,17 @@ const night = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =
 };
 
 /** Selfie: the photo under one of the filters (selfieFilters.ts), which own its whole look. */
-const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieFilterId): DesignParts => {
-  const { photo, people: _people, ...layout } = buildSelfieLayout(prepared.payload, filter, frame);
-  return { background: null, photoLayers: photo, ...layout };
+const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieLookId, people: number): DesignParts => {
+  const { photo, people: _people, face, ...rest } = buildSelfieLayout(prepared.payload, filter, frame);
+  // From three people on, a whole scene has a back row, higher than the middle of the picture.
+  const backRow = isFunnyFilter(filter) && isWholeScene(filter) && people > 2;
+  const layout = { ...rest, faces: backRow ? [face, ...seatedFaces(filter, people, frame.height)] : [face] };
+  if (isFunnyFilter(filter) && !isWholeScene(filter)) {
+    // What sits on a head needs room above it: a Post, cut from a taller photo, keeps more of the top.
+    const roomAbove = photo.map((layer) => ("photo" in layer && layer.photo ? { ...layer, photo: { ...layer.photo, focusY: 0.25 } } : layer));
+    return { background: null, photoLayers: roomAbove, faceArt: filter, ...layout };
+  }
+  return { background: null, photoLayers: photo, ...(isFunnyFilter(filter) ? { faceArt: filter } : {}), ...layout };
 };
 
 /** The ready-made designs a win offers, best first: a prize leads with its gift card. */
@@ -632,7 +643,7 @@ const celebrationStage = (
 ): CelebrationStage => {
   const sizeSpec = STORY_SHARE_SIZES[size];
   const game = storyShareGame(prepared.payload.gameType);
-  const face = parts.face ?? null;
+  const faces = (parts.faces ?? []).map(roundRect);
   return {
     width: sizeSpec.width,
     height: sizeSpec.height,
@@ -642,9 +653,9 @@ const celebrationStage = (
       ...parts.textBlocks.map(estimateTextBox),
       ...parts.images.map(({ x, y, width, height }) => ({ x, y, width, height })),
       ...parts.contentShapes,
-      ...(face ? [face] : []),
+      ...faces,
     ].map(roundRect),
-    face: face && roundRect(face),
+    faces,
     palette: { primary: game.colors.primary, secondary: game.colors.secondary, light: game.colors.textSecondary, gold: game.colors.champion },
     seed: `${design}:${size}:${prepared.winLine}`,
   };
@@ -654,7 +665,8 @@ const designParts = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  filter: SelfieFilterId = DEFAULT_SELFIE_FILTER
+  filter: SelfieLookId = DEFAULT_SELFIE_FILTER,
+  people = 1
 ): DesignParts => {
   const frame = frameOf(size);
   return design === "spotlight"
@@ -663,14 +675,16 @@ const designParts = (
     ? card(prepared, frame)
     : design === "night"
     ? night(prepared, frame)
-    : selfie(prepared, frame, filter);
+    : selfie(prepared, frame, filter, people);
 };
 
 export interface ShareDesignOptions {
   mirrorPreview?: boolean;
   effects?: readonly CelebrationEffect[];
   /** The selfie's filter; the ready-made designs have none. */
-  filter?: SelfieFilterId;
+  filter?: SelfieLookId;
+  /** How many people the filter is drawn on: the effects stay off every face. */
+  people?: number;
 }
 
 /** THE picture for a design and size, with the celebration effects the guest switched on. */
@@ -680,7 +694,7 @@ export const buildShareDesignSpec = (
   size: StoryShareSize,
   options: ShareDesignOptions = {}
 ): StoryRenderSpec => {
-  const parts = designParts(prepared, design, size, options.filter);
+  const parts = designParts(prepared, design, size, options.filter, options.people);
   const effects = normalizeCelebrationEffects(options.effects);
   return {
     width: STORY_SHARE_SIZES[size].width,
@@ -688,6 +702,7 @@ export const buildShareDesignSpec = (
     mirrorPreview: options.mirrorPreview ?? true,
     background: parts.background,
     photoLayers: parts.photoLayers ?? null,
+    ...(parts.faceArt ? { faceArt: parts.faceArt } : {}),
     shapes: parts.shapes,
     images: parts.images,
     textBlocks: parts.textBlocks,
@@ -700,8 +715,9 @@ export const shareDesignCelebrationStage = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  filter?: SelfieFilterId
-): CelebrationStage => celebrationStage(prepared, design, size, designParts(prepared, design, size, filter));
+  filter?: SelfieLookId,
+  people?: number
+): CelebrationStage => celebrationStage(prepared, design, size, designParts(prepared, design, size, filter, people));
 
 /**
  * An animated Story (docs/share-win-celebration-plan.md Phase 2): the picture without effects, plus the
@@ -714,7 +730,7 @@ export const buildShareDesignAnimation = (
   size: StoryShareSize,
   options: ShareDesignOptions = {}
 ): { spec: StoryRenderSpec; effectsAt: (t: number) => StoryEffectLayers } => {
-  const parts = designParts(prepared, design, size, options.filter);
+  const parts = designParts(prepared, design, size, options.filter, options.people);
   const effects = normalizeCelebrationEffects(options.effects);
   const plan = planCelebration(celebrationStage(prepared, design, size, parts));
   return {
@@ -724,6 +740,7 @@ export const buildShareDesignAnimation = (
       mirrorPreview: options.mirrorPreview ?? true,
       background: parts.background,
       photoLayers: parts.photoLayers ?? null,
+      ...(parts.faceArt ? { faceArt: parts.faceArt } : {}),
       shapes: parts.shapes,
       images: parts.images,
       textBlocks: parts.textBlocks,

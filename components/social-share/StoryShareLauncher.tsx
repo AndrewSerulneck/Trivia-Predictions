@@ -8,6 +8,7 @@ import { applyShareVenue } from "@/lib/socialShare/shareVenue";
 import { prepareStorySharePayload, storyPayloadContentKey } from "@/lib/socialShare/storyPayloads";
 import { QuietButton } from "./QuietButton";
 import { StoryCaptureModal, type StoryShareMode } from "./StoryCaptureModal";
+import { useSelfieFilters } from "./useSelfieFilters";
 import { useShareVenue } from "./useShareVenue";
 
 interface StoryShareLauncherProps {
@@ -27,12 +28,13 @@ const isVictory = ({ isChampion, finalRank }: StorySharePayload): boolean =>
  * often the host re-renders with a new object or a new `achievedAtIso`, so the pictures are drawn once and
  * a captured selfie survives (R5). `achievedAtIso` is pinned to the moment the sheet opened.
  */
-function StoryShareSheet({ payload, startWith, onClose }: { payload: StorySharePayload; startWith: StoryShareMode; onClose: () => void }) {
+function StoryShareSheet({ payload, startWith, onClose }: Pick<StoryShareLauncherProps, "payload"> & { startWith: StoryShareMode; onClose: () => void }) {
   const { venue, ready: venueReady } = useShareVenue(payload.venueId, true);
   const [openedAtIso] = useState(payload.achievedAtIso);
   const contentKey = storyPayloadContentKey(payload);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `contentKey` is the payload's content; the object's identity must not matter.
   const stablePayload = useMemo(() => ({ ...payload, achievedAtIso: openedAtIso }), [contentKey, openedAtIso]);
+  const filters = useSelfieFilters(stablePayload);
   const preparedStory = useMemo(() => prepareStorySharePayload(applyShareVenue(stablePayload, venue)), [stablePayload, venue]);
 
   return (
@@ -44,6 +46,7 @@ function StoryShareSheet({ payload, startWith, onClose }: { payload: StoryShareP
       subtitle={preparedStory.subheadline}
       preparedStory={preparedStory}
       venueReady={venueReady}
+      filters={filters}
     />
   );
 }

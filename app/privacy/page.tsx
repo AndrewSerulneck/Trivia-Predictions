@@ -51,8 +51,8 @@ export default function PrivacyPage() {
             <>
               <strong>Usage and device data.</strong> Session start and end times, which games you open, ad views and
               taps, your IP address and your browser or device type. If you use the share-to-story feature we record
-              that you opened it, whether camera permission was granted and whether you shared; photos you take or choose
-              stay on your phone and are not uploaded to us.
+              that you opened it, whether camera permission was granted, which filter you used and whether you shared; photos
+              you take or choose stay on your phone and are not uploaded to us.
             </>,
             <>
               <strong>Notifications.</strong> In-app notifications about prizes and games are saved to your account. If
@@ -64,7 +64,8 @@ export default function PrivacyPage() {
             <>
               <strong>Camera.</strong> The camera is used only when you ask: to take a victory selfie or, if a version of
               the app offers it, to scan a venue&apos;s QR code. We never receive or store what it sees. A selfie stays on
-              your phone unless you share it.
+              your phone unless you share it. Some selfie filters find your face so they can place the picture on it. Your
+              phone does that by itself: nothing about your face is saved or sent to us or anyone else.
             </>,
           ]}
         />

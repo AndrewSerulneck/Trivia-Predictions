@@ -58,6 +58,22 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The face tracker for the funny selfie filters: our own copy, immutable by folder (public/face/v1/README.md).
+        // The policy governs the tracker's worker: it may contact this site only, so the library's usage reports to
+        // Google never leave the phone (docs/funny-selfie-filters-plan.md G11, T1). Never loosen it.
+        source: "/face/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+          },
+        ],
+      },
+      {
         source: "/info",
         headers: [
           {
