@@ -1,10 +1,13 @@
 import { stateCodeOf, type VenueState } from "@/lib/alcoholRules";
 
-/** States whose law on face scans is unsettled for us (Q2). Take one out only when a lawyer is happy. */
-const FACE_LAW_STATES: readonly string[] = ["IL"];
+/**
+ * States where the filters that find a face are off. Empty: Andrew kept them on everywhere, Illinois included (Q2,
+ * 2026-12-30). To turn a state off, add its code, such as "IL"; a venue whose state isn't known is then off too.
+ */
+export const FACE_LAW_STATES: readonly string[] = [];
 
-/** A venue whose state isn't known counts as one of those. */
-export const isFaceTrackingFineIn = (state: VenueState): boolean => {
+export const isFaceTrackingFineIn = (state: VenueState, off: readonly string[] = FACE_LAW_STATES): boolean => {
+  if (off.length === 0) return true;
   const code = stateCodeOf(state);
-  return code !== null && !FACE_LAW_STATES.includes(code);
+  return code !== null && !off.includes(code);
 };

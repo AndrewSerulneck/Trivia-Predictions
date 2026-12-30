@@ -1,14 +1,15 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** F1 to F4 are built and reviewed (F-CR), switched off. All 11 things the review found are fixed (F-CR.1, F-CR.2). Next is F-Ship. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md) (read this one first).
-Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
+**Status (2026-12-30):** shipped to every bar with F-Ship (`NEXT_PUBLIC_FUNNY_SELFIES=all`), on Andrew's word without the phone test, which he will do later. Next is V1, the moving clip. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md), [F-CR.1](funny-selfie-filters-plan_PHASE_F-CR.1_HANDOFF.md), [F-CR.2](funny-selfie-filters-plan_PHASE_F-CR.2_HANDOFF.md), [F-Ship](funny-selfie-filters-plan_PHASE_F-SHIP_HANDOFF.md) (read this one first).
+Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), merged by the F-Ship PR. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
-**F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. **Andrew hasn't approved Mad Genius's look yet:** [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
+**F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. Andrew approved Mad Genius's look on 2026-12-30: [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
 **F4 done 2026-12-30:** connected to Live Trivia behind `NEXT_PUBLIC_FUNNY_SELFIES` (missing means off), the swipe row, the usage column (applied to production) and the privacy page.
 **F-CR done 2026-12-30:** nothing leaves the phone, memory levels off, other games keep their three looks. Findings: §10.
 **F-CR.1 done 2026-12-30:** when the tracker, a drawing or the phone fails, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9).
 **F-CR.2 done 2026-12-30:** swiping never lands on the wrong filter or sends the wrong picture, effects stay off every face in a group, and the camera is let go at once (R3, R6, R7, R10, R11).
-**Next: F-Ship,** with Andrew's iPhone at his own bar.
+**F-Ship done 2026-12-30:** on for every bar, Illinois included (G38). **Not yet tried on a real phone:** the checklist is in the F-Ship handoff.
+**Next: V1.**
 **Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings, the swipe and the camera zoom fix get their phone test in F-Ship.
 Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
@@ -42,7 +43,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** a game at your own bar with your iPhone (F-Ship), a look at Mad Genius, and the Illinois question (Q2).
+**What needs you:** a game at your own bar with your iPhone, when you have time.
 
 ## 2. Phases, model and effort
 
@@ -56,7 +57,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F-CR** (done) | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
 | **F-CR.1** (done) | When the tracker, a drawing or the phone lets us down, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9) | Agent | Opus 5.6 / high | Failure handling across the tracker, the drawing engine and the sheet |
 | **F-CR.2** (done) | Swiping never lands on the wrong filter or shares the wrong picture; effects stay off faces; the camera is let go at once (R3, R6, R7, R10, R11) | Agent | Opus 5.6 / medium | Reaches every game's selfies, but each fix is small and spelled out |
-| **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
+| **F-Ship** (done; phone test later) | Push, PR, CI, merge, on for everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
 | **V1** | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
 | **V-Ship** | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
 | **E1** | Two weeks after F-Ship: which filters get shared, and the bandwidth used | Agent | Haiku 5.5 / low | Read numbers and report |
@@ -103,17 +104,20 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G30 | In a whole scene, somebody more than a fifth out of the picture is left out, unless nobody else is there. | Planner (F3) |
 | G31 | S1 to S3 are in. Mad Genius joins S1: eyebrows up, and the hair stands on end. | Q4's default; Mad Genius's part is the planner's |
 | G32 | A funny filter joins the row only once it can be drawn, and the camera never changes filter by itself after the player picks one, takes or chooses a photo, or starts the timer. | Planner (F4) |
-| G33 | A bar with no state on file doesn't get the funny filters. | Planner (F4), from Q2's default |
+| G33 | ~~A bar with no state on file doesn't get the funny filters.~~ Replaced by G38. | Planner (F4), from Q2's default |
 | G34 | A filter whose drawings don't come within 8 s gives way to the last look the camera could draw, or House Lights under a finished photo. No message: the ring shows it (G13). Tapping it asks again. | Planner (F-CR.1) |
 | G35 | When the tracker or the drawing engine stops, it is opened again, unless it also stopped in the last 30 s; then the usual three looks are all there is until the sheet is opened again. | Planner (F-CR.1) |
 | G36 | A finger that starts to move the picture, the ring or the row has chosen: filters that arrive then join the row and change nothing. | Planner (F-CR.2) |
 | G37 | While the ring names another filter than the finished picture has, sharing is off; while a picture is being shared, the row goes back and stays. | Planner (F-CR.2) |
+| G38 | **On in every state, Illinois included.** Similar companies offer similar features there. A state is turned off by adding its code to `FACE_LAW_STATES` (`lib/faceFilters/faceLaw.ts`). | Andrew, 2026-12-30 |
+| G39 | **Shipped to every bar without the phone test**, skipping the `own` stage; he will test later. | Andrew, 2026-12-30 |
+| G40 | Mad Genius's look is approved. | Andrew, 2026-12-30 |
 
 ## 4. Questions for Andrew
 
 | # | Question | If you don't answer |
 |---|---|---|
-| **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. Ask the lawyer about Texas and Washington too: as far as we know they have laws about face data (not checked), and the filters are on there. | Off for Illinois bars until you say a lawyer is happy |
+| **Q2** | Illinois and its law about face scans. | **Answered 2026-12-30:** the filters stay on there (G38) |
 | **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
 | **Q4** | Which of the ideas below do you want? | S1 to S3 are built (F3); S4 to S6 out |
 
@@ -330,7 +334,8 @@ R3, R6, R7, R10 and R11 in §10. After F-CR.1 (R7 uses its count of people). R6 
 Then delete `tests/browser/funny-selfie-review.mjs`; its cases are real tests by now.
 **Done when:** the new tests fail before and pass after, `victory-selfie.mjs` and `funny-selfie.mjs` pass, handoff written.
 
-### F-Ship — Ship
+### F-Ship — Ship (done 2026-12-30; phone test later)
+**As built:** straight to `all` (G38, G39). The steps below are the original plan; the phone checks in them are still to do.
 Before merging, add `NEXT_PUBLIC_FUNNY_SELFIES=own` to Vercel production (`vercel env add`). Our own venues are `FUNNY_SELFIE_OWN_VENUES` in `lib/socialShare/funnySelfies.ts`.
 **The switch covers only the funny filters.** The new row, the live camera changes and the privacy wording reach every game's selfies at the merge; undoing those means reverting the PR.
 One push, one PR, CI once, merge with the switch on `own`. Andrew plays a real game at his own venue: one phone finishing top 3, one 4th or lower.
@@ -365,12 +370,13 @@ Selfies shared by filter; shares per Live Trivia game before and after; bandwidt
 Because the camera opens on the funny filter (G4), every Live Trivia player who opens it downloads the tracker once. Free public copies of the files exist,
 but they would tell another company who is using it, so we host our own.
 
-## 9. Proposed standing rules (once built)
+## 9. Standing rules
 
 - Face points and camera pictures never leave the phone, are never logged, and are dropped with the photo.
 - The tracker contacts only our own site. The browser test that proves it is never skipped, and runs again on every version bump.
 - Tracker files live in a versioned folder; a new version is a new folder name.
 - The row, the ring and the picture move together, and stop at both ends. Every game's selfies use the same row.
+- `NEXT_PUBLIC_FUNNY_SELFIES` is the one switch (`off`, `own`, `all`); `FACE_LAW_STATES` is the one list of states that are off (empty).
 - `selfieFiltersFor` alone decides who gets which filters. A filter never names a game.
 - A dark photo is brightened before a face is drawn on (G29). Check dark skin, light skin and a dim room side by side after any change to the light.
 - A funny filter is never the only choice, and tracking trouble never blocks a selfie.
@@ -412,4 +418,4 @@ Reviewed `origin/main` `509073bf` to `c5801ef7`. Each finding below was reproduc
   **Not known for an iPhone,** which has far less to spare: F-Ship has a check for it. If the page reloads itself there, start with the canvases of a closed sheet, which Safari frees only now and then (up to 20 were waiting; `main` does the same).
 - **A late tracker** never changes a filter the player picked, nor a photo taken or chosen, nor a running timer. R3 is the one gap.
 - **Other games** never load the tracker and keep their three looks. R6 and R10 are the only changes for the worse there.
-- **Who gets what:** the place comes from the finished game; no place means no funny filters. The Illinois answer is decided on our server. The new column takes known filter names only.
+- **Who gets what:** the place comes from the finished game; no place means no funny filters. The Illinois answer is decided on our server (no state is off since G38). The new column takes known filter names only.
