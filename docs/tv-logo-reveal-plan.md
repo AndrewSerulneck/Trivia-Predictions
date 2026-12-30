@@ -1,8 +1,9 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4 done. Andrew picked **Spotlight** and the **warm chime** (L10, L11). Branch
-`feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree `.claude/worktrees/tv-logo-reveal`, not pushed, nothing live.
-Handoff: `docs/tv-logo-reveal-plan_PHASE_4_HANDOFF.md`. **Next: CR1** (code review).
+**Status (2026-12-29):** Phases 1–4 and the code review (CR1) done. The review found 5 small bugs and no way for the logo
+to stay up for good. Their fixes are **CR1.1–CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
+**warm chime** (L10, L11). Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
+`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1_HANDOFF.md`.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -100,6 +101,9 @@ of the bright copy instead.
 | 3 | Fire OS app: built-in reveal | Opus 5.6 / high | App lifecycle, and a cover over the whole screen. A mistake strands a bar's TV. |
 | 4 | Vega app: the same reveal | Opus 5.6 / medium | Phase 3 settles the design, but Vega sound can break its keep-awake trick. |
 | CR1 | Code review of the whole plan; fixes become CR1.1… | Opus 5.6 / high | Gates the store builds. |
+| CR1.1 | **Remedial (F1, F5), awaiting Andrew's OK:** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
+| CR1.2 | **Remedial (F3), awaiting Andrew's OK:** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
+| CR1.3 | **Remedial (F2, F4), awaiting Andrew's OK:** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
 | Ship | One PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
 | 5 | Check on the Fire OS stick with Andrew, before the store | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
 | Release | Fire OS and Vega store submissions | Sonnet 5.6 / medium | Scripted, with runbooks. |
@@ -183,6 +187,63 @@ screensaver time after a reveal. Real-stick smoothness on Vega stays **unverifie
   OK".
 - **Ship:** push once, one PR, one CI wait, merge, then check the live display. The website must be live before the store
   builds: they rely on its ready signal, and `REVEAL_PAGE_GRACE_MS` covers a missing one.
+
+## Findings of the code review (CR1, 2026-12-29)
+
+`/code-review high` on `dd0d0710..128837d3`, then each finding checked by running it. All were introduced by this branch.
+
+| # | Finding | Where | Severity | Failure scenario | Fix | Phase |
+|---|---|---|---|---|---|---|
+| F1 | **Try demo plays the website's own logo and chime inside the new apps.** Shown: with `?intro=skip` in the URL, the reveal still mounts. | `components/venue-screen/TvDemo.tsx:58` | Medium | Open Try demo: the web logo plays, against L1 and L4. Leave the app there for over 5 minutes and come back: the app's logo, then the web one. | Try demo never plays it | CR1.1 |
+| F2 | **Vega: a chime player that gets ready after its cue is never freed.** Shown with a slow `initialize()`; it took 12–13 ms on the Virtual Device, so it needs a very busy stick. | `native-tv-vega/src/chime.ts:60`, `src/useRevealCover.ts:53` | Low | The silent player stays open until the app leaves the screen. Whether that disturbs keep-awake is unknown. | A missed cue frees it | CR1.3 |
+| F3 | **Fire OS: the logo can lift before the bar's screen arrives.** Shown on the emulator: `/tv-app` finished, the display took 8 s to answer, the cover lifted after 4 s, over the old page. The live `/tv-app` always finishes loading before it moves on (measured at three speeds). | `native-tv/app/src/main/java/com/hightopchallenge/tv/MainActivity.kt` `shouldOverrideUrlLoading` | Medium | Remembered venue, and the display takes over 4 s to answer (very weak Wi-Fi): an empty dark screen, then the display pops in. Against L6. | Moving to another page counts as loading | CR1.2 |
+| F4 | **Vega: a button held past the end of the logo acts on the app.** Shown on the Virtual Device: ☰ repeats every 0.2 s and OK also repeats; Back is reported only on release. | `native-tv-vega/src/App.tsx` `useTVEventHandler`, `hardwareBackPress` | Low | Hold ☰ over the logo for half a second: the menu opens. Press Back as the logo ends: the app closes. | A press that began under the logo does nothing later | CR1.3 |
+| F5 | **Web: a late chime can ring over the live screen.** Shown: a cue delayed by 1 s still plays, and nothing stops it. | `components/venue-screen/TvLogoReveal.tsx` `ring` and the cleanup | Low | A TV browser stalls for about a second mid-logo; the chime sounds after the logo has gone. | Skip a cue that is over 0.4 s late | CR1.1 |
+
+**Checked and fine:** ways the cover could stay up (every path ends by 15 s), a crashed or thrown-away page, sound in the
+background, a missing network, and keep-awake after a normal reveal. F3 isn't a Vega problem: Vega reports the new page
+as soon as the old one moves on.
+
+**Plausible, unverified, no phase:**
+- Vega's "inactive" state (perhaps an Alexa overlay) counts as leaving, so the logo would replay after it. Only
+  "background" was seen. Check if a real Vega stick is ever at hand.
+- On Vega, a page that first draws just as a reload replaces it could send its "ready" for the new page. The worst
+  result is a brief dark screen.
+
+### CR1.1: website (F1, F5)
+1. F1: pass `intro={false}` in `TvDemo.tsx`. Try demo isn't the app appearing (L1), so this holds in browsers and older
+   app versions too. No other prop changes.
+2. F5, in `TvLogoReveal.tsx`: note `performance.now()` when the reveal starts. In `ring()`, do nothing if more than
+   `REVEAL_CHIME_AT_MS + CHIME_LATE_MS` has passed. In the cleanup, also pause the chime when `currentTime` is still 0,
+   so a sound still downloading can't start later. A chime already sounding rings out, as now.
+3. Tests that must fail first, in `tests/components.tv-logo-reveal.test.ts`: `<TvDemo />` mounts no
+   `tv-logo-reveal`; a cue that runs 1 s late never calls `play`; a reveal that finishes with the sound not begun pauses
+   it. To fake a stall, stub `performance.now` to jump ahead without running the timers.
+
+### CR1.2: Fire OS (F3)
+1. `RevealGate.kt`: add `pageLeaving()`. It does what `pageLoading()` does and makes `pageFinished` and `pageReady` be
+   ignored until the next `pageLoading()`: the old page can still finish after it starts to leave.
+2. `RevealCover.kt`: `pageLeaving()`, then `schedule()`. Call it in `shouldOverrideUrlLoading` where the main frame's
+   navigation is allowed, beside `mainFrame.follow(url)`. `onPageStarted` and `load()` already call `pageLoading()`.
+3. Don't put this in `MainFrameLoad.follow`: `handleBack` uses it for Try demo → Connect, which never starts a new page.
+4. The 15 s cap must still win when the next page never comes.
+5. Tests that must fail first, in `RevealGateTest.kt`: finished, then leaving, then 10 s: still up; the old page's late
+   finish and "ready" change nothing; the new page's "ready" lifts it; no new page: lifts at 15 s.
+6. Repeat the emulator run in the CR1 handoff §6: with the display 8 s late, the cover must hold until "page ready".
+
+### CR1.3: Vega (F2, F4)
+1. F2: in `chime.ts`, `ring()` without a player calls `release()`, so a late `prepare()` frees what it made. Test in
+   `tests/tv-vega-app.test.ts`: `initialize` resolves after the cue; expect no `play` and one `deinitialize`.
+2. F4, ☰, OK and the arrows: remember the button of any press the cover took. While it's held, its repeats
+   (`eventKeyAction` 0) do nothing, even after the cover has gone; its release (1) forgets it. Keep the focus off the
+   WebView until then (`FocusCatcher` stays, the cover invisible), or the page gets the repeats itself. Give up
+   waiting after 5 s, so a lost release can't lock the remote. Leaving the app forgets it too.
+3. F4, Back: Vega sends its press, its release and `hardwareBackPress` together when it's let go, so there's no way to
+   know it was held. Ignore a Back that arrives within 600 ms of the cover going.
+4. Put the rules in `revealGate.ts`, pure, with cases in `tests/tv-vega-reveal.test.ts`; the wiring in
+   `tests/tv-vega-app.test.ts`. Must fail first: ☰ held through the fade asks the page nothing; a new ☰ press after the
+   release does; a Back 300 ms after the cover went doesn't exit, one at 700 ms does.
+5. Run it on the Virtual Device: `inputd-cli button_press KEY_MENU --holdDuration 2500` over the logo (also `KEY_ENTER`).
 
 ### Phase 5: Fire Stick check
 Sideload with `npm run fire-tv:dev -- <tv-ip>` (`native-tv/README.md`; `--replace-store-build` forgets the venue). First
