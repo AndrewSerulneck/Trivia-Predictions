@@ -31,8 +31,9 @@ vec3 spot(vec2 h,float l){vec4 c=textureLod(face,(h+vec2(145,115))/290.,l);retur
 /* The player's skin: cheeks and forehead, without the darkest and brightest spot. */
 vec3 skinTone(){vec3 s[6];s[0]=spot(vec2(-50,36),4.);s[1]=spot(vec2(50,36),4.);s[2]=spot(vec2(-14,-38),4.);s[3]=spot(vec2(14,-38),4.);s[4]=spot(vec2(-40,52),4.);s[5]=spot(vec2(40,52),4.);
  vec3 sum=vec3(0);float lo=9.,hi=-1.;vec3 a=vec3(0),b=vec3(0);for(int i=0;i<6;i++){float y=dot(s[i],vec3(1));sum+=s[i];if(y<lo){lo=y;a=s[i];}if(y>hi){hi=y;b=s[i];}}return (sum-a-b)*.25;}
-/* Hair colour: the darker half of what the eyebrows show. */
-vec3 browTone(){vec3 lo=vec3(1),lo2=vec3(1);for(int i=0;i<6;i++){float x=(float(i<3?i:i-3)*10.+26.)*(i<3?-1.:1.);vec3 c=spot(vec2(x,-33.),2.);if(dot(c,vec3(1))<dot(lo,vec3(1))){lo2=lo;lo=c;}else if(dot(c,vec3(1))<dot(lo2,vec3(1)))lo2=c;}return (lo+lo2)*.5;}`;
+/* Hair colour: the darkest of three places in each eyebrow. */
+uniform vec4 browA,browB,browC;
+vec3 browTone(){vec2 at[6];at[0]=browA.xy;at[1]=browA.zw;at[2]=browB.xy;at[3]=browB.zw;at[4]=browC.xy;at[5]=browC.zw;vec3 lo=vec3(1),lo2=vec3(1);for(int i=0;i<6;i++){vec3 c=spot(at[i],2.);if(dot(c,vec3(1))<dot(lo,vec3(1))){lo2=lo;lo=c;}else if(dot(c,vec3(1))<dot(lo2,vec3(1)))lo2=c;}return (lo+lo2)*.5;}`;
 
 /** A ready-made head: always-there light + skin × its part + live face × its part + hair × its part. */
 export const HEAD_VS = `${HEAD}${TO_CLIP}${SKIN}
@@ -40,27 +41,27 @@ in vec2 corner;uniform vec4 box;uniform vec3 place;uniform vec2 turn;out vec2 q;
 void main(){q=mix(box.xy,box.zw,corner);skin=lin(skinTone());hair=lin(browTone());vec2 r=vec2(q.x*turn.x-q.y*turn.y,q.x*turn.y+q.y*turn.x);gl_Position=clip(place.xy+r*place.z,0.);}`;
 export const HEAD_FS = `${HEAD}${SKIN}
 in vec2 q;flat in vec3 skin;flat in vec3 hair;out vec4 o;
-uniform sampler2D art,aux;uniform vec4 box;uniform vec2 cell,px,atA,atS,atF,atH,atM;uniform vec4 top;uniform float hasFace,hasHair,evil,chin,chinLive,pulse,mirror,side,lens;uniform vec4 eyes;
+uniform sampler2D art,aux;uniform vec4 box;uniform vec2 cell,px,atA,atS,atF,atH,atM;uniform vec4 top;uniform float hasFace,hasHair,kind,chin,chinLive,pulse,mirror,side,lens;uniform vec4 eyes;
 vec3 part(vec2 at,vec2 p,float m){vec2 u=clamp((p-box.xy)/(box.zw-box.xy),.75/px,1.-.75/px);return pow(texture(art,at+u*cell).rgb,vec3(2.2))*m;}
 vec3 raw(vec2 at,vec2 p){vec2 u=clamp((p-box.xy)/(box.zw-box.xy),.75/px,1.-.75/px);return texture(art,at+u*cell).rgb;}
 vec3 live(vec2 h,vec3 around){h.x*=mirror;vec2 u=(h+vec2(145,115))/290.,v=vec2((-h.x+145.)/290.,u.y);float w=smoothstep(.1,.75,textureLod(aux,u,3.).r);
- if(abs(side)>.5&&evil<.5)w=mix(w,smoothstep(-4.,9.,h.x*side),lens>.5?0.:smoothstep(46.,26.,h.y));
+ if(abs(side)>.5&&kind<.5)w=mix(w,smoothstep(-4.,9.,h.x*side),lens>.5?0.:smoothstep(46.,26.,h.y));
  vec4 a=texture(face,u),b=texture(face,v);float ia=texture(aux,u).g*a.a,ib=texture(aux,v).g*b.a;vec3 c=mix(a.rgb/max(a.a,.02),b.rgb/max(b.a,.02),w);return mix(around,lin(c),smoothstep(.05,.6,mix(ia,ib,w)));}
 void main(){
  vec2 p=q;
  /* the jaw follows the player's: stretched to the live chin, the neck takes up the rest */
  if(hasFace>.5&&p.y>20.){if(p.y<chinLive)p.y=20.+(p.y-20.)*(chin-20.)/(chinLive-20.);else if(chinLive<chin)p.y=p.y<chin+8.?chin+(p.y-chinLive)*8./(chin+8.-chinLive):p.y;else p.y-=chinLive-chin;}
- if(evil>.5&&p.y<-80.)p=vec2(0,-140)+(p-vec2(0,-140))*(1.+.035*.15)/(1.+.035*pulse);
+ if(kind>.5&&p.y<-80.)p=vec2(0,-140)+(p-vec2(0,-140))*(1.+.035*.15)/(1.+.035*pulse);
  vec3 m=raw(atM,p);if(m.r<.004)discard;
  vec3 lo=textureLod(face,(vec2(q.x*mirror,q.y)+vec2(145,115))/290.,6.).rgb;float la=textureLod(face,(vec2(q.x*mirror,q.y)+vec2(145,115))/290.,6.).a;
- vec3 around=la>.04?mix(skin,lin(lo/la),.6*smoothstep(.04,.5,la)*(evil>.5?smoothstep(-110.,-40.,q.y):1.)):skin;
+ vec3 around=la>.04?mix(skin,lin(lo/la),.6*smoothstep(.04,.5,la)*(kind>.5?smoothstep(-110.,-40.,q.y):1.)):skin;
  vec3 col=part(atA,p,top.x)+part(atS,p,top.y)*(hasFace>.5?around:skin);
  float mm=0.;
- if(hasFace>.5){vec3 f=part(atF,p,top.z);mm=clamp(dot(f,vec3(1)),0.,1.);float z=evil>.5?0.:m.b*180.-60.;vec2 h=q*(1.-z/1100.);vec3 c=live(h,around);
+ if(hasFace>.5){vec3 f=part(atF,p,top.z);mm=clamp(dot(f,vec3(1)),0.,1.);float z=kind>.5?0.:m.b*180.-60.;vec2 h=q*(1.-z/1100.);vec3 c=live(h,around);
   if(lens>.5&&m.g>.02){float s=q.x<0.?-1.:1.,bz=74.-q.x*q.x*.0019;vec2 e=s<0.?eyes.xy:eyes.zw,d=q*(1.-bz/1100.)-vec2(46.5*s,6.);vec2 g=e+vec2(0.,1.5)+d*mix(.52,.86,smoothstep(.15,1.2,length(d/vec2(37.5,31.))));if(s*side*mirror>.5)g.x=-g.x;vec3 big=live(g,around);c=mix(c,big,smoothstep(.3,.7,m.g));}
   col+=f*c;}
- if(hasHair>.5){float k=evil>-.5?1.:mix(.42,.9,smoothstep(.02,.25,dot(hair,vec3(.33))));col+=part(atH,p,top.w)*hair*k;}
- if(evil>.5)col+=m.g*vec3(.9,.12,.25)*.14*(pulse-.15);
+ if(hasHair>.5){float k=kind>-.5?1.:mix(.42,.9,smoothstep(.02,.25,dot(hair,vec3(.33))));col+=part(atH,p,top.w)*hair*k;}
+ if(kind>.5)col+=m.g*vec3(.9,.12,.25)*.14*(pulse-.15);
  {vec3 ta=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);float y=dot(col,vec3(.2126,.7152,.0722));float ty=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14);col=mix(ta,min(col*ty/max(y,1e-4),1.),.45);}
  col=pow(clamp(col,0.,1.),vec3(1./2.2));o=vec4(col*m.r,m.r);}`;
 

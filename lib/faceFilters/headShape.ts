@@ -39,12 +39,12 @@ const [EYE_A, EYE_B, CHIN, TOP] = [33, 263, 152, 10];
 /** A pull on the face: point it starts from, how far it moves, how wide it spreads. */
 export type Pull = readonly [point: number, move: readonly [number, number], spread: number];
 
-/** Evil genius: inner eyebrows down, outer ones up, a wider sneer. */
-export const EVIL: readonly Pull[] = [[107, [4, 9], 15], [336, [-4, 9], 15], [66, [2, 5], 11], [296, [-2, 5], 11], [63, [-3, -7], 13], [293, [3, -7], 13], [70, [-7, -13], 14], [300, [7, -13], 14], [61, [-5, -5], 13], [291, [5, -5], 13], [152, [0, 9], 24]];
 /** Nerd: eyes and eyebrows up, a bigger smile. */
-export const RISE: readonly Pull[] = [[159, [0, -3.6], 7], [386, [0, -3.6], 7], [145, [0, 2.6], 6], [374, [0, 2.6], 6], [105, [0, -9], 15], [334, [0, -9], 15], [66, [0, -7], 13], [296, [0, -7], 13], [70, [0, -6], 14], [300, [0, -6], 14], [61, [-4, -3], 13], [291, [4, -3], 13], [152, [0, -3], 26]];
-/** Empty Head: worried inner eyebrows and wide, vacant eyes. */
-export const VACANT: readonly Pull[] = [[159, [0, -4.4], 7], [386, [0, -4.4], 7], [145, [0, 3.2], 6], [374, [0, 3.2], 6], [107, [1, -13], 12], [336, [-1, -13], 12], [66, [0, -9], 12], [296, [0, -9], 12], [70, [0, 3], 13], [300, [0, 3], 13], [152, [0, -3], 26]];
+export const RISE: readonly Pull[] = [[159, [0, -3.6], 7], [386, [0, -3.6], 7], [145, [0, 2.6], 6], [374, [0, 2.6], 6], [105, [0, -9], 15], [334, [0, -9], 15], [66, [0, -7], 13], [296, [0, -7], 13], [70, [0, -6], 14], [300, [0, -6], 14], [61, [-4, -3], 13], [291, [4, -3], 13]];
+/** Empty Head: inner eyebrows up a touch, a little lost. */
+export const VACANT: readonly Pull[] = [[107, [0, -4], 12], [336, [0, -4], 12]];
+/** Nerd's mouth and teeth: this much bigger in the middle, fading out before the ears and the nose. */
+export const BIG_MOUTH = 1.65;
 
 const at = (points: FacePoints, i: number): Vec3 => [points[i * 3], points[i * 3 + 1], points[i * 3 + 2]];
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -93,14 +93,14 @@ export interface FrontFace {
   corners: Float32Array;
   /** Any of the 478 points, straightened. */
   point: (i: number) => [number, number];
-  /** Lowest point of the chin before any pull. */
+  /** Lowest point of the chin. */
   chin: number;
   /** Gap between the lips, head units. */
   mouthOpen: number;
 }
 
-/** The face looking straight ahead, pulled into an expression. `evil` narrows the chin and widens the forehead. */
-export const frontFace = (points: FacePoints, width: number, height: number, shape: MeshShape, pulls: readonly Pull[], evil = 0): FrontFace => {
+/** The face looking straight ahead, otherwise its own shape: only `pulls` and a `mouth` over 1 change it. */
+export const frontFace = (points: FacePoints, width: number, height: number, shape: MeshShape, pulls: readonly Pull[], mouth = 1): FrontFace => {
   const pose = headPose(points);
   const count = points.length / 3;
   const straight = new Float32Array(count * 3);
@@ -110,7 +110,7 @@ export const frontFace = (points: FacePoints, width: number, height: number, sha
     straight[i * 3 + 1] = dot(d, pose.y) / pose.scale;
     straight[i * 3 + 2] = -dot(d, pose.z) / pose.scale;
   }
-  const chin = straight[CHIN * 3 + 1];
+  const lips = [0, 1].map((e) => (straight[61 * 3 + e] + straight[291 * 3 + e] + straight[13 * 3 + e] + straight[14 * 3 + e]) / 4);
   const bumps = pulls.map(([i, [dx, dy], spread]) => ({ x: straight[i * 3], y: straight[i * 3 + 1], dx, dy, fall: 1 / (2 * spread * spread), reach: (spread * 3.5) ** 2 }));
   const front = straight.slice();
   for (let i = 0; i < count; i += 1) {
@@ -123,9 +123,11 @@ export const frontFace = (points: FacePoints, width: number, height: number, sha
       x += bump.dx * pull;
       y += bump.dy * pull;
     }
-    if (evil) {
-      x *= (1 - 0.15 * evil * smooth(chin * 0.45, chin, y0)) * (1 + 0.12 * evil * smooth(-15, -55, y0));
-      y -= 6 * evil * smooth(-25, -60, y0);
+    if (mouth > 1) {
+      const [dx, dy] = [x0 - lips[0], y0 - lips[1]];
+      const grow = (mouth - 1) * Math.exp(-(dx * dx) / (2 * 38 * 38) - (dy * dy) / (2 * 30 * 30));
+      x += dx * grow;
+      y += dy * grow;
     }
     front[i * 3] = x;
     front[i * 3 + 1] = y;
@@ -156,7 +158,7 @@ export const frontFace = (points: FacePoints, width: number, height: number, sha
     pose,
     corners,
     point: (i) => [front[i * 3], front[i * 3 + 1]],
-    chin,
+    chin: front[CHIN * 3 + 1],
     mouthOpen: Math.hypot(front[14 * 3] - front[13 * 3], front[14 * 3 + 1] - front[13 * 3 + 1]),
   };
 };

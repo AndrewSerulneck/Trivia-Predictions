@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { FACE_POINTS, createFaceFollower, faceBox, facesInPicture, searchSquare, withoutRepeats, type FacePoints } from "@/lib/faceFilters/faceGeometry";
 import { FACE_FILES } from "@/lib/faceFilters/faceTracker";
 import { FUNNY_FILTER_NAMES, MAX_FUNNY_FACES, SEATS } from "@/lib/faceFilters/filters";
-import { EVIL, FRONT_STRIDE, MESH_POINTS, frontFace, headPose, meshShape } from "@/lib/faceFilters/headShape";
+import { BIG_MOUTH, FRONT_STRIDE, MESH_POINTS, RISE, VACANT, frontFace, headPose, meshShape } from "@/lib/faceFilters/headShape";
 import nextConfig from "../next.config";
 
 const root = process.cwd();
@@ -106,9 +106,29 @@ describe("the straightened head", () => {
       const [x, y, z] = [solo[i - (i % 3)], solo[i - (i % 3) + 1], solo[i - (i % 3) + 2]];
       return [x * c - y * s, x * s + y * c, z][i % 3] * 0.6;
     });
-    const [plain, tilted] = [frontFace(solo, 1080, 1920, shape, EVIL, 1), frontFace(turned, 1080, 1920, shape, EVIL, 1)];
+    const [plain, tilted] = [frontFace(solo, 1080, 1920, shape, RISE, BIG_MOUTH), frontFace(turned, 1080, 1920, shape, RISE, BIG_MOUTH)];
     for (const i of [1, 10, 61, 152, 291]) for (const e of [0, 1]) expect(tilted.point(i)[e]).toBeCloseTo(plain.point(i)[e], 1);
     expect(headPose(turned).roll - headPose(solo).roll).toBeCloseTo(0.4, 2);
+  });
+
+  it("keeps the player's own face in Brainiac and Empty Head (G25)", () => {
+    expect(read("lib/faceFilters/facePainter.ts")).toMatch(/const brainiac = [\s\S]*?straightened\(points, \[\]\)[\s\S]*?const nerd = /);
+    for (const points of [solo, ...group]) {
+      const [own, empty] = [frontFace(points, 1080, 1920, shape, []), frontFace(points, 1080, 1920, shape, VACANT)];
+      for (let i = 0; i < MESH_POINTS; i += 1) expect(Math.hypot(empty.point(i)[0] - own.point(i)[0], empty.point(i)[1] - own.point(i)[1])).toBeLessThan(6);
+    }
+  });
+
+  it("gives the Nerd a much bigger mouth, still inside the face (G26)", () => {
+    for (const points of [solo, ...group]) {
+      const [own, big] = [frontFace(points, 1080, 1920, shape, []), frontFace(points, 1080, 1920, shape, RISE, BIG_MOUTH)];
+      const wide = (face: typeof own): number => face.point(291)[0] - face.point(61)[0];
+      expect(wide(big) / wide(own)).toBeGreaterThan(1.3);
+      expect(big.mouthOpen / own.mouthOpen).toBeGreaterThan(1.4);
+      expect(big.chin).toBeGreaterThan(big.point(17)[1] + 10);
+      expect(big.point(291)[0]).toBeLessThan(big.point(288)[0]);
+      expect(big.point(61)[0]).toBeGreaterThan(big.point(58)[0]);
+    }
   });
 
   it("fades the face out at its edge only", () => {

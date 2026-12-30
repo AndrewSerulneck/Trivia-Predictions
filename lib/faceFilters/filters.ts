@@ -29,16 +29,16 @@ type SceneId = Exclude<FunnyFilterId, "crown">;
 /** On a Story, for one to four people. In each row the last seat is the front one: drawn last, for whoever is nearest the camera. */
 export const SEATS: Record<SceneId, readonly (readonly Seat[])[]> = {
   brainiac: [
-    [{ x: 540, y: 818, scale: 2.06 }],
+    [{ x: 540, y: 800, scale: 2.2 }],
     [{ x: 290, y: 760, scale: 1.4 }, { x: 760, y: 850, scale: 1.55 }],
-    [{ x: 192, y: 680, scale: 1.24 }, { x: 888, y: 680, scale: 1.24 }, { x: 540, y: 965, scale: 1.5 }],
-    [{ x: 210, y: 560, scale: 1.1 }, { x: 850, y: 600, scale: 1.1 }, { x: 290, y: 930, scale: 1.25 }, { x: 770, y: 960, scale: 1.3 }],
+    [{ x: 215, y: 480, scale: 1.25 }, { x: 865, y: 480, scale: 1.25 }, { x: 540, y: 930, scale: 1.4 }],
+    [{ x: 250, y: 425, scale: 1.1 }, { x: 800, y: 445, scale: 1.1 }, { x: 290, y: 940, scale: 1.12 }, { x: 790, y: 955, scale: 1.12 }],
   ],
   nerd: [
     [{ x: 540, y: 640, scale: 2.75 }],
     [{ x: 290, y: 640, scale: 1.85 }, { x: 770, y: 760, scale: 1.95 }],
-    [{ x: 850, y: 560, scale: 1.55 }, { x: 230, y: 560, scale: 1.55 }, { x: 540, y: 850, scale: 2 }],
-    [{ x: 230, y: 470, scale: 1.4 }, { x: 830, y: 500, scale: 1.4 }, { x: 310, y: 850, scale: 1.55 }, { x: 770, y: 880, scale: 1.6 }],
+    [{ x: 850, y: 420, scale: 1.55 }, { x: 230, y: 420, scale: 1.55 }, { x: 540, y: 840, scale: 1.8 }],
+    [{ x: 250, y: 350, scale: 1.3 }, { x: 765, y: 370, scale: 1.3 }, { x: 300, y: 870, scale: 1.4 }, { x: 790, y: 890, scale: 1.4 }],
   ],
   // Small and high enough that the shirt can be read above the words.
   dunce: [
@@ -50,8 +50,8 @@ export const SEATS: Record<SceneId, readonly (readonly Seat[])[]> = {
   empty: [
     [{ x: 508, y: 800, scale: 2.42 }],
     [{ x: 240, y: 720, scale: 1.45 }, { x: 740, y: 860, scale: 1.55 }],
-    [{ x: 858, y: 665, scale: 1.22 }, { x: 178, y: 625, scale: 1.22 }, { x: 490, y: 930, scale: 1.68 }],
-    [{ x: 190, y: 560, scale: 1.1 }, { x: 800, y: 600, scale: 1.1 }, { x: 290, y: 950, scale: 1.2 }, { x: 760, y: 980, scale: 1.2 }],
+    [{ x: 840, y: 440, scale: 1.3 }, { x: 215, y: 430, scale: 1.3 }, { x: 510, y: 900, scale: 1.55 }],
+    [{ x: 230, y: 380, scale: 1.2 }, { x: 750, y: 400, scale: 1.2 }, { x: 290, y: 890, scale: 1.25 }, { x: 800, y: 910, scale: 1.25 }],
   ],
 };
 

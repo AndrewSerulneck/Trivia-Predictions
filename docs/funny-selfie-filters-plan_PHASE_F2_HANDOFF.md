@@ -14,9 +14,24 @@ Story and Post size, and in the Animated Story.
 
 **Still needed from you:** the speed test on the F1 page. The link lasts about 23 hours from 1:30 am on December 30; ask for a new one after that.
 
+**Your changes, same day (F2.1):**
+- **Brainiac:** no scowl and no squeezed jaw. It is the player's own face now, and a little bigger.
+- **Nerd:** a much bigger mouth and teeth, with big silver braces in pink and blue. They show only when the mouth is open.
+- **Empty Head:** a natural face, and a bigger sign with "NEVER BEEN USED" across its full width.
+- **Groups:** I moved people apart in these three, so all four faces show.
+
 ---
 
 ## For the next agent
+
+### 0. F2.1, on top of F2 (read first; it overrides anything older below)
+- Andrew's decisions are G25 to G27 in the plan. **No filter but Nerd may bend the face.**
+- `lib/faceFilters/headShape.ts`: `EVIL` and the `evil` option are gone. `frontFace(..., pulls, mouth)`: `BIG_MOUTH` (1.65) swells the mouth and teeth; `VACANT` is only a small lift of the inner eyebrows; `chin` is now measured after the changes.
+- `facePainter.ts`: braces are six even brackets sized by the mouth (`BRACKETS`). `shaders.ts`: hair colour is read at the real eyebrows (`browA` to `browC`), since they are no longer always raised.
+- `evil.js`, `props.js`: the drawn head's jaw taper went from 0.30 to 0.06 and the live face now reaches almost to its own edge. That narrow jaw was most of the "squeezed" look. `heads.js` `signArt`: the new sign.
+- `filters.ts` `SEATS`: new places for groups of three and four (Brainiac, Nerd, Empty Head), so no head covers another face.
+- The art in `public/face/v1/art` was baked again **in the same folder**: v1 has never been on the live site, so no player has an old copy. After F-Ship, changed art needs `/face/v2/`. A phone that opened the F1 preview has old copies for that address only.
+- Checked: contact sheet for one to four people, Story and Post; `funny-selfie.mjs` in Chrome and Safari's engine; results in §6. Not checked: a real phone, dim light, beards, a wide-open mouth at a steep angle.
 
 ### 1. Next phase: F3, Mad Genius and final art (Opus 5.6 / high)
 Scope is the plan's §7 F3. **Out of scope:** the swipe tray, the switch, connecting it to Live Trivia, the privacy page, the usage column (F4), the clip (V1).
@@ -65,7 +80,7 @@ Face points live only on the photo object (`SelfieSource.faces`) and go when it 
 - The Mac was heavily loaded by another session. Timeouts under load are not failures: check `uptime`, then rerun.
 - `@napi-rs/canvas` isn't in the shared `node_modules`: two `tsc` errors and `tests/promo-server-picture.test.ts` fail for that reason only.
 
-**Seen, left for F3:** with four people the back two are partly hidden in Brainiac and Nerd; the logo sits on the back-right head or lid; in a Post, the Crown's tips can be cut off when the player is near the top.
+**Seen, left for F3:** the logo sits on the back-right head or lid in a group (the hidden back row was fixed in F2.1); in a Post, the Crown's tips can be cut off when the player is near the top.
 
 ### 6. Checks
 ```
@@ -81,6 +96,8 @@ node tests/browser/victory-selfie.mjs                                      # tod
 - `funny-selfie.mjs`: Chrome and Safari's engine both pass: Crown first and drawn, saved photo, Story, Post, chosen photo, "No face found.", the usual three when the tracker can't load, nothing loaded for another game. The Animated Story was checked in Chrome only (the test Safari can't make video). Live speed: Chrome 30 a second; Safari's engine 21–28.
 - `victory-selfie.mjs` and `face-tracker-privacy.mjs` pass; only our own site was contacted.
 - Contact sheet looked at by eye: one face, and four faces, in every filter and both sizes.
+
+- **After F2.1, same day:** full suite 11,935 pass, 13 skipped, one file can't run (the missing `@napi-rs/canvas`). `tsc` and ESLint as above. `funny-selfie.mjs` passes in Chrome (30 a second) and Safari's engine (24 to 26); `victory-selfie.mjs` passes. `face-tracker-privacy.mjs` was not rerun: the tracker's files didn't change.
 
 **Not checked:** any real phone (the camera shape, speed, heat, lag), Android, inside the app, dim light, glasses or hats, the back camera on a real phone.
 

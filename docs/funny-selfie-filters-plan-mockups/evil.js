@@ -39,7 +39,7 @@ float veinAt(vec3 p){vec2 q=ll(p)/${VL}*.5+.5;return texture(vein,q).r*smoothste
 float cleft(vec3 p){float w=p.x+2.*sin(p.y*.08);return exp(-w*w/50.)*smoothstep(-105.,-185.,p.y);}
 float cran(vec3 p){float g=1.+.035*pulse;vec3 q=(p-CC)/g;q.x=abs(q.x);float a=ell(q-vec3(34,-8,0),vec3(134,134,142));return smin(a,ell(vec3(q.x,q.y-42.,q.z),vec3(112,78,112)),46.)*g;}
 float base(vec3 p){
- float tp=1.-.30*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;
+ float tp=1.-.06*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;
  float c=cran(p),d=smin(f,c,44.);
  vec3 e=vec3(abs(p.x),p.yz)-vec3(90,20,-26);float ca=.97,sa=.24;e.xy=mat2(ca,-sa,sa,ca)*e.xy;
  float ear=ell(e,vec3(21,35,12));ear=max(ear,-ell(e-vec3(3,-1,9),vec3(12,23,9)));ear=smin(ear,ell(e-vec3(-2,2,3),vec3(6,10,8)),6.);d=smin(d,ear,9.);
@@ -80,7 +80,7 @@ void main(){
  L=mix(L,L*.78+.13,mm);
  vec3 col=al*L*ao*pao+sp*gls*mix(.55+.7*vn(q*.5),.28,mm)*ao+ex;
  col+=fr*vec3(.03,.01,.07)*(1.-mm);
- float jl=yc-3.-q.x*q.x*.020;float nk=smoothstep(jl-3.,jl+9.,q.y)*smoothstep(60.,90.,q.y);col*=1.-.80*nk;col*=.98;{vec3 ta=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);float y=dot(col,vec3(.2126,.7152,.0722));float ty=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14);col=mix(ta,min(col*ty/max(y,1e-4),1.),.45);}col=pow(clamp(col,0.,1.),vec3(1./2.2));col=clamp(mix(vec3(dot(col,vec3(.3,.59,.11))),col,mix(1.02,.93,mm)),0.,1.);
+ float jl=yc-3.-q.x*q.x*.0115;float nk=smoothstep(jl-3.,jl+9.,q.y)*smoothstep(60.,90.,q.y);col*=1.-.80*nk;col*=.98;{vec3 ta=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);float y=dot(col,vec3(.2126,.7152,.0722));float ty=(y*(2.51*y+.03))/(y*(2.43*y+.59)+.14);col=mix(ta,min(col*ty/max(y,1e-4),1.),.45);}col=pow(clamp(col,0.,1.),vec3(1./2.2));col=clamp(mix(vec3(dot(col,vec3(.3,.59,.11))),col,mix(1.02,.93,mm)),0.,1.);
  o=vec4(col*cov,cov);}`;
 const FV=`#version 300 es
 in vec3 a;in vec2 uv;in vec3 n;in float s;out vec2 v;out vec3 w;out float e;void main(){v=uv;w=n;e=s;gl_Position=vec4((a.xy-vec2(${FX},${FY}))/${FS}.*2.-1.,-a.z/400.,1);}`;
@@ -103,7 +103,7 @@ function face(img,P,w,h,evil=1,warp=null){
  const sn=P.map(()=>[0,0,0]);for(const t of TRI){const a=P[t[0]],b=P[t[1]],c=P[t[2]],a2=T[t[0]],b2=T[t[1]],c2=T[t[2]];let m=cross(sub(b,a),sub(c,a)).map(v=>-v);if(cross(sub(b2,a2),sub(c2,a2))[2]<0===false)m=m.map(v=>-v);for(const i of t)for(let e=0;e<3;e++)sn[i][e]+=m[e]}for(const q of sn)q[2]=q[2];
  const data=[];for(const t of TRI)for(const i of t){data.push(...T[i],P[i][0]/w,P[i][1]/h,...N3(nn[i]),1-smooth(.12,.5,N3(sn[i])[2]))}
  // edge mask
- const[mc,mx2]=mk(512,512),z=512/FS;const o=OV.map(i=>[(T[i][0]-FX)*z,(T[i][1]-FY)*z]),cm=[o.reduce((a,b)=>a+b[0],0)/o.length,o.reduce((a,b)=>a+b[1],0)/o.length];mx2.fillStyle='#000';mx2.fillRect(0,0,512,512);mx2.filter='blur(9px)';mx2.fillStyle='#fff';poly(mx2,o.map(p=>[cm[0]+(p[0]-cm[0])*.885,cm[1]+(p[1]-cm[1])*(p[1]<cm[1]?.86:.93)]));mx2.fill();
+ const[mc,mx2]=mk(512,512),z=512/FS;const o=OV.map(i=>[(T[i][0]-FX)*z,(T[i][1]-FY)*z]),cm=[o.reduce((a,b)=>a+b[0],0)/o.length,o.reduce((a,b)=>a+b[1],0)/o.length];mx2.fillStyle='#000';mx2.fillRect(0,0,512,512);mx2.filter='blur(9px)';mx2.fillStyle='#fff';poly(mx2,o.map(p=>[cm[0]+(p[0]-cm[0])*.96,cm[1]+(p[1]-cm[1])*(p[1]<cm[1]?.9:.97)]));mx2.fill();
  for(const k of['photo','mask','face','nrm'])if(tex[k])gl.deleteTexture(tex[k]);
  tex.photo=texOf(img);tex.mask=texOf(mc);
  const tgt=(f,ty)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,11,f,FN,FN);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);return t};

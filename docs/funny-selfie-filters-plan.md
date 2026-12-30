@@ -2,6 +2,7 @@
 
 **Status (2026-12-30):** F1 and F2 are built. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
+**F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
 **Next: F3** (Mad Genius and final art). Players can't see any of this until F4 connects it.
 **Still wanted from Andrew:** the F1 page's speed test on his phone. He started F2 without sending it, so F2 was built to cope with a slow phone or a sideways camera by itself.
 Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head work in the real selfie camera; Mad Genius isn't drawn yet (F3).
@@ -16,9 +17,9 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 
 | Filter | Who gets it | What it does |
 |---|---|---|
-| **Brainiac** (opens first for 2nd and 3rd) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
+| **Brainiac** (opens first for 2nd and 3rd) | Top 3 | Their own natural face under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
 | **Crown** (opens first) | 1st place | Their real photo with a jeweled gold crown, sparkles and gold confetti |
-| **Nerd** | Top 3 | A full scene: huge taped glasses that magnify the eyes, braces, bow tie and a spinning propeller beanie, in a library |
+| **Nerd** | Top 3 | A full scene: huge taped glasses that magnify the eyes, a giant grin with big colorful braces, bow tie and a spinning propeller beanie, in a library |
 | **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
 | **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
 | **Empty Head** | 4th and below | A full scene: the top of the head is hinged open and hollow, with moths flying out and a "For rent. Never been used" sign, in an empty desert |
@@ -44,6 +45,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 |---|---|---|---|---|
 | **F1** | Private test page: the five filters drawn so far, live on a phone, with the swipe tray | Agent, then Andrew's phone | Opus 5.6 / high | Decides whether the rest is worth building; new technology on phones |
 | **F2** | Face tracking inside the real selfie camera: live, saved photo, chosen photo, groups | Agent | Opus 5.6 / high | Shared picture renderer used by every game and prize |
+| **F2.1** (done) | Andrew's changes: natural faces in Brainiac and Empty Head, bigger mouth and braces on Nerd, a readable sign | Agent | Opus 5.6 / high | Same drawing engine as F2 |
 | **F3** | Mad Genius, and final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
 | **F4** | Who gets which filter, the swipe tray, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
 | **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
@@ -86,6 +88,9 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G22 | Empty Head is a **whole scene** (`kind` 2): hollow skull with a hinged lid, moths, cobweb, "For rent" sign, desert with a tumbleweed. | Andrew asked for it; approved 2026-12-30 |
 | G23 | **Brain Loading is dropped: "It's creepy."** Don't build it or bring back a version of it. 4th and below get Dunce and Empty Head. | Andrew, 2026-12-30 |
 | G24 | **Crown is the first filter winners are offered**, so the camera opens on it. Read as 1st place, which is who gets Crown (G18a); 2nd and 3rd still open on Brainiac. | Andrew, 2026-12-30 |
+| G25 | **Keep the player's own face.** Crown is the favorite because the face stays theirs. Brainiac: no scowl, nothing narrowed, less evil, all else kept. Empty Head: distort less. Replaces the "scowling" part of G16. Applies to Mad Genius too. | Andrew, 2026-12-30 |
+| G26 | **Nerd is exaggerated on purpose:** much bigger mouth and teeth, big obvious braces. | Andrew, 2026-12-30 |
+| G27 | Empty Head's "Never been used" must be readable on a phone, in groups too. | Andrew, 2026-12-30 |
 
 ## 4. Questions for Andrew
 
@@ -213,10 +218,11 @@ Looks are set by G15 to G22, all approved. Mad Genius is new: show Andrew. All s
 - **Must hold for:** tilted and turned heads, glasses already on, beards, long hair, bald heads, hats, **every skin tone**, dim bar light, one to four faces, Story
   and Post sizes. Skin colour is sampled from the face; check dark and light skin side by side, and never let the brain or fake body look a different colour from its owner.
 - Brainiac is laid out by us, not by where the player stands, so it always fits. The logo and words are never covered.
-- Brainiac's parts, from `evil.js`: the face turned to the front, inner eyebrows pulled down and outer ones up, chin narrowed; the head in the player's
+- Brainiac's parts, from `evil.js`: the player's face turned to the front and otherwise untouched (G25); the head in the player's
   skin colour; purple light from the sides; collar, coat, coils and lightning. Groups: up to four heads, nearest face biggest and in front.
+- **Mad Genius keeps the player's own face** (G25): no pulls, and a head as wide at the jaw as a real one (the 0.06 taper in `evil.js` and `props.js`).
 - Keep Mad Genius clearly different from the evil genius: Einstein hair and chalk, daylight, no lair.
-- Nerd's parts, from `props.js` (`kind` 0): beanie, thick lenses that magnify the player's real eyes, braces on the upper teeth (only when the mouth is
+- Nerd's parts, from `props.js` (`kind` 0): beanie, thick lenses that magnify the player's real eyes, a bigger mouth (`BIG_MOUTH`), braces on the upper teeth (only when the mouth is
   open), ears and side hair in their eyebrow colour, 2D shirt and library behind.
 - Crown (`kind` 1, `photo` 1): follows the head's turn and tilt, and its gold reflects the player's own photo. The red velvet inside hides whatever hair is on top.
   **Untested:** tall hair, hats, bald heads. Big hair may need the crown widened or Google's hair finder (another download; ask first).

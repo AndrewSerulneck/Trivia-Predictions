@@ -18,7 +18,7 @@ mat2 ro(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 // ── head ──
 // Empty Head: a hollow skull, cut on a slope so the camera sees in, with the top on a hinge
 float cutc(vec3 p){return -(p.y-.42*p.z+84.)*.922;}
-float skull(vec3 p){float tp=1.-.30*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;return smin(f,ell(p-vec3(0,-46,-34),vec3(92,102,98)),26.);}
+float skull(vec3 p){float tp=1.-.06*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;return smin(f,ell(p-vec3(0,-46,-34),vec3(92,102,98)),26.);}
 float hairM(vec3 p){float ln=-84.+6.*vn(vec2(p.x*.16,2.))+p.x*p.x*.0050;float a=smoothstep(ln+3.,ln-5.,p.y);float b=smoothstep(4.,-10.,p.y+7.*vn(p.yz*.3))*smoothstep(64.,74.,abs(p.x)+3.*vn(vec2(p.y*.16,p.z*.05))-1.5+.05*(p.y+40.))*smoothstep(44.,34.,p.z);float c=smoothstep(-20.,-50.,p.z)*smoothstep(40.,20.,p.y);return max(a,max(b,c));}
 float strand(vec3 p){float a=atan(p.x,p.z+34.);float w=a+.05*sin(p.y*.07+a*5.);return vn(vec2(w*30.,p.y*.03+3.))*.55+vn(vec2(w*85.,p.y*.05))*.45;}
 float hairy(vec3 p){float h=hairM(p);return h<=0.?0.:h*(4.+3.*strand(p));}
@@ -27,9 +27,9 @@ float tuft(vec3 p){vec3 b=vec3(0,-142,-30);float d=cone(p,b,vec3(-4,-172,-22),8.
 vec3 lidP(vec3 p){return lidR*(p-hin)+hin;}
 float lid(vec3 p){vec3 q=lidP(p);float b=length(q-vec3(0,-110,-15))-118.;if(b>14.)return b;float s=skull(q),c=cutc(q);float d=smax(s-hairy(q),1.-c,3.);d=smax(d,-(s+11.),2.5);return smin(d,tuft(q),6.);}
 float hinge(vec3 p){vec3 q=p-hin;return min(length(q/vec3(1.25,.8,1.25))-8.,ell(q-vec3(1,0,4),vec3(13,5,13)));}
-vec3 sgP(vec3 p){vec3 q=p-vec3(-34,-168,-6);q.xy=ro(-.10)*q.xy;q.xz=ro(-.10)*q.xz;return q;}
-float post(vec3 q){return box(q-vec3(0,70,-7),vec3(5.2,112,4.2),1.6)-.35*sin(q.x*2.2+vn(q.xy*vec2(.3,.05))*6.);}
-float board(vec3 q){return box(q,vec3(63,31,3.6),2.2)-.22*vn(q.xy*vec2(.06,.9));}
+vec3 sgP(vec3 p){vec3 q=p-vec3(-44,-190,-6);q.xy=ro(-.10)*q.xy;q.xz=ro(-.10)*q.xz;return q;}
+float post(vec3 q){return box(q-vec3(0,70,-7),vec3(5.2,122,4.2),1.6)-.35*sin(q.x*2.2+vn(q.xy*vec2(.3,.05))*6.);}
+float board(vec3 q){return box(q,vec3(84,46,3.6),2.2)-.22*vn(q.xy*vec2(.06,.9));}
 // Brain Loading: an old computer where the brain should be
 vec3 moP(vec3 p){return p-vec3(0,-116,-28);}
 const vec2 SH=vec2(97,51);
@@ -46,7 +46,7 @@ float knobs(vec3 q){return min(ell(q-vec3(-102,62,93),vec3(4.4,4.4,4.)),box(q-ve
 float head(vec3 p){if(kind>1.5&&photo<.5){float s=skull(p);float d=smax(s-hairy(p),cutc(p),3.);d=smax(d,-smax(s+11.,p.y+4.,8.),2.5);
   vec3 e=vec3(abs(p.x),p.yz)-vec3(94,18,-24);e.xy=ro(.30)*e.xy;float ear=ell(e,vec3(25,37,12));ear=max(ear,-ell(e-vec3(3,-1,9),vec3(15,25,9)));ear=smin(ear,ell(e-vec3(-2,2,3),vec3(6,10,8)),6.);if(p.y>-24.)d=smin(d,ear,9.);
   float n=length((p.xz-vec2(0,-42))/vec2(44,42))-1.;return smin(d,max(n*42.,70.-p.y),12.);}
- float tp=1.-.30*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;
+ float tp=1.-.06*smoothstep(25.,yc,p.y);vec3 pf=vec3(p.x/tp,p.yz);float f=ell(pf-vec3(0,(yc-62.)*.5+1.,-18),vec3(81,(yc+62.)*.5,84))*tp;
  if(photo>.5)return smin(f,ell(p-vec3(0,-32,-36),vec3(85,90,90)),26.);float d=smin(f,ell(p-vec3(0,-32,-34),vec3(87,92,98)),26.);
  vec3 e=vec3(abs(p.x),p.yz)-vec3(94,18,-24);e.xy=ro(.30)*e.xy;float ear=ell(e,vec3(25,37,12));ear=max(ear,-ell(e-vec3(3,-1,9),vec3(15,25,9)));ear=smin(ear,ell(e-vec3(-2,2,3),vec3(6,10,8)),6.);d=smin(d,ear,9.);
  float n=length((p.xz-vec2(0,-42))/vec2(44,42))-1.;return smin(d,max(n*42.,70.-p.y),12.);}
@@ -129,7 +129,7 @@ void main(){
   else if(!ear){float h=hairM(p);if(h>.5){own=true;float g=strand(p);col=hr*(.35+1.3*g)*(L+.05)*1.15*ao+kc*vec3(1.,.8,.6)*pow(sp,16.)*.10*g*sh;}}}
  if(own){}
  else if(m>22.5&&m<23.5){vec3 q=sgP(p);float g=vn(vec2(q.x*1.2+vn(q.xy*.08)*5.,q.y*.05));col=mix(vec3(.50,.29,.13),vec3(.26,.13,.05),g)*L*ao*1.1;
- }else if(m>23.5&&m<24.5){vec3 q=sgP(p);vec3 al=vec3(.62,.42,.22);if(q.z>2.){vec4 a=texture(art,(q.xy+vec2(63,31))/vec2(126,62));al=lin(a.rgb);}col=al*(L*.95+.06)*mix(ao,1.,.4)*mix(.75,1.,sh)+kc*pow(sp,50.)*.10;
+ }else if(m>23.5&&m<24.5){vec3 q=sgP(p);vec3 al=vec3(.62,.42,.22);if(q.z>2.){vec4 a=texture(art,(q.xy+vec2(84,46))/vec2(168,92));al=lin(a.rgb);}col=al*(L*.95+.06)*mix(ao,1.,.4)*mix(.75,1.,sh)+kc*pow(sp,50.)*.10;
  }else if(m>24.5&&m<25.5){col=refl(rv,3.6)*vec3(1.,.72,.34)*mix(.7,1.,fr)*ao+vec3(.5,.32,.12)*L*ao*.5+kc*pow(sp,80.)*1.6;
  }else if(m>29.5&&m<30.5){ // yellowed plastic
   vec3 q=moP(p);float w=fbm(q.xy*.035+q.z*.02);vec3 al=mix(vec3(.80,.72,.55),vec3(.66,.53,.33),smoothstep(.35,.75,w));float s=scrD(q.xy);if(q.z>74.&&s<10.)al*=mix(.30,1.,smoothstep(3.,10.,s+(q.z-86.)*.4));al*=.95+.10*vn(q.xy*1.7+q.z);
@@ -149,7 +149,7 @@ void main(){
    al=mix(al,fc,mm);
    vec3 W=clamp((dot(N,key)+vec3(.34,.14,.1))/(1.+vec3(.34,.14,.1)),0.,1.);vec3 S=kc*W*mix(1.,sh,mix(.75,.5,mm))+(rc*max(dot(N,rimR),0.)+lc*max(dot(N,rimL),0.))*(1.-.45*mm)+vec3(.13,.115,.11);S*=1.22;S=mix(S,S*.74+.30*mix(.55,1.,sh),mm);
    col=al*S*mix(ao,1.,.4*mm)+kc*(pow(sp,40.)*.16+pow(sp,10.)*.03)*(1.-.7*mm)*sh;
-   if(p.y>yc+(kind>1.5?35.-p.x*p.x*.0125:42.-abs(p.x)*.94)){o=vec4(0);return;}float jl=yc-3.-p.x*p.x*.020;float nk=smoothstep(jl-3.,jl+9.,p.y)*smoothstep(60.,90.,p.y);col*=1.-.62*nk;}
+   if(p.y>yc+(kind>1.5?35.-p.x*p.x*.0125:42.-abs(p.x)*.94)){o=vec4(0);return;}float jl=yc-3.-p.x*p.x*.0115;float nk=smoothstep(jl-3.,jl+9.,p.y)*smoothstep(60.,90.,p.y);col*=1.-.62*nk;}
  }else if(m<1.5){ // thick tortoiseshell-black plastic
   float t=fbm(p.xy*.06+p.z*.02);vec3 al=mix(vec3(.010,.007,.006),vec3(.11,.036,.010),smoothstep(.48,.66,t));col=al*L*ao+refl(rv,4.)*(.045+.75*fr)*mix(ao,1.,.4)+kc*pow(sp,120.)*1.6*sh;
  }else if(m<2.5){vec3 al=vec3(.82,.79,.70)*(.9+.16*vn(p.xy*.5));col=al*L*mix(ao,1.,.3)*.95+kc*pow(sp,24.)*.10;
@@ -186,9 +186,9 @@ void main(){
  o=vec4(clamp(col,0.,1.)*alpha,alpha);}`;
 function init(){gl=K.gl;prog=K.link(K.VS,FS)}
 const brow=(img,P,w,h)=>{const[c,x]=mk(w,h);x.drawImage(img,0,0,w,h);const S=[];for(const i of[105,334,66,296,52,282]){const d=x.getImageData(P[i][0]-2|0,P[i][1]-2|0,5,5).data;for(let j=0;j<d.length;j+=4)S.push([d[j],d[j+1],d[j+2]])}S.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const m=S.slice(0,S.length>>1);return[0,1,2].map(e=>m.reduce((a,b)=>a+b[e],0)/m.length)};
-const RISE=[[159,[0,-3.6],7],[386,[0,-3.6],7],[145,[0,2.6],6],[374,[0,2.6],6],[105,[0,-9],15],[334,[0,-9],15],[66,[0,-7],13],[296,[0,-7],13],[70,[0,-6],14],[300,[0,-6],14],[61,[-4,-3],13],[291,[4,-3],13],[152,[0,-3],26]];
+const RISE=[[159,[0,-3.6],7],[386,[0,-3.6],7],[145,[0,2.6],6],[374,[0,2.6],6],[105,[0,-9],15],[334,[0,-9],15],[66,[0,-7],13],[296,[0,-7],13],[70,[0,-6],14],[300,[0,-6],14],[61,[-4,-3],13],[291,[4,-3],13]];
 // Empty Head: worried inner eyebrows and wide, vacant eyes
-const VACANT=[[159,[0,-4.4],7],[386,[0,-4.4],7],[145,[0,3.2],6],[374,[0,3.2],6],[107,[1,-13],12],[336,[-1,-13],12],[66,[0,-9],12],[296,[0,-9],12],[70,[0,3],13],[300,[0,3],13],[152,[0,-3],26]];
+const VACANT=[[107,[0,-4],12],[336,[0,-4],12]];
 let cur;
 function load(img,P,photo,kind){EV.face(img,P,W,HH,0,photo?[]:kind===2?VACANT:RISE);cur={i:EV.info,hair:brow(img,P,W,HH).map(v=>(v/255)**2.2)}}
 // head space → picture

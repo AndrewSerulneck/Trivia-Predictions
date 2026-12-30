@@ -2,7 +2,7 @@ import type { PhotoCrop } from "@/lib/socialShare/contracts";
 import { eyeSpan, type FacePoints } from "./faceGeometry";
 import { FACE_FILES } from "./faceTracker";
 import { MAX_FUNNY_FACES, stageOf, type FunnyFilterId, type Seat } from "./filters";
-import { EVIL, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, frontFace, headPose, meshShape, type FrontFace, type MeshShape, type Pull } from "./headShape";
+import { BIG_MOUTH, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, frontFace, headPose, meshShape, type FrontFace, type MeshShape, type Pull } from "./headShape";
 import * as glsl from "./shaders";
 
 /**
@@ -359,6 +359,8 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     const has = (cell: string): boolean => Boolean(cells[cell]);
     const eye = (i: number): [number, number] => (face ? face.point(i) : [0, 0]);
     const [a, b] = [eye(LEFT_IRIS), eye(RIGHT_IRIS)];
+    /** Between the top and bottom edge of an eyebrow, once for each side. */
+    const brow = (pairs: readonly number[]): number[] => [0, 2].flatMap((n) => [0, 1].map((e) => (eye(pairs[n])[e] + eye(pairs[n + 1])[e]) / 2));
     drawQuad(
       headProgram,
       {
@@ -375,10 +377,13 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
         top: [cellPart?.max ?? max.A, has("S") ? max.S : 0, has("F") ? max.F : 0, has("H") ? max.H : 0],
         hasFace: face && has("F") ? 1 : 0,
         hasHair: has("H") ? 1 : 0,
-        evil: kind,
+        kind,
         lens: kind === 0 ? 1 : 0,
         chin: info.chin ?? 0,
         chinLive: Math.max(60, (face?.chin ?? 0) + chinBelow),
+        browA: brow([63, 53, 293, 283]),
+        browB: brow([105, 52, 334, 282]),
+        browC: brow([66, 65, 296, 295]),
         pulse,
         mirror,
         side: face?.pose.side ?? 0,
@@ -411,8 +416,8 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     return { ...seat, x: seat.x + keep(mirror * (x - PICTURE_WIDTH / 2) * 0.12, 22), y: seat.y + keep((y - 800) * 0.06, 12) };
   };
   const tilt = (face: FrontFace): number => mirror * Math.max(-0.3, Math.min(0.3, face.pose.roll * 0.45));
-  const straightened = (points: FacePoints, pulls: readonly Pull[], evil = 0): FrontFace => {
-    const face = frontFace(points, PICTURE_WIDTH, pageHeight, shape, pulls, evil);
+  const straightened = (points: FacePoints, pulls: readonly Pull[], mouth = 1): FrontFace => {
+    const face = frontFace(points, PICTURE_WIDTH, pageHeight, shape, pulls, mouth);
     straighten(face);
     return face;
   };
@@ -426,19 +431,20 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       sprite("brainiac-bolts", behind, { box: [0, 330, 1080, 930], part: [u, v, u + 0.5, v + 0.5], glow: 1, strength: 0.75 + 0.25 * Math.sin(time * 31) });
     }
     for (const { face: points, seat } of seated(faces, "brainiac")) {
-      const face = straightened(points, EVIL, 1);
+      const face = straightened(points, []);
       const moved = sway(face, seat, faces.length === 1);
       const roll = tilt(face);
       const place = [moved.x, moved.y, seat.scale];
       sprite("brainiac-collar", [seat.x, seat.y, seat.scale]);
-      head("brainiac-head", place, { kind: 1, face, roll, pulse, chinBelow: 12 });
+      head("brainiac-head", place, { kind: 1, face, roll, pulse, chinBelow: 3 });
       sprite("brainiac-dome", place, { angle: roll });
       body("brainiac-coat", seat);
     }
   };
 
   // ── Braces: drawn small in 2D, only while the mouth is open ──
-  const BRACES = { x0: -62, y0: 40, x1: 62, y1: 125, unit: 3 };
+  const BRACKETS = 6;
+  const BRACES = { x0: -80, y0: 25, x1: 80, y1: 150, unit: 4 };
   const bracesCanvas = document.createElement("canvas");
   bracesCanvas.width = (BRACES.x1 - BRACES.x0) * BRACES.unit;
   bracesCanvas.height = (BRACES.y1 - BRACES.y0) * BRACES.unit;
@@ -446,7 +452,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
   const UPPER_LIP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308];
   const LOWER_LIP = [308, 324, 318, 402, 317, 14, 87, 178, 88, 95, 78];
   const braces = (face: FrontFace, place: readonly number[], roll: number): void => {
-    if (face.mouthOpen < 5) return;
+    if (face.mouthOpen < 4) return;
     const x = bracesCanvas.getContext("2d");
     if (!x) return;
     const pt = (i: number): [number, number] => {
@@ -454,8 +460,10 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       return [(mirror * px - BRACES.x0) * BRACES.unit, (py - BRACES.y0) * BRACES.unit];
     };
     x.clearRect(0, 0, bracesCanvas.width, bracesCanvas.height);
-    const L = BRACES.unit * 0.95;
-    const open = Math.min(20, face.mouthOpen);
+    // The size of a bracket follows the mouth: wide smile, big metal; hardly open, only what fits.
+    const wide = Math.hypot(face.point(291)[0] - face.point(61)[0], face.point(291)[1] - face.point(61)[1]);
+    const size = Math.min(wide * 0.06, face.mouthOpen * 0.28);
+    const L = (BRACES.unit * size) / 3.1;
     const line = (points: [number, number][]): void => {
       x.beginPath();
       points.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
@@ -466,12 +474,16 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     x.clip();
     const raw = UPPER_LIP.map((i, n): [number, number] => {
       const [a, b] = pt(i);
-      return [a, b + (2 + Math.sin((Math.PI * n) / 10) * Math.min(6, open * 0.36)) * L];
+      return [a, b + (0.7 + Math.sin((Math.PI * n) / 10) * 1.6) * size * BRACES.unit];
     });
     const along: [number, number][] = [];
     for (let i = 0; i < raw.length - 1; i += 1) for (let j = 0; j < 6; j += 1) along.push([raw[i][0] + ((raw[i + 1][0] - raw[i][0]) * j) / 6, raw[i][1] + ((raw[i + 1][1] - raw[i][1]) * j) / 6]);
     along.push(raw[raw.length - 1]);
     for (let r = 0; r < 10; r += 1) for (let i = 1; i < along.length - 1; i += 1) for (const e of [0, 1] as const) along[i][e] = (along[i - 1][e] + 2 * along[i][e] + along[i + 1][e]) / 4;
+    // Even steps along the teeth: the lip's own points crowd together at the corners.
+    const reach = along.map(() => 0);
+    for (let i = 1; i < along.length; i += 1) reach[i] = reach[i - 1] + Math.hypot(along[i][0] - along[i - 1][0], along[i][1] - along[i - 1][1]);
+    const spot = (v: number): [number, number] => along[Math.max(0, reach.findIndex((far) => far >= Math.min(1, Math.max(0, v)) * reach[reach.length - 1]))];
     x.lineCap = "round";
     const wire = (width: number, colour: string, drop: number): void => {
       x.strokeStyle = colour;
@@ -479,14 +491,13 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       line(along.map(([a, b]) => [a, b + drop * L]));
       x.stroke();
     };
-    wire(1.1, "rgba(40,20,14,.5)", 0.7);
-    for (let i = 0; i < 8; i += 1) {
-      const u = ((i + 0.5) / 8) * 2 - 1;
+    wire(1.9, "rgba(40,20,14,.55)", 0.8);
+    for (let i = 0; i < BRACKETS; i += 1) {
+      const u = ((i + 0.5) / BRACKETS) * 2 - 1;
       const t = 0.5 + ((0.5 * Math.sin(u * 1.22)) / Math.sin(1.22)) * 0.86;
-      const spot = (v: number): [number, number] => along[Math.round(Math.min(1, Math.max(0, v)) * (along.length - 1))];
       const [q, q1, q2] = [spot(t), spot(t - 0.03), spot(t + 0.03)];
-      const h = 2.05 * L * (1 - 0.32 * u * u);
-      const w = h * (1.05 - 0.5 * u * u);
+      const h = 3.1 * L * (1 - 0.3 * u * u);
+      const w = h * (1.05 - 0.45 * u * u);
       x.save();
       x.translate(...q);
       x.rotate(Math.atan2(q2[1] - q1[1], q2[0] - q1[0]));
@@ -496,17 +507,18 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       [[0, "#ffffff"], [0.35, "#c3cbd2"], [0.62, "#6d757e"], [1, "#e4e9ed"]].forEach(([s, c]) => metal.addColorStop(Number(s), String(c)));
       x.fillStyle = metal;
       x.fillRect(-w, -h, 2 * w, 2 * h);
-      x.lineWidth = 0.85 * L;
-      x.strokeStyle = ["#12b5c9", "#ff4f9a"][i % 2];
+      x.lineWidth = 1.1 * L;
+      x.strokeStyle = ["#00c2dc", "#ff2f8b"][i % 2];
       x.beginPath();
       x.ellipse(0, 0, w * 0.66, h * 0.66, 0, 0, TAU);
       x.stroke();
       x.fillStyle = "rgba(40,46,52,.75)";
-      x.fillRect(-w, -0.42 * L, 2 * w, 0.84 * L);
+      x.fillRect(-w, -0.7 * L, 2 * w, 1.4 * L);
       x.restore();
     }
-    wire(0.8, "#7d868e", 0);
-    wire(0.3, "#fff", -0.18);
+    wire(1.35, "#59626b", 0);
+    wire(0.95, "#c9d1d8", -0.05);
+    wire(0.35, "#fff", -0.3);
     x.restore();
     upload(bracesTexture, bracesCanvas, true);
     drawQuad(quad, { box: [BRACES.x0, BRACES.y0, BRACES.x1, BRACES.y1], place, turn: [Math.cos(roll), Math.sin(roll)], strength: 1, glow: 0 }, { art: bracesTexture });
@@ -517,7 +529,7 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
     const { info } = piece("nerd-propeller");
     const steps = info.steps ?? 12;
     for (const { face: points, seat } of seated(faces, "nerd")) {
-      const face = straightened(points, RISE);
+      const face = straightened(points, RISE, BIG_MOUTH);
       const moved = sway(face, seat, faces.length === 1);
       const roll = tilt(face);
       const place = [moved.x, moved.y, seat.scale];
@@ -554,9 +566,9 @@ export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter
       head("empty-head", place, { kind: -1, face, roll });
       sprite("empty-web", place, { angle: roll });
       const loop = time * 1.5;
-      if (placed.length === 1) moth(...on(-128 + Math.cos(loop) * 9, -104 + Math.sin(loop) * 7), 0.66 * s, -0.5 + Math.sin(loop) * 0.16, 0);
-      moth(...on(8 + Math.cos(loop + 2.5) * 7, -232 + Math.sin(loop + 2.5) * 6), 0.34 * s, 0.35 + Math.sin(loop + 2.5) * 0.16, 0.4);
-      moth(...on(-78 + Math.cos(loop + 4.4) * 5, -250 + Math.sin(loop + 4.4) * 4), 0.24 * s, -0.25, 0.7);
+      if (placed.length === 1) moth(...on(-140 + Math.cos(loop) * 9, -84 + Math.sin(loop) * 7), 0.6 * s, -0.5 + Math.sin(loop) * 0.16, 0);
+      moth(...on(24 + Math.cos(loop + 2.5) * 7, -272 + Math.sin(loop + 2.5) * 6), 0.34 * s, 0.35 + Math.sin(loop + 2.5) * 0.16, 0.4);
+      moth(...on(-96 + Math.cos(loop + 4.4) * 5, -272 + Math.sin(loop + 4.4) * 4), 0.24 * s, -0.25, 0.7);
       if (n === placed.length - 1) moth(seat.x + 118 * s + Math.cos(loop) * 26, seat.y + 92 * s + Math.sin(loop) * 18, 0.8 * s, 0.8 + Math.sin(loop) * 0.1, 0.25);
     });
   };

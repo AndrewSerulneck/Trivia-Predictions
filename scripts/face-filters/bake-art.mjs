@@ -136,7 +136,7 @@ const inPage = ({ evilFS, propsFS }) => {
 
 const jobs = {
   brainiac: () => {
-    EV.face(IM.solo, D.solo[0], 1080, 1920);
+    EV.face(IM.solo, D.solo[0], 1080, 1920, 0);
     const chin = EV.info.chin, S = 2.06, z = S / 2.28, cb = (Y) => Y + chin * S - 120 * z, out = {};
     out["brainiac-head"] = B.atlas("evil", [-176, -300, 176, 180], 2, B.evilBase(0.15), ["A", "S", "F", "M"], 2);
     out["brainiac-head"].meta.chin = EV.info.chin + 3;
@@ -169,7 +169,7 @@ const jobs = {
   empty: () => {
     PR.load(IM.solo, D.solo[0], 0, 2);
     const S = 2.42, env = B.envOf((x) => desert(x, 0.2)), chin = B.chin, sign = K_tex(signArt()), out = {};
-    out["empty-head"] = B.atlas("props", [-132, -226, 132, 210], 2.2, B.propsBase(2, 0, env, { art: sign }), ["A", "S", "F", "H", "M"], 3);
+    out["empty-head"] = B.atlas("props", [-146, -266, 132, 210], 2.2, B.propsBase(2, 0, env, { art: sign }), ["A", "S", "F", "H", "M"], 3);
     out["empty-head"].meta.chin = chin;
     out["empty-lid"] = B.atlas("props", [0, -290, 175, -70], 2.2, B.propsBase(2, 3, env, { art: sign }), ["A", "S", "H", "M"], 2);
     const w0 = window.weed; window.weed = () => {}; out["empty-bg"] = B.full((x) => desert(x, 0.2)); window.weed = w0;
