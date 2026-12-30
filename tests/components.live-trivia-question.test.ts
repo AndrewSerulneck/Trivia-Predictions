@@ -39,8 +39,6 @@ const box = () => screen.getByPlaceholderText<HTMLInputElement>("Type your answe
 const open = async () => {
   render(createElement(LiveTriviaPage));
   await wait(50);
-  const join = screen.queryAllByRole("button", { name: "Join Live Trivia!" })[0];
-  if (join) fireEvent.click(join);
   await wait(1_000);
 };
 const submit = async (text: string) => {

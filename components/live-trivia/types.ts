@@ -58,7 +58,9 @@ export type LiveState = {
     id: string;
     title: string;
     startTime: string;
+    occurrenceDate?: string;
     timezone: string;
+    recurringDays?: string[] | null;
     numRounds: number;
     intermissionAdDelaySeconds?: number;
     lobbyAdEnabled?: boolean;

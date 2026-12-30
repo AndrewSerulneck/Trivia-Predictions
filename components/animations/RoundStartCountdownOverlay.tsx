@@ -9,7 +9,7 @@ type RoundStartCountdownOverlayProps = {
   isVisible: boolean;
 };
 
-/** The last 10 seconds of a break. */
+/** The last 10 seconds before the game, and of a break. */
 export const RoundStartCountdownOverlay = ({ categoryName, roundNumber, secondsRemaining, isVisible }: RoundStartCountdownOverlayProps) => {
   const countdown = Math.max(0, secondsRemaining);
   return (

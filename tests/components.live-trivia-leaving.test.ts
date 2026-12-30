@@ -49,12 +49,12 @@ const submit = async (text: string) => {
   fireEvent.change(box(), { target: { value: text } });
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Submit" })); });
 };
+/** Until then nothing is sent for them: tests/components.live-trivia-arriving.test.ts. */
+const takePart = () => fireEvent.click(box());
 const forfeits = () => sent.filter((text) => text === "__FORFEIT__");
 const start = async () => {
   render(createElement(LiveTriviaPage));
   await wait(50);
-  const join = screen.queryAllByRole("button", { name: "Join Live Trivia!" })[0];
-  if (join) fireEvent.click(join);
   await wait(1_000);
 };
 /** Closes the app without a word to the page, and opens it `seconds` later. */
@@ -128,6 +128,7 @@ describe("leaving a question", () => {
 
   it("without answering: five seconds are free, more is forfeited, said once and sent once", async () => {
     await start();
+    takePart();
     await show("hidden");
     await wait(4_000);
     await show("visible");
@@ -144,6 +145,7 @@ describe("leaving a question", () => {
 
   it("an iPhone froze the page: back at a later question, nothing is sent, and it can be answered", async () => {
     await start();
+    takePart();
     await show("hidden");
     // The phone's clock went on without its timers, which all go now, with the old question still on the page.
     server = question(5);
@@ -172,6 +174,7 @@ describe("leaving a question", () => {
 
   it("the server already had their answer: it stands, and the forfeit goes away", async () => {
     await start();
+    takePart();
     answerWith = async () => saved("Franklin", { isCorrect: true, pointsAwarded: 10 });
     await show("hidden");
     await wait(6_000);
@@ -225,6 +228,7 @@ describe("leaving a question", () => {
 
   it("Back to the venue isn't leaving", async () => {
     await start();
+    takePart();
     fireEvent.click(screen.getByRole("button", { name: "Back to venue" }));
     await act(async () => { window.dispatchEvent(new Event("pagehide")); });
     await reopen(20);
@@ -238,7 +242,6 @@ describe("closing the app and opening it again", () => {
     await start();
     await submit("Franklin");
     await reopen(20);
-    expect(screen.queryAllByRole("button", { name: "Join Live Trivia!" })).toHaveLength(0);
     expect(box().value).toBe("Franklin");
     expect(screen.getByRole("button", { name: "Locked in" })).toBeTruthy();
     expect(sent).toEqual(["Franklin"]);
@@ -256,6 +259,7 @@ describe("closing the app and opening it again", () => {
 
   it("not answered: forfeited after five seconds, and still forfeited after another reload", async () => {
     await start();
+    takePart();
     await reopen(3);
     expect(screen.queryByText(/forfeited/i)).toBeNull();
     await reopen(8);
@@ -268,6 +272,7 @@ describe("closing the app and opening it again", () => {
 
   it("not answered, and a later question is on: they can answer it", async () => {
     await start();
+    takePart();
     server = question(6);
     await show("hidden");
     await reopen(120);

@@ -161,8 +161,21 @@ describe("VenueGamesPanel away", () => {
     expect(playButtons.length).toBe(VENUE_HOME_GAME_KEYS.length + 1);
     for (const button of playButtons) {
       expect(button.textContent).toContain(AWAY_PLAY_LABEL);
-      expect(button.textContent).not.toMatch(/Enter\s*lobby/);
+      expect(button.textContent).not.toMatch(/Join\s*game|Details/);
     }
+  });
+
+  it.each([
+    ["a game is on", { live: true, nextStartAtMs: null }, null, "Joingame"],
+    ["a game later today", { nextStartAtMs: new Date(2027, 0, 12, 20).getTime() }, 8 * 3600, "Joingame"],
+    ["a game in 8 hours, but tomorrow", { nextStartAtMs: new Date(2027, 0, 12, 3).getTime() }, 8 * 3600, "Details"],
+    ["nothing scheduled", {}, null, "Details"],
+  ])("the Live Trivia button at the bar: %s", (_, status, seconds, words) => {
+    const panel = props(null);
+    const { container } = render(
+      createElement(VenueGamesPanel, { ...panel, liveTriviaStatus: { ...panel.liveTriviaStatus, ...status }, nextLiveTriviaCountdownSeconds: seconds })
+    );
+    expect(container.querySelector("button")?.textContent).toBe(words);
   });
 
   it("hands every tap to the hub's guard (which re-checks before opening anything)", () => {

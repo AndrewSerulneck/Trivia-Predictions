@@ -7,8 +7,8 @@ import {
 } from "@/lib/liveTriviaBreak";
 
 const TICK_MS = 250;
-/** Below zero while the first question is on its way. */
-const LEAST_SECONDS = -3;
+/** Below zero while a game or a round is on its way. */
+const LEAST_SECONDS = -30;
 const subscribe = (onChange: () => void) => {
   const timer = window.setInterval(onChange, TICK_MS);
   return () => window.clearInterval(timer);

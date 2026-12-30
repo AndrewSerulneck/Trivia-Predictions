@@ -31,7 +31,7 @@ const DAY = 86_400;
 /** What each screen must say. Words are matched against a whole line of text, whatever its case. */
 const COUNTDOWN = /^\d{1,2}:\d\d(:\d\d)?$/;
 const CLOCK = /^(0:)?42s?$/;
-const A_DAY = /(day|tomorrow|[a-z]{3} \d+)\b.* · \d{1,2}:\d\d [AP]M$/i;
+const A_DAY = /(day|tomorrow|[a-z]{3} \d+)\b.* \d{1,2}:\d\d [AP]M$/i;
 const says = (words) => new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 const CATEGORY = { category: says("History") };
 
@@ -39,9 +39,14 @@ const CATEGORY = { category: says("History") };
  * `first`: what the biggest words on the screen must be (the plan's hierarchy table). `shows`: what must be on the screen, whole.
  * `scrolls`: what is under those two may run off the bottom.
  */
-const join_ = { first: COUNTDOWN, shows: { ...CATEGORY, "Join button": /^join/i } };
-const lobby = { first: COUNTDOWN, shows: CATEGORY };
-const none = { first: /^no game scheduled/i, shows: { "check back": /check back/i } };
+const RULES = { "How to play": /^how to play$/i };
+/** A long day and its time have a line each. */
+const weekly = (days) => ({ first: new RegExp(`^${days}$|^\\d{1,2}:\\d\\d [AP]M$`, "i"), shows: { ...later.shows, day: says(days), time: /^\d{1,2}:\d\d [AP]M$/i }, hides: later.hides });
+const NO_JOIN = { "a Join button": /^join/i };
+const join_ = { first: COUNTDOWN, shows: { ...CATEGORY, ...RULES, "Join button": /^join$/i } };
+const joined = { first: COUNTDOWN, shows: { ...CATEGORY, ...RULES, "that they're in": says(`You're in, ${PLAYER.name}`), "stay here": /^stay on this screen\.$/i }, hides: { ...NO_JOIN, "a lobby": /lobby/i } };
+const later = { first: A_DAY, shows: { ...CATEGORY, ...RULES, "see you then": /^see you then!$/i }, hides: NO_JOIN };
+const none = { first: /^no game scheduled$/i, shows: { "check back": /^check back regularly\.$/i }, hides: { ...NO_JOIN, "a countdown": /00:00/ } };
 // The clock's number may be bigger than the question: it is two characters, and the question is most of the screen. So may the bar
 // and the button (22 px at most) be, over a long question: the approved mockup draws them so.
 const question = (words = QUESTION.question, category = "History") => ({
@@ -56,22 +61,38 @@ const answer = (first, over = {}) => ({ first, shows: { ...CATEGORY, "correct an
 // 312 seconds, counted on the phone's own clock, and never reset between sizes.
 const theBreak = { first: COUNTDOWN, scrolls: true, shows: { countdown: COUNTDOWN, "which round": /^round \d starts in$/i, "back by": /^back by 6:05 PM$/i, "next category": says("Science & Tech") } };
 const final = { first: /^(\d+(st|nd|rd|th)|you won!?)$/i, scrolls: true, shows: { points: /\b270\b/ } };
-const waiting = { first: /^you join in 0:32$/i, shows: { "from which question": /from question 5/i, ...CATEGORY } };
+const waiting = (words = "Question 4 has already started. You'll play from question 5.", category = "History") => ({
+  first: /^you join in 0:\d\d$/i, shows: { why: says(words), "in progress": /^game in progress$/i, category: says(category) }, hides: { "the question": says(QUESTION.question), "a button": /^submit$/i },
+});
 
 /**
- * `join: false`: stay on the first screen. `before`: what the server says until the player is in, so that they have taken part.
- * `act`: done last. `keyboard`: checked with the keyboard up too. `held`: the clock stands still between sizes.
+ * `join: false`: don't tap Join. `banner`: with the sponsor banner. `isNew`: this phone hasn't been in the game before. `before`: what the server says first, so
+ * that the player has taken part. `act`: done last. `keyboard`: checked with the keyboard up too. `held`: the clock stands still
+ * between sizes.
  */
 const STATES = {
   "join": { state: upcoming(NOW, 754), join: false, wants: join_ },
   "join-long-category": { state: upcoming(NOW, 754, { firstRoundCategory: LONG_CATEGORY }), join: false, wants: { ...join_, shows: { ...join_.shows, category: says(LONG_CATEGORY) } } },
-  "join-another-day": { state: upcoming(NOW, 3 * DAY + 7_200), join: false, wants: { ...join_, first: A_DAY } },
+  "join-hours": { state: upcoming(NOW, 21_310), join: false, wants: join_ },
+  "join-no-category": { state: upcoming(NOW, 754, { firstRoundCategory: null }), join: false, wants: { ...join_, shows: { ...RULES, "Join button": /^join$/i } } },
+  "join-another-day": { state: upcoming(NOW, 3 * DAY + 7_200), join: false, wants: later },
+  "join-weekly": { state: upcoming(NOW, 2 * DAY + 7_200, { recurringDays: ["thu"] }), join: false, wants: weekly("Every Thursday") },
+  "join-three-days-a-week": { state: upcoming(NOW, DAY + 7_200, { recurringDays: ["wed", "thu", "sat"], firstRoundCategory: LONG_CATEGORY }), join: false, wants: { ...weekly("Every Wed, Thu & Sat"), shows: { ...weekly("Every Wed, Thu & Sat").shows, category: says(LONG_CATEGORY) } } },
   "join-none-scheduled": { state: nothingScheduled(), join: false, wants: none },
-  "open-in-play": { state: live(), join: false, wants: question() },
-  "open-mid-question": { state: live({ secondsRemaining: 32 }), join: false, wants: waiting },
-  "lobby": { state: upcoming(NOW, 754), wants: lobby },
-  "lobby-another-day": { state: upcoming(NOW, 3 * DAY + 7_200), wants: { ...lobby, first: A_DAY } },
-  "ready": { state: upcoming(NOW, 11), held: true, wants: { first: /^\d+$/, shows: {} } },
+  "how-to-play": { state: upcoming(NOW, 754), join: false, act: "rules", wants: { shows: { "line 1": /^60 seconds to answer\. 10 points each\.$/, "line 2": /^if the answer is a number, the player with the closest guess wins\.$/i, "line 3": /^if you close the game before answering, you forfeit the question\.$/i, "Got it": /^got it$/i } } },
+  "open-in-play": { state: live({ secondsRemaining: 58 }), isNew: true, wants: { ...question(), bigger: /^\d+$|^History$|^Submit$|^4 of 15$/, shows: { ...question().shows, clock: /^58$/ } } },
+  "open-mid-question": { state: live({ secondsRemaining: 32 }), isNew: true, wants: waiting() },
+  "open-mid-question-15": { state: live({ secondsRemaining: 32, currentQuestionIndex: 15, currentRoundCategory: LONG_CATEGORY }), isNew: true, wants: waiting("Question 15 has already started. You'll play from round 2.", LONG_CATEGORY) },
+  "open-last-question": { state: live({ secondsRemaining: 32, currentQuestionIndex: 15, currentRound: 3 }), isNew: true, wants: waiting("This is the last question. Results are next.") },
+  "open-answer": { state: reveal(null), before: live({ secondsRemaining: 32 }), isNew: true, wants: { first: says(ANSWER), shows: { ...CATEGORY, "what is next": /^next question 0:11$/i }, hides: { "a verdict": /no answer|wrong/i } } },
+  "joined": { state: upcoming(NOW, 754), wants: joined },
+  "joined-hours": { state: upcoming(NOW, 21_310, { firstRoundCategory: LONG_CATEGORY }), wants: { ...joined, shows: { ...joined.shows, category: says(LONG_CATEGORY) } } },
+  // With the sponsor banner over the bottom of the screen.
+  "join-banner": { state: upcoming(NOW, 754), join: false, banner: true, wants: { ...join_, shows: { ...join_.shows, "the banner": /^sponsored$/i } } },
+  "how-to-play-banner": { state: upcoming(NOW, 754), join: false, act: "rules", banner: true, wants: { shows: { "Got it": /^got it$/i } } },
+  "joined-banner": { state: upcoming(NOW, 754, { firstRoundCategory: LONG_CATEGORY }), banner: true, wants: { ...joined, shows: { ...joined.shows, category: says(LONG_CATEGORY) } } },
+  "open-mid-question-banner": { state: live({ secondsRemaining: 32 }), isNew: true, banner: true, wants: waiting() },
+  "ready": { state: upcoming(NOW, 11), held: true, wants: { first: /^\d+$/, shows: CATEGORY } },
   "question": { state: live(), keyboard: true, wants: question() },
   "question-longest": { state: live({ activeQuestion: LONG_QUESTION, currentRoundCategory: LONG_CATEGORY }), keyboard: true, wants: question(LONG_QUESTION.question, LONG_CATEGORY) },
   "question-closest": { state: live({ activeQuestion: CLOSEST_QUESTION }), keyboard: true, wants: { ...question(CLOSEST_QUESTION.question), shows: { ...question(CLOSEST_QUESTION.question).shows, "closest guess": /closest guess/i } } },
@@ -228,21 +249,23 @@ const look = ({ wants, names, keyboard }) => {
 };
 
 const open = async (browser, base, name) => {
-  const { state, before, join: joins = true, act, ad, popUp } = STATES[name];
+  const { state, before, join: joins = true, isNew, act, ad, banner, popUp } = STATES[name];
   const context = await browser.newContext({
     viewport: { width: 393, height: 793 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce", timezoneId: "America/New_York", locale: "en-US",
   });
   await context.addCookies([["tp_user_id", PLAYER.id], ["tp_venue_id", "v1"]].map(([key, val]) => ({ name: key, value: val, url: base })));
-  await context.addInitScript(({ id, name: username }) => {
-    for (const [key, val] of Object.entries({ "tp:user-id": id, "tp:venue-id": "v1", "tp:username": username, "tp:god-mode": "1" })) localStorage.setItem(key, val);
-  }, PLAYER);
+  // In the game already, unless it's about someone new. Then a question with 42 seconds left is theirs to answer.
+  const memory = (before ?? state).isGameActive && !isNew ? { "tp:live-trivia-game": JSON.stringify({ game: `${PLAYER.id}|s1|2027-01-12`, leaving: null, last: null }) } : {};
+  await context.addInitScript((kept) => {
+    for (const [key, val] of Object.entries(kept)) localStorage.setItem(key, val);
+  }, { "tp:user-id": PLAYER.id, "tp:venue-id": "v1", "tp:username": PLAYER.name, "tp:god-mode": "1", ...memory });
   let says_ = before ?? state;
   await context.route((url) => url.protocol.startsWith("http") && url.origin !== base, (route) => route.abort());
   await context.route(`${base}/api/**`, (route) => {
     const url = route.request().url();
     if (url.includes("/live/state")) return route.fulfill({ json: { ok: true, state: says_ } });
     if (url.includes("/submit-answer")) return route.fulfill({ json: { ok: true, result: { isCorrect: false, submittedAnswer: route.request().postDataJSON().submittedAnswer, pointsAwarded: 0, pendingClosestGuess: false } } });
-    const wantsAd = ad && url.includes("popup-on-entry") && url.includes("round-end");
+    const wantsAd = (ad && url.includes("popup-on-entry") && url.includes("round-end")) || (banner && url.includes("slot=mobile-adhesion") && url.includes("on-load"));
     return route.fulfill({ json: { ok: true, ad: wantsAd ? { id: "a1", imageUrl: "/brand/hightop-challenge-header.jpeg", clickUrl: "#", altText: "Ad", advertiserName: "Local Brewing" } : null } });
   });
   const page = await context.newPage();
@@ -281,7 +304,7 @@ const open = async (browser, base, name) => {
     await pass(1_500);
     return { context, page, pass };
   }
-  await pass(joins ? 1_500 : 8_000);
+  await pass(1_500);
   await new Promise((done) => setTimeout(done, 80));
   await pass(500);
   if (before) {
@@ -289,6 +312,10 @@ const open = async (browser, base, name) => {
     await pass(1_250);
     await page.waitForTimeout(80);
     await pass(1_250);
+  }
+  if (act === "rules") {
+    await page.getByRole("button", { name: "How to play" }).click();
+    await pass(500);
   }
   if (act === "answer") {
     await page.fill("input", "Franklin");

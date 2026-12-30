@@ -59,6 +59,11 @@ export type LiveTriviaMemory = {
   last: { key: string; status: "sending" | "answered" | "forfeited"; text: string } | null;
   /** The first question they answered. None: they are still told that leaving forfeits. */
   firstAnswer?: string;
+  /**
+   * They have tapped the answer box, typed or answered. Until then nothing is sent for them, so that a look at the game doesn't
+   * count towards a partner's minimum number of players (H12).
+   */
+  hasTakenPart?: boolean;
 };
 
 /** "" until there is a game. The same schedule is played again next week, so its date is part of it. */
@@ -86,6 +91,7 @@ export const recallLiveTrivia = (game: string): LiveTriviaMemory | null => {
           ? { key: last.key, status: last.status, text: last.text }
           : null,
       firstAnswer: typeof kept.firstAnswer === "string" ? kept.firstAnswer : undefined,
+      hasTakenPart: kept.hasTakenPart === true || undefined,
     };
   } catch {
     return null;

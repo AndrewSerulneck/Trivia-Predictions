@@ -21,6 +21,7 @@ export const QuestionScreen = ({
   progressPct,
   compact,
   answer,
+  onTakePart,
   onAnswerChange,
   onSubmit,
   inputRef,
@@ -36,6 +37,8 @@ export const QuestionScreen = ({
   /** The seconds are in the top bar then. */
   compact: boolean;
   answer: string;
+  /** They tapped the box, or typed: from now on leaving can cost them. */
+  onTakePart: () => void;
   onAnswerChange: (answer: string) => void;
   onSubmit: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -118,7 +121,11 @@ export const QuestionScreen = ({
         <input
           ref={inputRef}
           value={answer}
-          onChange={(e) => onAnswerChange(e.target.value)}
+          onClick={onTakePart}
+          onChange={(e) => {
+            onTakePart();
+            onAnswerChange(e.target.value);
+          }}
           disabled={locked || isSubmitting}
           aria-label="Your answer"
           placeholder="Type your answer"

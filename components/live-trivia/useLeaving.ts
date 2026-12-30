@@ -35,6 +35,7 @@ export const useLeaving = (now: Now): void => {
 
   useEffect(() => {
     let left: Leaving | null = null;
+    let leftGame = "";
     let timer: number | undefined;
 
     const decide = () => {
@@ -48,6 +49,7 @@ export const useLeaving = (now: Now): void => {
       if (left) return;
       const { game, questionKey: key, status } = latest.current;
       left = { key, status, at: Date.now() };
+      leftGame = game;
       if (status !== "open") return;
       rememberLiveTrivia(game, { leaving: { key, at: left.at } });
       // For a browser that keeps running in the background.
@@ -56,8 +58,10 @@ export const useLeaving = (now: Now): void => {
     const back = () => {
       if (!left || document.visibilityState !== "visible") return;
       window.clearTimeout(timer);
+      const { status } = left;
       decide();
-      if (latest.current.game) rememberLiveTrivia(latest.current.game, { leaving: null });
+      // Only what `leave` wrote: having a memory at all means they are in the game, and someone who waits isn't yet.
+      if (status === "open" && latest.current.game === leftGame) rememberLiveTrivia(leftGame, { leaving: null });
       left = null;
       latest.current.onBack();
     };

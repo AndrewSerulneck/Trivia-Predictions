@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). **Next: Phase 6.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). **Next: Phase 7.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -131,7 +131,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **3.3** ✅ | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
 | **4** ✅ | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** ✅ | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
-| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
+| **6** ✅ | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
 | **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7, with 3.1–3.3 |
 | **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
@@ -147,20 +147,21 @@ first line that holds wins:
 
 | Screen | When | File |
 |---|---|---|
-| Join | Hasn't tapped Join | `JoinScreen.tsx` |
+| Loading | A game is on, and the phone hasn't settled how this player came in | The page |
 | Final | Has played, and the game is over or in its final results | `FinalScreen.tsx` |
-| Lobby | No game on, or `pre_game` | `LobbyScreen.tsx` |
+| None, later, join, joined | No game on: nothing scheduled, another day, today, today and they tapped Join | `BeforeGameScreen.tsx` |
+| Late | `answering`, and they are new with less than 45 s left | `LateScreen.tsx` |
 | Question | `answering` | `QuestionScreen.tsx` |
 | Answer | `rest_warning` | `AnswerScreen.tsx` |
 | Round break | Anything else. Fault 1: also the final results, for someone who hasn't played | `RoundBreakScreen.tsx` |
 
 Line numbers below and in the later phases are the old page's, at `509073bf` (`git show 509073bf:app/trivia/live/page.tsx`). The Phase 1 handoff says where each part is now.
 
-Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverlay` (last 10 s of a break), the `LIVE_TRIVIA_*` animations, the sponsor ad, the forfeit notice, the report sheet.
+Over them: `RoundStartCountdownOverlay` (last 10 s before the game and of a break), the "How to play" sheet (`HowToPlay.tsx`), the `LIVE_TRIVIA_*` animations, the sponsor ad, the forfeit notice, the report sheet.
 
 - **Timing:** 60 s to answer, 15 s for the answer, 15 questions a round, 8 min 45 s break (`lib/liveTriviaShared.ts`). The last round's break is the final results.
 - **The server already sends everything needed:** `currentRoundCategory`, `upcomingRoundCategory`, `upcomingRoundNumber`, `nextSchedule.firstRoundCategory`. A category can be null: then the bar says "Live Trivia".
-- **Refresh:** 1 s during a game, whether or not Join was tapped; 15 s otherwise.
+- **Refresh:** 1 s during a game, and from 10 s before it starts; 15 s otherwise.
 
 ### Why faults 6–9 happen (line numbers at `509073bf`)
 
@@ -194,7 +195,7 @@ Over them: `ReadyPrompt` (last 10 s before the game), `RoundStartCountdownOverla
 ## The yardstick
 
 ```
-npm run live-trivia:screens      # every state, every size, keyboard down and up: 384 checks
+npm run live-trivia:screens      # every state, every size, keyboard down and up: 519 checks
 npm run live-trivia:iphone       # the real iPhone keyboard, and leaving for 20 seconds, in the simulator: 14 screens, about 5 minutes. Needs Xcode
 ```
 
@@ -502,6 +503,15 @@ A page left open overnight must grow its Join button when the game's day comes. 
 8. The lobby's sponsor ad (`lobbyAdEnabled`) shows as today, and not for someone going straight in.
 
 **Tests:** the table above, each arrival moment, a reload mid-game keeps the player in, 46 / 45 / 44 seconds left, a returning player at 5 seconds left, the wait ending in an answer, a break and the final results, a peek sends nothing to `submit-answer`, and a player who has typed still forfeits after a reload.
+
+**Result (2026-12-30).** Done as written. Every state before the game and every arrival passes the yardstick at every size; what still fails is the final screen (Phase 7). What the steps didn't say:
+
+- **A fault from before this plan, fixed:** the fast refresh at the start of a game cancelled itself after about a second, so a phone could learn up to 15 s late that the game had begun. It now refreshes every second from 10 s before the start.
+- **`useLeaving` let a waiting player in.** Coming back wrote "in this game" for anyone, so leaving the waiting screen and reloading skipped the wait. It now clears only what leaving wrote.
+- **Last game's answers could show again.** A weekly game repeats the same question keys, so a page left open could show "Locked in" from last week. Arriving clears them.
+- The countdown before a game uses the start time and the phone's clock: the server's answer is cached and can be 30 s old.
+- `ReadyPrompt` is gone. The last 10 s use the overlay the breaks use, for everyone looking, joined or not.
+- The sponsor ad before a game shows only to someone who tapped Join.
 
 ## Phase 7 — Final screen and small messages
 

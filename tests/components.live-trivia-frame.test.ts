@@ -21,7 +21,7 @@ vi.mock("@/components/animations/AnimationTriggerProvider", () => {
 const { default: LiveTriviaPage } = await import("@/app/trivia/live/page");
 
 const STATE = {
-  isGameActive: true, scheduleId: "s1", totalRounds: 3, currentRound: 1, currentQuestionIndex: 4, activePhase: "answering", secondsRemaining: 42,
+  isGameActive: true, scheduleId: "s1", totalRounds: 3, currentRound: 1, currentQuestionIndex: 4, activePhase: "answering", secondsRemaining: 52,
   activeQuestion: { questionId: "q1", question: "Who is on the $100 bill?", options: [] }, revealedAnswer: null,
 };
 const root = document.documentElement;
@@ -47,7 +47,6 @@ afterEach(async () => {
 
 it("the keyboard shrinks the frame, and the box and its words stay", async () => {
   const view = render(createElement(LiveTriviaPage));
-  fireEvent.click((await screen.findAllByRole("button", { name: "Join Live Trivia!" }))[0]);
   const input = await screen.findByPlaceholderText("Type your answer");
   const frame = view.container.querySelector("main");
   // Fixed, so that the page behind it is too short for an iPhone to scroll. No level of its own: the "away from the bar" cover is above it.
@@ -65,7 +64,7 @@ it("the keyboard shrinks the frame, and the box and its words stay", async () =>
   expect(box().value).toBe("Frank");
   // The typing layout: the seconds take the place of "4 of 15" in the bar. Same box, button and all.
   expect(screen.queryByText("4 of 15")).toBeNull();
-  expect(screen.getByRole("banner").textContent).toContain("42");
+  expect(screen.getByRole("banner").textContent).toContain("52");
 
   await resize(full);
   expect(screen.getByText("4 of 15")).toBeTruthy();

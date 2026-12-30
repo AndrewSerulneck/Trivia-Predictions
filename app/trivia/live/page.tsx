@@ -7,8 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { ExitBackButton } from "@/components/navigation/ExitBackButton";
 import { AnswerScreen } from "@/components/live-trivia/AnswerScreen";
 import { FinalScreen } from "@/components/live-trivia/FinalScreen";
-import { JoinScreen, RULE_LINES } from "@/components/live-trivia/JoinScreen";
-import { LobbyScreen } from "@/components/live-trivia/LobbyScreen";
+import { BeforeGameScreen } from "@/components/live-trivia/BeforeGameScreen";
+import { LateScreen } from "@/components/live-trivia/LateScreen";
 import { QuestionScreen } from "@/components/live-trivia/QuestionScreen";
 import { RoundBreakScreen } from "@/components/live-trivia/RoundBreakScreen";
 import { BreakPopUp } from "@/components/live-trivia/BreakPopUp";
@@ -20,7 +20,7 @@ import { useRoundBreak, useSecondsUntil } from "@/components/live-trivia/useRoun
 import { breakEndsAt } from "@/lib/liveTriviaBreak";
 import { allowScreenWakeLock, useScreenWakeLock } from "@/lib/useScreenWakeLock";
 import type { FinalStandings, LiveState, PlayedStats, PopupAd } from "@/components/live-trivia/types";
-import { selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
+import { arrivesLate, lateWords, liveTriviaDay, selectLiveTriviaPhoneScreen, type LiveTriviaPhase } from "@/lib/liveTriviaPhoneScreen";
 import { getUserId, getVenueId, getUsername } from "@/lib/storage";
 import { useScheduleUpdatedFlash } from "@/lib/hooks/useScheduleUpdatedBroadcast";
 import { navigateBackToVenue } from "@/lib/venueGameTransition";
@@ -29,12 +29,11 @@ import {
   type LiveTriviaVenueSource,
 } from "@/lib/liveTriviaClientState";
 import {
-  FORFEIT_TITLE, LEAVE_WARNING, MAY_LEAVE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
+  FORFEIT_TITLE, LEAVE_WARNING, MAY_LEAVE, NOT_SENT, TIMES_UP, forfeitMessage, isForfeit, liveTriviaGame, recallLiveTrivia, rememberLiveTrivia, type LiveTriviaMemory, type QuestionStatus,
 } from "@/lib/liveTriviaPresence";
 import { LIVE_FORFEIT, LIVE_TRIVIA_QUESTIONS_PER_ROUND } from "@/lib/liveTriviaShared";
 import { liveTriviaReaction, liveTriviaVerdict, type SubmissionResult } from "@/lib/liveTriviaVerdict";
 import { useIsNativeApp } from "@/lib/useIsNativeApp";
-import { ReadyPrompt } from "@/components/trivia/ReadyPrompt";
 import { RoundStartCountdownOverlay } from "@/components/animations/RoundStartCountdownOverlay";
 import { ReportSheet, useHeldReport } from "@/components/trivia/ReportQuestionSheet";
 import { useAnimationTrigger } from "@/components/animations/AnimationTriggerProvider";
@@ -54,6 +53,18 @@ function debugLiveTrivia(message: string, details: Record<string, unknown>) {
   if (!SHOULD_DEBUG_LIVE_TRIVIA) return;
   console.info(`[live-trivia][live-page] ${message}`, details);
 }
+
+/** One evening's game. A weekly game has the same schedule every time. */
+const occasionOf = (scheduleId?: string, occurrenceDate?: string): string => `${scheduleId ?? ""}|${occurrenceDate ?? ""}`;
+/** "" between questions. */
+const questionKeyOf = (state: LiveState | null): string =>
+  state?.isGameActive && state.scheduleId && state.currentRound && state.currentQuestionIndex ? `${state.scheduleId}:${state.currentRound}:${state.currentQuestionIndex}` : "";
+
+/** From this long before a game to this long after its time, the phone asks every second: nobody should miss the first question. */
+const STARTING_FROM_SECONDS = 10;
+const STARTING_UNTIL_SECONDS = -25;
+/** By the server's clock, for a phone whose own is wrong. */
+const STARTING_SOON_SECONDS = 15;
 
 /** Its message is for the player. Anything else that goes wrong is a lost connection. */
 class SendError extends Error {}
@@ -84,11 +95,17 @@ function LiveShowdownPageContent() {
   /** The question whose answer is on its way. */
   const [sendingKey, setSendingKey] = useState("");
   const [resultByKey, setResultByKey] = useState<Record<string, SubmissionResult>>({});
-  const [rulesVisibleCount, setRulesVisibleCount] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
   const [popupAd, setPopupAd] = useState<PopupAd | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
-  const [hasOnboarded, setHasOnboarded] = useState(false);
+  /** The game they tapped Join for (occasionOf). */
+  const [joinedOccasion, setJoinedOccasion] = useState("");
+  const joinedOccasionRef = useRef("");
+  /** How they came into the game that is on: decided once, on the first word of it while they are looking. */
+  const [arrival, setArrival] = useState({ occasion: "", waitsFor: "", waitEndsAt: 0 });
+  const arrivedOccasionRef = useRef("");
+  /** The game this player has taken part in (LiveTriviaMemory.hasTakenPart). */
+  const tookPartRef = useRef("");
   const [hasJoinedSession, setHasJoinedSession] = useState(false);
   const [participatingQuestionKeys, setParticipatingQuestionKeys] = useState<Record<string, true>>({});
   const joinedScheduleRef = useRef("");
@@ -99,7 +116,6 @@ function LiveShowdownPageContent() {
   const [questionEndsAt, setQuestionEndsAt] = useState(0);
   /** When the round break ends, by the phone's clock. */
   const [breakEnd, setBreakEnd] = useState(0);
-  const boosterArmedRef = useRef(false);
   const [fetchFailureCategory, setFetchFailureCategory] = useState<
     "missing_venue" | "network" | "non_ok_payload" | "missing_fields" | "invalid_date" | null
   >(null);
@@ -118,17 +134,31 @@ function LiveShowdownPageContent() {
   /** The first question this player answered in this game. */
   const [firstAnswer, setFirstAnswer] = useState({ game: "", key: "" });
 
-  const activeKey = useMemo(() => {
-    if (!state?.isGameActive || !state.scheduleId || !state.currentRound || !state.currentQuestionIndex) return "";
-    return `${state.scheduleId}:${state.currentRound}:${state.currentQuestionIndex}`;
-  }, [state]);
+  const activeKey = useMemo(() => questionKeyOf(state), [state]);
+  const viewerId = (getUserId() ?? "").trim();
+
+  // The next game. By the phone's clock: the server's own count can be half a minute old (its answer is cached).
+  const nextGame = state?.isGameActive ? null : state?.nextSchedule ?? null;
+  const secondsToStart = useSecondsUntil(nextGame ? Date.parse(nextGame.startTime) : 0);
+  const nextDay = nextGame ? liveTriviaDay(nextGame, secondsToStart) : null;
+  const nextOccasion = nextGame ? occasionOf(nextGame.id, nextGame.occurrenceDate) : "";
+  /** Kept on the phone too, so a reload before the game doesn't ask them to join again. */
+  const nextMemoryKey = nextGame ? liveTriviaGame(viewerId, { isGameActive: true, scheduleId: nextGame.id, occurrenceDate: nextGame.occurrenceDate }) : "";
+  const wasJoined = useMemo(() => recallLiveTrivia(nextMemoryKey) !== null, [nextMemoryKey]);
+
+  const hasArrived = Boolean(state?.isGameActive) && arrival.occasion === occasionOf(state?.scheduleId, state?.occurrenceDate);
+  const isWaiting = hasArrived && state?.activePhase === "answering" && arrival.waitsFor === activeKey;
+  /** In the game that is on. */
+  const isIn = hasArrived && !isWaiting;
 
   const screen = selectLiveTriviaPhoneScreen({
-    hasJoined: hasOnboarded,
     hasPlayed: Object.keys(participatingQuestionKeys).length > 0,
     isGameActive: Boolean(state?.isGameActive),
     activePhase: state?.activePhase ?? null,
     isFinalResultsWindow: Boolean(state?.isFinalResultsWindow),
+    arrival: isIn ? "in" : isWaiting ? "late" : "unknown",
+    nextGame: !nextDay ? "none" : nextDay.isToday ? "today" : "later",
+    hasJoined: Boolean(nextOccasion) && (joinedOccasion === nextOccasion || wasJoined),
   });
   const isPostGame = screen === "final";
 
@@ -160,8 +190,6 @@ function LiveShowdownPageContent() {
       byRound,
     };
   }, [participatingQuestionKeys, resultByKey]);
-
-  const viewerId = (getUserId() ?? "").trim();
 
   // Post-game standings derived from the venue leaderboard + viewer recap.
   // Falls back to the last saved leaderboard when state no longer carries live data.
@@ -324,6 +352,24 @@ function LiveShowdownPageContent() {
         nextStartTime: nextStartTimeRaw || null,
       });
 
+      const occasion = occasionOf(payload.state.scheduleId, payload.state.occurrenceDate);
+      // A page nobody is looking at doesn't arrive: a player who comes back to it an hour later does.
+      if (payload.state.isGameActive && arrivedOccasionRef.current !== occasion && document.visibilityState !== "hidden") {
+        arrivedOccasionRef.current = occasion;
+        const { activePhase, secondsRemaining } = payload.state;
+        const isInGame = joinedOccasionRef.current === occasion || recallLiveTrivia(liveTriviaGame(userId, payload.state)) !== null;
+        const isLate = arrivesLate({ isInGame, activePhase, secondsRemaining });
+        setArrival({ occasion, waitsFor: isLate ? questionKeyOf(payload.state) : "", waitEndsAt: askedAt + secondsRemaining * 1000 });
+        // A page left open since the last game. Tonight's questions have the same keys as last night's.
+        setParticipatingQuestionKeys({});
+        setResultByKey({});
+        setSubmittedKey("");
+        setForfeitKey("");
+        setSavedLeaderboard(null);
+        setSavedViewerRank(null);
+        setSavedViewerRoundByRound(null);
+      }
+
       // With the state, never before it: this time belongs to that question.
       setState(payload.state);
       setQuestionEndsAt(payload.state.isGameActive && payload.state.activePhase === "answering" ? askedAt + payload.state.secondsRemaining * 1000 : 0);
@@ -392,18 +438,20 @@ function LiveShowdownPageContent() {
     return payload.ad ?? null;
   }, [resolvedVenueId]);
 
-  // When the game is inactive (idle / upcoming), poll infrequently — the
-  // countdown is kept smooth by a local ticker below, not by server fetches.
-  // When a game is active, poll every 1 second for live game state.
+  // No game on: every 15 seconds, and the countdown runs on the phone. A game on, or about to be: every second.
   // Slow to 15s on the final results screen since state no longer changes.
   const isGameActive = Boolean(state?.isGameActive);
   const isFinalResultsWindow = Boolean(state?.isFinalResultsWindow);
+  const isStarting =
+    Boolean(nextGame) &&
+    ((secondsToStart <= STARTING_FROM_SECONDS && secondsToStart > STARTING_UNTIL_SECONDS) || (state?.secondsRemaining ?? Infinity) <= STARTING_SOON_SECONDS);
+  const isEverySecond = isStarting || (isGameActive && !isFinalResultsWindow);
   useEffect(() => {
     void fetchState();
-    const intervalMs = !isGameActive || isFinalResultsWindow ? 15_000 : 1000;
+    const intervalMs = isEverySecond ? 1000 : 15_000;
     const timer = window.setInterval(() => void fetchState(), intervalMs);
     return () => window.clearInterval(timer);
-  }, [fetchState, isGameActive, isFinalResultsWindow]);
+  }, [fetchState, isEverySecond]);
 
   // An admin creating/editing/deleting a Live Trivia schedule broadcasts
   // "schedule_updated" on this venue's channel (see lib/liveShowdownAdmin.ts)
@@ -412,74 +460,6 @@ function LiveShowdownPageContent() {
     resolvedVenueId ? `live-trivia-session:${resolvedVenueId}` : null,
     fetchState,
   );
-
-  // Local countdown state: derives secondsRemaining from the known
-  // nextSchedule.startTime so the countdown stays smooth between server fetches.
-  const [localSecondsRemaining, setLocalSecondsRemaining] = useState<number>(0);
-
-  // Seed localSecondsRemaining from the server state whenever it arrives.
-  useEffect(() => {
-    if (!state) return;
-    if (state.isGameActive) {
-      // Active game: local countdown not used for pre-game display, no seeding needed.
-      return;
-    }
-    const startTimeRaw = state.nextSchedule?.startTime ?? "";
-    if (!startTimeRaw) {
-      setLocalSecondsRemaining(state.secondsRemaining);
-      return;
-    }
-    const startMs = Date.parse(startTimeRaw);
-    if (!Number.isFinite(startMs)) {
-      setLocalSecondsRemaining(state.secondsRemaining);
-      return;
-    }
-    setLocalSecondsRemaining(Math.max(0, Math.ceil((startMs - Date.now()) / 1000)));
-  }, [state]);
-
-  // Tick the local countdown every second when no game is active so the
-  // display stays smooth even with the 15-second server poll.
-  useEffect(() => {
-    if (isGameActive) return;
-    const ticker = window.setInterval(() => {
-      setLocalSecondsRemaining((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearInterval(ticker);
-  }, [isGameActive]);
-
-  // Reset the booster guard whenever the scheduled game changes so it can arm
-  // again for the next game.
-  useEffect(() => {
-    boosterArmedRef.current = false;
-  }, [state?.nextSchedule?.startTime]);
-
-  // When the countdown reaches ~10 seconds, switch to aggressive 1-second fetches
-  // so lobby players see the first question as soon as the engine fires. The booster
-  // runs from T-10s through T+25s (35 iterations total) to cover server startup lag —
-  // the original 10-iteration window expired before game start, leaving players on the
-  // "Game Loading…" screen for up to 15 seconds while the idle 15s poll caught up.
-  // Guard with a ref so this arms exactly once per scheduled game, not every
-  // second — re-running every tick caused fetchState to re-seed localSecondsRemaining
-  // mid-tick, producing the 5→4→5→4 countdown glitch.
-  useEffect(() => {
-    if (isGameActive) return;
-    if (localSecondsRemaining > 10) return;
-    if (!state?.nextSchedule) return;
-    if (boosterArmedRef.current) return;
-    boosterArmedRef.current = true;
-
-    void fetchState();
-    let elapsed = 0;
-    const booster = window.setInterval(() => {
-      elapsed += 1;
-      if (elapsed >= 35) {
-        window.clearInterval(booster);
-        return;
-      }
-      void fetchState();
-    }, 1000);
-    return () => window.clearInterval(booster);
-  }, [fetchState, isGameActive, localSecondsRemaining, state?.nextSchedule]);
 
   useEffect(() => {
     setAnswer("");
@@ -532,13 +512,13 @@ function LiveShowdownPageContent() {
   }, [hasPicture, reportSheetOpen]);
 
   useEffect(() => {
-    if (!hasOnboarded || !hasJoinedSession) return;
+    if (!isIn || !hasJoinedSession) return;
     if (!state?.isGameActive || state.activePhase !== "answering" || !activeKey) return;
     setParticipatingQuestionKeys((current) => {
       if (current[activeKey]) return current;
       return { ...current, [activeKey]: true };
     });
-  }, [activeKey, hasJoinedSession, hasOnboarded, state]);
+  }, [activeKey, hasJoinedSession, isIn, state]);
 
   useEffect(() => {
     if (!state?.isGameActive || !state.scheduleId) {
@@ -558,7 +538,7 @@ function LiveShowdownPageContent() {
     }
 
     if (
-      hasOnboarded &&
+      isIn &&
       isEngineReady &&
       state.activePhase === "answering" &&
       activeKey &&
@@ -571,7 +551,7 @@ function LiveShowdownPageContent() {
       joinedScheduleRef.current = state.scheduleId;
       setHasJoinedSession(true);
     }
-  }, [activeKey, clearReport, hasOnboarded, isEngineReady, state]);
+  }, [activeKey, clearReport, isEngineReady, isIn, state]);
 
   // The round break. "" in the final results: nothing comes after them.
   const breakId =
@@ -608,10 +588,11 @@ function LiveShowdownPageContent() {
   }, [isPlayingRound, popupAd]);
 
   // A locked phone forfeits the question, and misses the end of the break.
-  useScreenWakeLock(hasOnboarded && isGameActive && !isFinalResultsWindow);
+  useScreenWakeLock(isGameActive && !isFinalResultsWindow);
 
+  // For those who joined before the game. Someone who goes straight in never sees it.
   useEffect(() => {
-    if (!hasOnboarded || state?.isGameActive || !state?.nextSchedule?.id) {
+    if (screen !== "joined" || !state?.nextSchedule?.id) {
       return;
     }
     if (state.nextSchedule.lobbyAdEnabled === false) {
@@ -631,23 +612,15 @@ function LiveShowdownPageContent() {
         }
       })
       .catch(() => undefined);
-  }, [hasOnboarded, loadPopupAd, state?.isGameActive, state?.nextSchedule]);
+  }, [loadPopupAd, screen, state?.nextSchedule]);
 
-  useEffect(() => {
-    if (!hasOnboarded) {
-      setRulesVisibleCount(0);
-      setParticipatingQuestionKeys({});
-      const id = window.setInterval(() => {
-        setRulesVisibleCount((current) => {
-          if (current >= RULE_LINES.length) return current;
-          return current + 1;
-        });
-      }, 900);
-      return () => window.clearInterval(id);
-    }
-    setRulesVisibleCount(0);
-    return undefined;
-  }, [hasOnboarded]);
+  const game = liveTriviaGame(viewerId, state);
+  /** A tap in the answer box, or a letter. The keyboard opening by itself isn't one (H12). */
+  const onTakePart = useCallback(() => {
+    if (!game || tookPartRef.current === game) return;
+    tookPartRef.current = game;
+    rememberLiveTrivia(game, { hasTakenPart: true });
+  }, [game]);
 
   const submit = useCallback(
     async (submittedAnswer: string) => {
@@ -671,6 +644,7 @@ function LiveShowdownPageContent() {
       const isStillOn = () => activeKeyRef.current === key;
       setSubmitMessage("");
       if (!isForfeiting) {
+        onTakePart();
         setSendingKey(key);
         rememberLiveTrivia(game, { last: { key, status: "sending", text: submittedAnswer } });
       }
@@ -720,15 +694,14 @@ function LiveShowdownPageContent() {
         if (!isForfeiting) setSendingKey((current) => (current === key ? "" : current));
       }
     },
-    [activeKey, resolvedVenueId, state, venuePresence]
+    [activeKey, onTakePart, resolvedVenueId, state, venuePresence]
   );
 
   useEffect(() => { activeKeyRef.current = activeKey; }, [activeKey]);
   useEffect(() => { submitRef.current = submit; }, [submit]);
 
   // Leaving before answering forfeits the question; after, nothing (docs/live-trivia-phone-hierarchy-plan.md, Phase 3 A).
-  const game = liveTriviaGame(viewerId, state);
-  const isPlaying = hasOnboarded && isEngineReady && hasJoinedSession;
+  const isPlaying = isIn && isEngineReady && hasJoinedSession;
   const questionStatus: QuestionStatus =
     // Back to the venue isn't leaving: they are still in the app.
     !isPlaying || isLeaving || !activeKey || state?.activePhase !== "answering" ? "none"
@@ -736,9 +709,6 @@ function LiveShowdownPageContent() {
     : submittedKey === activeKey ? "answered"
     : sendingKey === activeKey ? "sending"
     : "open";
-  useEffect(() => {
-    if (isPlaying) rememberLiveTrivia(game);
-  }, [game, isPlaying]);
   const firstAnswerKey = firstAnswer.game === game ? firstAnswer.key : "";
   useEffect(() => {
     if (firstAnswerKey) rememberLiveTrivia(game, { firstAnswer: firstAnswerKey });
@@ -746,16 +716,25 @@ function LiveShowdownPageContent() {
 
   const onForfeit = useCallback((key: string) => {
     if (activeKeyRef.current !== key) return;
+    const forfeitedGame = liveTriviaGame((getUserId() ?? "").trim(), state);
     setForfeitKey(key);
-    rememberLiveTrivia(liveTriviaGame((getUserId() ?? "").trim(), state), { last: { key, status: "forfeited", text: "" } });
-    void submitRef.current(LIVE_FORFEIT);
+    rememberLiveTrivia(forfeitedGame, { last: { key, status: "forfeited", text: "" } });
+    if (tookPartRef.current === forfeitedGame) {
+      void submitRef.current(LIVE_FORFEIT);
+      return;
+    }
+    // Only looking so far: the question is locked here, and the server isn't told (H12).
+    setResultByKey((current) => ({ ...current, [key]: { isCorrect: false, submittedAnswer: LIVE_FORFEIT, pointsAwarded: 0, pendingClosestGuess: false } }));
   }, [state]);
 
-  /** The page was closed or reloaded in a game: straight back in, with the last question as it was left. */
-  const onReopen = useCallback(({ game: remembered, last, firstAnswer: key }: LiveTriviaMemory) => {
-    joinedScheduleRef.current = state?.scheduleId ?? "";
-    setHasOnboarded(true);
-    setHasJoinedSession(true);
+  /** The page was closed or reloaded in a game, or they joined before it: straight in, with the last question as it was left. */
+  const onReopen = useCallback(({ game: remembered, last, firstAnswer: key, hasTakenPart }: LiveTriviaMemory) => {
+    // A phone that is locked when the game starts isn't playing yet.
+    if (document.visibilityState !== "hidden") {
+      joinedScheduleRef.current = state?.scheduleId ?? "";
+      setHasJoinedSession(true);
+    }
+    if (hasTakenPart) tookPartRef.current = remembered;
     if (key) setFirstAnswer({ game: remembered, key });
     if (!last || last.key !== activeKeyRef.current || state?.activePhase !== "answering") return;
     if (last.status === "forfeited") {
@@ -770,6 +749,10 @@ function LiveShowdownPageContent() {
 
   const onBack = useCallback(() => void fetchState(), [fetchState]);
   useLeaving({ game, questionKey: activeKey, status: questionStatus, endsAt: questionEndsAt, onForfeit, onBack, onReopen });
+  // After useLeaving, which must find only what was remembered before this page was opened.
+  useEffect(() => {
+    if (isIn) rememberLiveTrivia(game);
+  }, [game, isIn]);
 
   const goHome = useCallback(async () => {
     if (isLeaving) return;
@@ -786,7 +769,7 @@ function LiveShowdownPageContent() {
   }, [isLeaving, resolvedVenueId]);
 
   // Right, wrong or closest: once for each question, and only when it's settled.
-  const isRevealing = Boolean(hasOnboarded && activeKey && state?.activePhase === "rest_warning");
+  const isRevealing = Boolean(isIn && activeKey && state?.activePhase === "rest_warning");
   const revealed = isRevealing ? resultByKey[activeKey] : undefined;
   const streak = useMemo(() => {
     if (!isRevealing || !state?.scheduleId || !state.currentRound) return 0;
@@ -830,10 +813,10 @@ function LiveShowdownPageContent() {
   // Android's Back inside the app closes the sponsor popup, like its Close button.
   useNativeBackHandler("overlay", popupAd ? () => setPopupAd(null) : null);
 
-  if (loading) {
+  if (loading || screen === "loading") {
     return (
       <main className={`${FRAME} p-4`}>
-        {hasOnboarded ? "Loading Lobby..." : "Loading Live Trivia..."}
+        Loading Live Trivia...
       </main>
     );
   }
@@ -846,7 +829,7 @@ function LiveShowdownPageContent() {
           <section className="w-full rounded-2xl border border-rose-400/40 bg-slate-900 p-5 text-center">
             <p className="text-xs font-black uppercase tracking-[0.14em] text-rose-300">Live Trivia Unavailable</p>
             <p className="mt-2 text-sm font-semibold text-slate-100">
-              {error || "Unable to load the Live Trivia lobby right now."}
+              {error || "Unable to load Live Trivia right now."}
             </p>
             <p className="mt-2 text-xs text-slate-400">
               {missingVenue
@@ -873,36 +856,24 @@ function LiveShowdownPageContent() {
   }
 
   const answering = state.isGameActive && state.activePhase === "answering";
-  // Pre-game countdown uses the locally-ticked value so the display is smooth
-  // even when the server is only polled every 15 seconds.
-  const preGameSecondsRemaining = state.isGameActive ? state.secondsRemaining : localSecondsRemaining;
-  const pregameJoinWindowActive =
-    !state.isGameActive && Boolean(state.nextSchedule) && preGameSecondsRemaining > 0 && preGameSecondsRemaining <= 120;
-  const canJoinLobby = state.isGameActive || Boolean(state.nextSchedule);
-  const joinButtonShouldPulse = state.isGameActive || pregameJoinWindowActive;
   const locked = forfeitKey === activeKey || submittedKey === activeKey || !answering;
   const progressPct = answering ? Math.max(0, Math.min(100, (state.secondsRemaining / 60) * 100)) : 0;
-  const showGameStartPrompt = Boolean(
-    hasOnboarded &&
-    !state.isGameActive &&
-    state.nextSchedule &&
-    preGameSecondsRemaining <= 10
-  );
+  // Everyone looking at the page goes in, joined or not.
+  const showGameStartPrompt = Boolean(nextGame) && secondsToStart <= 10 && secondsToStart > -3;
   const showRoundStartPrompt = Boolean(
-    hasOnboarded &&
     breakId &&
     breakEnd &&
     breakSeconds <= 10 &&
     // "Go!" until the question arrives. If it doesn't, the screen under this says why.
     breakSeconds > -3
   );
-  const showReadyPrompt = showGameStartPrompt;
   const isInQuestion = screen === "question" || screen === "answer";
-  const barTitle = isInQuestion ? state.currentRoundCategory || "Live Trivia"
+  const barTitle = isInQuestion || screen === "late" ? state.currentRoundCategory || "Live Trivia"
     : screen === "final" || (state.isGameActive && state.isFinalResultsWindow) ? "Final results"
     : screen === "break" && state.currentRound ? `Round ${state.currentRound} of ${state.totalRounds} done`
     : "Live Trivia";
   const isLocked = submittedKey === activeKey;
+  const playerName = (getUsername() ?? "").trim();
   const hint = isLocked ? (firstAnswerKey === activeKey ? MAY_LEAVE : "") : firstAnswerKey ? "" : LEAVE_WARNING;
 
   return (
@@ -923,21 +894,24 @@ function LiveShowdownPageContent() {
           ) : null
         }
       />
-      {/* A question and its answer always fit. In a break only the leaderboard scrolls. The others scroll. */}
-      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${isInQuestion || screen === "break" ? "overflow-hidden" : "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4"}`}>
+      {/* Every screen fits, and scrolls inside itself if it must. Only the final one is longer. */}
+      <div className={`mx-auto min-h-0 w-full max-w-md flex-1 ${screen === "final" ? "touch-pan-y space-y-4 overflow-y-auto px-4 pb-4" : "overflow-hidden"}`}>
 
         <AnimatePresence mode="wait">
-        {screen === "join" ? (
-          <JoinScreen
-            state={state}
-            secondsRemaining={preGameSecondsRemaining}
-            canJoin={canJoinLobby}
-            shouldPulse={joinButtonShouldPulse}
-            rulesVisibleCount={rulesVisibleCount}
+        {screen === "none" || screen === "later" || screen === "join" || screen === "joined" ? (
+          <BeforeGameScreen
+            key="before"
+            moment={screen}
+            day={nextDay?.line ?? ""}
+            secondsLeft={secondsToStart}
+            category={nextGame?.firstRoundCategory ?? ""}
+            playerName={playerName}
             scheduleJustUpdated={scheduleJustUpdated}
             onJoin={() => {
               void allowScreenWakeLock();
-              setHasOnboarded(true);
+              joinedOccasionRef.current = nextOccasion;
+              setJoinedOccasion(nextOccasion);
+              rememberLiveTrivia(nextMemoryKey);
             }}
           />
         ) : screen === "final" && postGameStats ? (
@@ -948,8 +922,12 @@ function LiveShowdownPageContent() {
             sharePayload={liveTriviaStorySharePayload}
             onExit={() => void goHome()}
           />
-        ) : screen === "lobby" ? (
-          <LobbyScreen state={state} secondsRemaining={preGameSecondsRemaining} scheduleJustUpdated={scheduleJustUpdated} />
+        ) : screen === "late" ? (
+          <LateScreen
+            key="late"
+            endsAt={arrival.waitEndsAt}
+            words={lateWords({ questionIndex: state.currentQuestionIndex ?? 0, roundNumber: state.currentRound ?? 0, totalRounds: state.totalRounds })}
+          />
         ) : screen === "question" ? (
           <QuestionScreen
             key={`question-${activeKey}`}
@@ -957,6 +935,7 @@ function LiveShowdownPageContent() {
             progressPct={progressPct}
             compact={compact}
             answer={answer}
+            onTakePart={onTakePart}
             onAnswerChange={setAnswer}
             onSubmit={() => void submit(answer)}
             inputRef={answerInputRef}
@@ -983,7 +962,7 @@ function LiveShowdownPageContent() {
             key="intermission"
             state={state}
             viewerId={viewerId}
-            viewerName={(getUsername() ?? "").trim()}
+            viewerName={playerName}
             secondsLeft={breakSeconds}
             endsAt={breakEnd}
             popUp={<BreakPopUp isOpen={isPopUpOpen} onClose={closePopUp} />}
@@ -995,7 +974,7 @@ function LiveShowdownPageContent() {
       </div>
       {error ? <p role="alert" className="shrink-0 px-[16px] pb-[10px] text-center text-[15px] font-bold leading-tight text-amber-300">{error}</p> : null}
 
-      {hasOnboarded && Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
+      {Boolean(forfeitKey) && Boolean(activeKey) && forfeitKey === activeKey ? (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-rose-500 bg-rose-950 p-6 text-center">
             <p className="text-2xl font-black text-rose-200">{FORFEIT_TITLE}</p>
@@ -1006,17 +985,11 @@ function LiveShowdownPageContent() {
         </div>
       ) : null}
 
-      <ReadyPrompt
-        type="game_start"
-        secondsRemaining={preGameSecondsRemaining}
-        isVisible={showReadyPrompt}
-      />
-
       <RoundStartCountdownOverlay
-        categoryName={state.upcomingRoundCategory}
-        roundNumber={state.upcomingRoundNumber}
-        secondsRemaining={breakSeconds}
-        isVisible={showRoundStartPrompt}
+        categoryName={showGameStartPrompt ? nextGame?.firstRoundCategory : state.upcomingRoundCategory}
+        roundNumber={showGameStartPrompt ? 1 : state.upcomingRoundNumber}
+        secondsRemaining={showGameStartPrompt ? secondsToStart : breakSeconds}
+        isVisible={showGameStartPrompt || showRoundStartPrompt}
       />
 
       {popupAd && screen !== "break" && !isPlayingRound ? <SponsorAd ad={popupAd} isInBreak={false} onClose={() => setPopupAd(null)} /> : null}

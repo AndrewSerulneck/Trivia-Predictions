@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { formatShortCountdown } from "@/components/live-trivia/formatCountdown";
+import { formatCountdown } from "@/components/live-trivia/formatCountdown";
 import type { LiveState } from "@/components/live-trivia/types";
 import { ReportButton, type useHeldReport } from "@/components/trivia/ReportQuestionSheet";
 import { FORFEIT_TITLE, NOT_SENT } from "@/lib/liveTriviaPresence";
@@ -60,11 +60,12 @@ export const AnswerScreen = ({
       : "";
   const points = result?.pointsAwarded ?? 0;
   // Someone who sent no answer is told who won it too.
-  const closestGuess = result ? result.closestGuess : state.viewerResult?.closestGuess;
+  const closestGuess = result?.closestGuess ?? state.viewerResult?.closestGuess;
+  // Someone who couldn't have answered isn't told that they didn't.
+  const hasVerdict = verdict !== "no_answer" || sawQuestion;
   const lines = [
     verdict === "closest" ? `You said ${ownGuess(result?.submittedAnswer ?? "", state.revealedAnswer ?? "")}` : "",
     closestGuess ? closestGuessLine(closestGuess, getUsername() ?? "") : "",
-    verdict === "no_answer" && !sawQuestion ? "You're in for the next question." : "",
     // Too late to try again.
     verdict === "no_answer" ? (message === NOT_SENT ? "Your answer didn't send." : message) : "",
   ].filter(Boolean);
@@ -82,7 +83,7 @@ export const AnswerScreen = ({
     >
       <div className="my-auto flex w-full shrink-0 flex-col items-center gap-[clamp(10px,3.2vh,26px)]">
         <div className="w-full">
-          <p className={`font-black leading-none tracking-[-0.03em] ${LOOK[verdict]}`}>{verdict === "checking" && isSending ? "Sending your answer…" : LABEL[verdict]}</p>
+          {hasVerdict ? <p className={`font-black leading-none tracking-[-0.03em] ${LOOK[verdict]}`}>{verdict === "checking" && isSending ? "Sending your answer…" : LABEL[verdict]}</p> : null}
           {points > 0 ? <p className="mt-[10px] text-[28px] font-extrabold leading-tight">+{points} points</p> : null}
           {lines.map((line) => <p key={line} className="mt-[6px] text-[20px] font-bold leading-tight text-slate-300">{line}</p>)}
         </div>
@@ -92,7 +93,7 @@ export const AnswerScreen = ({
             <p className="mt-[4px] text-[38px] font-black leading-[1.1] [overflow-wrap:anywhere]">{state.revealedAnswer}</p>
           </div>
         ) : null}
-        <p className="text-[20px] font-bold tabular-nums text-slate-300">{next} {formatShortCountdown(state.secondsRemaining)}</p>
+        <p className="text-[20px] font-bold tabular-nums text-slate-300">{next} {formatCountdown(state.secondsRemaining)}</p>
       </div>
       {reportSlug ? (
         <div className="flex shrink-0 justify-center">

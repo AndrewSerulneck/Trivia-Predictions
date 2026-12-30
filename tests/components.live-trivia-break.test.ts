@@ -48,7 +48,7 @@ const wait = async (ms: number) => {
 const start = async () => {
   render(createElement(LiveTriviaPage));
   await wait(50);
-  const join = screen.queryAllByRole("button", { name: "Join Live Trivia!" })[0];
+  const join = screen.queryByRole("button", { name: "Join" });
   if (join) fireEvent.click(join);
   await settle();
 };
@@ -288,7 +288,7 @@ describe("the sponsor ad", () => {
     let arrive = () => {};
     adArrives = new Promise((done) => (arrive = done));
     const startTime = new Date(Date.now() + 600_000).toISOString();
-    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 600, totalRounds: 0, currentRound: null, nextSchedule: { id: "s1", title: "T", timezone: "America/New_York", startTime, numRounds: 3 } });
+    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 600, totalRounds: 0, currentRound: null, nextSchedule: { id: "s1", occurrenceDate: "2027-01-12", title: "T", timezone: "America/New_York", startTime, numRounds: 3 } });
     await start();
     await wait(1_000);
     expect(adRequests).toHaveLength(1);
@@ -324,18 +324,17 @@ describe("the phone stays awake", () => {
     server = question();
     await start();
     await wait(1_000);
-    // Join's own, given back at once, and the one that is kept.
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(0);
     server = roundBreak(300);
     await wait(1_500);
     fireEvent.click(document.body);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(0);
     server = roundBreak(300, { currentRound: 3, isFinalResultsWindow: true, upcomingRoundNumber: null });
     await wait(1_500);
-    expect(release).toHaveBeenCalledTimes(2);
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("asks again at the next tap when the phone said no", async () => {
@@ -354,7 +353,7 @@ describe("the phone stays awake", () => {
   it("not before the game", async () => {
     const { request, release } = install();
     const startTime = new Date(Date.now() + 600_000).toISOString();
-    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 600, totalRounds: 0, currentRound: null, nextSchedule: { id: "s1", title: "T", timezone: "America/New_York", startTime, numRounds: 3, lobbyAdEnabled: false } });
+    server = () => ({ isGameActive: false, activePhase: "mid_game_break", secondsRemaining: 600, totalRounds: 0, currentRound: null, nextSchedule: { id: "s1", occurrenceDate: "2027-01-12", title: "T", timezone: "America/New_York", startTime, numRounds: 3, lobbyAdEnabled: false } });
     await start();
     await wait(2_000);
     // Join asks while it is being tapped, and gives it back.

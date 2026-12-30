@@ -2,14 +2,13 @@
 
 import { useMemo, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { formatShortCountdown } from "@/components/live-trivia/formatCountdown";
+import { ABOVE_BANNER } from "@/components/live-trivia/aboveBanner";
+import { formatCountdown } from "@/components/live-trivia/formatCountdown";
 import type { LeaderboardEntry, LiveState } from "@/components/live-trivia/types";
 import { backBy } from "@/lib/liveTriviaBreak";
 
 /** Longer than this, a category needs smaller letters. */
 const LONG_CATEGORY = 18;
-/** Room for the sponsor banner, while there is one: it lies over the bottom of the screen. */
-const ABOVE_BANNER = "[html:has(.tp-mobile-adhesion-ad)_&]:pb-[124px]";
 
 // Derives each player's rank change vs the standings as of the previous round
 // (positive = moved up). Computed from the displayed entries' round points, so it
@@ -103,7 +102,7 @@ export const RoundBreakScreen = ({ state, viewerId, viewerName, secondsLeft, end
           {/* `relative`: the digits' own box is taller than they are, and would lie over it. */}
           <p className="relative text-[20px] font-bold leading-tight text-slate-300">Round {state.upcomingRoundNumber} starts in</p>
           <p role="timer" className="text-[112px] font-black leading-[0.98] tabular-nums tracking-[-0.03em] text-white [@media(max-height:600px)]:text-[92px]">
-            {formatShortCountdown(secondsLeft)}
+            {formatCountdown(secondsLeft)}
           </p>
           {endsAt ? <p className="text-[21px] font-extrabold leading-tight text-white">Back by {backBy(endsAt)}</p> : null}
           {category ? (

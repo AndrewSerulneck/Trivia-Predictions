@@ -52,7 +52,7 @@ const upcoming = (now, seconds, over = {}) => ({
   isGameActive: false, activePhase: "mid_game_break", secondsRemaining: seconds, totalRounds: 0, currentRound: null, currentQuestionIndex: null,
   activeQuestion: null, revealedAnswer: null, viewerResult: null,
   nextSchedule: {
-    id: "s1", title: "Tuesday Trivia", timezone: "America/New_York", startTime: new Date(now + seconds * 1000).toISOString(),
+    id: "s1", occurrenceDate: "2027-01-12", title: "Tuesday Trivia", timezone: "America/New_York", startTime: new Date(now + seconds * 1000).toISOString(),
     numRounds: 3, intermissionAdDelaySeconds: 300, lobbyAdEnabled: false, firstRoundCategory: "History", recurringDays: null, ...over,
   },
 });
