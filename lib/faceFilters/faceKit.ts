@@ -1,0 +1,54 @@
+import type { FaceArtist } from "@/lib/socialShare/contracts";
+import { facesInCrop, type FacePoints } from "./faceGeometry";
+import { createFacePainter } from "./facePainter";
+import { createFaceTracker } from "./faceTracker";
+import { MAX_FUNNY_FACES, STILL_MOMENT, type FunnyFilterId } from "./filters";
+import { createLiveFaces, type LiveFaces, type LiveFacesInput } from "./liveFaces";
+
+/**
+ * Everything the share sheet needs for funny filters: one tracker and one painter, for the live camera, the finished
+ * photo and the animated Story. Loaded only when a funny filter is about to show (components/social-share/useFaceKit.ts).
+ * Nothing it sees or finds is stored, logged or sent.
+ */
+export interface FaceKit {
+  /** Fetches a filter's pictures. Safe to call again. */
+  prepare: (filter: FunnyFilterId) => Promise<void>;
+  /** Follows faces in the camera. */
+  live: (input: Omit<LiveFacesInput, "painter" | "tracker">) => LiveFaces;
+  /** The people in a photo, in its own pixels. Keep the answer with the photo, and drop them together. */
+  find: (photo: HTMLCanvasElement) => Promise<FacePoints[]>;
+  /** Draws on those people, the same way every time. */
+  stillArtist: (faces: readonly FacePoints[]) => FaceArtist;
+  close: () => void;
+}
+
+/** Rejects where the phone can't do it, or when something doesn't load. */
+export const openFaceKit = async (): Promise<FaceKit> => {
+  const painting = createFacePainter();
+  // The phone's graphics chip is the faster way; where it isn't allowed, the plain one.
+  const tracking = createFaceTracker({ delegate: "GPU", maxFaces: MAX_FUNNY_FACES }).catch(() => createFaceTracker({ delegate: "CPU", maxFaces: MAX_FUNNY_FACES }));
+  const [painted, tracked] = await Promise.allSettled([painting, tracking]);
+  if (painted.status === "rejected" || tracked.status === "rejected") {
+    if (painted.status === "fulfilled") painted.value.dispose();
+    if (tracked.status === "fulfilled") void tracked.value.close();
+    throw painted.status === "rejected" ? painted.reason : new Error("No face tracker");
+  }
+  const [painter, tracker] = [painted.value, tracked.value];
+  return {
+    prepare: painter.prepare,
+    live: (input) => createLiveFaces({ ...input, painter, tracker }),
+    find: tracker.detectStill,
+    stillArtist: (faces) => (context, { filter, source, crop, width, height, mirrored }) => {
+      const photo = source as HTMLCanvasElement;
+      const seen = facesInCrop(faces, photo, crop, { width, height });
+      if (seen.length === 0) return false;
+      painter.keepFrame(photo, 0);
+      painter.showFrame(0);
+      return painter.paintOnto(context, { filter, faces: seen, width, height, crop, time: STILL_MOMENT, mirrored });
+    },
+    close: () => {
+      painter.dispose();
+      void tracker.close();
+    },
+  };
+};

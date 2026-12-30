@@ -1,10 +1,13 @@
-import { facesInPicture, searchSquare, withoutRepeats, type FacePoints } from "./faceGeometry";
+import { facesInPicture, searchSquare, searchSquares, withoutRepeats, type FacePoints, type Square } from "./faceGeometry";
 
 /** Our own copy of the tracker. Cached for a year, so a change is a new folder. */
 export const FACE_FILES = "/face/v1";
 
 /** Side of the picture handed to the tracker, in pixels. Bigger costs time and finds nothing more in a selfie. */
 const SEARCH_SIZE = 512;
+
+/** Most looks at one place in a photo. */
+const STILL_LOOKS = 4;
 
 export type TrackerDelegate = "GPU" | "CPU";
 
@@ -27,11 +30,12 @@ export interface FaceTracker {
   /** Ms from asking to ready, downloads included. */
   loadMs: number;
   /**
-   * Finds faces in `source`, drawn by `draw` into a picture of `width` × `height`. One search at a time.
+   * Finds faces in a picture of `width` × `height` that `draw` draws.
    * `draw` lets the caller crop: the tracker must see exactly what the player sees.
    */
   detect: (draw: (context: CanvasRenderingContext2D) => void, width: number, height: number, time: number) => Promise<FoundFaces>;
-  setMaxFaces: (maxFaces: number) => void;
+  /** The people in one still photo, in its own pixels. Waits for a search under way, and looks everywhere before giving up. */
+  detectStill: (photo: HTMLCanvasElement) => Promise<FacePoints[]>;
   /** Resolves with the number of requests to other sites that were blocked. */
   close: () => Promise<number>;
 }
@@ -116,30 +120,58 @@ export const createFaceTracker = async ({ delegate, maxFaces, timeoutMs = 30_000
     else reject(new Error(data.message));
   };
 
+  const search = async (draw: (context: CanvasRenderingContext2D) => void, square: Square, time: number): Promise<FoundFaces> => {
+    if (!context) throw new Error("No canvas");
+    const scale = SEARCH_SIZE / square.size;
+    context.setTransform(scale, 0, 0, scale, -square.x * scale, -square.y * scale);
+    draw(context);
+    const id = nextId++;
+    const reply = new Promise<Extract<Reply, { type: "faces" }>>((resolve, reject) => {
+      waiting = { id, resolve, reject };
+    });
+    // Closing can turn this down before anyone is listening.
+    reply.catch(() => undefined);
+    const picture = await createImageBitmap(canvas);
+    worker.postMessage({ type: "detect", id, picture, time }, [picture]);
+    const { points, ms } = await reply;
+    return { faces: withoutRepeats(facesInPicture(points, square)), ms };
+  };
+  // One search at a time: a photo waits for the live picture's last one.
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = last.then(work);
+    last = next.catch(() => undefined);
+    return next;
+  };
+  const lookAt = async (photo: HTMLCanvasElement, square: Square): Promise<FacePoints[]> => {
+    let best: FacePoints[] = [];
+    // The tracker adds people and settles over a few looks: stop once the count holds.
+    for (let look = 0; look < STILL_LOOKS; look += 1) {
+      const { faces } = await search((x) => x.drawImage(photo, 0, 0), square, performance.now());
+      const grew = faces.length > best.length;
+      if (faces.length >= best.length) best = faces;
+      if (look > 0 && !grew) break;
+    }
+    return best;
+  };
+
   return {
     delegate,
     loadMs: performance.now() - started,
-    detect: async (draw, width, height, time) => {
-      if (waiting) throw new Error("Still searching the last picture");
-      if (!context) throw new Error("No canvas");
-      const square = searchSquare(width, height, misses);
-      const scale = SEARCH_SIZE / square.size;
-      context.setTransform(scale, 0, 0, scale, -square.x * scale, -square.y * scale);
-      draw(context);
-      const id = nextId++;
-      const reply = new Promise<Extract<Reply, { type: "faces" }>>((resolve, reject) => {
-        waiting = { id, resolve, reject };
-      });
-      // Closing can turn this down before anyone is listening.
-      reply.catch(() => undefined);
-      const picture = await createImageBitmap(canvas);
-      worker.postMessage({ type: "detect", id, picture, time }, [picture]);
-      const { points, ms } = await reply;
-      const faces = withoutRepeats(facesInPicture(points, square));
-      misses = faces.length ? 0 : misses + 1;
-      return { faces, ms };
-    },
-    setMaxFaces: (count) => worker.postMessage({ type: "faces", maxFaces: count }),
+    detect: (draw, width, height, time) =>
+      inTurn(async () => {
+        const found = await search(draw, searchSquare(width, height, misses), time);
+        misses = found.faces.length ? 0 : misses + 1;
+        return found;
+      }),
+    detectStill: (photo) =>
+      inTurn(async () => {
+        for (const square of searchSquares(photo.width, photo.height)) {
+          const faces = await lookAt(photo, square);
+          if (faces.length) return faces;
+        }
+        return [];
+      }),
     close: () =>
       new Promise((resolve) => {
         // Closing sends the library's last usage report, so wait for it to be blocked; never wait for ever.

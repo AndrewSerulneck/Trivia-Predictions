@@ -20,7 +20,8 @@ import type {
 } from "./contracts";
 import { storyShareGame } from "./shareGames";
 import { measurePictureText, pictureFontOf } from "./pictureFonts";
-import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieFilterId } from "./selfieFilters";
+import { isFunnyFilter, type FunnyFilterId } from "@/lib/faceFilters/filters";
+import { buildSelfieLayout, DEFAULT_SELFIE_FILTER, type SelfieLookId } from "./selfieFilters";
 import { SHARE_LOGO_SRC } from "./storyAssets";
 import type { PreparedStorySharePayload as PreparedPayload } from "./storyPayloads";
 
@@ -94,6 +95,8 @@ interface DesignParts {
   background: StoryFill | null;
   /** The selfie's photo windows and color treatment. */
   photoLayers?: readonly StoryPhotoLayer[];
+  /** The funny filter drawn on the players' faces. */
+  faceArt?: FunnyFilterId;
   shapes: StoryShapeBlock[];
   images: StoryImageBlock[];
   textBlocks: StoryTextBlock[];
@@ -549,9 +552,9 @@ const night = (prepared: PreparedStorySharePayload, frame: Frame): DesignParts =
 };
 
 /** Selfie: the photo under one of the filters (selfieFilters.ts), which own its whole look. */
-const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieFilterId): DesignParts => {
+const selfie = (prepared: PreparedStorySharePayload, frame: Frame, filter: SelfieLookId): DesignParts => {
   const { photo, people: _people, ...layout } = buildSelfieLayout(prepared.payload, filter, frame);
-  return { background: null, photoLayers: photo, ...layout };
+  return { background: null, photoLayers: photo, ...(isFunnyFilter(filter) ? { faceArt: filter } : {}), ...layout };
 };
 
 /** The ready-made designs a win offers, best first: a prize leads with its gift card. */
@@ -654,7 +657,7 @@ const designParts = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  filter: SelfieFilterId = DEFAULT_SELFIE_FILTER
+  filter: SelfieLookId = DEFAULT_SELFIE_FILTER
 ): DesignParts => {
   const frame = frameOf(size);
   return design === "spotlight"
@@ -670,7 +673,7 @@ export interface ShareDesignOptions {
   mirrorPreview?: boolean;
   effects?: readonly CelebrationEffect[];
   /** The selfie's filter; the ready-made designs have none. */
-  filter?: SelfieFilterId;
+  filter?: SelfieLookId;
 }
 
 /** THE picture for a design and size, with the celebration effects the guest switched on. */
@@ -688,6 +691,7 @@ export const buildShareDesignSpec = (
     mirrorPreview: options.mirrorPreview ?? true,
     background: parts.background,
     photoLayers: parts.photoLayers ?? null,
+    ...(parts.faceArt ? { faceArt: parts.faceArt } : {}),
     shapes: parts.shapes,
     images: parts.images,
     textBlocks: parts.textBlocks,
@@ -700,7 +704,7 @@ export const shareDesignCelebrationStage = (
   prepared: PreparedStorySharePayload,
   design: StoryShareDesign,
   size: StoryShareSize,
-  filter?: SelfieFilterId
+  filter?: SelfieLookId
 ): CelebrationStage => celebrationStage(prepared, design, size, designParts(prepared, design, size, filter));
 
 /**
@@ -724,6 +728,7 @@ export const buildShareDesignAnimation = (
       mirrorPreview: options.mirrorPreview ?? true,
       background: parts.background,
       photoLayers: parts.photoLayers ?? null,
+      ...(parts.faceArt ? { faceArt: parts.faceArt } : {}),
       shapes: parts.shapes,
       images: parts.images,
       textBlocks: parts.textBlocks,

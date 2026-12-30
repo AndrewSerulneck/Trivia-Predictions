@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { AlertTriangle, Camera } from "lucide-react";
+import type { FaceKit } from "@/lib/faceFilters/faceKit";
+import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
 import { SHARE_CAMERA_COPY } from "@/lib/socialShare/copyPresets";
 import { startLivePicture } from "@/lib/socialShare/livePicture";
@@ -24,6 +26,9 @@ interface CameraViewportProps {
   videoRef?: RefObject<HTMLVideoElement | null>;
   /** The picture to draw live over the camera, as it will be saved. Null stops the drawing (a captured photo covers it). */
   livePicture?: StoryRenderSpec | null;
+  /** Draws a funny filter; null while it loads. */
+  faceKit?: FaceKit | null;
+  onFaceTrouble?: (trouble: FaceTrouble) => void;
 }
 
 export function CameraViewport({
@@ -32,6 +37,8 @@ export function CameraViewport({
   mirror = true,
   videoRef,
   livePicture = null,
+  faceKit = null,
+  onFaceTrouble,
 }: CameraViewportProps) {
   const internalVideoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -76,6 +83,8 @@ export function CameraViewport({
       canvas,
       spec: livePicture,
       mirrored: mirror,
+      faceKit,
+      onFaceTrouble,
       onFirstFrame: () => {
         clearTimeout(uncover);
         setDrawnStream(stream);
@@ -85,7 +94,7 @@ export function CameraViewport({
       clearTimeout(uncover);
       stop();
     };
-  }, [activeVideoRef, isActive, livePicture, mirror, stream]);
+  }, [activeVideoRef, faceKit, isActive, livePicture, mirror, onFaceTrouble, stream]);
 
   return (
     <section className="tp-story-camera-viewport" aria-label="Story camera preview">

@@ -1,47 +1,44 @@
+import type { PhotoCrop } from "@/lib/socialShare/contracts";
 import { eyeSpan, type FacePoints } from "./faceGeometry";
 import { FACE_FILES } from "./faceTracker";
-import { MAX_FUNNY_FACES, SEATS, type FunnyFilterId, type Seat } from "./filters";
+import { MAX_FUNNY_FACES, stageOf, type FunnyFilterId, type Seat } from "./filters";
 import { EVIL, FRONT_STRIDE, LEFT_IRIS, MESH_POINTS, RIGHT_IRIS, RISE, VACANT, frontFace, headPose, meshShape, type FrontFace, type MeshShape, type Pull } from "./headShape";
 import * as glsl from "./shaders";
 
 /**
  * Draws a funny filter with WebGL2. The heavy drawings were made once, on a computer (scripts/face-filters); here they
- * are only added up with the player's skin, hair and live face, so a phone keeps up. One painter, one canvas.
+ * are only added up with the player's skin, hair and live face, so a phone keeps up. One painter for a whole share sheet.
  */
-export const STORY_WIDTH = 1080;
-export const STORY_HEIGHT = 1920;
-
-/** The part of the camera picture on show, as shares of its width and height. */
-export interface Crop {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+export const PICTURE_WIDTH = 1080;
 
 export interface PaintInput {
   filter: FunnyFilterId;
-  /** In story units, not mirrored. */
+  /** In picture units, not mirrored. */
   faces: FacePoints[];
-  crop: Crop;
+  /** Always PICTURE_WIDTH. */
+  width: number;
+  /** 1920 for a Story, 1350 for a Post. */
+  height: number;
+  crop: PhotoCrop;
   /** Seconds, for everything that moves. */
   time: number;
   /** Show people as in a mirror. The art and the words are never mirrored. */
   mirrored: boolean;
-  /** Mid-swipe: `next` covers the picture's right-hand `share` (0–1). */
-  wipe?: { next: FunnyFilterId; share: number };
 }
 
 export interface FacePainter {
   /** Fetches a filter's pictures. Safe to call again. */
   prepare: (filter: FunnyFilterId) => Promise<void>;
-  isReady: (filter: FunnyFilterId) => boolean;
   /** Keeps a camera frame. `slot` 0 or 1, so one can be drawn while the next is being searched. */
   keepFrame: (source: TexImageSource, slot: 0 | 1) => void;
   showFrame: (slot: 0 | 1) => void;
-  /** One filter's words and logo, drawn over everything. */
-  setWords: (filter: FunnyFilterId, words: HTMLCanvasElement) => void;
-  paint: (input: PaintInput) => void;
+  /**
+   * Draws the filter, photo and all, over the picture on `context` (whose units are the picture's). False, and nothing
+   * drawn: nobody in it, or the art isn't here yet.
+   */
+  paintOnto: (context: CanvasRenderingContext2D, input: PaintInput) => boolean;
+  /** The phone took the drawing engine back (memory, or another app): nothing can be drawn any more. */
+  isLost: () => boolean;
   dispose: () => void;
 }
 
@@ -70,7 +67,6 @@ const TAU = Math.PI * 2;
 const FRONT_SIZE = 512;
 const ENV_SIZE = 256;
 const WHOLE = [0, 0, 1, 1] as const;
-const PAGE = [0, 0, STORY_WIDTH, STORY_HEIGHT] as const;
 
 type Uniforms = Record<string, number | readonly number[] | Float32Array>;
 interface Program {
@@ -96,7 +92,8 @@ const loadImage = async (src: string): Promise<HTMLImageElement> => {
   return image;
 };
 
-export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_FILES): Promise<FacePainter> => {
+export const createFacePainter = async (files = FACE_FILES): Promise<FacePainter> => {
+  const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
   if (!context) throw new Error("No WebGL2");
   const gl = context;
@@ -190,8 +187,9 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   };
   const corners = buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
   const cornerOf = new Map([quad, photo, headProgram, toon].map((p) => [p, reader(p, corners, 8, [["corner", 2, gl.FLOAT, false, 0]])]));
+  let pageHeight = 1920;
   const drawQuad = (program: Program, values: Uniforms, textures: Record<string, WebGLTexture>): void => {
-    bind(program, { page: [STORY_WIDTH, STORY_HEIGHT], flipPage: 1, turn: [1, 0], part: WHOLE, place: [0, 0, 1], ...values }, textures);
+    bind(program, { page: [PICTURE_WIDTH, pageHeight], flipPage: 1, turn: [1, 0], part: WHOLE, place: [0, 0, 1], ...values }, textures);
     gl.bindVertexArray(cornerOf.get(program) ?? null);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -257,7 +255,6 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   const env = target(ENV_SIZE, 1);
   const frames = [texture(false), texture(false)] as const;
   let shown: 0 | 1 = 0;
-  const wordsOf = new Map<FunnyFilterId, WebGLTexture>();
   const art = new Map<string, WebGLTexture>();
   const ready = new Set<FunnyFilterId>();
   const preparing = new Map<FunnyFilterId, Promise<void>>();
@@ -292,25 +289,18 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   // ── Drawing ──
   let crop: readonly number[] = WHOLE;
   let mirror = 1;
-  /** Share of the picture, from the left, that is not to be drawn on. */
-  let from = 0;
   const toScreen = (): void => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    if (from <= 0) return;
-    const x = Math.round(from * canvas.width);
-    gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(x, 0, canvas.width - x, canvas.height);
   };
   const toTarget = (frame: WebGLFramebuffer, size: number): void => {
-    gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.viewport(0, 0, size, size);
   };
   const piece = (name: string): { box: readonly number[]; info: Piece; picture: WebGLTexture } => {
     const picture = art.get(name);
     if (!picture) throw new Error(`Not loaded: ${name}`);
-    return { box: list[name].box ?? PAGE, info: list[name], picture };
+    return { box: list[name].box ?? [0, 0, PICTURE_WIDTH, 1920], info: list[name], picture };
   };
   const sprite = (name: string, place: readonly number[], options: { box?: readonly number[]; angle?: number; strength?: number; glow?: number; part?: readonly number[]; stretch?: number } = {}): void => {
     const { box, picture } = piece(name);
@@ -318,10 +308,16 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
     const [x0, y0, x1, y1] = options.box ?? box;
     drawQuad(quad, { box: [x0 * stretch, y0, x1 * stretch, y1], place, turn: [Math.cos(angle), Math.sin(angle)], part, strength, glow }, { art: picture });
   };
+  /** The scene behind everybody. A Post shows its middle. */
+  const background = (scene: Exclude<FunnyFilterId, "crown">): number[] => {
+    const place = [0, -stageOf(scene, 1, pageHeight).up, 1];
+    sprite(`${scene}-bg`, place);
+    return place;
+  };
   /** A body goes on down to the bottom of the picture: its last row is repeated. */
   const body = (name: string, { x, y, scale }: Seat): void => {
     const [x0, y0, x1, y1] = piece(name).box;
-    const bottom = Math.max(y1, (STORY_HEIGHT - y) / scale + 2);
+    const bottom = Math.max(y1, (pageHeight - y) / scale + 2);
     sprite(name, [x, y, scale], { box: [x0, y0, x1, bottom], part: [0, 0, 1, (bottom - y0) / (y1 - y0)] });
   };
 
@@ -395,7 +391,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   /** Nearest person to the front seat; the others keep their order from left to right. */
   const seated = (faces: FacePoints[], filter: Exclude<FunnyFilterId, "crown">): { face: FacePoints; seat: Seat }[] => {
     const near = [...faces].sort((a, b) => eyeSpan(b) - eyeSpan(a)).slice(0, MAX_FUNNY_FACES);
-    const seats = SEATS[filter][near.length - 1];
+    const { seats } = stageOf(filter, near.length, pageHeight);
     const x = (face: FacePoints): number => mirror * headPose(face).origin[0];
     const [first, ...others] = near;
     const back = seats.slice(0, -1).map((seat, i) => ({ seat, i })).sort((a, b) => a.seat.x - b.seat.x);
@@ -412,22 +408,22 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
     if (!alone) return seat;
     const [x, y] = face.pose.origin;
     const keep = (v: number, most: number): number => most * Math.tanh(v / most);
-    return { ...seat, x: seat.x + keep(mirror * (x - STORY_WIDTH / 2) * 0.12, 22), y: seat.y + keep((y - 800) * 0.06, 12) };
+    return { ...seat, x: seat.x + keep(mirror * (x - PICTURE_WIDTH / 2) * 0.12, 22), y: seat.y + keep((y - 800) * 0.06, 12) };
   };
   const tilt = (face: FrontFace): number => mirror * Math.max(-0.3, Math.min(0.3, face.pose.roll * 0.45));
   const straightened = (points: FacePoints, pulls: readonly Pull[], evil = 0): FrontFace => {
-    const face = frontFace(points, STORY_WIDTH, STORY_HEIGHT, shape, pulls, evil);
+    const face = frontFace(points, PICTURE_WIDTH, pageHeight, shape, pulls, evil);
     straighten(face);
     return face;
   };
 
   const brainiac = (faces: FacePoints[], time: number): void => {
-    sprite("brainiac-bg", [0, 0, 1]);
+    const behind = background("brainiac");
     const pulse = Math.max(0, Math.sin(time * 2.6)) ** 2;
     if (faces.length === 1) {
       const step = Math.floor(time * 11) % 4;
       const [u, v] = [(step % 2) / 2, (step >> 1) / 2];
-      sprite("brainiac-bolts", [0, 0, 1], { box: [0, 330, 1080, 930], part: [u, v, u + 0.5, v + 0.5], glow: 1, strength: 0.75 + 0.25 * Math.sin(time * 31) });
+      sprite("brainiac-bolts", behind, { box: [0, 330, 1080, 930], part: [u, v, u + 0.5, v + 0.5], glow: 1, strength: 0.75 + 0.25 * Math.sin(time * 31) });
     }
     for (const { face: points, seat } of seated(faces, "brainiac")) {
       const face = straightened(points, EVIL, 1);
@@ -517,7 +513,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   };
 
   const nerd = (faces: FacePoints[], time: number): void => {
-    sprite("nerd-bg", [0, 0, 1]);
+    background("nerd");
     const { info } = piece("nerd-propeller");
     const steps = info.steps ?? 12;
     for (const { face: points, seat } of seated(faces, "nerd")) {
@@ -530,15 +526,15 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
       braces(face, place, roll);
       // Faster when the player laughs.
       const step = Math.floor((time * 1.6 + points[0] * 0.01) * steps) % steps;
-      head("nerd-propeller", place, { kind: 0, face: null, roll, cellPart: { at: [(step % 3) / 3, Math.floor(step / 3) / 4], size: [1 / 6, 1 / 4], max: (info.max as number[])[step], box: info.box ?? PAGE } });
+      head("nerd-propeller", place, { kind: 0, face: null, roll, cellPart: { at: [(step % 3) / 3, Math.floor(step / 3) / 4], size: [1 / 6, 1 / 4], max: (info.max as number[])[step], box: info.box ?? WHOLE } });
       head("nerd-bow", [seat.x, seat.y, seat.scale], { kind: 0, face: null, roll: 0 });
     }
   };
 
   const empty = (faces: FacePoints[], time: number): void => {
-    sprite("empty-bg", [0, 0, 1]);
-    const across = ((time * 0.11 + 0.12) % 1) * (STORY_WIDTH + 360) - 180;
-    sprite("empty-weed", [across, 985 - Math.abs(Math.sin(time * 2.4)) * 46, 1], { angle: across / 88 });
+    const [, groundY] = background("empty");
+    const across = ((time * 0.11 + 0.12) % 1) * (PICTURE_WIDTH + 360) - 180;
+    sprite("empty-weed", [across, groundY + 985 - Math.abs(Math.sin(time * 2.4)) * 46, 1], { angle: across / 88 });
     const moth = (x: number, y: number, scale: number, angle: number, phase: number): void => sprite("empty-moth", [x, y, scale], { angle, stretch: 0.32 + 0.68 * Math.abs(Math.cos((time * 1.7 + phase) * Math.PI)) });
     const placed = seated(faces, "empty");
     placed.forEach(({ face: points, seat }, n) => {
@@ -566,7 +562,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
   };
 
   const dunce = (faces: FacePoints[]): void => {
-    sprite("dunce-bg", [0, 0, 1]);
+    background("dunce");
     for (const { face: points, seat } of seated(faces, "dunce")) {
       const face = straightened(points, []);
       const place = [seat.x, seat.y, seat.scale];
@@ -577,7 +573,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
       const size = seat.scale / scale;
       bind(
         patch,
-        { page: [STORY_WIDTH, STORY_HEIGHT], flipPage: mirror, crop, size: [STORY_WIDTH, STORY_HEIGHT], eyesAt: [origin[0], origin[1]], place: [mirror > 0 ? seat.x : STORY_WIDTH - seat.x, seat.y, size], turn: [Math.cos(-roll), Math.sin(-roll)], oval: [0, 60 * (seat.scale / 2.02), 180 * (seat.scale / 2.02), 242 * (seat.scale / 2.02)] },
+        { page: [PICTURE_WIDTH, pageHeight], flipPage: mirror, crop, size: [PICTURE_WIDTH, pageHeight], eyesAt: [origin[0], origin[1]], place: [mirror > 0 ? seat.x : PICTURE_WIDTH - seat.x, seat.y, size], turn: [Math.cos(-roll), Math.sin(-roll)], oval: [0, 60 * (seat.scale / 2.02), 180 * (seat.scale / 2.02), 242 * (seat.scale / 2.02)] },
         { photo: frames[shown] },
       );
       gl.bindVertexArray(patchReader);
@@ -592,14 +588,14 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
     const data: number[] = [];
     const keepOut = [1e9, 1e9, -1e9, -1e9];
     for (const face of faces) for (let i = 0; i < face.length; i += 3) {
-      const x = mirror > 0 ? face[i] : STORY_WIDTH - face[i];
+      const x = mirror > 0 ? face[i] : PICTURE_WIDTH - face[i];
       keepOut[0] = Math.min(keepOut[0], x - 30);
       keepOut[1] = Math.min(keepOut[1], face[i + 1] - 10);
       keepOut[2] = Math.max(keepOut[2], x + 30);
       keepOut[3] = Math.max(keepOut[3], face[i + 1] + 20);
     }
     for (let i = 0; i < 70; i += 1) {
-      const [x0, s, speed, start, phase] = [r() * STORY_WIDTH, 0.4 + r() * 1.5, 1 + Math.floor(r() * 2), r(), r() * TAU];
+      const [x0, s, speed, start, phase] = [r() * PICTURE_WIDTH, 0.4 + r() * 1.5, 1 + Math.floor(r() * 2), r(), r() * TAU];
       const t = time * 0.28;
       const y = ((start + t * speed * 0.5) % 1) * 1500 - 80;
       if (x0 > keepOut[0] && x0 < keepOut[2] && y > keepOut[1] && y < keepOut[3]) continue;
@@ -616,19 +612,19 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, -1], [1, 1], [-1, 1]]) data.push(...corner(a, b));
     }
     if (!data.length) return;
-    bind(fleck, { page: [STORY_WIDTH, STORY_HEIGHT], flipPage: 1 }, {});
+    bind(fleck, { page: [PICTURE_WIDTH, pageHeight], flipPage: 1 }, {});
     gl.bindBuffer(gl.ARRAY_BUFFER, fleckData);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
     gl.bindVertexArray(fleckReader);
     gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
   };
   const crowns = (faces: FacePoints[], time: number): void => {
-    drawQuad(photo, { box: PAGE, part: cropPart(), warm: 1, flipPage: mirror }, { art: frames[shown] });
+    drawQuad(photo, { box: [0, 0, PICTURE_WIDTH, pageHeight], part: cropPart(), flipPage: mirror }, { art: frames[shown] });
     if (!crownReader) return;
     if (faces.length) {
       toTarget(env.frame, ENV_SIZE);
       // Upside down in the target, so its top row is the picture's top.
-      drawQuad(photo, { box: [0, STORY_HEIGHT, STORY_WIDTH, 0], part: cropPart(), warm: 1, flipPage: mirror }, { art: frames[shown] });
+      drawQuad(photo, { box: [0, pageHeight, PICTURE_WIDTH, 0], part: cropPart(), flipPage: mirror }, { art: frames[shown] });
       toScreen();
       gl.bindTexture(gl.TEXTURE_2D, env.textures[0]);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -638,7 +634,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
       const { x, y, z, origin, scale, middle } = pose;
       // Head space to camera space: x right, y down, z towards the camera.
       const toCam = [x[0], x[1], -x[2], y[0], y[1], -y[2], -z[0], -z[1], z[2]];
-      const shared = { page: [STORY_WIDTH, STORY_HEIGHT], flipPage: mirror, toCam, off: [-middle, 0, 45], org: [origin[0], origin[1], scale] };
+      const shared = { page: [PICTURE_WIDTH, pageHeight], flipPage: mirror, toCam, off: [-middle, 0, 45], org: [origin[0], origin[1], scale] };
       const chin = Math.max(60, frontChin(points, pose));
       const skulls = [[[0, (chin - 62) * 0.5 + 1, -18], [81, (chin + 62) * 0.5, 84]], [[0, -32, -36], [85, 90, 90]]];
       const drawSkulls = (shade: number): void => {
@@ -668,7 +664,7 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
         const sx = origin[0] + (toCam[0] * v[0] + toCam[3] * v[1] + toCam[6] * v[2]) * scale;
         const sy = origin[1] + (toCam[1] * v[0] + toCam[4] * v[1] + toCam[7] * v[2]) * scale;
         const a = Math.max(0, Math.sin((time * 0.45 + phase) * TAU)) ** 2;
-        if (a > 0.03) sprite("star", [mirror > 0 ? sx : STORY_WIDTH - sx, sy, (reach * scale * 0.62 * (0.5 + 0.5 * a)) / 100], { strength: a, glow: 1 });
+        if (a > 0.03) sprite("star", [mirror > 0 ? sx : PICTURE_WIDTH - sx, sy, (reach * scale * 0.62 * (0.5 + 0.5 * a)) / 100], { strength: a, glow: 1 });
       }
     }
     flecks(time, faces);
@@ -681,15 +677,11 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
 
   const paintOne = (filter: FunnyFilterId, faces: FacePoints[], time: number): void => {
     toScreen();
-    // Nobody in view, or the art isn't here yet: the plain camera.
-    if (!ready.has(filter) || !faces.length) drawQuad(photo, { box: PAGE, part: cropPart(), warm: 1, flipPage: mirror }, { art: frames[shown] });
-    else if (filter === "brainiac") brainiac(faces, time);
+    if (filter === "brainiac") brainiac(faces, time);
     else if (filter === "nerd") nerd(faces, time);
     else if (filter === "empty") empty(faces, time);
     else if (filter === "dunce") dunce(faces);
     else crowns(faces, time);
-    const words = wordsOf.get(filter);
-    if (words) drawQuad(quad, { box: PAGE, strength: 1, glow: 0 }, { art: words });
   };
 
   gl.enable(gl.BLEND);
@@ -698,30 +690,27 @@ export const createFacePainter = async (canvas: HTMLCanvasElement, files = FACE_
 
   return {
     prepare,
-    isReady: (filter) => ready.has(filter),
     keepFrame: (source, slot) => upload(frames[slot], source, false),
     showFrame: (slot) => {
       shown = slot;
     },
-    setWords: (filter, words) => {
-      const made = wordsOf.get(filter) ?? texture(false);
-      wordsOf.set(filter, made);
-      upload(made, words, true);
-    },
-    paint: ({ filter, faces, crop: part, time, mirrored, wipe }) => {
+    paintOnto: (page, { filter, faces, width, height, crop: part, time, mirrored }) => {
+      if (faces.length === 0 || !ready.has(filter) || gl.isContextLost()) return false;
+      // As sharp as the picture it goes on: small for the live camera, full size for a photo.
+      const [across, down] = [page.canvas.width, Math.round((page.canvas.width * height) / width)];
+      if (canvas.width !== across || canvas.height !== down) Object.assign(canvas, { width: across, height: down });
       crop = [part.x, part.y, part.width, part.height];
       mirror = mirrored ? -1 : 1;
-      from = 0;
-      const near = faces.slice(0, MAX_FUNNY_FACES);
-      paintOne(filter, near, time);
-      if (!wipe || wipe.share <= 0) return;
-      from = 1 - Math.min(1, wipe.share);
-      paintOne(wipe.next, near, time);
-      from = 0;
-      gl.disable(gl.SCISSOR_TEST);
+      pageHeight = height;
+      paintOne(filter, faces.slice(0, MAX_FUNNY_FACES), time);
+      page.drawImage(canvas, 0, 0, width, height);
+      return true;
     },
+    isLost: () => gl.isContextLost(),
     dispose: () => {
       gone = true;
+      // iPhones cap total canvas memory; a zero-sized canvas gives its share back at once.
+      canvas.width = 0;
       bracesCanvas.width = 0;
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },

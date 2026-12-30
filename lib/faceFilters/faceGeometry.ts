@@ -18,6 +18,10 @@ const SEARCH_AT = [0.5, 0.16, 0.84] as const;
 /** Tries at one place before moving on. */
 const TRIES = 3;
 
+/** Every place to search, for a photo that gets one chance: the middle, then higher, then lower. A square photo has one. */
+export const searchSquares = (width: number, height: number): Square[] =>
+  width === height ? [searchSquare(width, height)] : SEARCH_AT.map((_, i) => searchSquare(width, height, i * TRIES));
+
 /** The square of a picture to search. Given a whole tall picture the tracker misses people; given a square it finds them. */
 export const searchSquare = (width: number, height: number, misses = 0): Square => {
   const size = Math.min(width, height);
@@ -72,6 +76,26 @@ export const withoutRepeats = (faces: FacePoints[]): FacePoints[] => {
 /** Distance between the outer corners of the eyes, in pixels: how big the face is. */
 export const eyeSpan = (face: FacePoints): number =>
   Math.hypot(face[263 * 3] - face[33 * 3], face[263 * 3 + 1] - face[33 * 3 + 1], face[263 * 3 + 2] - face[33 * 3 + 2]);
+
+/**
+ * Points found in a photo, moved to the picture that shows only `crop` of it (shares of the photo). Somebody whose face
+ * is mostly outside the picture isn't in it.
+ */
+export const facesInCrop = (
+  faces: readonly FacePoints[],
+  photo: { width: number; height: number },
+  crop: { x: number; y: number; width: number; height: number },
+  picture: { width: number; height: number },
+): FacePoints[] => {
+  const scale = picture.width / (crop.width * photo.width);
+  const [left, top] = [crop.x * photo.width, crop.y * photo.height];
+  return faces
+    .map((face) => face.map((v, i) => (i % 3 === 0 ? (v - left) * scale : i % 3 === 1 ? (v - top) * scale : v * scale)))
+    .filter((face) => {
+      const [x, y] = centre(faceBox(face));
+      return x > 0 && x < picture.width && y > 0 && y < picture.height;
+    });
+};
 
 export interface TrackedFace {
   /** Stays the same for one person while they are in view. */

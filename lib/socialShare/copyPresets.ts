@@ -130,6 +130,7 @@ export const SHARE_CAMERA_COPY = {
   error: { title: "Camera didn't open", detail: null },
 } as const;
 export const SHARE_CAPTURE_FAILED = "That didn't work. Try again.";
+export const SHARE_NO_FACE = "No face found.";
 export const SHARE_PHOTO_FAILED = "Couldn't open that photo. Try another.";
 export const SHARE_PICTURE_FAILED = "Couldn't draw the picture. Try again.";
 

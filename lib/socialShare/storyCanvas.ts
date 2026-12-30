@@ -1,4 +1,7 @@
+import { isWholeScene } from "@/lib/faceFilters/filters";
 import type {
+  FaceArtist,
+  PhotoCrop,
   StoryBlocks,
   StoryEffectLayers,
   StoryFill,
@@ -41,6 +44,8 @@ export interface RenderStoryImageInput {
   /** The selfie; absent for a ready-made design (the spec's `background` is painted instead). */
   source?: CanvasImageSource | null;
   spec: StoryRenderSpec;
+  /** Draws the spec's `faceArt`. Absent: the plain photo. */
+  faceArtist?: FaceArtist | null;
   exportMirrored?: boolean;
   outputType?: string;
   quality?: number;
@@ -235,6 +240,13 @@ const createBlurrer = () => {
     });
     return canvases[BLUR_STEPS.length - 1];
   };
+};
+
+/** The part of a photo this picture shows in a window (default: all of the picture), as shares of the photo. */
+export const shownPart = (photoWidth: number, photoHeight: number, spec: Pick<StoryRenderSpec, "width" | "height" | "photoLayers">): PhotoCrop => {
+  const block = spec.photoLayers?.find(({ photo }) => photo)?.photo;
+  const { sx, sWidth, sHeight } = calculateCoverCrop(photoWidth, photoHeight, block?.width ?? spec.width, block?.height ?? spec.height);
+  return { x: sx / photoWidth, y: ((photoHeight - sHeight) * (block?.focusY ?? 0.5)) / photoHeight, width: sWidth / photoWidth, height: sHeight / photoHeight };
 };
 
 /** One window onto the photo. Mirroring flips the photo inside its window; the window stays where it is. */
@@ -657,9 +669,10 @@ export interface StoryPainter {
 export async function prepareStoryPainter({
   source,
   spec,
+  faceArtist = null,
   exportMirrored = false,
   loadImage = loadStoryImage,
-}: Pick<RenderStoryImageInput, "source" | "spec" | "exportMirrored"> & {
+}: Pick<RenderStoryImageInput, "source" | "spec" | "faceArtist" | "exportMirrored"> & {
   loadImage?: (src: string) => Promise<HTMLImageElement>;
 }): Promise<StoryPainter> {
   // Fail here, not in the middle of painting, when the photo has no picture yet.
@@ -682,15 +695,35 @@ export async function prepareStoryPainter({
     }
   };
 
+  /** True: the funny filter is drawn, with the photo it sits on. */
+  const paintFaceArt = (context: CanvasRenderingContext2D): boolean => {
+    if (!source || !spec.faceArt || !faceArtist) return false;
+    const photo = getSourceDimensions(source);
+    return faceArtist(context, {
+      filter: spec.faceArt,
+      source,
+      crop: shownPart(photo.width, photo.height, spec),
+      width: spec.width,
+      height: spec.height,
+      mirrored: exportMirrored,
+    });
+  };
+
   return {
     width: spec.width,
     height: spec.height,
     paintBase: (context) => {
+      const drawn = paintFaceArt(context);
+      // A whole scene has its own colors; art on the photo takes the photo's treatment.
+      if (drawn && spec.faceArt && isWholeScene(spec.faceArt)) return;
       if (source && spec.photoLayers) {
         for (const layer of spec.photoLayers) {
+          if (drawn && layer.photo) continue;
           if (layer.photo) drawPhotoBlock(context, source, layer.photo, exportMirrored, blur);
           else drawShape(context, layer.shape);
         }
+      } else if (drawn) {
+        return;
       } else if (source) {
         const dimensions = getSourceDimensions(source);
         drawCoverSource(context, source, calculateCoverCrop(dimensions.width, dimensions.height, spec.width, spec.height), exportMirrored);
@@ -734,13 +767,14 @@ export function paintStoryPicture(context: CanvasRenderingContext2D, painter: St
 export async function renderStoryImage({
   source,
   spec,
+  faceArtist = null,
   exportMirrored = false,
   outputType = DEFAULT_OUTPUT_TYPE,
   quality,
 }: RenderStoryImageInput): Promise<Blob> {
   const canvas = createExportCanvas(spec.width, spec.height);
   const context = getCanvasContext(canvas);
-  const painter = await prepareStoryPainter({ source, spec, exportMirrored });
+  const painter = await prepareStoryPainter({ source, spec, faceArtist, exportMirrored });
   context.clearRect(0, 0, spec.width, spec.height);
   paintStoryPicture(context, painter, spec.effects);
   return exportCanvasBlob(canvas, outputType, quality);

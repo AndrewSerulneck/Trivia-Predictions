@@ -2,9 +2,11 @@
 
 import { useRef, type ComponentType, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Image as ImageIcon, LayoutTemplate, SwitchCamera, Timer } from "lucide-react";
+import type { FaceKit } from "@/lib/faceFilters/faceKit";
+import type { FaceTrouble } from "@/lib/faceFilters/liveFaces";
 import type { StoryRenderSpec } from "@/lib/socialShare/contracts";
 import { SHARE_CHOOSE_PHOTO_LABEL, SHARE_USE_DESIGN_LABEL } from "@/lib/socialShare/copyPresets";
-import { SELFIE_FILTER_ORDER, type SelfieFilterId } from "@/lib/socialShare/selfieFilters";
+import type { SelfieLookId } from "@/lib/socialShare/selfieFilters";
 import { CameraViewport, type CameraViewportState } from "./CameraViewport";
 import { SHUTTER_TIMER_SECONDS } from "./useShutterTimer";
 
@@ -12,10 +14,8 @@ import { SHUTTER_TIMER_SECONDS } from "./useShutterTimer";
 const SWIPE_PX = 40;
 
 /** The filter `step` places along; past the last comes the first. */
-export const filterAfter = (filter: SelfieFilterId, step: 1 | -1): SelfieFilterId => {
-  const count = SELFIE_FILTER_ORDER.length;
-  return SELFIE_FILTER_ORDER[(SELFIE_FILTER_ORDER.indexOf(filter) + step + count) % count];
-};
+export const filterAfter = (filter: SelfieLookId, step: 1 | -1, order: readonly SelfieLookId[]): SelfieLookId =>
+  order[(order.indexOf(filter) + step + order.length) % order.length];
 
 interface SelfieStageProps {
   state: CameraViewportState;
@@ -23,6 +23,8 @@ interface SelfieStageProps {
   mirrored: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   livePicture: StoryRenderSpec | null;
+  faceKit: FaceKit | null;
+  onFaceTrouble: (trouble: FaceTrouble) => void;
   /** The seconds left on the timer, over the picture. */
   count: number | null;
   onSwipe: (step: 1 | -1) => void;
@@ -31,7 +33,7 @@ interface SelfieStageProps {
 }
 
 /** Where the selfie is taken and then looked at. Swiping sideways changes the filter in both. */
-export const SelfieStage = ({ state, stream, mirrored, videoRef, livePicture, count, onSwipe, children }: SelfieStageProps) => {
+export const SelfieStage = ({ state, stream, mirrored, videoRef, livePicture, faceKit, onFaceTrouble, count, onSwipe, children }: SelfieStageProps) => {
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const onPointerUp = ({ clientX, clientY }: PointerEvent) => {
     const start = startRef.current;
@@ -52,7 +54,7 @@ export const SelfieStage = ({ state, stream, mirrored, videoRef, livePicture, co
         startRef.current = null;
       }}
     >
-      <CameraViewport stream={stream} state={state} mirror={mirrored} videoRef={videoRef} livePicture={livePicture} />
+      <CameraViewport stream={stream} state={state} mirror={mirrored} videoRef={videoRef} livePicture={livePicture} faceKit={faceKit} onFaceTrouble={onFaceTrouble} />
       {children}
       {count !== null ? (
         <p role="timer" aria-live="assertive" className="pointer-events-none absolute inset-0 z-[6] flex items-center justify-center text-[8rem] font-black leading-none text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)]">

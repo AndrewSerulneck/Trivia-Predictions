@@ -1,10 +1,10 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** F1 is built and on a private preview page; **waiting on Andrew's phone test**. Handoff: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md).
-Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only. The page is on `preview/funny-selfies-f1`, which is never merged.
-**His first try (2026-12-30): the picture was zoomed in far too much on his phone, fine on his laptop.** Likely cause and test fix: T11. He is asked to try again.
-**Next: F2, once his phone passes the go rule** (§7 F1). It has run only on a Mac so far. Andrew is happy with every look drawn, except Brain Loading, which is dropped (G23).
-Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head are drawn; Mad Genius isn't yet (F3).
+**Status (2026-12-30):** F1 and F2 are built. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md).
+Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
+**Next: F3** (Mad Genius and final art). Players can't see any of this until F4 connects it.
+**Still wanted from Andrew:** the F1 page's speed test on his phone. He started F2 without sending it, so F2 was built to cope with a slow phone or a sideways camera by itself.
+Six filters: Brainiac, Crown, Nerd, Dunce and Empty Head work in the real selfie camera; Mad Genius isn't drawn yet (F3).
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
@@ -16,8 +16,8 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 
 | Filter | Who gets it | What it does |
 |---|---|---|
-| **Brainiac** (opens first) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
-| **Crown** | 1st place | Their real photo with a jeweled gold crown, sparkles and gold confetti |
+| **Brainiac** (opens first for 2nd and 3rd) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain in a glass dome, in a villain's collar with lightning |
+| **Crown** (opens first) | 1st place | Their real photo with a jeweled gold crown, sparkles and gold confetti |
 | **Nerd** | Top 3 | A full scene: huge taped glasses that magnify the eyes, braces, bow tie and a spinning propeller beanie, in a library |
 | **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
 | **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
@@ -36,7 +36,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** trying the F1 page on your phone, and the Illinois question (Q2).
+**What needs you:** the speed test on your phone (F1 page), and the Illinois question (Q2).
 
 ## 2. Phases, model and effort
 
@@ -63,7 +63,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G1 | Live Trivia only. | Andrew, 2026-12-29 |
 | G2 | 1st, 2nd and 3rd get the smart filters; 4th and below get the other set. | Andrew, 2026-12-29 |
 | G3 | The dunce is the player's live face on a **fake body** wearing the shirt and cap: one filter, not two. | Andrew, 2026-12-29 |
-| G4 | The camera **opens on the funny one**: Brainiac for the top 3, Dunce for everyone else. | Andrew, 2026-12-29 |
+| G4 | The camera **opens on the funny one**: Crown for 1st place (G24), Brainiac for 2nd and 3rd, Dunce for everyone else. | Andrew, 2026-12-29 and 12-30 |
 | G5 | Photos first; the moving clip second. | Andrew, 2026-12-29 |
 | G6 | Extras: Mad Genius and Empty Head. **Not** Potato, and not Brain Loading (G23). | Andrew, 2026-12-29 and 12-30 |
 | G7 | House Lights, Champion Card and Bar Print stay, after the funny ones. Adds to I24, for Live Trivia only. | Andrew, 2026-12-29 (told; no objection) |
@@ -78,13 +78,14 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G16 | The first Brainiac is rejected ("doesn't look good"). It becomes an **evil genius that takes over the whole frame**: only the player's face is kept. | Andrew, 2026-12-29 |
 | G17 | Brainiac's head is **B, Glass dome** (`mode` 2 in `evil.js`). Veiny is out. | Andrew, 2026-12-30 |
 | G18 | New filter: **a crown for when they win**. | Andrew, 2026-12-30 |
-| G18a | "Win" means 1st place in Live Trivia; everyone tied for 1st gets it. It sits on the real photo, hair and all. In a group, everyone gets one. Brainiac still opens first (G4) and Crown is one swipe away. | Planner; approved by Andrew 2026-12-30 |
+| G18a | "Win" means 1st place in Live Trivia; everyone tied for 1st gets it. It sits on the real photo, hair and all. In a group, everyone gets one. It opens first (G24). | Planner; approved by Andrew 2026-12-30 |
 | G19 | He asked for a better-looking Nerd to match Brainiac. It becomes a **whole scene**: glasses, beanie, braces, bow tie, library. | Andrew asked; approved 2026-12-30 |
 | G20 | "DUNCE" must stay inside the cap. Fixed in `art.js` `capWord`: each row fits the cone and follows the brim. | Andrew, 2026-12-30 |
 | G21 | **Easy switching, like Snapchat:** swiping, with the player's filters in a horizontal list along the bottom. | Andrew, 2026-12-30 |
 | G21a | The list is a tray of round pictures. The middle one is in the shutter ring: it is the filter that is on, and tapping it takes the picture. Swiping the picture and swiping the tray move together, and the next filter wipes over the last as the finger moves. It stops at both ends (today's swipe wraps round). It replaces the word buttons for **every** game's selfies, so there is one control. | Planner; approved by Andrew 2026-12-30 |
 | G22 | Empty Head is a **whole scene** (`kind` 2): hollow skull with a hinged lid, moths, cobweb, "For rent" sign, desert with a tumbleweed. | Andrew asked for it; approved 2026-12-30 |
 | G23 | **Brain Loading is dropped: "It's creepy."** Don't build it or bring back a version of it. 4th and below get Dunce and Empty Head. | Andrew, 2026-12-30 |
+| G24 | **Crown is the first filter winners are offered**, so the camera opens on it. Read as 1st place, which is who gets Crown (G18a); 2nd and 3rd still open on Brainiac. | Andrew, 2026-12-30 |
 
 ## 4. Questions for Andrew
 
@@ -137,13 +138,13 @@ Runs were in headless Chromium on a Mac, CPU.
 | T1 | It POSTs usage metrics to `https://odml.pa.googleapis.com/v1/log` (first flush within 60 s or on `close()`). Google's notice says **we** must get users' informed consent where the law requires it. Input images are not sent. | Package README and source; captured: 1 request, 136 bytes |
 | T2 | With `connect-src 'self' blob: data:` it made no outside request and still tracked. | Tested |
 | T3 | Whole 1080×1920 group photo: 3 of 4 people found, one of them twice. `numFaces` 6 or 8 didn't help. Middle 1080×1080 square: all 4, no duplicate, 56 ms against 113 ms (single runs). | Tested |
-| T4 | VIDEO mode, 1080×1920 group: about 39 ms a frame, median. **No phone figure exists.** | Tested on the Mac |
+| T4 | VIDEO mode, 1080×1920 group: about 39 ms a frame, median. **No phone figure exists**; the F1 page's speed test gives one. In the real share sheet (F2), one face: Chrome 30 pictures a second, Safari's engine 25 to 27. | Tested on the Mac |
 | T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. F1, on the preview: 8.1 MB sent, our art included. | Measured |
 | T6 | Only `vision_wasm_internal.*` or its `_module_` twin is needed. Don't ship `mask_tracker_*` (18 MB each). There is no build for phones without WASM SIMD: feature-detect, then G13. | Package contents |
 | T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
 | T9 | The evil-genius head (`evil.js`) draws in WebGL2. The whole 1080×1920 picture took about 50 to 65 ms on an M2 Max, JPEG encoding included. **Too heavy to run as is on a phone**; see F1 step 4. | Measured on the Mac |
 | T10 | A face turned well to the side has little picture on its far side. The example borrows the near side, mirrored. Good up to about the angle of the woman in `group.jpg`; beyond that is untested. | Tested on 4 AI-made faces |
-| T11 | **Likely, not yet confirmed on his phone:** an iPhone held upright can answer a request for a tall camera picture (1080×1920, what `lib/socialShare/cameraSession.ts` asks for) with a sideways 1920×1080 one. Its middle strip fills the tall frame at about 3 times the zoom, so the tracker sees no whole face and Crown runs off the top. A wide request (1920×1080) comes back upright. If so, **today's live selfie camera is zoomed in too**. | Reported in [WebKit bug 323550](https://bugs.webkit.org/show_bug.cgi?id=323550) and [Apple's forum](https://developer.apple.com/forums/thread/844826) (no reply from Apple); reproduced with a made-up camera |
+| T11 | **Likely, not yet confirmed on his phone:** an iPhone held upright can answer a request for a tall camera picture (1080×1920, what `lib/socialShare/cameraSession.ts` asks for) with a sideways 1920×1080 one. Its middle strip fills the tall frame at about 3 times the zoom, so the tracker sees no whole face and Crown runs off the top. A wide request (1920×1080) comes back upright. If so, **today's live selfie camera is zoomed in too**. F2 fixes it on this branch without needing to know which: it looks at the first picture and asks another way if it is sideways. | Reported in [WebKit bug 323550](https://bugs.webkit.org/show_bug.cgi?id=323550) and [Apple's forum](https://developer.apple.com/forums/thread/844826) (no reply from Apple); reproduced with a made-up camera |
 | T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
 
 **Our code**
@@ -186,7 +187,7 @@ Runs were in headless Chromium on a Mac, CPU.
 a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still bad:** draw on the captured photo only, no live tracking. Ask Andrew first.
 **Out of scope:** the real share sheet, final art, Mad Genius.
 
-### F2 — Tracking in the real selfie camera
+### F2 — Tracking in the real selfie camera (done 2026-12-30)
 
 0. **Camera shape first (T11).** Once Andrew's phone says which request works, use it in `cameraSession.ts` for phones held upright. Check the size of the first
    picture, not `getSettings()`, and ask another way if it is still sideways. Laptops keep today's request. `openCamera` on the preview branch's `page.ts` does this.
@@ -230,11 +231,11 @@ show Andrew as a private page.
 
 ### F4 — The player's side
 
-1. `selfieFiltersFor(payload)` in one new file returns the order and the opening filter:
+1. `selfieFiltersFor(payload)` (built in F2, `lib/socialShare/selfieFiltersFor.ts`, without Mad Genius) returns the order; the camera opens on the first. Connect it: pass it as `filters` to `StoryShareLauncher`, behind the switch in step 4.
 
    | Live Trivia result | Order |
    |---|---|
-   | Place 1, points above 0 | Brainiac, Crown, Nerd, Mad Genius, then today's three |
+   | Place 1, points above 0 | Crown, Brainiac, Nerd, Mad Genius, then today's three |
    | Place 2–3, points above 0 | Brainiac, Nerd, Mad Genius, then today's three |
    | Place 4+, or 0 points | Dunce, Empty Head, then today's three |
    | No place, another game, switched off, or phone can't | Today's three |

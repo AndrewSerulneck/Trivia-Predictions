@@ -3,7 +3,7 @@ const HEAD = `#version 300 es
 precision highp float;
 `;
 
-/** Everything is placed in story units (1080 × 1920). */
+/** Everything is placed in picture units (1080 × 1920 for a Story, 1080 × 1350 for a Post). */
 const TO_CLIP = `uniform vec2 page;uniform float flipPage;vec4 clip(vec2 p,float z){vec2 c=p/page*2.-1.;return vec4(c.x*flipPage,-c.y,z,1.);}`;
 
 export const QUAD_VS = `${HEAD}${TO_CLIP}
@@ -14,10 +14,9 @@ void main(){vec2 q=mix(box.xy,box.zw,corner);at=q;q=vec2(q.x*turn.x-q.y*turn.y,q
 export const QUAD_FS = `${HEAD}in vec2 uv;in vec2 at;uniform sampler2D art;uniform float strength,glow;out vec4 o;
 void main(){vec4 c=texture(art,uv)*strength;o=vec4(c.rgb,c.a*(1.-glow));}`;
 
-/** The camera picture, warmed as in the example drawings. */
-export const PHOTO_FS = `${HEAD}in vec2 uv;in vec2 at;uniform sampler2D art;uniform float warm;out vec4 o;
-float soft(float b,float s){if(s<=.5)return b-(1.-2.*s)*b*(1.-b);float d=b<=.25?((16.*b-12.)*b+4.)*b:sqrt(b);return b+(2.*s-1.)*(d-b);}
-void main(){vec3 c=texture(art,uv).rgb;vec3 w=vec3(soft(c.r,1.),soft(c.g,.604),soft(c.b,.235));o=vec4(mix(c,w,.3*warm),1.);}`;
+/** The camera picture as it is; the filter's color treatment goes over it (lib/socialShare/storyCanvas.ts). */
+export const PHOTO_FS = `${HEAD}in vec2 uv;in vec2 at;uniform sampler2D art;out vec4 o;
+void main(){o=vec4(texture(art,uv).rgb,1.);}`;
 
 /** Straightens the live face into its own small picture. */
 export const FRONT_VS = `${HEAD}in vec3 a;in vec2 st;in vec2 k;uniform vec4 crop;out vec2 uv;out vec2 e;
