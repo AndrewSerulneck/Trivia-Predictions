@@ -13,7 +13,7 @@ The pictures behind [the look page](https://claude.ai/artifact/WodNGZaQMwAki4ybZ
   Brain Loading (`kind` 3, on the real photo). `heads.js` holds the last two's flat parts: desert, shirt, moths, sign, screen, window. Needs `art.js` and `evil.js`.
   `node docs/funny-selfie-filters-plan-mockups/shoot-props.mjs`, then open the pictures in `out/`. Add `<folder> all 12` for moving frames (Empty Head and Brain Loading use 24).
 
-Current picks, 2026-12-30: `dome`, `crown`, `nerd` (from `props.js`), `empty`, `loading`, `dunce-toon`. Mad Genius isn't drawn yet. Rejected or replaced: `veiny`, and `art.js`'s own `brain` and `nerd`.
+Current picks, 2026-12-30: `dome`, `crown`, `nerd` (from `props.js`), `empty`, `dunce-toon`. Mad Genius isn't drawn yet. Rejected or replaced: `loading` (Andrew: "creepy"; the swipe demo still shows it), `veiny`, and `art.js`'s own `brain` and `nerd`.
 
 The swipe tray (G21a) is a working model at the top of the look page: `swipe-demo.html` here is that page's source (its pictures are on the page, not in the repo).
 
