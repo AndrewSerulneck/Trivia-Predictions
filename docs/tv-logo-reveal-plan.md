@@ -1,9 +1,8 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4, the code review (CR1) and its fixes (CR1.1–CR1.3) done. The review found 5 small bugs and no
-way for the logo to stay up for good; all 5 are fixed. Next: **Ship**. Andrew picked **Spotlight** and the
-**warm chime** (L10, L11). Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
-`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.3_HANDOFF.md`.
+**Status (2026-12-29):** Phases 1–4, the code review (CR1), its fixes (CR1.1–CR1.3) and **Ship** done: the website has the
+new logo. The Fire OS and Vega apps are not released. Andrew picked **Spotlight** and the **warm chime** (L10, L11).
+Next: **Phase 5** (at Andrew's Fire Stick). Handoff: `docs/tv-logo-reveal-plan_PHASE_SHIP_HANDOFF.md`.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -104,7 +103,7 @@ of the bright copy instead.
 | CR1.1 | **Done (F1, F5):** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
 | CR1.2 | **Done (F3):** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
 | CR1.3 | **Done (F2, F4):** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
-| Ship | One PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
+| Ship | **Done:** one PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
 | 5 | Check on the Fire OS stick with Andrew, before the store | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
 | Release | Fire OS and Vega store submissions | Sonnet 5.6 / medium | Scripted, with runbooks. |
 
