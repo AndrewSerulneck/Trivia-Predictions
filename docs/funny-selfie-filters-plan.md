@@ -1,7 +1,7 @@
 # Funny selfie filters for Live Trivia
 
 **Status (2026-12-29):** plan written, nothing built. Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only.
-**Next: F1**, awaiting Andrew's OK. The look (Q1) can be answered any time before F3.
+**Next: F1**, awaiting Andrew's OK. Look chosen: Mixed (G15). Brainiac was redrawn as an evil genius (G16); which head (Q1) can be answered any time before F3.
 
 Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
 **This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
@@ -13,7 +13,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 
 | Filter | Who gets it | What it does |
 |---|---|---|
-| **Brainiac** (opens first) | Top 3 | Giant, veiny, pulsing cranium |
+| **Brainiac** (opens first) | Top 3 | An evil genius: their face, scowling, under a giant pulsing brain, in a villain's collar with lightning |
 | **Nerd** | Top 3 | Huge taped glasses that magnify the eyes, and braces |
 | **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
 | **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
@@ -32,7 +32,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** the look (Q1), trying the F1 page on your phone, and the Illinois question (Q2).
+**What needs you:** which Brainiac head (Q1), trying the F1 page on your phone, and the Illinois question (Q2).
 
 ## 2. Phases, model and effort
 
@@ -70,12 +70,14 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | G12 | Face points are never stored, logged or sent. They are dropped with the photo. | Planner |
 | G13 | If tracking can't load, is too slow or isn't supported, the camera still works with today's three looks and no error. | Planner, follows I5 |
 | G14 | Tests and examples use only AI-made people, never a real person's photo. | Planner |
+| G15 | The look is **Mixed**: realistic Nerd on the real face, cartoon Dunce body. Both approved as drawn. | Andrew, 2026-12-29 |
+| G16 | The first Brainiac is rejected ("doesn't look good"). It becomes an **evil genius that takes over the whole frame**: only the player's face is kept. | Andrew, 2026-12-29 |
 
 ## 4. Questions for Andrew
 
 | # | Question | If you don't answer |
 |---|---|---|
-| **Q1** | Which look: **A Mixed, B Bold cartoon or C Realistic**? [See all three](https://claude.ai/artifact/WodNGZaQMwAki4ybZfh3wk) (private). Needed before F3. | A, Mixed: realistic on the real face, cartoon for the fake body |
+| **Q1** | Which Brainiac head: **A Veiny** (brain folds and veins under their own skin) or **B Glass dome** (pink brain under glass)? [See both](https://claude.ai/artifact/WodNGZaQMwAki4ybZfh3wk) (private). Needed before F3. | A, Veiny |
 | **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. | Off for Illinois bars until you say a lawyer is happy |
 | **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
 | **Q4** | Which of the ideas below do you want? | S1 to S3 in; S4 to S6 out |
@@ -127,6 +129,8 @@ Runs were in headless Chromium on a Mac, CPU.
 | T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. | Measured |
 | T6 | Only `vision_wasm_internal.*` or its `_module_` twin is needed. Don't ship `mask_tracker_*` (18 MB each). There is no build for phones without WASM SIMD: feature-detect, then G13. | Package contents |
 | T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
+| T9 | The evil-genius head (`evil.js`) draws in WebGL2. The whole 1080×1920 picture took about 50 to 65 ms on an M2 Max, JPEG encoding included. **Too heavy to run as is on a phone**; see F1 step 4. | Measured on the Mac |
+| T10 | A face turned well to the side has little picture on its far side. The example borrows the near side, mirrored. Good up to about the angle of the woman in `group.jpg`; beyond that is untested. | Tested on 4 AI-made faces |
 | T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
 
 **Our code**
@@ -154,9 +158,13 @@ Runs were in headless Chromium on a Mac, CPU.
    own `Content-Security-Policy: connect-src 'self'`. If a worker proves impossible on iPhones, stop and rethink the block; never ship without it.
 3. Files copied from the npm package into a versioned folder (`public/face/v1/`) with the immutable cache header used for
    `/fonts/:path*` in `next.config.ts`. Record the licence. Check the size actually sent, and that WASM is compressed.
-4. A bare page: camera, buttons for Nerd, Brainiac and Dunce (port `art.js`), and a small readout: frames a second, detection time, load
+4. **Brainiac's speed is the hard part.** `evil.js` walks a ray through a 3D shape for every pixel of every frame. Don't port that. Work the head out
+   once (shape, surface direction, folds, veins) into a few small pictures, then each frame only light those pictures, add the pulse and lay the live
+   face on top. If a phone still can't keep up, use a ready-made head picture tinted to the player's skin.
+   Without WebGL2, skip Brainiac and open on Nerd.
+5. A bare page: camera, buttons for Nerd, Brainiac (Q1's head, or both if unanswered) and Dunce (port `art.js`), and a small readout: frames a second, detection time, load
    time, faces found.
-5. Put it on a `preview/…` branch so a phone can open it over HTTPS. **Never merge the page.** It must not read or write the database.
+6. Put it on a `preview/…` branch so a phone can open it over HTTPS. **Never merge the page.** It must not read or write the database.
 
 **Try on:** Andrew's iPhone (Safari and inside our app), and an older Android if one is around.
 **Go:** at least 20 drawn frames a second on his iPhone, no visible lag behind the head, ready within 5 s on cell data, phone not hot after
@@ -167,8 +175,8 @@ a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still b
 
 1. A new optional part of `StoryRenderSpec`, e.g. `faceArt: { id }`, painted by `storyCanvas.ts` straight after the photo layers. A painter
    receives faces, time and size, so **live, saved and video use the same code**. No faces or no `faceArt`: identical to today, pixel for pixel.
-2. Two kinds: **on the face** (Nerd, Brainiac, Mad Genius, Empty Head, Brain Loading) and **whole scene** (Dunce: replaces the photo with a
-   backdrop, and one body per face).
+2. Two kinds: **on the face** (Nerd, Mad Genius, Empty Head, Brain Loading) and **whole scene** (Brainiac and Dunce: replace the photo with a
+   backdrop, and one body per face). Hair, hats and the real background vanish in a whole scene, so T7 matters less there.
 3. `startLivePicture` takes a tracker. Drawing never waits for detection; it uses the newest faces.
 4. On capture and for a chosen photo, detect again on the still copy and keep those points beside `source.canvas`. Changing filters reuses them.
 5. Fallbacks (G13): not loaded in 8 s, no SIMD, worker error, or under 12 frames a second for 3 s → House Lights. No face in the photo → the House Lights
@@ -180,11 +188,14 @@ and a real-browser test that **fails if anything but our own origin is contacted
 
 ### F3 — Final art
 
-**Needs Q1.** All six, in `lib/faceFilters/art/`, one file each, drawn in code.
+**Needs Q1.** Nerd and Dunce are approved as drawn (G15). All six, in `lib/faceFilters/art/`, one file each, drawn in code.
 - One shared head space: origin between the eyes, x along the eyes, eye span = 100 (as `art.js`).
 - **Must hold for:** tilted and turned heads, glasses already on, beards, long hair, bald heads, hats, **every skin tone**, dim bar light, one to four faces, Story
   and Post sizes. Skin colour is sampled from the face; check dark and light skin side by side, and never let the brain or fake body look a different colour from its owner.
-- Brainiac shrinks when there is no room above the head. The logo and words are never covered.
+- Brainiac is laid out by us, not by where the player stands, so it always fits. The logo and words are never covered.
+- Brainiac's parts, from `evil.js`: the face turned to the front, inner eyebrows pulled down and outer ones up, chin narrowed; the head in the player's
+  skin colour; purple light from the sides; collar, coat, coils and lightning. Groups: up to four heads, nearest face biggest and in front.
+- Keep Mad Genius clearly different from the evil genius: Einstein hair and chalk, daylight, no lair.
 - Dunce: up to four bodies side by side, each with cap, shirt and an arrow pointing at its own face.
 - Brain Loading and Empty Head animate live and have one chosen, funny still moment for photos.
 - S1 to S3, unless Andrew says otherwise.
