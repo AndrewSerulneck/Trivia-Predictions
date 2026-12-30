@@ -10,6 +10,14 @@
         android:focusable="true"
         android:focusableInTouchMode="true" />
 
+    <!-- The logo reveal: over the page while it loads, under "Can't connect." (docs/tv-logo-reveal-plan.md). -->
+    <com.hightopchallenge.tv.RevealView
+        android:id="@+id/reveal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <!-- "Can't connect." covers the page while it retries by itself (2, 4, 8, 16, then every 30 s). -->
     <LinearLayout
         android:id="@+id/offline"

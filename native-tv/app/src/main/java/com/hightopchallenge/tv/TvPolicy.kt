@@ -197,9 +197,9 @@ fun changeVenueUrl(startUrl: String): String {
 }
 
 /**
- * The same page without the intro (docs/tv-app-smoothness-plan.md D4): the intro plays only when the app is opened,
- * not after Reload, a venue change, a crash restart or a "Can't connect." retry. `/tv-app` forwards `intro` to the
- * display. A URL that already says what it wants for `intro` is left alone.
+ * The same page without the website's own logo reveal: the app draws one itself (docs/tv-logo-reveal-plan.md L4), so
+ * every page it loads skips the web one. `/tv-app` forwards `intro` to the display. A URL that already says what it
+ * wants for `intro` is left alone.
  */
 fun withIntroSkipped(url: String): String {
     val hashAt = url.indexOf('#')

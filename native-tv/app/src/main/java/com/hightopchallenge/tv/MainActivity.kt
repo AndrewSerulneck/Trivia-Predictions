@@ -40,13 +40,16 @@ import java.io.ByteArrayInputStream
  *  - a native "Can't connect." screen that retries by itself,
  *  - remote handling: Back and Menu go to the page first (window.HightopTvRemote, docs/tv-remote-control-plan.md D7);
  *    unhandled, Back leaves Try demo or the app and Menu offers Change venue and Reload,
- *  - the remembered venue in app storage (window.HightopTV, lib/tvApp.ts).
+ *  - the remembered venue in app storage (window.HightopTV, lib/tvApp.ts),
+ *  - the logo reveal, every time the app appears, over the page while it loads (docs/tv-logo-reveal-plan.md).
  */
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var offline: View
     private lateinit var retryButton: Button
     private lateinit var prefs: SharedPreferences
+    private lateinit var cover: RevealCover
+    private var menu: AlertDialog? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val policy by lazy { TvUrlPolicy(BuildConfig.SITE_HOSTS.split(","), BuildConfig.DEV_ORIGIN) }
@@ -64,6 +67,16 @@ class MainActivity : Activity() {
     /** The renderer is gone and [webView] destroyed: never touch it again; only a restart of the activity helps. */
     private var webViewGone = false
     private var pausedAtMs = 0L
+
+    /** "Can't connect." is due. It waits its turn while the logo reveal plays ([syncOffline]). */
+    private var offlineWanted = false
+
+    /** The logo reveal plays on the next onStart: always, except when this activity replaces one already on screen (L1). */
+    private var revealOnStart = true
+    private var skipRevealAfterRebuild = false
+
+    /** The app came back and Android had thrown the page away: rebuilding it is part of opening, not a crash. */
+    private var cameBackWithoutPage = false
 
     private val retryRunnable = Runnable { retryNow() }
 
@@ -87,13 +100,15 @@ class MainActivity : Activity() {
             retryNow()
         }
         prefs = getSharedPreferences(TvBridge.PREFS_NAME, MODE_PRIVATE)
+        cover = RevealCover(findViewById(R.id.reveal), onChange = ::syncOffline)
+        revealOnStart = savedInstanceState?.getBoolean(STATE_SKIP_REVEAL) != true
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         webView.setBackgroundColor(Color.parseColor(CANVAS))
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            // The intro stinger's sound plays without a tap (docs/venue-display-hype-and-intro-stinger-plan.md).
+            // The display's own sounds play without a tap (docs/venue-display-hype-and-intro-stinger-plan.md).
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
@@ -105,16 +120,14 @@ class MainActivity : Activity() {
             textZoom = 100
             userAgentString = tvUserAgent(userAgentString, BuildConfig.VERSION_NAME)
         }
-        webView.addJavascriptInterface(TvBridge(prefs), TV_BRIDGE_NAME)
+        // Posted from the bridge's thread. Until the new page has started, a "ready" is the previous page's.
+        val bridge = TvBridge(prefs) { handler.post { if (mainFrame.finishedOk()) cover.pageReady() } }
+        webView.addJavascriptInterface(bridge, TV_BRIDGE_NAME)
         webView.webViewClient = ShellClient()
         webView.webChromeClient = ShellChromeClient()
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            // Only a fresh launch plays the intro; a recreated activity (crash restart, config change) skips it (D4).
-            load(
-                savedInstanceState?.getString(STATE_RESTART_URL) ?: BuildConfig.START_URL,
-                appOpened = savedInstanceState == null,
-            )
+            load(savedInstanceState?.getString(STATE_RESTART_URL) ?: BuildConfig.START_URL)
         }
         webView.requestFocus()
         watchNetwork()
@@ -122,20 +135,22 @@ class MainActivity : Activity() {
 
     // ---- loading and the "Can't connect." screen ----
 
-    /** [appOpened]: this load is the app being opened. Every other load skips the intro (D4). */
-    private fun load(url: String, appOpened: Boolean = false) {
-        val target = if (appOpened) url else withIntroSkipped(url)
+    private fun load(url: String) {
+        // The app draws the logo reveal; the page never plays its own.
+        val target = withIntroSkipped(url)
         pendingUrl = target
         handler.removeCallbacks(retryRunnable)
         mainFrame.begin(target)
+        cover.pageLoading()
         webView.loadUrl(target)
     }
 
     private fun reload() {
         val url = webView.url
-        // A plain reload would replay the intro; reopening the same page with `intro=skip` does not.
+        // Through load(), so the page keeps `intro=skip`.
         if (url.isNullOrBlank()) {
             mainFrame.begin(url)
+            cover.pageLoading()
             webView.reload()
         } else {
             load(url)
@@ -166,7 +181,7 @@ class MainActivity : Activity() {
         showOffline(webView.url)
     }
 
-    private fun isOfflineShown() = offline.visibility == View.VISIBLE
+    private fun isOffline() = offlineWanted
 
     private fun showOffline(failedUrl: String?) {
         if (!failedUrl.isNullOrBlank() && !failedUrl.startsWith("about:")) pendingUrl = failedUrl
@@ -179,16 +194,35 @@ class MainActivity : Activity() {
     }
 
     private fun showOverlay() {
-        offline.visibility = View.VISIBLE
+        offlineWanted = true
+        cover.offline(true)
+        syncOffline()
         retryButton.requestFocus()
     }
 
     private fun hideOffline() {
         handler.removeCallbacks(retryRunnable)
         retryAttempt = 0
-        if (isOfflineShown()) {
-            offline.visibility = View.GONE
+        if (isOffline()) {
+            offlineWanted = false
+            cover.offline(false)
+            syncOffline()
             webView.requestFocus()
+        }
+    }
+
+    /** "Can't connect." shows when it's due and the logo reveal has finished; it fades in as the reveal ends. */
+    private fun syncOffline() {
+        val show = isOffline() && !cover.covers
+        if (show == (offline.visibility == View.VISIBLE)) return
+        offline.animate().cancel()
+        offline.alpha = 1f
+        offline.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) return
+        retryButton.requestFocus()
+        if (cover.isLifting) {
+            offline.alpha = 0f
+            offline.animate().alpha(1f).setDuration(REVEAL_FADE_MS)
         }
     }
 
@@ -205,7 +239,7 @@ class MainActivity : Activity() {
             override fun onAvailable(network: Network) {
                 handler.post {
                     handler.removeCallbacks(networkLostRunnable)
-                    if (!paused && !webViewGone && isOfflineShown()) {
+                    if (!paused && !webViewGone && isOffline()) {
                         retryAttempt = 0
                         retryNow()
                     }
@@ -247,6 +281,8 @@ class MainActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             mainFrame.onStarted(url)
+            // Also when the page moves on by itself: /tv-app opening the remembered venue's display.
+            cover.pageLoading()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -272,7 +308,12 @@ class MainActivity : Activity() {
         }
 
         override fun onPageFinished(view: WebView, url: String?) {
-            if (mainFrame.finishedOk()) hideOffline() else if (isOfflineShown()) retryButton.requestFocus()
+            if (mainFrame.finishedOk()) {
+                hideOffline()
+                cover.pageFinished()
+            } else if (isOffline()) {
+                retryButton.requestFocus()
+            }
         }
 
         // A crashed or killed page renderer would otherwise take the app down with it; start over instead.
@@ -285,6 +326,13 @@ class MainActivity : Activity() {
             webViewGone = true
             pendingUrl = BuildConfig.START_URL
             handler.removeCallbacks(networkLostRunnable)
+            // Thrown away for memory just as the app came back is part of opening; anything else is a crash.
+            if (!detail.didCrash() && cover.isUp) {
+                cameBackWithoutPage = true
+                cover.pageLoading()
+            } else {
+                cover.rendererGone()
+            }
             restartAfterCrash()
             return true
         }
@@ -300,6 +348,14 @@ class MainActivity : Activity() {
     // ---- remote buttons ----
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        when (cover.onKey(event)) {
+            RevealKey.PASS -> Unit
+            RevealKey.SWALLOW, RevealKey.END_REVEAL -> return true
+            RevealKey.LEAVE_APP -> {
+                finish()
+                return true
+            }
+        }
         when (event.keyCode) {
             KeyEvent.KEYCODE_MENU -> {
                 if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) remotePressed(RemoteButton.MENU)
@@ -311,7 +367,7 @@ class MainActivity : Activity() {
             }
         }
         // A retry loading behind the overlay takes the focus; the remote must still press Retry.
-        if (isOfflineShown() && !retryButton.hasFocus()) retryButton.requestFocus()
+        if (isOffline() && !retryButton.hasFocus()) retryButton.requestFocus()
         return super.dispatchKeyEvent(event)
     }
 
@@ -327,7 +383,7 @@ class MainActivity : Activity() {
                 RemoteButton.MENU -> showMenu()
             }
         }
-        if (!shouldAskPage(isOfflineShown(), webViewGone)) {
+        if (!shouldAskPage(isOffline(), webViewGone)) {
             ownAction()
             return
         }
@@ -357,7 +413,7 @@ class MainActivity : Activity() {
     }
 
     private fun handleBack() {
-        if (isOfflineShown() || webViewGone) {
+        if (isOffline() || webViewGone) {
             finish()
             return
         }
@@ -375,7 +431,7 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val items = arrayOf(getString(R.string.menu_change_venue), getString(R.string.menu_reload))
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> changeVenue()
@@ -383,12 +439,12 @@ class MainActivity : Activity() {
                 }
             }
             .show()
-            .listView
-            ?.apply {
-                // Highlight "Change venue" at once: the remote needs a visible focus before the first press.
-                setSelection(0)
-                requestFocus()
-            }
+        menu = dialog
+        dialog.listView?.apply {
+            // Highlight "Change venue" at once: the remote needs a visible focus before the first press.
+            setSelection(0)
+            requestFocus()
+        }
     }
 
     private fun changeVenue() {
@@ -403,14 +459,33 @@ class MainActivity : Activity() {
     private fun reloadPage() {
         retryAttempt = 0
         rendererRestarts.reset()
-        if (webViewGone || isOfflineShown() || webView.url.isNullOrBlank()) retryNow() else reload()
+        if (webViewGone || isOffline() || webView.url.isNullOrBlank()) retryNow() else reload()
     }
 
     // ---- lifecycle ----
 
+    // The app appears: a launch, back from Home, or the stick waking up. Never a dialog closing (that's onResume only).
+    override fun onStart() {
+        super.onStart()
+        cameBackWithoutPage = webViewGone
+        if (revealOnStart) cover.appear()
+        revealOnStart = true
+        syncOffline()
+    }
+
+    override fun onStop() {
+        // A menu left open would sit on top of the reveal when the app comes back.
+        menu?.dismiss()
+        menu = null
+        cover.park()
+        syncOffline()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         paused = false
+        cover.audible = true
         if (webViewGone) {
             // Posted: recreate() from inside onResume would run while this activity is still resuming.
             handler.post(retryRunnable)
@@ -418,7 +493,7 @@ class MainActivity : Activity() {
         }
         webView.onResume()
         webView.resumeTimers()
-        if (isOfflineShown()) {
+        if (isOffline()) {
             retryAttempt = 0
             retryNow()
         } else {
@@ -431,6 +506,9 @@ class MainActivity : Activity() {
     override fun onPause() {
         // Stops the page's polling while the app is in the background: a TV on the Home screen costs nothing.
         paused = true
+        cover.audible = false
+        // Android is replacing this activity while it's on screen: a crash restart, or a display change.
+        if (isChangingConfigurations) skipRevealAfterRebuild = !playsAfterRebuild(cameBackWithoutPage, cover.isUp)
         handler.removeCallbacks(retryRunnable)
         handler.removeCallbacks(networkLostRunnable)
         cancelRemoteQuestion()
@@ -444,11 +522,13 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SKIP_REVEAL, skipRevealAfterRebuild)
         if (webViewGone) outState.putString(STATE_RESTART_URL, pendingUrl) else webView.saveState(outState)
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        cover.destroy()
         networkCallback?.let { callback ->
             try {
                 connectivity?.unregisterNetworkCallback(callback)
@@ -468,6 +548,7 @@ class MainActivity : Activity() {
         const val TAG = "HightopTV"
         const val CANVAS = "#020617"
         const val STATE_RESTART_URL = "restart_url"
+        const val STATE_SKIP_REVEAL = "skip_reveal"
 
         /** Outlives the activity: a restart makes a new one. */
         val rendererRestarts = RestartLimiter()
