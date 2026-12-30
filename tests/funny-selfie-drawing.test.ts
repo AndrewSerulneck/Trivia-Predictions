@@ -6,9 +6,11 @@ import type { FaceTracker } from "@/lib/faceFilters/faceTracker";
 import { stageOf } from "@/lib/faceFilters/filters";
 import { createLiveFaces, createPace, isTooSlow } from "@/lib/faceFilters/liveFaces";
 import type { FaceArtInput, StoryRenderSpec } from "@/lib/socialShare/contracts";
-import { buildShareDesignSpec } from "@/lib/socialShare/shareDesigns";
+import { CELEBRATION_EFFECT_ORDER, celebrationFootprint, celebrationLayers, planCelebration, type EffectRect } from "@/lib/socialShare/celebrationEffects";
+import type { SelfieLookId } from "@/lib/socialShare/selfieFilters";
+import { buildShareDesignAnimation, buildShareDesignSpec, shareDesignCelebrationStage, STORY_SHARE_SIZE_ORDER, STORY_SHARE_SIZES, type StoryShareSize } from "@/lib/socialShare/shareDesigns";
 import { prepareStoryPainter, shownPart } from "@/lib/socialShare/storyCanvas";
-import { buildStorySharePayload, prepareStorySharePayload } from "@/lib/socialShare/storyPayloads";
+import { buildStorySharePayload, prepareStorySharePayload, type PreparedStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
 // Funny filters inside the one picture renderer, and the live view's pace (docs/funny-selfie-filters-plan.md F2).
 
@@ -115,6 +117,66 @@ describe("seats", () => {
       }
     }
     expect(stageOf("dunce", 1, 1920).up).toBe(0);
+  });
+});
+
+describe("celebration effects in a group (R7)", () => {
+  const ALL = [...CELEBRATION_EFFECT_ORDER];
+  const SCENES = ["brainiac", "nerd", "dunce", "empty"] as const;
+  const wins = [
+    story.payload,
+    { ...story.payload, venueName: "Seven Sirens Brewing Company of the Greater Lehigh Valley", venueInstagram: "sevensirensbrewingcompany_lv" },
+    { ...story.payload, venueName: null },
+  ];
+  /** Each face from above the eyebrows to the chin, where the painter seats it. */
+  const facesOf = (scene: (typeof SCENES)[number], people: number, height: number): EffectRect[] =>
+    stageOf(scene, people, height).seats.map(({ x, y, scale }) => ({ x: x - 62 * scale, y: y - 62 * scale, width: 124 * scale, height: 167 * scale }));
+  const within = (x: number, y: number, face: EffectRect): boolean => x > face.x + 1 && x < face.x + face.width - 1 && y > face.y + 1 && y < face.y + face.height - 1;
+  const each = (sizes: readonly StoryShareSize[], check: (at: { scene: (typeof SCENES)[number]; people: number; size: StoryShareSize; prepared: PreparedStorySharePayload; faces: EffectRect[]; label: string }) => void) => {
+    for (const payload of wins) for (const size of sizes) for (const scene of SCENES) for (const people of [1, 2, 3, 4]) {
+      check({ scene, people, size, prepared: prepareStorySharePayload(payload, { size }), faces: facesOf(scene, people, STORY_SHARE_SIZES[size].height), label: `${scene}, ${people} people, ${size}, ${payload.venueName}` });
+    }
+  };
+
+  it("no hands, firework or confetti on anybody's face, and each still finds room", () => {
+    each(STORY_SHARE_SIZE_ORDER, ({ scene, people, size, prepared, faces, label }) => {
+      const plan = planCelebration(shareDesignCelebrationStage(prepared, "selfie", size, scene, people));
+      const { fireworks, confetti, clapping } = celebrationFootprint(plan);
+      const circles = fireworks.map(({ cx, cy, r }) => (face: EffectRect) => Math.hypot(cx - Math.max(face.x, Math.min(cx, face.x + face.width)), cy - Math.max(face.y, Math.min(cy, face.y + face.height))) < r - 2);
+      const boxes = [...confetti, ...clapping].map((box) => (face: EffectRect) => box.x < face.x + face.width - 2 && face.x + 2 < box.x + box.width && box.y < face.y + face.height - 2 && face.y + 2 < box.y + box.height);
+      expect([...circles, ...boxes].filter((covers) => faces.some(covers)).length, label).toBe(0);
+      expect([fireworks.length > 0, clapping.length > 0, confetti.length >= 20, plan.beams.length >= 4], label).toEqual([true, true, true, true]);
+      // The picture itself is planned for the same people.
+      expect(buildShareDesignSpec(prepared, "selfie", size, { filter: scene, effects: ALL, people }).effects, label).toEqual(celebrationLayers(plan, ALL));
+    });
+  });
+
+  it("nor at any moment of the video, lasers included", () => {
+    const hits = new Set<string>();
+    each(["story"], ({ scene, people, prepared, faces, label }) => {
+      const { effectsAt } = buildShareDesignAnimation(prepared, "selfie", "story", { filter: scene, effects: ALL, people });
+      for (let frame = 0; frame <= 105; frame += 1) {
+        const { behind, middle } = effectsAt(frame / 30);
+        const corners = (path = "") => [...path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const);
+        const points = middle.flatMap(({ path }) => corners(path));
+        for (const { path, transform } of behind) {
+          if (!transform) continue;
+          // The light is gone 80% of the way along.
+          const length = Math.max(...corners(path).map(([x]) => x)) * 0.8;
+          for (let along = 0; along <= length; along += 8) points.push([transform.x + Math.cos(transform.rotate ?? 0) * along, transform.y + Math.sin(transform.rotate ?? 0) * along]);
+        }
+        if (points.some(([x, y]) => faces.some((face) => within(x, y, face)))) hits.add(label);
+      }
+    });
+    expect([...hits]).toEqual([]);
+  });
+
+  it("one or two people, and the usual filters, are as they were", () => {
+    each(STORY_SHARE_SIZE_ORDER, ({ scene, people, size, prepared, label }) => {
+      const effectsOf = (filter: SelfieLookId, count?: number) => buildShareDesignSpec(prepared, "selfie", size, { filter, effects: ALL, people: count }).effects;
+      if (people <= 2) expect(effectsOf(scene, people), label).toEqual(effectsOf(scene));
+      expect(effectsOf("house-lights", people), label).toEqual(effectsOf("house-lights"));
+    });
   });
 });
 

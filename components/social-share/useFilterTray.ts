@@ -24,6 +24,9 @@ interface FilterTrayInput {
   filters: readonly SelfieLookId[];
   filter: SelfieLookId;
   onChoose: (next: SelfieLookId) => void;
+  /** A finger has started to move the row: from here on only the player changes the filter. */
+  onHold: () => void;
+  /** The picture is being shared: nothing may change it. */
   disabled: boolean;
   /** Each choice draws a new finished picture: choose only once the row has come to rest, not on the way. */
   waitForRest: boolean;
@@ -33,20 +36,22 @@ interface FilterTrayInput {
  * The row of filters (docs/funny-selfie-filters-plan.md G21a): a native sideways scroller whose position says which
  * filter is on and how far the next one has come across. Dragging the picture moves the same row. It stops at both ends.
  */
-export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest }: FilterTrayInput) => {
+export const useFilterTray = ({ filters, filter, onChoose, onHold, disabled, waitForRest }: FilterTrayInput) => {
   const rowRef = useRef<HTMLDivElement | null>(null);
   // What is passing under the ring while the row moves; null at rest, when it is the choice.
   const [passing, setPassing] = useState<SelfieLookId | null>(null);
   // A slide we started, from one filter to another; what lies between is passed over.
   const slideRef = useRef<{ from: number; to: number } | null>(null);
   const dragRef = useRef<{ x: number; y: number; left: number; pointer: number; whole: boolean; scale: number; moved: boolean } | null>(null);
+  // A finger or a wheel is on the row itself, or it is still running on from one: this scrolling is not ours.
+  const touchedRef = useRef(false);
   const swallowClickRef = useRef(false);
   const restRef = useRef(0);
   // The filters and choice the row was last laid out for.
   const laidOutRef = useRef({ filters, filter });
-  const now = useRef({ filters, filter, onChoose, waitForRest });
+  const now = useRef({ filters, filter, onChoose, onHold, disabled, waitForRest });
   useLayoutEffect(() => {
-    now.current = { filters, filter, onChoose, waitForRest };
+    now.current = { filters, filter, onChoose, onHold, disabled, waitForRest };
   });
 
   const choose = useCallback((next: SelfieLookId) => {
@@ -81,10 +86,11 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
     const row = rowRef.current;
     if (!row || dragRef.current) return;
     delete row.dataset.dragged;
-    const { filters: order } = now.current;
-    const to = slideRef.current?.to ?? Math.max(0, Math.min(order.length - 1, Math.round(row.scrollLeft / TRAY_STEP_PX)));
-    // A slide can be cut short, by a finger on the row or by the browser.
-    if (slideRef.current && Math.abs(row.scrollLeft - to * TRAY_STEP_PX) >= 1) row.scrollLeft = to * TRAY_STEP_PX;
+    touchedRef.current = false;
+    const { filters: order, filter: on, disabled: held } = now.current;
+    const to = held ? order.indexOf(on) : (slideRef.current?.to ?? Math.max(0, Math.min(order.length - 1, Math.round(row.scrollLeft / TRAY_STEP_PX))));
+    // A slide can be cut short, by a finger on the row or by the browser. While sharing, the row goes back.
+    if ((held || slideRef.current) && Math.abs(row.scrollLeft - to * TRAY_STEP_PX) >= 1) row.scrollLeft = to * TRAY_STEP_PX;
     slideRef.current = null;
     setPassing(null);
     choose(order[to]);
@@ -99,8 +105,9 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
     const row = rowRef.current;
     if (!row) return;
     restSoon();
-    if (slideRef.current) return;
-    const { filters: order, waitForRest: waits } = now.current;
+    const { filters: order, waitForRest: waits, disabled: held } = now.current;
+    if (slideRef.current || held) return;
+    if (touchedRef.current) now.current.onHold();
     const near = order[Math.max(0, Math.min(order.length - 1, Math.round(row.scrollLeft / TRAY_STEP_PX)))];
     setPassing(near);
     if (!waits) choose(near);
@@ -111,12 +118,14 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
   /** A finger on the row takes over from a slide of ours. */
   const onTouch = useCallback(() => {
     slideRef.current = null;
+    touchedRef.current = true;
   }, []);
 
   /** The camera and the finished picture each have their own row; a new one starts where the choice is. */
   const attach = useCallback((row: HTMLDivElement | null) => {
     rowRef.current = row;
     dragRef.current = null;
+    touchedRef.current = false;
     if (row) jump(now.current.filters.indexOf(now.current.filter));
   }, [jump]);
 
@@ -127,15 +136,25 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
     const row = rowRef.current;
     const to = filters.indexOf(filter);
     if (before.filters !== filters) {
+      const same = before.filter === filter;
       const was = before.filters.indexOf(filter);
-      const off = row && was >= 0 && before.filter === filter ? row.scrollLeft / TRAY_STEP_PX - was : 0;
+      const off = row && same ? row.scrollLeft / TRAY_STEP_PX - was : 0;
       jump(to + (Math.abs(off) < 1 ? off : 0));
-      if (dragRef.current) dragRef.current.left += (to - was) * TRAY_STEP_PX;
+      // A finger that is down goes on from the same filter's new place, or starts from the new filter.
+      if (dragRef.current) dragRef.current.left = same ? dragRef.current.left + (to - was) * TRAY_STEP_PX : to * TRAY_STEP_PX;
     } else if (before.filter !== filter) {
       const sliding = slideRef.current !== null && slideRef.current.to === to;
       if (row && !dragRef.current && !sliding && Math.round(row.scrollLeft / TRAY_STEP_PX) !== to) jump(to);
     }
   }, [filter, filters, jump]);
+
+  // A share opens while the row is on its way somewhere: back to the picture that is being shared.
+  useLayoutEffect(() => {
+    if (!disabled) return;
+    dragRef.current = null;
+    jump(now.current.filters.indexOf(now.current.filter));
+    restSoon();
+  }, [disabled, jump, restSoon]);
 
   /** Read at every camera frame. */
   const place = useCallback((): TrayPlace => {
@@ -198,6 +217,7 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
         if (!drag.moved) {
           if (Math.abs(dx) < WOBBLE_PX || Math.abs(dx) <= Math.abs(dy)) return;
           drag.moved = true;
+          now.current.onHold();
           event.currentTarget.setPointerCapture?.(event.pointerId);
           slideRef.current = null;
           row.dataset.dragged = "";
@@ -217,7 +237,7 @@ export const useFilterTray = ({ filters, filter, onChoose, disabled, waitForRest
   const pictureDrag = useMemo(() => (disabled ? {} : dragBy(true)), [disabled, dragBy]);
   const ringDrag = useMemo(() => (disabled ? {} : dragBy(false)), [disabled, dragBy]);
 
-  return { filters, nearest: passing && filters.includes(passing) ? passing : filter, moving: passing !== null, disabled, attach, onScroll, onTouch, slideTo, place, pictureDrag, ringDrag };
+  return { filters, nearest: !disabled && passing && filters.includes(passing) ? passing : filter, moving: passing !== null, disabled, attach, onScroll, onTouch, slideTo, place, pictureDrag, ringDrag };
 };
 
 export type FilterTrayState = ReturnType<typeof useFilterTray>;

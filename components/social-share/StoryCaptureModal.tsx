@@ -266,7 +266,8 @@ export function StoryCaptureModal({
     onUndrawable,
   });
   const lookingForFaces = funnyFilter !== null && photoFaces === null;
-  const nobodyFound = photoFaces?.people === 0;
+  const people = photoFaces?.people ?? 0;
+  const nobodyFound = photoFaces !== null && people === 0;
   const photoFilter = nobodyFound ? DEFAULT_SELFIE_FILTER : filter;
   const faceArtist = photoFaces?.faceArtist ?? null;
   const selfieDrawing = useMemo<SelfieDrawing | null>(() => lookingForFaces ? null : {
@@ -274,9 +275,10 @@ export function StoryCaptureModal({
       mirrorPreview,
       filter: photoFilter,
       effects: normalizeCelebrationEffects(effectsKey.split("+")),
+      people,
     }),
     faceArtist,
-  }, [activePreparedStory, effectsKey, faceArtist, lookingForFaces, mirrorPreview, photoFilter, size]);
+  }, [activePreparedStory, effectsKey, faceArtist, lookingForFaces, mirrorPreview, people, photoFilter, size]);
   const selfie = useSelfiePicture(inSelfie ? source : null, selfieDrawing);
 
   const analytics = useMemo(
@@ -306,13 +308,13 @@ export function StoryCaptureModal({
     const chosen = normalizeCelebrationEffects(effectsKey.split("+"));
     if (inSelfie) {
       if (!source || lookingForFaces) return null;
-      return { ...buildShareDesignAnimation(activePreparedStory, "selfie", "story", { mirrorPreview, filter: photoFilter, effects: chosen }), source: source.canvas, faceArtist };
+      return { ...buildShareDesignAnimation(activePreparedStory, "selfie", "story", { mirrorPreview, filter: photoFilter, effects: chosen, people }), source: source.canvas, faceArtist };
     }
     // As useSharePictures draws the ready-made pictures.
     const prepared = prepareStorySharePayload(basePreparedStory.payload, { templateVariant: basePreparedStory.templateVariant, size: "story" });
     return { ...buildShareDesignAnimation(prepared, design, "story", { effects: chosen }), source: null };
     // videoAttempt: "Try again" makes a new input, so the video is made again.
-  }, [activePreparedStory, animated, basePreparedStory, design, effectsKey, faceArtist, inSelfie, lookingForFaces, mirrorPreview, photoFilter, source, videoAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activePreparedStory, animated, basePreparedStory, design, effectsKey, faceArtist, inSelfie, lookingForFaces, mirrorPreview, people, photoFilter, source, videoAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
   const video = useCelebrationVideo(videoInput);
 
   // What Share hands over: the picture on screen, or (Animated) the video once it is made.
@@ -423,8 +425,10 @@ export function StoryCaptureModal({
     haptic("selection");
     resetShare();
   }, [resetShare]);
-  const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, disabled: share.sharing, waitForRest: reviewing });
+  const tray = useFilterTray({ filters, filter, onChoose: chooseFilter, onHold: keepFilter, disabled: share.busy, waitForRest: reviewing });
   const { place, moving } = tray;
+  // The ring already names another filter than the finished picture has: that picture can't be shared (R6).
+  const passingBy = reviewing && tray.nearest !== filter;
   // Not under a moving finger, which would only choose it again.
   if (undrawable && !moving) {
     setUndrawable(null);
@@ -602,7 +606,7 @@ export function StoryCaptureModal({
           ) : null}
           {share.fallbackOpen ? (
             <ShareActionsSheet
-              imageBlob={shareBlob}
+              imageBlob={passingBy ? null : shareBlob}
               fileName={fileName}
               shareResult={share.result}
               analyticsContext={analytics}
@@ -628,7 +632,7 @@ export function StoryCaptureModal({
                 <StoryShareStatusToast tone={getShareToastTone(sharing, share.result)} message={shareStatusCopy} />
               </div>
               <div>
-                <ShareDestinationRow onPick={(destination) => void share.pick(destination)} disabled={!share.canSend} nudge={tagNudge} lead={inSelfie ? "instagram-story" : undefined} />
+                <ShareDestinationRow onPick={(destination) => void share.pick(destination)} disabled={!share.canSend || passingBy} nudge={tagNudge} lead={inSelfie ? "instagram-story" : undefined} />
               </div>
               <div className="mt-1 flex justify-center gap-2">
                 {source ? (

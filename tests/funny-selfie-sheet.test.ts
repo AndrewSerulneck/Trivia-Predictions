@@ -599,6 +599,77 @@ describe("the row of filters", () => {
     expect(drawn().at(-1)!.spec.faceArt).toBe("nerd");
   });
 
+  describe("filters that arrive under a finger (R3)", () => {
+    const later = async () => {
+      let arrive: (kit: FaceKit) => void = () => undefined;
+      mocks.openFaceKit.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+      await open();
+      Object.defineProperty(stage(), "clientWidth", { value: 360, configurable: true });
+      return () => act(async () => arrive(makeKit()));
+    };
+
+    it.each([
+      ["a nudge changes nothing", 280, "House Lights"],
+      ["a swipe moves one filter", 210, "Champion Card"],
+      ["a swipe back moves one filter", 390, "Mad Genius"],
+    ])("already moving the picture: %s", async (_name, end, name) => {
+      const arrive = await later();
+      fireEvent.pointerDown(stage(), at(300));
+      fireEvent.pointerMove(stage(), at(285));
+      await arrive();
+      expect([looks().length, on()]).toEqual([7, "House Lights"]);
+      fireEvent.pointerMove(stage(), at(end));
+      fireEvent.pointerUp(stage(), at(end));
+      await pass(200);
+      expect(on()).toBe(name);
+    });
+
+    it.each([
+      ["a tap leaves Crown on", 300, "Crown"],
+      ["a swipe moves one on from Crown", 210, "Brainiac"],
+    ])("down but still: Crown comes, and %s", async (_name, end, name) => {
+      const arrive = await later();
+      fireEvent.pointerDown(stage(), at(300));
+      await arrive();
+      expect(on()).toBe("Crown");
+      fireEvent.pointerMove(stage(), at(end));
+      fireEvent.pointerUp(stage(), at(end));
+      await pass(200);
+      expect([on(), row().scrollLeft]).toEqual([name, name === "Crown" ? 0 : 72]);
+    });
+
+    it("the ring, or the row itself, being moved is a choice too", async () => {
+      for (const move of [
+        () => {
+          const ring = sheet().getByRole("button", { name: "Take the picture" });
+          fireEvent.pointerDown(ring, at(200));
+          fireEvent.pointerMove(ring, at(185));
+        },
+        () => scrollRow(0.2),
+      ]) {
+        const arrive = await later();
+        move();
+        await arrive();
+        expect([looks().length, on()]).toEqual([7, "House Lights"]);
+        cleanup();
+      }
+    });
+
+    it("filters that go away under a finger: it counts from House Lights", async () => {
+      await start();
+      Object.defineProperty(stage(), "clientWidth", { value: 360, configurable: true });
+      fireEvent.pointerDown(stage(), at(300));
+      fireEvent.pointerMove(stage(), at(285));
+      await act(async () => liveNow().onFaceTrouble?.("slow"));
+      expect([looks(), on()]).toEqual([USUAL, "House Lights"]);
+      fireEvent.pointerMove(stage(), at(210));
+      expect(showing()).toEqual(["usual", "usual", 25]);
+      fireEvent.pointerUp(stage(), at(210));
+      await pass(200);
+      expect(on()).toBe("Champion Card");
+    });
+  });
+
   it("a finished photo is drawn again only when the row has come to rest", async () => {
     await start();
     await shutter();

@@ -380,7 +380,7 @@ caches by name), e.g. `Subscribe and Setup Guide/Guest Share Celebration clip 16
 ## Standing rules (Phase 1, 2026-11-11)
 
 - **Effects are a registry-free engine:** `lib/socialShare/celebrationEffects.ts` (pure, seeded). A design hands it
-  a `CelebrationStage` (content boxes = `keepOut`, the selfie `face`, palette from `shareGames.ts`); never name a game
+  a `CelebrationStage` (content boxes = `keepOut`, the selfie's `faces`, palette from `shareGames.ts`); never name a game
   id there (`tests/share-designs.test.ts` scans it). New effect = one entry in `CELEBRATION_EFFECT_ORDER`, its
   placement in `planCelebration`, its drawing in `celebrationLayers`, its label in `SHARE_EFFECT_NAMES`.
 - **Layers:** lasers `effects.behind` (under the frame/design), fireworks + confetti `effects.middle` (over shapes,

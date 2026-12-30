@@ -6,7 +6,7 @@ import { FACE_FILES } from "@/lib/faceFilters/faceTracker";
 import { FUNNY_FILTER_NAMES, MAX_FUNNY_FACES, SEATS } from "@/lib/faceFilters/filters";
 import { BIG_MOUTH, FRONT_STRIDE, MESH_POINTS, RISE, VACANT, eyebrowsUp, frontFace, headPose, meshShape, mouthWide } from "@/lib/faceFilters/headShape";
 import { FACE_HAIRS, HAIR_STRIDE, faceHair, hairline, wildHair } from "@/lib/faceFilters/wildHair";
-import nextConfig from "../next.config";
+import nextConfig from "@/next.config";
 
 const root = process.cwd();
 const read = (path: string): string => readFileSync(join(root, path), "utf8");

@@ -53,8 +53,8 @@ export interface CelebrationStage {
   safeBottom: number;
   /** The picture's content: nothing in the middle or front layer may cover these. */
   keepOut: EffectRect[];
-  /** A selfie's face: lasers avoid it too. */
-  face: EffectRect | null;
+  /** Where a selfie's faces are: lasers avoid them too. */
+  faces: EffectRect[];
   palette: CelebrationPalette;
   /** Seeds the placement: the same seed and stage always give the same plan. */
   seed: string;
@@ -309,12 +309,10 @@ const planBeams = (stage: CelebrationStage, random: () => number, palette: Celeb
     [10, 22, 34, 46, 58].forEach((degrees, index) => {
       const down = ((degrees + between(random, -3, 3)) * Math.PI) / 180;
       const angle = side < 0 ? down : Math.PI - down;
-      // Over a selfie a beam fades out before the face, wherever it sways to in the animated Story: it is
+      // Over a selfie a beam fades out before a face, wherever it sways to in the animated Story: it is
       // shortened, or left out if that leaves a stub.
-      const face = stage.face;
-      const reaches = face
-        ? [angle - LASER_SWAY, angle, angle + LASER_SWAY].flatMap((swayed) => distanceToRect(ox, originY, swayed, length * LASER_VISIBLE, face, 24) ?? [])
-        : [];
+      const reaches = stage.faces.flatMap((face) =>
+        [angle - LASER_SWAY, angle, angle + LASER_SWAY].flatMap((swayed) => distanceToRect(ox, originY, swayed, length * LASER_VISIBLE, face, 24) ?? []));
       const reach = reaches.length > 0 ? Math.min(...reaches) : null;
       const beamLength = reach == null ? length : reach / LASER_VISIBLE;
       if (beamLength < 260) return;

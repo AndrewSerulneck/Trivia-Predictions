@@ -1,8 +1,8 @@
 /** The funny selfie filters in the real share sheet (docs/funny-selfie-filters-plan.md F2), in Chrome and Safari's engine:
  * the real tracker, drawings, camera code and components. The camera is a stand-in: a moving, AI-made photo. It also breaks
- * things on purpose (F-CR.1): the graphics engine, the tracker and a download, one at a time.
+ * things on purpose (F-CR.1): the graphics engine, the tracker and a download, one at a time. And it swipes at bad moments (F-CR.2).
  * Run: node tests/browser/funny-selfie.mjs [folder for pictures]     (about a minute and a half; needs a computer with a real GPU)
- * ENGINE=chrome or ENGINE=safari runs one of the two.
+ * ENGINE=chrome or ENGINE=safari runs one of the two. CASE=arriving,moving runs only those of `failures` and `swiping`.
  * Not covered: a real phone's speed, heat and camera. face-tracker-privacy.mjs watches the tracker alone for longer.
  */
 import assert from "node:assert/strict";
@@ -46,6 +46,8 @@ const site = `http://127.0.0.1:${server.address().port}`;
 const fakeCamera = ({ photo, sideways }) => {
   window.__asked = [];
   window.__shared = [];
+  // Cameras that are on.
+  window.__cameras = 0;
   navigator.canShare = () => true;
   navigator.share = async ({ files }) => {
     const reader = new FileReader();
@@ -54,10 +56,10 @@ const fakeCamera = ({ photo, sideways }) => {
     window.__shared.push(reader.result);
   };
   const image = new Image();
-  image.src = photo;
+  if (photo) image.src = photo;
   const getUserMedia = async ({ video }) => {
     window.__asked.push(video.width.ideal);
-    await image.decode();
+    if (photo) await image.decode();
     const canvas = document.createElement("canvas");
     [canvas.width, canvas.height] = sideways === video.width.ideal ? [1920, 1080] : [1080, 1920];
     const context = canvas.getContext("2d");
@@ -68,10 +70,19 @@ const fakeCamera = ({ photo, sideways }) => {
     };
     draw();
     const timer = setInterval(draw, 33);
+    window.__cameras += 1;
+    let on = true;
+    const off = () => { clearInterval(timer); window.__cameras -= on ? 1 : 0; on = false; };
+    // One that is on and never gives a picture.
+    if (photo === "") {
+      const silent = new MediaStream();
+      silent.getTracks = () => [{ stop: off }];
+      return silent;
+    }
     const stream = canvas.captureStream(30);
     const [track] = stream.getVideoTracks();
     const stop = track.stop.bind(track);
-    track.stop = () => { clearInterval(timer); stop(); };
+    track.stop = () => { off(); stop(); };
     return stream;
   };
   if (!navigator.mediaDevices) Object.defineProperty(navigator, "mediaDevices", { value: {}, configurable: true });
@@ -115,7 +126,7 @@ const breakable = () => {
   };
 };
 
-const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, broken = false, width = 390, height = 844, block = null } = {}) => {
+const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, broken = false, width = 390, height = 844, block = null, hold = null } = {}) => {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
@@ -129,11 +140,13 @@ const open = async (browser, path, { photo = "/photos/solo.jpg", sideways = 0, b
   });
   if (broken) await context.route("**/face/**", (route) => route.abort());
   if (block) await context.route(block, (route) => route.abort());
+  // Files matching `hold.files` wait for `hold.until`.
+  if (hold) await context.route(hold.files, async (route) => { await hold.until; await route.continue(); });
   await page.addInitScript(fakeCamera, { photo, sideways });
   await page.addInitScript(breakable);
   await page.goto(`${site}${path}`);
   await page.getByRole("button", { name: /^Take a/ }).click();
-  await page.waitForFunction(() => document.querySelector("canvas")?.classList.contains("opacity-100"));
+  if (photo) await page.waitForFunction(() => document.querySelector("canvas")?.classList.contains("opacity-100"));
   return { page, problems, faceFiles, close: () => context.close() };
 };
 const button = (page, name) => page.getByRole("dialog").getByRole("button", { name, exact: true });
@@ -413,14 +426,147 @@ const failures = {
   },
 };
 
+/** The row, moved the way a flick leaves it: still running after the finger has gone. */
+const flick = (page, places) => page.getByRole("radiogroup").evaluate((row, to) => {
+  row.style.scrollSnapType = "none";
+  let n = 0;
+  const step = () => {
+    row.scrollLeft = Math.min(to, (n += 1) * 12) + (n % 2);
+    if (window.__flicking && n < 400) requestAnimationFrame(step);
+    else row.style.scrollSnapType = "";
+  };
+  window.__flicking = true;
+  step();
+}, places * 72);
+const shareButton = (page, name) => page.evaluate((name) => {
+  const item = [...document.querySelectorAll("button")].find(({ textContent }) => textContent === name);
+  const open = !item.disabled;
+  item.click();
+  return open;
+}, name);
+
+/** Swiping never lands on the wrong filter or sends the wrong picture, effects stay off faces, and the camera is let go. */
+const swiping = {
+  // R3: the funny filters arrive while a finger is on the picture.
+  arriving: async (engine, browser) => {
+    for (const [end, name] of [[20, "House Lights"], [90, "Champion Card"]]) {
+      let go;
+      const { page, problems, close } = await open(browser, "/first", { hold: { files: "**/face_landmarker.task", until: new Promise((done) => (go = done)) } });
+      await checked(page, "House Lights");
+      const stage = await page.locator(".tp-story-camera-viewport").boundingBox();
+      const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 15, y, { steps: 3 });
+      go();
+      await radio(page, "Crown").waitFor();
+      await checked(page, "House Lights");
+      await page.mouse.move(x - end, y, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(700);
+      await checked(page, name);
+      assert.deepEqual([await looks(page), problems], [FUNNY, []]);
+      await close();
+    }
+  },
+  // R6: More is tapped while the row still runs; then a share opens under a running row.
+  moving: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/ninth");
+    await until("the chalkboard is drawn", async () => isBoard(await live(page, 0.3, 0.172)));
+    await button(page, "Take the picture").click();
+    await ready(page);
+    const dunce = await saved(page, `${engine}-before-flick`);
+    await flick(page, 2);
+    await checked(page, "House Lights");
+    assert.equal(await shareButton(page, "More"), false, "the Dunce picture can be sent as House Lights");
+    await page.evaluate(() => (window.__flicking = false));
+    await page.waitForTimeout(400);
+    await ready(page);
+    assert.equal(await page.evaluate(() => window.__shared.length), 0);
+    assert(!dunce.bytes.equals((await saved(page, `${engine}-after-flick`)).bytes));
+    await button(page, "More").click();
+    await page.waitForFunction(() => window.__shared.length === 1);
+
+    // While the phone's share sheet is open, the picture stays what it was.
+    await pick(page, "Dunce");
+    await page.waitForTimeout(500);
+    await ready(page);
+    await page.evaluate(() => { navigator.share = () => new Promise((done) => (window.__finish = done)); });
+    await page.getByRole("radiogroup").evaluate((row) => { row.style.scrollSnapType = "none"; row.scrollLeft = 20; });
+    assert.equal(await shareButton(page, "More"), true);
+    await page.getByRole("radiogroup").evaluate((row) => { row.scrollLeft = 144; });
+    await page.waitForTimeout(500);
+    await checked(page, "Dunce");
+    assert.equal(await page.getByRole("radiogroup").evaluate((row) => { row.style.scrollSnapType = ""; return row.scrollLeft; }), 0);
+    await page.evaluate(() => window.__finish());
+    await ready(page);
+    assert((await saved(page, `${engine}-after-share`)).bytes.equals(dunce.bytes), "sharing changed the picture");
+    assert.deepEqual(problems, []);
+    await close();
+  },
+  // R7: four friends and Confetti. Where the back row's faces are, the picture is the same with and without it.
+  group: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/first", { photo: "/photos/group.jpg" });
+    await checked(page, "Crown");
+    // A photo has the four looked for everywhere, which one camera picture hasn't.
+    await page.locator('input[type="file"]').setInputFiles(join(PHOTOS, "group.jpg"));
+    await ready(page);
+    await pick(page, "Nerd");
+    await page.waitForTimeout(400);
+    await ready(page);
+    for (const size of ["Story", "Post"]) {
+      await button(page, size).click();
+      await ready(page);
+      const plain = await saved(page, `${engine}-group-${size}`);
+      for (const effects of [["Confetti"], ["Fireworks", "Clapping"]]) {
+        for (const name of effects) await button(page, name).click();
+        await ready(page);
+        const lively = await saved(page, `${engine}-group-${size}-${effects[0]}`);
+        const [zoom, up] = size === "Story" ? [1, 0] : [0.72, 40];
+        for (const [x, y, scale] of [[250, 350, 1.3], [705, 370, 1.3], [300, 870, 1.4], [790, 890, 1.4]]) {
+          for (let dx = -55; dx <= 55; dx += 5) for (let dy = -55; dy <= 95; dy += 5) {
+            const at = [(540 + (x + dx * scale - 540) * zoom) / plain.width, ((y + dy * scale) * zoom - up) / plain.height];
+            const [now, before] = [lively.at(...at), plain.at(...at)];
+            // The graphics chip may round a few points differently from one drawing to the next.
+            assert(now.every((value, i) => Math.abs(value - before[i]) < 25), `${size}: ${effects} on the face at ${x}, ${y}: ${now} was ${before}`);
+          }
+        }
+        assert(!lively.bytes.equals(plain.bytes), "no effects at all");
+        for (const name of effects) await button(page, name).click();
+        await ready(page);
+      }
+    }
+    assert.deepEqual(problems, []);
+    await close();
+  },
+  // R10: closed while the camera has no picture yet.
+  closing: async (engine, browser) => {
+    const { page, problems, close } = await open(browser, "/other", { photo: "" });
+    await page.waitForFunction(() => window.__cameras === 1);
+    const after = await page.evaluate(async () => {
+      document.querySelector('[aria-label="Close sharing"]').click();
+      await new Promise((done) => setTimeout(done, 100));
+      return window.__cameras;
+    });
+    assert.deepEqual([after, problems], [0, []]);
+    await close();
+  },
+};
+
 const run = async (engine, type, options) => {
   const browser = await type.launch(options);
+  const only = process.env.CASE?.split(",");
   try {
+    if (only) {
+      for (const [name, check] of Object.entries({ ...failures, ...swiping })) if (only.includes(name)) await check(engine, browser);
+      console.log(`${engine}: ${only} passed`);
+      return;
+    }
     // One at a time: together they would share the graphics chip and measure each other.
     const speeds = await winner(engine, browser);
     await ninth(engine, browser);
     await without(browser);
-    for (const fail of Object.values(failures)) await fail(engine, browser);
+    for (const check of [...Object.values(failures), ...Object.values(swiping)]) await check(engine, browser);
     console.log(`${engine}: all passed. Live: ${speeds}`);
   } finally {
     await browser.close();

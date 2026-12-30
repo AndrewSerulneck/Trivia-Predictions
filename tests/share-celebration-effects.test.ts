@@ -145,7 +145,7 @@ describe("every combination on every design and size", () => {
     for (const { prepared, design, size, filter, look } of everyPicture()) {
       const label = `${prepared.payload.gameType} ${look} ${size}`;
       const stage = shareDesignCelebrationStage(prepared, design, size, filter);
-      if (design === "selfie") expect(stage.keepOut, label).toContainEqual(stage.face);
+      if (design === "selfie") expect(stage.keepOut, label).toContainEqual(stage.faces[0]);
       const footprint = celebrationFootprint(planCelebration(stage));
       for (const rect of stage.keepOut) {
         for (const burst of footprint.fireworks) expect(circleOverlaps(burst, rect), `${label} burst`).toBe(false);
@@ -181,7 +181,7 @@ describe("every combination on every design and size", () => {
   it("over a selfie, the bright part of a laser never crosses the face", () => {
     for (const { prepared, size, filter } of everyPicture().filter(({ design }) => design === "selfie")) {
       const stage = shareDesignCelebrationStage(prepared, "selfie", size, filter);
-      const face = stage.face!;
+      const face = stage.faces[0];
       for (const beam of planCelebration(stage).beams) {
         for (let along = 0; along <= beam.length * 0.7; along += 12) {
           const x = beam.ox + Math.cos(beam.angle) * along;

@@ -158,6 +158,25 @@ const withCamera = async (html) => {
       await shoot(page, `${width}-5-review`);
 
       await page.getByRole("radio", { name: "Bar Print", checked: true }).waitFor();
+      // While the row runs on to another filter, the picture of the last one can't be sent.
+      const row = page.getByRole("radiogroup");
+      const canSend = () => page.evaluate(() => ![...document.querySelectorAll("button")].find(({ textContent }) => textContent === "Facebook").disabled);
+      for (const [place, name] of [[1, "Champion Card"], [0, "House Lights"], [2, "Bar Print"]]) {
+        await row.evaluate((item, left) => {
+          item.style.scrollSnapType = "none";
+          let by = 2;
+          window.__running = setInterval(() => (item.scrollLeft = left + (by = -by)), 20);
+        }, place * 72);
+        await page.getByRole("radio", { name, checked: true }).waitFor();
+        await page.waitForTimeout(300);
+        assert.equal(await canSend(), false, `${width}: ${name} is in the ring over another picture`);
+        await row.evaluate((item) => {
+          clearInterval(window.__running);
+          item.style.scrollSnapType = "";
+        });
+        await ready(page);
+        await page.getByRole("radio", { name, checked: true }).waitFor();
+      }
       await button(page, "Post").click();
       await ready(page);
       await shoot(page, `${width}-6-print-post`);

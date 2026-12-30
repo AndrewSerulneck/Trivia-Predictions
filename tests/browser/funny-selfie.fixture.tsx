@@ -1,8 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { StoryShareLauncher } from "../../components/social-share/StoryShareLauncher";
-import { rememberShareVenue } from "../../lib/socialShare/shareVenue";
-import { buildStorySharePayload } from "../../lib/socialShare/storyPayloads";
+import { StoryShareLauncher } from "@/components/social-share/StoryShareLauncher";
+import { rememberShareVenue } from "@/lib/socialShare/shareVenue";
+import { buildStorySharePayload } from "@/lib/socialShare/storyPayloads";
 
 const who = { venueId: "test-venue", userId: "00000000-0000-4000-8000-000000000001", username: "ace" };
 const PAYLOADS = {

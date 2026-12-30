@@ -29,19 +29,21 @@ const FIRST_PICTURE_MS = 1500;
 const isUprightPhone = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse) and (orientation: portrait)").matches;
 
-/** Is this camera's picture sideways? Its settings can't be trusted to say, so look at the first picture. No picture: no. */
-const isSideways = async (stream: MediaStream): Promise<boolean> => {
-  if (typeof document === "undefined") return false;
+/** Is this camera's picture sideways? Its settings can't be trusted to say, so look at the first picture. No picture, or the player has left: no. */
+const isSideways = async (stream: MediaStream, signal?: AbortSignal): Promise<boolean> => {
+  if (typeof document === "undefined" || signal?.aborted) return false;
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
   try {
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, FIRST_PICTURE_MS);
       const seen = () => {
         clearTimeout(timer);
+        signal?.removeEventListener("abort", seen);
         resolve();
       };
+      const timer = setTimeout(seen, FIRST_PICTURE_MS);
+      signal?.addEventListener("abort", seen);
       if (typeof video.requestVideoFrameCallback === "function") video.requestVideoFrameCallback(seen);
       else video.addEventListener("playing", seen, { once: true });
       video.srcObject = stream;
@@ -221,7 +223,7 @@ export async function requestCameraSession(facing: StoryCameraFacing, signal?: A
     const [first, ...others] = UPRIGHT_PHONE;
     let session = await openAny(first);
     for (const shape of others) {
-      if (signal?.aborted || !(await isSideways(session.stream)) || signal?.aborted) break;
+      if (!(await isSideways(session.stream, signal)) || signal?.aborted) break;
       // Let go first: a phone runs one camera at a time. If another way of asking fails, a sideways picture beats none.
       session.stop();
       session = await openAny(shape).catch(() => openAny(first));

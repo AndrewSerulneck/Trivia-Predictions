@@ -202,7 +202,7 @@ describe("social share camera session", () => {
 describe("a phone held upright", () => {
   type Size = [width: number, height: number];
   /** `answers`: the size each way of asking gives, by the width asked for. */
-  const phone = (answers: Record<number, Size | "fails">, upright = true) => {
+  const phone = (answers: Record<number, Size | "fails" | "blank">, upright = true) => {
     const opened: number[] = [];
     let live = 0;
     const getUserMedia = vi.fn(async ({ video }: { video: { width: { ideal: number } } }) => {
@@ -218,12 +218,15 @@ describe("a phone held upright", () => {
     installWindow({ isSecureContext: true, matchMedia: () => ({ matches: upright }) } as unknown as Window);
     const video = () => {
       const made = {
-        srcObject: null as { size: Size } | null,
+        srcObject: null as { size: Size | "blank" } | null,
         videoWidth: 0,
         videoHeight: 0,
         play: async () => undefined,
         requestVideoFrameCallback: (seen: () => void) => setTimeout(() => {
-          [made.videoWidth, made.videoHeight] = made.srcObject!.size;
+          // It may have been let go already.
+          const size = made.srcObject?.size;
+          if (!size || size === "blank") return;
+          [made.videoWidth, made.videoHeight] = size;
           seen();
         }, 0),
       };
@@ -271,6 +274,16 @@ describe("a phone held upright", () => {
     await session;
     expect(opened).toEqual([1920]);
     expect(live()).toBe(0);
+  });
+
+  it("a camera that never gives a picture is let go the moment the player leaves (R10)", async () => {
+    const { opened, live } = phone({ 1920: "blank" });
+    const leaving = new AbortController();
+    const session = requestCameraSession("user", leaving.signal);
+    setTimeout(() => leaving.abort(), 50);
+    await new Promise((done) => setTimeout(done, 100));
+    expect([opened, live()]).toEqual([[1920], 0]);
+    await session;
   });
 
   it("a laptop, or a phone on its side, is asked as before and never checked", async () => {

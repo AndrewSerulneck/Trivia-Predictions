@@ -71,3 +71,7 @@ export const stageOf = (scene: SceneId, people: number, height: number): { seats
   const { zoom, up, backgroundUp } = POST;
   return { seats: seats.map(({ x, y, scale }) => ({ x: 540 + (x - 540) * zoom, y: y * zoom - up, scale: scale * zoom })), up: backgroundUp };
 };
+
+/** Each face at its seat, from above the eyebrows to the chin: what nothing may be drawn over. */
+export const seatedFaces = (scene: SceneId, people: number, height: number): { x: number; y: number; width: number; height: number }[] =>
+  stageOf(scene, people, height).seats.map(({ x, y, scale }) => ({ x: x - 62 * scale, y: y - 62 * scale, width: 124 * scale, height: 167 * scale }));
