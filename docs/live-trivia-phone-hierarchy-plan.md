@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 3.3 (every number answer goes to the closest guess), then Phase 4.** Neither needs the other, and nothing blocks them. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). **Next: Phase 4.** Nothing blocks it. No questions are open: Andrew approved the rest of the mockup as shown and answered Q1 on 2026-12-30.
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -128,7 +128,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
 | **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
-| **3.3** | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
+| **3.3** ✅ | Every number answer goes to the closest guess (H31) | Opus 5.6 / high | Changes who is paid on about 100 questions | 3.2 |
 | **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
 | **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 3.3, 4 |
@@ -402,6 +402,13 @@ That makes 187 closest-guess questions, was 91. Still graded as words: 19th, 6th
 
 **Done when:** every caller uses the one function; the new tests fail before and pass after; Phase 3–3.2's tests still pass, including the 150 random orders; no TV file changes (H1); `npm run test`, lint and typecheck pass; and the handoff lists the questions that changed.
 
+**Result (2026-12-30).** Done as written: `closestGuessNumber` in `lib/liveShowdownClosestGuess.ts` decides, everywhere. 187 closest-guess questions, was 91; the lists above match the files, and the files match every active question in the database.
+28 of the 29 new payment and sending tests fail on the old code, and all pass now. Three things the steps didn't say:
+
+- Decimals joined, so distances are rounded: 98.5 and 98.7 now tie for 98.6, which plain subtraction doesn't give.
+- A unit alone ("yards" for "12 yards") isn't exact, though the grading rules let it through to the AI judge today.
+- `isLiveTriviaSeedAnswerAllowed` no longer asks about numbers: any answer the old test let in was already two words or fewer, so nothing changes there.
+
 ## Phase 4 — Top bar, question, answer
 
 1. **`TopBar.tsx`**, on all six screens: `ExitBackButton`, category, and at the right "4 of 15" (questions) or nothing. The category never ends in "…": two lines or a smaller size. The h1 title goes.
@@ -504,11 +511,12 @@ A page left open overnight must grow its Join button when the game's day comes. 
 `/code-review` at high effort on the branch. Findings become `CR1.x` here, per `CLAUDE.md`. Look hard at: forfeits after H7 and H14, closest-guess points paid exactly once, who wins a number question after Phase 3.3, anything firing twice, the `<input>` surviving, ads still being counted, and that
 `git diff --stat origin/main -- components/venue-screen app/venue native-tv` is **empty** (H1).
 
-Three things Phase 3.2 saw but didn't verify. None is new:
+Three things Phase 3.2 saw but didn't verify, and one odd case from Phase 3.3 (4). The first three aren't new:
 
 1. **A right answer's points can still be lost as in F3.** `lib/liveShowdownSubmission.ts:245` has its own copy of `awardTriviaPointsForLiveShowdown` that reads the total, then writes it. It needs another payment to the same player at that moment.
 2. **Prize progress has the same shape.** `applyChallengeCampaignPoints` (`lib/challengeCampaigns.ts:3081`) reads `points_earned`, then writes it. Two payments at once could count as one toward a prize.
 3. **The break's top 10 may be short in a big game.** `loadGameLeaderboard` reads every answer of the game in one request with no paging. If the database stops at 1,000 rows, that is 23 players over 3 rounds. `loadOccurrenceFinalStandings`, which decides prizes, does page. Check the project's row limit first.
+4. **An accepted answer with several numbers makes its first one exact.** "12" is exact for the year 2009, because that key also accepts "June 12, 2009". Known, not a payment fault; nobody is likely to type it.
 
 ## Phase 9 — Ship
 

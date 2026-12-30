@@ -39,7 +39,7 @@ export const liveGatePairs = (fixture: LiveGateFixture): LiveGatePair[] =>
   fixture.pairs.map(([slug, typed, expected, kind]) => {
     const entry = fixture.questions[slug];
     if (!entry) throw new Error(`grading-pairs: no question for ${slug}`);
-    return { slug, item: { question: entry[0], answers: entry[1] }, typed, expected, kind };
+    return { slug, item: { slug, question: entry[0], answers: entry[1] }, typed, expected, kind };
   });
 
 export interface LiveGateResult {

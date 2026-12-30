@@ -47,6 +47,7 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 const { getLiveShowdownState } = await import("@/lib/liveShowdownEngine");
+const { normalizeWriteInForStorage } = await import("@/lib/liveShowdownGrading");
 
 const START = Date.parse("2027-01-12T23:00:00Z");
 /** Seconds into question 1. The answer is shown from 60 to 75. */
@@ -58,17 +59,18 @@ let schedule = "s0";
 
 const answered = (user: string, text: string, over: Row = {}): Row => ({
   id: `a-${user}-${over.question_index ?? 1}`, user_id: user, schedule_id: schedule, occurrence_date: "2027-01-12", round_number: 1, question_index: 1,
-  submitted_answer: text, normalized_answer: text.toLowerCase(), is_correct: false, points_awarded: 0, ...over,
+  submitted_answer: text, normalized_answer: normalizeWriteInForStorage(text), is_correct: false, points_awarded: 0, ...over,
 });
+type Asked = string | { answer: string; accepted?: string[]; slug?: string };
 /** `correct` is the answer to question 1, or to questions 1, 2, 3… */
-const game = (answers: Row[], correct: string | string[] = "1,500") => {
+const game = (answers: Row[], correct: Asked | Asked[] = "1,500") => {
   games += 1;
   schedule = `s${games}`;
-  const questions = [correct].flat();
+  const questions = [correct].flat().map((asked, index) => ({ accepted: [], slug: `q${index + 1}`, ...(typeof asked === "string" ? { answer: asked } : asked) }));
   db.tables = {
     trivia_schedules: [{ id: schedule, title: "Tuesday", start_time: new Date(START).toISOString(), timezone: "America/New_York", recurring_type: "none", recurring_days: null, num_rounds: 1, venue_id: "v1", intermission_ad_delay_seconds: 10, lobby_ad_enabled: true }],
-    trivia_session_questions: questions.map((_, index) => ({ id: `sq${index + 1}`, schedule_id: schedule, occurrence_date: "2027-01-12", question_id: `q${index + 1}`, round_number: 1, question_index: index + 1 })),
-    trivia_questions: questions.map((answer, index) => ({ id: `id${index + 1}`, slug: `q${index + 1}`, question: "How many?", options: [answer], correct_answer: 0, category: "History", difficulty: null, question_pool: "live_showdown", image_url: null })),
+    trivia_session_questions: questions.map(({ slug }, index) => ({ id: `sq${index + 1}`, schedule_id: schedule, occurrence_date: "2027-01-12", question_id: slug, round_number: 1, question_index: index + 1 })),
+    trivia_questions: questions.map(({ slug, answer, accepted }, index) => ({ id: `id${index + 1}`, slug, question: "How many?", options: [answer, ...accepted], correct_answer: 0, category: "History", difficulty: null, question_pool: "live_showdown", image_url: null })),
     live_showdown_answers: answers.map((row) => ({ ...row, schedule_id: schedule })),
     users: [["jess", "Jess"], ["sam", "Sam"], ["andrew", "Andrew"]].map(([id, username]) => ({ id, username, points: 100, venue_id: "v1" })),
     venues: [{ id: "v1", name: "The Tap Room" }],
@@ -204,6 +206,83 @@ describe("closest guess", () => {
       userId: "jess", scheduleId: schedule, roundNumber: 1, questionIndex: 1, submittedAnswer: "paris", isCorrect: true, pointsAwarded: 10, pendingClosestGuess: false,
     });
     expect(await refresh("sam")).toBeNull();
+  });
+});
+
+describe("every number answer goes to the closest guess (H31)", () => {
+  /** Who is paid, once the answer is settled. `guesses` are Jess's, Sam's and Andrew's. */
+  const paid = async (correct: Asked, ...guesses: string[]) => {
+    const players = ["jess", "sam", "andrew"];
+    game(guesses.map((text, index) => answered(players[index], text)), correct);
+    await refresh("");
+    return players.filter((user) => points(user) === 110);
+  };
+
+  it.each<[Asked, string[], string[]]>([
+    // Nobody has it: the nearest number wins, however the answer is written.
+    ["6", ["5", "9"], ["jess"]],
+    ["6", ["5", "7", "9"], ["jess", "sam"]],
+    ["Six", ["five", "nine"], ["jess"]],
+    ["12 yards", ["10", "20 yards"], ["jess"]],
+    ["Four years", ["3 years", "ten"], ["jess"]],
+    ["$4.56 million", ["5 million", "$1,000,000"], ["jess"]],
+    ["0 K", ["5", "-273"], ["jess"]],
+    // Decimals: 98.5 and 98.7 are as close as each other.
+    ["98.6°F", ["98.5", "98.7", "99"], ["jess", "sam"]],
+    ["3.14", ["3.13", "3.15"], ["jess", "sam"]],
+    // Guesses in words.
+    ["120 yards", ["one hundred twenty", "100"], ["jess"]],
+    ["1912", ["nineteen eleven", "1900"], ["jess"]],
+    ["1", ["0.5", ".9"], ["sam"]],
+    // The unit alone is part of the answer, not the answer.
+    ["12 yards", ["yards", "14"], ["sam"]],
+    // A forfeit and "no idea" are no number, however small the answer is.
+    ["2", ["__FORFEIT__", "no idea", "40"], ["andrew"]],
+  ])("%j with %j pays %j", async (correct, guesses, winners) => {
+    expect(await paid(correct, ...guesses)).toEqual(winners);
+  });
+
+  it.each<[Asked, string[], string[]]>([
+    [{ answer: "6", accepted: ["Six"] }, ["six", "6", "7"], ["jess", "sam"]],
+    ["100", ["one hundred", "101"], ["jess"]],
+    // Right today, so still exact: only they win, though somebody else's number is nearer (H33).
+    [{ answer: "23 pairs", accepted: ["23", "46", "46 total"] }, ["46", "22", "23"], ["jess", "andrew"]],
+    [{ answer: "24", accepted: ["12 pairs", "24 ribs"] }, ["12 pairs", "25"], ["jess"]],
+    [{ answer: "12 yards", accepted: ["11 meters"] }, ["11 meters", "13"], ["jess"]],
+    ["98.6°F", ["98", "98.5"], ["jess"]],
+    // Right without a number in it.
+    [{ answer: "0", accepted: ["zero", "Nought", "Nil"] }, ["nil", "naught", "1"], ["jess", "sam"]],
+  ])("%j with %j is exact for %j, and nobody else wins", async (correct, guesses, winners) => {
+    expect(await paid(correct, ...guesses)).toEqual(winners);
+    expect((await refresh(winners[0]))?.closestGuess).toMatchObject({ outcome: "exact", exact: true });
+  });
+
+  it("says who was closest in plain numbers", async () => {
+    game([answered("jess", "five million"), answered("sam", "9")], "$4.56 million");
+    await refresh("");
+    expect((await refresh("sam"))?.closestGuess).toMatchObject({ outcome: "not_closest", winners: ["Jess"], winningGuess: "5,000,000" });
+  });
+
+  it("the phone is told it's a closest-guess question", async () => {
+    const label = async (correct: Asked) => {
+      game([], correct);
+      const state = await getLiveShowdownState(at(10), "v1", "jess");
+      return state.isGameActive ? state.activeQuestion?.isClosestGuess : null;
+    };
+    expect([await label("6"), await label("Six"), await label("12 yards"), await label("19th")]).toEqual([true, true, true, false]);
+  });
+
+  it("a name with a number in it is graded like any answer (H32)", async () => {
+    game([answered("jess", "1983")], { answer: "1984", accepted: ["Nineteen Eighty-Four"], slug: "1984-classic" });
+    expect(await refresh("jess")).toMatchObject({ isCorrect: false, pendingClosestGuess: false });
+    expect((await refresh("jess"))?.closestGuess).toBeUndefined();
+    expect(points("jess")).toBe(100);
+  });
+
+  it("is paid in the break too, by the same rules", async () => {
+    game([answered("jess", "5"), answered("sam", "9"), second("sam", "46"), second("jess", "24")], ["Six", { answer: "23 pairs", accepted: ["46"] }]);
+    expect(await board()).toEqual({ Jess: 10, Sam: 10 });
+    expect([points("jess"), points("sam")]).toEqual([110, 110]);
   });
 });
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
-import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
+import { closestGuessNumber } from "@/lib/liveShowdownClosestGuess";
 import { getLiveShowdownState } from "@/lib/liveShowdownEngine";
 import { normalizeWriteInForStorage } from "@/lib/liveShowdownGrading";
 import { LIVE_FORFEIT } from "@/lib/liveTriviaShared";
@@ -238,7 +238,7 @@ async function getCorrectAnswerForScheduleSlot(
     correctAnswerIndex: answerIndex,
     acceptableTargets: additionalAnswers.targets,
     acceptableAnswerIndexes: additionalAnswers.indexes,
-    closestGuessEligible: parseLargePureNumberAnswer(correctTarget) !== null,
+    closestGuessEligible: closestGuessNumber(String(question.slug ?? question.id), correctTarget) !== null,
   };
 }
 

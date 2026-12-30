@@ -188,13 +188,13 @@ describe("submitLiveShowdownAnswer", () => {
   });
 
   /** An answer already saved, and question 7 of round 2 on now. */
-  const withSaved = (submitted: string | null) => {
+  const withSaved = (submitted: string | null, question = { slug: "q", options: ["Correct Answer"] }) => {
     const inserted: unknown[] = [];
     mocks.getLiveShowdownState.mockResolvedValue({ isGameActive: true, scheduleId: "s1", occurrenceDate: "2026-06-17", currentRound: 2, currentQuestionIndex: 7, activePhase: "answering" });
     mocks.gradeLiveShowdownSubmission.mockResolvedValue({ isCorrect: false });
     const data: Record<string, unknown> = {
-      users: { venue_id: "venue-1" }, trivia_schedules: { venue_id: "venue-1" }, trivia_session_questions: { question_id: "q" },
-      trivia_questions: { id: "id", slug: "q", options: ["Correct Answer"], correct_answer: 0, question_pool: "live_showdown" },
+      users: { venue_id: "venue-1" }, trivia_schedules: { venue_id: "venue-1" }, trivia_session_questions: { question_id: question.slug },
+      trivia_questions: { id: "id", ...question, correct_answer: 0, question_pool: "live_showdown" },
       live_showdown_answers: submitted === null ? null : { id: "a", submitted_answer: submitted, is_correct: true, points_awarded: 10 },
     };
     mocks.from.mockImplementation((table: string) => ({
@@ -218,5 +218,22 @@ describe("submitLiveShowdownAnswer", () => {
     const inserted = withSaved("Franklin");
     await expect(send("__FORFEIT__")).resolves.toMatchObject({ alreadySubmitted: true, submittedAnswer: "Franklin", isCorrect: true, pointsAwarded: 10 });
     expect(inserted).toEqual([]);
+  });
+
+  it.each([
+    ["how-many-wives", ["6", "Six"], "Six"],
+    ["how-many-wives", ["Six"], "5"],
+    ["penalty-kick", ["12 yards"], "12"],
+  ])("a number answer isn't graded when it's sent: the closest is worked out later (%s, %j)", async (slug, options, typed) => {
+    const inserted = withSaved(null, { slug, options });
+    await expect(send(typed)).resolves.toMatchObject({ isCorrect: false, pointsAwarded: 0, pendingClosestGuess: true });
+    expect(mocks.gradeLiveShowdownSubmission).not.toHaveBeenCalled();
+    expect(inserted).toMatchObject([{ submitted_answer: typed, is_correct: false, points_awarded: 0 }]);
+  });
+
+  it("a name with a number in it is graded when it's sent", async () => {
+    withSaved(null, { slug: "1984-classic", options: ["1984", "Nineteen Eighty-Four"] });
+    await expect(send("1983")).resolves.toMatchObject({ isCorrect: false, pendingClosestGuess: false });
+    expect(mocks.gradeLiveShowdownSubmission).toHaveBeenCalledWith(expect.objectContaining({ correctTarget: "1984", acceptableTargets: ["Nineteen Eighty-Four"] }));
   });
 });

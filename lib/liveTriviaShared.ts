@@ -33,9 +33,9 @@ export const REVEAL_HOLD_SECONDS = REST_WARNING_MS / 1000;
 /** What is saved as the answer of a player who left the question. */
 export const LIVE_FORFEIT = "__FORFEIT__";
 
-/** A number the way the answer on the screen is written: "1,450" beside "1,500", but "1910" beside "1912". */
+/** A number the way the answer on the screen is written: "1,450" beside "1,500", but "1910" beside "1912". From 10,000 it's no year. */
 export const likeTheAnswer = (guess: number, correctAnswer: string): string =>
-  guess.toLocaleString("en-US", { useGrouping: correctAnswer.includes(","), maximumFractionDigits: 20 });
+  guess.toLocaleString("en-US", { useGrouping: correctAnswer.includes(",") || Math.abs(guess) >= 10_000, maximumFractionDigits: 20 });
 
 /** How a closest-guess question ended, for one player. Names only: no player id leaves the server. */
 export type LiveClosestGuess = {

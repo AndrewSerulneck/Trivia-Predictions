@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
+import { closestGuessNumber } from "@/lib/liveShowdownClosestGuess";
 import { gradeWriteInAnswer } from "@/lib/liveShowdownGrading";
 
 // The Live Trivia answer-key audit (docs/admin-simplification-plan.md Phase 11, D14, D16). One AI call proposes other
@@ -62,8 +62,8 @@ export const auditItems = (files: { file: string; json: { questions?: LiveEntry[
     }),
   );
 
-/** A closest-guess question (a big number or a year): the nearest guess wins, so no other form is ever added. */
-export const isClosestGuess = (item: AuditItem): boolean => parseLargePureNumberAnswer(item.answers[0] ?? "") !== null;
+/** A closest-guess question (the answer is a number): the nearest guess wins, so no other form is ever added. */
+export const isClosestGuess = (item: AuditItem): boolean => closestGuessNumber(item.slug, item.answers[0] ?? "") !== null;
 
 export const acceptedByKey = (answers: readonly string[], typed: string): boolean =>
   answers.some((answer) => gradeWriteInAnswer(typed, answer));

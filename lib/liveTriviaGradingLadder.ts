@@ -126,7 +126,7 @@ export const gradeLiveAnswer = async (input: LiveGradeInput, deps: LiveJudgeDeps
   if (input.rules.matched && !isWeakOnlyMatch(input.rules)) return { isCorrect: true, source: "rules" };
 
   const fallback: LiveGrade = { isCorrect: input.rules.matched, source: "rules_fallback" };
-  const item: LiveJudgeItem = { question: input.question, answers: input.answers };
+  const item: LiveJudgeItem = { slug: input.questionSlug, question: input.question, answers: input.answers };
   const normalizedAnswer = normalizeWriteInForVerdict(input.submitted);
   const official = input.answers[0] ?? "";
   // Never a forfeit, a blank or a closest-guess question; nothing to look up for an answer that can't be stored.

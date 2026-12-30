@@ -4,9 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyChallengeCampaignPoints } from "@/lib/challengeCampaigns";
 import {
+  closestGuessNumber,
   computeClosestGuessWinners,
   describeClosestGuess,
-  parseLargePureNumberAnswer,
 } from "@/lib/liveShowdownClosestGuess";
 import {
   buildBandTargets,
@@ -961,11 +961,12 @@ function mapQuestionInternal(
     answerIndex >= 0 && answerIndex < options.length
       ? String(options[answerIndex] ?? "").trim() || null
       : null;
-  const correctNumericAnswer = correctAnswer ? parseLargePureNumberAnswer(correctAnswer) : null;
+  const questionId = String(row.slug ?? row.id);
+  const correctNumericAnswer = correctAnswer ? closestGuessNumber(questionId, correctAnswer) : null;
 
   return {
     id: row.id,
-    questionId: String(row.slug ?? row.id),
+    questionId,
     question: row.question,
     options,
     category: row.category ?? null,
@@ -1381,18 +1382,15 @@ async function loadViewerResult(
 async function settleClosestGuessQuestion(
   viewerUserIdRaw: string,
   scheduleId: string,
-  roundNumber: number,
-  questionIndex: number,
-  correctAnswerRaw: string | null,
+  question: LiveShowdownQuestionInternal,
   occurrenceDate: string,
   isHeld: boolean
 ): Promise<LiveShowdownViewerResult | null> {
   const admin = supabaseAdmin;
   if (!admin) return null;
 
-  const correctAnswer = String(correctAnswerRaw ?? "").trim();
-  const correctNumericAnswer = parseLargePureNumberAnswer(correctAnswer);
-  if (correctNumericAnswer === null) {
+  const { roundNumber, questionIndex, correctAnswer, correctNumericAnswer } = question;
+  if (correctAnswer === null || correctNumericAnswer === null) {
     return null;
   }
 
@@ -1464,7 +1462,8 @@ async function settleClosestGuessQuestion(
       isCorrect: row.is_correct,
       pointsAwarded: row.points_awarded,
     })),
-    correctNumericAnswer
+    correctNumericAnswer,
+    [correctAnswer, ...question.options]
   );
 
   const winnerIds = new Set(winners.map((winner) => winner.answerId));
@@ -1628,7 +1627,7 @@ async function settleMissedClosestGuesses(scheduleId: string, roundNumber: numbe
 
   // One after another: one player can be owed several.
   for (const question of questions) {
-    if (question.correctNumericAnswer === null) continue;
+    if (question.correctAnswer === null || question.correctNumericAnswer === null) continue;
     const guesses = answers.filter((row) => row.question_index === question.questionIndex);
     const winnerIds = new Set(
       computeClosestGuessWinners(
@@ -1641,22 +1640,15 @@ async function settleMissedClosestGuesses(scheduleId: string, roundNumber: numbe
           isCorrect: row.is_correct,
           pointsAwarded: row.points_awarded,
         })),
-        question.correctNumericAnswer
+        question.correctNumericAnswer,
+        [question.correctAnswer, ...question.options]
       ).map((winner) => winner.answerId)
     );
     // Somebody who isn't the closest has points: it was settled before a closer guess was saved. Paying that one too pays two.
     const wasSettled = guesses.some((row) => row.points_awarded > 0 && !winnerIds.has(row.id));
     const isOwed = guesses.some((row) => row.points_awarded <= 0 && winnerIds.has(row.id));
     if (wasSettled || !isOwed) continue;
-    await settleClosestGuessQuestion(
-      "",
-      scheduleId,
-      roundNumber,
-      question.questionIndex,
-      question.correctAnswer,
-      occurrenceDate,
-      false
-    );
+    await settleClosestGuessQuestion("", scheduleId, question, occurrenceDate, false);
   }
 }
 
@@ -2884,9 +2876,7 @@ export async function getLiveShowdownState(
         ? await settleClosestGuessQuestion(
             viewerUserId,
             active.id,
-            currentRound,
-            questionIndex,
-            activeQuestion.correctAnswer,
+            activeQuestion,
             occurrenceDate,
             elapsedInQuestionMs < ANSWERING_MS + CLOSEST_GUESS_HOLD_MS
           )
@@ -2899,15 +2889,7 @@ export async function getLiveShowdownState(
     const previousQuestion = await loadSessionQuestion(active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
     revealedAnswer = previousQuestion?.correctAnswer ?? null;
     viewerResult = previousQuestion?.isClosestGuess
-      ? await settleClosestGuessQuestion(
-          viewerUserId,
-          active.id,
-          currentRound,
-          QUESTIONS_PER_ROUND,
-          previousQuestion.correctAnswer,
-          occurrenceDate,
-          false
-        )
+      ? await settleClosestGuessQuestion(viewerUserId, active.id, previousQuestion, occurrenceDate, false)
       : await loadViewerResult(viewerUserId, active.id, currentRound, QUESTIONS_PER_ROUND, occurrenceDate);
   }
 

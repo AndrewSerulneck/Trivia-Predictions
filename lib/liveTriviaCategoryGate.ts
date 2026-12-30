@@ -1,5 +1,4 @@
 import { CURRENT_EVENTS, CURRENT_EVENTS_MIN_QUESTIONS } from "@/lib/live-trivia-quality/categories.cjs";
-import { parseLargePureNumberAnswer } from "@/lib/liveShowdownClosestGuess";
 
 // Live Trivia categories held back until they can fill rounds (docs/speed-trivia-backlog-and-quality-plan.md Phase 4c,
 // D11): Current Events is offered as a round only once it has ≥ 45 questions. Expired entries are pruned from the
@@ -13,7 +12,7 @@ export const isLiveCategoryOffered = (category: string, activeCount: number): bo
 /** The categories with a minimum, as stored (D11). */
 export const GATED_LIVE_CATEGORIES: readonly string[] = [CURRENT_EVENTS];
 
-// The answer rule the round builder seeds by: an answer of ≤ 2 words, or a number. One copy, so the admin dropdown's
+// The answer rule the round builder seeds by: an answer of ≤ 2 words, a number or not. One copy, so the admin dropdown's
 // gate count and the builder agree on what can fill a round (Phase 4c.3, review #8).
 export const getLiveTriviaCorrectAnswer = (row: { options: unknown; correct_answer: number | null }): string => {
   const options = Array.isArray(row.options) ? row.options.map((entry) => String(entry ?? "").trim()) : [];
@@ -27,7 +26,5 @@ export const countAnswerWords = (answer: string): number =>
 
 export const isLiveTriviaSeedAnswerAllowed = (answerRaw: unknown): boolean => {
   const answer = String(answerRaw ?? "").trim().replace(/\s+/g, " ");
-  if (!answer) return false;
-  if (parseLargePureNumberAnswer(answer) !== null) return true;
-  return countAnswerWords(answer) <= 2;
+  return answer !== "" && countAnswerWords(answer) <= 2;
 };
