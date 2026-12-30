@@ -8,7 +8,12 @@ import { stopTimer, type Timer } from "./timer";
 // shell reports what happens; the cover puts itself up and takes itself down, on its own clock.
 
 /** `appearance` changes each time the app appears or leaves: a new one is a fresh cover, never one caught mid-fade. */
-type View = { phase: RevealPhase; appearance: number };
+type View = {
+  phase: RevealPhase;
+  appearance: number;
+  /** A button pressed under the cover is still down: the page mustn't get the focus yet, even with the cover gone. */
+  holding: boolean;
+};
 
 /** The fade ends by this clock, not by the animation's own end, which may never be reported. */
 const FADE_MARGIN_MS = 34;
@@ -25,17 +30,24 @@ export const useRevealCover = () => {
     created.appear(clock());
     return created;
   })[0];
-  const [view, setView] = useState<View>({ phase: "up", appearance: 1 });
+  const [view, setView] = useState<View>({ phase: "up", appearance: 1, holding: false });
   const parts = useRef({
     appearance: 1,
     liftTimer: undefined as Timer,
     goneTimer: undefined as Timer,
     chimeTimer: undefined as Timer,
+    holdTimer: undefined as Timer,
     chime: null as Chime | null,
     rang: false,
   }).current;
 
-  const publish = useCallback(() => setView({ phase: gate.phase, appearance: parts.appearance }), [gate, parts]);
+  const publish = useCallback(() => {
+    const next: View = { phase: gate.phase, appearance: parts.appearance, holding: gate.holdEndsAtMs() !== null };
+    setView((previous) =>
+      previous.phase === next.phase && previous.appearance === next.appearance && previous.holding === next.holding
+        ? previous
+        : next);
+  }, [gate, parts]);
 
   /** Drops a chime that hasn't rung; one that is ringing rings out, unless the app left the screen. */
   const cancelChime = useCallback(() => {
@@ -47,6 +59,7 @@ export const useRevealCover = () => {
     stopTimer(parts.liftTimer);
     stopTimer(parts.goneTimer);
     stopTimer(parts.chimeTimer);
+    stopTimer(parts.holdTimer);
     parts.chime?.release();
     parts.chime = null;
     parts.rang = false;
@@ -66,7 +79,7 @@ export const useRevealCover = () => {
       cancelChime();
       publish();
       parts.goneTimer = setTimeout(() => {
-        gate.gone();
+        gate.gone(clock());
         publish();
       }, REVEAL_FADE_MS + FADE_MARGIN_MS);
     }, Math.max(0, at - clock()));
@@ -82,6 +95,18 @@ export const useRevealCover = () => {
     const told = (change: () => void) => {
       change();
       schedule();
+    };
+    /** After every press or release: shows whether one is held, and stops waiting for a release that never comes. */
+    const watchHold = (button: string) => {
+      stopTimer(parts.holdTimer);
+      const endsAt = gate.holdEndsAtMs();
+      if (endsAt !== null) {
+        parts.holdTimer = setTimeout(() => {
+          gate.release(button);
+          publish();
+        }, Math.max(0, endsAt - clock()));
+      }
+      publish();
     };
     return {
       /** The app is on screen again (L1). */
@@ -113,8 +138,21 @@ export const useRevealCover = () => {
       pageFinished: () => told(() => gate.pageFinished(clock())),
       pageReady: () => told(() => gate.pageReady()),
       offline: (wanted: boolean) => told(() => gate.offline(wanted)),
-      press: (isBack: boolean): RevealPress => {
-        const result = gate.press(isBack);
+      /** Any button but Back; also each repeat of a held one. */
+      press: (button: string): RevealPress => {
+        const result = gate.press(button, clock());
+        watchHold(button);
+        if (result === "end-reveal") schedule();
+        return result;
+      },
+      release: (button: string) => {
+        gate.release(button);
+        // Another button may still be held: its timer stays.
+        if (gate.holdEndsAtMs() === null) stopTimer(parts.holdTimer);
+        publish();
+      },
+      back: (): RevealPress => {
+        const result = gate.back(clock());
         if (result === "end-reveal") schedule();
         return result;
       },

@@ -26,7 +26,7 @@ import {
   withIntroSkipped,
 } from "./policy";
 import { REVEAL_FADE_MS } from "./revealTimeline";
-import { CANVAS, MenuScreen, OfflineScreen } from "./Screens";
+import { CANVAS, FocusCatcher, MenuScreen, OfflineScreen } from "./Screens";
 import { stopTimer } from "./timer";
 import { useRevealCover } from "./useRevealCover";
 
@@ -103,9 +103,11 @@ export const App = () => {
     lostTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   }).current;
 
-  const { phase: revealPhase, appearance, actions: reveal } = useRevealCover();
+  const { phase: revealPhase, appearance, holding, actions: reveal } = useRevealCover();
   /** Nothing under the cover shows, "Can't connect." included. */
   const covered = revealPhase === "up" || revealPhase === "parked";
+  /** The page gets no button while the cover is there, or while one pressed under it is still down. */
+  const keepsFocus = covered || (!offline && !menuOpen && (revealPhase === "lifting" || holding));
 
   useKeepAwake(active);
 
@@ -298,7 +300,7 @@ export const App = () => {
       }
     };
     const subscription = backHandler.addEventListener("hardwareBackPress", () => {
-      const press = reveal.press(true);
+      const press = reveal.back();
       if (press === "leave-app") backHandler.exitApp();
       if (press !== "pass") return true;
       // The shell's own screens first; "Can't connect." has no page to ask.
@@ -312,8 +314,11 @@ export const App = () => {
 
   useTVEventHandler((event) => {
     // 1 = released: act once, on the press.
-    if (event.eventKeyAction === 1) return;
-    if (REVEAL_BUTTONS.has(event.eventType) && reveal.press(false) !== "pass") return;
+    if (event.eventKeyAction === 1) {
+      reveal.release(event.eventType);
+      return;
+    }
+    if (REVEAL_BUTTONS.has(event.eventType) && reveal.press(event.eventType) !== "pass") return;
     if (event.eventType === "menu") {
       if (shell.menuOpen) showMenu(false);
       else if (shell.offline) showMenu(true);
@@ -331,7 +336,7 @@ export const App = () => {
           style={styles.web}
           source={SOURCE}
           userAgent={tvUserAgent(APP_VERSION)}
-          hasTVPreferredFocus={!offline && !menuOpen && revealPhase === "down"}
+          hasTVPreferredFocus={!offline && !menuOpen && !keepsFocus}
           javaScriptEnabled
           domStorageEnabled
           mediaPlaybackRequiresUserAction={false}
@@ -406,6 +411,7 @@ export const App = () => {
           onUnusable={reveal.unusable}
         />
       )}
+      {keepsFocus ? <FocusCatcher key={`focus-${appearance}`} /> : null}
       {offline && !covered ? (
         <OfflineScreen onRetry={retryPressed} fadeInMs={revealPhase === "lifting" ? REVEAL_FADE_MS : 0} />
       ) : null}

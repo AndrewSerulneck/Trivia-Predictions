@@ -17,7 +17,7 @@ import {
   type RevealCurve,
   type RevealLayer,
 } from "./revealTimeline";
-import { CANVAS, FocusCatcher } from "./Screens";
+import { CANVAS } from "./Screens";
 
 // Draws the logo reveal over the WebView (docs/tv-logo-reveal-plan.md Phase 4): an opaque navy cover and four bundled
 // pictures. One native-driven clock moves them all, so a busy JavaScript thread can't make it stutter. It only draws:
@@ -172,7 +172,6 @@ export const LogoReveal = ({ phase, canStart, offline, onPlaying, onUnusable }: 
           </Animated.View>
         </>
       )}
-      {offline && phase === "lifting" ? null : <FocusCatcher />}
     </Animated.View>
   );
 };

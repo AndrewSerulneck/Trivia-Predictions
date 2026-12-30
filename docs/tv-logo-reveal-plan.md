@@ -1,9 +1,9 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4, the code review (CR1), CR1.1 and CR1.2 done. The review found 5 small bugs and no way for
-the logo to stay up for good. Left: **CR1.3, awaiting Andrew's OK**; then Ship. Andrew picked **Spotlight** and the
+**Status (2026-12-29):** Phases 1–4, the code review (CR1) and its fixes (CR1.1–CR1.3) done. The review found 5 small bugs and no
+way for the logo to stay up for good; all 5 are fixed. Next: **Ship**. Andrew picked **Spotlight** and the
 **warm chime** (L10, L11). Branch `feat/tv-logo-reveal` (from `main` `dd0d0710`), worktree
-`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.2_HANDOFF.md`.
+`.claude/worktrees/tv-logo-reveal`, not pushed, nothing live. Handoff: `docs/tv-logo-reveal-plan_PHASE_CR1.3_HANDOFF.md`.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -103,7 +103,7 @@ of the bright copy instead.
 | CR1 | Code review of the whole plan; fixes become CR1.1… | Opus 5.6 / high | Gates the store builds. |
 | CR1.1 | **Done (F1, F5):** website: no second logo in Try demo; no late chime | Sonnet 5.6 / medium | Two small fixes, fully specified, with the tests named. |
 | CR1.2 | **Done (F3):** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
-| CR1.3 | **Remedial (F2, F4), awaiting Andrew's OK:** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
+| CR1.3 | **Done (F2, F4):** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
 | Ship | One PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
 | 5 | Check on the Fire OS stick with Andrew, before the store | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
 | Release | Fire OS and Vega store submissions | Sonnet 5.6 / medium | Scripted, with runbooks. |
@@ -231,7 +231,7 @@ as soon as the old one moves on.
    finish and "ready" change nothing; the new page's "ready" lifts it; no new page: lifts at 15 s.
 6. Repeat the emulator run in the CR1 handoff §6: with the display 8 s late, the cover must hold until "page ready".
 
-### CR1.3: Vega (F2, F4)
+### CR1.3: Vega (F2, F4) — done 2026-12-29
 1. F2: in `chime.ts`, `ring()` without a player calls `release()`, so a late `prepare()` frees what it made. Test in
    `tests/tv-vega-app.test.ts`: `initialize` resolves after the cue; expect no `play` and one `deinitialize`.
 2. F4, ☰, OK and the arrows: remember the button of any press the cover took. While it's held, its repeats

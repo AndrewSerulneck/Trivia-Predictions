@@ -46,6 +46,7 @@ vega exec vpt validate <path>_armv7.vpkg && vega exec vpt info <path>_armv7.vpkg
 
 - **Remote keys:** `vega exec vda shell "inputd-cli button_press KEY_MENU"` (`KEY_ENTER`, `KEY_BACK`, `KEY_UP`, `KEY_HOMEPAGE`);
   text: `inputd-cli send_text J6NK`. In a **Debug** build Menu opens React Native's own menu: test the remote on Release.
+- **A held button:** add `--holdDuration 2500` to `button_press`. It repeats every 0.2 s; Back is reported only on release.
 - **Logs:** `vega exec vda shell "loggingctl log -f -o short_precise"`. They only stream: start it before the app.
 - **Page debugger (Debug build only):** `vega exec vda forward tcp:9229 tcp:9229`, then `chrome://inspect`.
 - **Screenshots (Virtual Device):** emulator console, `screenrecord screenshot <dir>`. Never run `gwsi-tool-screenshooter` on

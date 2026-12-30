@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as website from "@/components/venue-screen/logoRevealTimeline";
-import { RevealGate } from "@/native-tv-vega/src/revealGate";
+import { RevealGate, REVEAL_BACK_GUARD_MS, REVEAL_HOLD_LIMIT_MS } from "@/native-tv-vega/src/revealGate";
 import * as vega from "@/native-tv-vega/src/revealTimeline";
 
 // The Vega app's logo reveal (docs/tv-logo-reveal-plan.md Phase 4): the website's numbers and pictures, and the Fire OS
@@ -78,7 +78,7 @@ describe("RevealGate", () => {
     expect(gate.lift(played)).toBe(true);
     expect(gate.phase).toBe("lifting");
     expect(gate.lift(played + 1)).toBe(false);
-    gate.gone();
+    gate.gone(played + 400);
     expect(gate.phase).toBe("down");
   });
 
@@ -152,7 +152,7 @@ describe("RevealGate", () => {
     gate.started(1_100, REVEAL_MIN_MS);
     gate.offline(true);
     expect(gate.liftAtMs()).toBeNull();
-    gate.gone();
+    gate.gone(1_200);
     expect(gate.phase).toBe("parked");
     gate.appear(5_000);
     expect(gate.liftAtMs()).toBe(5_000 + REVEAL_MAX_MS);
@@ -160,16 +160,63 @@ describe("RevealGate", () => {
 
   it("gives the remote to the reveal while it's up", () => {
     const gate = playing();
-    expect([gate.press(false), gate.press(true)]).toEqual(["swallow", "leave-app"]);
+    expect([gate.press("menu", 1_410), gate.back(1_410)]).toEqual(["swallow", "leave-app"]);
     expect(gate.liftAtMs()).toBe(cap);
     gate.pageReady();
     gate.offline(true);
-    expect(gate.press(true)).toBe("leave-app");
+    expect(gate.back(1_420)).toBe("leave-app");
     gate.offline(false);
-    expect(gate.press(true)).toBe("end-reveal");
+    expect(gate.back(1_430)).toBe("end-reveal");
     expect(gate.lift(1_500)).toBe(true);
-    expect(gate.press(true)).toBe("swallow");
-    gate.gone();
-    expect([gate.press(false), gate.press(true)]).toEqual(["pass", "pass"]);
+    expect(gate.back(1_510)).toBe("swallow");
+  });
+
+  /** The cover went at 2,000, with ☰ pressed under it at 1,500 and still held. */
+  const held = () => {
+    const gate = playing();
+    gate.pageReady();
+    expect(gate.press("menu", 1_500)).toBe("end-reveal");
+    gate.lift(1_500);
+    gate.gone(2_000);
+    return gate;
+  };
+
+  it("a button pressed under the cover does nothing more until it's let go", () => {
+    const gate = held();
+    expect(gate.holdEndsAtMs()).toBe(1_500 + REVEAL_HOLD_LIMIT_MS);
+    expect(gate.press("menu", 2_200)).toBe("swallow");
+    gate.release("select");
+    expect(gate.press("menu", 2_400)).toBe("swallow");
+    gate.release("menu");
+    expect(gate.holdEndsAtMs()).toBeNull();
+    expect(gate.press("menu", 2_600)).toBe("pass");
+    expect(gate.holdEndsAtMs()).toBeNull();
+  });
+
+  it("a hold ends by itself, with another button, or when the app leaves", () => {
+    const late = held();
+    expect(late.press("menu", 1_499 + REVEAL_HOLD_LIMIT_MS)).toBe("swallow");
+    expect(late.press("menu", 1_500 + REVEAL_HOLD_LIMIT_MS)).toBe("pass");
+    const other = held();
+    expect(other.press("select", 2_100)).toBe("pass");
+    expect(other.holdEndsAtMs()).toBeNull();
+    const away = held();
+    away.park();
+    expect(away.holdEndsAtMs()).toBeNull();
+  });
+
+  it("a button held since before the page was ready doesn't end the reveal; a new press does", () => {
+    const gate = playing();
+    expect(gate.press("select", 1_500)).toBe("swallow");
+    gate.pageReady();
+    expect(gate.press("select", 2_000)).toBe("swallow");
+    gate.release("select");
+    expect(gate.press("select", 2_100)).toBe("end-reveal");
+  });
+
+  it("ignores a Back just after the cover went: Vega reports one only when it's let go", () => {
+    const gate = held();
+    expect(gate.back(1_999 + REVEAL_BACK_GUARD_MS)).toBe("swallow");
+    expect(gate.back(2_000 + REVEAL_BACK_GUARD_MS)).toBe("pass");
   });
 });

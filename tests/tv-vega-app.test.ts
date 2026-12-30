@@ -42,6 +42,8 @@ const native = vi.hoisted(() => ({
   removeItem: vi.fn(async (_key: string) => undefined),
   pictures: [] as Array<{ onLoad?: () => void; onError?: () => void }>,
   animations: [] as Array<{ toValue: number; duration: number; useNativeDriver: boolean }>,
+  /** How long a new sound player takes to get ready. */
+  playerInitMs: 0,
   players: [] as Array<{ play: () => void; pause: () => void; deinitialize: () => void; loop: boolean; src: string; currentTime: number }>,
 }));
 
@@ -126,7 +128,9 @@ vi.mock("@amazon-devices/react-native-w3cmedia", () => ({
     loop = false;
     src = "";
     currentTime = 0;
-    initialize = async () => undefined;
+    initialize = async () => {
+      if (native.playerInitMs > 0) await new Promise((resolve) => setTimeout(resolve, native.playerInitMs));
+    };
     play = vi.fn(async () => undefined);
     pause = vi.fn();
     deinitialize = vi.fn(async () => undefined);
@@ -162,7 +166,13 @@ const finish = (url: string) =>
     web().onLoad(event({ url }));
   });
 const offlineShown = () => screen.queryByText("Can't connect.") !== null;
-const press = (eventType: string) => act(() => native.key({ eventType, eventKeyAction: 0 }));
+/** The button goes down, or repeats while it's held. */
+const hold = (eventType: string) => act(() => native.key({ eventType, eventKeyAction: 0 }));
+const letGo = (eventType: string) => act(() => native.key({ eventType, eventKeyAction: 1 }));
+const press = (eventType: string) => {
+  hold(eventType);
+  letGo(eventType);
+};
 const nonce = () => /var nonce = "([^"]+)"/.exec(web().injectedJavaScriptBeforeContentLoaded)?.[1];
 const say = (message: Record<string, unknown>) =>
   act(() => web().onMessage(event({ data: JSON.stringify({ ...message, nonce: nonce() }) })));
@@ -172,6 +182,8 @@ const back = () => act(() => void native.back());
 
 /** How long the cover's fade takes. */
 const FADE = 384;
+/** Back does nothing this long after the cover has gone. */
+const BACK_GUARD = 600;
 /** The app opened, with the logo reveal still up. */
 const launch = async (stored: string | null = null) => {
   native.stored = stored;
@@ -189,7 +201,8 @@ const picturesLoad = async () => {
   await advance(16);
 };
 const ready = () => say({ type: "screen-ready" });
-/** The app open and the reveal over: pictures that fail don't hold a ready page back. FADE ms have passed. */
+/** The app open and the reveal over: pictures that fail don't hold a ready page back. OPENED ms have passed. */
+const OPENED = FADE + BACK_GUARD;
 const open = async (stored: string | null = null) => {
   await launch(stored);
   act(() => native.pictures.at(-1)?.onError?.());
@@ -198,6 +211,7 @@ const open = async (stored: string | null = null) => {
   await advance(0);
   await advance(FADE);
   expect(covered()).toBe(false);
+  await advance(BACK_GUARD);
 };
 
 beforeEach(() => {
@@ -206,6 +220,7 @@ beforeEach(() => {
   native.onRender.mockImplementation((props: unknown) => void (native.web = props));
   native.mountSpy.mockImplementation(() => (native.mounts += 1));
   native.players.length = 0;
+  native.playerInitMs = 0;
   native.pictures.length = 0;
   native.animations.length = 0;
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -494,7 +509,7 @@ describe("Vega shell", () => {
     await open();
     native.players.length = 0;
     // Late, so it never meets the logo reveal's chime.
-    await advance(30_000 - FADE - 1);
+    await advance(30_000 - OPENED - 1);
     expect(native.players).toHaveLength(0);
     await advance(1);
     expect(native.players).toHaveLength(1);
@@ -517,7 +532,7 @@ describe("Vega shell", () => {
   it("restarts the loop when the page's sound stopped it, not while it plays", async () => {
     await open();
     native.players.length = 0;
-    await advance(30_000 - FADE);
+    await advance(30_000 - OPENED);
     for (let check = 1; check <= 4; check += 1) {
       native.players[0].currentTime = check * 30;
       await advance(30_000);
@@ -698,6 +713,7 @@ describe("Vega logo reveal", () => {
       expect(covered()).toBe(false);
       expect(asks()).toEqual([]);
       expect(native.exitApp).not.toHaveBeenCalled();
+      await advance(BACK_GUARD);
       back();
       expect(asks()).toHaveLength(1);
       cleanup();
@@ -731,6 +747,89 @@ describe("Vega logo reveal", () => {
     expect(chime.deinitialize).toHaveBeenCalledOnce();
     await advance(20_000);
     expect(native.players).toHaveLength(1);
+  });
+
+  it("frees a player that got ready after its cue, without a sound", async () => {
+    native.playerInitMs = 1_800;
+    await playing();
+    await advance(2_000);
+    expect(native.players).toHaveLength(1);
+    expect(native.players[0].play).not.toHaveBeenCalled();
+    expect(native.players[0].deinitialize).toHaveBeenCalledOnce();
+  });
+
+  it("a button held past the end of the logo does nothing, and the page gets the remote when it's let go", async () => {
+    for (const button of ["menu", "select"]) {
+      await playing();
+      hold(button);
+      await advance(0);
+      for (let repeat = 0; repeat < 5; repeat += 1) {
+        await advance(200);
+        hold(button);
+      }
+      // The logo itself is gone; only the remote is still kept from the page.
+      expect(screen.queryAllByTestId("reveal-picture")).toHaveLength(0);
+      expect(asks()).toEqual([]);
+      expect(web().hasTVPreferredFocus).toBe(false);
+      expect(covered()).toBe(true);
+      letGo(button);
+      expect(web().hasTVPreferredFocus).toBe(true);
+      expect(covered()).toBe(false);
+      press("menu");
+      expect(asks()).toHaveLength(1);
+      cleanup();
+      native.inject.mockClear();
+    }
+  });
+
+  it("a release that never comes gives the page the remote after 5 s", async () => {
+    await playing();
+    hold("select");
+    await advance(4_999);
+    expect(web().hasTVPreferredFocus).toBe(false);
+    await advance(1);
+    expect(web().hasTVPreferredFocus).toBe(true);
+    expect(covered()).toBe(false);
+  });
+
+  it("forgets a held button when the app leaves the screen", async () => {
+    await playing();
+    hold("menu");
+    await leaveAndReturn(1_000);
+    await picturesLoad();
+    await advance(2_500 + FADE);
+    expect(covered()).toBe(false);
+    hold("menu");
+    expect(asks()).toHaveLength(1);
+  });
+
+  it("a held button never keeps the focus from Can't connect.", async () => {
+    await launch();
+    await picturesLoad();
+    act(() => web().onError(event({ url: START, code: -2 })));
+    await advance(2_000);
+    hold("select");
+    await advance(500 + FADE);
+    expect(offlineShown()).toBe(true);
+    expect(covered()).toBe(false);
+    const before = loads().length;
+    hold("select");
+    expect(loads()).toHaveLength(before);
+    letGo("select");
+    press("select");
+    expect(loads()).toHaveLength(before + 1);
+  });
+
+  it("a Back as the logo ends doesn't leave the app; a later one is the page's", async () => {
+    await playing();
+    await advance(2_500 + FADE);
+    await advance(300);
+    expect(native.back()).toBe(true);
+    expect(asks()).toEqual([]);
+    expect(native.exitApp).not.toHaveBeenCalled();
+    await advance(400);
+    back();
+    expect(asks()).toHaveLength(1);
   });
 
   it("never rings after the app left or the reveal was ended early", async () => {

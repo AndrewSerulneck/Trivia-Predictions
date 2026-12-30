@@ -1,6 +1,7 @@
 // When the logo reveal's cover goes up, and when it must come down (docs/tv-logo-reveal-plan.md L1, L6, L7). The same
 // rules as the Fire OS app's RevealGate.kt. No React Native imports: tests/tv-vega-reveal.test.ts runs this file.
-// Two differences, both because of Vega: there is no "renderer gone" (it ends the app), and a press is one event.
+// Vega's differences: there is no "renderer gone" (it ends the app); a held button repeats as new presses until its
+// release; and Back is reported only when it's let go.
 
 import { REVEAL_MAX_MS, REVEAL_PAGE_GRACE_MS } from "./revealTimeline";
 
@@ -8,6 +9,11 @@ import { REVEAL_MAX_MS, REVEAL_PAGE_GRACE_MS } from "./revealTimeline";
 export type RevealPhase = "down" | "parked" | "up" | "lifting";
 /** What to do with a remote button while the cover is, or just was, up. */
 export type RevealPress = "pass" | "swallow" | "end-reveal" | "leave-app";
+
+/** A lost release can't keep a button, or the page's focus, longer than this. */
+export const REVEAL_HOLD_LIMIT_MS = 5_000;
+/** A Back this soon after the cover has gone was pressed under it, or meant for it. */
+export const REVEAL_BACK_GUARD_MS = 600;
 
 /**
  * The cover can never trap a TV. Once up, it lifts at whichever comes first: the reveal has played and the page is
@@ -25,6 +31,9 @@ export class RevealGate {
   /** Facts about the page on screen; they outlive the cover, so a short trip to Home keeps "ready". */
   private isPageReady = false;
   private pageFinishedAt: number | null = null;
+  /** The button the cover took and that hasn't been let go. */
+  private held: { button: string; sinceMs: number } | null = null;
+  private goneAt: number | null = null;
 
   /** The app appeared (L1). */
   appear(nowMs: number): void {
@@ -32,11 +41,13 @@ export class RevealGate {
     this.wentUpAt = nowMs;
     this.playedAt = null;
     this.liftNow = false;
+    this.held = null;
   }
 
   /** The app left the screen. */
   park(): void {
     this.phase = "parked";
+    this.held = null;
   }
 
   /** The first movement, and how long the reveal lasts (0: its pictures are unusable, so don't wait for it). */
@@ -82,15 +93,39 @@ export class RevealGate {
     return true;
   }
 
-  gone(): void {
-    if (this.phase === "lifting") this.phase = "down";
+  gone(nowMs: number): void {
+    if (this.phase !== "lifting") return;
+    this.phase = "down";
+    this.goneAt = nowMs;
+  }
+
+  /** Any button but Back, pressed or repeating. One the cover took does nothing more until it's let go. */
+  press(button: string, nowMs: number): RevealPress {
+    if (this.held?.button === button && nowMs < this.held.sinceMs + REVEAL_HOLD_LIMIT_MS) return "swallow";
+    const result = this.answer(false);
+    this.held = result === "pass" ? null : { button, sinceMs: nowMs };
+    return result;
+  }
+
+  release(button: string): void {
+    if (this.held?.button === button) this.held = null;
+  }
+
+  /** Until then the page mustn't get the focus, or the held button repeats into it. Null: nothing is held. */
+  holdEndsAtMs(): number | null {
+    return this.held && this.held.sinceMs + REVEAL_HOLD_LIMIT_MS;
+  }
+
+  back(nowMs: number): RevealPress {
+    const justGone = this.phase === "down" && this.goneAt !== null && nowMs < this.goneAt + REVEAL_BACK_GUARD_MS;
+    return justGone ? "swallow" : this.answer(true);
   }
 
   /**
    * Over a ready page any press ends the reveal and does nothing else. Before that, Back leaves the app and every other
    * button does nothing.
    */
-  press(isBack: boolean): RevealPress {
+  private answer(isBack: boolean): RevealPress {
     if (this.phase === "down") return "pass";
     if (this.phase !== "up") return "swallow";
     if (this.isPageReady && !this.isOffline) {

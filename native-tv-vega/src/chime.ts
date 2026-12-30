@@ -11,7 +11,7 @@ import { stopTimer, type Timer } from "./timer";
 const RELEASE_AFTER_MS = 2_000;
 
 export type Chime = {
-  /** Rings now, or never. */
+  /** Rings now, or never: a player not ready yet is freed as soon as it is. */
   ring: () => void;
   /** Silences it and frees the player. Safe to call twice. */
   release: () => void;
@@ -57,7 +57,10 @@ export const prepareChime = (): Chime => {
 
   return {
     ring: () => {
-      if (!player) return;
+      if (!player) {
+        release();
+        return;
+      }
       timer = setTimeout(release, RELEASE_AFTER_MS);
       Promise.resolve(player.play()).catch(warn);
     },
