@@ -18,7 +18,7 @@ const longest = (key) => questionFiles().map((row) => String(row[key] ?? "")).re
 
 const QUESTION = {
   questionId: "q1", options: [], category: "History", isClosestGuess: false, imageUrl: null,
-  question: "Which founding father appears on the front of the one-hundred-dollar bill, even though he never held the office?",
+  question: "Which founding father appears on the front of the one-hundred-dollar bill, even though he was never president?",
 };
 const LONG_QUESTION = { ...QUESTION, question: longest("question") };
 const CLOSEST_QUESTION = {

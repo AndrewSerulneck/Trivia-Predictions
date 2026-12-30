@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Live Trivia phone mockup</title>
-<meta name="claude:search" content="Before-and-after mockup of every phone screen in a live trivia game: join, lobby, question, answer, round break and final. Each screen shows today's version beside the new one, at two phone sizes. A playable round break shows the timing, and a list of choices can be kept or dropped and copied as text. Also known as a design review or redesign comparison.">
+<meta name="claude:search" content="Before-and-after mockup of every phone screen in a live trivia game: join, waiting, question, answer, round break and final. Each screen shows today's version beside the new one, at two phone sizes. A playable round break shows the timing, and a list of choices can be kept or dropped and copied as text. Also known as a design review or redesign comparison.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face{font-family:Nun;font-weight:200 1000;font-display:swap;src:url("nunito.woff2") format("woff2"),url("../../public/fonts/nunito-latin-v1.woff2") format("woff2")}
@@ -67,8 +67,8 @@ body.se{--w:375px;--h:553px;--v:290px;--z:.72}
 .q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;overflow:hidden}
 .q p{margin:0;flex:none;font-weight:800;letter-spacing:-.01em;line-height:1.2}
 .q em{font-style:normal;color:#67e8f9;font-weight:800;font-size:17px}
-.q img{max-width:100%;border-radius:12px;background:#fff;object-fit:contain;flex:0 1 auto;max-height:260px;align-self:center}.se .q img{max-height:120px}
-.typing .q{gap:4px}.typing .q img{height:30%;min-height:44px;width:auto;align-self:flex-start}.typing .q em{font-size:15px}
+.q img{max-width:100%;border-radius:12px;background:#fff;object-fit:contain;flex:0 1 auto;max-height:260px;align-self:center}.se .q img{max-height:150px}
+.typing .q{gap:4px}.typing .q img{max-height:none;max-width:none;flex:none}.typing .q em{font-size:15px}
 .clock{display:flex;align-items:center;gap:14px;margin:12px 0;flex:none}
 .clock .n{font-size:56px}
 .track{flex:1;height:8px;border-radius:9px;background:#1e293b;overflow:hidden}.track u{display:block;height:100%;width:70%;background:#22d3ee;border-radius:9px}
@@ -77,9 +77,10 @@ body.se{--w:375px;--h:553px;--v:290px;--z:.72}
 .ans{display:flex;flex-direction:column;gap:10px;flex:none}
 .box{border:2px solid #22d3ee;background:#0f172a;border-radius:14px;padding:13px 14px;font-size:22px;font-weight:700;color:#94a3b8;flex:1}
 .box.on{color:#fff}.box.on:after{content:"";display:inline-block;width:2px;height:22px;background:#22d3ee;margin-left:2px;vertical-align:-3px}
+.box.empty:before{content:"Type your answer";color:#94a3b8}.box.empty{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center}.box.empty:after{margin:0 1px 0 0}
 .box.lock{border-color:#334155;color:#fff;display:flex;justify-content:space-between;align-items:center}.box.lock span{color:#34d399;font-size:18px;font-weight:800}
 .hint{font-size:15px;color:#cbd5e1;font-weight:600;text-align:center;line-height:1.3;margin-top:12px;flex:none}
-.typing .ans{flex-direction:row}.typing .btn{width:auto;padding:12px 16px;font-size:19px}.typing .box{padding:10px 12px;font-size:20px}
+.typing .hint{margin-top:7px;font-size:14px}.typing .ans{flex-direction:row}.typing .btn{width:auto;padding:12px 16px;font-size:19px}.typing .box{padding:10px 12px;font-size:20px}
 .kb{flex:1;background:#2b2d33;padding:8px 4px;display:flex;flex-direction:column;gap:9px}
 .kb div{flex:1;display:flex;gap:6px;justify-content:center;max-height:44px}.kb s{flex:1;max-width:34px;background:#6a6d75;border-radius:5px;text-decoration:none;display:grid;place-items:center;font-size:19px}.kb s.w{max-width:210px;flex:6}
 .right{color:#34d399}.wrong{color:#fb7185}.cy{color:#67e8f9}
@@ -139,7 +140,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 Nun,sans-serif;padding:12px;b
 <body>
 <header><div class="in">
 <h1>Live Trivia on the phone</h1>
-<p>Each screen as it is today, and as it could be. Every new screen has one biggest thing, and the category is always at the top. At the end, keep or drop each suggestion and send me the result.</p>
+<p>Each screen as it is today, and as it could be. Every new screen has one biggest thing, and the category is always at the top. Updated December 30 with your changes.</p>
 <p style="margin-top:10px;font-size:15px">Players, scores and the sponsor are made up.</p>
 </div></header>
 <nav><div class="in">
@@ -151,7 +152,7 @@ textarea{width:100%;min-height:110px;font:16px/1.5 Nun,sans-serif;padding:12px;b
 <div id="out"></div>
 <section id="breakplay"><h2>Play the round break</h2><p class="lead">In real time: press Play, or tap a step. The countdown is never covered after the first five seconds.</p>
 <div id="play"><div class="ph" id="live"></div><div style="flex:1 1 320px"><ol id="steps"></ol><button class="act" id="go">Play</button></div></div></section>
-<section><h2>Your choices</h2><p class="lead">Saved on this device as you go. When you're done, copy them and paste them into our chat.</p>
+<section><h2>Your choices</h2><p class="lead">Saved on this device as you go. Anything left blank is built as shown. When you're done, copy them and paste them into our chat.</p>
 <div id="asks"></div>
 <h3 style="margin:28px 0 8px"><label for="more">Anything else</label></h3><textarea id="more"></textarea>
 <div class="end"><button class="act" id="copy">Copy my choices</button><button class="act alt" id="all">Keep all suggestions</button><span id="said" role="status"></span></div>
@@ -171,16 +172,17 @@ const cd=(n,s=112)=>`<div class="n" style="font-size:${s}px">${n}</div>`;
 const day=`<div class="n" style="font-size:37px;letter-spacing:-.02em">Friday · 8:00 PM</div>`;
 const first=`<div class="gap"></div><div class="k">Round 1</div><div class="cat">History</div>`;
 const how=`<div class="link">How to play</div>`;
-const joinS=(w,k)=>scr(plain("Live Trivia")+`<div class="mid"><div class="k">${k}</div>${w}${first}</div><div class="btn">Join</div>${how}`,0);
+const joinS=(w,k,btn=`<div class="btn">Join</div>`)=>scr(plain("Live Trivia")+`<div class="mid"><div class="k">${k}</div>${w}${first}</div>${btn}${how}`,0);
 const lobby=(w,k)=>scr(plain("Live Trivia")+`<div class="mid"><div class="k">${k}</div>${w}${first}<div class="gap"></div><div class="k" style="color:#fff">You're in, Andrew</div><div class="m">Stay on this screen.</div></div>${how}`,0);
-const Q="Which founding father appears on the front of the one-hundred-dollar bill, even though he never held the office?";
+const Q="Which founding father appears on the front of the one-hundred-dollar bill, even though he was never president?";
 const QT="In what year did the Titanic, the largest passenger ship in the world at the time, strike an iceberg and sink on its very first voyage?";
 const QL="At WrestleMania III, Hulk Hogan memorably retained his WWF World Heavyweight Championship by executing the \"body slam heard 'round the world.\" Which legendary, 520-pound wrestler—who had been billed as undefeated for 15 years—did Hogan lift and defeat in this historic 'passing-of-the-torch moment?'";
 const ask=(q,x="")=>`<div class="q">${x}<p>${q}</p></div>`;
 const near="<em>Closest guess wins</em>",pic=`<img src="texas.webp" alt="A map of the United States with Texas highlighted">`;
 const clock=`<div class="clock"><div class="n">42</div><div class="track"><u></u></div></div>`;
-const quest=(q,x,c="History")=>scr(bar(c,of)+ask(q,x)+clock+`<div class="ans"><div class="box">Type your answer</div><div class="btn dim">Submit</div></div><div class="hint">Leave before answering and you forfeit the question.</div>`);
-const typ=(q,x,t="Frank",c="History")=>scr(bar(c,`<div class="n">42</div>`)+`<div class="track"><u></u></div>`+ask(q,x)+`<div class="ans"><div class="box on">${t}</div><div class="btn">Submit</div></div>`)+kb;
+const warn=`<div class="hint">If you close the game before answering, you forfeit the question.</div>`;
+const quest=(q,x,c="History")=>scr(bar(c,of)+ask(q,x)+clock+`<div class="ans"><div class="box">Type your answer</div><div class="btn dim">Submit</div></div>${warn}`);
+const typ=(q,x,t="Frank",c="History",w="")=>scr(bar(c,`<div class="n">42</div>`)+`<div class="track"><u></u></div>`+ask(q,x)+`<div class="ans"><div class="box on${t?"":" empty"}">${t}</div><div class="btn${t?"":" dim"}">Submit</div></div>${w}`)+kb;
 const locked=scr(bar("History",of)+ask(Q)+clock+`<div class="box lock" style="flex:none">Franklin<span>Locked in</span></div><div class="hint">You can leave until the next question.</div>`);
 const verdict=(w,c,mid,ans,s=72,rep=1)=>scr(bar("History",of)+`<div class="mid"><div class="v ${c}" style="font-size:${s}px">${w}</div>${mid}<div class="gap"></div><div class="m">Answer</div><div class="ca">${ans}</div><div class="gap"></div><div class="k">Next question 0:11</div></div>${rep?`<div class="link" style="font-size:15px;color:#94a3b8">Report</div>`:""}`);
 const pts=`<div class="pts">+10 points</div>`,say=t=>`<div class="k">${t}</div>`;
@@ -193,36 +195,37 @@ const ad=`<div class="ad"><p>Sponsor<b>Close</b></p><figure>Local<br>Brewing</fi
 const start=`<div class="cover"><div class="k">Round 2</div><div class="cat" style="font-size:44px">${esc(T)}</div><div class="n" style="font-size:190px">7</div></div>`;
 const plainList=(names,x="flex:none")=>`<div class="list list3" style="${x}">${names.map((n,i)=>`<div><span>${i+1}</span><b>${n}</b><b>${360-i*30}</b></div>`).join("")}</div>`;
 const rounds=p=>`<div class="list list3 rd" style="flex:none;border-top:1px solid #1e293b;padding-top:6px">${[["1","History"],["2",T],["3","Sports"]].map(([n,c])=>`<div><span style="color:#cbd5e1">Round ${n}</span><span style="color:#cbd5e1;text-align:left">${esc(c)}</span><b>${p}</b></div>`).join("")}</div>`;
-const fin=(p,q,top)=>scr(plain("Final results")+`<div class="mid" style="flex:none;gap:4px;padding:8px 0 18px"><div class="n" style="font-size:${p.length>4?66:112}px">${p}</div><div class="pts" style="font-size:30px">${q} points</div></div>${plainList(top)}<div style="height:14px;flex:none"></div><div class="btn">Take a selfie</div><div class="btn plain">Use a design</div>${rounds(q/3)}<div class="two"><div class="btn plain">Invite a friend</div><div class="btn plain">Back to venue</div></div>`,0);
+const fin=(p,q,top,selfie="Take a selfie",design="Design a post")=>scr(plain("Final results")+`<div class="mid" style="flex:none;gap:4px;padding:8px 0 18px"><div class="n" style="font-size:${p.length>8?74:66}px;white-space:nowrap">${p}</div><div class="pts" style="font-size:30px">${q} points</div></div>${plainList(top)}<div style="height:14px;flex:none"></div><div class="btn">${selfie}</div><div class="btn plain">${design}</div>${rounds(q/3)}<div class="two"><div class="btn plain">Invite a friend</div><div class="btn plain">Back to venue</div></div>`,0);
 const late=scr(plain("Final results")+`<div class="mid" style="flex:none;gap:6px;padding:24px 0"><div class="k">Winner</div><div class="n" style="font-size:36px;letter-spacing:-.02em">TapRoomChampions</div><div class="pts">360 points</div></div>${plainList(N,"")}<div class="btn" style="margin-top:12px">Back to venue</div>`,0);
 const off=t=>scr(bar("History",of)+`<div class="mid"><div class="v wrong" style="font-size:52px">Question forfeited</div><div class="k" style="font-size:23px;line-height:1.35">${t}</div><div class="gap"></div><div class="k">Next question 0:57</div></div>`);
 const wait=t=>scr(bar("History")+`<div class="mid"><div class="k">Game in progress</div><div class="n" style="font-size:66px;line-height:1;margin:8px 0">You join in 0:32</div><div class="k" style="font-size:22px;line-height:1.35">${t}</div></div>`);
-const rules=["60 seconds to answer. 10 points each.","Some number questions go to the closest guess.","Leave before answering and you forfeit the question.","Once you've answered, you're free to go until the next one."];
+const rules=["60 seconds to answer. 10 points each.","If the answer is a number, the player with the closest guess wins.","If you close the game before answering, you forfeit the question."];
 const sheet=joinS(cd("12:34"),"Starts in").replace(/<\/div>$/,"")+`<div class="shade" style="position:absolute;inset:0"></div><div class="sheet"><b>How to play</b>${rules.map(r=>`<div>${r}</div>`).join("")}<div class="btn">Got it</div></div></div>`;
 
 /* section, lead, [title, why, today's picture, new screen, typing] */
 const S=[
 ["Before a game","",[
 ["Join, game today","The countdown, then the first category. The rules move behind a link.","join",joinS(cd("12:34"),"Starts in")],
-["Join, game another day","A day and time in place of \"73:59:59\".","join-another-day",joinS(day,"Next game")],
+["Game on another day","Nothing to join yet, so no Join button. It appears on the day of the game.","join-another-day",joinS(day,"Next game",`<div class="k" style="font-size:28px;font-weight:900;color:#fff;text-align:center">See you then!</div>`)],
 ["Nothing scheduled","No 00:00:00 and no dead Join button.","join-none-scheduled",scr(plain("Live Trivia")+`<div class="mid"><div class="n" style="font-size:52px;line-height:1.02">No game scheduled</div><div class="k" style="font-size:24px">Check back regularly.</div></div>`,0)],
-["Lobby","Only exists when no game is on.","lobby",lobby(cd("12:34"),"Starts in")],
-["How to play","Opens from Join and the lobby.",null,sheet],
+["After tapping Join","No lobby: just wait here for the game.","lobby",lobby(cd("12:34"),"Starts in")],
+["How to play","Opens from the screens before the game.",null,sheet],
 ["Arriving mid-question","Under 45 seconds left: wait, and know why. 45 or more: straight into the question.","open-mid-question",wait("Question 4 has already started. You'll play from question 5.")]]],
-["During a question","The question is the biggest block, then the clock. The answer box is always at the bottom, or right above the keyboard.",[
-["Question","The warning under the box goes away after the first answer.","question",quest(Q)],
-["Typing","Clock moves up beside the category. Box and button share a row.","question",typ(Q),1],
+["During a question","The question is the biggest block, then the clock. The answer box is always right above the keyboard.",[
+["A question appears","The keyboard opens by itself. The warning goes away after the first answer.","question",typ(Q,"","","History",warn),1],
+["Typing","","question",typ(Q),1],
+["Keyboard closed","Only if the player closes it, or the phone won't open it by itself.","question",quest(Q)],
 ["The longest question in the game, typing","The words shrink until all of it fits. Nothing is cut.","question-longest",typ(QL,"","Andre",L),1],
 ["Closest guess, typing","","question-closest",typ(QT,near,"1910"),1],
-["Picture question","Today's side uses a stand-in picture.","question-picture",quest("Which U.S. state is shown highlighted on this map?",pic,"Geography")],
-["Picture question, typing","The picture shrinks to a strip. Tap it to see it full size.","question-picture",typ("Which U.S. state is shown highlighted on this map?",pic,"Texa","Geography"),1],
+["A picture question appears","The keyboard stays closed, so the picture is seen large first. Today's side uses a stand-in picture.","question-picture",quest("Which U.S. state is shown highlighted on this map?",pic,"Geography")],
+["Picture question, typing","The words shrink, not the picture.","question-picture",typ("Which U.S. state is shown highlighted on this map?",pic,"Texa","Geography"),1],
 ["Answer locked in","Tells them it's safe to leave.","question-locked",locked]]],
 ["The answer","",[
 ["Right","","answer-right",verdict("Right","right",pts,"Benjamin Franklin",104)],
 ["Wrong","","answer-wrong",verdict("Wrong","wrong","","Benjamin Franklin",104)],
 ["No answer","","answer-none",verdict("No answer","","","Benjamin Franklin",70,0)],
-["Closest guess, won","Its own celebration. Never \"Wrong\".","answer-closest-won",verdict("Closest guess!","cy",pts+say("You said 1,450"),"1,500",66)],
-["Closest guess, tied","","answer-closest-tied",verdict("Closest guess!","cy",pts+say("Tied with TapRoomChampions"),"1,500",66)],
+["Closest guess, won","Its own celebration. Never \"Wrong\".","answer-closest-won",verdict("Your guess was the closest!","cy",pts+say("You said 1,450"),"1,500",50)],
+["Closest guess, tied","","answer-closest-tied",verdict("Your guess was the closest!","cy",pts+say("Tied with TapRoomChampions"),"1,500",50)],
 ["Closest guess, lost","Says who won it, and no red stamp.","answer-closest-lost",verdict("Not the closest","",say("TapRoomChampions was closest: 1,490"),"1,500",60)],
 ["Closest guess, still counting","Shown for a moment, only if the winner isn't settled yet.","answer-closest-pending",verdict("Checking guesses…","","","1,500",52)]]],
 ["The round break","The countdown and the next category stay put. Only the leaderboard scrolls.",[
@@ -232,8 +235,8 @@ const S=[
 ["Sponsor ad","The countdown stays above it, and Close is clear of the picture. It closes itself when the round starts.","break-ad",brk(T,ad)],
 ["Last 10 seconds","Same idea as today, in the game's own colour.","round-start",scr(start,0)]]],
 ["The end","",[
-["Final","Your place, then the top 3, then sharing. Your rounds are below.","final",fin("4th",270,N.slice(0,3))],
-["Final, winner","",null,fin("You won!",360,["Andrew","BigMike","QuizKhalifa"])],
+["Final","Your place, then the top 3, then sharing. Your rounds are below.","final",fin("4th place",270,N.slice(0,3))],
+["Final, winner","",null,fin("You won!",360,["Andrew","BigMike","QuizKhalifa"],"Take a victory selfie","Design a victory post")],
 ["Opened after the last question","Today it promises a round that never comes.","final-opened-late",late]]],
 ["Leaving before you answer","Only for someone who left without answering. The words are yours to choose below.",[
 ["In the app","","question-forfeited",off("Stay in the app until you've answered.")],
@@ -243,8 +246,12 @@ const fig=(c,l,b,t)=>`<figure class="${c}"><figcaption>${l}</figcaption><div cla
 const pics=[];
 $("out").innerHTML=S.map(([h,lead,rows])=>`<section><h2>${h}</h2>${lead?`<p class="lead">${lead}</p>`:""}<div class="rows">${rows.map(([t,why,old,nu,ty,alt])=>`<div class="row"><h3>${t}</h3><p>${why}</p><div class="pair">${old?fig("today","Today",`<div class="shotbox"><img class="shot" data-n="${old}" data-t="${ty?1:""}" alt="${t}, today"></div>${ty?kb:""}`,ty):""}${fig("new",alt?"Browser":"New",nu,ty)}${alt?fig("new","Your wording",alt):""}</div></div>`).join("")}</div></section>`).join("");
 
+/* typing under a picture: the words shrink so that the picture can stay large */
+const pict=(q,p)=>{const i=q.querySelector("img"),r=i.naturalWidth/i.naturalHeight||1.6,goal=document.body.classList.contains("se")?100:190;let h=0;
+for(let s=20;s>=15;s--){p.style.fontSize=s+"px";h=Math.min(q.clientHeight-p.offsetHeight-8,q.clientWidth/r);if(h>=goal)break}
+i.style.height=h+"px";i.style.width=h*r+"px"};
 /* the biggest question text that fits */
-const fit=()=>{for(const q of document.querySelectorAll(".q")){const p=q.querySelector("p");let s=q.closest(".typing")?30:34;do p.style.fontSize=s--+"px";while(s>14&&q.scrollHeight>q.clientHeight+1);p.dataset.px=s+1}
+const fit=()=>{for(const q of document.querySelectorAll(".q")){const p=q.querySelector("p");if(q.querySelector("img")&&q.closest(".typing")){pict(q,p);continue}let s=q.closest(".typing")?30:34;do p.style.fontSize=s--+"px";while(s>14&&q.scrollHeight>q.clientHeight+1);p.dataset.px=s+1}
 for(const a of document.querySelectorAll(".ad"))a.style.setProperty("--top",a.parentElement.querySelector(".list").offsetTop+"px")};
 const sizes=()=>{const se=$("zse").checked;document.body.classList.toggle("se",se);document.body.classList.toggle("s1b",$("s1b").checked);document.body.classList.toggle("old",$("vold").checked);
 for(const i of document.querySelectorAll(".shot"))i.src=`today/${i.dataset.n}-${i.dataset.t?(se?"375x290":"393x424")+"-typing":se?"375x553":"393x793"}.webp`;fit()};
@@ -252,13 +259,13 @@ for(const i of document.querySelectorAll("nav input"))i.onchange=sizes;
 sizes();document.fonts.ready.then(fit);for(const i of document.querySelectorAll(".q img"))i.onload=fit;
 
 /* the break, in real time */
-const steps=[[0,"Round over",""],[2,"The next category","3 seconds, not 8"],[5,"Break screen",""],[6,"The pop-up","6 seconds, or a tap"],[12,"Break screen again",""],[14,"Sponsor ad","At the time the bar has set. It waits for the pop-up"],[20,"Ad closed","By the player, or by itself when the round starts"]];
+const steps=[[0,"Round over",""],[2,"Up next: Round 2","3 seconds, not 8"],[5,"Break screen",""],[6,"The pop-up","6 seconds, or a tap"],[12,"Break screen again",""],[14,"Sponsor ad","At the time the bar has set. It waits for the pop-up"],[20,"Ad closed","By the player, or by itself when the round starts"]];
 const LV=$("live");LV.innerHTML=brk(T,pop("away")+ad.replace('class="ad"','class="ad" hidden')+`<div class="cover"></div>`);
 const cov=LV.querySelector(".cover"),pp=LV.querySelector(".pop"),adE=LV.querySelector(".ad"),tE=LV.querySelector(".t");
 $("steps").innerHTML=steps.map(([s,t,n],i)=>`<li><button data-i="${i}"><b>0:${String(s).padStart(2,"0")}</b><span>${t}${n?`<br><small>${n}</small>`:""}</span></button></li>`).join("");
 const at=s=>{const i=steps.findLastIndex(x=>s>=x[0]),left=525-Math.floor(s);
 tE.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
-cov.hidden=i>1;const h=i?`<div class="k">Round 2</div><div class="cat" style="font-size:52px">${esc(T)}</div>`:`<div class="v" style="font-size:62px">Round 1 over</div>`;if(cov.innerHTML!==h)cov.innerHTML=h;
+cov.hidden=i>1;const h=i?`<div class="k" style="font-size:28px;color:#fff">Up next: Round 2</div><div class="cat" style="font-size:52px">${esc(T)}</div>`:`<div class="v" style="font-size:62px">Round 1 over</div>`;if(cov.innerHTML!==h)cov.innerHTML=h;
 pp.classList.toggle("away",i!==3);adE.hidden=i!==5;
 document.querySelectorAll("#steps button").forEach((b,j)=>b.setAttribute("aria-current",i===j))};
 let tm=0,from=0;const stop=()=>{clearInterval(tm);tm=0;$("go").textContent="Play"};
@@ -276,10 +283,10 @@ const A=[
 ["s4","The next category fills the screen for 3 seconds, not 8","It hides the countdown just when people decide whether to get up.",KD],
 ["s5","The countdown stays above a sponsor ad, and the ad closes when the round starts","Today an ad can cover the first question.",KD],
 ["s6","Leaderboard shows this round and the total only","Today the totals are cut off by round 3. Your own rounds are on the final screen.",KD],
-["s7","Venue Home's button says \"Join game\" while a game is on","Not \"Enter lobby\".",KD],
+["s7","Venue Home's button says \"Join game\" on the day of a game, and \"Details\" before that","Not \"Enter lobby\": there's no lobby any more.",KD],
 ["s8","The Right or Wrong stamp shows for 2 seconds, not 5½","It covers the correct answer.",KD],
 ["w1","Message after leaving without answering","",["App: \"Stay in the app until you've answered.\" Browser: \"Stay on this page until you've answered.\"","Everyone: \"No closing the app, your browser, or changing tabs between questions.\""],"Note: players may leave between questions once they've answered, so the second one asks for more than the rule."],
-["w2","The other words: How to play, No game scheduled, the pop-up","",["Good as shown","I'll change them (write below)"]]];
+["w3","Which number questions go to the closest guess?","",["Only answers of 100 or more, as today. How to play says: \"If the answer is 100 or more, the player with the closest guess wins.\"","Every number answer. The game's rule changes, and How to play stays as shown."],"Today \"How many wives did Henry VIII have?\" needs exactly 6. The words now in How to play promise it to the closest guess."]];
 $("asks").innerHTML=A.map(([id,t,why,o,n])=>`<div class="ask${id[0]==="w"?" word":""}"><p><b>${t}</b></p><p>${why||n||""}</p><fieldset class="seg" aria-label="${t.replace(/"/g,"&quot;")}">${o.map((x,i)=>`<label><input type="radio" name="${id}" id="${id}-${i}"><span>${x}</span></label>`).join("")}</fieldset></div>`).join("");
 const KEY="lt-phone-choices",get=()=>Object.fromEntries(A.map(([id,,,o])=>[id,o.findIndex((_,i)=>$(`${id}-${i}`).checked)]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...get(),more:$("more").value}))}catch{}};

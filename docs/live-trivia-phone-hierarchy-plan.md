@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2: the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) is made and **waiting for Andrew's choices**: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 4, which waits only for Andrew's mockup choices.**
+**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). **Next: Phase 4. Nothing blocks it.** One question is open for Andrew, needed by Phase 6: which number questions go to the closest guess (Q1).
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -43,6 +43,8 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 
 ### Suggestions, for you to accept or drop in the mockup (Phase 2)
 
+Andrew sent his changes on 2026-12-30 without marking S1–S8. They are built as the mockup shows them (S1: in the top row) unless he says otherwise. He said he likes everything on the break except what H28 changes, which covers S2, S4, S5 and S6.
+
 | # | Suggestion | Why |
 |---|---|---|
 | **S1** | The category takes the title's place at the top of every screen, in large type | It's the best spot on the screen, and it's always there, keyboard up or not |
@@ -51,7 +53,7 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **S4** | The full-screen "Round 2: Science & Nature" at the start of a break lasts 3 seconds, not 8 | It hides the countdown just when people decide whether to get up |
 | **S5** | The countdown stays visible above a sponsor ad, and the ad closes when the round starts | Fixes fault 5 and keeps the ad's time on screen |
 | **S6** | The leaderboard shows place, name, this round and total. The round-by-round columns go | Fixes fault 4. Your own rounds are still on the final screen |
-| **S7** | Venue Home's button says "Join game" while a game is on, not "Enter lobby" | There's no lobby during a game, so the button would promise the wrong thing |
+| **S7** | Venue Home's button says "Join game" on the day of a game and "Details" before that, not "Enter lobby" | There's no lobby any more (H22), and nothing to join on another day (H21) |
 | **S8** | The Right / Wrong stamp shows for 2 seconds, not 5½ | It sits over the middle of the screen, where the correct answer is |
 
 ## Decisions
@@ -78,6 +80,20 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | H18 | **Between rounds a pop-up animation says it's a good time to order another round or use the restroom** | Andrew, 2026-12-30 |
 | H19 | **Someone already in the game never waits.** Coming back to a later question, however late, they can answer it | Andrew, 2026-12-30. He was told this leaves a way to look up a question seen on the TV, and chose it |
 | H20 | Closing the app fully counts as leaving, the same as switching away. Today a full close escapes the forfeit | Planner. Follows from H15's message being true |
+| H21 | **A game on another day has no Join button.** In its place: "See you then!" Join appears on the day of the game (`showCountdown` in `formatNextLiveTriviaWhen`) | Andrew, 2026-12-30 |
+| H22 | **There is no "lobby".** After Join: "You're in, Andrew. Stay on this screen." The word appears nowhere a player can see | Andrew, 2026-12-30 |
+| H23 | **"How to play" is these three lines, word for word:** "60 seconds to answer. 10 points each." "If the answer is a number, the player with the closest guess wins." "If you close the game before answering, you forfeit the question." The third also replaces H10's warning on the question. The second isn't true of every number: Q1 | Andrew, 2026-12-30 |
+| H24 | **The keyboard opens by itself when a question appears**, so the player starts on the typing layout. The keyboard-down layout is for a player who closes it, or a phone that won't open it | Andrew, 2026-12-30. Tested: Phase 4, step 9 |
+| H25 | **Except on a picture question.** The keyboard stays closed until the box is tapped, so the picture is seen large first. While typing, the words shrink (20 px down to 15) and the picture takes all the room left | Planner, from Andrew's worry about small pictures |
+| H26 | **A closest-guess winner reads "Your guess was the closest!"** (was "Closest guess!"), on the answer and in the animation. Tied: the same, with "Tied with Jess" | Andrew, 2026-12-30. Replaces H16's words |
+| H27 | **The final screen says "4th place"**, not "4th" | Andrew, 2026-12-30 |
+| H28 | **The break opens with "Round 1 over", then "Up next: Round 2" and the category** | Andrew, 2026-12-30 |
+| H29 | **Share buttons.** Won: "Take a victory selfie" and "Design a victory post". Otherwise: "Take a selfie" and "Design a post". Never "Use a design" | Andrew, 2026-12-30, for "Take a victory selfie" and dropping "Use a design". The "Design…" words are the planner's, which he asked for |
+| H30 | The $100 question reads "Which founding father appears on the front of the one-hundred-dollar bill, even though he was never president?" It's made up for the mockup and the screen check, and isn't in the game's questions | Andrew, 2026-12-30 |
+
+**Open: Q1. Which number questions go to the closest guess?** Today only answers of 100 or more do (`parseLargePureNumberAnswer`): 90 of the 160 answers that are just a number. The other 70, such as "How many wives did Henry VIII have?", need the exact number, but H23's second line promises them to the closest guess.
+- **A (recommended):** the rule stays, and the line says "If the answer is 100 or more, the player with the closest guess wins."
+- **B:** every number answer goes to the closest guess, and H23 stays as it is. That changes who is paid, so it needs its own phase (3.3, Opus 5.6 / high) before Phase 6. Trap: the closest-guess code reads only digits, so "six" would lose where today it's right.
 
 **Out of scope:** the TV, Speed Trivia, other games, Venue Home's card (except the name and S7), the tutorial card, questions and categories themselves.
 
@@ -87,8 +103,9 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 
 | Moment | 1st | 2nd | 3rd | Everything else |
 |---|---|---|---|---|
-| Join | Countdown, or the day and time | Round 1 category | Join button | "How to play" link |
-| Lobby | Countdown, or the day and time | Round 1 category | "You're in" | "How to play" link |
+| Join (game today) | Countdown | Round 1 category | Join button | "How to play" link |
+| Game on another day | Day and time | Round 1 category | "See you then!" | "How to play" link |
+| Joined, waiting | Countdown | Round 1 category | "You're in" | "How to play" link |
 | Nothing scheduled | "No game scheduled" | "Check back regularly." | – | – |
 | Arrived mid-question | "You join in 0:32" | "Question 4 has already started. You'll play from question 5." | Category | – |
 | Question | Question | Clock | Answer box and button | Category and question number, in the top bar |
@@ -107,13 +124,13 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | Phase | What | Model / effort | Why | Needs |
 |---|---|---|---|---|
 | **1** ✅ | The check; the iPhone keyboard; split the 2,084-line page | Opus 5.6 / high | iPhone keyboard behaviour is subtle, and the page holds joining, forfeits and submitting answers | Nothing |
-| **2** (awaiting Andrew) | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
+| **2** ✅ | Mockup of every screen, for Andrew | Opus 5.6 / medium | The look decides everything after it | Nothing |
 | **3** ✅ | The rule fixes: leaving after answering, closest guess, the forfeit message, the name, joke lines | Opus 5.6 / high | Touches the server code that pays points, and the forfeit rules | 1 |
 | **3.1** ✅ | Pay the closest guess only once every answer is in (finding F1) | Opus 5.6 / high | One line, but it decides who is paid | 3 |
 | **3.2** ✅ | Pay a closest guess nobody was awake for (finding F2) | Opus 5.6 / high | Pays points; must never pay twice | 3.1 |
-| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Andrew's OK on 2 |
+| **4** | Top bar, question and answer screens | Opus 5.6 / medium | The core of the game under a keyboard; one mistake closes it mid-word | Nothing |
 | **5** | Round break, pop-up, buzz, stay awake, sponsor ad | Opus 5.6 / medium | Must fire once per break and keep the ads working | 4 |
-| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4 |
+| **6** | Join, lobby, nothing scheduled, straight in, arriving mid-question | Opus 5.6 / high | Changes who counts as playing, which forfeits depend on | 4, and Andrew's answer to Q1 |
 | **7** | Final screen, small messages | Sonnet 5.6 / medium | Well specified below | 5, 6 |
 | **8** | CR1: code review; fixes become phases | Opus 5.6 / high | Last check on a live game | 1–7 |
 | **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | 8, and any CR1.x he OKs |
@@ -238,6 +255,8 @@ Wording to propose, his to change: **"No game scheduled. Check back regularly."*
 
 **Done when:** Andrew has approved it. Phases 4–7 follow the mockup where it differs from this page.
 
+**Result (2026-12-30).** He sent changes, not a list of keeps and drops. All are in the mockup and in H21–H30, which win over older wording anywhere in this plan. Q1 is open.
+
 ## Phase 3 — The rule fixes
 
 No new look: today's screens with the right words and the right behaviour. Write each failing test first.
@@ -336,13 +355,22 @@ Andrew asked for it on 2026-12-30.
 
 1. **`TopBar.tsx`**, on all six screens: `ExitBackButton`, category, and at the right "4 of 15" (questions) or nothing. The category never ends in "…": two lines or a smaller size. The h1 title goes.
 2. **Question, keyboard down:** question 28–32 px, dropping by length and never cut. The clock is a number of at least 40 px with its bar. Then the box and the button.
-3. **Typing:** Back, category and clock in one row; question; box and button side by side. "Closest guess wins" is one short line. A picture shrinks to a strip; a tap still opens it.
+3. **Typing:** Back, category and clock in one row; question; box and button side by side. "Closest guess wins" is one short line. A picture question shrinks its words, not its picture (H25). A tap on the picture does nothing: pictures are never clickable (`QuestionImage.tsx`).
 4. **Never remount the `<input>`** between the two layouts, or the keyboard closes. Keep the tree, reorder with `order-*`, and test that it is the same element.
 5. Clock colour starts at 8 s and 4 s today; the TV uses 10 and 5. Match the TV's timing, in the phone's own code (H1).
 6. **Answer:** "Right" with "+10 points", or "Wrong"; the correct answer large; then "Next question 0:11", small. "No answer" and Phase 3's closest-guess outcomes follow the same shape. The category stays in the bar.
    The stamp animation is short enough, or high enough, that the correct answer can be read (S8).
 7. After an answer is locked: the box shows it with "Locked in", and under it, once a game, "You can leave until the next question." (H14).
-8. H10's line under the box until the first answer of the game.
+8. H23's third line under the box until the first answer of the game. It shows while typing too: with the keyboard opening by itself, nobody would see it otherwise.
+9. **The keyboard opens by itself (H24), except on a picture question (H25).** The page already asks for it and it never works: the effect on `activeKey` (`app/trivia/live/page.tsx`, "Auto-focus the answer input") runs one frame after
+   the question arrives, but `<AnimatePresence mode="wait">` first plays the old screen out, so `answerInputRef.current` is still null. Focus when the box **mounts** instead, with `preventScroll`. Keep the guard for an open report sheet, and the refocus when it closes.
+   - Tested 2026-12-30 on the real page in the iOS 27 simulator. Today: no keyboard on either of two questions. With the focus sent when the box appears: it opened on both, in a web view and in Safari, with no tap on the box.
+   - The player must have touched the page once since it loaded; any tap counts, even 20 seconds before. A page opened or reloaded and never touched stays closed in the app's web view. That's the keyboard-down layout, and one tap fixes it.
+   - **Not tested:** older iOS versions (only 27 is installed) and Android. Check Android in the `hightop_api36` emulator in this phase, not in Phase 9.
+   - Focus the page gives doesn't count as playing (H12): the first typed letter or tap does.
+   - `scripts/ios-typing-check/UITests/T.swift` taps the box. Add a state that doesn't, and fails if the keyboard is down.
+   - Give the box `autoComplete="off" autoCorrect="off" spellCheck={false}`, as `components/crowd-sourced/AnswerBox.tsx` does, so the phone can't change an answer.
+10. **"Your guess was the closest!" (H26):** `AnswerScreen.tsx:14`, `components/animations/LiveTriviaClosestAnimation.tsx:56` and `tests/components.live-trivia-leaving.test.ts:283–292`.
 
 **Done when:** the yardstick and the iPhone check pass for these states.
 
@@ -356,12 +384,12 @@ Andrew asked for it on 2026-12-30.
    Passing means going from above to at or below: refreshes can skip a number. Browsers on iPhone have no vibration; that's accepted.
 5. **Awake:** `useKeepScreenAwake(enabled)`, in the break, or for the whole game if S3 is approved; never in the lobby or on the final screen. It falls back to a tiny silent video meant for TVs: check on a
    real iPhone that this doesn't stop a player's music. If it does, use only the screen lock, as `LiveCouponFrame.tsx` does.
-6. **Category announcement (S4):** 3 s. The next-round overlay for the last 10 s stays: it's already the right hierarchy. Recolour both to the accent.
+6. **Category announcement (S4, H28):** "Round 1 over", 2 s, then "Up next: Round 2" and the category, 3 s. The next-round overlay for the last 10 s stays: it's already the right hierarchy. Recolour both to the accent.
 7. **The pop-up (H18):** "Good time to order another round or use the restroom."
    - It slides up from the bottom, over the leaderboard only. **It never covers the countdown, "Back by" or the category.** A small drawn glass and door icon, one gentle movement, no loop. Reduce Motion: a fade.
    - It stays 6 seconds and leaves by itself; a tap closes it. No buzz: buzzing means "come back" (H5).
    - Once per break per phone (`scheduleId:round`, remembered across a reload), only with 3 minutes or more left, and never in the final results.
-   - **One thing at a time, in this order:** "Round over", the category (S4), the pop-up, then the sponsor ad. The ad's delay is the partner's setting (10 s by default, 0–300): if the ad is due while the
+   - **One thing at a time, in this order:** "Round 1 over", "Up next: Round 2" (S4), the pop-up, then the sponsor ad. The ad's delay is the partner's setting (10 s by default, 0–300): if the ad is due while the
      pop-up is up, it waits for it. If the ad comes first, the pop-up follows once it's closed, if 3 minutes are left.
    - It's its own component in `components/live-trivia/`, not a `triggerAnimation` (see Traps). Phone only (H1).
    - The store listings already declare mild alcohol references, so this wording needs no new store answers.
@@ -376,15 +404,17 @@ Andrew asked for it on 2026-12-30.
 | Game in play: a break, an answer, or a question with 45 s or more left | Straight into it (H7) |
 | Game in play: a question with less than 45 s left, first time in this game | The waiting screen (H17) |
 | Game in play, and they were already in it | Straight back in, whatever the clock says (H19) |
-| Game later today | Join: countdown, Round 1 category, Join. Then the lobby |
-| Game another day | The same, with "Thursday · 8:00 PM" in place of the countdown |
-| Nothing scheduled | "No game scheduled. Check back regularly." No Join button, no lobby |
+| Game later today | Join: countdown, Round 1 category, Join. Then "You're in" |
+| Game another day | "Thursday · 8:00 PM", Round 1 category, "See you then!" No Join button (H21) |
+| Nothing scheduled | "No game scheduled. Check back regularly." No Join button |
+
+A page left open overnight must grow its Join button when the game's day comes. Someone who joined on an earlier day under the old page isn't "in" until they tap Join.
 
 1. Dates: `formatNextLiveTriviaWhen` in `lib/venueScreenIdleLine.ts` already writes these lines and says when to show a countdown. Import it; don't change it (H1). The payload's `nextSchedule` has `recurringDays`; add
    it to the page's type.
 2. Countdown without leading zeros: "12:26", "2:05:10".
-3. **"How to play"** is a sheet, one component for both screens. `RULE_LINES` and "What to Expect" go, with the one-at-a-time animation. Android's Back closes it.
-4. **Lobby:** "You're in, Andrew", countdown, category, "Stay on this screen." Nothing else. A schedule change still shows `ScheduleUpdatedToast`.
+3. **"How to play"** is a sheet, one component for all the screens before a game. Its words are H23's, with Q1's answer. `RULE_LINES` and "What to Expect" go, with the one-at-a-time animation. Android's Back closes it.
+4. **After Join (`LobbyScreen.tsx`; players never see "lobby", H22):** "You're in, Andrew", countdown, category, "Stay on this screen." Nothing else. A schedule change still shows `ScheduleUpdatedToast`.
 5. **Straight in:** `hasOnboarded` becomes true when a game is in play. Check each of these:
    - A player sitting on Join when the game starts goes in.
    - The effect that clears `participatingQuestionKeys` while not onboarded doesn't wipe a game.
@@ -401,19 +431,22 @@ Andrew asked for it on 2026-12-30.
    - The countdown runs to the end of the question, then the answer screen shows the correct answer and "Next question 0:15", with no verdict on them (not "Wrong", not "No answer").
    - The choice is made **once**, on the first state received: a player let in at 46 s is never moved to the waiting screen at 44. It's a row in `lib/liveTriviaPhoneScreen.ts`; 45 is one named constant.
    - Waiting sends nothing, can't forfeit, and isn't "in this game" until the wait ends. Joining from the lobby is, from the tap.
-7. **Venue Home (S7):** while a game is on, the button at `VenueGamesPanel.tsx:235` says "Join game". `liveTriviaStatus.live` is already there. Fits at 350 and 289 px.
+7. **Venue Home (S7):** the button at `VenueGamesPanel.tsx:235` says "Join game" while a game is on and on the day of one, "Details" otherwise. `liveTriviaStatus.live` and `.nextStartAtMs` are already there. Fits at 350 and 289 px.
 8. The lobby's sponsor ad (`lobbyAdEnabled`) shows as today, and not for someone going straight in.
 
 **Tests:** the table above, each arrival moment, a reload mid-game keeps the player in, 46 / 45 / 44 seconds left, a returning player at 5 seconds left, the wait ending in an answer, a break and the final results, a peek sends nothing to `submit-answer`, and a player who has typed still forfeits after a reload.
 
 ## Phase 7 — Final screen and small messages
 
-1. **Final:** place ("4th") and points largest, then the top 3, then Share, then your rounds as a plain list, then Invite and Back to venue. The three stat boxes become one line. A winner gets "You won!".
+1. **Final:** place ("4th place", H27) and points largest, then the top 3, then Share, then your rounds as a plain list, then Invite and Back to venue. The three stat boxes become one line. A winner gets "You won!".
 2. **Fault 1:** the screen follows `isFinalResultsWindow`, whether or not this phone took part. The two layouts (with and without standings) become one if the open share sheet still survives; else keep both and their `key="share"`.
    Someone who didn't play sees the standings only.
 3. **Use the server's numbers** (`viewerRoundByRound`, the leaderboard), not the phone's own count. Players may now leave between questions (H14), so a phone can miss closest-guess results.
 4. **Messages:** loading uses `HightopLoader`; "Live Trivia unavailable" is one sentence and "Try again"; a lost connection is one line that never covers the question; the forfeit notice doesn't say the same thing twice.
 5. Remove every inline `style` on the page and its screens.
+6. **Share buttons (H29).** The words live in `lib/socialShare/copyPresets.ts` (`SHARE_USE_DESIGN_LABEL`) and `StoryShareLauncher.tsx:68–70`, and **every game uses them**, so this changes all of them. "Won" is the existing `isVictory`: first, second or third.
+   `SelfieCamera.tsx:119` and `StoryCaptureModal.tsx:446` use the same label: "Design a post" there. Tests that look for "Use a design": `tests/selfie-first.test.ts`, `tests/share-pictures-stability.test.ts`, `tests/browser/victory-selfie.mjs`.
+   Branch `feat/funny-selfie-filters` edits `StoryShareLauncher.tsx` too, without touching these lines: expect a small merge.
 
 ## Phase 8 — CR1
 

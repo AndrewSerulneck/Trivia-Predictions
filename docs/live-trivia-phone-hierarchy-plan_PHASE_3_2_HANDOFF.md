@@ -7,13 +7,13 @@ It also fixes a second way to lose points: when one player was paid twice at the
 
 Not live yet: it ships with everything else in Phase 9. Points missed in past games are not paid back. If nobody opens the game for the whole break (almost 9 minutes), that round's missed points are still lost.
 
-**Waiting on you:** your choices on the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg). Phase 4 can't start without them.
+Your mockup changes arrived later on 2026-12-30, so Phase 4 can start.
 
 ## For the next agent
 
 ### 1. Next phase
 
-**Phase 4** (Opus 5.6 / medium): top bar, question and answer screens. Waits for Andrew's mockup choices. Out of scope there: the break (5), joining and waiting (6), the final screen (7), any TV file (H1).
+**Phase 4** (Opus 5.6 / medium): top bar, question and answer screens. Andrew's mockup choices are in: H21–H30 in the plan. Out of scope there: the break (5), joining and waiting (6), the final screen (7), any TV file (H1).
 
 ### 2. Starting state
 
@@ -64,7 +64,7 @@ npm run test ; npm run lint ; npx tsc --noEmit
 
 ### 7. Waiting on Andrew
 
-His mockup choices (Phase 2), which include the forfeit words.
+Only Q1 in the plan (which number questions go to the closest guess). Phase 6 needs it, Phase 4 doesn't.
 
 ### 8. First steps
 
