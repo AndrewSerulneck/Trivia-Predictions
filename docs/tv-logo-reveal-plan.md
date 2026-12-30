@@ -1,8 +1,8 @@
 # Hightop Challenge TV: new logo reveal
 
-**Status (2026-12-29):** Phases 1–4, the code review (CR1), its fixes (CR1.1–CR1.3) and **Ship** done: the website has the
-new logo. The Fire OS and Vega apps are not released. Andrew picked **Spotlight** and the **warm chime** (L10, L11).
-Next: **Phase 5** (at Andrew's Fire Stick). Handoff: `docs/tv-logo-reveal-plan_PHASE_SHIP_HANDOFF.md`.
+**Status (2026-12-29): CLOSED** by Andrew. Phases 1–4, the code review (CR1), its fixes (CR1.1–CR1.3) and Ship are done:
+the website has the new logo. Phase 5 and Release were dropped from this plan; Andrew checks the Fire Stick outside it.
+The Fire OS and Vega app changes are merged but not submitted to either store.
 
 Replaces the intro parts of `docs/tv-app-smoothness-plan.md` (D3–D7) and
 `docs/venue-display-hype-and-intro-stinger-plan.md` §8. Read the Standing rules of the second, and of
@@ -104,8 +104,8 @@ of the bright copy instead.
 | CR1.2 | **Done (F3):** Fire OS: the logo waits while one page hands over to the next | Opus 5.6 / high | Changes when the cover lifts; a mistake hides a bar's TV. |
 | CR1.3 | **Done (F2, F4):** Vega: free a late chime; a held button does nothing after the logo | Opus 5.6 / medium | Focus and sound quirks, but the behaviour is measured and the fix is written. |
 | Ship | **Done:** one PR; CI; merge (website live) | Sonnet 5.6 / medium | Runbook steps. |
-| 5 | Check on the Fire OS stick with Andrew, before the store | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
-| Release | Fire OS and Vega store submissions | Sonnet 5.6 / medium | Scripted, with runbooks. |
+| 5 | **Dropped** (Andrew checks outside this plan): Fire OS stick check | Opus 5.6 / medium | Real-hardware numbers; a wrong reading ships a stutter. |
+| Release | **Dropped** (not submitted): Fire OS and Vega store submissions | Sonnet 5.6 / medium | Scripted, with runbooks. |
 
 Commit after each phase on `feat/tv-logo-reveal`. Push once, at Ship.
 
