@@ -1,0 +1,260 @@
+# Funny selfie filters for Live Trivia
+
+**Status (2026-12-29):** plan written, nothing built. Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only.
+**Next: F1**, awaiting Andrew's OK. The look (Q1) can be answered any time before F3.
+
+Each phase ends with `docs/funny-selfie-filters-plan_PHASE_<ID>_HANDOFF.md` and an update to this status line.
+**This repo is public:** no partner names, customer counts or revenue here or in the handoffs.
+Parent plan: [instagram-growth-plan.md](instagram-growth-plan.md) (Part A, the victory selfie). Its rules still apply.
+
+## 1. Summary for Andrew
+
+After a Live Trivia game, the selfie camera opens with a funny filter that follows the player's face.
+
+| Filter | Who gets it | What it does |
+|---|---|---|
+| **Brainiac** (opens first) | Top 3 | Giant, veiny, pulsing cranium |
+| **Nerd** | Top 3 | Huge taped glasses that magnify the eyes, and braces |
+| **Mad Genius** | Top 3 | Wild white hair, bushy moustache, chalk equations floating by |
+| **Dunce** (opens first) | 4th and below | Their live face on a cartoon body: dunce cap, "I'm with stupid" T-shirt, arrow pointing up at them |
+| **Empty Head** | 4th and below | The top of the head flips open and a moth flies out |
+| **Brain Loading** | 4th and below | A loading wheel on the forehead, stuck at 3%, eyes drifting apart |
+
+- The three looks we have now stay, a swipe away, so nobody has to post themselves as the dunce.
+- The bar's name, the result and our logo stay on every picture.
+- It starts as photos. A short moving clip comes second.
+- The phone does the work, so there is no fee per selfie. **Photos never leave the phone** unless the player shares them.
+
+**Three things I found while testing**
+1. **The face tracker reports to Google.** It is Google's free tool, and it sends a tiny usage report (136 bytes in my test; no picture and no face
+   points). I blocked it and the tracker still worked. The plan blocks it and has a test that proves it stays blocked.
+2. **Groups need care.** Given the whole photo, it missed one of four people and counted another twice. Given just the middle of the photo, it
+   found all four.
+3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
+
+**What needs you:** the look (Q1), trying the F1 page on your phone, and the Illinois question (Q2).
+
+## 2. Phases, model and effort
+
+| Phase | What | Who | Model / effort | Why this level |
+|---|---|---|---|---|
+| **F1** | Private test page: Nerd, Brainiac and Dunce, live on a phone | Agent, then Andrew's phone | Opus 5.6 / high | Decides whether the rest is worth building; new technology on phones |
+| **F2** | Face tracking inside the real selfie camera: live, saved photo, chosen photo, groups | Agent | Opus 5.6 / high | Shared picture renderer used by every game and prize |
+| **F3** | Final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
+| **F4** | Who gets which filter, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
+| **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
+| **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
+| **V1** | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
+| **V-Ship** | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
+| **E1** | Two weeks after F-Ship: which filters get shared, and the bandwidth used | Agent | Haiku 5.5 / low | Read numbers and report |
+
+**Order:** F1 → (Andrew tries it) → F2 → F3 → F4 → F-CR → F-Ship → V1 → V-Ship. E1 falls whenever its date comes.
+**Batches:** F2 to F-Ship are one branch, one PR, one deploy. V1 and V-Ship are a second. Phases commit locally with `npm run test`,
+`npm run lint` and `npx tsc --noEmit` green. F1 is the one exception: it needs a preview build that a phone can open.
+
+## 3. Decisions
+
+| # | Decision | From |
+|---|---|---|
+| G1 | Live Trivia only. | Andrew, 2026-12-29 |
+| G2 | 1st, 2nd and 3rd get the smart filters; 4th and below get the other set. | Andrew, 2026-12-29 |
+| G3 | The dunce is the player's live face on a **fake body** wearing the shirt and cap: one filter, not two. | Andrew, 2026-12-29 |
+| G4 | The camera **opens on the funny one**: Brainiac for the top 3, Dunce for everyone else. | Andrew, 2026-12-29 |
+| G5 | Photos first; the moving clip second. | Andrew, 2026-12-29 |
+| G6 | Extras: Mad Genius, Empty Head, Brain Loading. **Not** Potato. | Andrew, 2026-12-29 |
+| G7 | House Lights, Champion Card and Bar Print stay, after the funny ones. Adds to I24, for Live Trivia only. | Andrew, 2026-12-29 (told; no objection) |
+| G8 | Ties share a place (1, 2, 2, 4), so more than three people can be "top 3". In a game of three or fewer, everybody is. | Planner; the game already ranks this way |
+| G9 | No final place known: no funny filters; the camera opens on House Lights as today. | Planner: never call someone a dunce by mistake |
+| G10 | A score of zero gets the 4th-and-below set, whatever the place. | Planner: in a tiny game, zero points can still be "2nd" |
+| G11 | The tracker runs on the phone, from **our own copy** of its files, and **may not contact any other server**. | Planner; keeps I6 true |
+| G12 | Face points are never stored, logged or sent. They are dropped with the photo. | Planner |
+| G13 | If tracking can't load, is too slow or isn't supported, the camera still works with today's three looks and no error. | Planner, follows I5 |
+| G14 | Tests and examples use only AI-made people, never a real person's photo. | Planner |
+
+## 4. Questions for Andrew
+
+| # | Question | If you don't answer |
+|---|---|---|
+| **Q1** | Which look: **A Mixed, B Bold cartoon or C Realistic**? [See all three](https://claude.ai/artifact/WodNGZaQMwAki4ybZfh3wk) (private). Needed before F3. | A, Mixed: realistic on the real face, cartoon for the fake body |
+| **Q2** | Illinois has a strict law about face scans. A recent appeals ruling favors tools that keep the data on the phone, but I'm not a lawyer. Should bars there get these filters? Needed before F-Ship. | Off for Illinois bars until you say a lawyer is happy |
+| **Q3** | Should a bar be able to turn the dunce set off? | No. Players can already swipe away |
+| **Q4** | Which of the ideas below do you want? | S1 to S3 in; S4 to S6 out |
+
+**Ideas**
+
+| # | Idea | Cost to add |
+|---|---|---|
+| **S1** | **Faces trigger things.** Raise your eyebrows and the brain swells. Open your mouth and the lid flips and the moth escapes. The tracker already reports both. | Small, in F3 |
+| **S2** | **The chalkboard changes.** Behind the dunce, a different line each time: "I will study before trivia." "Pluto is not a dog." "I will not shout wrong answers." | Tiny, in F3 |
+| **S3** | **Groups join in.** Everyone in the photo gets the filter, up to four. In Brainiac the player nearest the camera gets the biggest brain. | Small; groups are already in F2 |
+| **S4** | **Dead Last.** Last place gets a gold-plated dunce cap. | Medium: the phone isn't told how many people played |
+| **S5** | **Winner and dunce together.** One photo: a brain on the winner, the cap on their friend. | Medium: a player would tap a face to choose |
+| **S6** | The same idea for Speed Trivia. | Small once this is live |
+
+---
+
+# For agents
+
+## 5. Where things are (checked 2026-12-29, `origin/main` `509073bf`)
+
+| What | Where |
+|---|---|
+| Filter registry, order and default | `lib/socialShare/selfieFilters.ts` (`SELFIE_FILTERS`, `SELFIE_FILTER_ORDER`, `DEFAULT_SELFIE_FILTER`, `buildSelfieLayout`); names in `copyPresets.ts` `SHARE_FILTER_NAMES` |
+| The one renderer | `lib/socialShare/storyCanvas.ts` (`prepareStoryPainter` → `paintBase`, `paintDesign`, `paintContent`; `paintStoryPicture`) |
+| Live camera drawing | `lib/socialShare/livePicture.ts` `startLivePicture`: 720 px wide, once per camera frame; `paintBase`, then a cached `still` layer |
+| Where it mounts | `components/social-share/CameraViewport.tsx`; uncovers the plain camera if a filter takes over 500 ms |
+| Sheet, capture, filter choice | `StoryCaptureModal.tsx` (`filter` state, `takePicture`, `onPhotoChosen`, `liveSpec`, `selfieSpec`); `SelfieCamera.tsx` `filterAfter`; `SharePictureControls.tsx` `FilterPicker` |
+| Saved picture | `useSelfiePicture.ts`: redraws from the still `source.canvas` when the spec changes |
+| Animated Story | `celebrationVideo.ts`: the photo is painted once and held; only effects move |
+| Result | `app/trivia/live/page.tsx` ~343 `liveTriviaStorySharePayload`: `finalRank` (from `viewerRank`), `finalPoints`, `isChampion` |
+| Ranking | `lib/liveShowdownEngine.ts` ~2530: competition ranking. The board sent to phones stops at 10 people, so the player count isn't known there |
+| Usage events | `lib/analytics.ts` → `app/api/analytics/events/route.ts` ~311 → `story_share_events` (`picture_kind` selfie / photo / design) |
+| A bar's state | `lib/alcoholPrizeGuard.ts` `readVenueState(venueId)`, server only |
+| Tests that pin today's filters | `tests/selfie-filters.test.ts`, `selfie-first.test.ts`, `share-celebration-effects.test.ts`, `share-celebration-video.test.ts`, `share-designs.test.ts`, `lib.socialShare.livePicture.test.ts`; browser run `node tests/browser/victory-selfie.mjs` |
+| Example art | `docs/funny-selfie-filters-plan-mockups/` (read its README first) |
+
+## 6. Facts and traps
+
+**The tracker:** `@mediapipe/tasks-vision` 1.5.0 (Apache-2.0) with `face_landmarker.task`. 478 points per face, 52 expressions, optional head pose.
+Runs were in headless Chromium on a Mac, CPU.
+
+| # | Fact | How known |
+|---|---|---|
+| T1 | It POSTs usage metrics to `https://odml.pa.googleapis.com/v1/log` (first flush within 60 s or on `close()`). Google's notice says **we** must get users' informed consent where the law requires it. Input images are not sent. | Package README and source; captured: 1 request, 136 bytes |
+| T2 | With `connect-src 'self' blob: data:` it made no outside request and still tracked. | Tested |
+| T3 | Whole 1080×1920 group photo: 3 of 4 people found, one of them twice. `numFaces` 6 or 8 didn't help. Middle 1080×1080 square: all 4, no duplicate, 56 ms against 113 ms (single runs). | Tested |
+| T4 | VIDEO mode, 1080×1920 group: about 39 ms a frame, median. **No phone figure exists.** | Tested on the Mac |
+| T5 | Download: WASM 13.8 MB, about 3.8 MB gzipped; model 3.76 MB; JS about 50 KB gzipped plus a 345 KB loader. About **8 MB on first use**, then cached. | Measured |
+| T6 | Only `vision_wasm_internal.*` or its `_module_` twin is needed. Don't ship `mask_tracker_*` (18 MB each). There is no build for phones without WASM SIMD: feature-detect, then G13. | Package contents |
+| T7 | Points stop at the forehead and jaw. Hair, ears, neck and shoulders aren't tracked, so cap, brain and hair are placed from the head's size and tilt. | Model |
+| T8 | `detectForVideo` blocks its thread. Run it in a Web Worker. | Google's docs |
+
+**Our code**
+- Canvas `filter` is banned (`selfie-filters.test.ts`; Safari). The examples use it. Make soft shadows with gradients, `shadowBlur`, or
+  small canvases scaled up (`createBlurrer`), prepared once and not per frame.
+- The words' layer sits on its own canvas, so blend modes there have nothing to blend with. Face art belongs in the photo base, under the words.
+- The live view is mirrored; the saved picture isn't. Track the **unmirrored** frame and mirror only when painting. "DUNCE" and
+  "I'M WITH STUPID" must read correctly in both.
+- iPhones cap total canvas memory: reuse canvases and set their width to 0 when done, as `startLivePicture` does.
+- `filterAfter`, `FilterPicker` and several tests loop over the global `SELFIE_FILTER_ORDER`. The order must become a function of the result.
+  Every other game must keep exactly today's three.
+- `selfie-filters.test.ts` says a filter never names a game. Keep that: the result decides the set, outside the filter file.
+- Chalkduster and Marker Felt are Mac fonts. Draw the lettering as paths, or add an open-licence font to `public/fonts/picture/`.
+- A page only a signed-in player can reach is gated by `proxy.ts`. Don't change its default.
+- `docs/instagram-growth-plan.md` in the main checkout is an old untracked copy. Read `origin/main`'s.
+
+## 7. Phase details
+
+### F1 — Private test page
+
+**Goal:** Andrew holds his phone up and laughs, and we know the speed. Throwaway UI, reusable tracker.
+1. `lib/faceFilters/faceTracker.ts` and its worker: load, `detect(frame)`, `close()`. Middle-square crop (T3), map points back to the full
+   frame, drop a face whose centre lies inside another's box, smooth between frames. Try the GPU and CPU options.
+2. Block outside requests (T1): the worker refuses any other origin before it loads the library, **and** its script is served with its
+   own `Content-Security-Policy: connect-src 'self'`. If a worker proves impossible on iPhones, stop and rethink the block; never ship without it.
+3. Files copied from the npm package into a versioned folder (`public/face/v1/`) with the immutable cache header used for
+   `/fonts/:path*` in `next.config.ts`. Record the licence. Check the size actually sent, and that WASM is compressed.
+4. A bare page: camera, buttons for Nerd, Brainiac and Dunce (port `art.js`), and a small readout: frames a second, detection time, load
+   time, faces found.
+5. Put it on a `preview/…` branch so a phone can open it over HTTPS. **Never merge the page.** It must not read or write the database.
+
+**Try on:** Andrew's iPhone (Safari and inside our app), and an older Android if one is around.
+**Go:** at least 20 drawn frames a second on his iPhone, no visible lag behind the head, ready within 5 s on cell data, phone not hot after
+a minute. **Slower:** detect every 2nd or 3rd frame and glide between. **Still bad:** draw on the captured photo only, no live tracking. Ask Andrew first.
+**Out of scope:** the real share sheet, final art, the other three filters.
+
+### F2 — Tracking in the real selfie camera
+
+1. A new optional part of `StoryRenderSpec`, e.g. `faceArt: { id }`, painted by `storyCanvas.ts` straight after the photo layers. A painter
+   receives faces, time and size, so **live, saved and video use the same code**. No faces or no `faceArt`: identical to today, pixel for pixel.
+2. Two kinds: **on the face** (Nerd, Brainiac, Mad Genius, Empty Head, Brain Loading) and **whole scene** (Dunce: replaces the photo with a
+   backdrop, and one body per face).
+3. `startLivePicture` takes a tracker. Drawing never waits for detection; it uses the newest faces.
+4. On capture and for a chosen photo, detect again on the still copy and keep those points beside `source.canvas`. Changing filters reuses them.
+5. Fallbacks (G13): not loaded in 8 s, no SIMD, worker error, or under 12 frames a second for 3 s → House Lights. No face in the photo → the House Lights
+   look and "No face found."
+6. The tracker loads only when a funny filter is about to show. Never on the game page, never for another game.
+
+**Tests:** the merged-duplicate and crop-mapping maths; no `faceArt` → same draw calls as before; mirroring; points dropped when the photo is;
+and a real-browser test that **fails if anything but our own origin is contacted** over 70 s and after `close()`. All existing selfie tests stay green.
+
+### F3 — Final art
+
+**Needs Q1.** All six, in `lib/faceFilters/art/`, one file each, drawn in code.
+- One shared head space: origin between the eyes, x along the eyes, eye span = 100 (as `art.js`).
+- **Must hold for:** tilted and turned heads, glasses already on, beards, long hair, bald heads, hats, **every skin tone**, dim bar light, one to four faces, Story
+  and Post sizes. Skin colour is sampled from the face; check dark and light skin side by side, and never let the brain or fake body look a different colour from its owner.
+- Brainiac shrinks when there is no room above the head. The logo and words are never covered.
+- Dunce: up to four bodies side by side, each with cap, shirt and an arrow pointing at its own face.
+- Brain Loading and Empty Head animate live and have one chosen, funny still moment for photos.
+- S1 to S3, unless Andrew says otherwise.
+- The joke is the result and never the person: no art about looks, race, sex, disability or drinking.
+
+**Proof:** a contact sheet of six filters × solo, group, dark and light skin, Story and Post, using AI-made people. Look at every picture, then
+show Andrew as a private page.
+
+### F4 — The player's side
+
+1. `selfieFiltersFor(payload)` in one new file returns the order and the opening filter:
+
+   | Live Trivia result | Order |
+   |---|---|
+   | Place 1–3, points above 0 | Brainiac, Nerd, Mad Genius, then today's three |
+   | Place 4+, or 0 points | Dunce, Empty Head, Brain Loading, then today's three |
+   | No place, another game, switched off, or phone can't | Today's three |
+
+2. While the tracker loads, show the camera in House Lights, then switch. **Never switch** if the player has already swiped or taken the photo.
+3. Six names fit the picker at 350 px (12px floor). No new instructions on screen.
+4. One switch, `NEXT_PUBLIC_FUNNY_SELFIES` = `off` / `own` (our own venues) / `all`. Missing means `off`.
+5. Q2: if Illinois is off, decide it on the server with `readVenueState`; one read when the share sheet opens, never on the game's poll. Unknown state counts as off.
+6. **Which filter was shared:** migration adds a nullable, checked `selfie_filter` column to `story_share_events`, sent by the events that
+   exist. No new rows, no face data. Follow CLAUDE.md §Database changes; the live code must work with and without it.
+7. Privacy page (`app/privacy/page.tsx`, "Camera"): say plainly that some filters find your face on your phone to place the picture, and that
+   nothing about it is saved or sent. True only while G11 and G12 hold.
+8. Check whether Apple's and Google's store privacy answers, or the iPhone camera message, need a change for on-phone face tracking. Not checked yet.
+
+**Tests:** every row of the table, including ties, three-player games, zero points and no place; other games unchanged; a player's own choice is never overridden.
+
+### F-CR — Review
+`/code-review` over F2–F4. Findings become F-CR.1… with rows here, awaiting Andrew's OK. Look hardest at: requests leaving the phone, memory
+after ten open-and-close rounds, a late tracker overriding a choice, and any change to other games' selfies.
+
+### F-Ship — Ship
+One push, one PR, CI once, merge with the switch on `own`. Andrew plays a real game at his own venue: one phone finishing top 3, one 4th or lower.
+Check solo, group, chosen photo, sharing to Instagram, airplane mode, and today's three looks. Then `all` (a `NEXT_PUBLIC_*` change needs a redeploy).
+Needs Q2. Undo: set the switch to `off` and redeploy.
+
+### V1 — Moving clip
+- A **Clip** choice beside the photo: about 4 seconds, silent, 1080×1920, H.264 MP4, made on the phone with `mediabunny` as `celebrationVideo.ts` does.
+- **First, try** encoding the live canvas as it is drawn. If phones can't track and encode together, record the camera first and add the art afterwards.
+- It ends on a held frame with the words. It reuses the sheet's existing video sharing. Phones that can't make video don't see the choice.
+- The privacy line covers it: made on the phone, not sent to us.
+- Out of scope: sound, and longer clips.
+
+### V-Ship — Ship the clip
+Review, fix, one PR, then check on his iPhone and one Android: length, file size, plays in an Instagram Story.
+
+### E1 — Two weeks after F-Ship
+Selfies shared by filter; shares per Live Trivia game before and after; bandwidth for `/face/`. Suggest which filters to keep.
+
+## 8. Cost
+
+| | |
+|---|---|
+| Per selfie | $0. No AI service, no server work |
+| First use per phone | About 8 MB from our own site, then cached: about 8 GB per 1,000 new phones |
+| Database | One extra column on events already being saved. One small read per sheet opened, only if Illinois is off |
+| Dollar figure | Not known; I haven't checked what bandwidth costs beyond our Vercel plan. F1 measures the real size, E1 the real use |
+
+Because the camera opens on the funny filter (G4), every Live Trivia player who opens it downloads the tracker once. Free public copies of the files exist,
+but they would tell another company who is using it, so we host our own.
+
+## 9. Proposed standing rules (once built)
+
+- Face points and camera pictures never leave the phone, are never logged, and are dropped with the photo.
+- The tracker contacts only our own site. The browser test that proves it is never skipped, and runs again on every version bump.
+- Tracker files live in a versioned folder; a new version is a new folder name.
+- `selfieFiltersFor` alone decides who gets which filters. A filter never names a game.
+- A funny filter is never the only choice, and tracking trouble never blocks a selfie.
+- Live, saved and moving pictures use the same drawing code.
+- Tests and examples use AI-made people only.
