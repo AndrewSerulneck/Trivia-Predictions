@@ -1,11 +1,12 @@
 # Funny selfie filters for Live Trivia
 
-**Status (2026-12-30):** F1 to F4 are built, switched off. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md) (read this one first).
+**Status (2026-12-30):** F1 to F4 are built and reviewed (F-CR), switched off. The review found 11 things to fix, planned as **F-CR.1 and F-CR.2, awaiting Andrew's OK**. Handoffs: [F1](funny-selfie-filters-plan_PHASE_F1_HANDOFF.md), [F2](funny-selfie-filters-plan_PHASE_F2_HANDOFF.md), [F3](funny-selfie-filters-plan_PHASE_F3_HANDOFF.md), [F4](funny-selfie-filters-plan_PHASE_F4_HANDOFF.md), [F-CR](funny-selfie-filters-plan_PHASE_F-CR_HANDOFF.md) (read this one first).
 Branch `feat/funny-selfie-filters` (worktree `.claude/worktrees/funny-selfies`), local only; nothing is live. The F1 test page is on `preview/funny-selfies-f1`, which is never merged.
 **F2.1 done 2026-12-30:** Andrew's changes to Brainiac, Nerd and Empty Head (G25 to G27).
 **F3 done 2026-12-30:** Mad Genius, final art for all six, and ideas S1 to S3. **Andrew hasn't approved Mad Genius's look yet:** [private page](https://claude.ai/artifact/5uFkdV75dxung5HD8f4fQS).
 **F4 done 2026-12-30:** connected to Live Trivia behind `NEXT_PUBLIC_FUNNY_SELFIES` (missing means off), the swipe row, the usage column (applied to production) and the privacy page.
-**Next: F-CR** (code review of F2 to F4).
+**F-CR done 2026-12-30:** nothing leaves the phone, memory levels off, other games keep their three looks. Findings: §10.
+**Next: F-CR.1** once Andrew says yes, then F-CR.2, then F-Ship.
 **Andrew's phone, 2026-12-30 (F1 page):** smooth once running, slow the first time it opens (F4 step 2). Don't ask for that test again; the newer drawings, the swipe and the camera zoom fix get their phone test in F-Ship.
 Six filters work in the real selfie camera: Crown, Brainiac, Nerd, Mad Genius, Dunce and Empty Head.
 
@@ -39,7 +40,7 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
    found all four.
 3. **It has only run on a Mac.** Speed on real phones is the main unknown, so F1 is a test page for your phone, before anything else is built.
 
-**What needs you:** a look at Mad Genius, and the Illinois question (Q2).
+**What needs you:** a yes to the fixes from the review (F-CR.1 and F-CR.2), a look at Mad Genius, and the Illinois question (Q2).
 
 ## 2. Phases, model and effort
 
@@ -50,13 +51,15 @@ After a Live Trivia game, the selfie camera opens with a funny filter that follo
 | **F2.1** (done) | Andrew's changes: natural faces in Brainiac and Empty Head, bigger mouth and braces on Nerd, a readable sign | Agent | Opus 5.6 / high | Same drawing engine as F2 |
 | **F3** (done) | Mad Genius, and final art for all six filters | Agent | Opus 5.6 / high | Being funny and well drawn is the point; six drawings on one engine |
 | **F4** (done) | Who gets which filter, the swipe tray, loading, fallbacks, privacy page, usage count, on/off switch | Agent | Opus 5.6 / high | Live game screen, a small migration, and privacy wording |
-| **F-CR** | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
+| **F-CR** (done) | Code review of F2–F4; fixes become F-CR.1… | Agent | Opus 5.6 / high | One review for the batch |
+| **F-CR.1** | Awaiting Andrew's OK. When the tracker, a drawing or the phone lets us down, the player is told the truth and can still share (R1, R2, R4, R5, R8, R9) | Agent | Opus 5.6 / high | Failure handling across the tracker, the drawing engine and the sheet |
+| **F-CR.2** | Awaiting Andrew's OK. Swiping never lands on the wrong filter or shares the wrong picture; effects stay off faces; the camera is let go at once (R3, R6, R7, R10, R11) | Agent | Opus 5.6 / medium | Reaches every game's selfies, but each fix is small and spelled out |
 | **F-Ship** | Push, PR, CI, merge. Andrew's own bar first, then everyone | Agent + Andrew's phone | Opus 5.6 / medium | Staged switch-on, plus the store privacy answers |
 | **V1** | Moving clip: a few silent seconds of the player with the filter on | Agent | Opus 5.6 / high | Live camera, tracking and video encoding all at once on a phone |
 | **V-Ship** | Review and ship the clip | Agent + Andrew's phone | Opus 5.6 / medium | A small batch, so review and ship are one phase |
 | **E1** | Two weeks after F-Ship: which filters get shared, and the bandwidth used | Agent | Haiku 5.5 / low | Read numbers and report |
 
-**Order:** F1 → (Andrew tries it) → F2 → F3 → F4 → F-CR → F-Ship → V1 → V-Ship. E1 falls whenever its date comes.
+**Order:** F1 → (Andrew tries it) → F2 → F3 → F4 → F-CR → F-CR.1 → F-CR.2 → F-Ship → V1 → V-Ship. E1 falls whenever its date comes.
 **Batches:** F2 to F-Ship are one branch, one PR, one deploy. V1 and V-Ship are a second. Phases commit locally with `npm run test`,
 `npm run lint` and `npx tsc --noEmit` green. F1 is the one exception: it needs a preview build that a phone can open.
 
@@ -283,12 +286,49 @@ show Andrew as a private page.
 ### F-CR — Review
 `/code-review` over F2–F4. Findings become F-CR.1… with rows here, awaiting Andrew's OK. Look hardest at: requests leaving the phone, memory
 after ten open-and-close rounds, a late tracker overriding a choice, and any change to other games' selfies.
+**Done 2026-12-30.** Findings and what was cleared: §10.
+
+### F-CR.1 — When something fails (awaiting Andrew's OK)
+R1, R2, R4, R5, R8 and R9 in §10. Branch `feat/funny-selfie-filters`; no migration, no deploy. `node tests/browser/funny-selfie-review.mjs` shows each one before you start
+(`CASE=f1,f2,f4,f5,f8`; R9 needs a unit test). Write the failing test first, each time.
+1. **R1.** Decide "nobody found" from the people left in **this** picture, not in the whole photo. `usePhotoFaces` also takes the picture's size and photo window (from the
+   spec, `shownPart` in `storyCanvas.ts`), runs `facesInCrop`, and gives back how many people are in it. Zero: `faceArtist` null, so House Lights, "No face found." and the
+   usage event all agree. It must be worked out again for Story and Post: a Post shows more of a wide photo. Return the count as well: R7 needs it.
+   *Test:* a 2560 × 1920 photo with the only face centered near x 500: Story says "No face found.", a face in the middle still gets the filter.
+2. **R2.** Listen for `webglcontextlost` on the painter's canvas and report it, live or not, unless `dispose()` caused it. The sheet already reopens the kit and redraws. Until then a
+   picture whose `stillArtist` found the engine gone must not count as ready. Coming back from Instagram may do this every time, so a stop should count
+   towards `MOST_TRIES` only if the last one was under 30 seconds ago. *Test:* lose the engine in the review, change size, and the crown is still there; do it three times, a minute apart.
+3. **R4.** Each search in `faceTracker.ts` `search` gets a time limit (5 s; 15 s for the first, which warms up). Past it, reject; the existing path then reopens the kit once and falls
+   back to House Lights. A phone stops timers while the page is hidden, so start the limit again when the page comes back. *Test:* a worker that never answers a search: a shareable picture appears.
+4. **R5.** Split `"stopped"` into the drawing engine and the tracker. After the tracker's own failure, the second try asks for the CPU. *Test:* searches fail on the GPU only: the funny filters stay.
+5. **R8.** A drawing that won't download is not a dead tracker: keep the kit, go back to the last look that could be drawn, and let the player tap that filter again.
+   Change both `prepare` calls (`StoryCaptureModal.tsx`, `usePhotoFaces`). In the review the photo falls back to House Lights, and the ring says so.
+   *Test:* `nerd-head.webp` fails: Crown stays in the row and works.
+6. **R9.** Leave the first two searches out of `trip` in `liveFaces.ts`. *Test:* a first search of 900 ms, then 45 ms each: in step after a few frames.
+
+**Out of scope:** the row, the effects and the camera (F-CR.2). **Done when:** the new tests fail before and pass after, §6 checks of the F-CR handoff pass, handoff written.
+
+### F-CR.2 — Swiping, effects, camera (awaiting Andrew's OK)
+R3, R6, R7, R10 and R11 in §10. After F-CR.1 (R7 uses its count of people). R6 and R10 reach **every** game's selfies: check House Lights, Champion Card and Bar Print too.
+1. **R3.** A finger that starts to move the picture, the ring or the row counts as choosing: call `keepFilter()` then (G32). Also, in `useFilterTray.ts`, when the choice wasn't in the old list
+   (`was` is -1), set the drag's start to the new place instead of adding to it. *Test:* the filters arrive under a finger 15 px into a drag: a nudge changes nothing, a 90 px swipe moves one filter.
+2. **R6.** While the name in the ring (`nearest`) differs from the finished picture's filter, sharing is off. While a share is open (`disabled`), `atRest` puts the row back instead of
+   choosing. *Test:* flick the row and tap More before it rests: nothing is sent; a row still moving when the share opens doesn't change the picture.
+3. **R7.** Give `buildShareDesignSpec` and `buildShareDesignAnimation` the number of people. For a whole scene, the kept-clear box covers every face at its seat (`stageOf`; 62 units above the eyes to 105
+   below, 62 each side) as well as today's. One or two people: no change. *Test:* every scene, one to four people, Story and Post, every effect, still and at each moment of the video. Look at a Nerd group of four with Confetti.
+4. **R10.** In `cameraSession.ts`, `isSideways` also ends when `signal` aborts, and the camera is stopped at once. *Test:* a camera that never gives a picture, closed after 50 ms: let go within 100 ms.
+5. **R11.** `@/` imports in `tests/browser/funny-selfie.fixture.tsx` and `tests/face-filters.test.ts`.
+
+Then delete `tests/browser/funny-selfie-review.mjs`; its cases are real tests by now.
+**Done when:** the new tests fail before and pass after, `victory-selfie.mjs` and `funny-selfie.mjs` pass, handoff written.
 
 ### F-Ship — Ship
 Before merging, add `NEXT_PUBLIC_FUNNY_SELFIES=own` to Vercel production (`vercel env add`). Our own venues are `FUNNY_SELFIE_OWN_VENUES` in `lib/socialShare/funnySelfies.ts`.
 **The switch covers only the funny filters.** The new row, the live camera changes and the privacy wording reach every game's selfies at the merge; undoing those means reverting the PR.
 One push, one PR, CI once, merge with the switch on `own`. Andrew plays a real game at his own venue: one phone finishing top 3, one 4th or lower.
 Check solo, group, chosen photo, sharing to Instagram, airplane mode, and today's three looks. Then `all` (a `NEXT_PUBLIC_*` change needs a redeploy).
+**Memory, not measured on a phone:** open and close the sheet ten times on his iPhone, and share to Instagram and come back twice (R2). The page must not reload itself.
+Check the live site serves `/face/v1/tracker-worker.js` with the `Content-Security-Policy` in `next.config.ts` (`curl -I`).
 On his iPhone also look at: the camera zoom (T11), how the swipe feels, the wait for Crown the first time, and heat. If the wait is too long, see the brotli idea in the F4 handoff, Traps.
 `all` needs Q2. Undo: set the switch to `off` and redeploy.
 
@@ -328,3 +368,36 @@ but they would tell another company who is using it, so we host our own.
 - A funny filter is never the only choice, and tracking trouble never blocks a selfie.
 - Live, saved and moving pictures use the same drawing code.
 - Tests and examples use AI-made people only.
+
+## 10. Review findings (F-CR, 2026-12-30)
+
+Reviewed `origin/main` `509073bf` to `c5801ef7`. Each finding below was reproduced, R1 to R6 and R8 in both Chrome and Safari's engine. All were added by this branch. None is live.
+
+| # | Finding | Where | Severity | What a player sees | Phase |
+|---|---|---|---|---|---|
+| **R1** | A face found outside the part of the photo on show still counts as found | `lib/faceFilters/faceKit.ts:51`, `useFaceKit.ts:93` | Important | Chooses a wide photo, standing to one side. Gets the plain photo with no "No face found."; the ring says Dunce, and it is counted as a Dunce | F-CR.1 |
+| **R2** | If the phone takes the drawing engine back after the photo is taken, nobody notices | `faceKit.ts:48`, `facePainter.ts` `paintOnto` | Important | Shares to Instagram, comes back, switches to Post: the crown is gone, the ring still says Crown, and that picture can be shared. **Made to happen on purpose; how often iPhones do it isn't known** | F-CR.1 |
+| **R3** | Filters that arrive while a finger is on the picture change it, and the swipe is counted from the wrong place | `useFilterTray.ts:133` | Important | On House Lights, begins to swipe as the filters arrive: a nudge lands on Brainiac, a swipe on Nerd. Crown is skipped | F-CR.2 |
+| **R4** | A search has no time limit | `faceTracker.ts:136` | Important | If the tracker goes silent: no picture appears and Share stays off, with no message, until another filter is picked. Whether phones do this isn't known | F-CR.1 |
+| **R5** | If the graphics chip loads the tracker but can't run it, the plain processor is never tried | `faceKit.ts:36` | Minor | No funny filters on a phone that could run them. Whether such phones exist isn't known | F-CR.1 |
+| **R6** | After a flick of the row under a finished photo, the old picture can still be shared until the row rests; the row can also change the picture during a share | `useFilterTray.ts:80-107` | Important, **every game** | The label says House Lights, taps More, and the Dunce picture is sent | F-CR.2 |
+| **R7** | In a group of three or four, effects can land on the back row's faces | `shareDesigns.ts` `celebrationStage` | Important | Four friends, Nerd, Confetti: up to three pieces on each back face, some over the eyes, and hands or a firework on others. Breaks the "effects never cover a face" rule | F-CR.2 |
+| **R8** | One drawing that won't download removes every funny filter | `StoryCaptureModal.tsx:243`, `useFaceKit.ts:98` | Important | On weak Wi-Fi, taps Nerd: Crown, which worked, disappears too, until the sheet is opened again | F-CR.1 |
+| **R9** | One slow first search leaves a mid-speed phone guessing where the head is for good | `liveFaces.ts:129` | Minor | The crown drifts in quick turns on a phone that could keep up | F-CR.1 |
+| **R10** | The camera can stay on after the sheet is closed | `cameraSession.ts:223` | Minor, **every game** | Up to 1.5 s, when the phone gives no first picture. Measured: 1.5 s | F-CR.2 |
+| **R11** | Two new test files use `../` imports | `funny-selfie.fixture.tsx:3`, `face-filters.test.ts` | Nit | Nothing | F-CR.2 |
+
+**Looked at and fine**
+- **Nothing leaves the phone.** `face-tracker-privacy.mjs` passes in both engines (only our site; the unblocked copy is caught trying). No outside request in 10 to 30 openings of the real sheet either.
+- **Memory** (Mac; the page's own process, after closing the sheet each time). No tracker or drawing engine is left behind. It grows, then levels off:
+
+  | | First opening | 10th | 25th |
+  |---|---|---|---|
+  | Chrome, funny filters | 641 MB | 1,040 MB | 1,205 MB |
+  | Safari's engine, funny filters | 605 MB | 854 MB | about 900 to 1,100 MB |
+  | Safari's engine, another game | 287 MB | 392 MB | 475 MB |
+
+  **Not known for an iPhone,** which has far less to spare: F-Ship has a check for it. If the page reloads itself there, start with the canvases of a closed sheet, which Safari frees only now and then (up to 20 were waiting; `main` does the same).
+- **A late tracker** never changes a filter the player picked, nor a photo taken or chosen, nor a running timer. R3 is the one gap.
+- **Other games** never load the tracker and keep their three looks. R6 and R10 are the only changes for the worse there.
+- **Who gets what:** the place comes from the finished game; no place means no funny filters. The Illinois answer is decided on our server. The new column takes known filter names only.
