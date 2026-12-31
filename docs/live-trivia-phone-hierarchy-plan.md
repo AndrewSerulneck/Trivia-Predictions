@@ -1,6 +1,6 @@
 # Live Trivia on the phone: always know where to look
 
-**Status (2026-12-30):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). Phase 8 (CR1, the code review) done 2026-12-30: 25 findings, [handoff](live-trivia-phone-hierarchy-plan_PHASE_8_HANDOFF.md). CR1.1 and CR1.2 (the answers stay on the server) are **live since 2026-12-30** (PR #143): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_1_CR1_2_HANDOFF.md). CR1.6 (a phone can't write its own trivia answers) is **live since 2026-12-31** (PR #144): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_6_HANDOFF.md). **Next: CR1.7 (new: the same live hole in Bingo and other games), then CR1.8 and CR1.3 to CR1.5, all awaiting Andrew's OK, then Phase 9. Don't push this branch before CR1.7 is live: the repo is public and this plan describes the hole.**
+**Status (2026-12-31):** Phase 1 done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_1_HANDOFF.md). Phase 2 done: Andrew's changes of 2026-12-30 are in the [mockup](https://claude.ai/artifact/DPPbg3JwaSmuwtvpQ82ADg) and in H21–H30 below: [handoff](live-trivia-phone-hierarchy-plan_PHASE_2_HANDOFF.md). Phase 3 (the rule fixes) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_HANDOFF.md). Phase 3.1 (one closest guess can no longer pay two players) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_1_HANDOFF.md). Phase 3.2 (a closest guess nobody was awake for is paid in the break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_2_HANDOFF.md). Phase 3.3 (every number answer goes to the closest guess) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_3_3_HANDOFF.md). Phase 4 (top bar, question and answer screens) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_4_HANDOFF.md). Phase 5 (round break) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_5_HANDOFF.md). Phase 6 (before the game, and arriving in the middle) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_6_HANDOFF.md). Phase 7 (final screen, small messages, share buttons) done, committed locally, not live: [handoff](live-trivia-phone-hierarchy-plan_PHASE_7_HANDOFF.md). Phase 8 (CR1, the code review) done 2026-12-30: 25 findings, [handoff](live-trivia-phone-hierarchy-plan_PHASE_8_HANDOFF.md). CR1.1 and CR1.2 (the answers stay on the server) are **live since 2026-12-30** (PR #143): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_1_CR1_2_HANDOFF.md). CR1.6 (a phone can't write its own trivia answers) is **live since 2026-12-31** (PR #144): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_6_HANDOFF.md). CR1.7 (the same for Bingo and the other games) is **live since 2026-12-31** (PR #145): [handoff](live-trivia-phone-hierarchy-plan_PHASE_CR1_7_HANDOFF.md). **Next: CR1.9 (new, live: Category Blitz answers can be read during a round) and CR1.8, then CR1.3 to CR1.5, all awaiting Andrew's OK, then Phase 9. Don't push this branch before CR1.9 is live: the repo is public and this plan describes it.**
 Branch `feat/live-trivia-phone-hierarchy`, worktree `.claude/worktrees/lt-phone-hierarchy`, cut from `origin/main` at `509073bf`. Not pushed.
 
 Read first: Standing rules in [live-trivia-pregame-and-display-cleanup-plan.md](live-trivia-pregame-and-display-cleanup-plan.md), and
@@ -140,9 +140,10 @@ What was measured by drawing the real screens at the size of your iPhone 16 ([pi
 | **CR1.4** | The phone's clock, refreshes and coming back (C12–C14, C20) | Opus 5.6 / high | Forfeits and typing depend on it | Andrew's OK; CR1.3 |
 | **CR1.5** | Ads and animations (C15–C19, C21–C23) | Sonnet 5.6 / medium | Small, well specified, one test each | Andrew's OK; CR1.4 |
 | **CR1.6** ✅ | Migration: a phone can no longer write its own Live Trivia score (C27) | Opus 5.6 / high | Live hole, migration on production, prizes | Andrew's OK (given 2026-12-31) |
-| **CR1.7** | Migration: the same for Bingo, Category Blitz, Fantasy, Predictions, old prizes and challenges (C28) | Opus 5.6 / high | Live hole, migration on production, points | Andrew's OK. **Next** |
+| **CR1.7** ✅ | Migration: the same for Bingo, Category Blitz, Fantasy, Predictions, old prizes, challenges and notifications (C28) | Opus 5.6 / high | Live hole, migration on production, points | Andrew's OK (given 2026-12-31) |
 | **CR1.8** | Weekly, monthly and Category Blitz leaderboards count Category Blitz again (C29) | Sonnet 5.6 / medium | One table name and its tests, but it changes the standings people see | Andrew's OK |
-| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | CR1.7 live, and any other CR1.x he OKs |
+| **CR1.9** | Migration: a phone can no longer read other players' Category Blitz answers (C30) | Opus 5.6 / high | Live fairness hole, migration on production | Andrew's OK. **Next** |
+| **9** | Ship; Andrew's real game | Sonnet 5.6 / medium | Usual steps | CR1.9 live, and any other CR1.x he OKs |
 
 Commit after each phase locally. Push once, in Phase 9. Each phase ends with `docs/live-trivia-phone-hierarchy-plan_PHASE_<N>_HANDOFF.md`.
 
@@ -585,8 +586,9 @@ What the four questions above came to: 1 is C7. 2 is C24. 3 is C9: the limit **i
 | C25 | A picture's file name can name the answer | `activeQuestion.imageUrl` | Pre-existing, live | Low | 204 of 334 live pictures ("The_Scream.jpg"). Only someone who inspects the picture's link sees it | None planned: hiding it means sending every picture through our own server, which costs bandwidth | – |
 | C26 | A signed-in phone can read each game's question list, up to a day ahead | Policy "Authenticated can view trivia session questions", `supabase/migrations/20260516170000_add_live_showdown_schedule_tables.sql:58` | Pre-existing, was live | **High: the same as C2** | Found while doing CR1.2. Joining signs a phone in (`signInAnonymously`), so it could read the slugs; many name the answer. The public key alone could not | Same as C3 | CR1.2 ✅ |
 | C27 | A signed-in phone can write its own answers, marked right, with any points | Policy "Users can insert own live showdown answers", `supabase/migrations/20260516183000_add_live_showdown_answers.sql:36`, and `grant all` in `20260923130841_explicit_api_grants_baseline.sql:74`. `trivia_answers` (Speed Trivia) is the same | Pre-existing, **live** | **High: wrong points, prizes** | Found while doing CR1.2; read in production's settings on 2026-12-30, not tried. The only limit is points of 0 or more. `liveTriviaRankedRewards.ts` adds these points up for the weekly prize. Pick 'Em had the same fault (its F1) | Take the write away: only the server writes these tables | CR1.6 ✅ |
-| C28 | A signed-in phone can write its own rows in eight more tables | "Users can insert/update own …" policies plus the grants in `20260923130841_explicit_api_grants_baseline.sql`, on `sports_bingo_cards`, `sports_bingo_squares`, `fantasy_entries`, `user_predictions`, `challenge_invites`, `category_blitz_submissions`, `category_blitz_session_participants`, `prize_wins` (update only) | Pre-existing, **live** | **High: wrong points** | Found while doing CR1.6; read in production's settings on 2026-12-31, not tried. A Bingo card inserted as `won` with any `reward_points` is counted by `lib/leaderboard.ts:234`, and `claimSportsBingoReward` (`lib/sportsBingo.ts:12297`) adds those points to the player's total. The others were not traced to the end. No sign of use: production has 20 Bingo cards, all lost | As CR1.6 | CR1.7 |
+| C28 | A signed-in phone can write its own rows in eight more tables | "Users can insert/update own …" policies plus the grants in `20260923130841_explicit_api_grants_baseline.sql`, on `sports_bingo_cards`, `sports_bingo_squares`, `fantasy_entries`, `user_predictions`, `challenge_invites`, `category_blitz_submissions`, `category_blitz_session_participants`, `prize_wins` (update only) | Pre-existing, **live** | **High: wrong points** | Found while doing CR1.6; read in production's settings on 2026-12-31, not tried. A Bingo card inserted as `won` with any `reward_points` is counted by `lib/leaderboard.ts:234`, and `claimSportsBingoReward` (`lib/sportsBingo.ts:12297`) adds those points to the player's total. The others were not traced to the end. No sign of use: production has 20 Bingo cards, all lost | As CR1.6 | CR1.7 ✅ |
 | C29 | Category Blitz points are missing from every leaderboard with a filter (week, month, year, or Category Blitz alone) | `lib/leaderboard.ts:222` reads `scategories_submissions`, which production no longer has (`20260628170000_rename_scategories_to_category_blitz.sql`). The error is swallowed by `.catch` and a missing `data` | Pre-existing, **live**, every venue with Category Blitz | Medium: wrong standings; totals (all time, all games) are right | Read in the code and checked against production's table list on 2026-12-31; not seen on a screen. `tests/lib.leaderboard.test.ts` mocks the old name, so it passes | Read `category_blitz_submissions` | CR1.8 |
+| C30 | A signed-in phone can read the Category Blitz answers of everyone at its bar, during the round too | Policies "players can view submissions at their venue" and "players can view participants at their venue", first made in `supabase/migrations/20260628130000_scategories.sql:110`. The rule checks the bar only, not whether the round is over | Pre-existing, **live** | Medium: unfair play, no points written | Found while doing CR1.7; read in production's settings on 2026-12-31, not tried. In Majority Rules matching others is what scores, so reading them helps most there. The app shows answers only after the round, through the server; no browser code reads either table | Take the read away: only the server reads them | CR1.9 |
 
 **Beyond the code:** the live questions and answers are also in this public repository (`data/live-trivia/categories/`). CR1.1 and CR1.2 stop the game from handing over the answer; they don't stop someone who finds that file. Andrew chose to keep the repository public.
 
@@ -670,7 +672,7 @@ C27. Its own branch from `origin/main` (`fix/trivia-answers-server-only`), befor
 
 **Cost:** none.
 
-## CR1.7 — The same for the other games (Awaiting Andrew's OK)
+## CR1.7 — The same for the other games (✅ live 2026-12-31, PR #145)
 
 C28. Its own branch from `origin/main` (`fix/game-tables-server-only`). Nothing in the PR or its commits may explain the hole. It sits in this plan, not in Bingo's, because one migration covers several games.
 
@@ -687,7 +689,7 @@ C28. Its own branch from `origin/main` (`fix/game-tables-server-only`). Nothing 
 
 ## CR1.8 — Category Blitz on the filtered leaderboards (Awaiting Andrew's OK)
 
-C29. Its own branch from `origin/main`; can share a PR with CR1.7.
+C29. Its own branch from `origin/main`.
 
 1. **Failing test first:** in `tests/lib.leaderboard.test.ts`, change the three `scategories_submissions` to `category_blitz_submissions`.
 2. The same name in `lib/leaderboard.ts:222`. The columns (`user_id`, `points_awarded`, `venue_id`, `submitted_at`) are the same.
@@ -697,9 +699,22 @@ C29. Its own branch from `origin/main`; can share a PR with CR1.7.
 
 **Cost:** one more bounded read (`MAX_POINT_ROWS_PER_SOURCE`) that succeeds where it failed before.
 
+## CR1.9 — Category Blitz answers stay private during a round (Awaiting Andrew's OK)
+
+C30. Its own branch from `origin/main` (`fix/category-blitz-reads-server-only`); can share a PR with CR1.8. Nothing in the PR or its commits may explain the hole.
+
+1. **Failing test first:** model it on `tests/question-tables-server-only-contract.test.ts` (the tables of CR1.2), for `category_blitz_submissions` and `category_blitz_session_participants`.
+2. Check again that nothing in the browser reads either table: no file importing `@/lib/supabase` names them (true on 2026-12-31), and nothing uses `postgres_changes`. Use `grep -a`.
+3. One migration, copied from `20261230210703_question_tables_server_only.sql`: revoke `select` on both from `anon, authenticated`, and drop the two policies.
+4. `scripts/test-player-write-lockdown-sql.cjs` applies every migration on its list; don't add this one there without changing its "still reads" check for the two tables.
+5. Dry run, push the migration, check with `has_table_privilege`, then PR, CI, merge.
+6. **Undo:** a new migration that grants `select` to `authenticated` and creates both policies again (text in `20260628130000_scategories.sql`).
+
+**Cost:** none.
+
 ## Phase 9 — Ship
 
-0. CR1.7 must be live first: this plan, which describes it, becomes public with the push. (CR1.1, CR1.2 and CR1.6 are.)
+0. CR1.9 must be live first: this plan, which describes it, becomes public with the push. (CR1.1, CR1.2, CR1.6 and CR1.7 are.)
 1. Merge `main`. Run the yardstick, the iPhone check, tests, lint and typecheck, then build. Never typecheck and build together.
 2. Android: a question in the `hightop_api36` emulator with the keyboard open.
 3. `scripts/capture-info-shots.cjs`: if a Live Trivia phone picture on `/info` shows an old screen, retake it. New file name (`/brand/web/*` is cached for good).
